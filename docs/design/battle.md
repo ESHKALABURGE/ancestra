@@ -30,7 +30,7 @@ Illustration only (these are not real stats; the real ones are Jason's): with a 
 
 Stated exactly: count the turns each living creature has taken in this battle. A creature may take a turn only if its count is less than the lowest count among living creatures plus two.
 
-- A creature that is blocked by this rule keeps its bar full and acts as soon as the rule allows.
+- A creature that is blocked by this rule holds its bar at exactly full. The bar does not fill any further while it waits, and the creature acts as soon as the rule allows.
 - A turn that is skipped (for example by an effect that makes a creature lose its turn) counts as a turn taken.
 - Only living creatures are counted. When a creature is defeated, the lowest count is worked out again without it.
 
@@ -50,7 +50,7 @@ The same ladder is used in wild battles and in PvP.
 
 The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
 
-- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick.
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
 - **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
 
 Two limits:
