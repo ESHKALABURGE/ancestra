@@ -94,9 +94,10 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 - A milestone (M0 to M8).
 - A body with **Done when** (one checkable sentence), **Needs first** (issue numbers that must close before this can start) and **Details** (a pointer to the question in the brief, never a copy of it).
 
-**Board columns:** To do, In motion, Stuck, Shipped.
+**Board columns:** To do, In motion, Stuck, Waiting for approval, Shipped.
 - **In motion:** move the card there when the owner agrees to start. Keep at most two of one person's cards in motion.
 - **Stuck:** add the `stuck` label, move the card, and say in a comment what it is waiting for.
+- **Waiting for approval:** move the card there, and add the `in review` label, as soon as its pull request is open. The work is finished on your side and is waiting for someone else to approve and merge it. These cards do not count towards the two in motion. If the pull request needs changes, move the card back to In motion.
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
