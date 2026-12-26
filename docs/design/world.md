@@ -4,7 +4,7 @@
 
 Already fixed by the group: a 10 by 10 grid of regions, each 15 by 15 tiles, with others unlocked by total level plus a boss (`D-31`, `D-32`).
 
-## 1. Launch regions (`D-64`, from #29)
+## 1. Launch regions (`D-66`, from #29)
 
 ### 1.1 Layout
 
@@ -62,7 +62,7 @@ The theme is **not decided**. These are the choices. Creatures named here only s
 
 A mix is also possible.
 
-## 2. Map and battle hand-off (`D-65`, from #32)
+## 2. Map and battle hand-off (`D-67`, from #32)
 
 **Needs Justin's yes.** This is Kristian's half of a shared decision; `docs/design/battle.md` should point here once Justin agrees.
 
@@ -114,7 +114,7 @@ The server handles both messages. The browser never reports a result.
 
 A fight interrupted shortly before midnight has very little time to be resumed. If that feels unfair, add a short grace period.
 
-## 3. Soft lock (`D-66`, from #31)
+## 3. Soft lock (`D-68`, from #31)
 
 If removing a task drops a player below an unlock, nothing already made is undone, but the feature switches off until the XP is earned back (`D-14`).
 
