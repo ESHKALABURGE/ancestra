@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: read
   pull-requests: write
 
 jobs:
@@ -59,7 +60,41 @@ jobs:
           node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/detector.json","utf8")); console.log(r.passed?"✅ PASSED":"❌ FAILED"); for(const c of r.checks) console.log(`- ${c.passed?"✅":"❌"} ${c.title}: ${c.details}`);'
           exit 0
 
-      - name: Run Risk-Tier Classifier (against trusted base policy)
+      - name: Resolve Linked GitHub Issues & Labels (Human-Judgment Filter)
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require("fs");
+            const pr = context.payload.pull_request;
+            const text = `${pr.title || ""}\n${pr.body || ""}`;
+            const nums = new Set();
+            const re = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
+            let m;
+            while ((m = re.exec(text)) !== null) {
+              const n = Number(m[1]);
+              if (Number.isInteger(n) && n > 0 && n !== pr.number) nums.add(n);
+            }
+            const { owner, repo } = context.repo;
+            const resolved = [];
+            for (const num of [...nums].sort((a, b) => a - b)) {
+              try {
+                const { data } = await github.rest.issues.get({ owner, repo, issue_number: num });
+                // Skip references that are other Pull Requests rather than Issues
+                if (data.pull_request) continue;
+                resolved.push({
+                  number: num,
+                  title: data.title,
+                  state: data.state,
+                  labels: (data.labels || []).map((l) => (typeof l === "string" ? l : l.name)),
+                });
+              } catch (err) {
+                resolved.push({ number: num, error: err.message || "Issue lookup failed" });
+              }
+            }
+            fs.writeFileSync("/tmp/linked-issues.json", JSON.stringify(resolved, null, 2));
+            console.log("Resolved linked issues:", resolved);
+
+      - name: Run Risk-Tier Classifier (against trusted base policy + linked issues)
         id: tier
         env:
           BASE_REF: origin/${{ github.base_ref }}
@@ -70,8 +105,8 @@ jobs:
           PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          node scripts/pr-risk-tier.mjs --json > /tmp/tier.json
-          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/tier.json","utf8")); console.log(r.tier, r.reasons);'
+          node scripts/pr-risk-tier.mjs --linked-issues-json /tmp/linked-issues.json --json > /tmp/tier.json
+          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/tier.json","utf8")); console.log(r.tier, "pitch=", r.requiresTeamPitch, r.reasons);'
 
       - name: Post or Update Plain-English PR Check Card
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
@@ -84,16 +119,20 @@ jobs:
 
             const tierLine =
               tier.tier === "GREEN_LANE"
-                ? "🟢 **GREEN LANE** — Safe, low-risk change inside the author's own folders."
-                : "🔴 **RED LANE** — High-stakes, fuse-box, or cross-owner change (**mandatory human review**).";
+                ? "🟢 **GREEN LANE** — Safe execution PR inside the author's own folders (no decisions or human-judgment issues)."
+                : tier.requiresTeamPitch
+                  ? "🔴 **RED LANE — 🎤 TEAM PITCH & APPROVAL REQUIRED** — Touches decisions/design docs or a human-judgment issue (**never auto-merges**)."
+                  : "🔴 **RED LANE** — High-stakes, fuse-box, or cross-owner change (**mandatory human review**).";
 
             const autoLine = !detector.passed
               ? "⛔ **Blocked:** Fix the failing checks below before merging."
-              : tier.tier === "RED_LANE"
-                ? "✋ **Waiting on human review & manual merge** (high-stakes PR)."
-                : tier.autoMergePolicyEnabled
-                  ? "⚡ **Fast-Lane Auto-Merge Ready:** All automated checks passed and green-lane auto-merge is ON."
-                  : "👀 **Ready for quick merge** *(fast-lane auto-merge is currently OFF in `scripts/merge-policy.json` pending Issue #145 & public rulesets)*.";
+              : tier.requiresTeamPitch
+                ? "🎤 **Pitch to the team first:** Present this to Kristian, Jasper, Justin & Jason, get everyone's approval, then merge manually."
+                : tier.tier === "RED_LANE"
+                  ? "✋ **Waiting on human review & manual merge** (high-stakes PR)."
+                  : tier.autoMergePolicyEnabled
+                    ? "⚡ **Fast-Lane Auto-Merge Ready:** All automated checks passed and green-lane auto-merge is ON."
+                    : "👀 **Ready for quick merge** *(fast-lane auto-merge is currently OFF in `scripts/merge-policy.json` pending Issue #145 & public rulesets)*.";
 
             const checkRows = detector.checks
               .map((c) => `| ${c.passed ? "✅" : "❌"} | **${c.title}** | ${c.details} |`)

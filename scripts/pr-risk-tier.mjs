@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 /**
- * Project Ancestra — Deterministic PR Risk-Tier Classifier (v2 — Opus-Hardened)
+ * Project Ancestra — Deterministic PR Risk-Tier Classifier (v3 — Team Pitch & Human Judgment Gate)
  *
  * Single canonical classifier used by BOTH GitHub Actions CI and the 24/7 PR Sentinel.
  *
- * Security Invariants:
+ * Security & Team Pitch Invariants:
  *  - Fail-closed: loads `scripts/merge-policy.json` from the TRUSTED base branch
  *    (`--policy-ref origin/develop`). Never falls back to an untrusted PR copy unless
- *    `--allow-bootstrap` is explicitly passed (used only before merge-policy.json lands).
- *  - Keyed by immutable numeric GitHub User ID (`--author-id`), never spoofable handle alone.
- *  - Uses `git diff --no-renames -z` so 101+ files, spaces, Unicode names, and renames
- *    out of Red Lane are ALWAYS seen in full.
- *  - Catches nested fuse boxes anywhere in the repo (`package.json`, `*.config.*`,
- *    `tsconfig*.json`, `.gitattributes`, `wrangler.toml`, `_headers`, `_redirects`,
- *    `functions/**`, symlinks `120000`, submodules `160000`).
+ *    `--allow-bootstrap` is explicitly passed.
+ *  - ANY PR modifying `DECISIONS.md`, `docs/design/`, `docs/V1_PLAN.md`, `docs/MEETING_AGENDA.md`,
+ *    or `docs/briefs/` is ALWAYS 🔴 RED LANE with `requiresTeamPitch: true`.
+ *  - ANY PR linked to a human-judgment GitHub issue (`type: decide`, `type: agree`,
+ *    `type: group vote`, `type: playtest`, `stuck`, `blocked`, `needs human decision`, `needs-pitch`)
+ *    — OR missing a verified linked execution issue (`type: build` / `type: create`) —
+ *    is ALWAYS 🔴 RED LANE so the team pitches, discusses, and approves before merging.
+ *  - Keyed by immutable numeric GitHub User ID (`--author-id`), uses `git diff --no-renames -z`,
+ *    and catches nested fuse boxes (`package.json`, `*.config.*`, `tsconfig*.json`, `functions/**`,
+ *    symlinks `120000`, submodules `160000`).
  */
 
 import fs from "node:fs";
@@ -22,6 +25,18 @@ import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 
 const ROOT = process.cwd();
+
+export function extractIssueNumbers(text) {
+  if (!text) return [];
+  const nums = new Set();
+  const re = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const n = Number(m[1]);
+    if (Number.isInteger(n) && n > 0) nums.add(n);
+  }
+  return [...nums].sort((a, b) => a - b);
+}
 
 export function parseArgs(argv) {
   const args = {
@@ -37,6 +52,7 @@ export function parseArgs(argv) {
     reviewerId: process.env.REVIEWER_ID || "",
     files: null,
     filesNullFile: null,
+    linkedIssuesJson: null,
     specialModes: [],
     json: false,
   };
@@ -54,6 +70,7 @@ export function parseArgs(argv) {
     else if (a === "--reviewer-id" && argv[i + 1]) args.reviewerId = String(argv[++i]);
     else if (a === "--files" && argv[i + 1]) args.files = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--files-null-file" && argv[i + 1]) args.filesNullFile = path.resolve(argv[++i]);
+    else if (a === "--linked-issues-json" && argv[i + 1]) args.linkedIssuesJson = path.resolve(argv[++i]);
     else if (a === "--special-modes" && argv[i + 1]) args.specialModes = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--json") args.json = true;
   }
@@ -115,6 +132,11 @@ function getDiffFilesAndSpecialModes(baseRef, root = ROOT) {
   return { changedFiles, specialModes };
 }
 
+function matchesPathRule(file, rule) {
+  if (rule.endsWith("/")) return file.startsWith(rule);
+  return file === rule;
+}
+
 function isRedLaneFile(policy, file) {
   if ((policy.redLaneExactPaths || []).includes(file)) return true;
   if ((policy.redLanePrefixes || []).some((p) => file === p || file.startsWith(p))) return true;
@@ -133,23 +155,34 @@ function isRedLaneFile(policy, file) {
   return false;
 }
 
+function isTeamPitchFile(policy, file) {
+  const rules = policy.teamPitchPaths || ["DECISIONS.md", "docs/V1_PLAN.md", "docs/MEETING_AGENDA.md", "docs/design/", "docs/briefs/"];
+  return rules.some((r) => matchesPathRule(file, r));
+}
+
 function isInsideDrawer(drawer, file) {
   if ((drawer.allowedExactPaths || []).includes(file)) return true;
-  return (drawer.allowedPrefixes || []).some((p) => {
-    // Enforce directory boundary when prefix ends with '/'
-    if (p.endsWith("/")) return file.startsWith(p);
-    return file === p;
-  });
+  return (drawer.allowedPrefixes || []).some((p) => matchesPathRule(file, p));
 }
 
 export function classifyPR(
   policy,
-  { baseBranch, headBranch, authorId, authorLogin = "", reviewerId = "", changedFiles = [], specialModes = [] },
+  {
+    baseBranch,
+    headBranch,
+    authorId,
+    authorLogin = "",
+    reviewerId = "",
+    changedFiles = [],
+    specialModes = [],
+    linkedIssues = null,
+  },
   policySource = "policy"
 ) {
   if (!policy) {
     return {
       tier: "RED_LANE",
+      requiresTeamPitch: false,
       autoMergePolicyEnabled: false,
       autoMergeAllowedNow: false,
       policySource,
@@ -164,6 +197,7 @@ export function classifyPR(
   }
 
   const redReasons = [];
+  let requiresTeamPitch = false;
 
   if ((policy.neverAutoMergeBaseBranches || ["main"]).includes(baseBranch)) {
     redReasons.push(`Targets protected release branch '${baseBranch}' (production releases always require a human).`);
@@ -189,9 +223,54 @@ export function classifyPR(
     redReasons.push(`Touches symlink or git submodule mode: ${specialModes.join(", ")}`);
   }
 
+  const pitchFiles = changedFiles.filter((f) => isTeamPitchFile(policy, f));
+  if (pitchFiles.length > 0) {
+    requiresTeamPitch = true;
+    redReasons.push(
+      `Modifies decisions/design files requiring team pitch & teammate approval: ${pitchFiles.slice(0, 10).join(", ")}`
+    );
+  }
+
   const redFiles = changedFiles.filter((f) => isRedLaneFile(policy, f));
-  if (redFiles.length > 0) {
-    redReasons.push(`Touches high-stakes / shared / fuse-box files: ${redFiles.slice(0, 10).join(", ")}${redFiles.length > 10 ? ` (+${redFiles.length - 10} more)` : ""}`);
+  const nonPitchRedFiles = redFiles.filter((f) => !pitchFiles.includes(f));
+  if (nonPitchRedFiles.length > 0) {
+    redReasons.push(
+      `Touches high-stakes / shared / fuse-box files: ${nonPitchRedFiles.slice(0, 10).join(", ")}${nonPitchRedFiles.length > 10 ? ` (+${nonPitchRedFiles.length - 10} more)` : ""}`
+    );
+  }
+
+  // Team Pitch & Human-Judgment GitHub Issue Gate
+  const judgmentLabels = new Set((policy.humanJudgmentIssueLabels || []).map((l) => l.toLowerCase()));
+  const allowedExecLabels = new Set((policy.allowedGreenLaneIssueTypes || []).map((l) => l.toLowerCase()));
+
+  if (policy.requireLinkedIssueForGreenLane) {
+    if (!Array.isArray(linkedIssues) || linkedIssues.length === 0) {
+      redReasons.push(
+        "No linked GitHub issue found in PR description (add 'Part of #N' so human-judgment vs build/create type can be verified)."
+      );
+    } else {
+      for (const issue of linkedIssues) {
+        if (issue.error) {
+          redReasons.push(`Could not verify linked issue #${issue.number} (fail-closed): ${issue.error}`);
+          continue;
+        }
+        const labels = (issue.labels || []).map((l) => String(l).toLowerCase());
+        const matchedJudgment = labels.filter((l) => judgmentLabels.has(l));
+        if (matchedJudgment.length > 0) {
+          requiresTeamPitch = true;
+          redReasons.push(
+            `Linked issue #${issue.number} requires human judgment / team pitch (${matchedJudgment.join(", ")}) — present and get teammate approval before merging.`
+          );
+          continue;
+        }
+        if (allowedExecLabels.size > 0 && !labels.some((l) => allowedExecLabels.has(l))) {
+          requiresTeamPitch = true;
+          redReasons.push(
+            `Linked issue #${issue.number} has no fast-lane execution type (${[...allowedExecLabels].join(" / ")}) — holding for human review.`
+          );
+        }
+      }
+    }
   }
 
   const idKey = String(authorId || "");
@@ -210,10 +289,11 @@ export function classifyPR(
   }
 
   const tier = redReasons.length === 0 ? "GREEN_LANE" : "RED_LANE";
-  const autoMergeAllowedNow = tier === "GREEN_LANE" && Boolean(policy.autoMergeGreenLane);
+  const autoMergeAllowedNow = tier === "GREEN_LANE" && !requiresTeamPitch && Boolean(policy.autoMergeGreenLane);
 
   return {
     tier,
+    requiresTeamPitch,
     autoMergePolicyEnabled: Boolean(policy.autoMergeGreenLane),
     autoMergeAllowedNow,
     policySource,
@@ -226,7 +306,7 @@ export function classifyPR(
     reasons:
       redReasons.length === 0
         ? [
-            `All ${changedFiles.length} file(s) stay strictly inside ${drawer.ownerName}'s own drawer targeting '${baseBranch}' from '${headBranch}'.`,
+            `All ${changedFiles.length} file(s) stay strictly inside ${drawer.ownerName}'s own drawer targeting '${baseBranch}' from '${headBranch}', and linked issue(s) are pure execution (build/create) with no human-judgment labels.`,
           ]
         : redReasons,
   };
@@ -245,6 +325,7 @@ if (isMain) {
     changedFiles = diffInfo.changedFiles;
     specialModes = [...specialModes, ...diffInfo.specialModes];
   }
+  const linkedIssues = args.linkedIssuesJson ? JSON.parse(fs.readFileSync(args.linkedIssuesJson, "utf8")) : null;
 
   const result = classifyPR(
     policy,
@@ -256,6 +337,7 @@ if (isMain) {
       reviewerId: args.reviewerId,
       changedFiles,
       specialModes,
+      linkedIssues,
     },
     source
   );
@@ -264,7 +346,11 @@ if (isMain) {
     console.log(JSON.stringify(result, null, 2));
   } else {
     const badge =
-      result.tier === "GREEN_LANE" ? "🟢 GREEN LANE (Fast-Lane Eligible)" : "🔴 RED LANE (Mandatory Human Review)";
+      result.tier === "GREEN_LANE"
+        ? "🟢 GREEN LANE (Fast-Lane Eligible)"
+        : result.requiresTeamPitch
+          ? "🔴 RED LANE — 🎤 TEAM PITCH & HUMAN JUDGMENT REQUIRED"
+          : "🔴 RED LANE (Mandatory Human Review)";
     console.log(badge);
     for (const r of result.reasons) console.log(`- ${r}`);
     console.log(`- Policy source: ${result.policySource}`);

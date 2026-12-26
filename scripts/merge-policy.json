@@ -1,15 +1,31 @@
 {
-  "version": 2,
+  "version": 3,
   "autoMergeGreenLane": false,
   "autoMergeStatusNote": "OFF until all four approve Issue #145 (amending D-38), the repo is Public with GitHub Rulesets locking develop/main, and app tests exist.",
   "neverSelfMerge": true,
+  "requireLinkedIssueForGreenLane": true,
   "requiredCheckName": "Metal Detector & Risk Tier",
   "emergencyStopLabel": "stop-automerge",
   "holdLabels": [
     "stuck",
     "blocked",
     "needs human decision",
+    "needs-pitch",
     "do-not-merge"
+  ],
+  "humanJudgmentIssueLabels": [
+    "type: decide",
+    "type: agree",
+    "type: group vote",
+    "type: playtest",
+    "stuck",
+    "blocked",
+    "needs human decision",
+    "needs-pitch"
+  ],
+  "allowedGreenLaneIssueTypes": [
+    "type: build",
+    "type: create"
   ],
   "dailyAutoMergeCap": 10,
   "allowedAutoMergeBaseBranches": [
@@ -17,6 +33,13 @@
   ],
   "neverAutoMergeBaseBranches": [
     "main"
+  ],
+  "teamPitchPaths": [
+    "DECISIONS.md",
+    "docs/V1_PLAN.md",
+    "docs/MEETING_AGENDA.md",
+    "docs/design/",
+    "docs/briefs/"
   ],
   "redLaneExactPaths": [
     "CLAUDE.md",
@@ -29,6 +52,7 @@
     "docs/MEETING_AGENDA.md"
   ],
   "redLanePrefixes": [
+    "docs/design/",
     "docs/briefs/",
     "packages/contracts/",
     "convex/schema",
@@ -76,49 +100,31 @@
       "login": "AcidTCell",
       "ownerName": "Jasper",
       "allowedExactPaths": [
-        "content/economy.json",
-        "docs/design/economy.md",
-        "docs/design/art-rig.md",
-        "docs/design/screens.md"
+        "content/economy.json"
       ],
       "allowedPrefixes": [
         "content/skills/",
         "content/quests/",
         "apps/web/src/ui-kit/",
-        "apps/web/public/assets/",
-        "docs/design/economy/",
-        "docs/design/art/",
-        "docs/design/ui/"
+        "apps/web/public/assets/"
       ]
     },
     "290980055": {
       "login": "justincimafranca10",
       "ownerName": "Justin",
-      "allowedExactPaths": [
-        "docs/design/battle.md",
-        "docs/design/capture.md",
-        "docs/design/breeding-ex.md",
-        "docs/design/pvp.md",
-        "docs/design/tournament.md"
-      ],
+      "allowedExactPaths": [],
       "allowedPrefixes": [
         "packages/game-rules/",
-        "content/encounters/",
-        "docs/design/battle/",
-        "docs/design/systems/"
+        "content/encounters/"
       ]
     },
     "121185995": {
       "login": "kristiankintanar",
       "ownerName": "Kristian",
-      "allowedExactPaths": [
-        "docs/design/world.md",
-        "docs/design/soft-lock.md"
-      ],
+      "allowedExactPaths": [],
       "allowedPrefixes": [
         "content/regions/",
-        "convex/",
-        "docs/design/world/"
+        "convex/"
       ]
     }
   }

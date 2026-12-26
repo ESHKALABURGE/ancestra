@@ -2,7 +2,7 @@
 
 **Owner:** Kristian (`@kristiankintanar`) for repo CI scripts; Jasper (`@AcidTCell`) for art-asset validator & economy/balance simulator scripts.
 
-## Active PR "Metal Detector" & Risk-Tier Engine (v2 — Audited)
+## Active PR "Metal Detector", Team Pitch Gate & Risk-Tier Engine (v3)
 Run automatically by `.github/workflows/pr-checks.yml` (SHA-pinned Actions, 15m timeout) on every pull request into `develop` or `main`:
 
 - **`scripts/pr-metal-detector.mjs`** — Deterministic pass/fail safety checks:
@@ -14,11 +14,12 @@ Run automatically by `.github/workflows/pr-checks.yml` (SHA-pinned Actions, 15m 
   6. Single Source of Truth (`D-57`/`D-58`) drift check on changed Markdown files + internal link verification
   7. Auto-runs `typecheck`, `test`, `validate:content`, and `validate:assets` once `package.json` lands
 - **`scripts/pr-risk-tier.mjs`** — Single canonical fail-closed classifier shared by GitHub Actions and the 24/7 PR Sentinel:
+  - **Team Pitch & Human-Judgment Gate (`v3`):** ANY PR editing `DECISIONS.md`, `docs/design/`, `docs/V1_PLAN.md`, `docs/MEETING_AGENDA.md`, or `docs/briefs/` — OR linked to a human-judgment GitHub issue (`type: decide`, `type: agree`, `type: group vote`, `type: playtest`, `stuck`) — OR missing a verified execution issue (`Part of #N` with `type: build` or `type: create`) — is **ALWAYS 🔴 RED LANE (Team Pitch & Teammate Approval Required, NEVER auto-merged)**.
   - Uses `git diff --no-renames -z` + raw git mode inspection (catches 101+ files, renames out of Red Lane, symlinks/submodules)
   - Keys `ownerDrawers` by immutable numeric GitHub User ID
   - Blocks nested fuse boxes anywhere (`package.json`, lockfiles, `*.config.*`, `tsconfig*.json`, `.gitattributes`, `wrangler.*`, `_headers`, `_redirects`, `functions/**`)
 - **`scripts/merge-policy.json`** — Single trusted policy loaded from `origin/develop` (`autoMergeGreenLane` starts `false` pending Issue #145 + Public GitHub Rulesets; includes `stop-automerge` emergency kill-switch label and daily merge cap).
-- **`scripts/test-metal-detector.mjs`** — 18-case adversarial regression test suite run on every PR.
+- **`scripts/test-metal-detector.mjs`** — 21-case adversarial regression test suite run on every PR.
 
 ### Run Locally
 ```bash
