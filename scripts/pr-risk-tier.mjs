@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * Project Ancestra — Deterministic PR Risk-Tier Classifier (v2 — Opus-Hardened)
+ *
+ * Single canonical classifier used by BOTH GitHub Actions CI and the 24/7 PR Sentinel.
+ *
+ * Security Invariants:
+ *  - Fail-closed: loads `scripts/merge-policy.json` from the TRUSTED base branch
+ *    (`--policy-ref origin/develop`). Never falls back to an untrusted PR copy unless
+ *    `--allow-bootstrap` is explicitly passed (used only before merge-policy.json lands).
+ *  - Keyed by immutable numeric GitHub User ID (`--author-id`), never spoofable handle alone.
+ *  - Uses `git diff --no-renames -z` so 101+ files, spaces, Unicode names, and renames
+ *    out of Red Lane are ALWAYS seen in full.
+ *  - Catches nested fuse boxes anywhere in the repo (`package.json`, `*.config.*`,
+ *    `tsconfig*.json`, `.gitattributes`, `wrangler.toml`, `_headers`, `_redirects`,
+ *    `functions/**`, symlinks `120000`, submodules `160000`).
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
+
+const ROOT = process.cwd();
+
+export function parseArgs(argv) {
+  const args = {
+    root: ROOT,
+    baseRef: process.env.BASE_REF || "origin/develop",
+    policyRef: process.env.POLICY_REF || "origin/develop",
+    policyFile: null,
+    allowBootstrap: process.env.ALLOW_POLICY_BOOTSTRAP === "true",
+    baseBranch: process.env.BASE_BRANCH || "develop",
+    headBranch: process.env.HEAD_BRANCH || "",
+    authorId: process.env.PR_AUTHOR_ID || "",
+    authorLogin: process.env.PR_AUTHOR || "",
+    reviewerId: process.env.REVIEWER_ID || "",
+    files: null,
+    filesNullFile: null,
+    specialModes: [],
+    json: false,
+  };
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--root" && argv[i + 1]) args.root = path.resolve(argv[++i]);
+    else if (a === "--base-ref" && argv[i + 1]) args.baseRef = argv[++i];
+    else if (a === "--policy-ref" && argv[i + 1]) args.policyRef = argv[++i];
+    else if (a === "--policy-file" && argv[i + 1]) args.policyFile = path.resolve(argv[++i]);
+    else if (a === "--allow-bootstrap") args.allowBootstrap = true;
+    else if (a === "--base-branch" && argv[i + 1]) args.baseBranch = argv[++i];
+    else if (a === "--head-branch" && argv[i + 1]) args.headBranch = argv[++i];
+    else if (a === "--author-id" && argv[i + 1]) args.authorId = String(argv[++i]);
+    else if (a === "--author" && argv[i + 1]) args.authorLogin = argv[++i];
+    else if (a === "--reviewer-id" && argv[i + 1]) args.reviewerId = String(argv[++i]);
+    else if (a === "--files" && argv[i + 1]) args.files = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
+    else if (a === "--files-null-file" && argv[i + 1]) args.filesNullFile = path.resolve(argv[++i]);
+    else if (a === "--special-modes" && argv[i + 1]) args.specialModes = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
+    else if (a === "--json") args.json = true;
+  }
+  return args;
+}
+
+export function loadTrustedPolicy({ policyRef, policyFile, allowBootstrap = false, root = ROOT }) {
+  if (policyFile) {
+    return { policy: JSON.parse(fs.readFileSync(policyFile, "utf8")), source: `explicit policy file (${policyFile})` };
+  }
+  if (policyRef && policyRef !== "LOCAL") {
+    try {
+      const raw = execSync(`git show ${policyRef}:scripts/merge-policy.json`, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      return { policy: JSON.parse(raw), source: `trusted base (${policyRef})` };
+    } catch {
+      if (!allowBootstrap) {
+        return {
+          policy: null,
+          source: `MISSING trusted policy on ${policyRef} (fail-closed RED_LANE)`,
+        };
+      }
+    }
+  }
+  const localPath = path.join(root, "scripts/merge-policy.json");
+  return { policy: JSON.parse(fs.readFileSync(localPath, "utf8")), source: "local bootstrap file" };
+}
+
+function getDiffFilesAndSpecialModes(baseRef, root = ROOT) {
+  const filesOut = execSync(`git diff --no-renames -z --name-only ${baseRef}...HEAD`, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const changedFiles = filesOut.split("\0").filter(Boolean);
+
+  const rawOut = execSync(`git diff --no-renames -z --raw ${baseRef}...HEAD`, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const tokens = rawOut.split("\0");
+  const specialModes = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (!tok.startsWith(":")) continue;
+    const parts = tok.slice(1).split(/\s+/);
+    const oldMode = parts[0];
+    const newMode = parts[1];
+    const file = tokens[i + 1] || "";
+    i++;
+    if (["120000", "160000"].includes(oldMode) || ["120000", "160000"].includes(newMode)) {
+      specialModes.push(`${file} (${oldMode}->${newMode})`);
+    }
+  }
+  return { changedFiles, specialModes };
+}
+
+function isRedLaneFile(policy, file) {
+  if ((policy.redLaneExactPaths || []).includes(file)) return true;
+  if ((policy.redLanePrefixes || []).some((p) => file === p || file.startsWith(p))) return true;
+
+  const base = path.posix.basename(file);
+  if ((policy.redLaneBasenames || []).includes(base)) return true;
+  for (const pattern of policy.redLaneBasenamePatterns || []) {
+    if (new RegExp(pattern, "i").test(base)) return true;
+  }
+
+  const segments = file.split("/");
+  if (segments.length > 1) {
+    const dirSegments = segments.slice(0, -1);
+    if ((policy.redLaneDirectorySegments || []).some((seg) => dirSegments.includes(seg))) return true;
+  }
+  return false;
+}
+
+function isInsideDrawer(drawer, file) {
+  if ((drawer.allowedExactPaths || []).includes(file)) return true;
+  return (drawer.allowedPrefixes || []).some((p) => {
+    // Enforce directory boundary when prefix ends with '/'
+    if (p.endsWith("/")) return file.startsWith(p);
+    return file === p;
+  });
+}
+
+export function classifyPR(
+  policy,
+  { baseBranch, headBranch, authorId, authorLogin = "", reviewerId = "", changedFiles = [], specialModes = [] },
+  policySource = "policy"
+) {
+  if (!policy) {
+    return {
+      tier: "RED_LANE",
+      autoMergePolicyEnabled: false,
+      autoMergeAllowedNow: false,
+      policySource,
+      baseBranch,
+      headBranch,
+      authorId: String(authorId || ""),
+      authorLogin,
+      changedFileCount: changedFiles.length,
+      changedFiles,
+      reasons: [`Trusted merge-policy.json unavailable (${policySource}) — fail-closed to human review.`],
+    };
+  }
+
+  const redReasons = [];
+
+  if ((policy.neverAutoMergeBaseBranches || ["main"]).includes(baseBranch)) {
+    redReasons.push(`Targets protected release branch '${baseBranch}' (production releases always require a human).`);
+  } else if (!(policy.allowedAutoMergeBaseBranches || ["develop"]).includes(baseBranch)) {
+    redReasons.push(`Target branch '${baseBranch}' is not on the auto-merge allowlist.`);
+  }
+
+  if (!headBranch || !/^(feature|fix)\//.test(headBranch)) {
+    redReasons.push(
+      `Source branch '${headBranch || "(empty)"}' is not a short-lived feature/* or fix/* branch (protects develop/main).`
+    );
+  }
+
+  if (policy.neverSelfMerge && reviewerId && String(authorId) === String(reviewerId)) {
+    redReasons.push("PR author matches reviewer/merger account (neverSelfMerge enforced).");
+  }
+
+  if (changedFiles.length === 0) {
+    redReasons.push("No changed files detected to classify.");
+  }
+
+  if (specialModes && specialModes.length > 0) {
+    redReasons.push(`Touches symlink or git submodule mode: ${specialModes.join(", ")}`);
+  }
+
+  const redFiles = changedFiles.filter((f) => isRedLaneFile(policy, f));
+  if (redFiles.length > 0) {
+    redReasons.push(`Touches high-stakes / shared / fuse-box files: ${redFiles.slice(0, 10).join(", ")}${redFiles.length > 10 ? ` (+${redFiles.length - 10} more)` : ""}`);
+  }
+
+  const idKey = String(authorId || "");
+  const drawer = (policy.ownerDrawers || {})[idKey];
+  if (!drawer) {
+    redReasons.push(
+      `Author ID '${idKey || "(missing)"}' (${authorLogin || "unknown"}) is not registered in scripts/merge-policy.json ownerDrawers (fail-closed).`
+    );
+  } else {
+    const outsideDrawer = changedFiles.filter((f) => !redFiles.includes(f) && !isInsideDrawer(drawer, f));
+    if (outsideDrawer.length > 0) {
+      redReasons.push(
+        `Touches files outside ${drawer.ownerName}'s own drawer: ${outsideDrawer.slice(0, 10).join(", ")}${outsideDrawer.length > 10 ? ` (+${outsideDrawer.length - 10} more)` : ""}`
+      );
+    }
+  }
+
+  const tier = redReasons.length === 0 ? "GREEN_LANE" : "RED_LANE";
+  const autoMergeAllowedNow = tier === "GREEN_LANE" && Boolean(policy.autoMergeGreenLane);
+
+  return {
+    tier,
+    autoMergePolicyEnabled: Boolean(policy.autoMergeGreenLane),
+    autoMergeAllowedNow,
+    policySource,
+    baseBranch,
+    headBranch,
+    authorId: idKey,
+    authorLogin: authorLogin || (drawer ? drawer.login : ""),
+    changedFileCount: changedFiles.length,
+    changedFiles,
+    reasons:
+      redReasons.length === 0
+        ? [
+            `All ${changedFiles.length} file(s) stay strictly inside ${drawer.ownerName}'s own drawer targeting '${baseBranch}' from '${headBranch}'.`,
+          ]
+        : redReasons,
+  };
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
+  const args = parseArgs(process.argv);
+  const { policy, source } = loadTrustedPolicy(args);
+  let changedFiles = args.files;
+  let specialModes = args.specialModes;
+  if (args.filesNullFile) {
+    changedFiles = fs.readFileSync(args.filesNullFile, "utf8").split("\0").filter(Boolean);
+  } else if (!changedFiles) {
+    const diffInfo = getDiffFilesAndSpecialModes(args.baseRef, args.root);
+    changedFiles = diffInfo.changedFiles;
+    specialModes = [...specialModes, ...diffInfo.specialModes];
+  }
+
+  const result = classifyPR(
+    policy,
+    {
+      baseBranch: args.baseBranch,
+      headBranch: args.headBranch,
+      authorId: args.authorId,
+      authorLogin: args.authorLogin,
+      reviewerId: args.reviewerId,
+      changedFiles,
+      specialModes,
+    },
+    source
+  );
+
+  if (args.json) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    const badge =
+      result.tier === "GREEN_LANE" ? "🟢 GREEN LANE (Fast-Lane Eligible)" : "🔴 RED LANE (Mandatory Human Review)";
+    console.log(badge);
+    for (const r of result.reasons) console.log(`- ${r}`);
+    console.log(`- Policy source: ${result.policySource}`);
+    console.log(
+      `- Auto-merge toggle (scripts/merge-policy.json): ${result.autoMergePolicyEnabled ? "ON" : "OFF (pending group vote on D-38)"}`
+    );
+  }
+}

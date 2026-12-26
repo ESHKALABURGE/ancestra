@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "autoMergeGreenLane": false,
+  "autoMergeStatusNote": "OFF until all four approve Issue #145 (amending D-38), the repo is Public with GitHub Rulesets locking develop/main, and app tests exist.",
+  "neverSelfMerge": true,
+  "requiredCheckName": "Metal Detector & Risk Tier",
+  "emergencyStopLabel": "stop-automerge",
+  "holdLabels": [
+    "stuck",
+    "blocked",
+    "needs human decision",
+    "do-not-merge"
+  ],
+  "dailyAutoMergeCap": 10,
+  "allowedAutoMergeBaseBranches": [
+    "develop"
+  ],
+  "neverAutoMergeBaseBranches": [
+    "main"
+  ],
+  "redLaneExactPaths": [
+    "CLAUDE.md",
+    "AGENTS.md",
+    "DECISIONS.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "ROADMAP.md",
+    "docs/V1_PLAN.md",
+    "docs/MEETING_AGENDA.md"
+  ],
+  "redLanePrefixes": [
+    "docs/briefs/",
+    "packages/contracts/",
+    "convex/schema",
+    "convex/auth",
+    "convex/http",
+    "apps/web/src/screens/",
+    ".github/",
+    "scripts/"
+  ],
+  "redLaneBasenames": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "package-lock.json",
+    "yarn.lock",
+    "bun.lock",
+    "bun.lockb",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".yarnrc",
+    ".yarnrc.yml",
+    ".gitattributes",
+    ".gitmodules",
+    ".gitignore",
+    "wrangler.toml",
+    "wrangler.json",
+    "wrangler.jsonc",
+    "_headers",
+    "_redirects",
+    "_routes.json",
+    ".dev.vars",
+    ".env",
+    ".envrc"
+  ],
+  "redLaneBasenamePatterns": [
+    "^tsconfig.*\\.json$",
+    "^jsconfig.*\\.json$",
+    "\\.config\\.[^/]+$",
+    "^\\.env(\\..+)?$"
+  ],
+  "redLaneDirectorySegments": [
+    "functions"
+  ],
+  "ownerDrawers": {
+    "150170894": {
+      "login": "AcidTCell",
+      "ownerName": "Jasper",
+      "allowedExactPaths": [
+        "content/economy.json",
+        "docs/design/economy.md",
+        "docs/design/art-rig.md",
+        "docs/design/screens.md"
+      ],
+      "allowedPrefixes": [
+        "content/skills/",
+        "content/quests/",
+        "apps/web/src/ui-kit/",
+        "apps/web/public/assets/",
+        "docs/design/economy/",
+        "docs/design/art/",
+        "docs/design/ui/"
+      ]
+    },
+    "290980055": {
+      "login": "justincimafranca10",
+      "ownerName": "Justin",
+      "allowedExactPaths": [
+        "docs/design/battle.md",
+        "docs/design/capture.md",
+        "docs/design/breeding-ex.md",
+        "docs/design/pvp.md",
+        "docs/design/tournament.md"
+      ],
+      "allowedPrefixes": [
+        "packages/game-rules/",
+        "content/encounters/",
+        "docs/design/battle/",
+        "docs/design/systems/"
+      ]
+    },
+    "121185995": {
+      "login": "kristiankintanar",
+      "ownerName": "Kristian",
+      "allowedExactPaths": [
+        "docs/design/world.md",
+        "docs/design/soft-lock.md"
+      ],
+      "allowedPrefixes": [
+        "content/regions/",
+        "convex/",
+        "docs/design/world/"
+      ]
+    }
+  }
+}
