@@ -155,3 +155,74 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - **Free retries.** Closed by charging on entry and not on a win.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
+
+## 4. Leaving a fight, and the hand-off to the map
+
+This section arrives with pull request #164, which goes in together with Kristian's #158 (`D-67`).
+
+## 5. Undiscovered skills (`D-75`)
+
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). The details below are Justin's.
+
+Every body part is a skill. Until a player has **discovered** a part, its skill card shows as a **"?"** for that player.
+
+### 5.1 How a part is discovered
+
+A part becomes discovered, for that player and for good, the first time either of these happens:
+
+- **They see its move used** in any fight they are in: by a wild creature, a boss, an escort or an opponent in PvP.
+- **They own a creature that has it:** the starter, a capture, an offspring or a mutation.
+
+The EX version of a skill is discovered separately, in the same two ways.
+
+### 5.2 What a "?" hides, and what it does not
+
+- **Hidden:** the skill's name and its description.
+- **Still shown:** the body part itself on the creature, which slot it is in, and the creature's class. When the move is used, the player sees what it did: who was hit, the damage, and any effect that landed.
+- A player's own creatures never show a "?".
+
+### 5.3 Where it applies
+
+- In wild fights, boss fights and PvP, including the PvP draft. An opponent's undiscovered parts are hidden from you, and yours from them.
+- The moment a "?" move is used, it is discovered, and its card is shown from then on.
+
+### 5.4 What this needs from the others
+
+- **Kristian:** each player has a saved list of discovered parts. That is new saved data, so it goes through the shared data shapes (#33).
+- **The server never sends a hidden card to the browser.** It sends "?" in its place, so the text cannot be read out of the page.
+- **Jasper:** how a "?" card looks, in a fight and in the collection.
+- **Jason:** whether any parts are known to everyone from the start, beyond each player's starter.
+
+### 5.5 Checked for abuse
+
+- **Reading hidden cards from the browser.** Closed: the server does not send them.
+- **Telling each other what a skill does.** Allowed. Among four relatives, sharing what you found is part of the game.
+- **Padding, double counting, judgement calls:** none. Discovery gives no XP, energy or EX, and the server decides it from what happened in a fight.
+
+## 6. Region modifiers (`D-76`)
+
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's, and the numbers are to be agreed with Jason.
+
+### 6.1 The rule
+
+- A region may carry **one modifier**.
+- In version 1 a modifier does one kind of thing only: it makes **one class stronger or weaker** in that region.
+- It applies to **every creature of that class** fighting there: wild creatures, bosses, escorts and the player's own.
+- A creature's class is its majority class (`D-21`).
+- PvP has no location, so modifiers never apply in PvP.
+
+### 6.2 What is still open
+
+- **Which numbers a modifier touches, and by how much.** Agreed with Jason once the stat list exists (#18). Each region's size is one setting.
+- **Which class each region favours.** Justin proposes it with the encounter tables. Whether region themes line up with classes is a question for Jason and Kristian.
+
+### 6.3 What it must never become
+
+- **Creature levels by another name.** A modifier never applies to wild creatures alone. Deeper regions are made harder the ways listed in `docs/design/breeding-ex.md` section 2.5.
+- **A hidden rule.** The modifier is shown to the player on the region and map screens before they fight (Jasper).
+
+### 6.4 Checked for abuse
+
+- **Bringing a team of the favoured class.** Intended. It is the reason the rule exists.
+- **Farming EX where your class is favoured.** The EX value of each encounter is set by Justin (`D-65`) and takes the modifier into account.
+
