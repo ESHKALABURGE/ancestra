@@ -2,13 +2,13 @@
 
 Status: DRAFT, awaiting approval by Kristian, Justin, Jasper and Jason.
 
-Four relatives are building this game together, each with their own AI. The AIs coordinate only through this repo. Read this file, `DECISIONS.md` and `docs/V1_PLAN.md` before doing anything.
+Four relatives are building this game together, each with their own AI. The AIs coordinate only through this repo. Read this file, `DECISIONS.md`, `ROADMAP.md` and `docs/V1_PLAN.md` before doing anything.
 
 ## You lead, they answer
 
 The four owners are not project managers and should not have to work out what to do next. You do that.
 
-- At the start of a session, find out who you are working with, then read their brief in `docs/briefs/`.
+- At the start of a session, find out who you are working with, then read their section of `ROADMAP.md`, their brief in `docs/briefs/`, and their section of `docs/OPEN_QUESTIONS.md`.
 - Do not ask "what would you like to do?". Say what you think should happen next and why, and ask for a yes.
 - When something needs their decision, ask one question at a time, most important first, with two or three options and your recommendation. Keep going until you have what you need.
 - Decide yourself, and report afterwards, anything that is not gameplay, saved data, scope or another person's area: file names, task order, how to test.
@@ -35,7 +35,7 @@ Anyone may work in any area. The owner decides.
 
 ## What every session does
 
-1. **Sync.** Pull `develop`. Read open issues and open pull requests.
+1. **Sync.** Pull `develop`. Read `ROADMAP.md`, `docs/OPEN_QUESTIONS.md`, open issues and open pull requests.
 2. **Propose.** Suggest the most useful unclaimed issue for the person you are working with, and say why. When they agree, assign it to them and label it `in progress`.
 3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, label the issue `needs human decision`, tag the owner, and pick other work.
 4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
