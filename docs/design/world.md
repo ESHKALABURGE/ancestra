@@ -4,7 +4,7 @@
 
 Already fixed by the group: a 10 by 10 grid of regions, each 15 by 15 tiles, with others unlocked by total level plus a boss (`D-31`, `D-32`).
 
-## 1. Launch regions (`D-64`, from #29)
+## 1. Launch regions (`D-66`, from #29)
 
 ### 1.1 Layout
 
