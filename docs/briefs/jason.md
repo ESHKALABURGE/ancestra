@@ -47,12 +47,12 @@ D-15, D-16 (3v3, speed order, player picks move and target), D-20 to D-23 (no sp
 2. **Creature stats:** What stats does every creature have, besides Speed?
 3. **Class bonuses:** What stat bonus does each class give, and does Purity (`5/5`, `4/5`, `3/5`) scale that bonus?
 4. **Individual creature stats:** Where do one creature's own stats come from? (If only from class, every creature of a class is identical. One simple option: each of the 5 genes adds a bit of its own class's stats.)
-5. **The five fixed body slots + unified "Mr. Potato Head" body layout (P1 — align with Jasper before art starts):** What are the five body slots called? And confirm with Jasper that all classes share **one common body layout** (same spots for all 5 parts—classes look unique through colors, textures, markings and vibe) so every body part fits cleanly onto every cross-bred creature without multiplying artwork 5–7x.
+5. ~~**The five fixed body slots:** What are the five body slots called?~~ **Settled (`D-84`, `#20`):** Crown, Eyes, Arms, Mantle and Tail (`docs/design/creatures.md` section 3). Each class has its own body shape and every part is drawn once (`D-83`); where the parts attach is agreed with Jasper in `#26`.
 6. **Skills per class (P3 scope check):** How many skills does each class have in each slot? *(Tip: 5 classes x 5 slots x 2 skills per slot = **50 base skills + 50 EX** already creates **100,000 different creature combinations** — worth deciding whether ~50 feels crisper for V1 launch than 100+.)*
 7. **The menu of skill effects (agree with Justin, card #22):** What can a skill do? Justin's proposal is written out in full on card #22: thirteen effects, one or two per skill, with the rules for each. React to it there: say yes, or say what to add, cut or change. If a skill you want later needs something the menu cannot do, open an issue labelled `owner: justin` (`D-49`).
 8. **EX upgrades (`D-25`):** How much stronger is an EX skill than the normal one? One general rule for all skills, or custom per skill?
 9. **Using skills in battle:** Can a creature use all five of its skills in battle, and is there any limit such as a cooldown?
-10. **Class tie-break (with Justin):** What happens when five genes split `2-2-1` or `1-1-1-1-1` and no class has a majority? (E.g., a balanced "Hybrid" class, or one main body slot like Head/Core breaks the tie?)
+10. **Class tie-break (with Justin):** What happens when five genes split `2-2-1` or `1-1-1-1-1` and no class has a majority? (E.g., a balanced "Hybrid" class, or one main body slot like the Crown breaks the tie?)
 11. **Capture difficulty (`D-19`):** What makes one wild creature harder to capture than another, now that there are no species? (E.g., rarity tier of its genes, purity, or region depth?)
 12. **Starter creature (`D-30`):** What exact class and five genes does every brand-new player start with?
 
