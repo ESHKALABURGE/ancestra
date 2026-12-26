@@ -108,7 +108,7 @@ For the record, since there are no levels (`D-25`), difficulty comes from what J
 | EX | None | Some or all skills EX |
 | Cost of failing | A short walk back | A long walk, so a loss costs more energy |
 
-There is a ceiling: the hardest ordinary wild fight is about as strong as a good player's best team. Bosses sit above it (`D-63`). A per-region boost to wild creatures' stats is deliberately left out; it would break "wild creatures follow the same rules as yours" and is not yet known to be needed.
+There is a ceiling: the hardest ordinary wild fight is about as strong as a good player's best team. Bosses sit above it (`D-63`). A region may carry a modifier that makes one class stronger or weaker there (`D-76`, `docs/design/battle.md` section 6). It applies to every creature of that class, the player's included, so wild creatures still follow the same rules as yours. A boost to wild creatures alone is still left out.
 
 ### 2.6 Checked for abuse
 
