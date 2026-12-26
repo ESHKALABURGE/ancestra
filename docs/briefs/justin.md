@@ -39,7 +39,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 11. ~~**Live PvP timers & reconnects (`D-34`):** How long is one creature's turn *(recommended: 15–20 seconds since a 3v3 fight has ~25–30 individual turn prompts)*, how many skips before forfeit, and how long may a player be disconnected?~~ **Settled (`D-72`, `#60`):** 30 seconds a turn, three timed-out turns in a row forfeit, and a dropped connection gets no pause. How a challenge, wager and team draft work is `D-73` (`#61`). See `docs/design/pvp.md`.
 12. **Tournament format (`D-36`):** Round robin among four, then a final, or bracket?
 13. **Class tie-break (with Jason):** What happens on a `2-2-1` or `1-1-1-1-1` gene split?
-14. **Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.
+14. ~~**Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.~~ **Settled (`D-67`, `#32`):** Kristian wrote the hand-off in `docs/design/world.md` section 2 and Justin agreed. The battle side, including running away, is in `docs/design/battle.md` section 4.
 
 *Every energy cost (capture gambles, breeding, PvP wager caps) goes into Jasper's `content/economy.json` and must be less than one day's maximum energy (`D-10`, `D-47`).*
 
