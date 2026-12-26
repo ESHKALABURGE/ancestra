@@ -55,7 +55,7 @@ Anyone may work in any area. The owner decides.
 
 ## What every session does
 
-1. **Sync.** Pull `develop`. Read your owner's brief in `docs/briefs/`, `docs/MEETING_AGENDA.md`, open issues and open pull requests.
+1. **Sync.** Pull `develop`. Read your owner's brief in `docs/briefs/`, `docs/MEETING_AGENDA.md`, open issues and open pull requests. Before proposing anything, tell your owner which cards are **waiting on them** (the `waiting on: <name>` label) and deal with those first: someone else is blocked until they answer.
 2. **Propose.** Suggest the most useful issue for the person you are working with whose "Needs first" issues are all closed, and say why. When they agree, assign it to them and move its card to **In motion**.
 3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, open a Decide issue labelled with that owner (or comment on the one that exists), mark your own issue `stuck`, and pick other work.
 4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
@@ -90,12 +90,14 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
   - `type: create`: content in data files or art assets, through pull requests.
   - `type: playtest`: all four try a finished milestone for real. Done when everyone has done what the card lists and every problem found is its own issue.
 - One or more owner labels (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`.
+- When the next move belongs to one person, a `waiting on: <name>` label for that person, whoever owns the card. Add it when you hand a card over (a proposal that needs their yes, a question only they can answer) and remove it when they have answered.
 - A milestone (M0 to M8).
 - A body with **Done when** (one checkable sentence), **Needs first** (issue numbers that must close before this can start) and **Details** (a pointer to the question in the brief, never a copy of it).
 
-**Board columns:** To do, In motion, Stuck, Shipped.
+**Board columns:** To do, In motion, Stuck, Waiting for approval, Shipped.
 - **In motion:** move the card there when the owner agrees to start. Keep at most two of one person's cards in motion.
 - **Stuck:** add the `stuck` label, move the card, and say in a comment what it is waiting for.
+- **Waiting for approval:** move the card there, and add the `in review` label, as soon as its pull request is open. The work is finished on your side and is waiting for someone else to approve and merge it. These cards do not count towards the two in motion. If the pull request needs changes, move the card back to In motion.
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
