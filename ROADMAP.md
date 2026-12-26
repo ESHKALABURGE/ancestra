@@ -4,7 +4,7 @@
 
 ## 0. See What Is In Motion
 
-- **[The board](https://github.com/orgs/ESHKALABURGE/projects)**: every task as a card, in four columns: To do, In motion, Stuck, Shipped.
+- **[The board](https://github.com/orgs/ESHKALABURGE/projects/1)**: every task as a card, in four columns: To do, In motion, Stuck, Shipped.
 - **[The same tasks as a list](https://github.com/ESHKALABURGE/ancestra/issues)**, and **[progress per milestone](https://github.com/ESHKALABURGE/ancestra/milestones)**.
 
 ## 1. Jump to Your Own Brief (Your Folders & Open Questions)

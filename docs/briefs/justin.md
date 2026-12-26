@@ -47,7 +47,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 
 ## Your tasks
 
-Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects).
+Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects/1).
 
 - **[Justin's open tasks](https://github.com/ESHKALABURGE/ancestra/issues?q=is%3Aopen+label%3A%22owner%3A+justin%22)**
 - Start with one whose "Needs first" issues are all closed.

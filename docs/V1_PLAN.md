@@ -102,7 +102,7 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 
 ## 7. Where tasks live (`D-58`)
 
-Tasks are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects). Each has an owner, a type, a milestone, a "done when" line and what it needs first. They are not repeated here or in the briefs. See [all open tasks](https://github.com/ESHKALABURGE/ancestra/issues).
+Tasks are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects/1). Each has an owner, a type, a milestone, a "done when" line and what it needs first. They are not repeated here or in the briefs. See [all open tasks](https://github.com/ESHKALABURGE/ancestra/issues).
 
 After M0 finishes, the first shared build tasks (M1) are: sign-in and saved player -> tick a task with server XP/energy & daily reset -> skill and total level display -> shared feed.
 
