@@ -2,7 +2,7 @@
 
 **Owner:** Justin. This note holds the locked design for how genes pass from parents to offspring and how EX progress is earned. Decisions are logged in `DECISIONS.md`; this file holds the detail.
 
-Not covered here: breeding limits, the energy cost, the hatch timer and releasing creatures (#56, which waits on the economy file).
+Breeding limits, the energy cost, the hatch timer and releasing creatures are in section 3, which is still a draft (#56).
 
 ## 1. How genes pass from parents to offspring (`D-64`, #55)
 
@@ -125,3 +125,70 @@ There is a ceiling: the hardest ordinary wild fight is about as strong as a good
 | Choosing which gene trains | Justin chose the random pick so each win has a small surprise. |
 | Points for the skills used in the fight | It rewards dragging out easy fights until every skill has been used. |
 | A formula comparing team strength | With no levels there is nothing clean to compare; one value per encounter does the job. |
+
+## 3. Breeding limits, cost and the hatch timer (DRAFT for #56, not decided)
+
+> **Draft, not decided.** Written overnight by Justin's AI as a starting point for #56. Justin chooses in the morning. Nothing here is final and nothing should be built on it yet.
+
+Already fixed by the group: any two creatures can breed, it is paid for in energy, and the offspring hatches after a set time (`D-27`). Nothing may cost more than one day's energy (`D-10`). Hatch timers pause while breeding is locked (`D-68`).
+
+### 3.1 What limits breeding: one nest
+
+- A player has **one nest**, which holds **one egg at a time**. A new breeding can start only when the nest is empty. The number of nests is one setting.
+- With the hatch time in 3.4, that is **at most one offspring a day**, however much energy a player earned.
+- There is no limit on how many times one creature can breed, and the cost does not rise.
+- The server still **records how many times each creature has bred**. Nothing uses the count in version 1. It is saved so that a per-creature rule can be switched on later without changing saved data.
+
+The nest matters because there is no daily energy cap (`D-59`). On a very active day, energy alone would not limit breeding.
+
+### 3.2 Why there is no per-creature limit
+
+The worry raised at the merge meeting was that two creatures with the same rare part make that part unlimited. Two things take most of the weight out of it:
+
+- **Offspring start fresh.** Any limit on a parent, whether a cap, a rising cost or a rising mutation chance, is sidestepped by breeding from its children instead. It slows a player by one hatch and does not stop them.
+- **Spare copies have nowhere to go.** There is no trading in version 1 and a team is three creatures. A player gains nothing from a tenth copy of a part.
+
+The idea from the meeting, a mutation chance that rises each time a creature breeds, is the first thing to try if playtests show a problem. It needs only the count that is already being saved.
+
+### 3.3 The cost
+
+- One flat energy cost, paid when the breeding starts. It is not given back.
+- Justin proposes **40 energy** against the benchmark of 100 for a typical active day (`D-59`). Jasper sets the amount in `content/economy.json` (`D-47`), and it must stay under one day's energy (`D-10`).
+
+### 3.4 The hatch timer
+
+- **24 hours**, as one setting. The server runs it, so the egg hatches whether or not the player is online.
+- **Nothing shortens it.** There are no items (`D-29`), and energy cannot be spent to speed it up.
+- The timer counts only while breeding is unlocked. It pauses when breeding locks and carries on from where it stopped (`D-68`).
+- The offspring's genes are worked out when the breeding starts (section 1) and shown when the egg hatches. Nothing that happens in between can change them.
+- Both parents can still fight while their egg is in the nest.
+
+### 3.5 Releasing creatures
+
+- A player may **release** any creature they own. It is gone for good, and the player confirms first.
+- Nothing is given back: no energy and no EX.
+- A player cannot release their last creature, or a creature that is in a fight or a draft.
+- Parts the player has discovered stay discovered (`D-75`).
+
+### 3.6 Checked for abuse
+
+- **Cloning two perfect creatures without limit.** Held to one offspring a day by the nest and the timer. Each slot is still a coin flip, and offspring arrive with no EX.
+- **Breeding just before the daily reset to hatch sooner.** Closed: the timer is 24 real hours and does not follow the reset.
+- **Releasing creatures to get the first-day captures back.** Closed (`docs/design/battle.md` section 7).
+- **Releasing for a reward.** There is none.
+- **Padding, double counting, judgement calls:** none. Breeding gives no XP or energy.
+- **Is it more than version 1 needs.** One nest, one timer, one cost, one counter and a release button.
+
+### 3.7 Expected to be tuned after playing
+
+The cost, the hatch time and the number of nests.
+
+### 3.8 Left out of version 1
+
+| Left out | Why |
+|---|---|
+| A cap on how many times a creature can breed | Sidestepped by breeding from the offspring. Can be switched on later using the saved count. |
+| A cost that rises each time a creature breeds | The same weakness, and it has to stay under one day's energy anyway (`D-10`). |
+| A mutation chance that rises each time a creature breeds | The idea from the merge meeting. The first thing to try if playtests show a problem. |
+| Spending energy to hatch sooner | It turns energy into a way to skip waiting, and removes the one-a-day limit. |
+| A limit on the size of a collection | Not needed for four players. |
