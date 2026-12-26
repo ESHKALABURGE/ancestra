@@ -24,7 +24,7 @@
 D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-40 (you hold the hosting/DB/login accounts), D-43 (midnight Philippine reset), D-44 (wild battles cost nothing beyond steps), D-46 (roles), D-47 (one economy file), D-48 (plain screens using Jasper's UI kit), D-50 (repo under `ESHKALABURGE`, `main`/`develop`/`feature/*` workflow), D-53 (approved stack: React + Vite on Cloudflare Pages + Convex Free), D-54 (all 4 own domain sign-off; Kristian & Jasper are Code Merge Approvers), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
 ## Ask them
-1. **Repo visibility & locks:** Confirm flipping `ESHKALABURGE/ancestra` to **Public** (as of 2026-12-26 it still showed Private) so GitHub's free plan unlocks branch protection on `main` and `develop` (keeping deletions blocked!).
+1. **Repo visibility & locks:** ~~Confirm flipping `ESHKALABURGE/ancestra` to **Public** (as of 2026-12-26 it still showed Private) so GitHub's free plan unlocks branch protection on `main` and `develop` (keeping deletions blocked!).~~ **Settled (`D-70`):** public once all four agree; private until then.
 2. **Sharing env settings safely:** How will the Convex deployment URL / env settings be shared with Jasper, Justin and Jason? (Never committed to Git; names only in `.env.example`.)
 3. **Launch regions:** Which five or six regions are open at launch, and where is the first locked region + boss gate?
 4. **Encounter rate & step cost:** How often does a step trigger an encounter (and does it vary by region), and what step cost do you propose into Jasper's `content/economy.json`?
