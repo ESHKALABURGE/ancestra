@@ -1,12 +1,23 @@
 # Contributing
 
+## Branches
+
+- `main` holds stable releases.
+- `develop` is the shared integration branch.
+- Create `feature/<task-name>` or `fix/<task-name>` from `develop` for each task.
+
+## Review workflow
+
 1. Pick a task from the shared issue board and mark yourself as its owner.
-2. Create a short-lived branch named after the task.
+2. Create your task branch from the latest `develop`.
 3. Keep changes focused and include tests where applicable.
-4. Open a pull request describing the change, how it was checked, and any dependencies.
-5. Have the project maintainer review and approve changes before merging.
-6. Update the task and coordinate any dependent work after merging.
+4. Open a pull request into `develop`. Describe the change, checks and dependencies.
+5. Ask Kristian or Jasper to review the pull request.
+6. After review and testing, merge the task into `develop` and update the issue.
+7. When the integrated work is ready for release, open a pull request from `develop` into `main` for review.
 
 ## Working in parallel
 
 Agree on shared interfaces before implementing dependent features. Split work into small tasks with clear owners. Flag overlapping files early and keep pull requests small.
+
+This document describes the team's intended workflow. It does not enforce GitHub permissions or merge rules.
