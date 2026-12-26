@@ -23,16 +23,16 @@
 - A creature art pipeline (`apps/web/public/assets/`): one fixed canvas size, a base body per class, five part layers that stack cleanly on every class, and a shiny/animated EX effect (`D-26`). Every launch skill's part drawn.
 
 ## Already decided
-D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, reopening proposal tracked in `docs/MEETING_AGENDA.md`), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (you set wager caps), D-37 (tasks and quests; perks are your call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-54 (Code Merge Approver + domain lead), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
+D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, reopening proposal tracked in `docs/MEETING_AGENDA.md`), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (you set wager caps), D-37 (tasks and quests; perks are your call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-54 (Code Merge Approver + domain lead), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`), D-56, D-57 & D-58 (per-owner folders, Single Source of Truth docs, tasks on GitHub Issues), D-59 (`MAX_DAILY_ENERGY = 100`), D-60 (two-phase MMORPG Lv 1–99 curve in `docs/design/economy.md`).
 
 ## Ask them
-1. **Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day? Every cost in the game (steps, capture gambles, breeding, PvP wagers) is set against this number. *(Recommendation: `100` energy/day so every cost reads intuitively like a percentage.)*
+1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`):** `100` energy units per day (`docs/design/economy.md`).
 2. **Activities per skill:** For each of the 5 skills (Tennis, Golf, Running, Survival, Cooking), what are the activities under it? At least two each.
    - Keep **Survival eating** vs. **Cooking** strictly separate so one meal never double-counts.
    - Include zero-equipment at-home micro-tasks for **Golf** and **Tennis** (e.g., putting drills, wall rallies) so players aren't blocked on days without course/court access.
 3. **Tasks per rhythm:** For each activity, what are the tick-box tasks (daily, weekly, monthly)?
 4. **XP and energy numbers:** How much XP (and daily energy for daily tasks) does each task give, and what are the daily caps?
-5. **Level curve pacing (Levels 1–99):** How fast should levelling feel? *(Recommendation: snappy early Levels 1–20 for fast momentum, transitioning into a long-tail prestige climb for Levels 21–99.)*
+5. ~~**Level curve pacing (Levels 1–99):** How fast should levelling feel?~~ **Settled (`D-60`, `#15`):** Two-phase MMORPG curve — fast early climb Lv 1–20 (`2,565` XP), progressive prestige climb Lv 21–99 (`101,665` XP) in `docs/design/economy.md`.
 6. **Total-level unlock table:** What does total level unlock, and at what levels? (Breeding and locked regions at least — align with Kristian and Justin.)
 7. **Quests & Perks:** What are the one-time quests, and are perks in V1 or left for later?
 8. **PvP wager caps (`D-35`):** Once Justin proposes wager caps, set the final per-match and per-day caps in `content/economy.json`.
