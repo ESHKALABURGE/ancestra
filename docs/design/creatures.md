@@ -34,7 +34,7 @@ Each name belongs to both the ancestor and the class.
 - Six sits inside the agreed five to seven (`D-21`). It gives each class its own job without adding a seventh set of skills and art.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
 
-## 2. Strengths and weaknesses between classes (PROPOSAL, waiting for Justin)
+## 2. Strengths and weaknesses between classes (PROPOSAL, waiting for Justin, #181)
 
 > **Not decided.** Jason wants this, but it is a new battle rule, so it needs Justin's yes. Nothing should be built on it until then.
 
