@@ -30,7 +30,7 @@ Illustration only (these are not real stats; the real ones are Jason's): with a 
 
 Stated exactly: count the turns each living creature has taken in this battle. A creature may take a turn only if its count is less than the lowest count among living creatures plus two.
 
-- A creature that is blocked by this rule keeps its bar full and acts as soon as the rule allows.
+- A creature that is blocked by this rule holds its bar at exactly full. The bar does not fill any further while it waits, and the creature acts as soon as the rule allows.
 - A turn that is skipped (for example by an effect that makes a creature lose its turn) counts as a turn taken.
 - Only living creatures are counted. When a creature is defeated, the lowest count is worked out again without it.
 
@@ -50,7 +50,7 @@ The same ladder is used in wild battles and in PvP.
 
 The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
 
-- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick.
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
 - **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
 
 Two limits:
@@ -143,8 +143,9 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 
 ### 3.3 Fighting it, and fighting it again
 
-- The boss stands on a fixed tile in its region. That tile is part of the region file (Kristian) and the map-to-battle hand-off (#32).
-- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
+- The boss stands on a fixed tile. Which map that tile is on belongs to Kristian's world files and the map-to-battle hand-off (#32).
+- Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
+- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
 - **The first win opens the locked region**, together with the total level it needs (`D-32`).
 - After that the boss stays on its tile and can be fought again at the same cost. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
 
