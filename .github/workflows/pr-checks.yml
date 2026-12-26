@@ -11,7 +11,7 @@ concurrency:
 
 permissions:
   contents: read
-  issues: read
+  issues: write
   pull-requests: write
 
 jobs:
@@ -190,6 +190,20 @@ jobs:
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+            // Auto-stamp the purple `needs-pitch` label whenever Team Pitch is required
+            if (tier.requiresTeamPitch) {
+              try {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number,
+                  labels: ["needs-pitch"],
+                });
+              } catch (err) {
+                console.log("Could not auto-apply needs-pitch label:", err.message);
+              }
             }
 
       - name: Enforce Metal Detector Pass/Fail Gate
