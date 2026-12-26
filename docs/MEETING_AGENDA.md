@@ -34,8 +34,8 @@
 - **Needs:** All four to agree (adds a small mode to V1 scope).
 
 ### 4. Add a penalty when removing a task locks a region you are standing in? *(Priority: P3 — Preference)*
-- **The idea:** `D-12` keeps disputes cosmetic, with no penalties. Kristian suggests a penalty, agreed as part of the objection system, when removing a task drops a player below a region's level while they are inside it. They already lose the XP, are moved out, and owe any energy they spent (`D-66`).
+- **The idea:** `D-12` keeps disputes cosmetic, with no penalties. Kristian suggests a penalty, agreed as part of the objection system, when removing a task drops a player below a region's level while they are inside it. They already lose the XP, are moved out, and owe any energy they spent (`D-68`).
 - **Options:**
   - **A:** Add a penalty. The group also decides what it is.
-  - **B:** Keep `D-12` unchanged: no penalty beyond `D-66`.
+  - **B:** Keep `D-12` unchanged: no penalty beyond `D-68`.
 - **Needs:** All four to agree (modifies `D-12`).
