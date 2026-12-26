@@ -251,3 +251,42 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - **Bringing a team of the favoured class.** Intended. It is the reason the rule exists.
 - **Farming EX where your class is favoured.** The EX value of each encounter is set by Justin (`D-65`) and takes the modifier into account.
 
+
+## 7. The first day (DRAFT for #52, not decided)
+
+> **Draft, not decided.** Written overnight by Justin's AI as a starting point for #52. Justin chooses in the morning. Nothing here is final and nothing should be built on it yet.
+
+A new player starts with one creature (`D-30`) and needs three for a full team. The plan already lists slow first days as a risk (`docs/V1_PLAN.md` section 9).
+
+### 7.1 The rule
+
+- **The starting map is gentle because of its encounter table, not because of a special rule.** Every encounter on the map where players start is a single wild creature with low sharpness (section 2.1). Justin sets this in `content/encounters/`, like any other table. The other maps of that region follow their own tables.
+- **A player's first two capture rolls always succeed.** The count is kept for the life of the account, and it only counts rolls made in the region where players start. The number is one setting; zero switches the rule off.
+- Those two rolls cost no energy, and the energy gamble is not offered on them (`docs/design/capture.md`).
+
+So after two wins a new player has a team of three.
+
+### 7.2 What it does not do
+
+- It gives no free energy (`D-09`) and no extra starter creatures (`D-30` stands).
+- It adds no tutorial and no scripted fights. A new player's fights are ordinary fights.
+
+### 7.3 Checked for abuse
+
+- **Releasing creatures to get the guarantee back.** Closed: the count is for the life of the account, not the number of creatures owned.
+- **Spending the two sure captures on something rare.** Closed: they only work in the starting region, which holds no rare skills (#136).
+- **Padding, double counting, judgement calls:** none. It gives no XP, energy or EX, and the server counts the rolls.
+- **Is it more than version 1 needs.** It is one number saved per player (new saved data, so it goes through #33) and one check in the capture step.
+
+### 7.4 Expected to be tuned after playing
+
+- The number of sure captures.
+- Whether the starting map should stay one against one for every player, or only until a player owns three creatures.
+
+### 7.5 Left out of version 1
+
+| Left out | Why |
+|---|---|
+| A guided tutorial with scripted fights | A screen flow of its own, for four players who will explain the game to each other. |
+| Better capture odds for a player's first week | Needs a clock, and rewards waiting instead of playing. |
+| More than one starter creature | The group chose one (`D-30`). |
