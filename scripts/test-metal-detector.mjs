@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 21-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
- * Covers all Opus P0/P1 findings PLUS the Team Pitch & Human-Judgment Issue Filter (v3).
+ * 22-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
+ * Covers all Opus P0/P1 findings PLUS the Pure-Code-Only Team Pitch & Human-Judgment Gate (v3).
  * Run via: node scripts/test-metal-detector.mjs
  */
 
@@ -59,19 +59,20 @@ test("1. Justin editing his own packages/game-rules/ linked to type: build -> GR
   assert.equal(res.autoMergeAllowedNow, false);
 });
 
-test("2. Jasper editing his own economy & skills linked to type: create -> GREEN_LANE (flips allowedNow when enabled)", () => {
+test("2. Jasper editing his pure-code UI kit linked to type: build -> GREEN_LANE (flips allowedNow when enabled)", () => {
   const res = classifyPR(
     { ...policy, autoMergeGreenLane: true },
     {
       baseBranch: "develop",
-      headBranch: "feature/running-skill",
+      headBranch: "feature/ui-kit-button",
       authorId: JASPER_ID,
       authorLogin: "AcidTCell",
-      changedFiles: ["content/economy.json", "content/skills/running.json"],
-      linkedIssues: CREATE_ISSUE,
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx", "apps/web/src/ui-kit/Button.test.tsx"],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"] }],
     }
   );
   assert.equal(res.tier, "GREEN_LANE");
+  assert.equal(res.requiresTeamPitch, false);
   assert.equal(res.autoMergeAllowedNow, true);
 });
 
@@ -80,11 +81,11 @@ test("3. neverSelfMerge enforced when reviewerId == authorId -> RED_LANE", () =>
     { ...policy, autoMergeGreenLane: true },
     {
       baseBranch: "develop",
-      headBranch: "feature/running-skill",
+      headBranch: "feature/ui-kit-button",
       authorId: JASPER_ID,
       reviewerId: JASPER_ID,
-      changedFiles: ["content/skills/running.json"],
-      linkedIssues: CREATE_ISSUE,
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx"],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"] }],
     }
   );
   assert.equal(res.tier, "RED_LANE");
@@ -105,14 +106,14 @@ test("4. Release PR (develop -> main) -> ALWAYS RED_LANE even with toggle ON", (
   assert.equal(res.autoMergeAllowedNow, false);
 });
 
-test("5. Cross-owner edit (Justin touching Jasper's economy.json) -> RED_LANE", () => {
+test("5. Cross-owner edit (Justin touching Jasper's UI kit) -> RED_LANE", () => {
   const res = classifyPR(
     { ...policy, autoMergeGreenLane: true },
     {
       baseBranch: "develop",
       headBranch: "feature/capture-cost",
       authorId: JUSTIN_ID,
-      changedFiles: ["packages/game-rules/capture.ts", "content/economy.json"],
+      changedFiles: ["packages/game-rules/capture.ts", "apps/web/src/ui-kit/Button.tsx"],
       linkedIssues: BUILD_ISSUE,
     }
   );
@@ -166,11 +167,11 @@ test("8. Unregistered author ID (or spoofed login with wrong ID) -> RED_LANE", (
 });
 
 test("9. Opus P0-2: 101-file PR with Red-Lane file at position #101 -> RED_LANE", () => {
-  const files = Array.from({ length: 100 }, (_, i) => `content/regions/r${String(i).padStart(2, "0")}.json`);
+  const files = Array.from({ length: 100 }, (_, i) => `convex/handlers/h${String(i).padStart(2, "0")}.ts`);
   files.push("convex/schema.ts");
   const res = classifyPR(
     { ...policy, autoMergeGreenLane: true },
-    { baseBranch: "develop", headBranch: "feature/regen-regions", authorId: KRISTIAN_ID, changedFiles: files, linkedIssues: BUILD_ISSUE }
+    { baseBranch: "develop", headBranch: "feature/regen-handlers", authorId: KRISTIAN_ID, changedFiles: files, linkedIssues: BUILD_ISSUE }
   );
   assert.equal(res.tier, "RED_LANE");
 });
@@ -209,15 +210,15 @@ test("11. Opus P0-3: Nested fuse boxes inside drawers -> RED_LANE", () => {
   }
 });
 
-test("12. Opus P2: Trailing-slash drawer boundary prevents prefix bleed (skills vs skills-extra)", () => {
+test("12. Opus P2: Trailing-slash drawer boundary prevents prefix bleed (ui-kit vs ui-kit-extra)", () => {
   const res = classifyPR(
     { ...policy, autoMergeGreenLane: true },
     {
       baseBranch: "develop",
       headBranch: "feature/bleed",
       authorId: JASPER_ID,
-      changedFiles: ["content/skills-extra/notes.md"],
-      linkedIssues: CREATE_ISSUE,
+      changedFiles: ["apps/web/src/ui-kit-extra/Button.tsx"],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"] }],
     }
   );
   assert.equal(res.tier, "RED_LANE");
@@ -330,15 +331,15 @@ test("19. Team Pitch Gate: editing DECISIONS.md or docs/design/* -> RED_LANE + r
   }
 });
 
-test("20. Team Pitch Gate: drawer file linked to type: decide / agree / group vote / playtest -> RED_LANE + requiresTeamPitch", () => {
-  for (const label of ["type: decide", "type: agree", "type: group vote", "type: playtest", "stuck"]) {
+test("20. Team Pitch Gate: pure-code file linked to decide/agree/vote/playtest/create/stuck -> RED_LANE + requiresTeamPitch", () => {
+  for (const label of ["type: decide", "type: agree", "type: group vote", "type: playtest", "type: create", "stuck"]) {
     const res = classifyPR(
       { ...policy, autoMergeGreenLane: true },
       {
         baseBranch: "develop",
         headBranch: "feature/skill-call",
         authorId: JASPER_ID,
-        changedFiles: ["content/skills/running.json"],
+        changedFiles: ["apps/web/src/ui-kit/Card.tsx"],
         linkedIssues: [{ number: 13, labels: [label, "owner: jasper"] }],
       }
     );
@@ -355,7 +356,7 @@ test("21. Team Pitch Gate: missing/unverified linked issue fails closed to RED_L
       baseBranch: "develop",
       headBranch: "feature/unlinked",
       authorId: JASPER_ID,
-      changedFiles: ["content/skills/running.json"],
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx"],
       linkedIssues: [],
     }
   );
@@ -368,12 +369,37 @@ test("21. Team Pitch Gate: missing/unverified linked issue fails closed to RED_L
       baseBranch: "develop",
       headBranch: "feature/broken-ref",
       authorId: JASPER_ID,
-      changedFiles: ["content/skills/running.json"],
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx"],
       linkedIssues: [{ number: 9999, error: "Not Found" }],
     }
   );
   assert.equal(errIssue.tier, "RED_LANE");
   assert.deepEqual(extractIssueNumbers("Part of #12 and #15 (not foo#99)"), [12, 15]);
+});
+
+test("22. Pure Code Only Gate: art, content JSON, and economy tuning ALWAYS require team pitch (even if linked to type: build)", () => {
+  const nonCodeFiles = [
+    "content/economy.json",
+    "content/skills/running.json",
+    "content/regions/region-01.json",
+    "content/encounters/starter.json",
+    "apps/web/public/assets/creatures/body-base.png",
+  ];
+  for (const f of nonCodeFiles) {
+    const res = classifyPR(
+      { ...policy, autoMergeGreenLane: true },
+      {
+        baseBranch: "develop",
+        headBranch: "feature/art-or-content",
+        authorId: JASPER_ID,
+        changedFiles: [f],
+        linkedIssues: BUILD_ISSUE,
+      }
+    );
+    assert.equal(res.tier, "RED_LANE", `${f} must be RED_LANE`);
+    assert.equal(res.requiresTeamPitch, true, `${f} must require team pitch`);
+    assert.equal(res.autoMergeAllowedNow, false);
+  }
 });
 
 if (process.exitCode) {

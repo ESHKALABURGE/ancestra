@@ -9,11 +9,12 @@
  *    (`--policy-ref origin/develop`). Never falls back to an untrusted PR copy unless
  *    `--allow-bootstrap` is explicitly passed.
  *  - ANY PR modifying `DECISIONS.md`, `docs/design/`, `docs/V1_PLAN.md`, `docs/MEETING_AGENDA.md`,
- *    or `docs/briefs/` is ALWAYS 🔴 RED LANE with `requiresTeamPitch: true`.
- *  - ANY PR linked to a human-judgment GitHub issue (`type: decide`, `type: agree`,
- *    `type: group vote`, `type: playtest`, `stuck`, `blocked`, `needs human decision`, `needs-pitch`)
- *    — OR missing a verified linked execution issue (`type: build` / `type: create`) —
- *    is ALWAYS 🔴 RED LANE so the team pitches, discusses, and approves before merging.
+ *    `docs/briefs/`, `content/`, or `apps/web/public/assets/` is ALWAYS 🔴 RED LANE with
+ *    `requiresTeamPitch: true`.
+ *  - ANY PR linked to a non-code / human-judgment GitHub issue (`type: decide`, `type: agree`,
+ *    `type: group vote`, `type: playtest`, `type: create`, `stuck`, `blocked`,
+ *    `needs human decision`, `needs-pitch`) — OR missing a verified pure-code `type: build`
+ *    issue — is ALWAYS 🔴 RED LANE so the team pitches, discusses, and approves before merging.
  *  - Keyed by immutable numeric GitHub User ID (`--author-id`), uses `git diff --no-renames -z`,
  *    and catches nested fuse boxes (`package.json`, `*.config.*`, `tsconfig*.json`, `functions/**`,
  *    symlinks `120000`, submodules `160000`).
@@ -156,7 +157,15 @@ function isRedLaneFile(policy, file) {
 }
 
 function isTeamPitchFile(policy, file) {
-  const rules = policy.teamPitchPaths || ["DECISIONS.md", "docs/V1_PLAN.md", "docs/MEETING_AGENDA.md", "docs/design/", "docs/briefs/"];
+  const rules = policy.teamPitchPaths || [
+    "DECISIONS.md",
+    "docs/V1_PLAN.md",
+    "docs/MEETING_AGENDA.md",
+    "docs/design/",
+    "docs/briefs/",
+    "content/",
+    "apps/web/public/assets/",
+  ];
   return rules.some((r) => matchesPathRule(file, r));
 }
 
@@ -227,7 +236,7 @@ export function classifyPR(
   if (pitchFiles.length > 0) {
     requiresTeamPitch = true;
     redReasons.push(
-      `Modifies decisions/design files requiring team pitch & teammate approval: ${pitchFiles.slice(0, 10).join(", ")}`
+      `Modifies decisions, design, content, or art files requiring team pitch & teammate approval: ${pitchFiles.slice(0, 10).join(", ")}`
     );
   }
 
@@ -246,7 +255,7 @@ export function classifyPR(
   if (policy.requireLinkedIssueForGreenLane) {
     if (!Array.isArray(linkedIssues) || linkedIssues.length === 0) {
       redReasons.push(
-        "No linked GitHub issue found in PR description (add 'Part of #N' so human-judgment vs build/create type can be verified)."
+        "No linked GitHub issue found in PR description (add 'Part of #N' so pure-code 'type: build' vs team-pitch issue type can be verified)."
       );
     } else {
       for (const issue of linkedIssues) {
@@ -306,7 +315,7 @@ export function classifyPR(
     reasons:
       redReasons.length === 0
         ? [
-            `All ${changedFiles.length} file(s) stay strictly inside ${drawer.ownerName}'s own drawer targeting '${baseBranch}' from '${headBranch}', and linked issue(s) are pure execution (build/create) with no human-judgment labels.`,
+            `All ${changedFiles.length} file(s) stay strictly inside ${drawer.ownerName}'s own pure-code drawer targeting '${baseBranch}' from '${headBranch}', and linked issue(s) are pure code ('type: build') with no team-pitch/human-judgment labels.`,
           ]
         : redReasons,
   };

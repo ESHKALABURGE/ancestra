@@ -18,14 +18,14 @@
     "type: agree",
     "type: group vote",
     "type: playtest",
+    "type: create",
     "stuck",
     "blocked",
     "needs human decision",
     "needs-pitch"
   ],
   "allowedGreenLaneIssueTypes": [
-    "type: build",
-    "type: create"
+    "type: build"
   ],
   "dailyAutoMergeCap": 10,
   "allowedAutoMergeBaseBranches": [
@@ -39,7 +39,9 @@
     "docs/V1_PLAN.md",
     "docs/MEETING_AGENDA.md",
     "docs/design/",
-    "docs/briefs/"
+    "docs/briefs/",
+    "content/",
+    "apps/web/public/assets/"
   ],
   "redLaneExactPaths": [
     "CLAUDE.md",
@@ -54,6 +56,8 @@
   "redLanePrefixes": [
     "docs/design/",
     "docs/briefs/",
+    "content/",
+    "apps/web/public/assets/",
     "packages/contracts/",
     "convex/schema",
     "convex/auth",
@@ -99,14 +103,9 @@
     "150170894": {
       "login": "AcidTCell",
       "ownerName": "Jasper",
-      "allowedExactPaths": [
-        "content/economy.json"
-      ],
+      "allowedExactPaths": [],
       "allowedPrefixes": [
-        "content/skills/",
-        "content/quests/",
-        "apps/web/src/ui-kit/",
-        "apps/web/public/assets/"
+        "apps/web/src/ui-kit/"
       ]
     },
     "290980055": {
@@ -114,8 +113,7 @@
       "ownerName": "Justin",
       "allowedExactPaths": [],
       "allowedPrefixes": [
-        "packages/game-rules/",
-        "content/encounters/"
+        "packages/game-rules/"
       ]
     },
     "121185995": {
@@ -123,7 +121,6 @@
       "ownerName": "Kristian",
       "allowedExactPaths": [],
       "allowedPrefixes": [
-        "content/regions/",
         "convex/"
       ]
     }

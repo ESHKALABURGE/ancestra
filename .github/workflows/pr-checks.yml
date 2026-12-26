@@ -119,9 +119,9 @@ jobs:
 
             const tierLine =
               tier.tier === "GREEN_LANE"
-                ? "🟢 **GREEN LANE** — Safe execution PR inside the author's own folders (no decisions or human-judgment issues)."
+                ? "🟢 **GREEN LANE** — Pure-code PR inside the author's own code folder (no decisions, art, content, or human-judgment issues)."
                 : tier.requiresTeamPitch
-                  ? "🔴 **RED LANE — 🎤 TEAM PITCH & APPROVAL REQUIRED** — Touches decisions/design docs or a human-judgment issue (**never auto-merges**)."
+                  ? "🔴 **RED LANE — 🎤 TEAM PITCH & APPROVAL REQUIRED** — Touches decisions, design, art/content, or a non-code/judgment issue (**never auto-merges**)."
                   : "🔴 **RED LANE** — High-stakes, fuse-box, or cross-owner change (**mandatory human review**).";
 
             const autoLine = !detector.passed
