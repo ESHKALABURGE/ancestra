@@ -5,13 +5,14 @@
 
 ---
 
-## 1. Daily Energy Maximum (`D-59` — Settles `#12`)
+## 1. Daily Energy Rule — No Hard Daily Cap (`D-59` — Settles `#12`)
 
-- **`MAX_DAILY_ENERGY = 100` energy units per day.**
-- Resets to `0` every day at **12:00 AM Philippine time** (`D-09`, `D-43`).
+- **No hard daily energy maximum (`MAX_DAILY_ENERGY = null` / uncapped).** Players earn Energy for every real-life daily task they complete without hitting an artificial daily ceiling.
+- Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
-- **Rule for Kristian & Justin (`D-10`):** Every Energy cost in the game (walking steps, capture gambles, breeding, PvP wager caps) is priced against `100` and **must be strictly less than `100`**.
-- **Scope note:** Individual task Energy payouts and action unit economics are finalized in `#13`–`#16`, `#76`–`#78`, and `#37` (`content/economy.json`) once Kristian and Justin propose their action costs.
+- **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
+- **Pricing benchmark for Kristian & Justin (`D-10`):** Use **`100` Energy** as a rough **"typical active day" pricing guidepost** (NOT a hard earning cap) when proposing step, fast-travel, boss-entry, capture-gamble, breeding, and PvP wager costs into `content/economy.json` (`#37`), so normal actions stay comfortably within one typical active day's Energy.
+- **Scope note:** Individual task XP/Energy payouts and action unit economics are finalized in `#13`–`#16`, `#76`–`#78`, `#151`, and `#37` (`content/economy.json`).
 
 ---
 

@@ -14,7 +14,7 @@
 
 ## Finished looks like
 - Five skills (Tennis, Golf, Running, Survival, Cooking), each with several activities, as data files under `content/skills/`.
-- Tick-box tasks for each skill in three rhythms: daily tasks award fixed XP and energy (with daily caps); weekly tasks, monthly tasks and quests award larger XP and unlock progress only (`D-52`).
+- Tick-box tasks for each skill in three rhythms: daily tasks award fixed XP and energy (with no daily energy cap, `D-59`); weekly tasks, monthly tasks and quests award larger XP and unlock progress only (`D-52`).
 - Quests as one-time goals under `content/quests/`.
 - A level curve from 1 to 99 and a table of what each total level unlocks.
 - The single economy file (`content/economy.json`, `D-47`): every XP and energy amount, every energy cost, every unlock level.
@@ -26,12 +26,12 @@
 D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, reopening proposal tracked in `docs/MEETING_AGENDA.md`), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (you set wager caps), D-37 (tasks and quests; perks are your call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-54 (Code Merge Approver + domain lead), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`), D-56, D-57 & D-58 (per-owner folders, Single Source of Truth docs, tasks on GitHub Issues), D-59 (`MAX_DAILY_ENERGY = 100`), D-60 (two-phase MMORPG Lv 1–99 curve in `docs/design/economy.md`).
 
 ## Ask them
-1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`):** `100` energy units per day (`docs/design/economy.md`).
+1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`):** **No daily energy cap** (uncapped daily earning; `100` Energy used only as a typical active day pricing benchmark for Kristian & Justin in `docs/design/economy.md`).
 2. **Activities per skill:** For each of the 5 skills (Tennis, Golf, Running, Survival, Cooking), what are the activities under it? At least two each.
    - Keep **Survival eating** vs. **Cooking** strictly separate so one meal never double-counts.
    - Include zero-equipment at-home micro-tasks for **Golf** and **Tennis** (e.g., putting drills, wall rallies) so players aren't blocked on days without course/court access.
 3. **Tasks per rhythm:** For each activity, what are the tick-box tasks (daily, weekly, monthly)?
-4. **XP and energy numbers:** How much XP (and daily energy for daily tasks) does each task give, and what are the daily caps?
+4. **XP and energy numbers:** How much XP (and daily energy for daily tasks) does each task give?
 5. ~~**Level curve pacing (Levels 1–99):** How fast should levelling feel?~~ **Settled (`D-60`, `#15`):** Two-phase MMORPG curve — fast early climb Lv 1–20 (`2,565` XP), progressive prestige climb Lv 21–99 (`101,665` XP) in `docs/design/economy.md`.
 6. **Total-level unlock table:** What does total level unlock, and at what levels? (Breeding and locked regions at least — align with Kristian and Justin.)
 7. **Quests & Perks:** What are the one-time quests, and are perks in V1 or left for later?
