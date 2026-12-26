@@ -1,6 +1,6 @@
 # Brief: Justin, battles, systems, PvP and tournament (`@justincimafranca10`)
 
-> **Single Source of Truth (`D-57`)** for Justin's folders, open questions, and tasks.
+> **Single Source of Truth (`D-57`)** for Justin's folders and open questions. Justin's tasks live on the board (`D-58`).
 
 ## Your folders
 - `packages/game-rules/` (pure, deterministic TypeScript rules with Vitest tests — zero web or DB code)
@@ -45,15 +45,9 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 
 *(Note: Optional group idea for an early Saved-Team PvP bridge before Live PvP lives in [docs/MEETING_AGENDA.md](../MEETING_AGENDA.md).)*
 
-## First tasks
-**Right Now — P1 (Can Start Today with Placeholder Creatures!):**
-- [ ] Answer Questions 1–4 (especially Speed model + 10–12 Skill LEGO blocks with Jason) and save `docs/design/battle.md`.
-- [ ] Build the pure TypeScript 1v1–3v3 battle engine with automated Vitest tests in `packages/game-rules/` using placeholder creatures.
+## Your tasks
 
-**Next — P1/P2:**
-- [ ] Agree Question 14 (map handshake) with Kristian and Question 13 (class tie-break) with Jason.
-- [ ] Design capture (Question 5 -> `docs/design/capture.md`), breeding & EX (Questions 6–9 -> `docs/design/breeding-ex.md`), and propose wager caps to Jasper.
-- [ ] Design live PvP & tournament rules (Questions 11–12 -> `docs/design/pvp.md`).
+Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects).
 
-**Waiting on Jason's Skill List (Later — M8):**
-- [ ] Author region encounter tables and the first boss in `content/encounters/`.
+- **[Justin's open tasks](https://github.com/ESHKALABURGE/ancestra/issues?q=is%3Aopen+label%3A%22owner%3A+justin%22)**
+- Start with one whose "Needs first" issues are all closed.

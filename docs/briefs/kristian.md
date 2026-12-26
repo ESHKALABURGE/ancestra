@@ -1,6 +1,6 @@
 # Brief: Kristian, engine, world and infrastructure (`@kristiankintanar`)
 
-> **Single Source of Truth (`D-57`)** for Kristian's folders, open questions, and tasks.
+> **Single Source of Truth (`D-57`)** for Kristian's folders and open questions. Kristian's tasks live on the board (`D-58`).
 
 ## Your folders
 - `packages/contracts/` (agreed shared data shapes — you review and approve changes)
@@ -35,20 +35,12 @@ D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-
 6. **Map-to-battle handshake (with Justin):** What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?
 7. **Phone-first map polish (P2 — safe to iterate after M1/M2):** Support installing the web app to phone home screens, tap-to-walk with energy cost preview (not keyboard arrow keys only), and free fast-travel between already-unlocked region entrances so players don't pay a commute toll?
 
-## First tasks
-**Right Now — P0 Setup (Can Start Today):**
-- [ ] **GitHub housekeeping:** Flip `ESHKALABURGE/ancestra` to Public (if approved), turn on branch protection on **both** `main` and `develop` (with *Allow deletions* unchecked!), and invite **Jason's GitHub username** with Write access (Kristian = admin, Jasper = admin, Justin = write are already set).
-- [ ] **Create $0/month accounts (`D-53`):** Set up **Cloudflare Pages** connected to `ESHKALABURGE/ancestra` (PR preview links + `develop` staging preview) and **Convex Free** (invite Jasper, Justin and Jason — free tier allows up to 6 members). Update `.env.example` with variable names only.
-- [ ] **Scaffold the starter app:** Initialize the Vite + React + TypeScript app in `apps/web/`, Convex backend in `convex/`, Vitest test runner, and GitHub Actions CI (`typecheck` + `vitest` + JSON schema checker on every PR).
+## Your tasks
 
-**Next — P1 (Once Jasper & Jason post their first design notes):**
-- [ ] Draft the shared data shapes (`packages/contracts/`) in one small PR and share with all four.
-- [ ] Build M1 foundation: Convex Auth sign-in (Google OAuth or email magic link) + saved player record.
-- [ ] Answer Questions 3–6 and save `docs/design/world.md`.
+Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects).
 
-**Later — P2:**
-- [ ] Build the 10x10 world of 15x15 regions + movement + encounters (M2) and Soft Lock (M4).
-- [ ] Add custom GitHub labels from `CLAUDE.md` and fix the `"Ansestra"` repo description typo.
+- **[Kristian's open tasks](https://github.com/ESHKALABURGE/ancestra/issues?q=is%3Aopen+label%3A%22owner%3A+kristian%22)**
+- Start with one whose "Needs first" issues are all closed.
 
 ## Technical notes (for Kristian's AI)
 - **Why `D-53` stack stays $0/month:** Cloudflare Pages supports GitHub organization repos natively, serves Vite static assets at `0ms` Worker CPU (avoiding Cloudflare's 10ms free SSR limit), gives unlimited bandwidth/dashboard members and 500 builds/mo with PR previews. Convex Free never pauses for inactivity, includes 1M function calls/mo, 6 team members, free 5-day isolated PR preview deployments, reactive real-time sync, Convex Auth, and 1M free scheduled functions (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and midnight PHT resets (`D-43`).

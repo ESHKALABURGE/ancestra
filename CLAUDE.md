@@ -14,8 +14,9 @@ Four different AIs working in one repo will create conflicting instructions unle
 | Git branch & PR workflow | `CONTRIBUTING.md` | Never duplicate workflow steps elsewhere. |
 | Permanent settled decisions | `DECISIONS.md` (append-only) | Never edit old rows; append `D-XX` citing what it replaces. |
 | Group-wide decisions for our next meeting | `docs/MEETING_AGENDA.md` | **Every** group-wide proposal, scope change or cross-owner deadlock goes here and nowhere else. Delete settled items after logging them in `DECISIONS.md`. |
-| Big-picture V1 scope, approved stack & milestones | `docs/V1_PLAN.md` | High-level only; link to `docs/briefs/` instead of repeating task lists. |
-| Each owner's folders, tasks, AI prompt & open questions | `docs/briefs/<owner>.md` | **The ONLY place** an owner's tasks and open questions live. |
+| Big-picture V1 scope, approved stack & milestones | `docs/V1_PLAN.md` | High-level only; link to the board instead of repeating task lists. |
+| Each owner's folders, AI prompt & open questions | `docs/briefs/<owner>.md` | **The ONLY place** an owner's open questions live. |
+| Tasks: what there is to do, who has it, and where it stands | GitHub Issues, shown on the Project board (`D-58`) | **The ONLY place** tasks live. Never keep a task checklist in a file. |
 | Team front-door index | `README.md` and `ROADMAP.md` | Thin signposts with links only — never copy task lists or rules into them. |
 | Detailed locked specs | `docs/design/<area>.md` | Written once a brief's design questions are answered. |
 
@@ -55,12 +56,12 @@ Anyone may work in any area. The owner decides.
 ## What every session does
 
 1. **Sync.** Pull `develop`. Read your owner's brief in `docs/briefs/`, `docs/MEETING_AGENDA.md`, open issues and open pull requests.
-2. **Propose.** Suggest the most useful unclaimed issue for the person you are working with, and say why. When they agree, assign it to them and label it `in progress`.
-3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, label the issue `needs human decision`, tag the owner, and pick other work.
+2. **Propose.** Suggest the most useful issue for the person you are working with whose "Needs first" issues are all closed, and say why. When they agree, assign it to them and move its card to **In motion**.
+3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, open a Decide issue labelled with that owner (or comment on the one that exists), mark your own issue `stuck`, and pick other work.
 4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
 5. **Work small.** One branch per issue, created from the latest `develop` and named `feature/<task-name>` or `fix/<task-name>`, as `CONTRIBUTING.md` says. Keep the change small. Add or update tests.
 6. **Record.** Add any decision made to `DECISIONS.md` with the date, who decided, and why.
-7. **Open a pull request into `develop`.** Say what changed, how to try it (the preview link and the steps), and what you did not test. Create follow-up issues for anything left.
+7. **Open a pull request into `develop`.** Say what changed, how to try it (the preview link and the steps), and what you did not test. Put "Part of #N" in the description. Create follow-up issues for anything left.
 8. **Never** push to `main` or `develop`, merge, change someone's content file without their say, or commit a key or password.
 
 Explain things in plain language. The team knows push, pull and pull requests, not sprints or jargon.
@@ -70,14 +71,34 @@ Explain things in plain language. The team knows push, pull and pull requests, n
 The plan, the scope and these rules can be revised by anyone, the same way as code: on a branch, in a pull request into `develop`, never straight to `main` or `develop`.
 
 - **Inside your own area:** the owner decides. Add a new entry to `DECISIONS.md` and update the plan to match.
-- **Inside someone else's area:** propose it in an issue labelled `needs human decision` and tag the owner. Do not change their files.
+- **Inside someone else's area:** propose it in a Decide issue labelled with that owner. Do not change their files.
 - **A group decision** (anything in `DECISIONS.md` not owned by one person, the V1 scope, the roles, these rules): add it to `docs/MEETING_AGENDA.md` so all four can settle it in a meeting, then record the outcome in `DECISIONS.md` in a pull request approved by all four.
 - Never edit or delete an old entry in `DECISIONS.md`. Add a new one that says which entry it replaces and why.
 - When reviewing the plan, report problems and suggestions as a list first. Do not rewrite the documents in one large change.
 
-## Issue labels
+## Tasks and the board
 
-`ready`, `in progress`, `blocked`, `needs human decision`, plus one area label: `engine`, `real-world`, `systems`, `creatures`, `art`, `content`.
+Every task is a GitHub Issue. The Project board shows the same issues as cards, for the humans. Nothing about a task's state lives in a file (`D-58`).
+
+**Each issue has:**
+- A title a non-coder can read, starting with a verb: "Decide how speed works in battle", not "Battle engine: speed model".
+- One type label:
+  - `type: decide`: the owner settles it with their AI. Ends in a `DECISIONS.md` entry and a note under `docs/design/`.
+  - `type: agree`: two owners settle it together. Not done until both have said yes in the issue.
+  - `type: group vote`: all four decide. The options live in `docs/MEETING_AGENDA.md`.
+  - `type: build`: code or screens, with tests, through a pull request.
+  - `type: create`: content in data files or art assets, through pull requests.
+- One or more owner labels (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`.
+- A milestone (M0 to M8).
+- A body with **Done when** (one checkable sentence), **Needs first** (issue numbers that must close before this can start) and **Details** (a pointer to the question in the brief, never a copy of it).
+
+**Board columns:** To do, In motion, Stuck, Shipped.
+- **In motion:** move the card there when the owner agrees to start. Keep at most two of one person's cards in motion.
+- **Stuck:** add the `stuck` label, move the card, and say in a comment what it is waiting for.
+- **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
+- Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
+
+**Writing new issues:** when a Decide or Agree issue is settled, write the Build or Create issues it unlocks, in the same shape. Near milestones get full task lists; far milestones get one issue per outcome until they are close. Do not create an issue for something `docs/V1_PLAN.md` puts outside V1.
 
 ## V1 scope
 
@@ -111,7 +132,7 @@ Not in V1. Do not build these without group approval recorded in `DECISIONS.md`:
 - Game rules that might change (same-day logging, reset hour, wager caps, timers) are single settings, not scattered through code.
 - All XP and energy amounts, energy costs and unlock levels live in one economy file owned by Jasper. Never hard-code one of these numbers anywhere else.
 - Game rules and saved data live in separate files from screens. A screen only shows state and sends the player's choice.
-- Only Jasper designs how things look. If you are not working with Jasper, build screens plain, using the shared pieces he provides, and do not choose colours, layout style or art. Open an issue labelled `art` for him to style the screen after your change merges.
-- Jason designs skills within the agreed shape. If a skill needs something the battle system cannot do, open a `systems` issue for Justin; do not bend the skill or the engine on your own.
+- Only Jasper designs how things look. If you are not working with Jasper, build screens plain, using the shared pieces he provides, and do not choose colours, layout style or art. Open an issue labelled `owner: jasper` for him to style the screen after your change merges.
+- Jason designs skills within the agreed shape. If a skill needs something the battle system cannot do, open an issue labelled `owner: justin`; do not bend the skill or the engine on your own.
 - All names, creatures and art are original. Nothing from Pokemon, Axie or any other game.
 - Personal project. No work accounts, work repos or work data.

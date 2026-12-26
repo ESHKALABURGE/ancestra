@@ -100,13 +100,9 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 | M7 | Tournament | Start a tournament by hand and play it through. |
 | M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Play, tune, launch. |
 
-## 7. Where tasks live (Single Source of Truth — `D-57`)
+## 7. Where tasks live (`D-58`)
 
-Per `D-57`, task checklists are **not** duplicated here so nothing drifts out of sync. Each owner's live task list, owned folders and open design questions live in **one place** — their brief:
-- **Kristian (Engine, World & Setup):** [docs/briefs/kristian.md](briefs/kristian.md)
-- **Jasper (Real World, Economy, UI & Art):** [docs/briefs/jasper.md](briefs/jasper.md)
-- **Justin (Battles, Systems, PvP & Tournament):** [docs/briefs/justin.md](briefs/justin.md)
-- **Jason (Creatures & Skills):** [docs/briefs/jason.md](briefs/jason.md)
+Tasks are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects). Each has an owner, a type, a milestone, a "done when" line and what it needs first. They are not repeated here or in the briefs. See [all open tasks](https://github.com/ESHKALABURGE/ancestra/issues).
 
 After M0 finishes, the first shared build tasks (M1) are: sign-in and saved player -> tick a task with server XP/energy & daily reset -> skill and total level display -> shared feed.
 
