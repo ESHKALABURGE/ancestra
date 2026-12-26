@@ -1,40 +1,59 @@
-# Brief: Justin, battles and systems
+# Brief: Justin, battles, systems, PvP and tournament (`@justincimafranca10`)
+
+> **Single Source of Truth (`D-57`)** for Justin's folders, open questions, and tasks.
+
+## Your folders
+- `packages/game-rules/` (pure, deterministic TypeScript rules with Vitest tests — zero web or DB code)
+- `content/encounters/` (wild encounter tables & bosses, once Jason's creatures exist)
+- Plain working screens for battles, capture, breeding, PvP and tournaments under `apps/web/src/screens/` (built using Jasper's `ui-kit/`, styled by Jasper later per `D-48`)
+
+## Copy-paste prompt to start your AI
+> `I am Justin. Pull latest develop, read CLAUDE.md, DECISIONS.md, docs/V1_PLAN.md, docs/MEETING_AGENDA.md, and docs/briefs/justin.md. Walk me through my next unblocked task one question at a time.`
 
 ## Finished looks like
-- A battle system as plain rules with tests: up to three per side, speed order, the player picks move and target, the server plays the wild side.
-- A plain battle screen. Jasper styles it afterwards.
-- Capture: a dice roll after a win, with an energy gamble that improves hidden odds.
-- Breeding: any two creatures, an energy cost, a hatch timer, inheritance of five genes.
+- A battle system as plain TypeScript rules with tests (`packages/game-rules/`): up to three per side (any team size 1–3 vs 1–3), speed order, player picks every move and target, server plays the wild side.
+- A plain battle screen (`apps/web/src/screens/`). Jasper styles it afterwards.
+- Capture: dice roll after a win, with an optional energy gamble that improves hidden odds.
+- Breeding: any two creatures, energy cost, hatch timer (powered natively by Convex scheduled timers, `D-53`), inheritance of five genes.
 - EX progress from wins against wild creatures.
-- Live PvP: challenge, agree a wager, timed turns, skipped turns, forfeit, a win and loss record.
+- Live PvP: challenge, agreed wager, timed turns (powered by Convex scheduled timers), skipped turns, forfeit, win and loss record.
 - A tournament the group can start by hand.
-- Later, once Jason's creatures exist: encounter tables per region and the first boss.
+- Later, once Jason's creatures exist: encounter tables per region and the first boss (`content/encounters/`).
 
 ## Already decided
-D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll), D-25 (EX), D-27 (breeding), D-29 (full heal, no items), D-33 to D-36 (live PvP, timer, wagers, tournament), D-44, D-45, D-46 (roles), D-47 (costs go in the economy file), D-48 (plain screens), D-49 (systems adapt to Jason's skills).
+D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll), D-25 (EX), D-27 (breeding), D-29 (full heal, no items), D-33 to D-36 (live PvP, timer, wagers, tournament), D-44, D-45, D-46 (roles), D-47 (costs go in Jasper's economy file), D-48 (plain screens), D-49 (systems adapt to Jason's skills), D-52 (daily-only energy), D-53 (Convex handles live updates + server timers), D-54 (you have final domain sign-off in your area), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
-Build against placeholder classes and made-up skills. Do not wait for Jason's content.
+**Build against placeholder classes and made-up skills. Do not wait for Jason's content.**
 
 ## Ask them
-1. Battle formula: how do stats and a skill turn into damage?
-2. How are speed ties broken, and does turn order change during a fight?
-3. How does the server choose moves and targets for wild creatures?
-4. Capture: how does capture difficulty become a die threshold, and how much does each unit of extra energy help?
-5. Breeding: how do five genes pass from two parents? Per slot, a coin flip between the parents, or something richer?
-6. Hidden genes that can surface in offspring, as in Axie, or not?
-7. Mutation: how often, and to what?
-8. What limits breeding: a count per creature, a rising cost, a cooldown, or only energy?
-9. How long is the hatch timer, and can anything shorten it?
-10. EX: how many points per win, how is the gene chosen, and how is progress scaled so farming weak encounters is not the best route?
-11. PvP: how long is a turn, how many skips before a forfeit, how long may a player be disconnected?
-12. Tournament: what format? Round robin among four, then a final?
-13. With Jason: the 2-2-1 tie-break.
-14. With Kristian: the handshake between the map and the battle system.
+1. **Battle damage formula (with Jason):** How do creature stats and a skill turn into damage?
+2. **Speed & turn order (`D-15` — P1 lock before coding):** Does Speed use full Summoners War **speed-bar lapping** (faster creatures fill a meter faster and can act *twice* before a slow creature goes once) or **1 turn per round sorted by Speed**? How are speed ties broken, and can turn order shift mid-fight?
+3. **10–12 reusable skill "LEGO blocks" (with Jason — P1):** Before Jason writes dozens of skills, agree on a clean menu of reusable battle effects (damage, multi-hit, heal, shield, poison/burn, stun, speed shift, stat buff/debuff, cleanse, cooldowns) so your battle engine handles all skills cleanly without bespoke one-off hacks.
+4. **Wild AI:** How does the server choose moves and targets for wild creatures?
+5. **Capture roll & fair feel (`D-19`):** How does capture difficulty become a die threshold, how much does each unit of extra energy help, and should we show qualitative hints (*Low / Fair / High / Almost Guaranteed*) + gentle bad-luck protection so spending a whole workout's energy feels fair?
+6. **Breeding inheritance (`D-27`):** How do five genes pass from two parents (per slot coin flip, or richer)? Are there hidden genes that can surface in offspring (like Axie)? How often does mutation happen, and to what?
+7. **Breeding limits & roster hygiene (P2):** What limits breeding so nobody infinitely clones two perfect creatures (a breed cap per creature, rising energy cost, cooldown, or only energy)? Should players be able to release extra creatures?
+8. **Hatch timer:** How long is the hatch timer, and can anything shorten it?
+9. **EX progress (`D-25`):** How many points per wild win, how is the gene chosen, and how is progress scaled so farming weak encounters is not the best route?
+10. **Day-1 welcome smoothness (P2):** Since players start with 1 creature (`D-30`) and daily energy, should there be a quick Day-1 onboarding flow (e.g., 1–2 easy 1v1 starter encounters with boosted capture odds) so everyone reaches a 3-creature team smoothly?
+11. **Live PvP timers & reconnects (`D-34`):** How long is one creature's turn *(recommended: 15–20 seconds since a 3v3 fight has ~25–30 individual turn prompts)*, how many skips before forfeit, and how long may a player be disconnected?
+12. **Tournament format (`D-36`):** Round robin among four, then a final, or bracket?
+13. **Class tie-break (with Jason):** What happens on a `2-2-1` or `1-1-1-1-1` gene split?
+14. **Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.
 
-Every energy cost goes into Jasper's economy file and must be less than one day's maximum energy.
+*Every energy cost (capture gambles, breeding, PvP wager caps) goes into Jasper's `content/economy.json` and must be less than one day's maximum energy (`D-10`, `D-47`).*
+
+*(Note: Optional group idea for an early Saved-Team PvP bridge before Live PvP lives in [docs/MEETING_AGENDA.md](../MEETING_AGENDA.md).)*
 
 ## First tasks
-1. Answer questions 1 to 3 and build the battle rules with tests, using placeholder creatures.
-2. Agree question 14 with Kristian.
-3. Design capture (question 4).
-4. Design breeding (questions 5 to 9).
+**Right Now — P1 (Can Start Today with Placeholder Creatures!):**
+- [ ] Answer Questions 1–4 (especially Speed model + 10–12 Skill LEGO blocks with Jason) and save `docs/design/battle.md`.
+- [ ] Build the pure TypeScript 1v1–3v3 battle engine with automated Vitest tests in `packages/game-rules/` using placeholder creatures.
+
+**Next — P1/P2:**
+- [ ] Agree Question 14 (map handshake) with Kristian and Question 13 (class tie-break) with Jason.
+- [ ] Design capture (Question 5 -> `docs/design/capture.md`), breeding & EX (Questions 6–9 -> `docs/design/breeding-ex.md`), and propose wager caps to Jasper.
+- [ ] Design live PvP & tournament rules (Questions 11–12 -> `docs/design/pvp.md`).
+
+**Waiting on Jason's Skill List (Later — M8):**
+- [ ] Author region encounter tables and the first boss in `content/encounters/`.

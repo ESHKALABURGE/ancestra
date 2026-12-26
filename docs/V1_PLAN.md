@@ -82,7 +82,7 @@ Jason is new to AI. His work is mostly design documents and data files, which is
 | Tests | Vitest, run by GitHub Actions on every pull request | A change cannot be approved while tests fail. |
 | Creature art | Transparent PNG layers on one fixed canvas size (`apps/web/public/assets/`) | Base body plus five parts stack in the browser. |
 
-Free-tier limits verified 2026-12-26: Cloudflare Pages + Convex Free comfortably cover four players at $0/month without Vercel's GitHub-organization paywall or Supabase's 7-day inactivity pause.
+Free-tier limits verified 2026-12-26: Cloudflare Pages + Convex Free comfortably cover four players at $0/month with native GitHub organization support, no inactivity pauses, isolated preview databases and built-in server timers.
 
 ## 6. Milestones
 
@@ -100,59 +100,26 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 | M7 | Tournament | Start a tournament by hand and play it through. |
 | M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Play, tune, launch. |
 
-## 7. First task list
+## 7. Where tasks live (Single Source of Truth — `D-57`)
 
-These become GitHub Issues once the repo exists. "Design" tasks end in a short document and a decision in `DECISIONS.md`, not code.
+Per `D-57`, task checklists are **not** duplicated here so nothing drifts out of sync. Each owner's live task list, owned folders and open design questions live in **one place** — their brief:
+- **Kristian (Engine, World & Setup):** [docs/briefs/kristian.md](briefs/kristian.md)
+- **Jasper (Real World, Economy, UI & Art):** [docs/briefs/jasper.md](briefs/jasper.md)
+- **Justin (Battles, Systems, PvP & Tournament):** [docs/briefs/justin.md](briefs/justin.md)
+- **Jason (Creatures & Skills):** [docs/briefs/jason.md](briefs/jason.md)
 
-**Setup (Kristian)**
-1. Done: the repo `ancestra` exists under the ESHKALABURGE organization, with `main` and `develop`. Still to do: give the three collaborators write access, and protect `main` and `develop` (pull request and approval required).
-2. Approve or change the tech stack in section 5.
-3. Create hosting, database and login accounts. Share keys safely. Add `.env.example`.
-4. Add `CLAUDE.md`, `AGENTS.md`, `DECISIONS.md`, `docs/V1_PLAN.md`, issue labels and a pull request template.
-5. Scaffold the empty app with tests, the content checker and preview links.
-
-**Shared data (Kristian reviews, everyone reads)**
-6. Draft the shared data shapes: player, activity log, skill and task definitions, class, skill (gene) definition, creature (five genes, EX progress, parents), region, encounter table. Needs tasks 8, 12 and 13 first.
-
-**Jasper**
-7. Design the five skills: activities under each, tasks per rhythm, XP and energy per task, daily caps, the daily energy maximum.
-8. Design the level curve and the total-level unlock table (with Justin and Kristian).
-9. Design the art pipeline: canvas size, layer order, how parts attach to each class body, the EX effect. Prove it with one class and placeholder parts.
-10. Sketch the main screens.
-11. Decide on perks, and whether "yesterday" logging should be allowed.
-
-**Jason**
-12. Design the classes: how many, the stat list, each class's bonus, where a single creature's own stats come from, and what happens on a 2-2-1 tie (with Justin).
-13. Name the five body slots and define what a skill can do (damage, effects, cooldowns) and how EX improves it. Decide how many skills a creature can use in battle.
-14. Write the full skill list, one class at a time, starting with one class as the pattern.
-15. Decide the starter creature and where capture difficulty attaches now there are no species.
-
-**Justin**
-16. Design breeding: how five genes pass from two parents, hidden genes or not, mutation, energy cost, hatch time, limits, the unlock level.
-17. Design EX progress, scaled so farming weak encounters is not the best route.
-18. Design the capture roll and energy gamble, and propose wager caps to Jasper.
-19. Write the battle formula with Jason: damage, speed ties, turn order.
-19a. Design how the wild side chooses its moves, and live PvP at a technical level with Kristian: timer length, skips before forfeit, reconnection.
-19b. Blocked until Jason's skill list exists: encounter tables per region and the first boss.
-
-**Kristian, design**
-20. Design the world: the open regions, the locked region, step cost, encounter rate, the gate and boss.
-21. Design soft lock.
-
-**First build tasks (after M0)**
-22. Sign in and create a player save.
-23. Tick a task; the server awards XP and energy; daily reset.
-24. Skill and total level display.
-25. The shared feed.
+After M0 finishes, the first shared build tasks (M1) are: sign-in and saved player -> tick a task with server XP/energy & daily reset -> skill and total level display -> shared feed.
 
 ## 8. Open items
 
 Resolved 2026-12-26:
-- **Merging (`D-54`):** Confirmed — all four leads hold final domain sign-off in their own area; Kristian and Jasper act as Code Merge Approvers who check safety before clicking Merge.
-- **Antigravity rules file (`D-55`):** Confirmed — Antigravity natively discovers root `AGENTS.md` -> `CLAUDE.md`.
+- **Merging (`D-54`):** All four leads hold final domain sign-off in their own area; Kristian and Jasper act as Code Merge Approvers.
+- **Antigravity rules file (`D-55`):** Antigravity natively discovers root `AGENTS.md` -> `CLAUDE.md`.
 - **Tech stack & free-tier limits (`D-53`):** Approved — React + Vite on Cloudflare Pages + Convex Free ($0/month).
 
-Remaining owner-scoped questions and P1/P2/P3 suggestions live in [ROADMAP.md](../ROADMAP.md) and [docs/OPEN_QUESTIONS.md](OPEN_QUESTIONS.md), routed cleanly to each owner so everyone decides their own area.
+Where open items live now (`D-57`):
+- **Owner-specific questions:** inside each person's brief under `docs/briefs/`.
+- **Group-wide decisions for our next meeting:** [docs/MEETING_AGENDA.md](MEETING_AGENDA.md).
 
 ## 9. Risks
 

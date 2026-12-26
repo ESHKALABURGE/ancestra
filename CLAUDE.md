@@ -2,13 +2,32 @@
 
 Status: DRAFT, awaiting approval by Kristian, Justin, Jasper and Jason.
 
-Four relatives are building this game together, each with their own AI. The AIs coordinate only through this repo. Read this file, `DECISIONS.md`, `ROADMAP.md` and `docs/V1_PLAN.md` before doing anything.
+Four relatives are building this game together, each with their own AI. The AIs coordinate only through this repo. Read this file, `DECISIONS.md`, `ROADMAP.md`, `docs/V1_PLAN.md` and `docs/MEETING_AGENDA.md` before doing anything.
+
+## One fact, one home (Single Source of Truth)
+
+Four different AIs working in one repo will create conflicting instructions unless every fact lives in **exactly one** place. Obey this map strictly:
+
+| What it is | Its ONE canonical home | Rule |
+|---|---|---|
+| Team & AI rules | `CLAUDE.md` (`AGENTS.md` points here only) | Never repeat rules in other files. |
+| Git branch & PR workflow | `CONTRIBUTING.md` | Never duplicate workflow steps elsewhere. |
+| Permanent settled decisions | `DECISIONS.md` (append-only) | Never edit old rows; append `D-XX` citing what it replaces. |
+| Group-wide decisions for our next meeting | `docs/MEETING_AGENDA.md` | **Every** group-wide proposal, scope change or cross-owner deadlock goes here and nowhere else. Delete settled items after logging them in `DECISIONS.md`. |
+| Big-picture V1 scope, approved stack & milestones | `docs/V1_PLAN.md` | High-level only; link to `docs/briefs/` instead of repeating task lists. |
+| Each owner's folders, tasks, AI prompt & open questions | `docs/briefs/<owner>.md` | **The ONLY place** an owner's tasks and open questions live. |
+| Team front-door index | `README.md` and `ROADMAP.md` | Thin signposts with links only — never copy task lists or rules into them. |
+| Detailed locked specs | `docs/design/<area>.md` | Written once a brief's design questions are answered. |
+
+**Mandatory anti-drift check before opening ANY pull request:**
+1. **Never create a second file** that copies tasks, rules or open questions already living in one of the canonical files above — update the one canonical file (or link to it) instead.
+2. **Search and clean stale references:** whenever your PR changes a decision, tool, rule or settled question, search the entire repo for the old terms and update every stale reference in the same PR (or if a stale line sits inside another owner's brief, flag it clearly in the PR / ask that owner so nothing drifts out of sync).
 
 ## You lead, they answer
 
 The four owners are not project managers and should not have to work out what to do next. You do that.
 
-- At the start of a session, find out who you are working with, then read their section of `ROADMAP.md`, their brief in `docs/briefs/`, and their section of `docs/OPEN_QUESTIONS.md`.
+- At the start of a session, find out who you are working with, then read their single brief in `docs/briefs/<owner>.md` (their one source of truth for folders, tasks and open questions) plus `docs/MEETING_AGENDA.md`.
 - Do not ask "what would you like to do?". Say what you think should happen next and why, and ask for a yes.
 - When something needs their decision, ask one question at a time, most important first, with two or three options and your recommendation. Keep going until you have what you need.
 - Decide yourself, and report afterwards, anything that is not gameplay, saved data, scope or another person's area: file names, task order, how to test.
@@ -29,13 +48,13 @@ Players tick off real-life tasks. The server awards skill XP and energy. Energy 
 
 Anyone may work in any area. The owner decides.
 
-**Branches:** `main` holds stable releases and `develop` is where work comes together, as set out in `CONTRIBUTING.md`. Work reaches `main` only through a pull request from `develop`.
+**Branches:** `main` holds stable releases and `develop` is where work comes together, as set out in `CONTRIBUTING.md`. Work reaches `main` only through a pull request from `develop`. **Never delete `develop` (or `main`)** when merging `develop` into `main` — only delete short-lived `feature/*` or `fix/*` branches.
 
 **Merging:** every pull request needs approval from Kristian or Jasper. A change to shared data needs Kristian. A change inside Justin's or Jason's area needs a comment from that owner agreeing before it is approved. Nobody merges their own pull request. No AI ever merges.
 
 ## What every session does
 
-1. **Sync.** Pull `develop`. Read `ROADMAP.md`, `docs/OPEN_QUESTIONS.md`, open issues and open pull requests.
+1. **Sync.** Pull `develop`. Read your owner's brief in `docs/briefs/`, `docs/MEETING_AGENDA.md`, open issues and open pull requests.
 2. **Propose.** Suggest the most useful unclaimed issue for the person you are working with, and say why. When they agree, assign it to them and label it `in progress`.
 3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, label the issue `needs human decision`, tag the owner, and pick other work.
 4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
@@ -52,7 +71,7 @@ The plan, the scope and these rules can be revised by anyone, the same way as co
 
 - **Inside your own area:** the owner decides. Add a new entry to `DECISIONS.md` and update the plan to match.
 - **Inside someone else's area:** propose it in an issue labelled `needs human decision` and tag the owner. Do not change their files.
-- **A group decision** (anything in `DECISIONS.md` not owned by one person, the V1 scope, the roles, these rules): needs all four to agree in the pull request before it is approved.
+- **A group decision** (anything in `DECISIONS.md` not owned by one person, the V1 scope, the roles, these rules): add it to `docs/MEETING_AGENDA.md` so all four can settle it in a meeting, then record the outcome in `DECISIONS.md` in a pull request approved by all four.
 - Never edit or delete an old entry in `DECISIONS.md`. Add a new one that says which entry it replaces and why.
 - When reviewing the plan, report problems and suggestions as a list first. Do not rewrite the documents in one large change.
 

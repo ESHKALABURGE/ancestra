@@ -1,0 +1,33 @@
+# Group Meeting Agenda (`docs/MEETING_AGENDA.md`)
+
+> **This is the ONE place for group-wide decisions and changes that need all four of us (Kristian, Jasper, Justin, and Jason) to decide together in a meeting.**
+>
+> **Rules for all four AIs (`CLAUDE.md`):**
+> - If a question belongs to **one owner**, do **NOT** put it here — put it in that owner's brief (`docs/briefs/<owner>.md`).
+> - If a decision affects **everyone** (V1 scope, shared rules, milestone order, reopening a group decision in `DECISIONS.md`, or a cross-owner tie), add **one short plain-English item** here.
+> - Once we decide an item in a meeting: append the decision to [DECISIONS.md](../DECISIONS.md), update the single canonical file affected, and **delete the settled item from this file** so this agenda stays clean.
+
+---
+
+## Waiting for Our Next Meeting
+
+### 1. Move the Honesty Feed (M5) up right after Milestone 1? *(Priority: P2 — Nice early win)*
+- **The idea:** Right now, the Honesty features (objections, replies, notifications, disputed %) are scheduled at Milestone 5. If we build them right after Milestone 1 (task-ticking + feed), all four of us can start using the real-life habit app live together from Week 1 while the map and battles are being built.
+- **Options:**
+  - **A (Recommended):** Move Honesty up to Milestone 1.5 so we can playtest real-life logging immediately.
+  - **B:** Keep the current milestone order (`M1 -> M2 -> M3 -> M4 -> M5`).
+- **Needs:** All four to agree (changes milestone order in `docs/V1_PLAN.md`).
+
+### 2. Reopen `D-06` to allow a next-morning XP-only grace window? *(Priority: P3 — Preference)*
+- **The idea:** Since the day resets at midnight PH time (`D-43`), someone who finishes a late-night workout and forgets to tick the box before sleeping currently loses credit permanently. Allowing yesterday's forgotten tasks to be ticked until **12:00 PM PHT the next morning for 100% XP and 0% Energy** protects real-life motivation without allowing anyone to hoard or delay Energy.
+- **Options:**
+  - **A:** Add a next-morning noon grace window (`100% XP / 0% Energy`, single config setting).
+  - **B:** Keep strict midnight same-day logging (`D-06` unchanged).
+- **Needs:** All four to agree (modifies `D-06`).
+
+### 3. Add a "Saved-Team PvP" bridge before Live PvP? *(Priority: P3 — Preference)*
+- **The idea:** Live online PvP (Milestone 6) is the hardest feature to build. Letting players challenge each other's saved 3-creature squads (controlled by the wild-battle AI from Milestone 3) takes very little extra code, unlocks early family bragging rights, and works even when we are free at different hours.
+- **Options:**
+  - **A:** Add Saved-Team PvP as an early step before Live PvP (Milestone 6a -> 6b).
+  - **B:** Keep V1 strictly Live PvP only (`D-33` unchanged).
+- **Needs:** All four to agree (adds a small mode to V1 scope).
