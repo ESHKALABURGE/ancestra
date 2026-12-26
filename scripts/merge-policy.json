@@ -4,6 +4,7 @@
   "autoMergeStatusNote": "OFF until all four approve Issue #145 (amending D-38), the repo is Public with GitHub Rulesets locking develop/main, and app tests exist.",
   "neverSelfMerge": true,
   "requireLinkedIssueForGreenLane": true,
+  "requireDoneWhenForGreenLane": true,
   "requiredCheckName": "Metal Detector & Risk Tier",
   "emergencyStopLabel": "stop-automerge",
   "holdLabels": [
