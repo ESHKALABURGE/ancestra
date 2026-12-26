@@ -38,4 +38,5 @@
 - **Options:**
   - **A:** Add a penalty. The group also decides what it is.
   - **B:** Keep `D-12` unchanged: no penalty beyond `D-68`.
+- **Votes so far:** Justin: B.
 - **Needs:** All four to agree (modifies `D-12`).

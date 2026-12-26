@@ -2,78 +2,100 @@
 
 **Owner:** Kristian. This note holds the locked design of the world and movement. Each section names the decision and the card that settled it. Anything not here, or marked open, is not decided yet.
 
-Already fixed by the group: a 10 by 10 grid of regions, each 15 by 15 tiles, with others unlocked by total level plus a boss (`D-31`, `D-32`).
+Already fixed by the group: the world shape (`D-77`, which replaces `D-31`), and that locked regions open by total level plus a boss (`D-32`).
 
-## 1. Launch regions (`D-66`, from #29)
+| Layer | What it is |
+|---|---|
+| **Universe** | The whole world: 9 by 9 maps, which makes nine regions |
+| **Region** | A block of 3 by 3 maps with **one theme** |
+| **Map** | 15 by 15 tiles, walked one tile at a time |
+
+## 1. Launch world (`D-66`, from #29)
 
 ### 1.1 Layout
 
-Six regions are open at launch, in a compact loop in the middle of the world. The first locked region touches the start.
+Two regions are open at launch, 18 maps in all. The first locked region touches the start.
 
 ```text
-        col 4   col 5   col 6
-row 5     3       4       5
-row 6     2       1       6
-row 7     .       L       .
+The nine regions          The maps along the middle row
 
-1 = start, then harder in order up to 6
-L = first locked region
+  .   .   .                region 2       region 1       locked
+  2   1   L              [B] [ ] [ ] | [ ] [S] [ ] | [ ] [ ] [ ]
+  .   .   .
+
+1 = start region, in the middle of the universe     S = start map
+2 = second open region                              B = boss map
+L = first locked region        . = closed at launch
 ```
 
-Columns count from the left and rows from the top, both from 1 to 10. Every other region is closed at launch.
+- **Start:** the middle map of region 1.
+- **Inside a region:** all nine maps are open, and a player can walk between any two that touch.
+- **Between regions:** one crossing, on the middle row. Region 2 and the locked region are each entered only from region 1.
+- **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
+- **Room to grow:** the start is in the middle, so later regions can open in any direction.
 
-- **Order:** regions get harder from 1 to 6.
-- **Open borders:** 1-2, 2-3, 3-4, 4-5, 5-6 and 6-1. The border between 1 and 4 is closed, so the path reads as a loop.
-- **The locked region** is entered only from region 1.
-- **Room to grow:** the loop sits mid-map, so later regions can be added in any direction.
+Each map has one fixed **entrance** tile, set in its region file.
 
 ### 1.2 The gate
 
 The locked region opens when a player has **both**:
 
-1. beaten the boss, which stands on a fixed tile in **region 6**, one region from the start; and
-2. reached **total level 50**.
+1. beaten the boss, on a fixed tile in the far map of **region 2**, four maps from the start map; and
+2. reached the **total level** for it.
 
-Total level 50 is Kristian's proposal. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`).
+**The level is provisional.** 50 is only a placeholder until Jasper has run the economy simulation. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`), so nothing should be built with 50 written into it.
+
+The boss tile stands close to that map's entrance, because a lost boss fight already costs the entry fee and the walk back.
 
 ### 1.3 Why this shape
 
-Walking costs energy, so long paths and backtracking hurt. A loop keeps every region close to home, and putting the locked region beside the start shows every player the goal on day one.
+Walking costs energy, so long paths hurt. Starting in the middle keeps both regions close, and putting the locked region beside the start shows every player the goal on day one. Two regions let players feel two themes, and two sets of rules once modifiers exist, without having to fill all nine.
 
-### 1.4 Open: names and themes
+### 1.4 Themes and creatures are separate
 
-The theme is **not decided**. These are the choices. Creatures named here only set a mood; Jason designs the creatures and Jasper decides how regions look.
+- A **region theme** sets the look and mood of its nine maps. Jasper decides how it looks.
+- A **creature class** has its own theme, set by Jason (`D-74`).
+- A region theme never decides which classes live there, and the two do not have to match. A volcano region does not have to be full of fire creatures.
+- The only link is a **region modifier** (`D-76`), which may make one class stronger or weaker in that region. Its rules are Justin's, in `docs/design/battle.md`.
+
+### 1.5 The theme choices
+
+The theme is not decided; the question is in [Kristian's brief](../briefs/kristian.md), Q3. Three regions need a theme for launch: two open, and the locked one.
 
 | Region | A. Philippine-inspired | B. Classic nature | C. Ancestor themed |
 |---|---|---|---|
 | 1 (start) | Home Barrio: village and fields | Green Meadow: grassland | Hearth Village: the first home |
-| 2 | Rice Terraces: stepped green hills | Quiet Woods: light forest | Elder Grove: ancient trees |
-| 3 | Bamboo Forest: dense and misty | River Valley: water and reeds | Whispering Marsh: fog and lights |
-| 4 | Limestone Caves: dark tunnels | Stone Hills: rocky ground | Bone Hills: remains of old giants |
-| 5 | Mangrove Coast: roots and tide pools | Dry Canyon: desert | Sunken Shrine: flooded ruins |
-| 6 (boss) | Storm Ridge: windy cliffs | Frost Peak: snow | Guardian Steps: mountain stairs |
+| 2 (boss) | Storm Ridge: windy cliffs | Frost Peak: snow | Guardian Steps: mountain stairs |
 | Locked | Sleeping Volcano | Ember Crater | First Tomb |
+| Ideas for later regions | Rice Terraces, Bamboo Forest, Limestone Caves, Mangrove Coast | Quiet Woods, River Valley, Stone Hills, Dry Canyon | Elder Grove, Whispering Marsh, Bone Hills, Sunken Shrine |
 
 **How each could feel:**
 
-- **A. Philippine-inspired:** nipa huts and dirt paths at home, glowing pools in the caves, lightning on the ridge, and a smoking volcano visible from the start. Personal to the group.
-- **B. Classic nature:** flowers and tall grass, bridges over the river, red rock, ice, then lava. Familiar and simple to draw.
-- **C. Ancestor themed:** a bonfire where the ancestors settled, floating lights in the marsh, paths through giant skeletons, and a stairway watched by statues. Mysterious, and closest to the game's name.
+- **A. Philippine-inspired:** nipa huts and dirt paths at home, lightning on the ridge, and a smoking volcano visible from the start. Personal to the group.
+- **B. Classic nature:** flowers and tall grass, then ice, then lava. Familiar and simple to draw.
+- **C. Ancestor themed:** a bonfire where the ancestors settled, and a stairway watched by statues. Mysterious, and closest to the game's name.
 
 A mix is also possible.
 
 ## 2. Map and battle hand-off (`D-67`, from #32)
 
-**Needs Justin's yes.** This is Kristian's half of a shared decision; `docs/design/battle.md` should point here once Justin agrees.
+**Needs Justin's yes on running away.** He agreed to the first version on 2026-12-26. Losing and running away were split after the merge meeting on 27 December. `docs/design/battle.md` holds the battle side.
 
 ### 2.1 What the player experiences
 
-- **Win:** they stay on the tile where the fight started.
-- **Lose:** they return to the entrance of the region they are in. They keep everything they own, and creatures heal fully as usual (`D-29`).
-- **Run away:** allowed at any time in a wild or boss fight, and treated exactly like a loss.
-- **Interrupted** (app closed or signal lost): the fight is saved and waits. The player must finish it before walking again. If it is still unfinished at the daily reset (12 midnight Philippine time, `D-43`), it counts as a loss.
+| How the fight ends | Where the player is | What it costs |
+|---|---|---|
+| **Win** | Stays on the same tile | Nothing |
+| **Lose** | Entrance of the **map** they are on | The walk back |
+| **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
 
-Each region has one fixed **entrance** tile, set in its region file.
+- **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
+- **Losing** takes nothing else. The player keeps everything they own.
+- **Running away** is chosen on the player's **own turn**, in place of a move, in **wild and boss fights only**. It gives no capture roll and no EX, and never counts as beating a boss. PvP has its own forfeit rules (Justin's).
+- **Not enough energy to run:** the option is not available. The player can still fight on.
+- **Interrupted** (app closed or signal lost): the fight is saved and waits. The player must finish it before walking again. If it is still unfinished at their daily reset, it counts as a **loss**, not as running away.
+
+The running cost is an exception to `D-44` (a wild battle costs no energy beyond the steps). Jasper sets the amount in the economy file (`D-47`).
 
 ### 2.2 What the map sends
 
@@ -81,14 +103,14 @@ Each region has one fixed **entrance** tile, set in its region file.
 |---|---|
 | `encounterId` | One id for this fight, so it can never be started or paid out twice |
 | `playerId` | Who is fighting |
-| `regionId`, `tile` | Where it started |
+| `regionId`, `mapId`, `tile` | Where it started. The region is needed for its modifier (`D-76`) |
 | `kind` | `wild` or `boss` |
 | `encounterRef` | Which encounter table or which boss to use |
 | `team` | The player's one to three creatures (`D-45`) |
 
 The battle side picks the actual wild creatures from the table, using its own seeded randomness.
 
-**Bosses:** if the boss has an entry cost (pull request #150), the player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again.
+**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`). The player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again, and running away does not give it back.
 
 ### 2.3 What the battle sends back
 
@@ -100,19 +122,20 @@ The battle side picks the actual wild creatures from the table, using its own se
 | `captured` | Creatures captured, after the capture step is finished |
 | `exProgress` | EX progress earned by each creature |
 
-The map uses `result` to place the player. For a boss win, it also records the win for the region gate.
+The map uses `result` to place the player: `loss` moves them to the map entrance, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
 
 The server handles both messages. The browser never reports a result.
 
 ### 2.4 Checked for abuse
 
 - **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
-- **Running away to hunt for rare creatures:** costs the walk back from the entrance.
-- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward.
+- **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
+- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward and only reaches the same map's entrance.
+- **Running from a boss and trying again:** the entry cost is charged again.
 
 ### 2.5 To watch when playing
 
-A fight interrupted shortly before midnight has very little time to be resumed. If that feels unfair, add a short grace period.
+A fight interrupted shortly before a player's reset has very little time to be resumed. If that feels unfair, add a short grace period.
 
 ## 3. Soft lock (`D-68`, from #31)
 
@@ -129,16 +152,17 @@ Any other unlock added in #36 follows the same rule: it cannot be started or use
 
 ### 3.2 Standing in a region that locks
 
-The player is moved to the entrance of the **closest region they are still allowed in**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+The player is moved to the entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
 
-Closest means the fewest regions away along open borders. If two are equally close, the easier one is used.
+Regions lock and unlock as a whole, so this is always a map in another region. Closest means the fewest maps away along open borders. If two are equally close, the easier one is used.
 
 ### 3.3 Removing a task after spending its energy
 
 - Unspent energy from the task is removed straight away.
 - Any part already spent is **owed**, and comes off the energy the player earns next.
-- Exactly: owed energy is what the player spent that day minus what they still earned that day after the removal, never below zero.
-- Energy owed stays until it is paid, so skipping a day does not clear it.
+- Exactly: owed energy is what the player spent on the day of that task, minus what they still earned that day after the removal, never below zero. This also covers removing a task from an earlier day.
+- Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
+- Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
 
 ### 3.4 Open: a penalty
 
@@ -149,3 +173,26 @@ Kristian would like a penalty when a player is moved out of a region this way, a
 - **Tick, spend, then remove for free energy:** closed by owed energy.
 - **Staying in a locked region by never leaving:** closed by the move.
 - **Honest mistakes:** removing a wrong tick costs only what that tick gave.
+
+## 4. Each player's daily reset (`D-78`)
+
+The group decided that every player has their own reset time instead of one midnight for everyone (`D-78`, which replaces `D-43`). It means late-night tennis is not wiped at midnight. This section is how it is built.
+
+- **Chosen once,** when the account is created: a time of day and a time zone. The sign-up screen says clearly that it cannot be changed later.
+- **Fixed afterwards.** Only Kristian can correct it by hand, for a mistake or a move to another time zone.
+- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). When weekly and monthly tasks roll over is Jasper's to set.
+- **The server decides** when a player's day ends. The clock on their phone is never used.
+
+### 4.1 New saved data
+
+Two fields on the player's account, to be added to the shared data shapes in #33:
+
+| Field | Meaning |
+|---|---|
+| `resetTime` | The time of day their day ends, for example `03:00` |
+| `timeZone` | A named time zone, for example `Asia/Manila`, so clock changes in other countries are handled |
+
+### 4.2 Checked for abuse
+
+- **Moving the reset to get two days of energy in one:** closed, because players cannot change it. When Kristian corrects one by hand, it must not give a second reset within the same day.
+- **Changing the phone's clock:** does nothing.
