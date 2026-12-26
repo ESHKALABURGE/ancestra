@@ -14,7 +14,7 @@
 4. Open a pull request into `develop`. Describe the change, checks and dependencies.
 5. Ask Kristian or Jasper to review the pull request.
 6. After review and testing, merge the task into `develop` and update the issue.
-7. When the integrated work is ready for release, open a pull request from `develop` into `main` for review.
+7. When the integrated work is ready for release (after testing `develop` and aligning as a team), open a pull request from `develop` into `main` for review. **Never delete the `develop` branch after merging `develop` into `main`** — only delete short-lived `feature/*` or `fix/*` branches.
 
 ## Working in parallel
 
