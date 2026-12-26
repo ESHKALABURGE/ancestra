@@ -156,9 +156,32 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
 
-## 4. Leaving a fight, and the hand-off to the map
+## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 
-This section arrives with pull request #164, which goes in together with Kristian's #158 (`D-67`).
+What happens around a fight is Kristian's and is written in `docs/design/world.md` section 2: where the player ends up after a win or a loss, what the map sends to start a fight, and what the battle system sends back. Justin agreed to it on the pull request for #32. This section holds only the battle side.
+
+### 4.1 Running away
+
+- A player may run away from a **wild or boss** fight. It is chosen on the player's **own turn**, in place of a move.
+- Running away is treated exactly like a loss: no EX, no capture roll, and the map returns the player to the entrance of the map they are on.
+- A boss entry cost already paid is not given back.
+- There is no running away in PvP. Leaving a PvP match is a forfeit (#60).
+- Wild creatures never run away.
+
+### 4.2 An interrupted fight
+
+- A wild or boss fight that is interrupted is saved and waits for the player. It resumes exactly where it stopped, with the same seed, so nothing can be re-rolled by closing the app.
+- If it is still unfinished at the player's own daily reset (`D-78`) it ends as a loss.
+
+### 4.3 What the battle system sends back
+
+The result (`win`, `loss` or `fled`), how the fight ended, the creatures captured once the capture step is finished, and the EX progress each creature earned (`docs/design/breeding-ex.md` section 2). The exact fields are in `docs/design/world.md` section 2.3.
+
+### 4.4 Checked for abuse
+
+- **Running to re-roll which wild creatures appear.** Costs the walk back from the map entrance each time.
+- **Closing the app to dodge a loss or re-roll a turn.** Closed: the fight waits, resumes with the same seed, and ends as a loss at the player's reset.
+- **A boss loss costs twice,** the entry cost and the walk back. Accepted; it is counted when the entry cost is set (#151).
 
 ## 5. Undiscovered skills (`D-75`)
 
