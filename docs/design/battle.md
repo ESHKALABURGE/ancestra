@@ -158,12 +158,13 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 
 ## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 
-What happens around a fight is Kristian's and is written in `docs/design/world.md` section 2: where the player ends up after a win or a loss, what the map sends to start a fight, and what the battle system sends back. Justin agreed to it on the pull request for #32. This section holds only the battle side.
+What happens around a fight is Kristian's and is written in `docs/design/world.md` section 2: where the player ends up after a win, a loss or running away, what running away costs, what the map sends to start a fight, and what the battle system sends back. Justin agreed to it on the pull request for #32. This section holds only the battle side.
 
 ### 4.1 Running away
 
 - A player may run away from a **wild or boss** fight. It is chosen on the player's **own turn**, in place of a move.
-- Running away is treated exactly like a loss: no EX, no capture roll, and the map returns the player to the entrance of the map they are on.
+- Running away gives no EX and no capture roll, and never counts as beating a boss.
+- **Running away is not a loss.** The player stays on the tile they were on and pays a small energy cost. A loss sends them back to the entrance of the map. The cost, and the rule that the option is not offered when the player cannot pay it, are Kristian's and are in `docs/design/world.md` section 2.1.
 - A boss entry cost already paid is not given back.
 - There is no running away in PvP. Leaving a PvP match is a forfeit (#60).
 - Wild creatures never run away.
@@ -179,7 +180,8 @@ The result (`win`, `loss` or `fled`), how the fight ended, the creatures capture
 
 ### 4.4 Checked for abuse
 
-- **Running to re-roll which wild creatures appear.** Costs the walk back from the map entrance each time.
+- **Running to re-roll which wild creatures appear.** Costs the running cost each time, plus the steps to find the next encounter.
+- **Running from a fight that is going badly, to dodge the loss.** Allowed. It costs energy and gives nothing. It does make running cheaper than losing, so real losses will be rare; the running cost is one setting Jasper can raise if playtests show that fights have stopped being risky.
 - **Closing the app to dodge a loss or re-roll a turn.** Closed: the fight waits, resumes with the same seed, and ends as a loss at the player's reset.
 - **A boss loss costs twice,** the entry cost and the walk back. Accepted; it is counted when the entry cost is set (#151).
 
