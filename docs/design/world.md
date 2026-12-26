@@ -76,3 +76,63 @@ The theme is not decided; the question is in [Kristian's brief](../briefs/kristi
 - **C. Ancestor themed:** a bonfire where the ancestors settled, and a stairway watched by statues. Mysterious, and closest to the game's name.
 
 A mix is also possible.
+
+## 2. Map and battle hand-off (`D-67`, from #32)
+
+**Needs Justin's yes on running away.** He agreed to the first version on 2026-12-26. Losing and running away were split after the merge meeting on 27 December. `docs/design/battle.md` holds the battle side.
+
+### 2.1 What the player experiences
+
+| How the fight ends | Where the player is | What it costs |
+|---|---|---|
+| **Win** | Stays on the same tile | Nothing |
+| **Lose** | Entrance of the **map** they are on | The walk back |
+| **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
+
+- **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
+- **Losing** takes nothing else. The player keeps everything they own.
+- **Running away** is chosen on the player's **own turn**, in place of a move, in **wild and boss fights only**. It gives no capture roll and no EX, and never counts as beating a boss. PvP has its own forfeit rules (Justin's).
+- **Not enough energy to run:** the option is not available. The player can still fight on.
+- **Interrupted** (app closed or signal lost): the fight is saved and waits. The player must finish it before walking again. If it is still unfinished at their daily reset, it counts as a **loss**, not as running away.
+
+The running cost is an exception to `D-44` (a wild battle costs no energy beyond the steps). Jasper sets the amount in the economy file (`D-47`).
+
+### 2.2 What the map sends
+
+| Field | Meaning |
+|---|---|
+| `encounterId` | One id for this fight, so it can never be started or paid out twice |
+| `playerId` | Who is fighting |
+| `regionId`, `mapId`, `tile` | Where it started. The region is needed for its modifier (`D-76`) |
+| `kind` | `wild` or `boss` |
+| `encounterRef` | Which encounter table or which boss to use |
+| `team` | The player's one to three creatures (`D-45`) |
+
+The battle side picks the actual wild creatures from the table, using its own seeded randomness.
+
+**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`). The player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again, and running away does not give it back.
+
+### 2.3 What the battle sends back
+
+| Field | Meaning |
+|---|---|
+| `encounterId` | The same id |
+| `result` | `win`, `loss` or `fled` |
+| `endedBy` | `played` or `reset`, so the player can be told why a fight was lost |
+| `captured` | Creatures captured, after the capture step is finished |
+| `exProgress` | EX progress earned by each creature |
+
+The map uses `result` to place the player: `loss` moves them to the map entrance, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
+
+The server handles both messages. The browser never reports a result.
+
+### 2.4 Checked for abuse
+
+- **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
+- **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
+- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward and only reaches the same map's entrance.
+- **Running from a boss and trying again:** the entry cost is charged again.
+
+### 2.5 To watch when playing
+
+A fight interrupted shortly before a player's reset has very little time to be resumed. If that feels unfair, add a short grace period.
