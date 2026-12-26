@@ -43,7 +43,7 @@ Card #22 is marked as waiting on Jason, and `CLAUDE.md` says to show those first
 D-15, D-16 (3v3, speed order, player picks move and target), D-20 to D-23 (no species; class plus five genes; class by majority; purity; five fixed body slots), D-24 (all launch skills complete at launch), D-25 (no creature levels; EX versions), D-28 (rare skills in deeper regions), D-30 (start with one creature), D-45 (teams of one to three), D-46 (bosses and encounter tables sit with Justin later), D-49 (you design freely; systems adapt), D-54 (you have final domain sign-off on creatures & skills), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
 ## Ask them
-1. **Classes & themes:** How many classes (5 to 7), and what is each class's theme and vibe?
+1. ~~**Classes & themes:** How many classes (5 to 7), and what is each class's theme and vibe?~~ **Settled (`D-74`, `#17`):** six classes descended from the First Six (`docs/design/creatures.md`).
 2. **Creature stats:** What stats does every creature have, besides Speed?
 3. **Class bonuses:** What stat bonus does each class give, and does Purity (`5/5`, `4/5`, `3/5`) scale that bonus?
 4. **Individual creature stats:** Where do one creature's own stats come from? (If only from class, every creature of a class is identical. One simple option: each of the 5 genes adds a bit of its own class's stats.)
