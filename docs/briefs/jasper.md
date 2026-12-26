@@ -11,7 +11,7 @@
 - A creature art pipeline: one canvas size, a base body per class, five part layers that stack, an EX effect. Every skill's part drawn.
 
 ## Already decided
-D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, his preference for "yesterday" noted), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (he sets wager caps), D-37 (tasks and quests; perks are his call), D-43, D-47, D-48.
+D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, his preference for "yesterday" noted), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (he sets wager caps), D-37 (tasks and quests; perks are his call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`).
 
 ## Ask them
 1. For each skill, what are the activities under it? At least two each.
@@ -25,7 +25,7 @@ D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LL
 9. Do you want to reopen same-day logging (D-06) with the group?
 10. Art: what style, what canvas size, and how do parts attach to different class bodies?
 11. Which tool makes the art, and how is one consistent style kept across more than a hundred parts?
-12. Which rules file does Antigravity read, so it follows `CLAUDE.md`?
+12. ~~Which rules file does Antigravity read, so it follows `CLAUDE.md`?~~ **Settled (`D-55`):** Antigravity natively discovers root `AGENTS.md`, which points to `CLAUDE.md`.
 
 Check every task before proposing it: is it a fact (done or not done), does it have a minimum, can it be ticked twice for one activity, does it overlap another task, could someone tick it with almost no effort.
 

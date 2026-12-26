@@ -10,7 +10,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 **Real world (Jasper)**
 - Five skills: Tennis, Golf, Running, Survival, Cooking. Each has several activities.
-- Tick-box tasks in three rhythms (daily, weekly, monthly), each worth fixed XP and energy. Daily caps.
+- Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (with daily caps); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
 - Quests: one-time goals. Perks: Jasper's call.
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
 - Same-day logging. The day resets at 12 midnight Philippine time for everyone.
@@ -69,20 +69,20 @@ Justin now has the longest list: the battle system, live PvP and the tournament 
 
 Jason is new to AI. His work is mostly design documents and data files, which is the gentlest way in: his AI helps him write and check content, and nothing he does can break the engine.
 
-## 5. Recommended tech stack (for Kristian to approve)
+## 5. Approved tech stack (`D-53`)
 
-| Need | Recommendation | Why |
+| Need | Choice | Why |
 |---|---|---|
 | Language | TypeScript everywhere | One language for browser, server and game rules. |
-| Web app | Next.js | Pages and server code in one project. Well known to every AI tool. |
-| Database, login, live connection | Supabase | One service gives a Postgres database, email-link sign-in, and realtime channels for live PvP. Checked against current docs. |
-| Hosting | Vercel | Every pull request gets its own preview link, which is how "how to try it" works. |
-| Game rules | A plain TypeScript package with no web code | Battles, breeding, capture and XP can be tested on their own, and the server is the only thing that runs them. |
-| Content | JSON files under `content/`, checked by a schema on every pull request | Anyone adds a skill or a task without touching code, and a typo is caught automatically. |
+| Web app | React + Vite (TypeScript) | Lightweight, fast browser app ideal for a login-gated game (no heavy server-side page rendering needed). |
+| Hosting & previews | Cloudflare Pages | $0/month forever, supports GitHub organization repos (`ESHKALABURGE`) natively, and gives every pull request its own preview link. |
+| Database, login, live updates & timers | Convex (Free plan) | One TypeScript backend gives saved data, Google/email sign-in, automatic live updates, free isolated preview databases, zero inactivity pauses, and built-in server timers for live PvP turns, egg hatching and midnight resets. |
+| Game rules | Plain TypeScript package (`packages/game-rules/`) with no web or database code | Battles, breeding, capture and XP can be tested on their own, stay vendor-independent, and run authoritatively on the server. |
+| Content | JSON files under `content/` (split per owner), checked by a schema on every pull request | Anyone adds a skill or task without touching code, zero merge conflicts across owners, and typos are caught automatically. |
 | Tests | Vitest, run by GitHub Actions on every pull request | A change cannot be approved while tests fail. |
-| Creature art | Transparent PNG layers on one fixed canvas size | Base body plus five parts stack in the browser. |
+| Creature art | Transparent PNG layers on one fixed canvas size (`apps/web/public/assets/`) | Base body plus five parts stack in the browser. |
 
-Not checked: current free-tier limits. Four players should fit, but Kristian should confirm before creating accounts.
+Free-tier limits verified 2026-12-26: Cloudflare Pages + Convex Free comfortably cover four players at $0/month without Vercel's GitHub-organization paywall or Supabase's 7-day inactivity pause.
 
 ## 6. Milestones
 
@@ -147,12 +147,12 @@ These become GitHub Issues once the repo exists. "Design" tasks end in a short d
 
 ## 8. Open items
 
-Needs the group:
-- **Merging.** The brief said each person has final say on their area and all four are equal. The latest answer makes Kristian and Jasper the only approvers. This plan reads that as: Justin and Jason still decide their areas, Kristian or Jasper press the button. Confirm.
+Resolved 2026-12-26:
+- **Merging (`D-54`):** Confirmed — all four leads hold final domain sign-off in their own area; Kristian and Jasper act as Code Merge Approvers who check safety before clicking Merge.
+- **Antigravity rules file (`D-55`):** Confirmed — Antigravity natively discovers root `AGENTS.md` -> `CLAUDE.md`.
+- **Tech stack & free-tier limits (`D-53`):** Approved — React + Vite on Cloudflare Pages + Convex Free ($0/month).
 
-Needs an owner (already in the task list): tie-breaks, individual stats, hidden genes, capture difficulty without species, perks, the daily energy maximum.
-
-To check: which rules file Antigravity reads; current free-tier limits.
+Remaining owner-scoped questions and P1/P2/P3 suggestions live in [ROADMAP.md](../ROADMAP.md) and [docs/OPEN_QUESTIONS.md](OPEN_QUESTIONS.md), routed cleanly to each owner so everyone decides their own area.
 
 ## 9. Risks
 
