@@ -40,3 +40,12 @@
   - **B:** Keep `D-12` unchanged: no penalty beyond `D-68`.
 - **Votes so far:** Justin: B.
 - **Needs:** All four to agree (modifies `D-12`).
+
+### 5. Make the repository public? *(Priority: P1 — unblocks #10)*
+- **The idea:** On GitHub's free plan, `main` and `develop` can only be protected if the repo is public. Kristian is in favour, only if all four agree (`D-70`).
+- **What strangers would see:** every plan, card, comment and first name, and the personal email addresses of three of us in the commit history. A check on 2026-12-26 found no passwords or keys. Copies made while it is public cannot be taken back.
+- **Options:**
+  - **A:** Yes, go public and turn on protection straight away.
+  - **B:** No, stay private and rely on trust.
+- **So far:** no objections at the merge meeting on 2026-12-27. Each person still writes a yes on the pull request before it is switched.
+- **Needs:** All four to agree. One no means it stays private.
