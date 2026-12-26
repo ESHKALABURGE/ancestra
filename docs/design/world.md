@@ -113,3 +113,39 @@ The server handles both messages. The browser never reports a result.
 ### 2.5 To watch when playing
 
 A fight interrupted shortly before midnight has very little time to be resumed. If that feels unfair, add a short grace period.
+
+## 3. Soft lock (`D-66`, from #31)
+
+If removing a task drops a player below an unlock, nothing already made is undone, but the feature switches off until the XP is earned back (`D-14`).
+
+### 3.1 What switches off
+
+| Unlock lost | Switched off | Still works |
+|---|---|---|
+| A region | Entering it or travelling to it | Every other open region; the boss win still counts |
+| Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
+
+Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
+
+### 3.2 Standing in a region that locks
+
+The player is moved to the entrance of the **closest region they are still allowed in**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+
+Closest means the fewest regions away along open borders. If two are equally close, the easier one is used.
+
+### 3.3 Removing a task after spending its energy
+
+- Unspent energy from the task is removed straight away.
+- Any part already spent is **owed**, and comes off the energy the player earns next.
+- Exactly: owed energy is what the player spent that day minus what they still earned that day after the removal, never below zero.
+- Energy owed stays until it is paid, so skipping a day does not clear it.
+
+### 3.4 Open: a penalty
+
+Kristian would like a penalty when a player is moved out of a region this way, agreed as part of the objection system. `D-12` says disputes are cosmetic only, so this needs all four. It is on the [meeting agenda](../MEETING_AGENDA.md), and there is no penalty until it is agreed.
+
+### 3.5 Checked for abuse
+
+- **Tick, spend, then remove for free energy:** closed by owed energy.
+- **Staying in a locked region by never leaving:** closed by the move.
+- **Honest mistakes:** removing a wrong tick costs only what that tick gave.
