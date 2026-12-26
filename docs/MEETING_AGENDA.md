@@ -5,6 +5,7 @@
 > **Rules for all four AIs (`CLAUDE.md`):**
 > - If a question belongs to **one owner**, do **NOT** put it here — put it in that owner's brief (`docs/briefs/<owner>.md`).
 > - If a decision affects **everyone** (V1 scope, shared rules, milestone order, reopening a group decision in `DECISIONS.md`, or a cross-owner tie), add **one short plain-English item** here.
+> - Each item here has one matching `type: group vote` issue so it shows on the board. The issue links here and does not repeat the options. Close it when the item is settled.
 > - Once we decide an item in a meeting: append the decision to [DECISIONS.md](../DECISIONS.md), update the single canonical file affected, and **delete the settled item from this file** so this agenda stays clean.
 
 ---

@@ -1,10 +1,15 @@
 # Project Ancestra — Team Front Door (`ROADMAP.md`)
 
-> **Thin index only (`D-57`).** Do **not** copy task checklists or open questions here — click your brief below for your single source of truth!
+> **Thin index only (`D-57`).** Do **not** copy task checklists or open questions here.
 
-## 1. Jump to Your Own Brief (Your Folders, Tasks & Open Questions)
+## 0. See What Is In Motion
 
-| Person | Area | Your Folders | Your Single Source of Truth |
+- **[The board](https://github.com/orgs/ESHKALABURGE/projects/1)**: every task as a card, in four columns: To do, In motion, Stuck, Shipped.
+- **[The same tasks as a list](https://github.com/ESHKALABURGE/ancestra/issues)**, and **[progress per milestone](https://github.com/ESHKALABURGE/ancestra/milestones)**.
+
+## 1. Jump to Your Own Brief (Your Folders & Open Questions)
+
+| Person | Area | Your Folders | Your Brief |
 | :--- | :--- | :--- | :--- |
 | **Kristian** (`@kristiankintanar`) | Engine, World & Infrastructure | `packages/contracts/`, `content/regions/`, `convex/`, `scripts/` | **[docs/briefs/kristian.md](docs/briefs/kristian.md)** |
 | **Jasper** (`@AcidTCell`) | Real World, Economy, UI & Art | `content/economy.json`, `content/skills/`, `content/quests/`, `apps/web/src/ui-kit/`, `apps/web/public/assets/` | **[docs/briefs/jasper.md](docs/briefs/jasper.md)** |
