@@ -149,3 +149,25 @@ Kristian would like a penalty when a player is moved out of a region this way, a
 - **Tick, spend, then remove for free energy:** closed by owed energy.
 - **Staying in a locked region by never leaving:** closed by the move.
 - **Honest mistakes:** removing a wrong tick costs only what that tick gave.
+
+## 4. Moving around on a phone (`D-67`, settles #30)
+
+| Extra | Version 1 |
+|---|---|
+| Add to the phone's home screen | **No.** Later; players use the browser for now |
+| Tap a tile to walk there, with a cost preview | **No.** Walking uses arrow buttons |
+| Travel between unlocked regions | **Yes, for energy** |
+
+### 4.1 Walking
+
+On-screen up, down, left and right buttons, one tile per press. Arrow keys do the same on a computer.
+
+### 4.2 Fast travel
+
+- A player can jump to the entrance of any region that is unlocked and that they have already walked to.
+- It costs a small amount of energy that **grows with distance**, counted as the fewest regions away along open borders. At launch the furthest open region is three away.
+- The player sees the cost and confirms before travelling.
+- It should cost less than walking the same way, or nobody would use it. Jasper sets the amounts in the economy file (`D-47`), under one day's energy (`D-10`).
+- Not allowed during an unfinished fight.
+
+Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.

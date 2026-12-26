@@ -33,7 +33,7 @@ D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-
    - What happens if a player is standing inside a region that just became soft-locked?
    - What happens if a player removes a task *after* already spending that day's energy?
 6. **Map-to-battle handshake (with Justin):** ~~What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?~~ **Settled (`D-65`)**, see [docs/design/world.md](../design/world.md).
-7. **Phone-first map polish (P2 — safe to iterate after M1/M2):** Support installing the web app to phone home screens, tap-to-walk with energy cost preview (not keyboard arrow keys only), and free fast-travel between already-unlocked region entrances so players don't pay a commute toll?
+7. **Phone-first map polish:** ~~Support installing the web app to phone home screens, tap-to-walk with energy cost preview (not keyboard arrow keys only), and free fast-travel between already-unlocked region entrances so players don't pay a commute toll?~~ **Settled (`D-67`)**, see [docs/design/world.md](../design/world.md).
 
 ## Your tasks
 
@@ -44,4 +44,4 @@ Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on th
 
 ## Technical notes (for Kristian's AI)
 - **Why `D-53` stack stays $0/month:** Cloudflare Pages supports GitHub organization repos natively, serves Vite static assets at `0ms` Worker CPU (avoiding Cloudflare's 10ms free SSR limit), gives unlimited bandwidth/dashboard members and 500 builds/mo with PR previews. Convex Free never pauses for inactivity, includes 1M function calls/mo, 6 team members, free 5-day isolated PR preview deployments, reactive real-time sync, Convex Auth, and 1M free scheduled functions (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and midnight PHT resets (`D-43`).
-- **Mobile UX (P2):** PWA `manifest.json` + A* tap-to-walk with energy preview + free fast-travel between unlocked region entry points + terrain sub-zones / Fog-of-War discovery %.
+- **Mobile UX (later, not version 1 — `D-67`):** PWA `manifest.json`, tap-to-walk, terrain sub-zones / Fog-of-War discovery %.
