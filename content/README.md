@@ -7,5 +7,5 @@ Each owner works ONLY inside their own drawer so four people and four AIs never 
 - `content/skills/` — **Jasper** (one JSON file per real-world skill)
 - `content/quests/` — **Jasper** (one-time quests)
 - `content/classes/` — **Jason** (one JSON file per creature class + its skills & EX versions)
-- `content/regions/` — **Kristian** (15x15 world region layouts & gates)
+- `content/regions/` — **Kristian** (themed regions of 3x3 maps, each map 15x15 tiles, & gates)
 - `content/encounters/` — **Justin** (wild encounter tables & bosses, added once Jason's classes exist)

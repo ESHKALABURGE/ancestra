@@ -16,17 +16,17 @@
 - Approved $0/month stack (`D-53`) live: **React + TypeScript (Vite)** hosted on **Cloudflare Pages** (with automatic PR preview links) + **Convex (Free)** for database, login, live updates and server timers, with Vitest + content schema checker running on every PR, and `.env.example` listing names only.
 - Agreed shared data shapes (`packages/contracts/`): player, activity log, task definition, class, skill, creature (five genes, EX progress, parents), region.
 - Sign-in (Convex Auth) and a saved player.
-- A 10 by 10 world of 15 by 15 regions (five or six open at launch, at least one locked behind total level plus a boss), where each step costs energy and can trigger an encounter.
+- A universe of 9 by 9 maps in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`), with two regions open at launch and one locked behind total level plus a boss (`D-66`), where each step costs energy and can trigger an encounter.
 - Soft lock working for every unlock (`D-14`).
 - A small agreed handshake with Justin's battle system: the map says an encounter started and with what; the battle system says how it ended.
 
 ## Already decided
-D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-40 (you hold the hosting/DB/login accounts), D-43 (midnight Philippine reset), D-44 (wild battles cost nothing beyond steps), D-46 (roles), D-47 (one economy file), D-48 (plain screens using Jasper's UI kit), D-50 (repo under `ESHKALABURGE`, `main`/`develop`/`feature/*` workflow), D-53 (approved stack: React + Vite on Cloudflare Pages + Convex Free), D-54 (all 4 own domain sign-off; Kristian & Jasper are Code Merge Approvers), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
+D-09, D-10 (energy, daily reset), D-14 (soft lock), D-32, D-77 (world shape), D-40 (you hold the hosting/DB/login accounts), D-43 (midnight Philippine reset), D-44 (wild battles cost nothing beyond steps), D-46 (roles), D-47 (one economy file), D-48 (plain screens using Jasper's UI kit), D-50 (repo under `ESHKALABURGE`, `main`/`develop`/`feature/*` workflow), D-53 (approved stack: React + Vite on Cloudflare Pages + Convex Free), D-54 (all 4 own domain sign-off; Kristian & Jasper are Code Merge Approvers), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
 ## Ask them
 1. **Repo visibility & locks:** Confirm flipping `ESHKALABURGE/ancestra` to **Public** (as of 2026-12-26 it still showed Private) so GitHub's free plan unlocks branch protection on `main` and `develop` (keeping deletions blocked!).
 2. **Sharing env settings safely:** How will the Convex deployment URL / env settings be shared with Jasper, Justin and Jason? (Never committed to Git; names only in `.env.example`.)
-3. **Launch regions:** Which five or six regions are open at launch, and where is the first locked region + boss gate?
+3. **Launch regions:** ~~Which five or six regions are open at launch, and where is the first locked region + boss gate?~~ **Layout and gate settled (`D-66`)**: two open regions and one locked, see [docs/design/world.md](../design/world.md) section 1. Still open: which themes (A, B, C or a mix), and the gate's total level (#36, after Jasper's economy simulation).
 4. **Encounter rate & step cost:** How often does a step trigger an encounter (and does it vary by region), and what step cost do you propose into Jasper's `content/economy.json`?
 5. **Soft-lock edge cases (`D-14`):**
    - Exactly which actions are disabled when XP drops below each unlock?
