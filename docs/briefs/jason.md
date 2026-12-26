@@ -4,12 +4,31 @@
 >
 > *Note for Jason's AI: Jason is new to working with AI. Go slowly, explain every step in plain everyday English (no technical jargon), and show him how to read a pull request. His work is pure game design notes and data files — nothing he edits can break the engine.*
 
+**How to work with Jason (for his AI):**
+- Do every git step yourself: the branch, the saving, the push and opening the pull request. Hand Jason only a link to read, and say in one sentence what it is.
+- For a creative question, never leave him with a blank page. Offer three worked examples he can react to, and say which one you would pick.
+- Keep each session to one card.
+- End every session by telling him what was decided, what you saved and where, and what comes next time.
+- He does not need to run the app on his laptop to do any of his design work.
+
 ## Your folders
 - `content/classes/` (one clean data file per creature class with its skills and EX versions)
 - Creature design notes under `docs/design/` (e.g., `docs/design/creatures.md`)
 
 ## Copy-paste prompt to start your AI
-> `I am Jason, and I am new to working with AI — please explain everything simply with no technical jargon. Pull latest develop, read CLAUDE.md, DECISIONS.md, docs/V1_PLAN.md, docs/MEETING_AGENDA.md, and docs/briefs/jason.md. Walk me through my first step one question at a time.`
+Open this repo's folder in your AI app first, so it can read the rules by itself. Then send:
+
+> `I'm Jason. I'm new to this and I'm not a programmer. Tell me in plain words what this game is and what my job is, then ask me your first question.`
+
+## Your first three sessions (for Jason's AI: follow this order)
+
+| Session | Card | Question below | Why this order |
+|---|---|---|---|
+| 1 | #17 Decide the creature classes and their themes | 1 | The creative start. It needs nothing from anyone, and most other cards build on it. |
+| 2 | #18 the stat list and class bonuses, then #20 the five body slots | 2, 3 and 5 | Short, concrete, and they unlock the art and the first full class. |
+| 3 | #22 Agree the menu of skill effects | 7 | Justin's proposal is waiting on the card. Jason can judge it far better once he knows his classes. |
+
+Card #22 is marked as waiting on Jason, and `CLAUDE.md` says to show those first. For these three sessions only, tell him in one sentence that it exists and hold it until session 3. After that, go back to the normal order in `CLAUDE.md`. Where each card stands is on the board, not here.
 
 ## Finished looks like
 - Five to seven creature classes, each with a name, theme and stat bonus, saved as data files under `content/classes/`.
@@ -30,7 +49,7 @@ D-15, D-16 (3v3, speed order, player picks move and target), D-20 to D-23 (no sp
 4. **Individual creature stats:** Where do one creature's own stats come from? (If only from class, every creature of a class is identical. One simple option: each of the 5 genes adds a bit of its own class's stats.)
 5. **The five fixed body slots + unified "Mr. Potato Head" body layout (P1 — align with Jasper before art starts):** What are the five body slots called? And confirm with Jasper that all classes share **one common body layout** (same spots for all 5 parts—classes look unique through colors, textures, markings and vibe) so every body part fits cleanly onto every cross-bred creature without multiplying artwork 5–7x.
 6. **Skills per class (P3 scope check):** How many skills does each class have in each slot? *(Tip: 5 classes x 5 slots x 2 skills per slot = **50 base skills + 50 EX** already creates **100,000 different creature combinations** — worth deciding whether ~50 feels crisper for V1 launch than 100+.)*
-7. **10–12 reusable skill "LEGO blocks" (P1 — align with Justin):** What can a skill do? Start by agreeing with Justin on a short list of ~10–12 core battle effects (damage, multi-hit, heal, shield, poison/burn, stun, speed boost/pushback, stat up/down, cleanse, cooldowns) and build skills by combining them. If a cool skill needs something new, open an issue labelled `owner: justin` (`D-49`).
+7. **The menu of skill effects (agree with Justin, card #22):** What can a skill do? Justin's proposal is written out in full on card #22: thirteen effects, one or two per skill, with the rules for each. React to it there: say yes, or say what to add, cut or change. If a skill you want later needs something the menu cannot do, open an issue labelled `owner: justin` (`D-49`).
 8. **EX upgrades (`D-25`):** How much stronger is an EX skill than the normal one? One general rule for all skills, or custom per skill?
 9. **Using skills in battle:** Can a creature use all five of its skills in battle, and is there any limit such as a cooldown?
 10. **Class tie-break (with Justin):** What happens when five genes split `2-2-1` or `1-1-1-1-1` and no class has a majority? (E.g., a balanced "Hybrid" class, or one main body slot like Head/Core breaks the tie?)
