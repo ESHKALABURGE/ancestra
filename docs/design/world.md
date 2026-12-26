@@ -1,0 +1,63 @@
+# World design (`docs/design/world.md`)
+
+**Owner:** Kristian. This note holds the locked design of the world and movement. Each section names the decision and the card that settled it. Anything not here, or marked open, is not decided yet.
+
+Already fixed by the group: a 10 by 10 grid of regions, each 15 by 15 tiles, with others unlocked by total level plus a boss (`D-31`, `D-32`).
+
+## 1. Launch regions (`D-64`, from #29)
+
+### 1.1 Layout
+
+Six regions are open at launch, in a compact loop in the middle of the world. The first locked region touches the start.
+
+```text
+        col 4   col 5   col 6
+row 5     3       4       5
+row 6     2       1       6
+row 7     .       L       .
+
+1 = start, then harder in order up to 6
+L = first locked region
+```
+
+Columns count from the left and rows from the top, both from 1 to 10. Every other region is closed at launch.
+
+- **Order:** regions get harder from 1 to 6.
+- **Open borders:** 1-2, 2-3, 3-4, 4-5, 5-6 and 6-1. The border between 1 and 4 is closed, so the path reads as a loop.
+- **The locked region** is entered only from region 1.
+- **Room to grow:** the loop sits mid-map, so later regions can be added in any direction.
+
+### 1.2 The gate
+
+The locked region opens when a player has **both**:
+
+1. beaten the boss, which stands on a fixed tile in **region 6**, one region from the start; and
+2. reached **total level 50**.
+
+Total level 50 is Kristian's proposal. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`).
+
+### 1.3 Why this shape
+
+Walking costs energy, so long paths and backtracking hurt. A loop keeps every region close to home, and putting the locked region beside the start shows every player the goal on day one.
+
+### 1.4 Open: names and themes
+
+The theme is **not decided**. These are the choices. Creatures named here only set a mood; Jason designs the creatures and Jasper decides how regions look.
+
+| Region | A. Philippine-inspired | B. Classic nature | C. Ancestor themed |
+|---|---|---|---|
+| 1 (start) | Home Barrio: village and fields | Green Meadow: grassland | Hearth Village: the first home |
+| 2 | Rice Terraces: stepped green hills | Quiet Woods: light forest | Elder Grove: ancient trees |
+| 3 | Bamboo Forest: dense and misty | River Valley: water and reeds | Whispering Marsh: fog and lights |
+| 4 | Limestone Caves: dark tunnels | Stone Hills: rocky ground | Bone Hills: remains of old giants |
+| 5 | Mangrove Coast: roots and tide pools | Dry Canyon: desert | Sunken Shrine: flooded ruins |
+| 6 (boss) | Storm Ridge: windy cliffs | Frost Peak: snow | Guardian Steps: mountain stairs |
+| Locked | Sleeping Volcano | Ember Crater | First Tomb |
+
+**How each could feel:**
+
+- **A. Philippine-inspired:** nipa huts and dirt paths at home, glowing pools in the caves, lightning on the ridge, and a smoking volcano visible from the start. Personal to the group.
+- **B. Classic nature:** flowers and tall grass, bridges over the river, red rock, ice, then lava. Familiar and simple to draw.
+- **C. Ancestor themed:** a bonfire where the ancestors settled, floating lights in the marsh, paths through giant skeletons, and a stairway watched by statues. Mysterious, and closest to the game's name.
+
+A mix is also possible.

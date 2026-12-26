@@ -26,7 +26,7 @@ D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-
 ## Ask them
 1. **Repo visibility & locks:** Confirm flipping `ESHKALABURGE/ancestra` to **Public** (as of 2026-12-26 it still showed Private) so GitHub's free plan unlocks branch protection on `main` and `develop` (keeping deletions blocked!).
 2. **Sharing env settings safely:** How will the Convex deployment URL / env settings be shared with Jasper, Justin and Jason? (Never committed to Git; names only in `.env.example`.)
-3. **Launch regions:** Which five or six regions are open at launch, and where is the first locked region + boss gate?
+3. **Launch regions:** ~~Which five or six regions are open at launch, and where is the first locked region + boss gate?~~ **Layout and gate settled (`D-64`)**, see [docs/design/world.md](../design/world.md). Still open: which theme and names (A, B, C or a mix).
 4. **Encounter rate & step cost:** How often does a step trigger an encounter (and does it vary by region), and what step cost do you propose into Jasper's `content/economy.json`?
 5. **Soft-lock edge cases (`D-14`):**
    - Exactly which actions are disabled when XP drops below each unlock?
