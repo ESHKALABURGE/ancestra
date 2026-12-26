@@ -136,3 +136,63 @@ The server handles both messages. The browser never reports a result.
 ### 2.5 To watch when playing
 
 A fight interrupted shortly before a player's reset has very little time to be resumed. If that feels unfair, add a short grace period.
+
+## 3. Soft lock (`D-68`, from #31)
+
+If removing a task drops a player below an unlock, nothing already made is undone, but the feature switches off until the XP is earned back (`D-14`).
+
+### 3.1 What switches off
+
+| Unlock lost | Switched off | Still works |
+|---|---|---|
+| A region | Entering it or travelling to it | Every other open region; the boss win still counts |
+| Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
+
+Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
+
+### 3.2 Standing in a region that locks
+
+The player is moved to the entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+
+Regions lock and unlock as a whole, so this is always a map in another region. Closest means the fewest maps away along open borders. If two are equally close, the easier one is used.
+
+### 3.3 Removing a task after spending its energy
+
+- Unspent energy from the task is removed straight away.
+- Any part already spent is **owed**, and comes off the energy the player earns next.
+- Exactly: owed energy is what the player spent on the day of that task, minus what they still earned that day after the removal, never below zero. This also covers removing a task from an earlier day.
+- Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
+- Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
+
+### 3.4 Open: a penalty
+
+Kristian would like a penalty when a player is moved out of a region this way, agreed as part of the objection system. `D-12` says disputes are cosmetic only, so this needs all four. It is on the [meeting agenda](../MEETING_AGENDA.md), and there is no penalty until it is agreed.
+
+### 3.5 Checked for abuse
+
+- **Tick, spend, then remove for free energy:** closed by owed energy.
+- **Staying in a locked region by never leaving:** closed by the move.
+- **Honest mistakes:** removing a wrong tick costs only what that tick gave.
+
+## 4. Each player's daily reset (`D-78`)
+
+The group decided that every player has their own reset time instead of one midnight for everyone (`D-78`, which replaces `D-43`). It means late-night tennis is not wiped at midnight. This section is how it is built.
+
+- **Chosen once,** when the account is created: a time of day and a time zone. The sign-up screen says clearly that it cannot be changed later.
+- **Fixed afterwards.** Only Kristian can correct it by hand, for a mistake or a move to another time zone.
+- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). When weekly and monthly tasks roll over is Jasper's to set.
+- **The server decides** when a player's day ends. The clock on their phone is never used.
+
+### 4.1 New saved data
+
+Two fields on the player's account, to be added to the shared data shapes in #33:
+
+| Field | Meaning |
+|---|---|
+| `resetTime` | The time of day their day ends, for example `03:00` |
+| `timeZone` | A named time zone, for example `Asia/Manila`, so clock changes in other countries are handled |
+
+### 4.2 Checked for abuse
+
+- **Moving the reset to get two days of energy in one:** closed, because players cannot change it. When Kristian corrects one by hand, it must not give a second reset within the same day.
+- **Changing the phone's clock:** does nothing.
