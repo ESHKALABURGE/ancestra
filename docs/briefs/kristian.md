@@ -32,7 +32,7 @@ D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-
    - Exactly which actions are disabled when XP drops below each unlock?
    - What happens if a player is standing inside a region that just became soft-locked? *(Recommendation: automatically teleport them safely back to the starting entrance; keep all caught creatures.)*
    - What happens if a player removes a task *after* already spending that day's energy? *(Ignore it, or deduct from tomorrow's energy?)*
-6. **Map-to-battle handshake (with Justin):** What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?
+6. **Map-to-battle handshake (with Justin):** ~~What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?~~ **Settled (`D-65`)**, see [docs/design/world.md](../design/world.md).
 7. **Phone-first map polish (P2 — safe to iterate after M1/M2):** Support installing the web app to phone home screens, tap-to-walk with energy cost preview (not keyboard arrow keys only), and free fast-travel between already-unlocked region entrances so players don't pay a commute toll?
 
 ## Your tasks

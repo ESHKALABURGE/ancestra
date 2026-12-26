@@ -61,3 +61,55 @@ The theme is **not decided**. These are the choices. Creatures named here only s
 - **C. Ancestor themed:** a bonfire where the ancestors settled, floating lights in the marsh, paths through giant skeletons, and a stairway watched by statues. Mysterious, and closest to the game's name.
 
 A mix is also possible.
+
+## 2. Map and battle hand-off (`D-65`, from #32)
+
+**Needs Justin's yes.** This is Kristian's half of a shared decision; `docs/design/battle.md` should point here once Justin agrees.
+
+### 2.1 What the player experiences
+
+- **Win:** they stay on the tile where the fight started.
+- **Lose:** they return to the entrance of the region they are in. They keep everything they own, and creatures heal fully as usual (`D-29`).
+- **Run away:** allowed at any time in a wild or boss fight, and treated exactly like a loss.
+- **Interrupted** (app closed or signal lost): the fight is saved and waits. The player must finish it before walking again. If it is still unfinished at the daily reset (12 midnight Philippine time, `D-43`), it counts as a loss.
+
+Each region has one fixed **entrance** tile, set in its region file.
+
+### 2.2 What the map sends
+
+| Field | Meaning |
+|---|---|
+| `encounterId` | One id for this fight, so it can never be started or paid out twice |
+| `playerId` | Who is fighting |
+| `regionId`, `tile` | Where it started |
+| `kind` | `wild` or `boss` |
+| `encounterRef` | Which encounter table or which boss to use |
+| `team` | The player's one to three creatures (`D-45`) |
+
+The battle side picks the actual wild creatures from the table, using its own seeded randomness.
+
+**Bosses:** if the boss has an entry cost (pull request #150), the player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again.
+
+### 2.3 What the battle sends back
+
+| Field | Meaning |
+|---|---|
+| `encounterId` | The same id |
+| `result` | `win`, `loss` or `fled` |
+| `endedBy` | `played` or `reset`, so the player can be told why a fight was lost |
+| `captured` | Creatures captured, after the capture step is finished |
+| `exProgress` | EX progress earned by each creature |
+
+The map uses `result` to place the player. For a boss win, it also records the win for the region gate.
+
+The server handles both messages. The browser never reports a result.
+
+### 2.4 Checked for abuse
+
+- **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
+- **Running away to hunt for rare creatures:** costs the walk back from the entrance.
+- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward.
+
+### 2.5 To watch when playing
+
+A fight interrupted shortly before midnight has very little time to be resumed. If that feels unfair, add a short grace period.
