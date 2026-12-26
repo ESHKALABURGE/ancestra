@@ -196,3 +196,36 @@ Two fields on the player's account, to be added to the shared data shapes in #33
 
 - **Moving the reset to get two days of energy in one:** closed, because players cannot change it. When Kristian corrects one by hand, it must not give a second reset within the same day.
 - **Changing the phone's clock:** does nothing.
+
+## 5. Moving around on a phone (`D-69`, settles #30)
+
+| Extra | Version 1 |
+|---|---|
+| Add to the phone's home screen | **No.** Later; players use the browser for now |
+| Tap a tile to walk there, with a cost preview | **No.** Walking uses arrow buttons |
+| Travel between places already visited | **Yes, for energy** |
+
+### 5.1 Walking
+
+On-screen up, down, left and right buttons, one tile per press. Arrow keys do the same on a computer.
+
+### 5.2 What walking costs
+
+One energy for one move would use up a day too fast on maps this size, so moves are paid for in **batches**.
+
+- **Kristian's proposal: 1 energy buys about 5 moves.** Crossing one map in a straight line, 15 tiles, then costs about 3 energy.
+- The energy is taken on the first move of a batch. The player sees how many paid moves are left.
+- Paid moves are saved on the server, so refreshing the page never loses or resets them. Unused ones are cleared at the player's daily reset, like energy.
+- **Running away from a fight** (section 2) uses about two moves' worth, from the same batch.
+
+Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
+
+### 5.3 Fast travel
+
+- A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
+- The cost **grows with distance**, counted as the fewest maps away along open borders.
+- It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
+- The player sees the cost and confirms before travelling.
+- Not allowed during an unfinished fight.
+
+Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.
