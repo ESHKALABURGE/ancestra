@@ -76,3 +76,82 @@ The battle screen must show the upcoming turn order to both sides at all times, 
 - Whether a bar should keep what it had past the full mark after acting, instead of emptying.
 - Whether the tie-break order should alternate each time it is used, if holding it for a whole PvP match feels unfair.
 - The full mark setting.
+
+## 2. How wild creatures choose (`D-62`, settles #23)
+
+The server plays every wild creature. Players never have a move chosen for them (`D-16`).
+
+### 2.1 Sharpness
+
+Every encounter table and every boss entry has one number called **sharpness**, from 0 to 1. It is the chance that a wild creature makes its smart choice on a given turn instead of a random one.
+
+- At 0 the creature is fully random. At 1 it always makes its smart choice.
+- Justin sets sharpness, because encounter tables and bosses are his (`content/encounters/`). Kristian decides where encounter tiles are; what appears on them comes from the table.
+- Difficulty comes mainly from which creatures a region holds. Sharpness is a second dial for tuning after playtests.
+
+### 2.2 How a turn is chosen
+
+On a wild creature's turn the server:
+
+1. Lists the skills it can legally use right now, and the legal targets for each.
+2. Rolls against sharpness.
+3. **If the roll fails:** picks one of those skills at random and one of its legal targets at random.
+4. **If the roll passes:** makes the smart choice for that creature's behaviour style (2.3).
+
+All randomness comes from the server's seeded generator for that battle, so the same battle with the same seed and the same player choices always plays out the same way. Tests rely on this.
+
+### 2.3 Behaviour styles
+
+Each wild creature in an encounter table has one **style**. The style says what "smart" means for it. Launch styles:
+
+| Style | Its smart choice |
+|---|---|
+| **Hunter** | Attacks the enemy with the least health left. |
+| **Guardian** | If an ally is hurt and it has a skill that helps an ally, uses it on the ally who needs it most. Otherwise attacks the enemy that last hit one of its allies. |
+| **Disruptor** | Goes after the enemy whose turn is coming soonest, using a skill that slows it or knocks its bar back if it has one. |
+| **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
+
+- If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
+- A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
+- The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
+- More styles can be added later as data.
+
+### 2.4 Checked for abuse
+
+- **Memorising the opponent to farm EX.** Sharpness below 1 and the Erratic style keep fights from being fully predictable. Learning a style and countering it is intended skill.
+- **Does it need a judge.** No. Every rule above is something the server can work out.
+- **Is it more than V1 needs.** A style is a different target preference on the same picker, so the cost over one fixed behaviour is small.
+
+## 3. Bosses (`D-63`, settles #97)
+
+### 3.1 What a boss is
+
+A boss is a **hand-made group that fights by the normal battle rules**. Justin writes its exact creatures, genes, styles and sharpness in the encounter file.
+
+- A boss group is one **boss** plus **escorts**, within the usual limit of three creatures a side.
+- **The boss cannot be captured** (`D-18`). It may carry skills no player can ever have, so it can be as strange or as strong as the fight needs.
+- **Escorts can be captured** by the normal roll after a win (`D-19`), with the normal energy gamble.
+- Version 1 builds no special boss rules (extra turns, phases, oversized health). The encounter file is shaped so a later boss can carry them without a redesign.
+- Launch needs one boss, for the first locked region (`D-32`).
+
+### 3.2 How players get boss genes
+
+The escorts carry the rare genes. A player beats the boss group, rolls to capture an escort, then breeds its genes onto their own team.
+
+- This uses only what already exists: battles, the capture roll, the energy gamble and breeding. No items, no new mechanic (`D-29`).
+- Rare genes are ordinary player skills. Jason designs them, and which ones are rare and where they appear is agreed in #136.
+
+### 3.3 Fighting it, and fighting it again
+
+- The boss stands on a fixed tile. Which map that tile is on belongs to Kristian's world files and the map-to-battle hand-off (#32).
+- Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
+- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
+- **The first win opens the locked region**, together with the total level it needs (`D-32`).
+- After that the boss stays on its tile and can be fought again at the same cost. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
+
+### 3.4 Checked for abuse
+
+- **Farming the boss all day.** Limited by the entry cost and the daily energy reset. No bonus EX, so the boss is not the best place to farm EX.
+- **Free retries.** Closed by charging on entry and not on a win.
+- **Capturing the boss itself.** Not possible; only escorts are rolled for.
+- **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
