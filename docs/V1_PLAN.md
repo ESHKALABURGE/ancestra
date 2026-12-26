@@ -13,7 +13,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 - Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (with daily caps); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
 - Quests: one-time goals. Perks: Jasper's call.
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
-- Same-day logging. The day resets at 12 midnight Philippine time for everyone.
+- Same-day logging. Each player's day resets at their own reset time, chosen once at sign-up (`D-78`).
 
 **Honesty**
 - Shared feed of every tick. Objections with a reason, replies, withdrawal. Only the logger removes an entry.
@@ -24,7 +24,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 - The only currency. Resets daily. Spent on steps, capture gambles, breeding and PvP wagers. Wild battles themselves are free.
 
 **World (Kristian)**
-- 10 by 10 grid of regions, each 15 by 15 tiles. Five or six open. At least one locked behind total level plus a boss.
+- A universe of 9 by 9 maps, in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`). Some maps open at launch. At least one area locked behind total level plus a boss.
 - Tiles are empty or an encounter. Each step costs energy.
 
 **Creatures (Jason)**
