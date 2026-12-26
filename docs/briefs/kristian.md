@@ -26,13 +26,13 @@ D-09, D-10 (energy, daily reset), D-14 (soft lock), D-31, D-32 (world shape), D-
 ## Ask them
 1. **Repo visibility & locks:** Confirm flipping `ESHKALABURGE/ancestra` to **Public** (as of 2026-12-26 it still showed Private) so GitHub's free plan unlocks branch protection on `main` and `develop` (keeping deletions blocked!).
 2. **Sharing env settings safely:** How will the Convex deployment URL / env settings be shared with Jasper, Justin and Jason? (Never committed to Git; names only in `.env.example`.)
-3. **Launch regions:** ~~Which five or six regions are open at launch, and where is the first locked region + boss gate?~~ **Layout and gate settled (`D-64`)**, see [docs/design/world.md](../design/world.md). Still open: which theme and names (A, B, C or a mix).
+3. **Launch regions:** ~~Which five or six regions are open at launch, and where is the first locked region + boss gate?~~ **Layout and gate settled (`D-66`)**, see [docs/design/world.md](../design/world.md). Still open: which theme and names (A, B, C or a mix).
 4. **Encounter rate & step cost:** How often does a step trigger an encounter (and does it vary by region), and what step cost do you propose into Jasper's `content/economy.json`?
 5. **Soft-lock edge cases (`D-14`):**
    - Exactly which actions are disabled when XP drops below each unlock?
    - What happens if a player is standing inside a region that just became soft-locked? *(Recommendation: automatically teleport them safely back to the starting entrance; keep all caught creatures.)*
    - What happens if a player removes a task *after* already spending that day's energy? *(Ignore it, or deduct from tomorrow's energy?)*
-6. **Map-to-battle handshake (with Justin):** ~~What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?~~ **Settled (`D-65`)**, see [docs/design/world.md](../design/world.md).
+6. **Map-to-battle handshake (with Justin):** ~~What exact fields does the map pass when an encounter starts, and what does the battle system return when it ends?~~ **Settled (`D-67`)**, see [docs/design/world.md](../design/world.md).
 7. **Phone-first map polish (P2 — safe to iterate after M1/M2):** Support installing the web app to phone home screens, tap-to-walk with energy cost preview (not keyboard arrow keys only), and free fast-travel between already-unlocked region entrances so players don't pay a commute toll?
 
 ## Your tasks
