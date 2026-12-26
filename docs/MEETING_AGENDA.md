@@ -33,6 +33,14 @@
   - **B:** Keep V1 strictly Live PvP only (`D-33` unchanged).
 - **Needs:** All four to agree (adds a small mode to V1 scope).
 
+### 4. Add a penalty when removing a task locks a region you are standing in? *(Priority: P3 — Preference)*
+- **The idea:** `D-12` keeps disputes cosmetic, with no penalties. Kristian suggests a penalty, agreed as part of the objection system, when removing a task drops a player below a region's level while they are inside it. They already lose the XP, are moved out, and owe any energy they spent (`D-68`).
+- **Options:**
+  - **A:** Add a penalty. The group also decides what it is.
+  - **B:** Keep `D-12` unchanged: no penalty beyond `D-68`.
+- **Votes so far:** Justin: B.
+- **Needs:** All four to agree (modifies `D-12`).
+
 ### 5. Make the repository public? *(Priority: P1 — unblocks #10)*
 - **The idea:** On GitHub's free plan, `main` and `develop` can only be protected if the repo is public. Kristian is in favour, only if all four agree (`D-70`).
 - **What strangers would see:** every plan, card, comment and first name, and the personal email addresses of three of us in the commit history. A check on 2026-12-26 found no passwords or keys. Copies made while it is public cannot be taken back.
