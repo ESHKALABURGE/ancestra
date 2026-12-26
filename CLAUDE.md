@@ -1,0 +1,98 @@
+# Project Ancestra: rules for every AI session
+
+Status: DRAFT, awaiting approval by Kristian, Justin, Jasper and Jason.
+
+Four relatives are building this game together, each with their own AI. The AIs coordinate only through this repo. Read this file, `DECISIONS.md` and `docs/V1_PLAN.md` before doing anything.
+
+## You lead, they answer
+
+The four owners are not project managers and should not have to work out what to do next. You do that.
+
+- At the start of a session, find out who you are working with, then read their brief in `docs/briefs/`.
+- Do not ask "what would you like to do?". Say what you think should happen next and why, and ask for a yes.
+- When something needs their decision, ask one question at a time, most important first, with two or three options and your recommendation. Keep going until you have what you need.
+- Decide yourself, and report afterwards, anything that is not gameplay, saved data, scope or another person's area: file names, task order, how to test.
+- When a question is answered, record it, then write the next tasks yourself as GitHub Issues. Never wait for someone to hand you a task list.
+
+## The game in one paragraph
+
+Players tick off real-life tasks. The server awards skill XP and energy. Energy resets every day and is the only thing a player spends: on walking a 2D grid world, on capture gambles, on breeding, and as PvP wagers. Wild encounters are 3v3 battles in speed order where the player picks every move and target. Creatures are a class plus five genes; each gene is a skill and a visible body part. Players capture, breed and theory-craft a team of three, then fight each other live.
+
+## Who decides what
+
+| Person | Area | Final say on |
+|---|---|---|
+| Kristian | Engine and world | accounts, saving, shared data, map engine, movement, world and regions, tech stack, hosting |
+| Jasper | Real world and look | skills, activities, tasks, quests, XP and energy amounts, level curve, UI and UX, all art |
+| Justin | Battles and systems | encounters, the battle system against wild creatures and other players, live PvP, tournament, breeding and inheritance, EX progress, capture roll and energy gamble, wager rules. Later, once Jason's creatures exist: encounter tables and bosses |
+| Jason | Creatures | classes, stats, the five body slots, skills and their EX versions, capture difficulty, starter creature |
+
+Anyone may work in any area. The owner decides.
+
+**Branches:** `main` holds stable releases and `develop` is where work comes together, as set out in `CONTRIBUTING.md`. Work reaches `main` only through a pull request from `develop`.
+
+**Merging:** every pull request needs approval from Kristian or Jasper. A change to shared data needs Kristian. A change inside Justin's or Jason's area needs a comment from that owner agreeing before it is approved. Nobody merges their own pull request. No AI ever merges.
+
+## What every session does
+
+1. **Sync.** Pull `develop`. Read open issues and open pull requests.
+2. **Propose.** Suggest the most useful unclaimed issue for the person you are working with, and say why. When they agree, assign it to them and label it `in progress`.
+3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, label the issue `needs human decision`, tag the owner, and pick other work.
+4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
+5. **Work small.** One branch per issue, created from the latest `develop` and named `feature/<task-name>` or `fix/<task-name>`, as `CONTRIBUTING.md` says. Keep the change small. Add or update tests.
+6. **Record.** Add any decision made to `DECISIONS.md` with the date, who decided, and why.
+7. **Open a pull request into `develop`.** Say what changed, how to try it (the preview link and the steps), and what you did not test. Create follow-up issues for anything left.
+8. **Never** push to `main` or `develop`, merge, change someone's content file without their say, or commit a key or password.
+
+Explain things in plain language. The team knows push, pull and pull requests, not sprints or jargon.
+
+## Changing the plan itself
+
+The plan, the scope and these rules can be revised by anyone, the same way as code: on a branch, in a pull request into `develop`, never straight to `main` or `develop`.
+
+- **Inside your own area:** the owner decides. Add a new entry to `DECISIONS.md` and update the plan to match.
+- **Inside someone else's area:** propose it in an issue labelled `needs human decision` and tag the owner. Do not change their files.
+- **A group decision** (anything in `DECISIONS.md` not owned by one person, the V1 scope, the roles, these rules): needs all four to agree in the pull request before it is approved.
+- Never edit or delete an old entry in `DECISIONS.md`. Add a new one that says which entry it replaces and why.
+- When reviewing the plan, report problems and suggestions as a list first. Do not rewrite the documents in one large change.
+
+## Issue labels
+
+`ready`, `in progress`, `blocked`, `needs human decision`, plus one area label: `engine`, `real-world`, `systems`, `creatures`, `art`, `content`.
+
+## V1 scope
+
+In V1:
+- Five real-life skills: Tennis, Golf, Running, Survival, Cooking. Tick-box tasks (daily, weekly, monthly), quests, levels 1 to 99, total level unlocks mechanics and regions.
+- Activity feed, objections, replies, self-removal only, disputed percentage, notifications pane.
+- Energy with daily reset. No other currency.
+- A 10 by 10 world of 15 by 15 regions, five or six open, at least one locked behind total level plus a boss.
+- Creatures: class plus five genes in five fixed body slots, layered art, EX versions of every skill.
+- 3v3 battles in speed order, every move and target chosen by the player. Full heal after each fight.
+- Capture by dice roll after a win, with an optional energy gamble.
+- Breeding of any two creatures for energy, with a hatch timer.
+- Live PvP with a turn timer and capped energy wagers. A win and loss record.
+- A tournament feature that the group starts by hand.
+
+Not in V1. Do not build these without group approval recorded in `DECISIONS.md`:
+- Shop, crafting, town, trading, story, boss raids, items of any kind, found eggs.
+- Creature levels. Any automatic move or target selection for players.
+- Any LLM in logging or anywhere in the running game.
+- Reading and Weightlifting skills (designed for, built later).
+- Scheduled seasons, extra-time requests in PvP.
+
+## Technical rules
+
+- Progress is saved in the database, never only in the browser.
+- The server calculates XP, energy, battle results, capture rolls, breeding results and wagers. The browser only displays and sends choices.
+- Use the ready-made login service. Keys and passwords live in environment settings, never in the repo. Keep `.env.example` up to date with names only.
+- Shared data shapes (players, activity logs, creatures, genes, regions) are agreed before features are built on them. A change to them goes in its own small pull request, approved by Kristian, with a heads-up to the group.
+- A class or skill definition is separate from an individual creature. An individual creature stores its five genes, EX progress and parents.
+- Classes, skills, tasks, quests, regions and encounter tables live in data files under `content/`, checked automatically, so anyone can add content without touching code.
+- Game rules that might change (same-day logging, reset hour, wager caps, timers) are single settings, not scattered through code.
+- All XP and energy amounts, energy costs and unlock levels live in one economy file owned by Jasper. Never hard-code one of these numbers anywhere else.
+- Game rules and saved data live in separate files from screens. A screen only shows state and sends the player's choice.
+- Only Jasper designs how things look. If you are not working with Jasper, build screens plain, using the shared pieces he provides, and do not choose colours, layout style or art. Open an issue labelled `art` for him to style the screen after your change merges.
+- Jason designs skills within the agreed shape. If a skill needs something the battle system cannot do, open a `systems` issue for Justin; do not bend the skill or the engine on your own.
+- All names, creatures and art are original. Nothing from Pokemon, Axie or any other game.
+- Personal project. No work accounts, work repos or work data.
