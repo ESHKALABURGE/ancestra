@@ -1,0 +1,181 @@
+name: PR Metal Detector & Risk Tier
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+concurrency:
+  group: metal-detector-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+jobs:
+  metal-detector:
+    name: Metal Detector & Risk Tier
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR branch with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies (when package.json exists)
+        if: hashFiles('package.json') != ''
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          else
+            npm ci
+          fi
+
+      - name: Run Metal Detector Adversarial Self-Tests
+        run: node scripts/test-metal-detector.mjs
+
+      - name: Run Deterministic Metal Detector (single pass)
+        id: detector
+        continue-on-error: true
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          FORBIDDEN_IDENTITIES: ${{ secrets.FORBIDDEN_IDENTITIES }}
+        run: |
+          set +e
+          node scripts/pr-metal-detector.mjs --json > /tmp/detector.json
+          CODE=$?
+          echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/detector.json","utf8")); console.log(r.passed?"✅ PASSED":"❌ FAILED"); for(const c of r.checks) console.log(`- ${c.passed?"✅":"❌"} ${c.title}: ${c.details}`);'
+          exit 0
+
+      - name: Resolve Linked GitHub Issues & Labels (Human-Judgment Filter)
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require("fs");
+            const pr = context.payload.pull_request;
+            const text = `${pr.title || ""}\n${pr.body || ""}`;
+            const nums = new Set();
+            const re = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
+            let m;
+            while ((m = re.exec(text)) !== null) {
+              const n = Number(m[1]);
+              if (Number.isInteger(n) && n > 0 && n !== pr.number) nums.add(n);
+            }
+            const { owner, repo } = context.repo;
+            const resolved = [];
+            for (const num of [...nums].sort((a, b) => a - b)) {
+              try {
+                const { data } = await github.rest.issues.get({ owner, repo, issue_number: num });
+                // Skip references that are other Pull Requests rather than Issues
+                if (data.pull_request) continue;
+                resolved.push({
+                  number: num,
+                  title: data.title,
+                  state: data.state,
+                  labels: (data.labels || []).map((l) => (typeof l === "string" ? l : l.name)),
+                });
+              } catch (err) {
+                resolved.push({ number: num, error: err.message || "Issue lookup failed" });
+              }
+            }
+            fs.writeFileSync("/tmp/linked-issues.json", JSON.stringify(resolved, null, 2));
+            console.log("Resolved linked issues:", resolved);
+
+      - name: Run Risk-Tier Classifier (against trusted base policy + linked issues)
+        id: tier
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          POLICY_REF: origin/${{ github.base_ref }}
+          ALLOW_POLICY_BOOTSTRAP: "true"
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          node scripts/pr-risk-tier.mjs --linked-issues-json /tmp/linked-issues.json --json > /tmp/tier.json
+          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/tier.json","utf8")); console.log(r.tier, "pitch=", r.requiresTeamPitch, r.reasons);'
+
+      - name: Post or Update Plain-English PR Check Card
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require("fs");
+            const detector = JSON.parse(fs.readFileSync("/tmp/detector.json", "utf8"));
+            const tier = JSON.parse(fs.readFileSync("/tmp/tier.json", "utf8"));
+            const marker = "<!-- ancestra-metal-detector -->";
+
+            const tierLine =
+              tier.tier === "GREEN_LANE"
+                ? "🟢 **GREEN LANE** — Pure-code PR inside the author's own code folder (no decisions, art, content, or human-judgment issues)."
+                : tier.requiresTeamPitch
+                  ? "🔴 **RED LANE — 🎤 TEAM PITCH & APPROVAL REQUIRED** — Touches decisions, design, art/content, or a non-code/judgment issue (**never auto-merges**)."
+                  : "🔴 **RED LANE** — High-stakes, fuse-box, or cross-owner change (**mandatory human review**).";
+
+            const autoLine = !detector.passed
+              ? "⛔ **Blocked:** Fix the failing checks below before merging."
+              : tier.requiresTeamPitch
+                ? "🎤 **Pitch to the team first:** Present this to Kristian, Jasper, Justin & Jason, get everyone's approval, then merge manually."
+                : tier.tier === "RED_LANE"
+                  ? "✋ **Waiting on human review & manual merge** (high-stakes PR)."
+                  : tier.autoMergePolicyEnabled
+                    ? "⚡ **Fast-Lane Auto-Merge Ready:** All automated checks passed and green-lane auto-merge is ON."
+                    : "👀 **Ready for quick merge** *(fast-lane auto-merge is currently OFF in `scripts/merge-policy.json` pending Issue #145 & public rulesets)*.";
+
+            const checkRows = detector.checks
+              .map((c) => `| ${c.passed ? "✅" : "❌"} | **${c.title}** | ${c.details} |`)
+              .join("\n");
+
+            const reasonList = tier.reasons.map((r) => `- ${r}`).join("\n");
+
+            const body = [
+              marker,
+              `### ${detector.passed ? "✅" : "❌"} Ancestra Metal Detector Report`,
+              "",
+              tierLine,
+              autoLine,
+              "",
+              "**Why this lane was chosen:**",
+              reasonList,
+              "",
+              "| Status | Automated Check | Result |",
+              "| :---: | :--- | :--- |",
+              checkRows,
+              "",
+              `_Policy loaded from \`${tier.policySource}\` · Checked commit \`${context.payload.pull_request.head.sha.slice(0, 7)}\` against \`${context.payload.pull_request.base.ref}\`._`,
+            ].join("\n");
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user && c.user.login === "github-actions[bot]" && c.body && c.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Enforce Metal Detector Pass/Fail Gate
+        if: steps.detector.outputs.exit_code != '0'
+        run: |
+          echo "Metal Detector failed — blocking merge."
+          exit 1
