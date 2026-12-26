@@ -88,6 +88,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
   - `type: group vote`: all four decide. The options live in `docs/MEETING_AGENDA.md`.
   - `type: build`: code or screens, with tests, through a pull request.
   - `type: create`: content in data files or art assets, through pull requests.
+  - `type: playtest`: all four try a finished milestone for real. Done when everyone has done what the card lists and every problem found is its own issue.
 - One or more owner labels (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`.
 - A milestone (M0 to M8).
 - A body with **Done when** (one checkable sentence), **Needs first** (issue numbers that must close before this can start) and **Details** (a pointer to the question in the brief, never a copy of it).
@@ -98,7 +99,11 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
-**Writing new issues:** when a Decide or Agree issue is settled, write the Build or Create issues it unlocks, in the same shape. Near milestones get full task lists; far milestones get one issue per outcome until they are close. Do not create an issue for something `docs/V1_PLAN.md` puts outside V1.
+**The cards add up to version 1.** Every milestone ends with a playtest card, and the last one ("Play version 1 together, from sign-up to tournament") is the finish line. If you find work that version 1 needs and no card covers, write the card and add it to that milestone's playtest "Needs first" line.
+
+**Cards point at briefs by question number.** Never renumber the questions in a brief. Mark a settled question as settled and leave its number.
+
+**Writing new issues:** when a Decide or Agree issue is settled, write the Build or Create issues it unlocks, in the same shape. Split a card when it turns out to hide more than one piece of work (for example one card per class once the classes are known). Do not create an issue for something `docs/V1_PLAN.md` puts outside V1.
 
 ## V1 scope
 
