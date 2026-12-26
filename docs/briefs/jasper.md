@@ -1,6 +1,6 @@
 # Brief: Jasper, real world, economy, UI and art (`@AcidTCell`)
 
-> **Single Source of Truth (`D-57`)** for Jasper's folders, open questions, and tasks.
+> **Single Source of Truth (`D-57`)** for Jasper's folders and open questions. Jasper's tasks live on the board (`D-58`).
 
 ## Your folders
 - `content/economy.json` (ALL XP, energy amounts, energy costs, level curve & unlock levels — `D-47`)
@@ -43,15 +43,9 @@ D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LL
 
 *(Note: Question on reopening same-day logging `D-06` is a group decision and lives in [docs/MEETING_AGENDA.md](../MEETING_AGENDA.md).)*
 
-## First tasks
-**Right Now — P1 (Can Start Today, Zero Blockers):**
-- [x] Lock daily-only energy rule (`D-52`) and confirm Antigravity reads `AGENTS.md` (`D-55`).
-- [ ] Set the daily energy maximum (`MAX_DAILY_ENERGY`) and design **Running** end-to-end as the pattern skill (`docs/design/economy.md`).
-- [ ] Design the remaining 4 skills (Tennis, Golf, Survival, Cooking), quests, Lv 1–99 curve & unlock table -> author `content/economy.json` and `content/skills/*.json`.
+## Your tasks
 
-**Next — P1 (Parallel UI & Art Tracks):**
-- [ ] Once Kristian scaffolds `apps/web/`, ship a minimal **6-piece Starter UI Kit** (`PageShell`, `Card`, `Button`, `Badge`, `StatBar`, `CreatureCanvas` in `apps/web/src/ui-kit/`) so Kristian, Justin and Jason are never blocked building plain screens.
-- [ ] Align the unified `512x512` creature body layout with Jason and prove the art pipeline + procedural EX shiny effect on one class body with placeholder parts (`docs/design/art-rig.md`).
+Tasks are not listed here (`D-58`). They are GitHub Issues, shown as cards on the [Project board](https://github.com/orgs/ESHKALABURGE/projects/1).
 
-**Later — P2:**
-- [ ] Style every feature screen across M1–M7 in dedicated styling passes (`D-48`) and produce all launch creature assets (`apps/web/public/assets/`).
+- **[Jasper's open tasks](https://github.com/ESHKALABURGE/ancestra/issues?q=is%3Aopen+label%3A%22owner%3A+jasper%22)**
+- Start with one whose "Needs first" issues are all closed.
