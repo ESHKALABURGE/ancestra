@@ -124,6 +124,12 @@
       "allowedPrefixes": [
         "convex/"
       ]
+    },
+    "305636531": {
+      "login": "cimafrancajasonbusiness-art",
+      "ownerName": "Jason",
+      "allowedExactPaths": [],
+      "allowedPrefixes": []
     }
   }
 }
