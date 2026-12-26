@@ -81,10 +81,13 @@ jobs:
                 const { data } = await github.rest.issues.get({ owner, repo, issue_number: num });
                 // Skip references that are other Pull Requests rather than Issues
                 if (data.pull_request) continue;
+                const bodyText = data.body || "";
+                const dwMatch = bodyText.match(/(?:\*\*)?Done when(?:\*\*)?:?\s*([^\n]+)/i);
                 resolved.push({
                   number: num,
                   title: data.title,
                   state: data.state,
+                  doneWhen: dwMatch ? dwMatch[1].trim() : "",
                   labels: (data.labels || []).map((l) => (typeof l === "string" ? l : l.name)),
                 });
               } catch (err) {
@@ -140,6 +143,20 @@ jobs:
 
             const reasonList = tier.reasons.map((r) => `- ${r}`).join("\n");
 
+            const doneWhenItems = tier.doneWhenChecks || [];
+            const doneWhenBlock =
+              doneWhenItems.length > 0
+                ? [
+                    "",
+                    "**🎯 Definition of Done (Verified by Espree AI Reviewer before any auto-merge):**",
+                    ...doneWhenItems.map((d) =>
+                      d.doneWhen
+                        ? `- **#${d.number}** (${d.title || "Issue"}): ${d.doneWhen}`
+                        : `- ⚠️ **#${d.number}** (${d.title || "Issue"}): _Missing 'Done when' criteria — auto-merge blocked_`
+                    ),
+                  ].join("\n")
+                : "";
+
             const body = [
               marker,
               `### ${detector.passed ? "✅" : "❌"} Ancestra Metal Detector Report`,
@@ -149,6 +166,7 @@ jobs:
               "",
               "**Why this lane was chosen:**",
               reasonList,
+              doneWhenBlock,
               "",
               "| Status | Automated Check | Result |",
               "| :---: | :--- | :--- |",

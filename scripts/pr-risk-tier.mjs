@@ -27,6 +27,12 @@ import { execSync } from "node:child_process";
 
 const ROOT = process.cwd();
 
+export function extractDoneWhen(body) {
+  if (!body) return "";
+  const m = String(body).match(/(?:\*\*)?Done when(?:\*\*)?:?\s*([^\n]+)/i);
+  return m ? m[1].trim() : "";
+}
+
 export function extractIssueNumbers(text) {
   if (!text) return [];
   const nums = new Set();
@@ -248,14 +254,15 @@ export function classifyPR(
     );
   }
 
-  // Team Pitch & Human-Judgment GitHub Issue Gate
+  // Team Pitch, Human-Judgment & Definition-of-Done GitHub Issue Gate
   const judgmentLabels = new Set((policy.humanJudgmentIssueLabels || []).map((l) => l.toLowerCase()));
   const allowedExecLabels = new Set((policy.allowedGreenLaneIssueTypes || []).map((l) => l.toLowerCase()));
+  const doneWhenChecks = [];
 
   if (policy.requireLinkedIssueForGreenLane) {
     if (!Array.isArray(linkedIssues) || linkedIssues.length === 0) {
       redReasons.push(
-        "No linked GitHub issue found in PR description (add 'Part of #N' so pure-code 'type: build' vs team-pitch issue type can be verified)."
+        "No linked GitHub issue found in PR description (add 'Part of #N' so pure-code 'type: build' vs team-pitch issue type and 'Done when' criteria can be verified)."
       );
     } else {
       for (const issue of linkedIssues) {
@@ -263,6 +270,9 @@ export function classifyPR(
           redReasons.push(`Could not verify linked issue #${issue.number} (fail-closed): ${issue.error}`);
           continue;
         }
+        const doneWhen = (issue.doneWhen ?? extractDoneWhen(issue.body || "")).trim();
+        doneWhenChecks.push({ number: issue.number, title: issue.title || "", doneWhen });
+
         const labels = (issue.labels || []).map((l) => String(l).toLowerCase());
         const matchedJudgment = labels.filter((l) => judgmentLabels.has(l));
         if (matchedJudgment.length > 0) {
@@ -276,6 +286,12 @@ export function classifyPR(
           requiresTeamPitch = true;
           redReasons.push(
             `Linked issue #${issue.number} has no fast-lane execution type (${[...allowedExecLabels].join(" / ")}) — holding for human review.`
+          );
+          continue;
+        }
+        if (policy.requireDoneWhenForGreenLane && !doneWhen) {
+          redReasons.push(
+            `Linked issue #${issue.number} is missing a 'Done when' Definition of Done sentence (add '**Done when:** ...' on the issue so acceptance criteria can be verified before auto-merge).`
           );
         }
       }
@@ -312,6 +328,7 @@ export function classifyPR(
     authorLogin: authorLogin || (drawer ? drawer.login : ""),
     changedFileCount: changedFiles.length,
     changedFiles,
+    doneWhenChecks,
     reasons:
       redReasons.length === 0
         ? [
@@ -321,7 +338,14 @@ export function classifyPR(
   };
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+let isMain = false;
+if (process.argv[1]) {
+  try {
+    isMain = fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    isMain = fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+  }
+}
 if (isMain) {
   const args = parseArgs(process.argv);
   const { policy, source } = loadTrustedPolicy(args);

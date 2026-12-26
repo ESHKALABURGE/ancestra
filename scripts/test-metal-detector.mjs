@@ -24,8 +24,8 @@ const JASPER_ID = "150170894";
 const JUSTIN_ID = "290980055";
 const KRISTIAN_ID = "121185995";
 
-const BUILD_ISSUE = [{ number: 99, labels: ["type: build", "owner: justin"] }];
-const CREATE_ISSUE = [{ number: 79, labels: ["type: create", "owner: jasper"] }];
+const BUILD_ISSUE = [{ number: 99, labels: ["type: build", "owner: justin"], doneWhen: "Damage formula returns expected values in Vitest unit tests." }];
+const CREATE_ISSUE = [{ number: 79, labels: ["type: create", "owner: jasper"], doneWhen: "Running skill file validates cleanly." }];
 
 let passed = 0;
 let total = 0;
@@ -68,7 +68,7 @@ test("2. Jasper editing his pure-code UI kit linked to type: build -> GREEN_LANE
       authorId: JASPER_ID,
       authorLogin: "AcidTCell",
       changedFiles: ["apps/web/src/ui-kit/Button.tsx", "apps/web/src/ui-kit/Button.test.tsx"],
-      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"] }],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"], doneWhen: "Button renders primary/secondary variants and passes unit tests." }],
     }
   );
   assert.equal(res.tier, "GREEN_LANE");
@@ -400,6 +400,36 @@ test("22. Pure Code Only Gate: art, content JSON, and economy tuning ALWAYS requ
     assert.equal(res.requiresTeamPitch, true, `${f} must require team pitch`);
     assert.equal(res.autoMergeAllowedNow, false);
   }
+});
+
+test("23. Definition of Done Gate: type: build issue missing 'Done when' fails closed to RED_LANE; present 'Done when' passes", () => {
+  const missingDw = classifyPR(
+    { ...policy, autoMergeGreenLane: true },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/no-dod",
+      authorId: JASPER_ID,
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx"],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"], doneWhen: "" }],
+    }
+  );
+  assert.equal(missingDw.tier, "RED_LANE");
+  assert.match(missingDw.reasons.join(" "), /Done when/);
+  assert.equal(missingDw.autoMergeAllowedNow, false);
+
+  const hasDw = classifyPR(
+    { ...policy, autoMergeGreenLane: true },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/with-dod",
+      authorId: JASPER_ID,
+      changedFiles: ["apps/web/src/ui-kit/Button.tsx"],
+      linkedIssues: [{ number: 38, labels: ["type: build", "owner: jasper"], body: "**Done when:** Button component renders cleanly and passes unit tests." }],
+    }
+  );
+  assert.equal(hasDw.tier, "GREEN_LANE");
+  assert.equal(hasDw.doneWhenChecks.length, 1);
+  assert.match(hasDw.doneWhenChecks[0].doneWhen, /Button component/);
 });
 
 if (process.exitCode) {
