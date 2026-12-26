@@ -154,3 +154,95 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - **Free retries.** Closed by charging on entry and not on a win.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
+
+## 4. Menu of skill effects (PROPOSAL, waiting for Jason, #22)
+
+> **Not decided.** This is Justin's proposal. It becomes a decision only when Jason says yes on #22. Jason: add, cut or change anything. Nothing is built on this until you agree.
+
+Every skill is built from a short menu of effects that the battle rules know how to run. Jason combines them freely. If a skill needs something that is not on the menu, open an issue labelled `owner: justin` (`D-49`).
+
+### 4.1 The menu (13 effects)
+
+| Group | Effect | What it does |
+|---|---|---|
+| Damage | **Strike** | Damages one enemy. |
+| Damage | **Sweep** | Damages every enemy, each for less. |
+| Damage | **Flurry** | Several small hits in a row. |
+| Survival | **Heal** | Restores an ally's health at once. |
+| Survival | **Shield** | Absorbs damage for a few turns. |
+| Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
+| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns (poison, burn and the like). |
+| Control | **Stun** | The target loses its next turn. |
+| Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
+| Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
+| Evasion | **Invisible** | For a turn, the creature cannot be chosen as a target. |
+| Cleanup | **Cleanse** | Removes harmful effects from an ally. |
+| Offence support | **Empower or expose** | A creature deals more damage, or takes more damage, for a few turns. |
+
+How long "a few turns" is, and how strong each effect is, are Jason's numbers. As an illustration only, Empower might be one and a half times damage.
+
+### 4.2 The shape of a skill
+
+A skill has:
+
+- **One or two effects** from the menu.
+- **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
+- **How strong it is**, and how long it lasts where that applies.
+
+### 4.3 Cooldowns (a suggestion for Jason's #24)
+
+Justin suggests that skills have cooldowns, and that any skill with Invisible always has a cooldown longer than one turn. Whether skills have cooldowns at all is Jason's decision in #24.
+
+### 4.4 Rules the battle system applies
+
+- **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
+- **Durations are counted in the affected creature's own turns.**
+- **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1.2).
+- **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
+- **Invisible:**
+  1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
+  3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
+  4. Invisible and Provoke cancel each other. A creature cannot have both.
+- **No launch effect moves a turn bar directly.** Section 1.4 allows it, but nothing on this menu uses it, so it need not be built for version 1.
+
+### 4.5 Sudden death
+
+After a set number of turns in one battle, every creature takes damage at the start of each of its turns, and that damage keeps growing until one side falls.
+
+- It applies in wild battles and PvP.
+- The turn count where it starts and how fast it grows are settings, to be tuned after playing.
+- It exists because a team built on Heal, Shield and Recovery could otherwise undo damage forever, and a PvP match with energy wagered must be able to end.
+
+### 4.6 The groups are also labels
+
+The wild creature styles (section 2.3) read the group of each effect: a Guardian looks for Survival effects, a Disruptor for Tempo and Control. Nobody labels skills by hand.
+
+### 4.7 Left out of version 1, on purpose
+
+| Left out | Why |
+|---|---|
+| Raising or lowering individual stats | Empower or expose covers the need without depending on the stat list. |
+| Filling or knocking back a turn bar, extra turns | The most abusable effects on a speed meter. Speed up or down already makes the meter matter. |
+| Removing an enemy's helpful effects, immunity to harmful effects | Cleanse and effect timers already answer control and shields; sudden death covers the rest. |
+| Revive, cannot-be-damaged, survive-at-one-health | They stall fights and complicate how a battle ends. |
+| Counter-attack, reflect | They act outside a creature's own turn, which is a new kind of rule. The most likely to be added later. |
+| Life-steal | A two-effect skill (Strike plus Heal) already does it. |
+
+Critical hits are not an effect. If Jason's stats include a crit chance, it is handled in the damage formula (#28).
+
+### 4.8 Checked for abuse
+
+- **Stun-locking.** Closed by the no-repeat rule and the guardrail in 1.2.
+- **Never being targetable.** Closed by Invisible rules 1 and 2.
+- **Free immunity from Invisible.** Closed by rule 3.
+- **Stacking one effect many times.** Closed by the no-stacking rule.
+- **Fights that never end.** Closed by sudden death.
+- **Defence outweighing offence.** Five effects help a team survive; Empower or expose is there so offence has a tool too. Worth watching in playtests.
+
+### 4.9 Questions for Jason
+
+1. Is anything missing that a skill you have in mind would need?
+2. Is there anything here you would never use and would cut?
+3. Are you happy for skills to have cooldowns (your #24)?
+4. Will your stats include a crit chance? That shapes the damage formula we agree in #28.
