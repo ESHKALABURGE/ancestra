@@ -1,0 +1,253 @@
+# Battle design (`docs/design/battle.md`)
+
+**Owner:** Justin. This note holds the locked design of the battle system. Each section names the decision and the card that settled it. Sections are added as cards are settled; anything not here is not decided yet.
+
+Already fixed by the group: battles are up to 3v3 with every creature out, turn order is by speed, and the player picks every move and target (`D-15`, `D-16`, `D-45`).
+
+## 1. Speed and turn order (`D-61`, settles #21)
+
+### 1.1 What speed does: a speed meter
+
+Every creature in a battle has a **turn bar**. Bars fill over time at a rate set by each creature's Speed. When a bar is full, that creature takes a turn and its bar empties.
+
+A faster creature fills its bar sooner, so over a long fight it acts more often than a slow one. Speed therefore sets both who goes first and how often a creature acts.
+
+How the rules run it:
+
+1. The battle moves forward in equal **ticks**. No player sees ticks; they are how the server counts.
+2. Each tick, every living creature's bar goes up by its current Speed.
+3. A bar is **full** when it reaches the full mark. The full mark is one setting.
+4. If no bar is full, the next tick runs. If one or more are full, those creatures act, one at a time, in the order given in 1.3.
+5. When a creature acts, its bar goes back to empty.
+6. All bars start empty, so the first turn of a battle goes to the fastest creature.
+7. A defeated creature leaves the order immediately and its bar is ignored.
+
+Illustration only (these are not real stats; the real ones are Jason's): with a full mark of 100, a creature with Speed 25 acts every 4 ticks and a creature with Speed 20 acts every 5 ticks. Over 20 ticks the first acts 5 times and the second 4 times.
+
+### 1.2 The guardrail: nobody laps twice
+
+**No creature may take a third turn before every living creature in the battle has had one.**
+
+Stated exactly: count the turns each living creature has taken in this battle. A creature may take a turn only if its count is less than the lowest count among living creatures plus two.
+
+- A creature that is blocked by this rule holds its bar at exactly full. The bar does not fill any further while it waits, and the creature acts as soon as the rule allows.
+- A turn that is skipped (for example by an effect that makes a creature lose its turn) counts as a turn taken.
+- Only living creatures are counted. When a creature is defeated, the lowest count is worked out again without it.
+
+This one rule is what stops the two classic abuses of a speed meter: one creature acting again and again, and one creature never getting to act. It applies whatever skills are used.
+
+### 1.3 Ties
+
+When two or more bars are full at the same time, they act in this order:
+
+1. The creature whose bar is **further past the full mark** goes first.
+2. If still tied, the creature with the **higher current Speed**.
+3. If still tied, the **tie-break order**. The server draws this order once, at random, when the battle starts. It lists every creature in the battle, stays the same for the whole battle, and is shown to both sides.
+
+The same ladder is used in wild battles and in PvP.
+
+### 1.4 What can change the order during a fight
+
+The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
+
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
+- **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
+
+Two limits:
+
+- **A creature cannot add to its own bar.** An effect that fills a bar must target an ally.
+- **The guardrail in 1.2 always applies.**
+
+This section says what the rules will support. Which of these effects exist as skills, and how strong they are, is not decided here. That is the menu of skill effects (#22, Justin and Jason) and the sizes are Jason's.
+
+### 1.5 What the screen must show
+
+The battle screen must show the upcoming turn order to both sides at all times, because players plan around it. How it looks is Jasper's.
+
+### 1.6 Checked for abuse
+
+- **Building only fast creatures.** Speed is the strongest single stat under a meter. Two things hold it back: the guardrail caps the gain at one extra turn per cycle, and with no creature levels the gap between fast and slow comes only from class and genes. **For Jason:** the spread of Speed between classes decides how strong this is. A narrow spread keeps it a trade-off; a wide spread makes Speed the only stat that matters.
+- **Chaining bar-fills or knock-backs.** Closed by the guardrail and by the rule that a creature cannot fill its own bar.
+- **Stalling in PvP.** The turn timer is per turn (`D-34`), so extra turns cannot be used to run down a clock. Matches will vary in length.
+- **Luck.** Only step 3 of the tie ladder is random, it is drawn once, and both sides can see it.
+
+### 1.7 Expected to be tuned after playing
+
+- Whether a bar should keep what it had past the full mark after acting, instead of emptying.
+- Whether the tie-break order should alternate each time it is used, if holding it for a whole PvP match feels unfair.
+- The full mark setting.
+
+## 2. How wild creatures choose (`D-62`, settles #23)
+
+The server plays every wild creature. Players never have a move chosen for them (`D-16`).
+
+### 2.1 Sharpness
+
+Every encounter table and every boss entry has one number called **sharpness**, from 0 to 1. It is the chance that a wild creature makes its smart choice on a given turn instead of a random one.
+
+- At 0 the creature is fully random. At 1 it always makes its smart choice.
+- Justin sets sharpness, because encounter tables and bosses are his (`content/encounters/`). Kristian decides where encounter tiles are; what appears on them comes from the table.
+- Difficulty comes mainly from which creatures a region holds. Sharpness is a second dial for tuning after playtests.
+
+### 2.2 How a turn is chosen
+
+On a wild creature's turn the server:
+
+1. Lists the skills it can legally use right now, and the legal targets for each.
+2. Rolls against sharpness.
+3. **If the roll fails:** picks one of those skills at random and one of its legal targets at random.
+4. **If the roll passes:** makes the smart choice for that creature's behaviour style (2.3).
+
+All randomness comes from the server's seeded generator for that battle, so the same battle with the same seed and the same player choices always plays out the same way. Tests rely on this.
+
+### 2.3 Behaviour styles
+
+Each wild creature in an encounter table has one **style**. The style says what "smart" means for it. Launch styles:
+
+| Style | Its smart choice |
+|---|---|
+| **Hunter** | Attacks the enemy with the least health left. |
+| **Guardian** | If an ally is hurt and it has a skill that helps an ally, uses it on the ally who needs it most. Otherwise attacks the enemy that last hit one of its allies. |
+| **Disruptor** | Goes after the enemy whose turn is coming soonest, using a skill that slows it or knocks its bar back if it has one. |
+| **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
+
+- If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
+- A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
+- The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
+- More styles can be added later as data.
+
+### 2.4 Checked for abuse
+
+- **Memorising the opponent to farm EX.** Sharpness below 1 and the Erratic style keep fights from being fully predictable. Learning a style and countering it is intended skill.
+- **Does it need a judge.** No. Every rule above is something the server can work out.
+- **Is it more than V1 needs.** A style is a different target preference on the same picker, so the cost over one fixed behaviour is small.
+
+## 3. Bosses (`D-63`, settles #97)
+
+### 3.1 What a boss is
+
+A boss is a **hand-made group that fights by the normal battle rules**. Justin writes its exact creatures, genes, styles and sharpness in the encounter file.
+
+- A boss group is one **boss** plus **escorts**, within the usual limit of three creatures a side.
+- **The boss cannot be captured** (`D-18`). It may carry skills no player can ever have, so it can be as strange or as strong as the fight needs.
+- **Escorts can be captured** by the normal roll after a win (`D-19`), with the normal energy gamble.
+- Version 1 builds no special boss rules (extra turns, phases, oversized health). The encounter file is shaped so a later boss can carry them without a redesign.
+- Launch needs one boss, for the first locked region (`D-32`).
+
+### 3.2 How players get boss genes
+
+The escorts carry the rare genes. A player beats the boss group, rolls to capture an escort, then breeds its genes onto their own team.
+
+- This uses only what already exists: battles, the capture roll, the energy gamble and breeding. No items, no new mechanic (`D-29`).
+- Rare genes are ordinary player skills. Jason designs them, and which ones are rare and where they appear is agreed in #136.
+
+### 3.3 Fighting it, and fighting it again
+
+- The boss stands on a fixed tile. Which map that tile is on belongs to Kristian's world files and the map-to-battle hand-off (#32).
+- Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
+- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
+- **The first win opens the locked region**, together with the total level it needs (`D-32`).
+- After that the boss stays on its tile and can be fought again at the same cost. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
+
+### 3.4 Checked for abuse
+
+- **Farming the boss all day.** Limited by the entry cost and the daily energy reset. No bonus EX, so the boss is not the best place to farm EX.
+- **Free retries.** Closed by charging on entry and not on a win.
+- **Capturing the boss itself.** Not possible; only escorts are rolled for.
+- **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
+
+## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
+
+What happens around a fight is Kristian's and is written in `docs/design/world.md` section 2: where the player ends up after a win, a loss or running away, what running away costs, what the map sends to start a fight, and what the battle system sends back. Justin agreed to it on the pull request for #32. This section holds only the battle side.
+
+### 4.1 Running away
+
+- A player may run away from a **wild or boss** fight. It is chosen on the player's **own turn**, in place of a move.
+- Running away gives no EX and no capture roll, and never counts as beating a boss.
+- **Running away is not a loss.** The player stays on the tile they were on and pays a small energy cost. A loss sends them back to the entrance of the map. The cost, and the rule that the option is not offered when the player cannot pay it, are Kristian's and are in `docs/design/world.md` section 2.1.
+- A boss entry cost already paid is not given back.
+- There is no running away in PvP. Leaving a PvP match is a forfeit (#60).
+- Wild creatures never run away.
+
+### 4.2 An interrupted fight
+
+- A wild or boss fight that is interrupted is saved and waits for the player. It resumes exactly where it stopped, with the same seed, so nothing can be re-rolled by closing the app.
+- If it is still unfinished at the player's own daily reset (`D-78`) it ends as a loss.
+
+### 4.3 What the battle system sends back
+
+The result (`win`, `loss` or `fled`), how the fight ended, the creatures captured once the capture step is finished, and the EX progress each creature earned (`docs/design/breeding-ex.md` section 2). The exact fields are in `docs/design/world.md` section 2.3.
+
+### 4.4 Checked for abuse
+
+- **Running to re-roll which wild creatures appear.** Costs the running cost each time, plus the steps to find the next encounter.
+- **Running from a fight that is going badly, to dodge the loss.** Allowed. It costs energy and gives nothing. It does make running cheaper than losing, so real losses will be rare; the running cost is one setting Jasper can raise if playtests show that fights have stopped being risky.
+- **Closing the app to dodge a loss or re-roll a turn.** Closed: the fight waits, resumes with the same seed, and ends as a loss at the player's reset.
+- **A boss loss costs twice,** the entry cost and the walk back. Accepted; it is counted when the entry cost is set (#151).
+
+## 5. Undiscovered skills (`D-75`)
+
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). The details below are Justin's.
+
+Every body part is a skill. Until a player has **discovered** a part, its skill card shows as a **"?"** for that player.
+
+### 5.1 How a part is discovered
+
+A part becomes discovered, for that player and for good, the first time either of these happens:
+
+- **They see its move used** in any fight they are in: by a wild creature, a boss, an escort or an opponent in PvP.
+- **They own a creature that has it:** the starter, a capture, an offspring or a mutation.
+
+The EX version of a skill is discovered separately, in the same two ways.
+
+### 5.2 What a "?" hides, and what it does not
+
+- **Hidden:** the skill's name and its description.
+- **Still shown:** the body part itself on the creature, which slot it is in, and the creature's class. When the move is used, the player sees what it did: who was hit, the damage, and any effect that landed.
+- A player's own creatures never show a "?".
+
+### 5.3 Where it applies
+
+- In wild fights, boss fights and PvP, including the PvP draft. An opponent's undiscovered parts are hidden from you, and yours from them.
+- The moment a "?" move is used, it is discovered, and its card is shown from then on.
+
+### 5.4 What this needs from the others
+
+- **Kristian:** each player has a saved list of discovered parts. That is new saved data, so it goes through the shared data shapes (#33).
+- **The server never sends a hidden card to the browser.** It sends "?" in its place, so the text cannot be read out of the page.
+- **Jasper:** how a "?" card looks, in a fight and in the collection.
+- **Jason:** whether any parts are known to everyone from the start, beyond each player's starter.
+
+### 5.5 Checked for abuse
+
+- **Reading hidden cards from the browser.** Closed: the server does not send them.
+- **Telling each other what a skill does.** Allowed. Among four relatives, sharing what you found is part of the game.
+- **Padding, double counting, judgement calls:** none. Discovery gives no XP, energy or EX, and the server decides it from what happened in a fight.
+
+## 6. Region modifiers (`D-76`)
+
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's, and the numbers are to be agreed with Jason.
+
+### 6.1 The rule
+
+- A region may carry **one modifier**.
+- In version 1 a modifier does one kind of thing only: it makes **one class stronger or weaker** in that region.
+- It applies to **every creature of that class** fighting there: wild creatures, bosses, escorts and the player's own.
+- A creature's class is its majority class (`D-21`).
+- PvP has no location, so modifiers never apply in PvP.
+
+### 6.2 What is still open
+
+- **Which numbers a modifier touches, and by how much.** Agreed with Jason once the stat list exists (#18). Each region's size is one setting.
+- **Which class each region favours.** Justin proposes it with the encounter tables. Whether region themes line up with classes is a question for Jason and Kristian.
+
+### 6.3 What it must never become
+
+- **Creature levels by another name.** A modifier never applies to wild creatures alone. Deeper regions are made harder the ways listed in `docs/design/breeding-ex.md` section 2.5.
+- **A hidden rule.** The modifier is shown to the player on the region and map screens before they fight (Jasper).
+
+### 6.4 Checked for abuse
+
+- **Bringing a team of the favoured class.** Intended. It is the reason the rule exists.
+- **Farming EX where your class is favoured.** The EX value of each encounter is set by Justin (`D-65`) and takes the modifier into account.
+
