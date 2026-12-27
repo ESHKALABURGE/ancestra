@@ -11,7 +11,7 @@
 - Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark for Kristian & Justin (`D-10`):** Use **`100` Energy** as a rough **"typical active day" pricing guidepost** (NOT a hard earning cap) when proposing step, fast-travel, boss-entry, capture-gamble, breeding, and PvP wager costs into `content/economy.json` (`#37`), so normal actions stay comfortably within one typical active day's Energy.
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = rough **"typical active day" pricing guidepost**, NOT a hard earning cap; equivalent to `100` at `1×`), so `1` walk step = `1` Energy and `Run away` = `2` Energy with zero decimals or second counter. Starting energy stays `0` (`D-09`).
 - **Scope note:** Individual task XP/Energy payouts and action unit economics are finalized in `#13`–`#16`, `#76`–`#78`, `#151`, and `#37` (`content/economy.json`).
 
 ---
@@ -60,9 +60,19 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 
 ---
 
-## 3. Upcoming Economy Sections (Tracked on GitHub Issues)
+## 3. Single Economy File & Launch Energy Prices (Settles `#37`)
+
+Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`.
+
+- **One canonical home for every number (`D-47`):** [`content/economy.json`](../../content/economy.json) holds the verified 99-level `D-60` table, Total-Level unlock levels (synced with `#36`), `×5` Energy scale settings, and all launch Energy prices (walking, running away, wild battles = FREE, fast travel across maps, escalating capture boosts, breeding egg, boss attempt, and PvP wager caps from `#62`/`#151`).
+- **Tunable after playtests (`#137`):** Every single cost sits comfortably below the `500`-Energy typical active-day benchmark (`D-10`) and can be tuned in one place without touching code.
+- **Stand-in notes:** `content/economy.json` passes today's JSON checker (`npm run validate:content`) until `#73`'s schema checker lands, and carries `20 / 30 / 40` unlock levels as a stand-in synced with `#36` (`PR #253`).
+
+---
+
+## 4. Remaining Economy Cards (Tracked on GitHub Issues)
 - **Running (Pattern Skill):** `#13`
 - **Tennis, Golf, Survival, Cooking:** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
 - **Total-Level Unlock Table (with Kristian & Justin):** `#36`
-- **PvP Wager Caps (with Justin):** `#62`
+- **Post-playtest economy tuning:** `#137`
