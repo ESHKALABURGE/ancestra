@@ -1,13 +1,16 @@
 // @vitest-environment edge-runtime
 import { sessionIdentity } from "@convex-dev/auth/test";
 import { afterEach, expect, test, vi } from "vitest";
-import starter from "../content/starter.json";
-import { creatureSchema, playerSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureSchema, playerSchema } from "../packages/contracts/src/index.ts";
 import { api, internal } from "./_generated/api";
+import { STARTER_CLASSES } from "./starter";
 import { emptyGame, PASSWORD, signUp } from "./test.setup";
 
-const details = { displayName: " Tala ", resetTime: "03:00", timeZone: "Asia/Manila" };
-afterEach(() => vi.useRealTimers());
+const details = { displayName: " Tala ", resetTime: "03:00", timeZone: "Asia/Manila", classId: "emberoth" };
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 test("a new player is saved and still there after signing out and back in", async () => {
   const t = emptyGame();
@@ -70,23 +73,61 @@ test("a correction by hand is saved, but never gives a second reset in the same 
   expect(await t.run((ctx) => ctx.db.get(playerId))).toMatchObject({ resetTime: "05:00", day: "2026-12-26" });
 });
 
-test("a new player gets exactly one creature, the one in the content file, and never a second", async () => {
+test("a new player can pick from the six classes, each with its name and what it is about", async () => {
+  const choices = await emptyGame().query(api.players.starterChoices, {});
+  expect(choices.map((c) => c.name).sort()).toEqual(["Briaroth", "Emberoth", "Gravorn", "Noctharn", "Thalune", "Zephyrn"]);
+  expect(choices.every((c) => c.theme.length > 0)).toBe(true);
+});
+
+test.each(STARTER_CLASSES)("someone who picks $name gets exactly one, with common skills only, and never a second", async (picked) => {
   const t = emptyGame();
   const tala = await signUp(t, "tala");
-  await tala.mutation(api.players.create, details);
+  const shown = await tala.mutation(api.players.create, { ...details, classId: picked.id });
   await t.mutation(api.auth.signInWithUsernamePassword, { username: "tala", password: PASSWORD });
-  await expect(tala.mutation(api.players.create, details)).rejects.toThrow("already have a player");
+  for (const { id: classId } of STARTER_CLASSES) {
+    await expect(tala.mutation(api.players.create, { ...details, classId })).rejects.toThrow("already have a player");
+  }
 
   const [player] = await t.run((ctx) => ctx.db.query("players").collect());
   const creatures = await t.run((ctx) => ctx.db.query("creatures").collect());
   expect(creatures).toHaveLength(1);
   const [creature] = creatures;
   expect(creature).toMatchObject({ ownerId: player._id, origin: "starter" });
-  expect(Object.entries(creature.genes).map(([part, gene]) => [part, gene.skillId]).sort()).toEqual(
-    Object.entries(starter.genes).sort(),
-  );
+  const skills = BODY_PARTS.map((part) => {
+    const gene = creature.genes[part];
+    expect(gene).toMatchObject({ ex: false, exPoints: 0 });
+    const skill = picked.skills.find((s) => s.id === gene.skillId)!;
+    expect(skill).toMatchObject({ part, tier: 1, rare: false });
+    return skill;
+  });
+  // What the player is shown is the creature that was saved.
+  expect(shown.className).toBe(picked.name);
+  expect(shown.skills.map((s) => s.name)).toEqual(skills.map((s) => s.name));
   expect(player.teamIds).toEqual([creature._id]);
-  expect(player.discovered.map((d) => d.skillId).sort()).toEqual(Object.values(starter.genes).sort());
+  expect(player.discovered).toEqual(skills.map((s) => ({ skillId: s.id, ex: false })));
   expect(creatureSchema.safeParse(creature).success).toBe(true);
   expect(playerSchema.safeParse(player).success).toBe(true);
+});
+
+test("the server draws the creature, so two players of one class can get different ones", async () => {
+  const t = emptyGame();
+  const draw = async (username: string, roll: number) => {
+    const person = await signUp(t, username);
+    vi.spyOn(Math, "random").mockReturnValue(roll);
+    const { skills } = await person.mutation(api.players.create, details);
+    vi.restoreAllMocks();
+    return skills.map((s) => s.name);
+  };
+  expect(await draw("tala", 0)).toEqual(["Spark Tuft", "Spark Glance", "Fiery Fists", "Smoke Cloak", "Spark Trail"]);
+  expect(await draw("luis", 0.999)).toEqual(["Ember Circlet", "Ember Gaze", "Ember Claws", "Ash Coat", "Ember Lash"]);
+});
+
+test("a class that does not exist, or a Wanderyn, is refused and no player is made", async () => {
+  const t = emptyGame();
+  const tala = await signUp(t, "tala");
+  for (const classId of ["", "wanderyn", "placeholder-red"]) {
+    await expect(tala.mutation(api.players.create, { ...details, classId })).rejects.toThrow("Pick a class");
+  }
+  expect(await tala.query(api.players.me, {})).toBeNull();
+  expect(await t.run((ctx) => ctx.db.query("creatures").collect())).toEqual([]);
 });

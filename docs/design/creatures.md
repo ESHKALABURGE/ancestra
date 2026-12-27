@@ -27,24 +27,58 @@ Each name belongs to both the ancestor and the class.
 
 - **Look** is a starting point for Jasper, who designs all art (`D-48`).
 - **Role** is what most of a class's skills lean towards. A class may have a few skills that do something else.
-- Skills are not designed yet, and which effects they can use is still being agreed (#22).
+- Skills are designed one class at a time, in `content/classes/`. Emberoth is the first (#46), and the other five follow its pattern (#49).
 
 ### 1.3 The Wanderyn, for mixed creatures
 
 A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
 
-A creature that belongs to none of the six classes is a **Wanderyn**.
+A creature that belongs to none of the six classes is a **Wanderyn**. Its five parts decide (`docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`, settles #25):
+
+| Most parts from one class | What the creature is | Example |
+|---|---|---|
+| 3, 4 or 5 | That class | 3 Emberoth, 1 Thalune, 1 Gravorn is an **Emberoth** |
+| 2 or fewer | A **Wanderyn** | 2 Emberoth, 2 Thalune, 1 Gravorn is a **Wanderyn** |
+
+Two classes can never both have three of five parts, so there are no ties to break.
 
 - **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
 - **No specialty.** It has no class effect.
 - **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
 - **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
-- **When a creature counts as a Wanderyn** is agreed with Justin in #25.
 
 ### 1.4 Why these classes
 
 - Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
+
+### 1.5 Which class beats which (`docs/decisions/2026-12-27-class-circle.md`, settles #181)
+
+Each class is strong against one class and weak against one other. Together the six make a circle:
+
+**Thalune → Emberoth → Briaroth → Gravorn → Zephyrn → Noctharn → back to Thalune**
+
+| Strong class | Weak class | Why |
+|---|---|---|
+| Thalune (water) | Emberoth (fire) | Water puts out flames |
+| Emberoth (fire) | Briaroth (seed) | Fire burns plants |
+| Briaroth (seed) | Gravorn (stone) | Roots crack rock |
+| Gravorn (stone) | Zephyrn (wind) | A wall stops wind |
+| Zephyrn (wind) | Noctharn (night) | Wind blows the poison away |
+| Noctharn (night) | Thalune (water) | Poison spoils water |
+
+**The advantage works both ways:**
+
+- The strong class deals **15% more** damage to the weak class.
+- The weak class deals **13% less** damage to the strong class.
+
+**Example:** a hit that normally does 100 damage does 115 when Thalune hits Emberoth, and 87 when Emberoth hits Thalune.
+
+- **It uses the class of the two creatures**, the one attacking and the one being hit. The class of the skill does not matter: a Thalune using an Emberoth skill still attacks as a Thalune.
+- **Any other pair of classes has no advantage**, and neither does a class against itself.
+- **A Wanderyn is never strong or weak** against anyone.
+- **It changes damage only**, and it is the same in wild fights and against other players.
+- **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
 
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 

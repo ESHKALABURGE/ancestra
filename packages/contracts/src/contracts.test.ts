@@ -121,6 +121,11 @@ describe("creatures", () => {
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
   });
+  test("a skill may say in plain words what it and its EX version do", () => {
+    const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
+    expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
+    expect(ok(creatureClassSchema, withWords({ description: "" }))).toBe(false);
+  });
   test("a class file holds only its own skills", () => {
     expect(ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, classId: "blue" }] })).toBe(false);
   });
