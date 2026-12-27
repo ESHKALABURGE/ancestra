@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
-import type { ActivityLog, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
+import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -17,7 +17,9 @@ const inStep: {
   playerDays: Matches<Saved<"playerDays">, PlayerDay>;
   activityLogs: Matches<Saved<"activityLogs">, ActivityLog>;
   encounters: Matches<Saved<"encounters">, Encounter>;
-} = { players: true, playerDays: true, activityLogs: true, encounters: true };
+  // A table cannot say "none or exactly two", so the parents are left out here.
+  creatures: Matches<Omit<Saved<"creatures">, "parentIds">, Omit<Creature, "parentIds">>;
+} = { players: true, playerDays: true, activityLogs: true, encounters: true, creatures: true };
 
 test("every saved table matches its agreed shape", () => {
   expect(Object.values(inStep)).not.toContain(false);

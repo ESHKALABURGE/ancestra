@@ -1,6 +1,8 @@
 // @vitest-environment edge-runtime
 import { sessionIdentity } from "@convex-dev/auth/test";
 import { afterEach, expect, test, vi } from "vitest";
+import starter from "../content/starter.json";
+import { creatureSchema, playerSchema } from "../packages/contracts/src/index.ts";
 import { api, internal } from "./_generated/api";
 import { emptyGame, PASSWORD, signUp } from "./test.setup";
 
@@ -66,4 +68,25 @@ test("a correction by hand is saved, but never gives a second reset in the same 
   await expect(correct("01:00")).rejects.toThrow("second reset");
   await correct("05:00");
   expect(await t.run((ctx) => ctx.db.get(playerId))).toMatchObject({ resetTime: "05:00", day: "2026-12-26" });
+});
+
+test("a new player gets exactly one creature, the one in the content file, and never a second", async () => {
+  const t = emptyGame();
+  const tala = await signUp(t, "tala");
+  await tala.mutation(api.players.create, details);
+  await t.mutation(api.auth.signInWithUsernamePassword, { username: "tala", password: PASSWORD });
+  await expect(tala.mutation(api.players.create, details)).rejects.toThrow("already have a player");
+
+  const [player] = await t.run((ctx) => ctx.db.query("players").collect());
+  const creatures = await t.run((ctx) => ctx.db.query("creatures").collect());
+  expect(creatures).toHaveLength(1);
+  const [creature] = creatures;
+  expect(creature).toMatchObject({ ownerId: player._id, origin: "starter" });
+  expect(Object.entries(creature.genes).map(([part, gene]) => [part, gene.skillId]).sort()).toEqual(
+    Object.entries(starter.genes).sort(),
+  );
+  expect(player.teamIds).toEqual([creature._id]);
+  expect(player.discovered.map((d) => d.skillId).sort()).toEqual(Object.values(starter.genes).sort());
+  expect(creatureSchema.safeParse(creature).success).toBe(true);
+  expect(playerSchema.safeParse(player).success).toBe(true);
 });

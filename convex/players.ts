@@ -4,6 +4,7 @@ import { gameDay } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { asOfToday, findPlayer, requireUserId } from "./session";
+import { starterGenes } from "./starter";
 import { totalLevelOf } from "./unlocks";
 import { START } from "./world";
 
@@ -39,7 +40,9 @@ export const create = mutation({
     const displayName = args.displayName.trim();
     if (displayName.length < 1 || displayName.length > 24) throw new ConvexError("Use a name of 1 to 24 letters.");
     const day = dayFor(args.resetTime, args.timeZone);
-    await ctx.db.insert("players", {
+    const genes = starterGenes();
+    const createdAt = Date.now();
+    const playerId = await ctx.db.insert("players", {
       userId,
       displayName,
       resetTime: args.resetTime,
@@ -51,10 +54,21 @@ export const create = mutation({
       position: START,
       visitedMaps: [mapKey(START)],
       bossesBeaten: [],
-      discovered: [],
+      // Owning a creature is one way to discover its skills (D-75).
+      discovered: Object.values(genes).map(({ skillId }) => ({ skillId, ex: false })),
       teamIds: [],
-      createdAt: Date.now(),
+      createdAt,
     });
+    // One creature to begin with (D-30), already in the team.
+    const starterId = await ctx.db.insert("creatures", {
+      ownerId: playerId,
+      genes,
+      origin: "starter",
+      parentIds: [],
+      breedCount: 0,
+      createdAt,
+    });
+    await ctx.db.patch(playerId, { teamIds: [starterId] });
   },
 });
 

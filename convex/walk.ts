@@ -91,7 +91,8 @@ export const move = mutation({
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
     await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
-    if (step.encounter) {
+    // A fight needs a team. Only a player made before the starter creature existed has none.
+    if (step.encounter && player.teamIds.length > 0) {
       // What the map hands to the battle (docs/design/world.md section 2.2). The encounter's own id is its row's id.
       await ctx.db.insert("encounters", {
         playerId: player._id,
