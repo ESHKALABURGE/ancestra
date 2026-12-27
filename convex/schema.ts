@@ -30,6 +30,8 @@ export default defineSchema({
     position,
     visitedMaps: v.array(v.string()),
     bossesBeaten: v.array(v.string()),
+    // Regions closed to this player for a while, and when each opens again (#335). Left out until the first one.
+    closedRegions: v.optional(v.array(v.object({ regionId: v.string(), until: v.number() }))),
     discovered: v.array(v.object({ skillId: v.string(), ex: v.boolean() })),
     teamIds: v.array(v.string()),
     createdAt: v.number(),
