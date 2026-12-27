@@ -13,7 +13,7 @@ import { UnlocksCard } from "./UnlocksCard";
 vi.mock("convex/react", () => ({
   useConvexAuth: vi.fn(),
   useQuery: vi.fn(),
-  useMutation: vi.fn(() => vi.fn()),
+  useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));
 vi.mock("@convex-dev/auth/react", () => ({
   useAuthActions: () => ({ signOut: vi.fn() }),
@@ -43,6 +43,9 @@ const serverSays = (state: ServerState) =>
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
+    if (name === "walk:here" || name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
+      return undefined;
+    }
     throw new Error(`Unexpected query in CoreScreens.test.tsx: ${name}`);
   }) as typeof useQuery);
 
@@ -198,7 +201,15 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(html).toContain('aria-label="Profile, Jasper"');
     expect(html).toContain('<span class="anc-status__num">60</span>');
     expect(html).toContain('<span class="anc-status__num">19</span>');
+    expect(html).not.toContain("anc-frame--full-bleed");
     expect(read(html)).toContain("Jasper&#x27;s Quest Board");
+  });
+
+  test("enables fullBleed on AppShell when viewing the World screen", () => {
+    serverSays({ me: SAMPLE_ME });
+    const html = renderToStaticMarkup(<Game initialScreen="world" />);
+    expect(html).toContain("anc-frame--full-bleed");
+    expect(html).toContain('data-full-bleed="true"');
   });
 
   test("ShrineLoadingScreen renders standalone cleanly", () => {

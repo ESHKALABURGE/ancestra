@@ -73,9 +73,9 @@ export function ShrineLoadingScreen() {
 }
 
 /** Picks the right screen: sign in, make a player, or play. */
-export function Game() {
+export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: string } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const [screen, setScreen] = useState(DEFAULT_DESTINATION);
+  const [screen, setScreen] = useState(initialScreen);
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
 
@@ -123,6 +123,7 @@ export function Game() {
     <AppShell
       activeId={screen}
       onNavigate={setScreen}
+      fullBleed={screen === "world"}
       status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}
     >
       <CoreScreenStyles />
