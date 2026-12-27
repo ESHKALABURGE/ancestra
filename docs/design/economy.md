@@ -56,38 +56,49 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*Note on Total Level:* Across 3 active skills at 60%–100% of a steady ~100 XP/day baseline (~60–100 XP/day per active skill), a player reaches **Total Level 20** in ~3–5 days, **Total Level 30** in ~7–12 days, and **Total Level 40** in ~12–19 days (or ~6 days when logging all 5 skills), powering the compressed unlock ladder in section 3 (`#36`).
+*Note on Total Level & Season 1:* Under the `D-60` curve plus realistic daily, weekly, and monthly task XP (`~130–180 XP/day` per active skill for 80%–100% play across 3–5 skills), Season 1's entire 2–3 month arc plays out cleanly across **Total Level 5 → 100+** (unlocks at `40 / 60 / 100` in Section 3), while Levels `50 → 99` (`Total Level 101 → 495`) remain the long-term multi-region prestige climb after Season 1's Final Tournament.
 
 ---
 
-## 3. Total-Level Unlocks (Settles `#36`)
+## 3. Season 1 Total-Level Unlocks (Settles `#36`)
 
-Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the provisional placeholder `50` in `D-66`). Exact numbers are stored as tunable settings in `content/economy.json` (`D-47`, `#37`).
+Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the provisional placeholder `50` in `D-66`). Calibrated to Round `#359`'s **2–3 month Season 1 timeline** (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Exact numbers live as named tunable settings in `content/economy.json` (`D-47`, `#37`).
 
-### 3.1 Always Open on Day 1 (Total Level 5)
-Per Justin's battle & social rules, **wild battles, capture, live PvP, wagers, tournaments, Region 1 and Region 2** are open from minute one and are never gated behind Total Level so family members can always play together.
+### 3.1 Always Open on Day 1 (Total Level `5`)
+- **Starter creature, Regions 1 AND 2** (Region 2 has **zero** Total-Level or Energy gate — walkable from Day 1), **wild battles, capture, live PvP, wagers, and tournaments** are open immediately so family members can explore and battle together from minute one.
 
-### 3.2 Unlock Ladder (Total Level 5 → 495 across 5 skills × Lv 1–99)
+### 3.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
 
-*Estimated pace uses a ~100 XP/day steady baseline per active skill (60% = ~60 XP/day, 80% = ~80 XP/day, 100% = ~100 XP/day; 5-skill = ~85 XP/day each). All thresholds are tunable after playtests (`#137`).*
+*Simulation uses the exact `D-60` XP formula (`packages/game-rules/src/levels.ts`) with Running-template task XP (`#13`: up to `95 XP/day` daily + progressive XP-only weekly `300 / 420 / 600` + monthly `750`), yielding `~135–180 XP/day` per active skill for 80%–100% play (`~95 XP/day` at 60% casual). All thresholds are named settings tunable after playtests (`#137`).*
 
-| Milestone | Requirement | Typical Pace (3 Skills @ 60% / 80% / 100%) | 5-Skill Uncapped Pace (85%) | What Opens |
-| :--- | :---: | :---: | :---: | :--- |
-| **Breeding** | **Total Level 20** | Day 5 / **Day 4** / Day 3 | Day 2 | Breeding nests & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level 30** | Day 12 / **Day 9** / Day 7 | Day 4 | Wild creatures carrying rare genes (`D-28`, `#136`) can appear in maps Justin marks for them outside Region 1 (boss escorts remain governed by `D-63`). |
-| **First Locked Region (Region 3)** | **Total Level 40 + Boss Win** | Day 19 / **Day 14** / Day 12 | Day 6 | Unlocks the gate into Region 3. Any level can challenge Region 2's fixed visible Boss (`D-66`), but Region 3 requires **both** the Boss win and Total Level 40. |
+| Milestone | Requirement | Round `#359` Target | Active 4-Skill (80%) | Active 3-Skill + Dabble (80%) | Steady 3-Skill (80%) | Casual 3-Skill (60%) | Dedicated 5-Skill (100%) | What Opens |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Launch Play** | **Total Level `5`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
+| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | **Day 7** | **Day 10** | **Day 12** | Day 14 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | **Day 14** | **Day 20** | **Day 21** | Day 29 | Day 8 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | **Day 30** *(+ Boss prep → ~D35–42)* | **Day 42** *(Week 6)* | **Day 49** | Day 67 | Day 20 *(+ Boss prep)* | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-*Note:* Later regions (Regions 4–9) follow the same Boss + Total Level pattern when those regions are built.
+### 3.3 Exact `D-60` Season 1 Progression Simulation (Day 1 → Month 3)
 
-### 3.3 Dropping Below an Unlock Level (`D-14`, `D-68`)
+| Player Archetype | Real-World Activity Profile | Day 1 | Week 1 (D7) | Week 2 (D14) | Week 3 (D21) | Week 6 / 1.5 Mo (D42) | Month 2 (D60) | Month 3 / Tournament (D90) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Casual (3-Skill 60%)** | 3 skills @ ~60% (~95–100 XP/d/sk) | TL `8` | TL `26` | TL `41` | TL `53` | TL `77` | TL `95` | TL `116` *(~3+ wks in R3)* |
+| **Steady 3-Skill (80%)** | 3 skills strictly @ 80% (~145 XP/d/sk), 2 idle | TL `8` | TL `32` | TL `50` | TL `62` | TL `92` | TL `113` | TL `137` *(~6 wks in R3)* |
+| **Active 3-Skill + Dabble (80%)** | Survival/Cooking/Sport1 @ 75–85% + light Sport2 | TL `8` | TL `35` | TL `53` | TL `66` | **TL `101`** | TL `125` | TL `152` *(~7 wks in R3)* |
+| **Active 4-Skill (80%)** | 4 skills @ 80% (~145 XP/d/sk), 1 idle | TL `9` | **TL `41`** | **TL `65`** | TL `81` | TL `121` | TL `149` | TL `181` *(~8 wks in R3)* |
+| **Dedicated 5-Skill (100%)** | All 5 skills maxed (~180 XP/d/sk) | TL `15` | TL `55` | TL `85` | TL `110` | TL `170` | TL `205` | TL `245` *(+ Boss gate)* |
+
+*Note on post-Season-1 runway:* After the Month 3 Final Tournament, nothing resets (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Later regions (Regions 4–9) follow the same Boss + Total Level pattern across `TL 140 → 400+` as future content patches ship.
+
+### 3.4 Dropping Below an Unlock Level (`D-14`, `D-68`)
 - If removing a disputed or mistaken task drops a player's Total Level below an unlock threshold, that unlock **pauses** cleanly until Total Level climbs back up.
-- Nothing is deleted: existing creatures stay, eggs stay in nests with hatch timers paused, and a player standing inside a newly locked region is moved free of charge **to the entrance of the closest map they are still allowed on** (`D-68`, plus any group-agreed penalty tracked under `#161`).
+- Nothing is deleted: existing creatures stay, eggs stay in nests with hatch timers paused, and a player standing inside a newly locked region is moved free of charge **to the entrance of the closest map they are still allowed on** (`D-68`), with that region staying closed for **1 day** (`docs/decisions/2026-12-27-region-penalty-is-a-1-day-closure.md`).
 
-### 3.4 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
-- **Padding:** False ticks are already policed by the shared activity feed, objections, and self-removal soft lock (`D-11`, `D-14`, `D-68`).
-- **Double counting:** Locked regions check two independent numbers (Boss win AND Total Level); neither feeds the other.
-- **Judgement calls:** None — the server compares two plain numbers.
-- **More than V1 needs:** No — sets exact thresholds for three systems already in V1 scope.
+### 3.5 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
+- **Padding:** False ticks are policed by the shared activity feed, 1-day objections, 30-day disputed percentage, self-removal soft lock, and 1-day region closure penalty (`D-11`, `D-14`, `D-68`).
+- **Double counting:** Locked regions check two independent conditions (Region 2 Boss win AND Total Level `100`); neither feeds the other.
+- **Judgement calls:** None — the server compares plain numbers.
+- **More than V1 needs:** No — sets exact Season 1 thresholds for three systems already in V1 scope.
 
 ---
 
@@ -95,4 +106,4 @@ Per Justin's battle & social rules, **wild battles, capture, live PvP, wagers, t
 - **Running (Pattern Skill):** `#13`
 - **Tennis, Golf, Survival, Cooking:** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
-- **Single Economy File & All Energy Prices (`#62`, `#151` folded in):** `#37`
+- **Single Economy File & Season 1 Energy Prices (`#62` & `#151` folded in):** `#37`
