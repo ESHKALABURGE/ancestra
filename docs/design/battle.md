@@ -24,15 +24,22 @@ How the rules run it:
 
 Illustration only (these are not real stats; the real ones are Jason's): with a full mark of 100, a creature with Speed 25 acts every 4 ticks and a creature with Speed 20 acts every 5 ticks. Over 20 ticks the first acts 5 times and the second 4 times.
 
-### 1.2 The guardrail: nobody laps twice
+### 1.2 The guardrail: two turns in a cycle at most
 
-**No creature may take a third turn before every living creature in the battle has had one.**
+A **cycle** ends each time every living creature has had a turn. The next cycle starts at once, and the count of turns starts again from zero.
 
-Stated exactly: count the turns each living creature has taken in this battle. A creature may take a turn only if its count is less than the lowest count among living creatures plus two.
+**Within a cycle, no creature may take a third turn before every living creature in the battle has had one.**
+
+Stated exactly: count the turns each living creature has taken in this cycle. A creature may take a turn only if its count is less than two. As soon as every living creature's count is one or more, the cycle is over and every count goes back to zero.
 
 - A creature that is blocked by this rule holds its bar at exactly full. The bar does not fill any further while it waits, and the creature acts as soon as the rule allows.
 - A turn that is skipped (for example by an effect that makes a creature lose its turn) counts as a turn taken.
-- Only living creatures are counted. When a creature is defeated, the lowest count is worked out again without it.
+- Only living creatures are counted. When a creature is defeated, the cycle is worked out again without it. If it was the only creature that had not yet had a turn, the cycle is over at that moment.
+- A much faster creature therefore gains one extra turn in every cycle, for the whole fight, and never more than one.
+
+Illustration only (not real stats): with Speed 100 against Speed 10, every cycle runs fast, fast, slow. After ten cycles the fast creature has had 20 turns and the slow one 10.
+
+The count used to run over the whole battle, which let a fast creature get two turns ahead once and no further. Counting per cycle replaced that (`docs/decisions/2026-12-27-two-turn-limit-counts-per-cycle.md`, #267).
 
 This one rule is what stops the two classic abuses of a speed meter: one creature acting again and again, and one creature never getting to act. It applies whatever skills are used.
 
@@ -50,7 +57,7 @@ The same ladder is used in wild battles and in PvP.
 
 The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
 
-- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** An effect can never push a creature below half of its own normal Speed (`docs/design/creatures.md` section 3.3). Without that floor a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
 - **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
 
 Two limits:

@@ -108,14 +108,44 @@ describe("it uses the turn order", () => {
     expect(actors).toEqual(["a", "b", "a", "b", "a"]);
   });
 
-  test("the two-turn guardrail holds in a battle", () => {
+  test("the two-turn guardrail holds in a battle, counted afresh each cycle", () => {
     let battle = start(red("fast", "left", { speed: 100 }), red("slow", "right", { speed: 10 }));
     const actors = [battle.actorId];
     for (let i = 0; i < 5; i += 1) {
       battle = play(battle, { skillId: SHIELD }).battle;
       actors.push(battle.actorId);
     }
-    expect(actors).toEqual(["fast", "fast", "slow", "fast", "slow", "fast"]);
+    // Two turns for the fast creature, then the slow one, in every cycle (battle.md 1.2).
+    expect(actors).toEqual(["fast", "fast", "slow", "fast", "fast", "slow"]);
+  });
+
+  test("a defeat that leaves nobody still to act starts a new cycle at once", () => {
+    // The weak creature is knocked out before its first turn. By then the fast creature has had
+    // two turns and is waiting, and the other two have had one each.
+    let battle = start(
+      red("fast", "left", { speed: 100 }),
+      red("striker", "left", { speed: 40 }),
+      red("weak", "right", { speed: 10, health: 30 }),
+      red("other", "right", { speed: 45 }),
+    );
+    const actors = [battle.actorId];
+    const moves: Move[] = [
+      { skillId: SHIELD },
+      { skillId: SHIELD },
+      { skillId: SHIELD },
+      { skillId: STRIKE, targetId: "weak" },
+      { skillId: SHIELD },
+      { skillId: SHIELD },
+      { skillId: SHIELD },
+      { skillId: SHIELD },
+    ];
+    for (const move of moves) {
+      battle = play(battle, move).battle;
+      actors.push(battle.actorId);
+    }
+    expect(of(battle, "weak").defeated).toBe(true);
+    // The fast creature moves straight after the knock-out, and gets two turns in each cycle after it.
+    expect(actors).toEqual(["fast", "fast", "other", "striker", "fast", "fast", "other", "striker", "fast"]);
   });
 
   test("the screen's queue starts with the creature moving now and matches what then happens", () => {
