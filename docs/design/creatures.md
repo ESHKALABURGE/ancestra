@@ -114,11 +114,11 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.5).
+Creatures have no levels (`D-25`), so stats never grow. They come only from a creature's class and purity (see 3.5).
 
 ### 3.2 Each class has one bonus
 
-The bonus is on top of what a plain creature has. It grows by the same amount with each matching part.
+The bonus is on top of the numbers its class starts from (section 6.1). It grows by the same amount with each matching part.
 
 | Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
 |---|---|---|---|---|
@@ -171,7 +171,237 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - **Damage over time is not a hit**, so it never sets off a chance.
 - **These are starting numbers**, to be tuned after playing (#138).
 
-### 3.5 Not decided here
+### 3.5 Where one creature's stats come from (`docs/decisions/2026-12-27-where-creature-stats-come-from.md`, settles #19)
 
-- The actual number each stat starts from, and how stats and a skill become damage (#28).
-- Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
+**A creature's stats come only from its class and how many of its parts match that class.** Nothing else changes them.
+
+- **Each class has its own starting Health and Attack**, and every creature of that class starts from them. The numbers are part of the damage formula (#28). The class bonus from 3.2 goes on top. A Wanderyn has starting numbers too but gets no bonus, so every Wanderyn has the same stats.
+- **Parts that do not match add no stats.** They still bring their own skill.
+- **Nothing is random.** Being caught or bred never makes a creature's stats a little higher or lower.
+- **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their five parts and the skills those parts bring.
+
+| Example | Attack |
+|---|---|
+| Emberoth with 3 Emberoth parts and 2 Gravorn parts | Emberoth's starting Attack +10% |
+| Emberoth with 3 Emberoth parts and 2 Zephyrn parts | Emberoth's starting Attack +10%, the same |
+| Emberoth with 4 Emberoth parts and 1 Gravorn part | Emberoth's starting Attack +20% |
+
+The Gravorn parts above add no Defense. Skills can still raise or lower a stat for a while during a battle.
+
+## 4. EX skills and waiting times (`docs/decisions/2026-12-27-ex-extension-and-skill-waiting-times.md`, settles #24)
+
+### 4.1 What EX does to a skill
+
+Every skill has an EX version (`D-25`). It is **the same skill with one extension**, chosen for that skill when it is designed.
+
+- **Never a new skill.** An EX skill still does everything the normal one does, for the same purpose.
+- **Slightly stronger.** An extension is a bonus, not a replacement for a rarer skill.
+- **Examples of an extension:** a burn that lasts one more turn, a bigger shield, or a small second effect on a skill that has only one.
+- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
+
+How EX is earned is in `docs/design/breeding-ex.md` section 2.
+
+### 4.2 Waiting times
+
+A creature can use all five of its skills in a battle. After it uses one, that skill waits before it can be used again.
+
+| Skill | Wait |
+|---|---|
+| Common, and only attacks one enemy | None |
+| Any other common skill | 1 turn |
+| Uncommon | 2 turns |
+| Rare | 3 turns |
+
+Three effects wait longer, whatever the skill's rarity:
+
+| Effect | Wait |
+|---|---|
+| Stun | 5 turns |
+| Cleanse on the whole team | 5 turns |
+| Invisible | 2 turns, or 3 on a rare skill |
+
+- **The longest wait counts** when more than one line fits.
+- **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.
+- **Every skill is ready when a battle starts.**
+
+### 4.3 The plain attack
+
+Every creature has a small attack on one enemy that is always ready, so it is never left with nothing to do.
+
+- It is weaker than a normal attack skill.
+- It does not come from a body part, so it is not a gene, cannot be bred and has no EX version.
+
+### 4.4 Not decided here
+
+- The extension each skill gets. Those are designed with the skills, starting with the first class (#46).
+- Exact strengths, including the plain attack. They depend on the damage formula (#28). The waits are starting numbers too, to be tuned after playing.
+
+## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
+
+**The more rare parts a wild creature has, the harder it is to capture.** Count how many of its five parts have a rare skill:
+
+| Rare parts | Capture level |
+|---|---|
+| 0 | **Easy** |
+| 1 | **Normal** |
+| 2 | **Hard** |
+| 3, 4 or 5 | **Very hard** |
+
+**Example:** a wild creature with a rare Crown and a rare Tail has 2 rare parts, so it is Hard. Its other three parts make no difference.
+
+- **Nothing else changes the level.** Class, purity and EX do not count, and neither does the region. A Wanderyn is counted the same way as any other creature.
+- **Boss escorts use the same rule.** A boss itself can never be captured (`D-63`).
+- **Players never see the level.** They see one word for their chance (`docs/design/capture.md`).
+- **Which skills are rare** is in section 8.
+- **Not decided here:** the chance for each level, which Justin sets (`docs/design/capture.md` section 2).
+
+## 6. How a hit becomes damage (`docs/decisions/2026-12-27-damage-formula.md`, settles #28)
+
+### 6.1 The number each stat starts from
+
+| Class | Health | Attack | Defense | Speed | Luck |
+|---|---|---|---|---|---|
+| **Emberoth** | 75 | 105 | 100 | 100 | 10 |
+| **Gravorn** | 90 | 90 | 100 | 100 | 10 |
+| **Thalune** | 80 | 105 | 100 | 100 | 10 |
+| **Zephyrn** | 70 | 105 | 100 | 100 | 10 |
+| **Noctharn** | 75 | 110 | 100 | 100 | 10 |
+| **Briaroth** | 90 | 95 | 100 | 100 | 10 |
+| **Wanderyn** | 80 | 100 | 100 | 100 | 10 |
+
+- **Tough classes hit softer, and hard hitters fall sooner.** Only Health and Attack differ between classes.
+- **The class bonus (section 3.2) goes on top.** An Emberoth with 4 matching parts has 105 Attack plus 20%, which is 126.
+- **Luck is the chance of a lucky hit, out of 100.** Noctharn's bonus replaces the 10 with the chance in section 3.2.
+
+### 6.2 The steps for one hit
+
+1. **Start:** the skill's strength × the attacker's Attack ÷ the defender's Defense. Twice the Defense means half the damage.
+2. **Bonuses:** add up every "more damage" and "less damage" percentage on this hit, then apply the total once. These are Empower and Expose, a class being strong or weak against the other (#181), a region modifier (`docs/design/battle.md` section 6), and any other effect that says "more damage".
+3. **A little chance:** the damage moves by up to 10% up or down, at random.
+4. **Lucky hit:** if the hit is lucky, the damage is multiplied by one and a half.
+5. **Round** to the nearest whole number. A hit always does at least 1.
+6. **Shield:** a Shield on the defender soaks up the damage first. What is left comes off its Health.
+
+**An ordinary skill has a strength of 30.** Between two creatures with 100 Attack and 100 Defense it does 27 to 33 damage.
+
+### 6.3 Worked example
+
+An **Emberoth with 4 matching parts** uses a skill of strength 30 on a **Briaroth with 3 matching parts**. Emberoth has 126 Attack. Briaroth has 100 Defense, and 90 Health plus 10%, which is 99.
+
+| Step | Sum | Result |
+|---|---|---|
+| Start | 30 × 126 ÷ 100 | 37.8 |
+| Bonuses | Emberoth is strong against Briaroth: +15% | 43.47 |
+| A little chance | 10% down to 10% up | 39.1 to 47.8 |
+| Round | | **39 to 48** |
+| If it is lucky | × 1.5 before rounding | **59 to 72** |
+
+Say this hit is not lucky and lands in the middle, for **43**. Briaroth drops from 99 Health to 56. If it had a Shield of 20, the Shield would soak up 20 and Briaroth would lose only 23.
+
+**With one more bonus:** if Emberoth is also Empowered by 20%, the bonuses add up to 35%, and the middle of the range is 51.
+
+**The other way round:** the same Briaroth (95 Attack) uses a skill of strength 30 on that Emberoth. 30 × 95 ÷ 100 is 28.5. Briaroth is weak against Emberoth, so 13% less makes 24.8, and the hit does 22 to 27.
+
+### 6.4 Skills that hit more than once, or over time
+
+- **Flurry:** the skill's strength is shared equally between its hits. Each hit goes through every step on its own, with its own chance to be lucky.
+- **Sweep:** each target goes through every step on its own.
+- **Damage over time (burn, poison):** steps 1 and 2 are worked out once, when the effect lands. The total is shared equally between its turns, and each turn's share is rounded and is at least 1. It has no random part and is never lucky, and it does not change if stats or bonuses change later. A Shield soaks it up like any other damage.
+- **Heal, Shield and Recovery** are not damage and do not use these steps.
+
+### 6.5 Not decided here
+
+- The strength of each skill and of any other attack. They come with the skills (#46).
+- **All the numbers in this section are starting numbers**, to be tuned after playing (#138).
+
+## 7. The starter creature (`docs/decisions/2026-12-27-starter-creature.md`, settles #48)
+
+**A new player picks one of the six classes and gets one random creature of that class.** They catch or breed every other creature (`D-30`).
+
+- **All five parts match the class they picked**, so a starter is always 5 of 5 and has the full class bonus (section 3.2).
+- **Every part has a common skill.** Each part has two common skills to draw from, and each is equally likely.
+- **A Wanderyn cannot be picked.** It never has three matching parts (section 1.3).
+- **No starter has an EX skill** (`D-25`).
+- **It happens once.** The player sees the creature after picking, and cannot pick or draw again.
+
+### 7.1 The parts a starter can have
+
+| Class | Crown | Eyes | Arms | Mantle | Tail |
+|---|---|---|---|---|---|
+| **Emberoth** | Spark Tuft or Ember Circlet | Spark Glance or Ember Gaze | Fiery Fists or Ember Claws | Smoke Cloak or Ash Coat | Spark Trail or Ember Lash |
+| **Thalune** | Dew Drops or Stream Fins | Dew Eyes or Stream Gaze | Dew Ribbons or Stream Darts | Dew Veil or Stream Cloak | Dew Trail or Stream Tail |
+| **Gravorn** | Pebble Ring or Slate Visor | Pebble Gaze or Slate Stare | Pebble Knuckles or Slate Blades | Pebble Coat or Slate Plates | Pebble Rattle or Slate Tail |
+| **Zephyrn** | Breath Plume or Breeze Feathers | Breath Gaze or Breeze Eyes | Breath Fins or Breeze Blades | Breath Wisps or Breeze Scarf | Breath Ribbon or Breeze Streamer |
+| **Noctharn** | Dusk Ears or Shadow Horns | Dusk Gaze or Shadow Stare | Dusk Claws or Shadow Needles | Dusk Cloak or Shadow Shroud | Dusk Tail or Shadow Trail |
+| **Briaroth** | Seed Cap or Sprout Leaves | Seed Eyes or Sprout Gaze | Seed Slingers or Sprout Fists | Seed Husk or Sprout Cloak | Seed Rattle or Sprout Tail |
+
+That is 32 possible starters for each class, 192 in all. Skill names and what they do are in `content/classes/` (#46, #49). If the common skills change, the rule above still holds and this table follows them.
+
+**Example:** a player picks Emberoth and draws Spark Tuft, Ember Gaze, Fiery Fists, Ash Coat and Ember Lash. Another player who picks Emberoth may get Ember Circlet in place of Spark Tuft.
+
+### 7.2 The classes are not equally strong alone
+
+In test fights of one starter against one common wild creature, Emberoth won most often and Zephyrn least. In a team of three the classes are close. The starting maps therefore need fights that every starter can win (`docs/design/battle.md` section 2.5, #67).
+
+### 7.3 Not decided here
+
+- How the class choice looks (Jasper), and how the creature is given to a new account (#104).
+- Which wild creatures the starting maps hold (#67).
+
+## 8. Rarity levels (`docs/decisions/2026-12-27-rarity-levels.md`, settles #136)
+
+**Every skill has one of three levels: Common, Uncommon or Rare.** Only the 30 skills of the Rare level carry the rare mark (`D-28`).
+
+| Level | Number in the files | For one part of one class | In all | Rare mark | Can appear by mutation |
+|---|---|---|---|---|---|
+| **Common** | 1 | 2 | 60 | No | Yes |
+| **Uncommon** | 2 | 2 | 60 | No | Yes |
+| **Rare** | 3 | 1 | 30 | **Yes** | Never (`D-64`) |
+
+- **The level is also the rare mark.** A skill is rare exactly when its level is Rare, so the two can never disagree.
+- **"Ultra-rare" is not a fourth level.** Wherever a note says ultra-rare, such as the rare sightings in #36 and #67, it means these 30 skills.
+- **A boss's escorts take their rare genes from this list** (`D-63`). The escorts never carry a rare gene that is not on it.
+- **An EX skill keeps the level of its normal version.**
+- **A skill belongs to one body part**, and its level is the level of that gene. Capture difficulty (#47), waiting times (#24) and the hatch timer (`docs/design/breeding-ex.md` section 3.4) all read it.
+
+### 8.1 The level of every skill
+
+| Class | Part | Common | Uncommon | Rare |
+|---|---|---|---|---|
+| **Emberoth** | Crown | Spark Tuft, Ember Circlet | Flame Crest, Furnace Horns | **Sunfire Halo** |
+| **Emberoth** | Eyes | Spark Glance, Ember Gaze | Burning Stare, Furnace Glare | **Eyes of the Sun** |
+| **Emberoth** | Arms | Fiery Fists, Ember Claws | Flame Whip, Furnace Hammers | **Sunforged Blades** |
+| **Emberoth** | Mantle | Smoke Cloak, Ash Coat | Flame Cape, Furnace Shell | **Sunrise Wings** |
+| **Emberoth** | Tail | Spark Trail, Ember Lash | Comet Tail, Furnace Flail | **Sunstreak** |
+| **Thalune** | Crown | Dew Drops, Stream Fins | River Crest, Tide Crown | **Ocean Halo** |
+| **Thalune** | Eyes | Dew Eyes, Stream Gaze | River Stare, Tide Gaze | **Ocean Eyes** |
+| **Thalune** | Arms | Dew Ribbons, Stream Darts | River Lash, Tide Crushers | **Ocean Hands** |
+| **Thalune** | Mantle | Dew Veil, Stream Cloak | River Robe, Tide Shell | **Ocean Mantle** |
+| **Thalune** | Tail | Dew Trail, Stream Tail | River Bend, Tide Tail | **Ocean Swell** |
+| **Gravorn** | Crown | Pebble Ring, Slate Visor | Boulder Brow, Cliff Horns | **Mountain Crown** |
+| **Gravorn** | Eyes | Pebble Gaze, Slate Stare | Boulder Stare, Cliff Glare | **Mountain Gaze** |
+| **Gravorn** | Arms | Pebble Knuckles, Slate Blades | Boulder Fists, Cliff Breakers | **Mountain Hammers** |
+| **Gravorn** | Mantle | Pebble Coat, Slate Plates | Boulder Shell, Cliff Wall | **Mountain Back** |
+| **Gravorn** | Tail | Pebble Rattle, Slate Tail | Boulder Flail, Cliff Sweeper | **Mountain Quake** |
+| **Zephyrn** | Crown | Breath Plume, Breeze Feathers | Gust Crest, Gale Horns | **Storm Crown** |
+| **Zephyrn** | Eyes | Breath Gaze, Breeze Eyes | Gust Glare, Gale Stare | **Storm Gaze** |
+| **Zephyrn** | Arms | Breath Fins, Breeze Blades | Gust Slicers, Gale Scythes | **Storm Talons** |
+| **Zephyrn** | Mantle | Breath Wisps, Breeze Scarf | Gust Wings, Gale Cloak | **Storm Wings** |
+| **Zephyrn** | Tail | Breath Ribbon, Breeze Streamer | Gust Tail, Gale Whirl | **Storm Spiral** |
+| **Noctharn** | Crown | Dusk Ears, Shadow Horns | Midnight Plume, Venom Crest | **Eclipse Crown** |
+| **Noctharn** | Eyes | Dusk Gaze, Shadow Stare | Midnight Gaze, Venom Glare | **Eclipse Eyes** |
+| **Noctharn** | Arms | Dusk Claws, Shadow Needles | Midnight Blades, Venom Claws | **Eclipse Scythes** |
+| **Noctharn** | Mantle | Dusk Cloak, Shadow Shroud | Midnight Cape, Venom Shawl | **Eclipse Veil** |
+| **Noctharn** | Tail | Dusk Tail, Shadow Trail | Midnight Lash, Venom Barb | **Eclipse Tail** |
+| **Briaroth** | Crown | Seed Cap, Sprout Leaves | Vine Crown, Bramble Horns | **Elderwood Antlers** |
+| **Briaroth** | Eyes | Seed Eyes, Sprout Gaze | Vine Stare, Bramble Glare | **Elderwood Gaze** |
+| **Briaroth** | Arms | Seed Slingers, Sprout Fists | Vine Snares, Bramble Grips | **Elderwood Roots** |
+| **Briaroth** | Mantle | Seed Husk, Sprout Cloak | Vine Drape, Bramble Coat | **Elderwood Bark** |
+| **Briaroth** | Tail | Seed Rattle, Sprout Tail | Vine Tail, Bramble Tail | **Elderwood Tail** |
+
+What each skill does is in `content/classes/` (#46, #49).
+
+### 8.2 Not decided here
+
+- **Where each level appears**, and how often. That is a setting on each map's encounter table (#67).
+- The total level a player needs before a rare skill can show up in a sighting (#36).
