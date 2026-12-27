@@ -42,7 +42,8 @@ const NOON = manila("2026-12-27T12:00:00");
 
 beforeEach(() => {
   Object.assign(CAPS, TEST_CAPS);
-  vi.useFakeTimers({ now: NOON, toFake: ["Date"] });
+  // The server's turn timers (#127) are the test's own too, so none is left running after a test.
+  vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] });
 });
 afterEach(() => {
   vi.restoreAllMocks();

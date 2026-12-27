@@ -21,7 +21,8 @@ const NOON = Date.parse("2026-12-27T12:00:00+08:00");
 /** The seed every match here is started with: a number that would stand out in anything sent to a browser. */
 const SEED = 20261227;
 
-beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
+// The server's turn timers (#127) are the test's own too, so none is left running after a test.
+beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -155,8 +156,10 @@ test("before anyone has played, everyone has a record of zeros with a row agains
 test("a played match is a win for one and a loss for the other, in both records and both head-to-head rows", async () => {
   const t = emptyGame();
   const { tala, luis, mira } = await threePlayers(t);
-  const { draftId, matchId } = await started(tala, luis, { size: 2, wager: 20 });
+  // The clock is moved before the match starts: a turn has 30 seconds (#127), so a move five minutes into a
+  // turn would be refused as late.
   vi.setSystemTime(NOON + 5 * MINUTE);
+  const { draftId, matchId } = await started(tala, luis, { size: 2, wager: 20 });
   await play(tala, luis);
 
   // The match's own saved row says who won. The record must say the same.

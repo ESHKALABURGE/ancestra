@@ -78,9 +78,10 @@ import { findPlayer, playerForChange } from "./session";
 //   match. No screen has to be open for that. A move sent after the time has run out is refused here (`move`),
 //   by the server's clock: a time from a browser is never read. The numbers are convex/matchSettings.ts.
 //
-// Not built here: the wager caps and winnings disappearing at the reset (#128), the win and loss record (#129:
-// everything it needs is on the match's `result`), the screens (#130), and hiding skills a player has not
-// discovered (#197: see `creatureView`).
+// Beside this file: the wager caps (#128, convex/wagerCaps.ts) and the win and loss record (#129,
+// convex/record.ts, which reads a match's `result` and forfeited drafts).
+//
+// Not built here: the screens (#130), and hiding skills a player has not discovered (#197: see `creatureView`).
 
 type Reader = Pick<QueryCtx, "db">;
 type Match = Doc<"matches">;
@@ -164,7 +165,7 @@ export type MatchEnding = { how: "played"; winnerId: PlayerId } | { how: "forfei
  * to the end, a forfeit on purpose, and the turn timer's forfeit (convex/matchTimer.ts).
  *
  * - It saves how the match ended on the match's own row: who won, who lost, how and when. The row is kept, and
- *   it is all the win and loss record (#129) needs.
+ *   the win and loss record (convex/record.ts) is read from it.
  * - It pays the two held wagers the one way they are ever paid, `settleHeldWagers` in convex/draft.ts: both go
  *   to the winner, added to their energy and written down as earned today. The loser's wager was taken, and
  *   written down as spent, when the challenge was accepted. If both forfeited at once, each gets their own back.
