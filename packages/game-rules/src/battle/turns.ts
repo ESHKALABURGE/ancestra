@@ -3,7 +3,7 @@
 //
 // The start of a turn, in order:
 //   1. Sudden death damage, once the battle has gone on long enough (7.4).
-//   2. Damage over time.
+//   2. Damage over time. A burn and a poison each hurt it, in the order they landed.
 //   3. Recovery. A creature defeated by step 1 or 2 is out before this, so it is not healed.
 //   4. If the creature is stunned it loses this turn, and the Stun is over.
 //   5. Otherwise it chooses its move.
@@ -15,6 +15,7 @@ import type { Random } from "../random";
 import { countDownEffects, harm, restore, runBuiltIn } from "./effects";
 import type { BattleSettings } from "./settings";
 import {
+  DAMAGE_OVER_TIME_KINDS,
   effectOn,
   fighterOf,
   otherSide,
@@ -117,14 +118,14 @@ function startOfTurn(working: WorkingBattle, actorId: string, rules: BattleRules
     if (actor.defeated) return false;
   }
 
-  const poison = effectOn(actor, "damageOverTime");
-  if (poison) {
-    harm(working, actor, poison.size, { shieldsAbsorb: true }, rules, events, (result) => ({
+  for (const { kind, size, byId, skillId } of actor.effects.filter((effect) => DAMAGE_OVER_TIME_KINDS.includes(effect.kind))) {
+    harm(working, actor, size, { shieldsAbsorb: true }, rules, events, (result) => ({
       type: "damageOverTime",
-      byId: poison.byId,
-      skillId: poison.skillId,
+      ...((kind === "burn" || kind === "poison") && { kind }),
+      byId,
+      skillId,
       targetId: actorId,
-      amount: poison.size,
+      amount: size,
       ...result,
     }));
     if (actor.defeated) return false;

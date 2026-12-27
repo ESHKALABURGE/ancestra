@@ -81,7 +81,7 @@ export function isTypingTarget(target: EventTarget | null | undefined): boolean 
 /** Maps a keyboard event on the overworld to walking, toggling Map (M) / Terrain Key (K), stepping back, or closing via Escape. */
 export function resolveWorldKeyIntent(
   event: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; target?: EventTarget | null },
-  state: { inFight: boolean; inContest?: boolean; overlay: WorldOverlay; atlasZoomed?: boolean },
+  state: { inFight: boolean; inContest?: boolean; needsTeam?: boolean; overlay: WorldOverlay; atlasZoomed?: boolean },
 ): WorldKeyIntent {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   if (isTypingTarget(event.target)) return null;
@@ -104,7 +104,7 @@ export function resolveWorldKeyIntent(
 
   const direction = MOVE_KEYS[event.key];
   if (!direction) return null;
-  if (state.inFight || state.inContest || state.overlay === "atlas") return null;
+  if (state.inFight || state.inContest || state.needsTeam || state.overlay === "atlas") return null;
   return { type: "move", direction };
 }
 
@@ -194,6 +194,7 @@ export function OverworldViewport({
   const { map, tile } = here.position;
   const atlasOpen = overlay === "atlas";
   const keyOpen = overlay === "key";
+  const needsTeam = Boolean(here.needsTeam);
   const showPad = showControls && !inContest;
 
   return (
@@ -381,12 +382,28 @@ export function OverworldViewport({
       {/* In-world floating 8-way Compass Rose D-pad docked bottom-right */}
       {showPad && (
         <div className="anc-world-pad-dock" data-world-pad-dock="">
-          <ArrowPad floating disabled={inFight} onMove={onMove} />
+          <ArrowPad floating disabled={inFight || needsTeam} onMove={onMove} />
         </div>
       )}
 
       {/* Active PvP draft or match notice */}
       {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
+
+      {/* Empty team notice blocking movement until a creature is chosen */}
+      {!here.contest && here.needsTeam && (
+        <div className="anc-world-encounter-dock">
+          <div className="anc-encounter-banner anc-encounter-banner--contest" role="status">
+            <div className="anc-encounter-banner__lead">
+              <span className="anc-encounter-banner__crest anc-encounter-banner__crest--contest" aria-hidden="true">
+                <PixelIcon name="team" scale={2} />
+              </span>
+              <p className="anc-encounter-banner__copy">
+                <strong>{here.needsTeam}</strong> You can do that on the Team page.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Dramatic floating wild encounter overlay */}
       {here.fight && (
@@ -426,7 +443,11 @@ export function OverworldViewport({
               </div>
             </div>
             <p className="anc-encounter-banner__actions">
-              <Button variant="primary" disabled={!here.bossOffer.canPay} onClick={onBossFight}>
+              <Button
+                variant="primary"
+                disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined}
+                onClick={onBossFight}
+              >
                 Fight
               </Button>
             </p>
@@ -606,6 +627,7 @@ function MapCard({
   const [showControls, setShowControls] = useState<boolean>(initialShowControls);
   const inFight = Boolean(here?.fight);
   const inContest = Boolean(here?.contest);
+  const needsTeam = Boolean(here?.needsTeam);
 
   const handleMove = useCallback(
     (direction: Direction) => {
@@ -636,6 +658,7 @@ function MapCard({
       const intent = resolveWorldKeyIntent(event, {
         inFight,
         inContest,
+        needsTeam,
         overlay,
         atlasZoomed: overlay === "atlas" && atlasRegionId !== null,
       });
@@ -657,7 +680,7 @@ function MapCard({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, inContest, overlay, atlasRegionId, handleCloseOverlay, handleToggleOverlay, handleMove]);
+  }, [inFight, inContest, needsTeam, overlay, atlasRegionId, handleCloseOverlay, handleToggleOverlay, handleMove]);
 
   if (!here) {
     return (

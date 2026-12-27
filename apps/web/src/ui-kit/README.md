@@ -53,6 +53,7 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `CreatureSprite` | High-level 96×96 layered creature sprite resolving `/assets/creatures/...` via `CREATURE_SOCKETS` (arms strictly over mantleFront) with a crisp 16-bit pixel SVG fallback while loading (`#39`, `#207`). |
 | `CreatureAvatar` | Compact framed shrine portrait badge wrapping `CreatureSprite` (`sm`, `md`, `lg`, `active`, `defeated`, `hasEx`). |
 | `SkillVfx` | Pure $0 HTML5 Canvas + CSS pixelated 6-element battle VFX engine tied strictly to the skill's `rootClassId`, with `rare` and `ex` prismatic intensity (`#207`). |
+| `SkillCard` / `MysteryBattleCard` | Collectible 16-bit Daylight Shrine skill card with full root-class elemental skins, top-right `ClassEmblemIcon` medallions, scannable `SkillMetricIcon` badge trays (`metrics` + `targetLabel`), Rare crest, EX golden double-border shimmer, pixel art window (`skillCardArtSrc`), tactile hover/select lift, and mystic `?` mode (`#39`, `#467`). |
 | `MysterySkillCard` | Iconic 16-bit dark-plum & gilded `"?"` card for undiscovered skills in Battle, PvP Draft, and Collection (`#196`, `D-75`). |
 | `RegionModifierBanner` | Ornate Daylight Shrine plaque announcing active region class modifiers (`#196`, `D-76`). |
 | `RpgModal` | Carved-timber & parchment accessible modal dialog (`role="dialog"`, Escape & backdrop dismissal). |

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
 import {
@@ -18,8 +18,9 @@ import {
 } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
-import { skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
+import { watchedEndings } from "./keptIds";
 
 // The plain battle screen (card #51). The designs are docs/design/screens.md (screen 6) and docs/design/battle.md.
 //
@@ -131,6 +132,11 @@ export function BattleScreen({
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(startWith);
+  const endedId = view.status === "over" && view.endedBy === "reset" ? view.encounterId : null;
+  // The player is looking at how it ended, so it is not told again (EndedFights.tsx).
+  useLayoutEffect(() => {
+    if (endedId) watchedEndings.add(endedId);
+  }, [endedId]);
 
   /** Sends one choice to the server. Nothing else can be pressed until it has answered. */
   const send = (choice: () => Promise<unknown>) => {
@@ -159,6 +165,7 @@ export function BattleScreen({
 
   if (view.status === "notStarted") {
     const boss = view.kind === "boss";
+    const closed = view.entryCost?.canPay === false || view.entryCost?.opensAgainAt !== undefined;
     return (
       <>
         <p role="status">{message}</p>
@@ -169,7 +176,7 @@ export function BattleScreen({
           </p>
           {view.entryCost && <p>{entryCostWords(view.entryCost)}</p>}
           <p>
-            <Button variant="primary" disabled={sending || view.entryCost?.canPay === false} onClick={() => send(() => startBattle())}>
+            <Button variant="primary" disabled={sending || closed} onClick={() => send(() => startBattle())}>
               Fight
             </Button>
           </p>
@@ -259,6 +266,8 @@ export function BattleScreen({
                     (waitTurns > 0
                       ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
                       : " It cannot be used right now.")}
+                  {descriptionPhrase(skill) && <br />}
+                  {descriptionPhrase(skill)}
                 </p>
               ))}
             </>

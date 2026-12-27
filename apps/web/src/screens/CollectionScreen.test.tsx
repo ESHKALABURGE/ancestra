@@ -3,7 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { CollectionScreen, teamAfterPress } from "./CollectionScreen";
+import { ALL_LOCKED, CollectionScreen, EMPTY_TEAM, teamAfterPress } from "./CollectionScreen";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -40,6 +40,7 @@ const madeUp: Creature = {
   purity: 0.8,
   stats: { health: 110, attack: 10, defense: 10.35, speed: 20, luck: 0.1 },
   teamHealingShare: 0,
+  locked: null,
   teamPosition: null,
   parts: parts({
     arms: { ex: true, exPoints: 100 },
@@ -77,6 +78,21 @@ test("each of the five parts shows its skill and what the skill does", () => {
   expect(text).toContain("Shield 25 for 2 turns plus Cleanse");
 });
 
+test("each skill says what it does in its own words, and an EX one what EX adds", () => {
+  const effects: NonNullable<Part["skill"]>["effects"] = [{ effect: "strike", strength: 30 }];
+  serverSays([
+    {
+      ...madeUp,
+      parts: parts({
+        crown: { skill: { name: "Made-up drizzle", description: "It rains.", effects } },
+        arms: { ex: true, exPoints: 100, skill: { name: "Made-up pour", description: "It pours.", exDescription: "It floods.", effects } },
+      }),
+    },
+  ]);
+  expect(words()).toContain("Crown: Made-up drizzle Strike, strength 30 It rains.");
+  expect(words()).toContain("Arms: Made-up pour EX Strike, strength 30 It pours. EX: It floods.");
+});
+
 test("an EX gene has an EX mark and no bar, and every other gene has a bar of its EX progress", () => {
   serverSays([madeUp]);
   const html = page();
@@ -106,6 +122,7 @@ test("a creature with a missing skill is still shown, without a class or stats",
       id: madeUp.id,
       origin: "captured",
       readable: false,
+      locked: null,
       teamPosition: null,
       parts: parts({ tail: { skill: null, exPoints: 40 } }),
     },
@@ -125,8 +142,9 @@ const called = (className: string, teamPosition: number | null): Creature => ({
   className,
   teamPosition,
 });
-/** Every button on the page: what it says and whether it can be pressed. */
-const buttons = () =>
+/** Every team button on the page: what it says and whether it can be pressed. */
+const buttons = () => allButtons().filter(({ label }) => label.includes("team"));
+const allButtons = () =>
   [...page().matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => ({
     label,
     disabled: /\sdisabled(=|\s|$)/.test(attributes),
@@ -136,7 +154,7 @@ test("a player who has not chosen a team is told so, and can add any creature", 
   serverSays([called("Alder", null), called("Birch", null)]);
   const text = words();
   expect(text).toContain("Your team");
-  expect(text).toContain("You have not chosen a team yet.");
+  expect(text).toContain("Your team is empty. Choose a creature below that can fight before you walk on.");
   expect(text).not.toContain("In your team");
   expect(buttons()).toEqual([
     { label: "Add to team", disabled: false },
@@ -147,7 +165,7 @@ test("a player who has not chosen a team is told so, and can add any creature", 
 test("the team is shown at the top in the order chosen, whatever order the creatures are listed in", () => {
   serverSays([called("Alder", 2), called("Birch", null), called("Cedar", 1)]);
   const text = words();
-  expect(text).not.toContain("You have not chosen a team yet.");
+  expect(text).not.toContain("Your team is empty. Choose a creature below that can fight before you walk on.");
   expect(text).toMatch(/Your team 1\. Cedar Captured 2\. Alder Captured /);
   // The team comes before the first creature card.
   expect(text.indexOf("2. Alder")).toBeLessThan(text.indexOf("Purity"));
@@ -176,7 +194,7 @@ test("with a full team, adding is switched off with the reason, and taking out s
 });
 
 test("a creature with a missing skill can still be in the team", () => {
-  serverSays([{ id: madeUp.id, origin: "starter", readable: false, teamPosition: 1, parts: parts({ tail: { skill: null } }) }]);
+  serverSays([{ id: madeUp.id, origin: "starter", readable: false, locked: null, teamPosition: 1, parts: parts({ tail: { skill: null } }) }]);
   expect(words()).toMatch(/Your team 1\. Creature Starter /);
   expect(buttons()).toEqual([{ label: "Take out of team", disabled: false }]);
 });
@@ -188,4 +206,38 @@ test("a press asks for the team without that creature if it was in, and with it 
   expect(teamAfterPress([], a)).toEqual([a]);
   // Taking out the last one asks for an empty team, which the server refuses with its own message.
   expect(teamAfterPress([a], a)).toEqual([]);
+});
+
+test("every creature can be named, and one with a name is shown by it, with its class, and can have it cleared", () => {
+  serverSays([{ ...called("Alder", 1), name: "Mossy" }, called("Birch", null)]);
+  const text = words();
+  expect(text).toMatch(/Your team 1\. Mossy \(Alder\) Captured /);
+  expect(text).toContain("Mossy (Alder) Captured Purity");
+  expect(text).toContain("Birch Captured Purity");
+  const html = page();
+  expect(html.match(/<input[^>]*>/g)).toEqual([
+    expect.stringMatching(/maxLength="24".*value="Mossy"/i),
+    expect.stringMatching(/maxLength="24".*value=""/i),
+  ]);
+  expect(allButtons().map(({ label }) => label)).toEqual(["Take out of team", "Save name", "Clear name", "Add to team", "Save name"]);
+  expect(html).toContain('aria-label="Clear name of Mossy (Alder)"');
+});
+
+test("a creature with a name and a missing skill keeps its name", () => {
+  serverSays([{ id: madeUp.id, name: "Mossy", origin: "starter", readable: false, locked: null, teamPosition: null, parts: parts({ tail: { skill: null } }) }]);
+  expect(words()).toContain("Mossy (Creature)");
+});
+
+test("a locked creature says so with the level it needs, and cannot be added to the team", () => {
+  const locked = "This creature is locked. You can use it again at total level 10.";
+  const button = () => page().match(/<button[^>]*>(?=Add to team<)/)![0];
+  serverSays([{ ...madeUp, locked }]);
+  expect(words()).toContain("Captured Locked");
+  expect(words()).toContain(locked);
+  expect(button()).toMatch(/ disabled/);
+  expect(words()).toContain(ALL_LOCKED);
+  serverSays([madeUp]);
+  expect(words()).not.toContain("Locked");
+  expect(button()).not.toMatch(/ disabled/);
+  expect(words()).toContain(EMPTY_TEAM);
 });

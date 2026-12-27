@@ -61,6 +61,12 @@ test("the launch world is an island: the sea or a cliff on every side that leads
   expect(shut.filter((tile) => TILE_TYPES[tile as TileSymbol].walk)).toEqual([]);
 });
 
+test("there is water to walk in at Wakeshore, and none in the volcano (#464)", () => {
+  const shallow = (id: string) => region(id).maps.flatMap((m) => [...m.tiles.join("")]).filter((tile) => tile === "~").length;
+  expect(shallow("region-1")).toBeGreaterThan(0);
+  expect([shallow("region-2"), shallow("locked-region")]).toEqual([0, 0]);
+});
+
 /** Every piece of safe path in a region: tiles that touch, over a corner too, because a player can step that way. */
 function pathPieces(id: string) {
   const left = new Map(

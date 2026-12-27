@@ -16,7 +16,8 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
 | `target` | Who the skill is used on. The EX version always has the same target. |
 | `description`, `exDescription` | What the skill does, and what EX adds, in plain words. They hold no numbers, so they can never disagree with the data. |
-| `effects`, `exEffects` | One or two effects from the menu (`docs/design/battle.md` section 7). `exEffects` is the whole EX skill, not only the part that is added. |
+| `effects`, `exEffects` | One or two effects from the menu (`docs/design/battle.md` section 7). A rare skill may have up to four. `exEffects` is the whole EX skill, not only the part that is added. |
+| `strongerIf` | A combo, on the few skills that have one. See below. |
 
 Waiting times are not in the file. They follow from the tier and the effects (#24).
 
@@ -31,6 +32,25 @@ A skill has one `target`, but some skills attack an enemy and also help the crea
 So one skill never both attacks an enemy and helps a different friend.
 
 Harmful effects are Strike, Sweep, Flurry, Damage over time, Stun, Speed down and Expose. The others are helpful, including Provoke, which makes enemies attack the creature that has it.
+
+## Combos: `strongerIf`
+
+`"strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }` means: if the target is already burning, the hit is 50% stronger.
+
+| Field | What it can be |
+|---|---|
+| `who` | `self` (the creature using the skill) or `target`. |
+| `has` | `burn`, `poison`, `shield`, `recovery`, `speedUp`, `speedDown`, `empower`, `expose`, `stun`, `provoke` or `invisible`. |
+| `makes` | `hit` (Strike, Sweep, Flurry), `heal` (Heal, Recovery) or `shield`. The skill must have one, in both versions. |
+| `byPercent` | A whole number from 1 to 100. |
+
+- The skill's other effects stay the same, and the EX version has the same combo.
+- It looks at what was there before the skill was used. The full rules are in `docs/design/battle.md` section 7.3.
+- Say the combo in `description`, so a player can plan for it.
+
+## Burn and poison
+
+Damage over time may say `"kind": "burn"` or `"kind": "poison"`. A creature can have one of each at the same time, and a combo can look for either. Emberoth's are all burn and Noctharn's are all poison. Briaroth's thorns say neither.
 
 ## What `strength` means
 
@@ -50,4 +70,5 @@ Harmful effects are Strike, Sweep, Flurry, Damage over time, Stun, Speed down an
 - **No two skills do the same thing**, across all the classes. The same effect on a different target counts as different: Spark Trail speeds up its user, and Comet Tail speeds up a friend.
 - **EX is the same skill with one extension** (#24). Nothing the normal skill does gets weaker or goes away.
 - **EX is slightly stronger.** In test fights it should win about 2 more fights in 100, and never more than about 4.
-- **A rarer skill is a little better, not a different league.** In test fights a common skill sits near 48 wins in 100, an uncommon near 50 and a rare near 52.
+- **A rare skill does something special.** It has up to four effects, usually reaches a whole team, and waits 4 turns. It should feel different, not only have bigger numbers.
+- **It still does not win alone.** In test fights a common skill sits near 48 wins in 100, an uncommon near 50 and a rare near 53.

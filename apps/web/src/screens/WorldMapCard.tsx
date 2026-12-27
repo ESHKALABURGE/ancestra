@@ -6,6 +6,7 @@ import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card, PixelIcon } from "../ui-kit";
 import { useAction } from "./useAction";
+import { when } from "./when";
 import { BIOME_META, PLAYER_SPRITE_SRC, resolveBiomeId, tileImageSrc, type BiomeId } from "./worldScreenStyles";
 
 export const OVERMAP_VIEWBOX = { width: 960, height: 540 } as const;
@@ -1015,6 +1016,7 @@ export function WorldAtlasView({
   const inspectedLocked = inspectedLockedId
     ? (world.regions.find((region) => region.id === inspectedLockedId && !region.open) ?? null)
     : null;
+  const activeLockedBanner = inspectedLocked ?? (!current.open ? current : null);
   const currentTravelOptions = current.maps.filter((entry) => entry.travelCost !== null);
 
   return (
@@ -1438,11 +1440,11 @@ export function WorldAtlasView({
         </div>
       </div>
 
-      {inspectedLocked && (
+      {activeLockedBanner && (
         <div
           className="anc-overmap-gate-banner"
           role="region"
-          aria-label={`${inspectedLocked.label} unlock requirement`}
+          aria-label={`${activeLockedBanner.label} unlock requirement`}
         >
           <div className="anc-overmap-gate-banner__lead">
             <span className="anc-overmap-gate-banner__crest" aria-hidden="true">
@@ -1450,20 +1452,27 @@ export function WorldAtlasView({
             </span>
             <div className="anc-overmap-gate-banner__copy">
               <p className="anc-overmap-gate-banner__title">
-                <strong>{inspectedLocked.label}</strong>{" "}
-                <Badge tone="locked">{formatLockedGateRequirement(inspectedLocked.gate)}</Badge>
+                <strong>{activeLockedBanner.label}</strong>{" "}
+                <Badge tone="locked">{formatLockedGateRequirement(activeLockedBanner.gate)}</Badge>
               </p>
-              {inspectedLocked.gate && (
+              {activeLockedBanner.closedUntil !== null && (
                 <p className="anc-overmap-gate-banner__detail">
-                  Opens at total level {inspectedLocked.gate.level}
-                  {inspectedLocked.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
+                  Closed to you until {when.format(activeLockedBanner.closedUntil)}, because you removed a task while you were here.
+                </p>
+              )}
+              {activeLockedBanner.gate && (
+                <p className="anc-overmap-gate-banner__detail">
+                  {activeLockedBanner.closedUntil === null ? "Opens" : "After that it opens"} at total level {activeLockedBanner.gate.level}
+                  {activeLockedBanner.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
                 </p>
               )}
             </div>
           </div>
-          <Button size="small" onClick={() => onInspectLocked(inspectedLocked.id)}>
-            Hide
-          </Button>
+          {inspectedLocked && (
+            <Button size="small" onClick={() => onInspectLocked(activeLockedBanner.id)}>
+              Hide
+            </Button>
+          )}
         </div>
       )}
 

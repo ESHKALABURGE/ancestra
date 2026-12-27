@@ -2,11 +2,12 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
+import { LONGEST_CREATURE_NAME, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
-import { skillPhrase } from "./effectPhrase";
-import { useAction } from "./useAction";
+import { creatureName } from "./creatureName";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
+import { useSending } from "./useSending";
 
 type Collection = NonNullable<FunctionReturnType<typeof api.creatures.list>>;
 type CollectionCreature = Collection[number];
@@ -40,6 +41,8 @@ function PartRow({ part }: { part: CollectionPart }) {
         {part.ex && <Badge tone="ex">EX</Badge>}
         <br />
         {part.skill ? skillPhrase(part.skill.effects) : "This skill is missing from the game right now."}
+        {part.skill && descriptionPhrase(part.skill) && <br />}
+        {part.skill && descriptionPhrase(part.skill)}
       </p>
       {!part.ex && (
         <StatBar label="EX progress" ariaLabel={`${name} EX progress`} value={part.exPoints} max={part.exPointsNeeded} tone="xp" />
@@ -47,9 +50,6 @@ function PartRow({ part }: { part: CollectionPart }) {
     </>
   );
 }
-
-/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
-const nameOf = (creature: CollectionCreature) => (creature.readable ? creature.className : "Creature");
 
 /** The creatures in the team, first place first. The server says which they are and where each one sits. */
 export const teamIn = (creatures: Collection) =>
@@ -61,18 +61,21 @@ export const teamIn = (creatures: Collection) =>
 export const teamAfterPress = (team: CollectionCreature["id"][], pressed: CollectionCreature["id"]) =>
   team.includes(pressed) ? team.filter((id) => id !== pressed) : [...team, pressed];
 
+export const EMPTY_TEAM = "Your team is empty. Choose a creature below that can fight before you walk on.";
+export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
 export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
 
 /** One creature the player owns. Every number on it comes from the server. `children` go at the bottom of the card. */
 export function CreatureCard({ creature, children }: { creature: CollectionCreature; children?: ReactNode }) {
   return (
-    <Card title={nameOf(creature)}>
+    <Card title={creatureName(creature)}>
       <p>
-        <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+        <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
         {creature.readable
           ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
           : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
       </p>
+      {creature.locked && <p>{creature.locked}</p>}
       {creature.readable && (
         <p>
           Health {tidy(creature.stats.health)}, Attack {tidy(creature.stats.attack)}, Defense {tidy(creature.stats.defense)},
@@ -91,6 +94,34 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
 }
 
 /**
+ * Where the player names a creature. `onName` sends what was typed to the server, which decides whether it is
+ * allowed. An empty name takes the name away.
+ */
+function NameForm({ creature, sending, onName }: { creature: CollectionCreature; sending: boolean; onName: (name: string) => void }) {
+  const [typed, setTyped] = useState(creature.name ?? "");
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onName(typed);
+      }}
+    >
+      <label>
+        Name <input maxLength={LONGEST_CREATURE_NAME} value={typed} onChange={(event) => setTyped(event.target.value)} />
+      </label>{" "}
+      <Button type="submit" size="small" disabled={sending} aria-label={`Save name of ${creatureName(creature)}`}>
+        Save name
+      </Button>{" "}
+      {creature.name && (
+        <Button size="small" disabled={sending} aria-label={`Clear name of ${creatureName(creature)}`} onClick={() => onName("")}>
+          Clear name
+        </Button>
+      )}
+    </form>
+  );
+}
+
+/**
  * A plain list of the player's creatures, with their team at the top. Each press of a button sends the whole
  * new team to the server, which decides whether it is allowed. The real collection and team screen is Jasper's
  * to style (#111).
@@ -98,8 +129,8 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
 export function CollectionScreen() {
   const creatures = useQuery(api.creatures.list);
   const chooseTeam = useMutation(api.team.choose);
-  const { message, run } = useAction();
-  const [sending, setSending] = useState(false);
+  const rename = useMutation(api.creatures.rename);
+  const { message, sending, send } = useSending();
   if (!creatures) return <Card>Loading…</Card>;
   if (creatures.length === 0) return <Card title="Your creatures">You do not own any creatures yet.</Card>;
 
@@ -107,23 +138,16 @@ export function CollectionScreen() {
   const full = team.length >= LARGEST_TEAM;
   const press = (creature: CollectionCreature) => {
     const creatureIds = teamAfterPress(team.map((member) => member.id), creature.id);
-    setSending(true);
-    void run(async () => {
-      try {
-        await chooseTeam({ creatureIds });
-      } finally {
-        setSending(false);
-      }
-    });
+    send(() => chooseTeam({ creatureIds }));
   };
   return (
     <>
       <p role="status">{message}</p>
       <Card title="Your team">
-        {team.length === 0 && <p>You have not chosen a team yet.</p>}
+        {team.length === 0 && <p>{creatures.some((creature) => creature.locked === null) ? EMPTY_TEAM : ALL_LOCKED}</p>}
         {team.map((member) => (
           <p key={member.id}>
-            {member.teamPosition}. {nameOf(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
+            {member.teamPosition}. {creatureName(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
           </p>
         ))}
       </Card>
@@ -136,13 +160,20 @@ export function CollectionScreen() {
               <Button
                 variant={inTeam ? "secondary" : "primary"}
                 size="small"
-                disabled={sending || (!inTeam && full)}
+                disabled={sending || (!inTeam && (full || creature.locked !== null))}
                 onClick={() => press(creature)}
               >
                 {inTeam ? "Take out of team" : "Add to team"}
               </Button>{" "}
               {!inTeam && full && TEAM_FULL}
             </p>
+            {/* Starts again from the saved name whenever that changes. */}
+            <NameForm
+              key={creature.name}
+              creature={creature}
+              sending={sending}
+              onName={(name) => send(() => rename({ creatureId: creature.id, name }))}
+            />
           </CreatureCard>
         );
       })}

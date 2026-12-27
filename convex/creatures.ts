@@ -1,4 +1,12 @@
-import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
+import { ConvexError, v } from "convex/values";
+import {
+  BODY_PARTS,
+  LONGEST_CREATURE_NAME,
+  type BodyPart,
+  type Creature,
+  type CreatureSkill,
+  type SkillEffect,
+} from "../packages/contracts/src/index.ts";
 import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
 import {
   classAndStats,
@@ -7,9 +15,11 @@ import {
 } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { CLASSES } from "./classes";
-import { findPlayer } from "./session";
+import { creatureLocks } from "./creatureLock";
+import { skillWords, type SkillWords } from "./discovery";
+import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
 
 /** What a creature of no class is called (docs/design/creatures.md section 1.3). */
@@ -23,7 +33,7 @@ export interface CollectionPart {
    * The skill on this part, with what it does for this creature: the EX version's effects once the gene is EX.
    * Null when the class list has no such skill for this part.
    */
-  skill: { name: string; effects: SkillEffect[] } | null;
+  skill: ({ name: string; effects: SkillEffect[] } & SkillWords) | null;
   ex: boolean;
   exPoints: number;
   /** The points a gene needs to become EX. */
@@ -32,9 +42,13 @@ export interface CollectionPart {
 
 interface Listed {
   id: Id<"creatures">;
+  /** The name the player gave it. Left out until they give one. */
+  name?: string;
   origin: Creature["origin"];
   /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
   parts: CollectionPart[];
+  /** Why the player cannot use it now, with the total level it needs (convex/creatureLock.ts). Null when they can. */
+  locked: string | null;
   /** Its place in the player's team: 1 for the first creature, then 2, then 3. Null when it is not in the team. */
   teamPosition: number | null;
 }
@@ -72,6 +86,7 @@ function asListed(
   row: Doc<"creatures">,
   skills: ReadonlyMap<string, CreatureSkill>,
   teamPosition: number | null,
+  locked: string | null,
 ): CollectionCreature {
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
@@ -80,13 +95,13 @@ function asListed(
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
       ex: gene.ex,
       exPoints: gene.exPoints,
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
-  const listed: Listed = { id: row._id, origin: row.origin, parts, teamPosition };
+  const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition };
   if (parts.some((part) => part.skill === null)) return { ...listed, readable: false };
 
   const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
@@ -115,11 +130,58 @@ export const list = query({
       .collect();
     const skills = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
     const team = (await teamOf(ctx, player)).map((row) => row._id);
+    const lockOf = await creatureLocks(ctx, player);
     /** 1, 2 or 3 for a creature in the team, and null for any other. */
     const teamPosition = (row: Doc<"creatures">) => (team.includes(row._id) ? team.indexOf(row._id) + 1 : null);
     return rows
       .filter((row) => row.releasedAt === undefined)
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
-      .map((row) => asListed(row, skills, teamPosition(row)));
+      .map((row) => asListed(row, skills, teamPosition(row), lockOf(row)));
   },
 });
+
+const NOT_YOURS = "You can only name your own creatures.";
+const RELEASED = "You have released that creature, so it cannot be named.";
+const TOO_LONG = `Use a name of at most ${LONGEST_CREATURE_NAME} letters.`;
+const HIDDEN_CHARACTERS = "A name has to be one line, with no hidden characters.";
+const KEPT_CHARACTERS = "A name cannot have a question mark or round brackets in it.";
+
+/** Control characters, line breaks, and marks that cannot be seen, such as one that turns the text around. */
+const NOT_ALLOWED = /[\p{C}\p{Zl}\p{Zp}]/u;
+/**
+ * What the screens themselves say things with: "?" is a skill the player has not discovered (docs/design/battle.md
+ * 5.2), and the class stands in brackets after a name. A name with one of these could pass for either.
+ */
+const KEPT_FOR_THE_SCREENS = /[?()\u061F\u2753\u2754]/u;
+/** Everything that takes up no ink: spaces, and letters that are drawn as nothing. */
+const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+/**
+ * Gives one of the signed-in player's creatures a name, changes it, or takes it away: a name with nothing to see
+ * in it means no name. The browser sends what was typed, and everything is checked here.
+ */
+export const rename = mutation({
+  args: { creatureId: v.id("creatures"), name: v.string() },
+  handler: async (ctx, { creatureId, name: typed }): Promise<void> => {
+    const player = await playerForChange(ctx);
+    const creature = await ctx.db.get(creatureId);
+    // A creature that does not exist and one that is someone else's get the same answer, so nobody can probe for ids.
+    if (!creature || creature.ownerId !== player._id) throw new ConvexError(NOT_YOURS);
+    if (creature.releasedAt !== undefined) throw new ConvexError(RELEASED);
+    if (NOT_ALLOWED.test(typed)) throw new ConvexError(HIDDEN_CHARACTERS);
+    // Read in its plainest form too, so a wide or small "?" counts as one.
+    if (KEPT_FOR_THE_SCREENS.test(typed.normalize("NFKC"))) throw new ConvexError(KEPT_CHARACTERS);
+    const name = typed.trim();
+    if (name.length > LONGEST_CREATURE_NAME) throw new ConvexError(TOO_LONG);
+    await ctx.db.patch(creatureId, { name: name.replace(BLANK, "") === "" ? undefined : name });
+  },
+});
+
+/**
+ * The names these creatures have now, by id. One with no name is left out. A battle and a match read names here
+ * each time they are shown and never save them, so one that was saved before names existed works the same.
+ */
+export async function namesOf(ctx: Pick<QueryCtx, "db">, ids: readonly Id<"creatures">[]): Promise<Map<string, string>> {
+  const rows = await Promise.all(ids.map((id) => ctx.db.get(id)));
+  return new Map(rows.flatMap((row) => (row?.name === undefined ? [] : [[row._id, row.name] as const])));
+}
