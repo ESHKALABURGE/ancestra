@@ -8,7 +8,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",
-    "validate:content": "node scripts/validate-content.mjs"
+    "validate:content": "node scripts/validate-content.mjs",
+    "decisions:check": "node scripts/build-decisions-index.mjs --check",
+    "decisions:build": "node scripts/build-decisions-index.mjs"
   },
   "dependencies": {
     "convex": "^1.52.0",

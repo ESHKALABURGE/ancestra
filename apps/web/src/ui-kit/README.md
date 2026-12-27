@@ -3,3 +3,45 @@
 **Owner:** Jasper (`@AcidTCell`)
 
 Shared screen pieces (page frame, cards, buttons, badges, stat bars, creature layer display, and color tokens) that Kristian, Justin, and Jason use to build plain working screens (`D-48`). Only Jasper changes visual styling here.
+
+Look: Artsy #3 "Daylight Shrine & Stone" base skin (`D-82`), crisp pixel-art creatures (`D-83`). Specs: `docs/design/screens.md`, `docs/design/art-rig.md`.
+
+## How to use it
+
+Import everything from the folder, never from single files:
+
+```tsx
+import { ThemeStyles, PageFrame, NavBar, Card, Button, Badge, StatBar, CreatureLayers } from "../ui-kit";
+```
+
+Mount `<ThemeStyles />` once at the top of the app. Then build a screen like this:
+
+```tsx
+<PageFrame
+  title="Tasks"
+  status={<Badge tone="energy">Energy 40</Badge>}
+  nav={<NavBar activeId="tasks" onSelect={goTo} />}
+>
+  <Card title="Running">
+    <StatBar label="Running XP" value={xp} max={nextLevelXp} tone="xp" />
+    <Button variant="primary" onClick={tick}>Tick</Button>
+  </Card>
+</PageFrame>
+```
+
+| Piece | What it is for |
+|---|---|
+| `PageFrame` | Every screen's outer frame: header, navigation, main area. `focusMode` hides the navigation (battle, PvP draft). |
+| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. |
+| `Card` | A panel. Give it a `title` to make it a labelled section. Tones: `parchment`, `stone`, `highlight`. |
+| `Button` | Variants: `primary`, `secondary`, `danger`, `ghost`. At least 44×44px to tap. |
+| `Badge` | Small pill. Tones: `neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`. |
+| `StatBar` | XP, Energy, HP bars. Shows numbers you pass in; it never calculates game numbers. |
+| `CreatureLayers` | Stacks a class body and part images at whole-pixel socket positions, zoomed 1× to 4×. `ex: true` adds the EX gleam (`D-26`). |
+| `tokens.ts` | Colours, spacing, fonts, breakpoints. The only place these values live. |
+
+## Rules for screen builders
+
+- Do not add colours, fonts or layout styles in screens. Use these pieces as they are; Jasper styles each screen afterwards (`D-48`).
+- Need a piece that is not here? Open an issue labelled `owner: jasper` instead of making your own.
+- Screens only show state and send choices. No game maths inside screens or these pieces.
