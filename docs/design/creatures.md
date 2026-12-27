@@ -84,7 +84,7 @@ Creatures have no levels (`D-25`), so stats never grow. For now they come only f
 
 ### 3.2 Each class has one bonus
 
-The bonus is on top of what a plain creature has. It grows by the same amount with each matching part.
+The bonus is on top of the numbers its class starts from (section 6.1). It grows by the same amount with each matching part.
 
 | Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
 |---|---|---|---|---|
@@ -107,6 +107,64 @@ An effect can never push a creature below **half of its own normal Speed**. Its 
 
 ### 3.4 Not decided here
 
-- The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether each class also has its own effect (#195).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
+
+## 6. How a hit becomes damage (`docs/decisions/2026-12-27-damage-formula.md`, settles #28)
+
+### 6.1 The number each stat starts from
+
+| Class | Health | Attack | Defense | Speed | Luck |
+|---|---|---|---|---|---|
+| **Emberoth** | 75 | 105 | 100 | 100 | 10 |
+| **Gravorn** | 90 | 90 | 100 | 100 | 10 |
+| **Thalune** | 80 | 105 | 100 | 100 | 10 |
+| **Zephyrn** | 70 | 105 | 100 | 100 | 10 |
+| **Noctharn** | 75 | 110 | 100 | 100 | 10 |
+| **Briaroth** | 90 | 95 | 100 | 100 | 10 |
+| **Wanderyn** | 80 | 100 | 100 | 100 | 10 |
+
+- **Tough classes hit softer, and hard hitters fall sooner.** Only Health and Attack differ between classes.
+- **The class bonus (section 3.2) goes on top.** An Emberoth with 4 matching parts has 105 Attack plus 20%, which is 126.
+- **Luck is the chance of a lucky hit, out of 100.** Noctharn's bonus replaces the 10 with the chance in section 3.2.
+
+### 6.2 The steps for one hit
+
+1. **Start:** the skill's strength × the attacker's Attack ÷ the defender's Defense. Twice the Defense means half the damage.
+2. **Bonuses:** add up every "more damage" and "less damage" percentage on this hit, then apply the total once. These are Empower and Expose, a class being strong or weak against the other (#181), a region modifier (`docs/design/battle.md` section 6), and any other effect that says "more damage".
+3. **A little chance:** the damage moves by up to 10% up or down, at random.
+4. **Lucky hit:** if the hit is lucky, the damage is multiplied by one and a half.
+5. **Round** to the nearest whole number. A hit always does at least 1.
+6. **Shield:** a Shield on the defender soaks up the damage first. What is left comes off its Health.
+
+**An ordinary skill has a strength of 30.** Between two creatures with 100 Attack and 100 Defense it does 27 to 33 damage.
+
+### 6.3 Worked example
+
+An **Emberoth with 4 matching parts** uses a skill of strength 30 on a **Briaroth with 3 matching parts**. Emberoth has 126 Attack. Briaroth has 100 Defense, and 90 Health plus 10%, which is 99.
+
+| Step | Sum | Result |
+|---|---|---|
+| Start | 30 × 126 ÷ 100 | 37.8 |
+| Bonuses | Emberoth is strong against Briaroth: +15% | 43.47 |
+| A little chance | 10% down to 10% up | 39.1 to 47.8 |
+| Round | | **39 to 48** |
+| If it is lucky | × 1.5 before rounding | **59 to 72** |
+
+Say this hit is not lucky and lands in the middle, for **43**. Briaroth drops from 99 Health to 56. If it had a Shield of 20, the Shield would soak up 20 and Briaroth would lose only 23.
+
+**With one more bonus:** if Emberoth is also Empowered by 20%, the bonuses add up to 35%, and the middle of the range is 51.
+
+**The other way round:** the same Briaroth (95 Attack) uses a skill of strength 30 on that Emberoth. 30 × 95 ÷ 100 is 28.5. Briaroth is weak against Emberoth, so 13% less makes 24.8, and the hit does 22 to 27.
+
+### 6.4 Skills that hit more than once, or over time
+
+- **Flurry:** the skill's strength is shared equally between its hits. Each hit goes through every step on its own, with its own chance to be lucky.
+- **Sweep:** each target goes through every step on its own.
+- **Damage over time (burn, poison):** steps 1 and 2 are worked out once, when the effect lands. The total is shared equally between its turns, and each turn's share is rounded and is at least 1. It has no random part and is never lucky, and it does not change if stats or bonuses change later. A Shield soaks it up like any other damage.
+- **Heal, Shield and Recovery** are not damage and do not use these steps.
+
+### 6.5 Not decided here
+
+- The strength of each skill and of any other attack. They come with the skills (#46).
+- **All the numbers in this section are starting numbers**, to be tuned after playing (#138).
