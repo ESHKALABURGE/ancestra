@@ -11,7 +11,7 @@ Already fixed by the group: after a win, each wild creature that can be captured
 - Each creature gets **one roll**. There is no second try on the same creature.
 - A captured creature joins the collection fully healed and with no EX. Its parts count as discovered from then on (`D-75`).
 - Every roll uses the battle's own seeded randomness (`docs/design/battle.md` section 2.2), so closing the app cannot change a result.
-- A capture step left unfinished waits for the player, like an interrupted fight. At the player's daily reset any creature not yet rolled for is left behind. The win and its EX progress stand.
+- A capture step left unfinished waits for the player, like an interrupted fight: **they cannot walk on until each creature has been tried or left** (Justin, #344). Leaving the rest asks "are you sure" first, and reopening the app brings them back to it. At the player's daily reset any creature not yet rolled for is left behind. The win and its EX progress stand.
 
 ## 2. From difficulty to a chance
 
@@ -23,17 +23,17 @@ Already fixed by the group: after a win, each wild creature that can be captured
 - The server draws a number; the capture succeeds if the number is under the chance.
 - Boss escorts use the same table of base chances as any other wild creature (`D-63`).
 
-Illustration only, since the levels are Jason's: easy 60%, normal 40%, hard 25%, very hard 10%.
+Starting numbers, to be tuned after playing (#138): easy 35%, normal 25%, hard 17%, very hard 10%. So an ordinary creature is caught about 1 time in 3 and one with two rare parts about 1 time in 6 (`docs/decisions/2026-12-28-catching-is-rarer.md`). On the starting maps, where the modifier is plus 20, an ordinary creature is caught a little over half the time.
 
 ## 3. The energy gamble
 
 - Before a roll, the player may add **up to three boosts** to that creature.
 - Each boost closes a set share of the gap between the current chance and a **ceiling**. The ceiling is below 100%, so no amount of energy makes a capture certain.
 - Each boost has its own price in energy, and each one costs more than the last.
-- The energy is spent whether or not the capture succeeds. That is the gamble.
+- The energy is spent whether or not the capture succeeds. That is the gamble. So the screen asks "are you sure" before a boosted try. A plain try is free and is not asked about.
 - Boosts are bought for one creature at a time. In a group of three the player decides where the energy goes.
 
-Illustration only: with a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 25% to 41%, then 53%, then 62%.
+With a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 17% to 35%, then 49%, then 59%.
 
 ## 4. What the player is shown
 
@@ -69,7 +69,7 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 - **Buying a certain capture.** Closed by the ceiling, which the capture modifier cannot lift either.
 - **Counting the same thing twice.** A creature's own difficulty and its map's modifier both move the same chance. Keeping the modifier neutral outside the starting maps stops rare creatures being made harder twice.
 - **Padding and judgement calls:** none. Capture gives no XP, energy or EX, and the server does every roll.
-- **Is it more than version 1 needs.** One table, three prices, four words, and one number on each encounter table. Nothing new is saved per player.
+- **Is it more than version 1 needs.** One table, three prices, four words, and one number on each encounter table. Nothing new is saved per player; one row is saved per wild creature tried (section 10).
 
 ## 9. Left out of version 1
 
@@ -86,4 +86,4 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 
 - **Jason:** the capture difficulty of each wild creature as one of a few named levels (#47).
 - **Jasper:** the three boost prices (#37), and how the capture step and the four words look.
-- **Kristian:** nothing new. No capture data is saved per player.
+- **Kristian:** one small table. No capture data is saved per player, but each creature gets one try (section 1), so something has to remember that the try was used. One row is saved per wild creature tried, for that fight: the fight, the player, which creature it was, how many boosts were used, the energy they cost, whether it was caught, the new creature if it was, and when. The chance and the number rolled are never saved.

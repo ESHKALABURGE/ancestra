@@ -1,5 +1,8 @@
+import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
-import { creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { starterSkills } from "../packages/game-rules/src/starter.ts";
+import { sideEntranceProblems } from "./entrance-checks.ts";
 
 export interface ContentFile {
   /** Where it is inside content/, for example "regions/region-1.json". */
@@ -35,16 +38,25 @@ export function checkContent(files: ContentFile[]): CheckResult {
       problems.push(`${path}: not valid JSON. ${(error as Error).message}`);
       continue;
     }
+    const report = (error: z.ZodError) => {
+      for (const issue of error.issues) {
+        problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
+      }
+    };
     const folder = path.split("/")[0];
     if (!Object.hasOwn(SHAPES, folder)) {
       unchecked.push(path);
       continue;
     }
+    if (folder === "regions") {
+      // Says exactly which tile is wrong. The shape check below could only point at a whole row.
+      const drawing = drawingProblems(data);
+      problems.push(...drawing.map((problem) => `${path}: ${problem}`));
+      if (drawing.length) continue;
+    }
     const result = SHAPES[folder as Folder].safeParse(data);
     if (!result.success) {
-      for (const issue of result.error.issues) {
-        problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
-      }
+      report(result.error);
       continue;
     }
     if (path !== `${folder}/${result.data.id}.json`) {
@@ -73,9 +85,20 @@ export function checkContent(files: ContentFile[]): CheckResult {
       problems.push(`${path}: access.bossRef: no map has a boss called "${access.bossRef}"`);
     }
   }
+  for (const { path, data } of parsed.regions) {
+    problems.push(...data.maps.flatMap(mapProblems).map((problem) => `${path}: ${problem}`));
+  }
+  problems.push(...crossingProblems(parsed.regions), ...safePathProblems(parsed.regions));
   for (const { path, data } of parsed.skills) {
     for (const task of data.tasks) {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
+    }
+  }
+  problems.push(...sideEntranceProblems(parsed.regions));
+  // A new player's first creature is drawn from the common skills of the class they pick (#48).
+  for (const { path, data } of parsed.classes) {
+    for (const part of BODY_PARTS) {
+      if (!starterSkills(data, part).length) problems.push(`${path}: no common skill (tier 1) for the ${part}, so a starter cannot be drawn`);
     }
   }
   return { problems, unchecked };

@@ -1,0 +1,484 @@
+{
+  "id": "emberoth",
+  "name": "Emberoth",
+  "theme": "Fire. Descended from the traveler who kept a fire burning so nobody froze. It hits hard and burns its enemies.",
+  "bonus": {
+    "attack": 10
+  },
+  "skills": [
+    {
+      "id": "spark-tuft",
+      "classId": "emberoth",
+      "part": "crown",
+      "name": "Spark Tuft",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A spark lands on one enemy, which takes much more damage for a few turns.",
+      "exDescription": "The spark jumps back, so this creature also deals more damage.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 75, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 75, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+      ]
+    },
+    {
+      "id": "ember-circlet",
+      "classId": "emberoth",
+      "part": "crown",
+      "name": "Ember Circlet",
+      "tier": 1,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A ring of embers settles over every enemy, and they take more damage for a short time.",
+      "exDescription": "The embers also warm this creature, which heals a little each turn.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 50, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 50, "turns": 2 },
+        { "effect": "recovery", "strength": 40, "turns": 2 }
+      ]
+    },
+    {
+      "id": "flame-crest",
+      "classId": "emberoth",
+      "part": "crown",
+      "name": "Flame Crest",
+      "tier": 2,
+      "rare": false,
+      "target": "allAllies",
+      "description": "The crest flares up like a signal fire, and the whole team deals more damage for a short time.",
+      "exDescription": "The fire burns brighter, for an even bigger boost.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 50, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 60, "turns": 2 }
+      ]
+    },
+    {
+      "id": "furnace-horns",
+      "classId": "emberoth",
+      "part": "crown",
+      "name": "Furnace Horns",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "White-hot horns burn one enemy and leave it dazed, so it misses its next turn.",
+      "exDescription": "The burn is hotter and lasts one more turn.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 8, "turns": 2, "kind": "burn" },
+        { "effect": "stun" }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 21, "turns": 3, "kind": "burn" },
+        { "effect": "stun" }
+      ]
+    },
+    {
+      "id": "sunfire-halo",
+      "classId": "emberoth",
+      "part": "crown",
+      "name": "Sunfire Halo",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "A ring of sunfire burns every enemy and leaves them open to more damage, and this creature deals more damage.",
+      "exDescription": "The burn is hotter and lasts one more turn.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 22, "turns": 2, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 18, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 32, "turns": 3, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 18, "turns": 2 }
+      ]
+    },
+    {
+      "id": "spark-glance",
+      "classId": "emberoth",
+      "part": "eyes",
+      "name": "Spark Glance",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A sharp look throws a spark at one enemy, and this creature deals more damage for a short time.",
+      "exDescription": "This creature gets a much bigger boost.",
+      "effects": [
+        { "effect": "strike", "strength": 19 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 19 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 60, "turns": 2 }
+      ]
+    },
+    {
+      "id": "ember-gaze",
+      "classId": "emberoth",
+      "part": "eyes",
+      "name": "Ember Gaze",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A glowing look warms one friend, who heals each turn and deals more damage for a short time.",
+      "exDescription": "The warmth is stronger, so the friend heals more.",
+      "effects": [
+        { "effect": "recovery", "strength": 36, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "recovery", "strength": 47, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
+      ]
+    },
+    {
+      "id": "burning-stare",
+      "classId": "emberoth",
+      "part": "eyes",
+      "name": "Burning Stare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "One enemy burns under a long stare, and this creature deals more damage for a short time.",
+      "exDescription": "The burn is hotter.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 32, "turns": 2, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 45, "turns": 2, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+      ]
+    },
+    {
+      "id": "furnace-glare",
+      "classId": "emberoth",
+      "part": "eyes",
+      "name": "Furnace Glare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A fierce look fires up one friend, who deals much more damage for a short time.",
+      "exDescription": "It also burns away the harmful effects on that friend.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 75, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 75, "turns": 2 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "eyes-of-the-sun",
+      "classId": "emberoth",
+      "part": "eyes",
+      "name": "Eyes of the Sun",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Warm light covers the whole team, which heals each turn, deals more damage and is faster.",
+      "exDescription": "The light is brighter, so the boost to damage is bigger.",
+      "effects": [
+        { "effect": "recovery", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "recovery", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 28, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
+      ]
+    },
+    {
+      "id": "fiery-fists",
+      "classId": "emberoth",
+      "part": "arms",
+      "name": "Fiery Fists",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "One strong, burning punch on one enemy. It hits much harder if that enemy is burning.",
+      "exDescription": "Two quick jabs follow the punch.",
+      "effects": [
+        { "effect": "strike", "strength": 22 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 22 },
+        { "effect": "flurry", "strength": 4, "hits": 2 }
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
+    },
+    {
+      "id": "ember-claws",
+      "classId": "emberoth",
+      "part": "arms",
+      "name": "Ember Claws",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Hot claws hit one enemy and leave it burning.",
+      "exDescription": "The burn is hotter.",
+      "effects": [
+        { "effect": "strike", "strength": 18 },
+        { "effect": "damageOverTime", "strength": 24, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 18 },
+        { "effect": "damageOverTime", "strength": 30, "turns": 2, "kind": "burn" }
+      ]
+    },
+    {
+      "id": "flame-whip",
+      "classId": "emberoth",
+      "part": "arms",
+      "name": "Flame Whip",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A whip of fire hits every enemy.",
+      "exDescription": "The whip cracks back for two quick extra hits on every enemy.",
+      "effects": [
+        { "effect": "sweep", "strength": 17 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 17 },
+        { "effect": "flurry", "strength": 3, "hits": 2 }
+      ]
+    },
+    {
+      "id": "furnace-hammers",
+      "classId": "emberoth",
+      "part": "arms",
+      "name": "Furnace Hammers",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A heavy blow on one enemy, which then takes more damage for a short time.",
+      "exDescription": "The blow lands harder.",
+      "effects": [
+        { "effect": "strike", "strength": 27 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 30 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+      ]
+    },
+    {
+      "id": "sunforged-blades",
+      "classId": "emberoth",
+      "part": "arms",
+      "name": "Sunforged Blades",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Glowing blades cut every enemy and set them alight. The cuts are much deeper on every enemy that is already burning.",
+      "exDescription": "The burn is hotter and lasts one more turn.",
+      "effects": [
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "damageOverTime", "strength": 12, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "damageOverTime", "strength": 19, "turns": 3, "kind": "burn" }
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
+    },
+    {
+      "id": "smoke-cloak",
+      "classId": "emberoth",
+      "part": "mantle",
+      "name": "Smoke Cloak",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Hits one enemy, then vanishes in smoke, so enemies cannot choose this creature for a turn.",
+      "exDescription": "It strikes harder out of the smoke.",
+      "effects": [
+        { "effect": "strike", "strength": 20 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 25 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "ash-coat",
+      "classId": "emberoth",
+      "part": "mantle",
+      "name": "Ash Coat",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Hits one enemy, and falling ash settles into a shield on this creature. The shield is much bigger if that enemy is burning.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "strike", "strength": 15 },
+        { "effect": "shield", "strength": 13, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 15 },
+        { "effect": "shield", "strength": 24, "turns": 2 }
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "shield", "byPercent": 50 }
+    },
+    {
+      "id": "flame-cape",
+      "classId": "emberoth",
+      "part": "mantle",
+      "name": "Flame Cape",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Swirls a burning cape. Every enemy burns, and for a short time they must choose this creature when they attack one target.",
+      "exDescription": "The burn is hotter.",
+      "effects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "damageOverTime", "strength": 20, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "damageOverTime", "strength": 26, "turns": 2, "kind": "burn" }
+      ]
+    },
+    {
+      "id": "furnace-shell",
+      "classId": "emberoth",
+      "part": "mantle",
+      "name": "Furnace Shell",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Closes up in a glowing shell. This creature is shielded, and one enemy burns.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 32, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 28, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 45, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 28, "turns": 2, "kind": "burn" }
+      ]
+    },
+    {
+      "id": "sunrise-wings",
+      "classId": "emberoth",
+      "part": "mantle",
+      "name": "Sunrise Wings",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Wide wings of light heal and shield the whole team, which also deals more damage for a short time.",
+      "exDescription": "The shields are bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 },
+        { "effect": "heal", "strength": 8 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 },
+        { "effect": "heal", "strength": 8 }
+      ]
+    },
+    {
+      "id": "spark-trail",
+      "classId": "emberoth",
+      "part": "tail",
+      "name": "Spark Trail",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Races off in a shower of sparks. This creature is much faster for a few turns.",
+      "exDescription": "It runs so fast that it leaves its harmful effects behind.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 75, "turns": 4 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 75, "turns": 4 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "ember-lash",
+      "classId": "emberoth",
+      "part": "tail",
+      "name": "Ember Lash",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A lash of the tail sets one enemy burning fiercely.",
+      "exDescription": "The burn is hotter.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 45, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 54, "turns": 2, "kind": "burn" }
+      ]
+    },
+    {
+      "id": "comet-tail",
+      "classId": "emberoth",
+      "part": "tail",
+      "name": "Comet Tail",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A streak of light carries one friend along, and it is much faster for a few turns.",
+      "exDescription": "The friend also vanishes in the light, so enemies cannot choose it for a turn.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 75, "turns": 4 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 75, "turns": 4 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "furnace-flail",
+      "classId": "emberoth",
+      "part": "tail",
+      "name": "Furnace Flail",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A swinging, white-hot tail burns every enemy.",
+      "exDescription": "The swing also carries this creature along, and it is faster for a short time.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 27, "turns": 2, "kind": "burn" }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 27, "turns": 2, "kind": "burn" },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 2 }
+      ]
+    },
+    {
+      "id": "sunstreak",
+      "classId": "emberoth",
+      "part": "tail",
+      "name": "Sunstreak",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Streaks through every enemy with two quick hits and comes out blazing. This creature deals more damage and is faster.",
+      "exDescription": "It hits every enemy one more time.",
+      "effects": [
+        { "effect": "flurry", "strength": 12, "hits": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+      ]
+    }
+  ]
+}

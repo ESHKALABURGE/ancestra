@@ -1,0 +1,38 @@
+{
+  "id": "region-2-land",
+  "regionId": "region-2",
+  "sharpness": 0.5,
+  "captureModifier": 0,
+  "exValue": 8,
+  "exGenes": 0,
+  "favouredClassId": "emberoth",
+  "skillTiers": [1, 2],
+  "mixedPartChance": 0.25,
+  "groupSizes": [
+    { "size": 1, "weight": 1 },
+    { "size": 2, "weight": 2 },
+    { "size": 3, "weight": 1 }
+  ],
+  "creatures": [
+    { "classId": "briaroth", "style": "disruptor", "weight": 1 },
+    { "classId": "emberoth", "style": "hunter", "weight": 3 },
+    { "classId": "gravorn", "style": "guardian", "weight": 2 },
+    { "classId": "noctharn", "style": "hunter", "weight": 1 },
+    { "classId": "thalune", "style": "guardian", "weight": 1 },
+    { "classId": "zephyrn", "style": "hunter", "weight": 1 }
+  ],
+  "rareSkillIds": [
+    "elderwood-antlers",
+    "elderwood-gaze",
+    "sunforged-blades",
+    "sunrise-wings",
+    "mountain-crown",
+    "mountain-quake",
+    "eclipse-eyes",
+    "eclipse-scythes",
+    "ocean-mantle",
+    "ocean-swell",
+    "storm-crown",
+    "storm-talons"
+  ]
+}

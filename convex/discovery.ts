@@ -1,0 +1,216 @@
+import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
+import { PLAIN_ATTACK_ID, type BattleEvent } from "../packages/game-rules/src/battle/state.ts";
+import {
+  isHidden,
+  revealedByOwning,
+  STARTING_DISCOVERY_SETTINGS,
+  whatIsKnown,
+  withDiscovered,
+  type Discovered,
+  type Known,
+} from "../packages/game-rules/src/discovery/discovery.ts";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { CLASSES } from "./classes";
+
+// Undiscovered skills on the server (card #197). The design is docs/design/battle.md section 5 (D-75); section
+// numbers below point there. The rules themselves are in packages/game-rules/src/discovery/.
+//
+// This file is the one place that:
+// - saves what a player has discovered (`discover`), and
+// - turns a skill into what a browser may be sent: the real card, or a "?" card (`skillCard` and the two
+//   functions built on it), and hides any skill an event names that the player has not discovered (`eventsFor`).
+// Every view that shows a creature that is not the viewer's own goes through here, so a hidden card can never
+// reach a browser (5.4).
+//
+// What a player knows is their saved list (`discovered` on their row), plus every skill on a creature of
+// theirs, plus what everyone knows from the start. The saved list is what makes a discovery last "for good"
+// (5.1). The creatures are read as well so that a creature never needs a step of its own to count: a starter,
+// or a creature owned before this was built, is known the moment it is the player's, and is written into the
+// saved list the next time anything is saved for them. A creature they have released still counts: its row is
+// kept, and it was theirs.
+//
+// Discovery gives nothing (5.5): the only thing ever written here is the `discovered` list on the player's row.
+
+export { revealedByEvents, revealedByOwning } from "../packages/game-rules/src/discovery/discovery.ts";
+export type { Discovered, Known };
+
+/** The genes of every creature that is or was this player's, released or not. */
+async function genesOwnedBy(ctx: Pick<QueryCtx, "db">, playerId: Id<"players">) {
+  const rows = await ctx.db
+    .query("creatures")
+    .withIndex("by_owner", (q) => q.eq("ownerId", playerId))
+    .collect();
+  return rows.map((row) => row.genes);
+}
+
+/**
+ * Everything this player knows, for a view to hide by. It reads and never saves, so a query can call it.
+ * Call it once for each viewer and pass the answer to `skillCards` and `eventsFor`.
+ */
+export async function knownTo(ctx: Pick<QueryCtx, "db">, player: Pick<Doc<"players">, "_id" | "discovered">): Promise<Known> {
+  return whatIsKnown(player.discovered, await genesOwnedBy(ctx, player._id), STARTING_DISCOVERY_SETTINGS);
+}
+
+/**
+ * Saves what a player has discovered, and returns everything they now know.
+ *
+ * `found` is what they have just seen used: `revealedByEvents(events)` for a fight they are in. Leave it out
+ * when they have gained a creature or one of their genes has become EX: every skill on a creature of theirs
+ * is added on every call, so it is enough to call this after the creature is saved.
+ *
+ * The player's row is read again here, so it is safe to call more than once in one step, and with a copy of
+ * the player that was loaded earlier. The list only ever grows. It is written once, and only when there is
+ * something new. Nothing else is written.
+ */
+export async function discover(
+  ctx: MutationCtx,
+  player: Pick<Doc<"players">, "_id">,
+  found: readonly Discovered[] = [],
+): Promise<Known> {
+  const saved = await ctx.db.get(player._id);
+  if (!saved) throw new Error("There is no such player.");
+  const owned = (await genesOwnedBy(ctx, saved._id)).flatMap(revealedByOwning);
+  const discovered = withDiscovered(saved.discovered, [...owned, ...found]);
+  if (discovered !== saved.discovered) await ctx.db.patch(saved._id, { discovered: [...discovered] });
+  return whatIsKnown(discovered, [], STARTING_DISCOVERY_SETTINGS);
+}
+
+/** What a skill does, in the plain words of its class file. A made-up test skill may have none. */
+export interface SkillWords {
+  description?: string;
+  /** What the EX version adds. Sent only when the skill runs as EX, because that version is discovered separately. */
+  exDescription?: string;
+}
+
+/** The words that may be sent wherever the skill's name is sent. */
+export const skillWords = ({ description, exDescription }: CreatureSkill, ex: boolean): SkillWords => ({
+  description,
+  ...(ex ? { exDescription } : {}),
+});
+
+/** A skill card the viewer may read. This is the whole of what a browser is told about a skill. */
+export interface ShownSkillCard extends SkillWords {
+  /** Never set on a card that is shown. It is here so the two kinds of card can be told apart. */
+  hidden?: false;
+  skillId: string;
+  name: string;
+  /** The body part it sits on. Null for the plain attack, which is not a gene. */
+  part: BodyPart | null;
+  /** True when it is the EX version. `effects` are then the EX version's. */
+  ex: boolean;
+  target: CreatureSkill["target"];
+  /** What it does for this creature. */
+  effects: SkillEffect[];
+}
+
+/**
+ * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is, and
+ * nothing about the skill: no id, no name, no words, no version, no target, no effects and no waiting time. A
+ * skill's id is made of readable words, so it would give the name away, and is never sent.
+ */
+export interface HiddenSkillCard {
+  hidden: true;
+  /**
+   * A stand-in for the skill's id, made only from the creature and the body part. It is the same for as long
+   * as the card is hidden, so a screen can use it to tell cards apart, and an event can point at the card.
+   */
+  key: string;
+  part: BodyPart;
+}
+
+export type SkillCard = ShownSkillCard | HiddenSkillCard;
+
+/** The stand-in for the id of a skill the viewer has not discovered. `part` is null when the part cannot be read. */
+export const hiddenSkillKey = (creatureId: string, part: BodyPart | null) => `hidden:${creatureId}:${part ?? "unknown"}`;
+
+/** One skill as a card that can be read: the EX version's effects when it runs as EX. */
+export const shownSkillCard = (skill: CreatureSkill, ex: boolean): ShownSkillCard => ({
+  skillId: skill.id,
+  name: skill.name,
+  ...skillWords(skill, ex),
+  part: skill.part,
+  ex,
+  target: skill.target,
+  effects: ex ? skill.exEffects : skill.effects,
+});
+
+/**
+ * The one way a skill on a creature becomes something a browser may be sent: the real card when the viewer has
+ * discovered it, in this version, or when the creature is the viewer's own (5.2), and a "?" card otherwise.
+ */
+export function skillCard(
+  known: Known,
+  on: { creatureId: string; own: boolean },
+  skill: CreatureSkill,
+  ex: boolean,
+): SkillCard {
+  if (on.own || !isHidden({ skillId: skill.id, ex }, known)) return shownSkillCard(skill, ex);
+  return { hidden: true, key: hiddenSkillKey(on.creatureId, skill.part), part: skill.part };
+}
+
+/** What these functions read from a creature in a battle. A battle's own `Fighter` fits. */
+export interface CreatureInBattle {
+  id: string;
+  side: string;
+  skills: readonly CreatureSkill[];
+  exSkillIds?: readonly string[];
+}
+
+/**
+ * The five skill cards of a creature in a battle, as one viewer may see them. `own` is true when the creature
+ * is the viewer's own.
+ */
+export function skillCards(known: Known, creature: CreatureInBattle, own: boolean): SkillCard[] {
+  return creature.skills.map((skill) =>
+    skillCard(known, { creatureId: creature.id, own }, skill, creature.exSkillIds?.includes(skill.id) ?? false),
+  );
+}
+
+const SKILL_BY_ID = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
+
+/**
+ * The five skill cards of a saved creature, read from its genes, as one viewer may see them: for a screen that
+ * shows a creature outside a battle, such as the PvP draft. A gene whose skill is no longer in the class list
+ * for its part has nothing to show, so it is a "?" card for everyone.
+ */
+export function skillCardsFromGenes(
+  known: Known,
+  creature: { id: string; genes: Creature["genes"] },
+  own: boolean,
+): SkillCard[] {
+  return BODY_PARTS.map((part): SkillCard => {
+    const gene = creature.genes[part];
+    const skill = SKILL_BY_ID.get(gene.skillId);
+    if (skill?.part !== part) return { hidden: true, key: hiddenSkillKey(creature.id, part), part };
+    return skillCard(known, { creatureId: creature.id, own }, skill, gene.ex);
+  });
+}
+
+/**
+ * A fight's events as one viewer may be sent them. `creatures` are every creature in the fight, and `viewerSide`
+ * is the side that is the viewer's own.
+ *
+ * A skill is discovered the moment it is used (5.3), so once `discover` has been called with the fight's events
+ * every skill they name is known, and this changes nothing. It is the last check all the same: if an event
+ * names a skill the viewer has not discovered, the id is replaced by the stand-in of its "?" card, and the event
+ * no longer says which version was used. What the move did stays (5.2).
+ */
+export function eventsFor(
+  known: Known,
+  creatures: readonly CreatureInBattle[],
+  viewerSide: string,
+  events: readonly BattleEvent[],
+): BattleEvent[] {
+  return events.map((event): BattleEvent => {
+    if (!("skillId" in event) || event.skillId === null || event.skillId === PLAIN_ATTACK_ID) return event;
+    const { skillId } = event;
+    const user = creatures.find((creature) => creature.id === event.byId);
+    if (user?.side === viewerSide) return event;
+    const skill = user?.skills.find((candidate) => candidate.id === skillId);
+    const ex = user?.exSkillIds?.includes(skillId) ?? false;
+    if (skill && !isHidden({ skillId, ex }, known)) return event;
+    const standIn = hiddenSkillKey(event.byId ?? "unknown", skill?.part ?? null);
+    return event.type === "skillUsed" ? { ...event, skillId: standIn, ex: false } : { ...event, skillId: standIn };
+  });
+}

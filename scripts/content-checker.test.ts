@@ -1,14 +1,16 @@
 import { expect, test } from "vitest";
 import { checkContent } from "./content-checker.ts";
+import { withSideEntrances } from "./test.entrances.ts";
 
-const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 } }));
+const tiles = Array(15).fill(".".repeat(15));
+const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
 const region = (id: string, x: number, more: object = {}) => ({
   path: `regions/${id}.json`,
   text: JSON.stringify({ id, label: id, cell: { x, y: 1 }, access: { kind: "open" }, maps, ...more }),
 });
 const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
 const skill = (id: string, tasks: object[]) => ({ path: `skills/${id}.json`, text: JSON.stringify({ id, name: id, tasks }) });
-const problems = (...files: { path: string; text: string }[]) => checkContent(files).problems;
+const problems = (...files: { path: string; text: string }[]) => checkContent(withSideEntrances(files)).problems;
 
 test("good files pass", () => {
   expect(problems(region("a", 0), region("b", 1), skill("running", [task]))).toEqual([]);
@@ -42,4 +44,16 @@ test("a gated region must name a boss that stands on some map", () => {
 
 test("a file whose shape is not agreed yet is listed, not failed", () => {
   expect(checkContent([{ path: "economy.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["economy.json"] });
+});
+
+test("a class needs a common skill for every part, or no starter could be drawn from it", () => {
+  const hit = [{ effect: "strike", strength: 1 }];
+  const skills = ["crown", "eyes", "arms", "mantle", "tail"].map((part) => ({
+    id: `red-${part}`, classId: "red", part, name: part, tier: 1, rare: false, target: "oneEnemy", effects: hit, exEffects: hit,
+  }));
+  const red = (all: object[]) => ({ path: "classes/red.json", text: JSON.stringify({ id: "red", name: "Red", theme: "A", bonus: {}, skills: all }) });
+  expect(problems(red(skills))).toEqual([]);
+  expect(problems(red(skills.map((s) => (s.part === "eyes" ? { ...s, tier: 2 } : s))))).toEqual([
+    "classes/red.json: no common skill (tier 1) for the eyes, so a starter cannot be drawn",
+  ]);
 });

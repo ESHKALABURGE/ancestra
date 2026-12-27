@@ -1,7 +1,10 @@
-import type { Position } from "../packages/contracts/src/index.ts";
+import lockedRegion from "../content/regions/locked-region.json";
+import region1 from "../content/regions/region-1.json";
+import region2 from "../content/regions/region-2.json";
+import { regionSchema, type Position, type Region } from "../packages/contracts/src/index.ts";
+import { findMap, START_MAP } from "../packages/game-rules/src/worldMap.ts";
 
-/** Where everyone starts: the entrance of the middle map of the middle region (D-66). */
-export const START: Position = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 7, y: 7 } };
+export const WORLD: Region[] = [region1, region2, lockedRegion].map((file) => regionSchema.parse(file));
 
-/** How a map is written in a player's list of visited maps. */
-export const mapKey = ({ region, map }: Position) => `${region.x},${region.y}/${map.x},${map.y}`;
+/** Where everyone starts: the entrance of the start map. */
+export const START: Position = { ...START_MAP, tile: findMap(WORLD, START_MAP).entrance };

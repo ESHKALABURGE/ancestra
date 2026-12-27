@@ -1,0 +1,494 @@
+{
+  "id": "noctharn",
+  "name": "Noctharn",
+  "theme": "Night. Descended from the traveler who kept watch in the dark. It hides, poisons and lands lucky hits.",
+  "bonus": {
+    "luck": 15
+  },
+  "skills": [
+    {
+      "id": "dusk-ears",
+      "classId": "noctharn",
+      "part": "crown",
+      "name": "Dusk Ears",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Listens from the dark for a weak spot. One enemy takes more damage, and enemies cannot choose this creature for a turn.",
+      "exDescription": "The weak spot is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 68, "turns": 2 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 75, "turns": 3 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "shadow-horns",
+      "classId": "noctharn",
+      "part": "crown",
+      "name": "Shadow Horns",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Shadows pull at one enemy, which is slower, and feed this creature, which deals more damage.",
+      "exDescription": "The shadows feed it more, for an even bigger boost to damage.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 38, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 52, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 38, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 72, "turns": 2 }
+      ]
+    },
+    {
+      "id": "midnight-plume",
+      "classId": "noctharn",
+      "part": "crown",
+      "name": "Midnight Plume",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A flash of dark feathers scares one enemy, which misses its next turn, and this creature deals more damage.",
+      "exDescription": "The fright makes it bolder, for a bigger boost to damage.",
+      "effects": [
+        { "effect": "stun" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 18, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "stun" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 40, "turns": 2 }
+      ]
+    },
+    {
+      "id": "venom-crest",
+      "classId": "noctharn",
+      "part": "crown",
+      "name": "Venom Crest",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A venomous crest poisons one enemy, which also takes more damage for a short time.",
+      "exDescription": "The venom is stronger, so the poison hurts more and that enemy takes even more damage.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 60, "turns": 4, "kind": "poison" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 54, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 68, "turns": 4, "kind": "poison" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 60, "turns": 2 }
+      ]
+    },
+    {
+      "id": "eclipse-crown",
+      "classId": "noctharn",
+      "part": "crown",
+      "name": "Eclipse Crown",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Darkness falls over every enemy. They are slower and take more damage, and this creature deals more.",
+      "exDescription": "The dark is deeper, so they take even more damage.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 18, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 14, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 24, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 14, "turns": 2 }
+      ]
+    },
+    {
+      "id": "dusk-gaze",
+      "classId": "noctharn",
+      "part": "eyes",
+      "name": "Dusk Gaze",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Rests in the last light of the day. This creature heals and deals more damage for a short time.",
+      "exDescription": "The hunt is near, so the boost to damage is bigger.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 },
+        { "effect": "heal", "strength": 17 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 51, "turns": 2 },
+        { "effect": "heal", "strength": 17 }
+      ]
+    },
+    {
+      "id": "shadow-stare",
+      "classId": "noctharn",
+      "part": "eyes",
+      "name": "Shadow Stare",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A long stare poisons one enemy, while this creature heals each turn.",
+      "exDescription": "The poison is stronger.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 24, "turns": 4, "kind": "poison" },
+        { "effect": "recovery", "strength": 32, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 36, "turns": 4, "kind": "poison" },
+        { "effect": "recovery", "strength": 32, "turns": 3 }
+      ]
+    },
+    {
+      "id": "midnight-gaze",
+      "classId": "noctharn",
+      "part": "eyes",
+      "name": "Midnight Gaze",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Closes its eyes and melts into the night. This creature heals, and enemies cannot choose it for a turn.",
+      "exDescription": "The night is quieter, so it heals more.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "heal", "strength": 37 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "heal", "strength": 52 }
+      ]
+    },
+    {
+      "id": "venom-glare",
+      "classId": "noctharn",
+      "part": "eyes",
+      "name": "Venom Glare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A glare poisons one enemy and drinks in its strength, so this creature heals. It heals much more if that enemy was already poisoned.",
+      "exDescription": "It drinks in more, so it heals more.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 22, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 26 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 22, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 37 }
+      ],
+      "strongerIf": { "who": "target", "has": "poison", "makes": "heal", "byPercent": 50 }
+    },
+    {
+      "id": "eclipse-eyes",
+      "classId": "noctharn",
+      "part": "eyes",
+      "name": "Eclipse Eyes",
+      "tier": 3,
+      "rare": true,
+      "target": "self",
+      "description": "Vanishes behind a dark sun. Enemies cannot choose this creature for a turn, and it heals each turn and comes out dealing more damage.",
+      "exDescription": "The healing lasts one more turn.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "recovery", "strength": 91, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "recovery", "strength": 130, "turns": 4 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
+      ]
+    },
+    {
+      "id": "dusk-claws",
+      "classId": "noctharn",
+      "part": "arms",
+      "name": "Dusk Claws",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Quick claws strike one enemy, while this creature heals each turn. They strike much harder from hiding.",
+      "exDescription": "One more claw strikes.",
+      "effects": [
+        { "effect": "flurry", "strength": 23, "hits": 3 },
+        { "effect": "recovery", "strength": 30, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 25, "hits": 4 },
+        { "effect": "recovery", "strength": 30, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "invisible", "makes": "hit", "byPercent": 100 }
+    },
+    {
+      "id": "shadow-needles",
+      "classId": "noctharn",
+      "part": "arms",
+      "name": "Shadow Needles",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Throws needles of shadow at one enemy, then hides, so enemies cannot choose this creature for a turn.",
+      "exDescription": "Two more needles fly.",
+      "effects": [
+        { "effect": "flurry", "strength": 25, "hits": 3 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 27, "hits": 5 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "midnight-blades",
+      "classId": "noctharn",
+      "part": "arms",
+      "name": "Midnight Blades",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Dark blades cut every enemy, and this creature deals more damage for a short time.",
+      "exDescription": "The blades stay sharp, for an even bigger boost to damage.",
+      "effects": [
+        { "effect": "sweep", "strength": 14 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 14 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 55, "turns": 2 }
+      ]
+    },
+    {
+      "id": "venom-claws",
+      "classId": "noctharn",
+      "part": "arms",
+      "name": "Venom Claws",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Quick scratches poison one enemy.",
+      "exDescription": "The poison is stronger and lasts one more turn.",
+      "effects": [
+        { "effect": "flurry", "strength": 25, "hits": 3 },
+        { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 25, "hits": 3 },
+        { "effect": "damageOverTime", "strength": 33, "turns": 5, "kind": "poison" }
+      ]
+    },
+    {
+      "id": "eclipse-scythes",
+      "classId": "noctharn",
+      "part": "arms",
+      "name": "Eclipse Scythes",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Curved shadows cut every enemy with quick hits and poison them. They cut much deeper on every enemy that is already poisoned.",
+      "exDescription": "The shadows swing back for an extra hit on every enemy.",
+      "effects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "damageOverTime", "strength": 13, "turns": 4, "kind": "poison" }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 16, "hits": 4 },
+        { "effect": "damageOverTime", "strength": 13, "turns": 4, "kind": "poison" }
+      ],
+      "strongerIf": { "who": "target", "has": "poison", "makes": "hit", "byPercent": 50 }
+    },
+    {
+      "id": "dusk-cloak",
+      "classId": "noctharn",
+      "part": "mantle",
+      "name": "Dusk Cloak",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Flicks poison at one enemy from under its cloak, then hides, so enemies cannot choose this creature for a turn.",
+      "exDescription": "The poison is stronger.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 31, "turns": 4, "kind": "poison" },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 42, "turns": 4, "kind": "poison" },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "shadow-shroud",
+      "classId": "noctharn",
+      "part": "mantle",
+      "name": "Shadow Shroud",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Melts into shadow. The harmful effects slip off this creature, and it deals more damage for a short time.",
+      "exDescription": "The shadow lends it more power, for a bigger boost to damage.",
+      "effects": [
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 36, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 48, "turns": 2 }
+      ]
+    },
+    {
+      "id": "midnight-cape",
+      "classId": "noctharn",
+      "part": "mantle",
+      "name": "Midnight Cape",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Throws its cape over one friend. Enemies cannot choose that friend for a turn, and it deals much more damage.",
+      "exDescription": "The cape is darker, so the boost to damage is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 64, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 72, "turns": 3 }
+      ]
+    },
+    {
+      "id": "venom-shawl",
+      "classId": "noctharn",
+      "part": "mantle",
+      "name": "Venom Shawl",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A shawl of poison mist settles on every enemy, and this creature heals.",
+      "exDescription": "The mist drinks in more strength, so this creature heals more.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 14, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 32 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 14, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 46 }
+      ]
+    },
+    {
+      "id": "eclipse-veil",
+      "classId": "noctharn",
+      "part": "mantle",
+      "name": "Eclipse Veil",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "A dark veil hides its friends, so enemies cannot choose them for a turn, while this creature keeps watch. The whole team deals more damage.",
+      "exDescription": "The veil is darker, so the boost to damage is bigger.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 44, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 61, "turns": 2 }
+      ]
+    },
+    {
+      "id": "dusk-tail",
+      "classId": "noctharn",
+      "part": "tail",
+      "name": "Dusk Tail",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Stings one enemy with poison and darts away, so this creature is faster for a few turns.",
+      "exDescription": "The poison is stronger.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 41, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "up", "strength": 30, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 57, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "up", "strength": 30, "turns": 3 }
+      ]
+    },
+    {
+      "id": "shadow-trail",
+      "classId": "noctharn",
+      "part": "tail",
+      "name": "Shadow Trail",
+      "tier": 1,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Leaves a trail of shadow that confuses every enemy. They take more damage, and this creature is faster.",
+      "exDescription": "The trail is darker, so they take even more damage.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 19, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 25, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 42, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 25, "turns": 3 }
+      ]
+    },
+    {
+      "id": "midnight-lash",
+      "classId": "noctharn",
+      "part": "tail",
+      "name": "Midnight Lash",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Lashes every enemy out of the dark, then hides, so they cannot choose this creature for a turn.",
+      "exDescription": "The lash hits harder.",
+      "effects": [
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 14 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "venom-barb",
+      "classId": "noctharn",
+      "part": "tail",
+      "name": "Venom Barb",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A venomous barb poisons one enemy and makes it slower for a few turns.",
+      "exDescription": "The venom numbs it more, so it is even slower.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 45, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 35, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 45, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 48, "turns": 3 }
+      ]
+    },
+    {
+      "id": "eclipse-tail",
+      "classId": "noctharn",
+      "part": "tail",
+      "name": "Eclipse Tail",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Sweeps darkness over every enemy, which poisons and slows them, while this creature slips away faster.",
+      "exDescription": "The poison is stronger and lasts one more turn.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 11, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 13, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 19, "turns": 5, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 13, "turns": 3 }
+      ]
+    }
+  ]
+}

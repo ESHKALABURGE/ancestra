@@ -1,5 +1,6 @@
 // Turn order: who acts next in a battle.
 // The rules are in docs/design/battle.md section 1 (D-61). Section numbers below point there.
+// The two-turn limit is counted per cycle (1.2, card #267).
 // Not built: moving a bar directly (1.4). No version 1 skill effect uses it.
 import { shuffled, type Random } from "../random";
 
@@ -7,14 +8,17 @@ export interface TurnOrderSettings {
   /** A bar is full when it reaches this (1.1, step 3). */
   fullMark: number;
   /**
-   * STAND-IN for card #18 (Jason's stat list).
    * The lowest Speed an effect can push a creature to, as a share of its normal Speed.
+   * Decided as one half in docs/design/creatures.md section 3.3 (card #18).
    * It must be above zero, so no creature can ever be slowed to a stop (1.4).
    */
   lowestSpeedShare: number;
 }
 
-/** Starting settings. To be tuned after playing (1.7). */
+/** The most turns one creature may take in a cycle (1.2). */
+const MOST_TURNS_IN_A_CYCLE = 2;
+
+/** Starting settings. The full mark is to be tuned after playing (1.7). */
 export const STARTING_TURN_ORDER_SETTINGS: TurnOrderSettings = {
   fullMark: 100,
   lowestSpeedShare: 0.5,
@@ -35,8 +39,13 @@ export interface Combatant {
   speed: number;
   /** How full its turn bar is. */
   bar: number;
-  /** Turns taken in this battle. A skipped turn counts (1.2). */
+  /** Turns taken in this battle. A skipped turn counts. The two-turn limit does not read this. */
   turnsTaken: number;
+  /**
+   * Turns taken in the cycle now running. A skipped turn counts (1.2).
+   * It goes back to zero each time every living creature has had a turn.
+   */
+  turnsThisCycle: number;
   defeated: boolean;
 }
 
@@ -71,6 +80,7 @@ export function startTurnOrder(entrants: readonly BattleEntrant[], random: Rando
       speed: entrant.speed,
       bar: 0,
       turnsTaken: 0,
+      turnsThisCycle: 0,
       defeated: false,
     })),
     tieBreakOrder: shuffled(
@@ -87,10 +97,12 @@ export function startTurnOrder(entrants: readonly BattleEntrant[], random: Rando
  */
 export function takeNextTurn(order: TurnOrder, settings: TurnOrderSettings): TurnTaken {
   checkSettings(settings);
-  let combatants = order.combatants.map((combatant) => ({ ...combatant }));
-  if (combatants.every((combatant) => combatant.defeated)) {
+  if (order.combatants.every((combatant) => combatant.defeated)) {
     throw new Error("Nobody is left to take a turn.");
   }
+  // A finished cycle is always closed already by the last turn or defeat. Closing it again here
+  // only matters for a battle put together by hand, where every creature could otherwise be held.
+  const combatants = withFinishedCycleClosed(order.combatants);
   // Without this check a creature at Speed zero could never fill its bar, and the guardrail
   // would then hold every other creature for good (1.4).
   for (const combatant of combatants) {
@@ -100,26 +112,28 @@ export function takeNextTurn(order: TurnOrder, settings: TurnOrderSettings): Tur
   }
   let ticks = 0;
   for (;;) {
-    const allowed = turnAllowed(combatants);
     // A creature held back by the guardrail keeps its bar at exactly full (1.2).
     for (const combatant of combatants) {
-      if (!combatant.defeated && !allowed(combatant) && combatant.bar >= settings.fullMark) {
+      if (!combatant.defeated && !turnAllowed(combatant) && combatant.bar >= settings.fullMark) {
         combatant.bar = settings.fullMark;
       }
     }
     const ready = combatants.filter(
-      (combatant) => !combatant.defeated && allowed(combatant) && combatant.bar >= settings.fullMark,
+      (combatant) => !combatant.defeated && turnAllowed(combatant) && combatant.bar >= settings.fullMark,
     );
     if (ready.length > 0) {
       const actor = ready.sort((a, b) => tieLadder(a, b, order.tieBreakOrder))[0];
-      combatants = combatants.map((combatant) =>
-        combatant.id === actor.id ? { ...combatant, bar: 0, turnsTaken: combatant.turnsTaken + 1 } : combatant,
+      const afterTurn = combatants.map((combatant) =>
+        combatant.id === actor.id
+          ? { ...combatant, bar: 0, turnsTaken: combatant.turnsTaken + 1, turnsThisCycle: combatant.turnsThisCycle + 1 }
+          : combatant,
       );
-      return { order: { ...order, combatants }, actorId: actor.id, ticks };
+      // If that was the last living creature still to act, the cycle ends here and a new one starts.
+      return { order: { ...order, combatants: withFinishedCycleClosed(afterTurn) }, actorId: actor.id, ticks };
     }
     // One tick: every living creature's bar goes up by its current Speed (1.1, step 2).
     for (const combatant of combatants) {
-      const held = !allowed(combatant) && combatant.bar >= settings.fullMark;
+      const held = !turnAllowed(combatant) && combatant.bar >= settings.fullMark;
       if (!combatant.defeated && !held) combatant.bar += combatant.speed;
     }
     ticks += 1;
@@ -138,13 +152,17 @@ export function upcomingTurns(order: TurnOrder, settings: TurnOrderSettings, cou
   return upcoming;
 }
 
-/** A defeated creature leaves the order at once and its bar is ignored (1.1, step 7). */
+/**
+ * A defeated creature leaves the order at once and its bar is ignored (1.1, step 7).
+ * The cycle is worked out again without it: if it was the only living creature that had
+ * not yet acted, the cycle ends here and a new one starts (1.2).
+ */
 export function defeat(order: TurnOrder, id: string): TurnOrder {
   find(order, id);
   return {
     ...order,
-    combatants: order.combatants.map((combatant) =>
-      combatant.id === id ? { ...combatant, defeated: true } : combatant,
+    combatants: withFinishedCycleClosed(
+      order.combatants.map((combatant) => (combatant.id === id ? { ...combatant, defeated: true } : combatant)),
     ),
   };
 }
@@ -167,13 +185,21 @@ export function changeSpeed(order: TurnOrder, id: string, speed: number, setting
 }
 
 /**
- * The guardrail (1.2): a creature may take a turn only if its count is less than
- * the lowest count among living creatures plus two.
+ * The guardrail (1.2): a creature may take a turn only if it has taken fewer than two in
+ * this cycle. So in one cycle nobody takes a third turn before every living creature has had one.
  */
-function turnAllowed(combatants: readonly Combatant[]): (combatant: Combatant) => boolean {
+function turnAllowed(combatant: Combatant): boolean {
+  return combatant.turnsThisCycle < MOST_TURNS_IN_A_CYCLE;
+}
+
+/**
+ * Ends the cycle if every living creature has had a turn in it, by setting every count for
+ * the cycle back to zero (1.2). Otherwise nothing changes. Always returns fresh copies.
+ */
+function withFinishedCycleClosed(combatants: readonly Combatant[]): Combatant[] {
   const living = combatants.filter((combatant) => !combatant.defeated);
-  const lowest = Math.min(...living.map((combatant) => combatant.turnsTaken));
-  return (combatant) => combatant.turnsTaken < lowest + 2;
+  const finished = living.length > 0 && living.every((combatant) => combatant.turnsThisCycle >= 1);
+  return combatants.map((combatant) => (finished ? { ...combatant, turnsThisCycle: 0 } : { ...combatant }));
 }
 
 /** Who goes first when several bars are full at once (1.3). A bar held at full has no lead. */
