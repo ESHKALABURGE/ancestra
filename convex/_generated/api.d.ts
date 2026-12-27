@@ -11,6 +11,9 @@
 import type * as auth from "../auth.js";
 import type * as battleShape from "../battleShape.js";
 import type * as battles from "../battles.js";
+import type * as bossEncounters from "../bossEncounters.js";
+import type * as bossFights from "../bossFights.js";
+import type * as bossSettings from "../bossSettings.js";
 import type * as breeding from "../breeding.js";
 import type * as breedingSettings from "../breedingSettings.js";
 import type * as capture from "../capture.js";
@@ -48,6 +51,9 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   battleShape: typeof battleShape;
   battles: typeof battles;
+  bossEncounters: typeof bossEncounters;
+  bossFights: typeof bossFights;
+  bossSettings: typeof bossSettings;
   breeding: typeof breeding;
   breedingSettings: typeof breedingSettings;
   capture: typeof capture;

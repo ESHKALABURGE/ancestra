@@ -5,6 +5,7 @@ import { afterMovePress, BattleScreen, fightToShow, moveAwaitingTarget, type Fig
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
+type Waiting = Extract<FightView, { status: "notStarted" }>;
 type Battle = Exclude<FightView, { status: "notStarted" }>;
 type Creature = Battle["creatures"][number];
 type Card = Creature["skills"][number];
@@ -104,13 +105,15 @@ const going = (details: Partial<Battle> = {}): Battle => ({
 });
 const over = (result: Battle["result"], endedBy: Battle["endedBy"], details: Partial<Battle> = {}): Battle =>
   going({ status: "over", turn: null, upcomingTurns: [], result, endedBy, runAway: null, ...details });
-const notStarted = (canStart: boolean, runAway: RunAway = CAN_RUN): FightView => ({
+const notStarted = (canStart: boolean, runAway: RunAway = CAN_RUN): Waiting => ({
   status: "notStarted",
   encounterId,
   kind: "wild",
   canStart,
   runAway,
 });
+/** A boss fight that has not started, with what entering it costs. */
+const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kind: "boss", entryCost: { energy: 20, canPay } });
 
 test("a fight that can be fought and has not started offers Fight and Run away, and nothing else", () => {
   const text = words(notStarted(true));
@@ -158,6 +161,41 @@ test("a player who cannot pay to run away is not shown the button, and is told w
   const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
   expect(words(during, picked)).toContain(`Choose another move ${why}`);
   expect(hasRunAway(during, picked)).toBe(false);
+});
+
+test("a boss fight that has not started says what entering costs, beside the Fight button", () => {
+  const boss = bossNotStarted(true);
+  const text = words(boss);
+  expect(text).toContain("A boss fight");
+  expect(text).toContain("A boss and its escorts are here! Fight them, or run away.");
+  expect(text).not.toContain("Wild creatures appear!");
+  // The cost is said before the button that takes it.
+  expect(text).toContain(
+    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back. Fight Run away",
+  );
+  expect(buttons(boss)).toEqual([
+    { label: "Fight", disabled: false },
+    { label: "Run away", disabled: false },
+  ]);
+  // A wild fight costs nothing to enter, and says nothing about a cost.
+  expect(words(notStarted(true))).not.toContain("costs 20 energy");
+  expect(words(notStarted(true))).not.toContain("boss");
+});
+
+test("a player who cannot pay a boss's entry cost is told so, cannot press Fight, and can still run away", () => {
+  const boss = bossNotStarted(false);
+  expect(words(boss)).toContain("Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.");
+  expect(buttons(boss)).toEqual([
+    { label: "Fight", disabled: true },
+    { label: "Run away", disabled: false },
+  ]);
+});
+
+test("in a boss fight the boss is marked among the wild creatures, and nobody is marked in a wild fight", () => {
+  const marks = (view: FightView) => [...page(view).matchAll(/<strong>([^<]*)<\/strong>\s*<span[^>]*>Boss<\/span>/g)].map(([, name]) => name);
+  expect(marks(going({ kind: "boss", bossId: "wild-2" }))).toEqual(["Wild Cedar 2"]);
+  expect(marks(over("win", "played", { kind: "boss", bossId: "wild-1" }))).toEqual(["Wild Cedar 1"]);
+  expect(words(going())).not.toContain("Boss");
 });
 
 test("only a fight that can really be fought, is being fought or has ended takes the map's place", () => {

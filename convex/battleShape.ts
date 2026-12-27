@@ -21,15 +21,24 @@ export const savedBattleSchema = z.object({
   /** Whose battle it is: the same player as on the fight. */
   playerId: z.string(),
   /**
-   * The wild creatures met, drawn once from the encounter table when the battle starts. `id` is the creature's id
-   * inside the battle. The style is what the server plays it with, and is never sent to a browser.
+   * The wild creatures met: drawn once from the encounter table when the battle starts, or, in a boss fight,
+   * the group written out in the boss entry. `id` is the creature's id inside the battle. The style is what the
+   * server plays it with, and is never sent to a browser.
    */
   wild: z
     .array(z.object({ id: z.string(), genes: z.record(bodyPart, geneSchema), style: z.enum(WILD_STYLES) }))
     .min(1)
     .max(MOST_WILD_CREATURES),
-  /** The table's sharpness as the battle started (docs/design/battle.md section 2.1). Never sent to a browser. */
+  /**
+   * The sharpness of the table, or of the boss entry, as the battle started (docs/design/battle.md section 2.1).
+   * Never sent to a browser.
+   */
   sharpness: z.number().min(0).max(1),
+  /**
+   * In a boss fight (card #115), the `id` of the one creature in `wild` that is the boss. It can never be
+   * captured (D-18); the others are its escorts, which can (D-63). Left out for a wild fight.
+   */
+  bossId: z.string().optional(),
   /**
    * The battle as it stands, exactly as the battle rules hand it back. Its shape has one home,
    * packages/game-rules/src/battle/state.ts, so it is kept whole and not spelled out again here.

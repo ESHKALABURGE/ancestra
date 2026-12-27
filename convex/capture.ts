@@ -23,6 +23,7 @@ import { gameDay } from "../packages/game-rules/src/day.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { battleIn, battleOf, encounterTableFor, fightRandom, PLAYER_SIDE } from "./battles";
+import { bossEncounterFor } from "./bossFights";
 import { energyForBoosts, STAND_IN_BOOST_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { CLASSES } from "./classes";
@@ -51,15 +52,18 @@ import { asOfToday, findPlayer, playerForChange } from "./session";
 // - There is no bad-luck protection and nothing special for a new player (5 and 6): every roll stands alone.
 //
 // What offers nothing: a fight that was lost, run from or ended by the daily reset; a fight that is not over;
-// a fight won by the stand-in in convex/fights.ts, which has no battle and so no wild creatures; and a boss fight.
-// A boss can never be captured (D-18). Its escorts can (D-63), but boss fights are not built yet (#115) and a
-// saved battle does not say which wild creature is the boss, so until that card a boss fight offers nothing.
+// and a fight won by the stand-in in convex/fights.ts, which has no battle and so no wild creatures.
+//
+// A won boss fight (#115, docs/design/battle.md section 3) offers its escorts, by the same roll, with the same
+// boosts, under the capture modifier of its boss entry (D-63). It never offers the boss (D-18): the saved battle
+// says which wild creature that is (`bossId`), the boss is left out of everything sent to a browser, and a try
+// on it is refused. A boss fight whose battle does not say which creature is the boss offers nothing at all.
 
 const NO_WON_FIGHT = "You have no won fight to capture from.";
 const NOT_YOUR_FIGHT = "That fight is not yours.";
 const NOT_OVER = "That fight is not over yet.";
 const NOT_WON = "You can only capture after a fight you won.";
-const BOSS_FIGHT = "Nothing can be captured from a boss fight yet.";
+const BOSS_NOT_CAPTURED = "The boss cannot be captured. Only its escorts can.";
 const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
 const LEFT_BEHIND = "Those creatures were left behind when your day ended.";
 const NOT_IN_THE_FIGHT = "That creature was not in this fight.";
@@ -87,19 +91,24 @@ interface Capturable {
 }
 
 /** What one fight offers to capture, or why it offers nothing. */
-type CaptureStep =
+type CaptureStep = (
   | { offers: false; reason: string }
   | {
       offers: true;
       saved: Doc<"battles">;
-      /** The capture modifier of the encounter table the fight was fought from (2). Never sent. */
+      /** The capture modifier of the encounter table or boss entry the fight was fought from (2). Never sent. */
       modifier: number;
+      /** Every wild creature that can be tried. In a boss fight these are escorts only, never the boss. */
       creatures: Capturable[];
       /** The tries already made in this fight. */
       attempts: Doc<"captureAttempts">[];
       /** True once the player's day has ended since the win: what was not tried has been left behind (1). */
       leftBehind: boolean;
-    };
+    }
+) & {
+  /** In a won boss fight, the id inside the battle of the boss, which is never among `creatures` (D-18). Never sent. */
+  bossId?: string;
+};
 
 /** True when every gene's skill is in the class list for its part, so the creature's class and level can be worked out. */
 const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => SKILL_BY_ID.get(genes[part].skillId)?.part === part);
@@ -119,14 +128,20 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
   if (!fight.outcome) return { offers: false, reason: NOT_OVER };
   // A fight ended by the daily reset is always a loss, so this covers it too.
   if (fight.outcome.result !== "win") return { offers: false, reason: NOT_WON };
-  if (fight.kind === "boss") return { offers: false, reason: BOSS_FIGHT };
   const saved = await battleOf(ctx, fight._id);
-  const table = encounterTableFor(fight);
-  // No battle: the stand-in won it. No table: the modifier it was fought under can no longer be read.
-  if (!saved || !table || battleIn(saved).winner !== PLAYER_SIDE) return { offers: false, reason: NOTHING_TO_CAPTURE };
+  // The capture modifier is on the encounter the fight was fought from: its table, or its boss entry (2).
+  const source = bossEncounterFor(fight) ?? encounterTableFor(fight);
+  // No battle: the stand-in won it. No table or boss entry: the modifier it was fought under can no longer be read.
+  if (!saved || !source || battleIn(saved).winner !== PLAYER_SIDE) return { offers: false, reason: NOTHING_TO_CAPTURE };
+  // A boss can never be captured (D-18). The saved battle of a boss fight says which wild creature it is. If it
+  // does not, the boss cannot be told from its escorts, so nothing is offered.
+  const bossId = fight.kind === "boss" ? saved.bossId : undefined;
+  if (fight.kind === "boss" && bossId === undefined) return { offers: false, reason: NOTHING_TO_CAPTURE };
 
   const fighters = battleIn(saved).fighters;
   const creatures = saved.wild.flatMap((wild, place): Capturable[] => {
+    // The boss is left out here, before anything else is read, so nothing built from this list can ever hold it.
+    if (wild.id === bossId) return [];
     // Only a defeated creature can be captured (1). After a win that is every wild creature.
     const defeated = fighters.find((fighter) => fighter.id === wild.id)?.defeated === true;
     // A creature with a skill taken out of the game since the fight has no capture level, so it cannot be tried.
@@ -137,7 +152,7 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
     const level = captureLevel(wild.genes, SKILLS, STARTING_CAPTURE_LEVEL_SETTINGS);
     return [{ id: wild.id, place, genes: wild.genes, classId, className, level }];
   });
-  if (creatures.length === 0) return { offers: false, reason: NOTHING_TO_CAPTURE };
+  if (creatures.length === 0) return { offers: false, reason: NOTHING_TO_CAPTURE, bossId };
 
   const attempts = await ctx.db
     .query("captureAttempts")
@@ -146,10 +161,11 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
   return {
     offers: true,
     saved,
-    modifier: table.captureModifier,
+    modifier: source.captureModifier,
     creatures,
     attempts,
     leftBehind: endedBeforeToday(player, fight),
+    bossId,
   };
 }
 
@@ -226,7 +242,10 @@ export interface CaptureView {
   leftBehind: boolean;
   /** What each boost costs in energy by itself: the first, then the second, then the third. */
   boostPrices: number[];
-  /** Every wild creature of the fight that can be captured, in the order they stood in the battle. */
+  /**
+   * Every wild creature of the fight that can be captured, in the order they stood in the battle. In a boss
+   * fight these are its escorts: the boss is never listed.
+   */
   creatures: CaptureCreatureView[];
 }
 
@@ -235,8 +254,8 @@ export interface CaptureView {
  *
  * With no `encounterId` it is the last fight the signed-in player won today that offers anything. With one, it
  * is that fight, if it is theirs: the screen passes the id the battle gave it. Null when nobody is signed in,
- * there is no such fight, it is someone else's, or it offers nothing (it was not won, it is a boss fight, or it
- * had no real battle).
+ * there is no such fight, it is someone else's, or it offers nothing (it was not won, it had no real battle, or
+ * it was a boss fight with no escort to capture).
  *
  * Closing and reopening the app is only asking this again.
  *
@@ -316,6 +335,8 @@ export const attempt = mutation({
       if (!last) throw new ConvexError(NO_WON_FIGHT);
       ({ fight, step } = last);
     }
+    // The boss is never offered, so a try on it by its id is refused in its own words (D-18).
+    if (step.bossId !== undefined && wildId === step.bossId) throw new ConvexError(BOSS_NOT_CAPTURED);
     if (!step.offers) throw new ConvexError(step.reason);
     if (step.leftBehind) throw new ConvexError(LEFT_BEHIND);
 

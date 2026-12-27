@@ -5,7 +5,9 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
 import {
   battleNames,
+  BOSS_WORD,
   effectsOnCreature,
+  entryCostWords,
   eventSentence,
   exAwardSentence,
   resultWords,
@@ -35,6 +37,10 @@ import { useAction } from "./useAction";
 // has not discovered arrives from the server as a "?" card with no name and nothing about what it does, and is
 // shown as its body part and a "?". The browser is never sent what it hides. A player's own creatures never
 // have a "?" card, and their skills are listed where they always were: as the moves on their turn.
+//
+// A boss fight (card #115, battle.md 3) is the same screen. Before it starts the server says what entering costs
+// and whether the player can pay, and the screen says so beside the Fight button, which cannot be pressed by a
+// player who cannot pay. In the fight the server says which wild creature is the boss, and it is marked.
 //
 // The only things kept in the browser are which move is waiting for its target, and which fight is on the
 // screen, so its result can still be shown after it has ended.
@@ -149,15 +155,18 @@ export function BattleScreen({
   );
 
   if (view.status === "notStarted") {
+    const boss = view.kind === "boss";
     return (
       <>
         <p role="status">{message}</p>
-        <Card title="A wild fight">
+        <Card title={boss ? "A boss fight" : "A wild fight"}>
           <p>
-            <strong>Wild creatures appear!</strong> {view.runAway.offered ? "Fight them, or run away." : "Fight them."}
+            <strong>{boss ? "A boss and its escorts are here!" : "Wild creatures appear!"}</strong>{" "}
+            {view.runAway.offered ? "Fight them, or run away." : "Fight them."}
           </p>
+          {view.entryCost && <p>{entryCostWords(view.entryCost)}</p>}
           <p>
-            <Button variant="primary" disabled={sending} onClick={() => send(() => startBattle())}>
+            <Button variant="primary" disabled={sending || view.entryCost?.canPay === false} onClick={() => send(() => startBattle())}>
               Fight
             </Button>
           </p>
@@ -276,7 +285,8 @@ export function BattleScreen({
             .map((creature) => (
               <div key={creature.id}>
                 <p>
-                  <strong>{names.creature(creature.id)}</strong> {creature.defeated && <Badge tone="danger">Defeated</Badge>}
+                  <strong>{names.creature(creature.id)}</strong> {creature.id === view.bossId && <Badge tone="info">{BOSS_WORD}</Badge>}{" "}
+                  {creature.defeated && <Badge tone="danger">Defeated</Badge>}
                 </p>
                 <StatBar
                   label="Health"

@@ -104,6 +104,8 @@ export default defineSchema({
       }),
     ),
     sharpness: v.number(),
+    // In a boss fight (card #115), the id of the one creature in `wild` that is the boss. Left out for a wild fight.
+    bossId: v.optional(v.string()),
     // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
     // packages/game-rules/src/battle/state.ts, so the database keeps them whole.
     battle: v.any(),

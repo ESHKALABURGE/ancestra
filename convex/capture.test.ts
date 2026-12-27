@@ -45,7 +45,6 @@ const NO_WON_FIGHT = "You have no won fight to capture from.";
 const NOT_YOUR_FIGHT = "That fight is not yours.";
 const NOT_OVER = "That fight is not over yet.";
 const NOT_WON = "You can only capture after a fight you won.";
-const BOSS_FIGHT = "Nothing can be captured from a boss fight yet.";
 const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
 const LEFT_BEHIND = "Those creatures were left behind when your day ended.";
 const NOT_IN_THE_FIGHT = "That creature was not in this fight.";
@@ -420,10 +419,12 @@ test("only a fight that was won as a real battle offers anything", async () => {
   await offersNothing(reset, NOT_WON);
   vi.useRealTimers();
 
-  // A boss fight, even one that was won as a battle (D-18).
+  // A boss fight whose boss is not in the game, even one that was won as a battle: with no boss entry there is
+  // no telling the boss from its escorts, so nothing is offered (D-18). The real list of bosses is empty for now.
+  // What a won boss fight with a real entry offers, its escorts and never the boss, is convex/bossFights.test.ts.
   const boss = await afterAWin();
   await boss.t.run((ctx) => ctx.db.patch(boss.encounterId, { kind: "boss", encounterRef: "region-2-boss" }));
-  await offersNothing(boss, BOSS_FIGHT);
+  await offersNothing(boss, NOTHING_TO_CAPTURE);
 
   // A fight the walking stand-in won: there was no battle, so there are no wild creatures.
   const standIn = await inAFight({ table: "no-such-table" });

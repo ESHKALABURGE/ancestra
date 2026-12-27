@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { BODY_PARTS, type Creature, type EncounterResult } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type Creature, type CreatureClass, type EncounterResult } from "../packages/contracts/src/index.ts";
 import {
   LARGEST_TEAM,
   legalMoves,
@@ -36,6 +36,7 @@ import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { savedBattleSchema } from "./battleShape";
+import { bossEncounterFor, bossEntryCostFor, bossSideOf, payBossEntry, type BossEntryCost, type BossSide } from "./bossFights";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
 import {
@@ -95,7 +96,11 @@ import { WORLD } from "./world";
 //   step that plays it (`beginBattle` and `move`), so the events and the view that follow already show it.
 //   What a player knows, and what a browser may be sent, has one home: convex/discovery.ts.
 //
-// Not built here: boss fights (#115). Capture is convex/capture.ts (#54).
+// - Boss fights (#115, battle.md 3): a boss fight is played by this same code and the same rules. Its wild side
+//   is a boss entry written out in full, so no group is drawn, and the saved battle says which wild creature is
+//   the boss (`bossId`). Starting one takes its entry cost, once. What differs is in convex/bossFights.ts.
+//
+// Capture is convex/capture.ts (#54).
 
 /** The two sides of a battle on the map. */
 export const PLAYER_SIDE = "player";
@@ -128,6 +133,7 @@ const NEEDS_TARGET = "Choose a target for that skill.";
 const NOT_A_TARGET = "That skill cannot be used on that creature right now.";
 const MOVE_NOT_ALLOWED = "That move cannot be played.";
 const NOTHING_TO_FIGHT = "There is nothing to fight here yet.";
+/** What starting a boss fight says when no boss has its name, or the boss with that name does not pass its check. */
 const NO_BOSS_FIGHTS = "Boss fights cannot be fought yet.";
 const NO_TEAM = "You have no creature in your team. Choose your team and come back to this fight, or run away.";
 const UNREADABLE_TEAM =
@@ -146,8 +152,9 @@ type Fight = Doc<"encounters">;
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * The encounter table a fight is fought from. Null when a real battle cannot be made for it yet: it is a boss
- * fight (#115), there are no classes, or no table has the name on the fight.
+ * The encounter table a fight is fought from. Null when there is none: it is a boss fight, which is fought from
+ * a boss entry instead (`bossEncounterFor` in convex/bossFights.ts), there are no classes, or no table has the
+ * name on the fight.
  */
 export function encounterTableFor(fight: Pick<Fight, "kind" | "encounterRef">): EncounterTable | null {
   if (fight.kind !== "wild" || CLASSES.length === 0) return null;
@@ -155,7 +162,15 @@ export function encounterTableFor(fight: Pick<Fight, "kind" | "encounterRef">): 
 }
 
 /** True when this fight can be fought as a real battle. Until then only the stand-in in convex/fights.ts can end it. */
-export const realBattleCanBeMade = (fight: Pick<Fight, "kind" | "encounterRef">) => encounterTableFor(fight) !== null;
+export const realBattleCanBeMade = (fight: Pick<Fight, "kind" | "encounterRef">) =>
+  encounterTableFor(fight) !== null || bossEncounterFor(fight) !== null;
+
+/**
+ * The EX value of the encounter a fight was fought from: its table's, or its boss entry's. A boss gives its own
+ * value like any other encounter, with no bonus (breeding-ex.md 2.2). Null when neither can be read.
+ */
+const exValueFor = (fight: Pick<Fight, "kind" | "encounterRef">): number | null =>
+  (bossEncounterFor(fight) ?? encounterTableFor(fight))?.exValue ?? null;
 
 /** True when this fight has to be played as a real battle: one can be made for it, or one has already started. */
 export async function mustBePlayed(ctx: QueryCtx, fight: Fight): Promise<boolean> {
@@ -239,14 +254,19 @@ export async function teamForFight(ctx: QueryCtx, player: Doc<"players">, fight:
   return now.slice(0, LARGEST_TEAM);
 }
 
-/** A creature as it enters a battle. Its class and stats are worked out from its genes here and never saved on it (D-22). */
-function asBattleCreature(id: string, side: BattleSide, genes: Genes): BattleCreature {
-  const { classId, matchingParts, stats, teamHealingShare } = classAndStats(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
+/**
+ * A creature as it enters a battle. Its class and stats are worked out from its genes here and never saved on it (D-22).
+ * `classes` is left out for every creature but a boss, which is read with its own skills added (convex/bossFights.ts).
+ */
+function asBattleCreature(id: string, side: BattleSide, genes: Genes, classes: readonly CreatureClass[] = CLASSES): BattleCreature {
+  const { classId, matchingParts, stats, teamHealingShare } = classAndStats(genes, classes, STARTING_CREATURE_STAT_SETTINGS);
+  const skillById =
+    classes === CLASSES ? SKILL_BY_ID : new Map(classes.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
   return {
     id,
     side,
     stats,
-    skills: BODY_PARTS.map((part) => SKILL_BY_ID.get(genes[part].skillId)!),
+    skills: BODY_PARTS.map((part) => skillById.get(genes[part].skillId)!),
     exSkillIds: BODY_PARTS.filter((part) => genes[part].ex).map((part) => genes[part].skillId),
     classId,
     matchingParts,
@@ -298,11 +318,10 @@ async function tellTheMapIfOver(
   await finishFight(ctx, player, fight, result, "played");
   if (result !== "win") return { result, exAwards: [] };
 
-  // The encounter's EX value is on its table (2.2). A boss has its own, to be read here once bosses can be
-  // fought (#115): until then a fight with no table gives nothing.
+  // The encounter's EX value is on its table, or on its boss entry (2.2). A fight with neither gives nothing.
   const exAwards = await awardExForFight(ctx, player, {
     creatureIds: playerCreatureIds({ battle }),
-    exValue: encounterTableFor(fight)?.exValue ?? null,
+    exValue: exValueFor(fight),
     random: random.next,
   });
   if (exAwards.length > 0) {
@@ -313,24 +332,31 @@ async function tellTheMapIfOver(
 
 /**
  * Starts the battle of a fight against this wild group, plays any wild turns that come before the player's
- * first, and saves it. The boss card (#115) can call this with a boss's group and sharpness.
+ * first, and saves it. A boss fight passes its boss's group and sharpness, and `boss`: which creature of the
+ * group is the boss, and the class list it is read with (`bossSideOf` in convex/bossFights.ts).
  *
- * `random` is the fight's own run of numbers (`fightRandom`), already used to draw the group. Call it once for
- * a fight: check `battleOf` first.
+ * `random` is the fight's own run of numbers (`fightRandom`), already used to draw the group if one was drawn.
+ * Call it once for a fight: check `battleOf` first.
  */
 export async function beginBattle(
   ctx: MutationCtx,
   player: Doc<"players">,
   fight: Fight,
-  wildSide: { team: Doc<"creatures">[]; group: readonly WildCreature[]; sharpness: number; random: ReturnType<typeof fightRandom> },
+  wildSide: {
+    team: Doc<"creatures">[];
+    group: readonly WildCreature[];
+    sharpness: number;
+    random: ReturnType<typeof fightRandom>;
+    boss?: BossSide["boss"];
+  },
 ): Promise<"win" | "loss" | null> {
-  const { team, group, sharpness, random } = wildSide;
+  const { team, group, sharpness, random, boss } = wildSide;
   const wild = group.map((creature, index) => ({ id: `${WILD_SIDE}-${index + 1}`, genes: creature.genes, style: creature.style }));
   const rules = rulesForFight(fight);
   const played: Played = startBattleWithEvents(
     [
       ...team.map((creature) => asBattleCreature(creature._id, PLAYER_SIDE, creature.genes)),
-      ...wild.map((creature) => asBattleCreature(creature.id, WILD_SIDE, creature.genes)),
+      ...wild.map((creature, place) => asBattleCreature(creature.id, WILD_SIDE, creature.genes, place === boss?.place ? boss.classes : CLASSES)),
     ],
     rules,
     random.next,
@@ -345,6 +371,8 @@ export async function beginBattle(
     battle: played.battle,
     events: played.events,
     randomDraws: random.used(),
+    // Which wild creature is the boss, for a boss fight (D-18). Left out for any other fight.
+    ...(boss ? { bossId: wild[boss.place].id } : {}),
   };
   savedBattleSchema.parse(row);
   const battleId = await ctx.db.insert("battles", row);
@@ -370,7 +398,18 @@ export const start = mutation({
     if (!fight) throw new ConvexError(NOT_IN_A_FIGHT);
     if (await battleOf(ctx, fight._id)) return { encounterId: fight._id };
 
-    if (fight.kind === "boss") throw new ConvexError(NO_BOSS_FIGHTS);
+    if (fight.kind === "boss") {
+      // A boss fight (battle.md 3): the group is written out in the boss entry, so nothing about it is drawn.
+      // The fight's seed still gives everything random in the battle.
+      const boss = bossEncounterFor(fight);
+      if (!boss) throw new ConvexError(NO_BOSS_FIGHTS);
+      const team = await teamForFight(ctx, player, fight);
+      // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
+      // last thing that can refuse, so nobody pays for a battle that did not start.
+      const paid = await payBossEntry(ctx, player);
+      await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
+      return { encounterId: fight._id };
+    }
     const table = encounterTableFor(fight);
     if (!table) throw new ConvexError(NOTHING_TO_FIGHT);
     const team = await teamForFight(ctx, player, fight);
@@ -493,12 +532,16 @@ export type BattleView =
   /**
    * The fight is open and its battle has not started. `canStart` is false while only the stand-in can end it.
    * `runAway` is whether the player can run away now, and what it costs.
+   * `entryCost` is what starting the battle of a boss fight costs, and whether the player can pay it now
+   * (battle.md 3.3). It is taken when the battle starts. Left out for a wild fight, which costs nothing.
    */
-  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer }
+  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost }
   | {
       status: "going" | "over";
       encounterId: Id<"encounters">;
       kind: Fight["kind"];
+      /** In a boss fight, the id of the wild creature that is the boss: one of `creatures`. Left out for a wild fight. */
+      bossId?: string;
       /** The player's creatures in team order, then the wild creatures. */
       creatures: BattleCreatureView[];
       /**
@@ -586,6 +629,7 @@ export const view = query({
         kind: fight.kind,
         canStart: realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
+        ...(fight.kind === "boss" ? { entryCost: bossEntryCostFor(player) } : {}),
       };
     }
 
@@ -602,6 +646,7 @@ export const view = query({
       status: going ? "going" : "over",
       encounterId: fight._id,
       kind: fight.kind,
+      ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
       creatures: battle.fighters.map((fighter) => creatureView(fighter, known)),
       turn: actor
         ? {

@@ -6,6 +6,7 @@ import {
   EFFECT_NAMES,
   effectOnCreature,
   effectsOnCreature,
+  entryCostWords,
   eventSentence,
   resultWords,
   runAwayWords,
@@ -329,6 +330,16 @@ test("running away says what it costs in moves, and the energy it takes when the
     "Running away costs 1 move. You have too few paid moves left, so it also takes 1 energy to buy more.",
   );
   expect(runAwayWords({ offered: true, moves: 0, energy: 0 })).toBe("Running away costs nothing.");
+});
+
+test("a boss's entry cost is said in plain words, whether or not the player can pay it", () => {
+  expect(entryCostWords({ energy: 20, canPay: true })).toBe(
+    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back.",
+  );
+  expect(entryCostWords({ energy: 20, canPay: false })).toBe(
+    "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
+  );
+  expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
 });
 
 test("when running away is not offered, the screen says why and that the player can fight on", () => {

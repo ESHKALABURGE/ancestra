@@ -312,6 +312,26 @@ export function runAwayWords({ offered, moves, energy }: RunAwayToSay): string {
   return `Running away costs ${movesWord(moves)}. You have too few paid moves left, so it also takes ${tidy(energy)} energy to buy more.`;
 }
 
+/** What entering a boss fight costs, as the server reports it. */
+export interface EntryCostToSay {
+  energy: number;
+  canPay: boolean;
+}
+
+/**
+ * What a boss fight costs to enter, said before the player presses Fight (docs/design/battle.md section 3.3).
+ * The cost, and whether the player can pay it, are the server's: nothing is worked out here.
+ */
+export function entryCostWords({ energy, canPay }: EntryCostToSay): string {
+  const cost = `Fighting this boss costs ${tidy(energy)} energy`;
+  return canPay
+    ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`
+    : `${cost}, and you do not have that much. You cannot fight it until you do.`;
+}
+
+/** What marks the boss among the wild creatures of a boss fight. */
+export const BOSS_WORD = "Boss";
+
 /** What one gene earned toward EX from a win, as the server reports it. */
 export interface ExAwardToSay {
   creatureId: string;
