@@ -63,7 +63,7 @@ The locked region opens when a player has **both**:
 
 **The level is provisional.** 50 is only a placeholder until Jasper has run the economy simulation. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`), so nothing should be built with 50 written into it.
 
-The boss tile stands close to that map's entrance, because a lost boss fight already costs the entry fee and the walk back.
+The boss tile stands close to that map's main entrance, because a lost boss fight already costs the entry fee and the walk back. A player who loses may also wake up at the edge of that map, which is a longer walk.
 
 ### 1.3 Why this shape
 
@@ -105,7 +105,7 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 | How the fight ends | Where the player is | What it costs |
 |---|---|---|
 | **Win** | Stays on the same tile | Nothing |
-| **Lose** | Entrance of the **map** they are on | The walk back |
+| **Lose** | One of the entrances of the **map** they are on, picked at random (section 1.1) | The walk back |
 | **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
 
 - **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
@@ -141,7 +141,7 @@ The battle side picks the actual wild creatures from the table, using its own se
 | `captured` | Creatures captured, after the capture step is finished |
 | `exProgress` | EX progress earned by each creature |
 
-The map uses `result` to place the player: `loss` moves them to the map entrance, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
+The map uses `result` to place the player: `loss` moves them to one of the map's entrances, picked at random by the server, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
 
 The server handles both messages. The browser never reports a result.
 
@@ -149,7 +149,7 @@ The server handles both messages. The browser never reports a result.
 
 - **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
 - **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
-- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward and only reaches the same map's entrance.
+- **Losing on purpose for a free trip to an entrance:** possible, and close to harmless because it gives no reward, stays on the same map and may lead the wrong way.
 - **Running from a boss and trying again:** the entry cost is charged again.
 
 ### 2.5 To watch when playing
