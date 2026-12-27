@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { classifyPR, extractIssueNumbers } from "./pr-risk-tier.mjs";
+import { classifyPR, extractIssueNumbers, extractSettledIssueNumbers } from "./pr-risk-tier.mjs";
 import {
   checkBranchFlow,
   checkDecisionFiles,
@@ -509,6 +509,40 @@ test("25. Team Pitch Gate: new file in docs/decisions/ -> RED_LANE + requiresTea
   assert.equal(res.tier, "RED_LANE");
   assert.equal(res.requiresTeamPitch, true);
   assert.equal(res.autoMergeAllowedNow, false);
+});
+
+test("26. Explicit settled-issue link parser matches Settles/Part of/Closes/Fixes/Resolves + title #N and ignores casual mentions", () => {
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Decide how battles play out (#53)",
+      "Settles #53.\n\nThe first-day card (#52) relies on this; unlocks #54 and mentions #64.",
+      212
+    ),
+    [53]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Decide creature classes",
+      "Part of #17.\n\nRelated to #26 and #20; replaces placeholder in #182.",
+      182
+    ),
+    [17]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Lock energy & level curve",
+      "Part of #12 and #15. Unlocks #36.",
+      147
+    ),
+    [12, 15]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers("Fix PR #212 cleanup", "Unlocks #54; see #99.", 212),
+    []
+  );
+  // Parity check: GitHub Actions workflow uses the exact same explicit link clause regex
+  const workflowText = fs.readFileSync(path.resolve(".github/workflows/pr-checks.yml"), "utf8");
+  assert.match(workflowText, /settles\?\|part\\s\+of\|closes\?\|fixes\?\|resolves\?/);
 });
 
 if (process.exitCode) {
