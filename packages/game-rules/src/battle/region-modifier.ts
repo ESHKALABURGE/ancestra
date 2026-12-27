@@ -14,6 +14,7 @@
 //   `rulesForWildFight`  a fight on the map, against wild creatures or a boss
 //   `rulesForPvpFight`   a fight between two players, which never has a modifier
 import type { Region } from "../../../contracts/src/index.ts";
+import { WANDERYN_CLASS_ID } from "./class-circle";
 import type { DamageAdjustment } from "./damage";
 import type { BattleRules } from "./state";
 
@@ -23,12 +24,8 @@ import type { BattleRules } from "./state";
  */
 export type RegionModifier = NonNullable<Region["modifier"]>;
 
-/**
- * STAND-IN for card #25 (when a creature counts as a Wanderyn, Jason with Justin): the class id
- * a Wanderyn carries into a battle. A Wanderyn belongs to none of the classes
- * (docs/design/creatures.md section 1.3), so no modifier may name it.
- */
-export const WANDERYN_CLASS_ID = "wanderyn";
+// The Wanderyn's id has one home in the battle rules: class-circle.ts.
+export { WANDERYN_CLASS_ID };
 
 /** Every adjustment this file has built, so a region modifier can be told apart from the other adjustments. */
 const builtHere = new WeakSet<DamageAdjustment>();

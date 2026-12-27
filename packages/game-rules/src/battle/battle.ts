@@ -13,8 +13,10 @@
 //   turns.ts     the start and the end of a turn, and sudden death
 //   class-circle.ts  which class is strong against which
 //
+//   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
+//
 // Not built: the wild side's choices are card #100. Running away is card #199. A class's own
-// effect is card #269. Region modifiers are card #198.
+// effect is card #269.
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
