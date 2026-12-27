@@ -33,6 +33,8 @@ import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
+import { UNLOCKS } from "./standIns";
+import { totalLevelOf } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //
@@ -41,8 +43,8 @@ import { asOfToday, findPlayer, playerForChange } from "./session";
 //   that rolls again, so waiting, retrying or closing the app cannot change what hatches.
 // - An egg has hatched once its time has passed. It stays in its nest until the player collects it (3.3):
 //   collecting is what makes the creature and frees the nest. No timer has to fire for an egg to hatch.
-// - Not built here: the pause while breeding is locked (D-68). Nothing on the server locks breeding yet,
-//   because the level that unlocks it is not set.
+// - Starting a breed needs the total level that unlocks breeding (#114). An egg already in a nest still hatches:
+//   the pause while breeding is locked (D-68) is not built yet (#44).
 
 const SKILLS: CreatureSkill[] = CLASSES.flatMap((creatureClass) => creatureClass.skills);
 const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
@@ -52,6 +54,7 @@ const NOT_YOURS = "You can only breed creatures you own.";
 const UNREADABLE = "One of these creatures has a skill the game does not know, so it cannot breed for now.";
 const NO_SUCH_EGG = "That egg is not in your nests. You may have collected it already.";
 const NOT_HATCHED = "This egg has not hatched yet.";
+const LOCKED = `${UNLOCKS.breeding.name} opens at total level ${UNLOCKS.breeding.level}.`;
 
 /** Each reason from the breeding rules, as a sentence for the player. */
 function sentenceFor(refusal: BreedRefusal, energy: number): string {
@@ -105,7 +108,7 @@ interface PairRead {
 }
 
 /**
- * Checks every limit on a pair (3.1, 3.3, 3.5, 3.6). The query and the mutation both go through here,
+ * Checks every limit on a pair (3.1, 3.3, 3.5, 3.6), and that the player has unlocked breeding. The query and the mutation both go through here,
  * so the screen is told exactly what the server would do.
  */
 async function readPair(
@@ -137,6 +140,7 @@ async function readPair(
   const secondParent = asParent(second);
   const parents: PairRead["parents"] =
     firstParent && secondParent && refusal !== "sameCreature" ? [firstParent, secondParent] : null;
+  if ((await totalLevelOf(ctx, player)) < UNLOCKS.breeding.level) return { reason: LOCKED, parents, eggs };
   if (refusal) return { reason: sentenceFor(refusal, player.energy), parents, eggs };
   return { reason: parents ? null : UNREADABLE, parents, eggs };
 }

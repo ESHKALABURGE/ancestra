@@ -3,8 +3,10 @@ import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test";
 import { convexTest } from "convex-test";
+import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { api } from "./_generated/api";
 import schema from "./schema";
+import { UNLOCKS, type UnlockId } from "./standIns";
 
 /** An empty test database with the login service in it. */
 export function emptyGame() {
@@ -57,4 +59,18 @@ export async function newPlayerWithNothing(t: ReturnType<typeof emptyGame>, user
     await ctx.db.patch(player._id, { teamIds: [], discovered: [] });
   });
   return person;
+}
+
+/** Gives a player just enough XP, all in running, for the total level that unlocks something, or for one level less. */
+export async function reachUnlock(t: ReturnType<typeof emptyGame>, username: string, id: UnlockId, levelsShort = 0) {
+  // The other four life skills are at level 1.
+  const wanted = UNLOCKS[id].level - levelsShort - 4;
+  let xp = 0;
+  while (levelFromXp(xp).level < wanted) xp += 5;
+  await t.run(async (ctx) => {
+    const { _id: playerId } = (await ctx.db.query("players").collect()).find((player) => player.displayName === username)!;
+    const rows = await ctx.db.query("playerLifeSkills").withIndex("by_player_skill", (q) => q.eq("playerId", playerId)).collect();
+    await Promise.all(rows.map((row) => ctx.db.delete(row._id)));
+    await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+  });
 }

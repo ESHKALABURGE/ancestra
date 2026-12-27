@@ -12,7 +12,8 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
-import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
+import { UNLOCKS } from "./standIns";
+import { emptyGame, newPlayerWithNothing, reachUnlock, signUp } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -43,6 +44,13 @@ function genes(colours: Colour[]): Creature["genes"] {
 const allRed = genes(["red", "red", "red", "red", "red"]);
 const allBlue = genes(["blue", "blue", "blue", "blue", "blue"]);
 const skillIds = (from: Creature["genes"]) => Object.fromEntries(BODY_PARTS.map((part) => [part, from[part].skillId])) as Genes;
+
+/** A new player who owns nothing and has just unlocked breeding. */
+async function newPlayer(t: Game, name: string) {
+  const person = await newPlayerWithNothing(t, name);
+  await reachUnlock(t, name, "breeding");
+  return person;
+}
 
 async function playerId(t: Game, displayName: string) {
   const players = await t.run((ctx) => ctx.db.query("players").collect());
@@ -335,6 +343,28 @@ test("the fifth nest can be filled, the sixth egg is refused, and collecting fre
   // The other eggs keep their nests, and the next egg goes in the free one. A new day has begun, so it needs new energy.
   await setEnergy(t, "tala", COST);
   expect((await tala.mutation(api.breeding.start, other)).nest).toBe(3);
+});
+
+test("below the level that unlocks breeding, no breed can start, and an egg already in a nest is still collected", async () => {
+  const t = emptyGame();
+  const { person: tala, red, pair } = await breeder(t, "tala", 2);
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  const locked = `Breeding opens at total level ${UNLOCKS.breeding.level}.`;
+
+  await reachUnlock(t, "tala", "breeding", 1);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: locked });
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(locked);
+  expect(await allEggs(t)).toHaveLength(1);
+  expect((await creature(t, red)).breedCount).toBe(1);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST });
+
+  await reachUnlock(t, "tala", "breeding");
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: true, reason: null });
+
+  await reachUnlock(t, "tala", "breeding", 1);
+  vi.setSystemTime(HATCHED);
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await allEggs(t)).toHaveLength(0);
 });
 
 test("a player who cannot pay is refused, and energy never goes below zero for an egg (3.5)", async () => {

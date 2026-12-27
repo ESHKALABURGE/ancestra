@@ -8,7 +8,7 @@ import type { Id } from "./_generated/dataModel";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import schema from "./schema";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, reachUnlock, signUp } from "./test.setup";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
 // any values they like. These tests do that, and check each time that the call was refused AND that nothing at all
@@ -119,9 +119,10 @@ async function expectRefused(t: Game, call: () => Promise<unknown>, reason: stri
   expect(await everything(t), `${what} was refused but saved something`).toEqual(before);
 }
 
-/** A new player with 100 energy and a team of three creatures. */
+/** A new player with 100 energy and a team of three creatures, who has unlocked breeding. */
 async function contender(t: Game, name: string) {
   const person = await newPlayer(t, name);
+  await reachUnlock(t, name, "breeding");
   const id = (await t.run((ctx) => ctx.db.query("players").collect())).find((player) => player.displayName === name)!._id;
   const genes = Object.fromEntries(
     BODY_PARTS.map((part) => [part, { skillId: `placeholder-red-${part}-1`, ex: false, exPoints: 0 }]),
