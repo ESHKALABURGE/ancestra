@@ -8,13 +8,35 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
+import type * as players from "../players.js";
+import type * as reset from "../reset.js";
+import type * as session from "../session.js";
+import type * as settings from "../settings.js";
+import type * as standIns from "../standIns.js";
+import type * as tasks from "../tasks.js";
+import type * as users from "../users.js";
+import type * as world from "../world.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  crons: typeof crons;
+  players: typeof players;
+  reset: typeof reset;
+  session: typeof session;
+  settings: typeof settings;
+  standIns: typeof standIns;
+  tasks: typeof tasks;
+  users: typeof users;
+  world: typeof world;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
@@ -42,4 +64,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+};
