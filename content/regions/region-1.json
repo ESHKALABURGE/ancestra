@@ -1,6 +1,6 @@
 {
   "id": "region-1",
-  "label": "Region 1",
+  "label": "Wakeshore",
   "cell": {"x": 1, "y": 1},
   "access": {"kind": "open"},
   "maps": [

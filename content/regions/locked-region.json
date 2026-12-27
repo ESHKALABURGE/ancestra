@@ -1,6 +1,6 @@
 {
   "id": "locked-region",
-  "label": "Region 3",
+  "label": "Underglow",
   "cell": {"x": 0, "y": 0},
   "access": {"kind": "gated", "bossRef": "region-2-boss", "unlockId": "locked-region"},
   "maps": [
