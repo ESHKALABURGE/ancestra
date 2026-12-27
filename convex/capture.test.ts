@@ -291,7 +291,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
       teamPosition: null,
     });
   }
-  expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]);
+  expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds", "regionIds"]);
   // Their parts count as discovered from now on, each listed once (capture.md 1). The two captures added the
   // parts that were not discovered yet to the end of the list, and nothing else.
   const caughtSkills = [...new Set([wild[1], wild[2]].flatMap((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId)))];
@@ -334,6 +334,8 @@ test("a caught creature arrives with no EX, whatever it had in the wild", async 
 
   const [kept] = await won.caught();
   expect(kept._id).toBe(creatureId);
+  // It is saved with the region its encounter table belongs to, not the one the fight stands in on the map (#429).
+  expect(kept.regionIds).toEqual(["placeholder-region"]);
   for (const part of BODY_PARTS) {
     expect(kept.genes[part]).toEqual({ skillId: wildGenes[part].skillId, ex: false, exPoints: 0 });
   }

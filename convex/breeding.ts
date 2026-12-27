@@ -28,6 +28,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
+import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
@@ -373,6 +374,7 @@ export const collect = mutation({
       genes,
       origin: "bred",
       parentIds: egg.parentIds,
+      regionIds: regionsOfParents(await Promise.all(egg.parentIds.map((id) => ctx.db.get(id)))),
       breedCount: 0,
       createdAt: now,
     };
