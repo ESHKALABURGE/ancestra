@@ -6,7 +6,8 @@ import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { dropLockedFromTeam } from "./creatureLock";
+import { classOf, eggsStoppedByRemoving } from "./breeding";
+import { creaturesLockedByRemoving, dropLockedFromTeam, levelToUse } from "./creatureLock";
 import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
@@ -98,7 +99,7 @@ function removeRefusal(player: Doc<"players">, log: Doc<"activityLogs"> | null):
 
 /**
  * What removing an entry does besides taking back its XP and energy, for the player to read before they confirm
- * (docs/design/world.md section 3.4). Null when they cannot remove it.
+ * (docs/design/world.md sections 3.4 and 3.6). Null when they cannot remove it.
  */
 export const removalEffects = query({
   args: { entryId: v.id("activityLogs") },
@@ -107,6 +108,7 @@ export const removalEffects = query({
     const log = await ctx.db.get(entryId);
     if (!player || !log || removeRefusal(player, log)) return null;
     const closure = await closureByRemoving(ctx, player, log);
+    const locks = await creaturesLockedByRemoving(ctx, player, log);
     return {
       closes: closure && {
         region: closure.region.label,
@@ -116,6 +118,15 @@ export const removalEffects = query({
         /** True when a fight is going: they are moved once it ends. */
         afterFight: (await openFight(ctx, player._id)) !== null,
       },
+      /** The creatures that lock, each with the total level that brings it back. */
+      locks: locks.map((creature) => ({
+        id: creature._id,
+        name: creature.name,
+        className: classOf(creature.genes)?.className ?? null,
+        level: levelToUse(creature),
+      })),
+      /** The nests whose egg stops its timer. */
+      stopsEggs: await eggsStoppedByRemoving(ctx, player, log),
     };
   },
 });

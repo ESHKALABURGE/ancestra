@@ -142,9 +142,9 @@ test("before removing, the player is told which region closes and where they go,
   const t = emptyGame();
   const { tala, remove, entryId } = await insideOnOneTask(t);
   const closes = { region: locked.label, forMs: REGION_CLOSURE_MS, movesTo: { region: "Cinderback", map: OUTSIDE_MAP.map }, afterFight: false };
-  expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes });
+  expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes, locks: [], stopsEggs: [] });
   await startFight(t);
-  expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes: { ...closes, afterFight: true } });
+  expect(await tala.query(api.tasks.removalEffects, { entryId })).toMatchObject({ closes: { ...closes, afterFight: true } });
   await tala.mutation(api.fights.fight, {});
   await remove();
   expect((await player(t)).position).toEqual(OUTSIDE);
@@ -155,5 +155,5 @@ test("before removing, the player is told which region closes and where they go,
   await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
   const golf = await t.run(async (ctx) => (await ctx.db.query("activityLogs").order("desc").first())!);
   expect(await luis.query(api.tasks.removalEffects, { entryId: golf._id })).toBeNull();
-  expect(await tala.query(api.tasks.removalEffects, { entryId: golf._id })).toEqual({ closes: null });
+  expect(await tala.query(api.tasks.removalEffects, { entryId: golf._id })).toEqual({ closes: null, locks: [], stopsEggs: [] });
 });

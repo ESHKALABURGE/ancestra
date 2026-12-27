@@ -198,6 +198,11 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
               {!view.yourPick && <Badge>Not your pick</Badge>}
             </DraftCreatureLines>
           ))}
+          {view.locked.map((creature) => (
+            <DraftCreatureLines key={creature.id} creature={creature}>
+              <Badge tone="locked">Locked</Badge> {creature.reason}
+            </DraftCreatureLines>
+          ))}
         </Card>
       )}
       {teams}

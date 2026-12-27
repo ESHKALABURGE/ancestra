@@ -68,3 +68,21 @@ export async function dropLockedFromTeam(ctx: MutationCtx, playerId: Id<"players
   if (locked.length === 0) return;
   await ctx.db.patch(playerId, { teamIds: player.teamIds.filter((id) => !locked.includes(id)) });
 }
+
+/**
+ * The creatures that would lock if this player removed this entry, oldest first. Ask it before the entry is removed.
+ * One that is locked already is left out.
+ */
+export async function creaturesLockedByRemoving(
+  ctx: QueryCtx,
+  player: Doc<"players">,
+  entry: Doc<"activityLogs">,
+): Promise<Doc<"creatures">[]> {
+  const now = await totalLevelOf(ctx, player);
+  const after = await totalLevelOf(ctx, player, entry);
+  const owned = await ctx.db
+    .query("creatures")
+    .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
+    .collect();
+  return owned.filter((creature) => creature.releasedAt === undefined && levelToUse(creature) > after && levelToUse(creature) <= now);
+}

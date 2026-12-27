@@ -29,12 +29,15 @@ export const here = query({
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
     const contest = await contestOf(ctx, saved._id, Date.now());
     const { entrance, boss, tiles } = findMap(WORLD, position);
+    const needsTeam = !fight && !contest && (await mustChooseTeam(ctx, player));
     return {
       position,
       fight: fight && { kind: fight.kind },
       /** The PvP draft or match to finish before walking on, or null (docs/design/world.md 5.1). */
       contest,
-      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0) && !(await mustChooseTeam(ctx, player)),
+      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0) && !needsTeam,
+      /** What to do first when the team is empty, in plain words. Null when it is not, or in a fight, a draft or a match. */
+      needsTeam: needsTeam ? CHOOSE_A_TEAM : null,
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,

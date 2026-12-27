@@ -802,6 +802,10 @@ test("a locked creature cannot be picked, a pick already made stands, and the ma
   const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
   await fromRegion3(t, tala.creatures[0]);
   expect(ids((await view(tala.person)).canPick)).toEqual([tala.creatures[2], tala.creatures[1]]);
+  expect((await view(tala.person)).locked).toMatchObject([{ id: tala.creatures[0], reason: LOCKED }]);
+  // Nobody is told anything about the other player's locked creatures.
+  expect((await view(luis.person)).locked).toEqual([]);
+  expect(await sentTo(luis.person)).not.toContain(tala.creatures[0]);
   await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(LOCKED);
 
   // With the level it can be picked. Losing the level afterwards leaves that pick alone.

@@ -224,3 +224,11 @@ test("a creature with a name of its own is shown by it, with its class, on both 
   // A name is only ever text.
   expect(html).toContain("&lt;b&gt;Bo&lt;/b&gt; (Birch)");
 });
+
+test("a locked creature is listed with why, and has no button to pick it", () => {
+  const reason = "This creature is locked. You can use it again at total level 10.";
+  const html = page(draftGoing({ canPick: [draftCreature("a1", "Alder")], locked: [{ ...draftCreature("a2", "Cedar"), reason }] }));
+  expect(html).toContain(reason);
+  expect(html).toContain('aria-label="Pick Alder"');
+  expect(html).not.toContain('aria-label="Pick Cedar"');
+});
