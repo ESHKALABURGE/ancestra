@@ -1,21 +1,38 @@
-import { useState } from "react";
-import { AppShell, Card, DEFAULT_DESTINATION, ThemeStyles, destinationLabel, type AppStatus } from "./ui-kit";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexReactClient } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { Game } from "./screens/Game";
+import { Card, PageFrame, ThemeStyles } from "./ui-kit";
 
-export interface AppProps {
-  /** Player numbers for the header. Left empty until accounts and saving are wired in; the header then shows "—". */
-  status?: AppStatus;
-  initialDestination?: string;
-}
+const url: string | undefined = import.meta.env.VITE_CONVEX_URL;
 
-// The app frame (#86). Real screens go in ./screens and replace the placeholder card per destination.
-export function App({ status, initialDestination = DEFAULT_DESTINATION }: AppProps) {
-  const [destination, setDestination] = useState(initialDestination);
+// Real screens live in ./screens; Jasper decides how they look (D-48).
+export function App({ databaseUrl = url }: { databaseUrl?: string }) {
   return (
     <>
       <ThemeStyles />
-      <AppShell activeId={destination} onNavigate={setDestination} status={status}>
-        <Card tone="stone">{destinationLabel(destination) ?? destination}: this screen is not built yet.</Card>
-      </AppShell>
+      {databaseUrl ? (
+        <Connected url={databaseUrl} />
+      ) : (
+        <PageFrame title="Ancestra">
+          <Card title="Not connected">This copy of the app has no database address (VITE_CONVEX_URL).</Card>
+        </PageFrame>
+      )}
     </>
+  );
+}
+
+const authApi = {
+  refreshSession: api.auth.refreshSession,
+  signOut: api.auth.signOut,
+  isAuthenticated: api.auth.isAuthenticated,
+};
+let client: ConvexReactClient | undefined;
+function Connected({ url }: { url: string }) {
+  client ??= new ConvexReactClient(url);
+  return (
+    <ConvexAuthProvider client={client} api={authApi}>
+      <Game />
+    </ConvexAuthProvider>
   );
 }

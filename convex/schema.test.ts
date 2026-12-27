@@ -1,0 +1,19 @@
+import type { WithoutSystemFields } from "convex/server";
+import { expect, test } from "vitest";
+import type { Player } from "../packages/contracts/src/index.ts";
+import type { Doc, TableNames } from "./_generated/dataModel";
+
+type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
+// True only when a saved row fits the agreed shape and has exactly the same fields.
+type Matches<Row, Contract> = Row extends Contract
+  ? [Exclude<keyof Contract, keyof Row>, Exclude<keyof Row, keyof Contract>] extends [never, never]
+    ? true
+    : false
+  : false;
+
+// If a line here stops type checking, a table and its agreed shape have drifted apart.
+const inStep: { players: Matches<Omit<Saved<"players">, "userId">, Player> } = { players: true };
+
+test("every saved table matches its agreed shape", () => {
+  expect(Object.values(inStep)).not.toContain(false);
+});
