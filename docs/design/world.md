@@ -14,25 +14,30 @@ Already fixed by the group: the world shape (`D-77`, which replaces `D-31`), and
 
 ### 1.1 Layout
 
-Two regions are open at launch, 18 maps in all. The first locked region touches the start.
+The three launch regions are **one island** (section 1.5). Two are open at launch, 18 maps in all. The third is locked, and sits behind region 2.
 
 ```text
-The nine regions          The maps along the middle row
+The nine regions          The maps of the island
 
-  .   .   .                region 2       region 1       locked
-  2   1   L              [B] [ ] [ ] | [ ] [S] [ ] | [ ] [ ] [ ]
-  .   .   .
+  3   .   .               [ ] [ ] [ ]
+  2   1   .     region 3  [ ] [ ] [ ]
+  .   .   .               [ ] [ ] [ ]
+                               |
+                          [ ] [G] [ ] | [ ] [ ] [ ]
+                region 2  [B] [ ] [ ] - [ ] [S] [ ]  region 1
+                          [ ] [ ] [ ] | [ ] [ ] [ ]
 
 1 = start region, in the middle of the universe     S = start map
 2 = second open region                              B = boss map
-L = first locked region        . = closed at launch
+3 = first locked region                             G = the way into region 3
+. = closed at launch
 ```
 
 - **Start:** the middle map of region 1.
 - **Inside a region:** all nine maps are open, and a player can walk between any two that touch.
-- **Between regions:** one crossing, on the middle row. Region 2 and the locked region are each entered only from region 1.
+- **Between regions:** one crossing, in the middle of the side they share. Region 2 is entered only from region 1, and region 3 only from region 2.
 - **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
-- **Room to grow:** the start is in the middle, so later regions can open in any direction.
+- **Room to grow:** the start is in the middle, so later regions can open in any direction. Where one joins region 1, that stretch of coast is redrawn.
 
 Each map has one fixed **entrance** tile, set in its region file.
 
@@ -49,7 +54,7 @@ The boss tile stands close to that map's entrance, because a lost boss fight alr
 
 ### 1.3 Why this shape
 
-Walking costs energy, so long paths hurt. Starting in the middle keeps both regions close, and putting the locked region beside the start shows every player the goal on day one. Two regions let players feel two themes, and two sets of rules once modifiers exist, without having to fill all nine.
+Walking costs energy, so long paths hurt. Region 2 is right beside the start. Region 3 is behind it, so that beating the boss leads straight into the volcano. The trade-off is a longer walk to region 3, and new players do not see its gate on day one. Two regions let players feel two themes, and two sets of rules once modifiers exist, without having to fill all nine.
 
 ### 1.4 Themes and creatures are separate
 
@@ -58,24 +63,21 @@ Walking costs energy, so long paths hurt. Starting in the middle keeps both regi
 - A region theme never decides which classes live there, and the two do not have to match. A volcano region does not have to be full of fire creatures.
 - The only link is a **region modifier** (`D-76`), which may make one class stronger or weaker in that region. Its rules are Justin's, in `docs/design/battle.md`.
 
-### 1.5 The theme choices
+### 1.5 The theme: one island (settles #286)
 
-The theme is not decided; the question is in [Kristian's brief](../briefs/kristian.md), Q3. **For now the world is built general**, with the plain labels Region 1, Region 2 and Locked region as stand-ins. Names and themes are added later. The ideas below are kept for then.
+Chosen by Kristian on 27 December. The player wakes up on an island, and the three launch regions are parts of it.
 
-| Region | A. Philippine-inspired | B. Classic nature | C. Ancestor themed |
-|---|---|---|---|
-| 1 (start) | Home Barrio: village and fields | Green Meadow: grassland | Hearth Village: the first home |
-| 2 (boss) | Storm Ridge: windy cliffs | Frost Peak: snow | Guardian Steps: mountain stairs |
-| Locked | Sleeping Volcano | Ember Crater | First Tomb |
-| Ideas for later regions | Rice Terraces, Bamboo Forest, Limestone Caves, Mangrove Coast | Quiet Woods, River Valley, Stone Hills, Dry Canyon | Elder Grove, Whispering Marsh, Bone Hills, Sunken Shrine |
+| Region | Part of the island | What it is like |
+|---|---|---|
+| **1** (start) | Where you wake up | Beaches, grass and forest, with the sea around it |
+| **2** (boss) | The volcano | Ash and dark rock, with lava in sight |
+| **3** (locked) | Inside the volcano | A dark cave floor, rock spires and lakes of lava |
 
-**How each could feel:**
-
-- **A. Philippine-inspired:** nipa huts and dirt paths at home, lightning on the ridge, and a smoking volcano visible from the start. Personal to the group.
-- **B. Classic nature:** flowers and tall grass, then ice, then lava. Familiar and simple to draw.
-- **C. Ancestor themed:** a bonfire where the ancestors settled, and a stairway watched by statues. Mysterious, and closest to the game's name.
-
-A mix is also possible.
+- **Jasper decides how it looks** (section 1.4), in #294. Pictures made so far are only ideas.
+- **Lava is deep water with another look.** Both stop a player, so it needs no new tile type (section 6.1). In regions 2 and 3, trees can look like burnt trees or spires in the same way.
+- **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
+- **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
+- `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
 
 ## 2. Map and battle hand-off (`D-67`, from #32)
 
@@ -282,7 +284,7 @@ Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
 - **Shallow water is where a player goes to look for Thalune.**
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
-- The names are plain on purpose, because the regions have no theme yet (section 1.5). A theme may change how a type looks, never what it does.
+- The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water looks like lava (section 1.5).
 - A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
 
 ### 6.2 Which encounter table a tile uses
@@ -296,7 +298,7 @@ This does not change section 1.4. A region's theme still never decides which cla
 1. Every one of the 225 tiles has a type.
 2. The entrance and the boss stand on tiles that can be walked on.
 3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
-4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing on the middle row (section 1.1).
+4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
 
 A move onto a tile that cannot be walked on is refused and costs nothing.
 
