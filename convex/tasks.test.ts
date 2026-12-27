@@ -27,7 +27,8 @@ test("two quick presses on the same task still count once", async () => {
 test("there is no daily cap: every different task pays (D-59)", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  for (const task of (await tala.query(api.tasks.list, {}))!.tasks) await tala.mutation(api.tasks.tick, { taskId: task.id });
+  const { tasks } = (await tala.query(api.tasks.list, {}))!;
+  for (const task of tasks.filter((x) => x.rhythm === "daily")) await tala.mutation(api.tasks.tick, { taskId: task.id });
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 100 });
   expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: 100, energySpent: 0 }]);
 });

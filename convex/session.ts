@@ -29,13 +29,18 @@ export function asOfToday(player: Doc<"players">, now: number): Doc<"players"> {
   return day <= player.day ? player : { ...player, day, energy: Math.min(0, player.energy), movesLeft: 0 };
 }
 
-/** Loads the signed-in player for a change, first moving them on to today. */
-export async function playerForChange(ctx: MutationCtx): Promise<Doc<"players">> {
-  const saved = await findPlayer(ctx);
-  if (!saved) throw new ConvexError("Please sign in again.");
+/** Saves the end of a player's day, if it has ended. The timer in crons.ts does this too. */
+export async function moveToToday(ctx: MutationCtx, saved: Doc<"players">): Promise<Doc<"players">> {
   const player = asOfToday(saved, Date.now());
   if (player !== saved) await ctx.db.replace(player._id, player);
   return player;
+}
+
+/** Loads the signed-in player for a change. A day that ended seconds ago is closed first. */
+export async function playerForChange(ctx: MutationCtx): Promise<Doc<"players">> {
+  const saved = await findPlayer(ctx);
+  if (!saved) throw new ConvexError("Please sign in again.");
+  return moveToToday(ctx, saved);
 }
 
 /** Adds to what the player earned and spent today. */

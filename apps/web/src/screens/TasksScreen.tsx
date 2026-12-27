@@ -41,7 +41,7 @@ export function TasksScreen() {
             .filter((task) => task.lifeSkillId === skill.id)
             .map((task) => (
               <p key={task.id}>
-                {task.label} <Badge tone="level">+{task.xp} XP</Badge> <Badge tone="energy">+{task.energy} energy</Badge>{" "}
+                {task.label} <Badge tone="level">+{task.xp} XP</Badge> {task.energy > 0 && <Badge tone="energy">+{task.energy} energy</Badge>}{" "}
                 <Button
                   variant="primary"
                   size="small"

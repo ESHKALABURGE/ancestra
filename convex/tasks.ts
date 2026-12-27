@@ -1,11 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { asOfToday, findPlayer, playerForChange, recordEnergy } from "./session";
 import { SAME_DAY_ONLY } from "./settings";
-import { rewardFor, TASKS } from "./standIns";
+import { rewardFor, ROLLOVER, TASKS } from "./standIns";
 
 /** The tick that already fills this period, if there is one. */
 async function tickFor(ctx: QueryCtx, playerId: Id<"players">, taskId: string, period: string) {
@@ -33,7 +34,7 @@ export const list = query({
         TASKS.map(async (task) => ({
           ...task,
           ...rewardFor(task),
-          done: (await tickFor(ctx, player._id, task.id, player.day)) !== undefined,
+          done: (await tickFor(ctx, player._id, task.id, periodOf(player.day, task.rhythm, ROLLOVER))) !== undefined,
         })),
       ),
     };
@@ -49,7 +50,10 @@ export const tick = mutation({
     if (!task) throw new ConvexError("That task does not exist.");
     const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
     if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
-    if (await tickFor(ctx, player._id, task.id, day)) throw new ConvexError("You already ticked this today.");
+    const period = periodOf(day, task.rhythm, ROLLOVER);
+    if (await tickFor(ctx, player._id, task.id, period)) {
+      throw new ConvexError("You already ticked this. It opens again after it resets.");
+    }
 
     const { xp, energy } = rewardFor(task);
     const { lifeSkillId, rhythm } = task;
@@ -59,7 +63,7 @@ export const tick = mutation({
       lifeSkillId,
       rhythm,
       day,
-      period: day,
+      period,
       xp,
       energy,
       loggedAt: Date.now(),
