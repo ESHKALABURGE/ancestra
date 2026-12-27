@@ -230,6 +230,7 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 
 - **A corner step costs one move**, the same as a straight one.
 - **A corner step is allowed only when two straight steps could make it.** So nobody slips between two blocked tiles, or round the one crossing between two regions. Passing beside a single tree or rock is fine.
+- **Not in a draft or a match against another player.** Walking waits until it is over, and the screen says so ([decision](../decisions/2026-12-28-no-walking-in-a-draft-or-match.md)). An offer, or an accepted challenge whose draft has not begun, stops nobody.
 
 ### 5.2 What walking costs
 
@@ -248,7 +249,7 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 - The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
-- Not allowed during an unfinished fight.
+- Not allowed during an unfinished fight, or in a draft or a match against another player (section 5.1).
 
 Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.
 

@@ -24,6 +24,7 @@ import type * as challengeSettings from "../challengeSettings.js";
 import type * as challengeShape from "../challengeShape.js";
 import type * as challenges from "../challenges.js";
 import type * as classes from "../classes.js";
+import type * as contest from "../contest.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
 import type * as discovery from "../discovery.js";
@@ -84,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   challengeShape: typeof challengeShape;
   challenges: typeof challenges;
   classes: typeof classes;
+  contest: typeof contest;
   creatures: typeof creatures;
   crons: typeof crons;
   discovery: typeof discovery;

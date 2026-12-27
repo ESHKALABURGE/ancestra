@@ -9,18 +9,19 @@ import { WorldScreen } from "./WorldScreen";
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 type Here = FunctionReturnType<typeof api.walk.here>;
 type Fight = FunctionReturnType<typeof api.battles.view>;
+type World = FunctionReturnType<typeof api.walk.worldMap>;
 type Battle = Exclude<NonNullable<Fight>, { status: "notStarted" }>;
 
 /** What the screen asked about a fight, in order: the question's arguments, or "skip" when it did not ask. */
 let askedAboutFight: unknown[] = [];
-const serverSays = (answers: { here?: Here; fight?: Fight }) =>
+const serverSays = (answers: { here?: Here; fight?: Fight; world?: World }) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (name === "battles:view") askedAboutFight.push(args ?? {});
     if (args === "skip") return undefined;
     if (name === "walk:here") return answers.here;
     if (name === "battles:view") return answers.fight;
-    if (name === "walk:worldMap") return undefined;
+    if (name === "walk:worldMap") return answers.world;
     if (name === "capture:waiting") return null;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
@@ -42,6 +43,7 @@ const at = { x: 1, y: 1 };
 const here = (inFight: boolean): NonNullable<Here> => ({
   position: { region: at, map: at, tile: { x: 4, y: 6 } },
   fight: inFight ? { kind: "wild" } : null,
+  contest: null,
   canMove: !inFight,
   movesLeft: 12,
   regionLabel: "Made-up Region",
@@ -83,6 +85,31 @@ test("with no fight, the world screen is the map", () => {
   expect(text).toContain("Made-up Region");
   expect(text).toContain("Arrow keys work too");
   expect(text).not.toContain("appear");
+});
+
+test("in a draft or a match the map says why the player cannot walk, and offers no arrows and no travel", () => {
+  const maps = Array.from({ length: 9 }, (_, place) => ({
+    map: { x: place % 3, y: Math.floor(place / 3) },
+    boss: false,
+    visited: place === 4 || place === 5,
+    travelCost: place === 5 ? 1 : null,
+  }));
+  const world: World = { at: { region: at, map: at }, regions: [{ id: "made-up", label: "Made-up Region", cell: at, open: true, gate: null, maps }] };
+  const reason = "You are in a match. Finish it on the PvP screen before you walk on.";
+
+  serverSays({ here: { ...here(false), canMove: false, contest: { kind: "match", reason, pickBy: null } }, fight: null, world });
+  expect(words()).toContain(reason);
+  expect(words()).toContain("Tile 5, 7");
+  expect(renderToStaticMarkup(<WorldScreen />)).not.toContain('aria-label="Walk"');
+  expect(words()).not.toContain("Arrow keys work too");
+  expect(words()).not.toContain("Go to map");
+
+  // As soon as the server says it is over, everything is back.
+  serverSays({ here: here(false), fight: null, world });
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
+  expect(words()).toContain("Arrow keys work too");
+  expect(words()).toContain("Go to map 3, 2 (1 energy)");
+  expect(words()).not.toContain(reason);
 });
 
 test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
