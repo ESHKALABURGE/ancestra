@@ -15,42 +15,48 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   const [displayName, setDisplayName] = useState("");
   const [resetTime, setResetTime] = useState("");
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  // Neither the class nor the reset time can be changed later, so the first press only asks.
+  const [asking, setAsking] = useState(false);
   const { message, run } = useAction();
+  const className = classes?.find(({ id }) => id === classId)?.name;
   return (
     <PageFrame title="Ancestra">
       <Card title="Make your player">
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId })));
+            setAsking(true);
           }}
         >
-          <p>
-            <label htmlFor="display-name">The name the others see</label>{" "}
-            <input
-              id="display-name"
-              required
-              maxLength={24}
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-            />
-          </p>
-          <p>
-            <label htmlFor="reset-time">Your day resets at</label>{" "}
-            <input
-              id="reset-time"
-              type="time"
-              required
-              value={resetTime}
-              onChange={(event) => setResetTime(event.target.value)}
-            />{" "}
-            in the time zone {timeZone}
-          </p>
-          <p>
-            At this time every day your energy goes back to zero and your daily tasks open again. Pick an hour when you are
-            normally asleep. <strong>You cannot change it later.</strong>
-          </p>
-          <fieldset>
+          <fieldset disabled={asking}>
+            <legend>About you</legend>
+            <p>
+              <label htmlFor="display-name">The name the others see</label>{" "}
+              <input
+                id="display-name"
+                required
+                maxLength={24}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+            </p>
+            <p>
+              <label htmlFor="reset-time">Your day resets at</label>{" "}
+              <input
+                id="reset-time"
+                type="time"
+                required
+                value={resetTime}
+                onChange={(event) => setResetTime(event.target.value)}
+              />{" "}
+              in the time zone {timeZone}
+            </p>
+            <p>
+              At this time every day your energy goes back to zero and your daily tasks open again. Pick an hour when you are
+              normally asleep. <strong>You cannot change it later.</strong>
+            </p>
+          </fieldset>
+          <fieldset disabled={asking}>
             <legend>Your first creature</legend>
             <p>
               Pick a class. You get one creature of it, and its five skills are a surprise. <strong>You can only pick once.</strong>
@@ -66,9 +72,29 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
             ))}
           </fieldset>
           <p role="alert">{message}</p>
-          <Button type="submit" variant="primary">
-            Make my player
-          </Button>
+          {asking ? (
+            <>
+              <p role="alert">
+                <strong>
+                  {className}, for good? You cannot pick again, and your day will always reset at {resetTime}.
+                </strong>
+              </p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setAsking(false);
+                  void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId })));
+                }}
+              >
+                Yes, make my player
+              </Button>{" "}
+              <Button onClick={() => setAsking(false)}>No, go back</Button>
+            </>
+          ) : (
+            <Button type="submit" variant="primary">
+              Make my player
+            </Button>
+          )}
         </form>
       </Card>
     </PageFrame>
