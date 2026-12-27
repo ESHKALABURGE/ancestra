@@ -357,9 +357,16 @@ How long "a few turns" is, and how strong each effect is, are Jason's numbers.
 
 A skill has:
 
-- **One or two effects** from the menu.
+- **One or two effects** from the menu. A **rare** skill may have up to four (#373), and waits longer for it.
 - **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
 - **How strong it is**, and how long it lasts where that applies.
+- **On some skills, a combo:** one part of the skill is stronger when something is already true. It says four things:
+  - **Whose effects to look at:** the creature using the skill, or its target.
+  - **Which effect must already be there:** burning, poisoned, shielded, healing each turn, faster, slower, hidden and so on.
+  - **What gets stronger:** the skill's hits, its healing, or its shield. Nothing else on the skill changes.
+  - **By how much,** in percent.
+
+  The EX version has the same combo.
 
 **Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
 
@@ -384,6 +391,14 @@ A skill has:
   2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the waits are, because an ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
+  5. A skill that hides the whole team leaves the creature using it in sight. The rest of that skill still reaches everyone.
+- **Combos** (section 7.2):
+  1. A combo is judged on the battle as it was **before the skill was used**. A skill that burns and hits never sets off its own combo.
+  2. It is judged for each creature the effect lands on. A skill on every enemy hits harder only on the ones that are already burning.
+  3. When a skill on one enemy heals or shields its user, "the target" is still the enemy that was chosen.
+  4. Any source counts: a friend's skill, a class's own effect, or something the creature started the battle with.
+  5. On a hit, the combo is added up with the other changes (section 7.8). It never makes damage over time on the same skill stronger.
+  6. A wild creature that compares its attacks counts a combo that would work on that enemy.
 - **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
 
 ### 7.4 Sudden death
@@ -422,12 +437,13 @@ Critical hits are not an effect. If Jason's stats include a crit chance, it is h
 
 ### 7.8 How changes to a hit's damage combine
 
-Four things can make a hit bigger or smaller today:
+Five things can make a hit bigger or smaller today:
 
 - **Empower** on the creature that attacks.
 - **Expose** on the creature that is hit.
 - **The class circle**, when one creature's class is strong against the other's. Which class beats which, and by how much, is Jason's decision: `docs/decisions/2026-12-27-class-circle.md`.
 - **A class's own effect**, when it is the kind that gives more damage (section 7.9).
+- **The skill's own combo**, when it makes hits stronger (section 7.3).
 
 One hit is worked out in this order:
 
@@ -441,7 +457,7 @@ One hit is worked out in this order:
 
 **Adding is Jason's rule too** (#28). It is one setting, so changing to multiplying would touch no other rule.
 
-**Damage over time** goes through the first two steps once, as it lands, and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
+**Damage over time** goes through the first two steps once, as it lands (without the skill's combo), and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
 
 ### 7.9 When class effects and Thalune's healing happen in a battle (#269)
 

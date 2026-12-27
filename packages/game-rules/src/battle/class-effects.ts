@@ -109,7 +109,7 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     kind: "chanceOnHit",
     id: "venom-touch",
     chance: 0.4,
-    effect: { effect: "damageOverTime", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
+    effect: { effect: "damageOverTime", kind: "poison", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
     landsOn: "anEnemyItHit",
   },
   // Snagging Vines: when it hits, a 50% chance to slow the target by 20%, for 2 turns.

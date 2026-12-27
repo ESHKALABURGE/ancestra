@@ -1425,6 +1425,7 @@ test("a skill a player has not discovered never reaches their browser, at any st
   /** Checks one answer sent to one player's browser, whatever it is, against what has been used so far. */
   const check = (viewer: Name, answer: unknown) => {
     const text = JSON.stringify(answer);
+    expect(text).not.toContain("strongerIf");
     for (const gene of team[other[viewer]].flatMap((one) => BODY_PARTS.map((part) => one[part]))) {
       if (used.has(`${gene.skillId} true`) || used.has(`${gene.skillId} false`)) continue;
       expect(text).not.toContain(gene.skillId);

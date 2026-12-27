@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { applyEffect, legalMoves, PLAIN_ATTACK_ID, type Battle, type NewEffect } from "./battle";
 import type { Stats } from "./damage";
+import { effectOn } from "./state";
 import {
   creature,
   effectsOn,
@@ -457,6 +458,44 @@ describe("Invisible", () => {
     const { events } = play(battle, SWEEP);
     expect(eventsOf(events, "damage").map((event) => event.targetId)).toEqual(["a", "b"]);
     expect(eventsOf(events, "damageOverTime")[0]).toMatchObject({ targetId: "a", amount: 8 });
+  });
+
+  describe("rule 5: a skill that hides the whole team leaves its user in sight", () => {
+    const VEIL = testSkill("veil", {
+      target: "allAllies",
+      effects: [{ effect: "invisible" }, { effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 }],
+    });
+    const team = (...speeds: number[]) =>
+      start(
+        ...speeds.map((speed, index) => creature("abc"[index], "left", [VEIL, STRIKE], { speed })),
+        creature("foe", "right", [STRIKE], { speed: 20 }),
+      );
+
+    test("its friends hide, and the rest of the skill still reaches everyone", () => {
+      const { battle, events } = play(team(23, 22, 21), "veil");
+      expect(eventsOf(events, "effectApplied").map(({ targetId, effect }) => `${targetId} ${effect}`)).toEqual([
+        "b invisible",
+        "c invisible",
+        "a empower",
+        "b empower",
+        "c empower",
+      ]);
+      expect(eventsOf(events, "effectDidNothing")).toEqual([]);
+      expect(battle.fighters.filter((fighter) => effectOn(fighter, "invisible")).map((fighter) => fighter.id)).toEqual(["b", "c"]);
+    });
+
+    test("even when a friend cannot hide yet", () => {
+      const battle = team(23, 22, 21);
+      const seen = { ...battle, fighters: battle.fighters.map((one) => (one.id === "b" ? { ...one, turnsUntilItCanHide: 1 } : one)) };
+      const after = play(seen, "veil").battle;
+      expect(["a", "b", "c"].filter((id) => effectsOn(after, id).includes("invisible"))).toEqual(["c"]);
+    });
+
+    test("alone, nobody hides, and the battle says so", () => {
+      const { battle, events } = play(team(23), "veil");
+      expect(eventsOf(events, "effectDidNothing")).toMatchObject([{ targetId: "a", effect: "invisible", reason: "lastTargetable" }]);
+      expect(effectsOn(battle, "a")).toEqual(["empower"]);
+    });
   });
 
   test("rule 4: Invisible removes Provoke from the creature it lands on", () => {

@@ -10,6 +10,7 @@
 //   settings.ts  every number that might change
 //   damage.ts    how a hit becomes damage
 //   effects.ts   the effects that sit on a creature, and `applyEffect`
+//   combos.ts    a skill that is stronger when something is already true
 //   moves.ts     which moves are legal: waits, the plain attack, Provoke and Invisible
 //   turns.ts     the start and the end of a turn, and sudden death
 //   class-circle.ts  which class is strong against which
@@ -24,6 +25,7 @@ import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
 import { classEffectRules, STARTING_CLASS_EFFECTS, teamHealing } from "./class-effects";
+import { comboShare } from "./combos";
 import { hitDamage, DAMAGE_FORMULA } from "./damage";
 import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
 import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
@@ -195,7 +197,11 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
       });
       continue;
     }
-    for (const targetId of targetIds) runEffect(working, actor, skill, effect, targetId, rules, random, events);
+    for (const targetId of targetIds) {
+      // A combo is judged on the battle as it was before this skill, for each creature the effect lands on.
+      const share = comboShare(battle, { actorId: actor.id, skill, effect, landsOnId: targetId, chosenId });
+      runEffect(working, actor, skill, effect, share, targetId, rules, random, events);
+    }
   }
   // The creature's built-in effects are asked once, and only if this move hit an enemy (#269).
   afterMove(working, actor.id, skill.id, [...events], rules, random, events);
@@ -223,6 +229,8 @@ export function turnQueue(battle: Battle, rules: BattleRules, count: number): st
  * When a skill aimed at enemies carries an effect meant for an ally (a Strike with a Heal, say),
  * that effect lands on the creature using the skill. When a skill aimed at allies carries an
  * effect meant for an enemy, no enemy was chosen, and this returns nothing.
+ *
+ * Invisible on the whole team hides everyone but the creature using the skill (7.3, Invisible rule 5).
  */
 function targetsOfEffect(
   working: WorkingBattle,
@@ -237,18 +245,23 @@ function targetsOfEffect(
   if (skill.target === "self") return [actor.id];
   if (chosenId !== null) return [chosenId];
   const side = skill.target === "allEnemies" ? otherSide(working, actor.side) : actor.side;
-  return living(working, side).map((fighter) => fighter.id);
+  const everyone = living(working, side).map((fighter) => fighter.id);
+  if (effect.effect !== "invisible") return everyone;
+  const friends = everyone.filter((id) => id !== actor.id);
+  // On its own it is the last creature that can be targeted, so the rules say that it cannot hide.
+  return friends.length > 0 ? friends : everyone;
 }
 
 /** An effect's name on the menu (7.1), or burn or poison when the skill says which. */
 const nameOf = (effect: SkillEffect) => (effect.effect === "damageOverTime" && effect.kind) || effect.effect;
 
-/** Runs one effect of a skill on one target. */
+/** Runs one effect of a skill on one target. `comboShare` is how much stronger the skill's combo makes it. */
 function runEffect(
   working: WorkingBattle,
   actor: WorkingFighter,
   skill: BattleSkill,
   effect: SkillEffect,
+  comboShare: number,
   targetId: string,
   rules: BattleRules,
   random: Random,
@@ -272,7 +285,7 @@ function runEffect(
       const strength = effect.strength / hits;
       for (let hit = 0; hit < hits && !target.defeated; hit += 1) {
         const { amount, lucky } = hitDamage(
-          { attacker: actor, target, battle: working, skillId: skill.id, strength },
+          { attacker: actor, target, battle: working, skillId: skill.id, strength, comboShare },
           rules,
           random,
         );
@@ -288,7 +301,7 @@ function runEffect(
       return;
     }
     case "heal": {
-      const amount = restore(target, STRENGTH_MEANINGS.points(effect.strength));
+      const amount = restore(target, STRENGTH_MEANINGS.points(effect.strength * (1 + comboShare)));
       if (amount === 0) nothing("fullHealth");
       else events.push({ type: "heal", ...from, targetId, amount, healthLeft: target.health });
       return;
@@ -298,7 +311,9 @@ function runEffect(
       return;
     }
     default: {
-      const lingering = newEffectFrom(effect, actor, target, skill.id, working, rules, random);
+      // The only lingering effects a combo covers are Shield and Recovery, whose strength is points of Health.
+      const stronger = comboShare > 0 && "strength" in effect ? { ...effect, strength: effect.strength * (1 + comboShare) } : effect;
+      const lingering = newEffectFrom(stronger, actor, target, skill.id, working, rules, random);
       if (lingering) landEffect(working, targetId, lingering, rules, events);
     }
   }

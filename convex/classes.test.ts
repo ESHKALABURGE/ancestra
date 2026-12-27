@@ -114,6 +114,29 @@ function neverHappened(creatureClass: CreatureClass, skill: CreatureSkill, ex: b
   return missing;
 }
 
+test("every damage over time in Emberoth's file is burn and in Noctharn's is poison, and Briaroth's thorns have no label", () => {
+  const labels = (id: string) => [
+    ...new Set(
+      CLASSES.find((creatureClass) => creatureClass.id === id)!
+        .skills.flatMap((skill) => [...skill.effects, ...skill.exEffects])
+        .flatMap((effect) => (effect.effect === "damageOverTime" ? [effect.kind] : [])),
+    ),
+  ];
+  expect(labels("emberoth")).toEqual(["burn"]);
+  expect(labels("noctharn")).toEqual(["poison"]);
+  expect(labels("briaroth")).toEqual([undefined]);
+});
+
+test("every combo in the class files can really be set off by something in the same class", () => {
+  const combos = CLASSES.flatMap((creatureClass) => creatureClass.skills.flatMap((skill) => (skill.strongerIf ? [{ creatureClass, skill }] : [])));
+  expect(combos.length).toBeGreaterThan(0);
+  const nothingSetsOff = combos.filter(({ creatureClass, skill }) => {
+    const others = creatureClass.skills.filter((other) => other.id !== skill.id && other.part !== skill.part);
+    return !others.some((other) => other.effects.some((effect) => kindOf(effect) === skill.strongerIf!.has));
+  });
+  expect(nothingSetsOff.map(({ skill }) => skill.id)).toEqual([]);
+});
+
 describe.each(CLASSES.map((creatureClass) => [creatureClass.name, creatureClass] as const))("%s", (_name, creatureClass) => {
   test("every skill works in a battle, and every effect on it really happens, in both versions", () => {
     const broken = creatureClass.skills.flatMap((skill) =>

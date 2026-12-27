@@ -90,15 +90,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Calls a storm behind the whole team, which is faster and deals more damage.",
+      "description": "Calls a storm behind the whole team, which blows away their harmful effects and makes them faster and stronger.",
       "exDescription": "The storm blows harder, so the team is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 19, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 24, "turns": 2 }
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 24, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 24, "turns": 2 }
+        { "effect": "speed", "direction": "up", "strength": 16, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -183,15 +185,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Looks out from the calm middle of a storm. The whole team is faster and heals each turn.",
+      "description": "Looks out from the calm middle of a storm. The whole team is shielded, faster, and heals each turn.",
       "exDescription": "The calm is deeper, so the team heals more.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 16, "turns": 3 },
-        { "effect": "recovery", "strength": 23, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
+        { "effect": "recovery", "strength": 19, "turns": 3 },
+        { "effect": "shield", "strength": 7, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 16, "turns": 3 },
-        { "effect": "recovery", "strength": 31, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
+        { "effect": "recovery", "strength": 27, "turns": 3 },
+        { "effect": "shield", "strength": 7, "turns": 2 }
       ]
     },
     {
@@ -202,14 +206,15 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Thin fins slice one enemy with quick hits.",
+      "description": "Thin fins slice one enemy with quick hits. They cut much deeper if this creature is already faster than normal.",
       "exDescription": "The fins move so fast that they land two more hits.",
       "effects": [
-        { "effect": "flurry", "strength": 24, "hits": 3 }
+        { "effect": "flurry", "strength": 19, "hits": 3 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 26, "hits": 5 }
-      ]
+        { "effect": "flurry", "strength": 20, "hits": 5 }
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "breeze-blades",
@@ -276,15 +281,17 @@
       "tier": 3,
       "rare": true,
       "target": "oneEnemy",
-      "description": "Lightning-quick talons tear at one enemy, which then takes more damage for a short time.",
+      "description": "Lightning-quick talons tear at one enemy, which is slower and takes more damage for a short time.",
       "exDescription": "One more talon strikes.",
       "effects": [
         { "effect": "flurry", "strength": 26, "hits": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "flurry", "strength": 28, "hits": 4 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -371,15 +378,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Great wings cover the whole team, which is shielded and faster.",
+      "description": "Great wings cover the whole team, which is shielded, faster and deals more damage.",
       "exDescription": "One more beat of the wings makes the team even faster.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 17, "turns": 3 }
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 18, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 }
       ]
     },
     {
@@ -428,16 +437,17 @@
       "tier": 2,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Whips one enemy with a sudden gust, and this creature is faster for a few turns.",
+      "description": "Whips one enemy with a sudden gust, and this creature is faster for a few turns. It hits much harder if this creature is already faster than normal.",
       "exDescription": "The gust hits harder.",
       "effects": [
-        { "effect": "strike", "strength": 22 },
-        { "effect": "speed", "direction": "up", "strength": 19, "turns": 3 }
+        { "effect": "strike", "strength": 18 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 25 },
-        { "effect": "speed", "direction": "up", "strength": 19, "turns": 3 }
-      ]
+        { "effect": "strike", "strength": 20 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "gale-whirl",
@@ -466,16 +476,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Rides a spiral of wind that hits every enemy, and this creature is faster for a few turns.",
+      "description": "Rides a spiral of wind that hits every enemy, and this creature is faster. It hits much harder if this creature was already faster than normal.",
       "exDescription": "The spiral hits harder.",
       "effects": [
-        { "effect": "sweep", "strength": 12 },
+        { "effect": "sweep", "strength": 13 },
         { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 15 },
+        { "effect": "sweep", "strength": 16 },
         { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
-      ]
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
     }
   ]
 }
