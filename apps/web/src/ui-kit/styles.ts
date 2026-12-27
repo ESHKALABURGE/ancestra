@@ -204,6 +204,59 @@ ${rootVars}
 .anc-stat--health { --anc-stat-color: var(--anc-color-moss); }
 .anc-stat--danger { --anc-stat-color: var(--anc-color-ember); }
 
+.anc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.anc-total-level__value { font-family: var(--anc-font-numeric); }
+
+.anc-skills__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--anc-space-sm);
+  margin-bottom: var(--anc-space-md);
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  background: var(--anc-color-parchment-light);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  box-shadow: 0 3px 0 var(--anc-color-sunlight-deep);
+}
+.anc-skills__total-label { font-family: var(--anc-font-heading); font-weight: 700; font-size: 1rem; }
+.anc-skills__total-value { font-family: var(--anc-font-numeric); font-weight: 700; font-size: 1.5rem; line-height: 1; }
+.anc-skills__note { margin: 0; font-size: 0.9rem; color: var(--anc-color-ink-soft); }
+.anc-skills__list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--anc-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.anc-skill {
+  display: grid;
+  gap: var(--anc-space-xs);
+  padding: var(--anc-space-sm);
+  background: var(--anc-color-parchment-light);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+}
+.anc-skill--max { border-color: var(--anc-color-sunlight-deep); box-shadow: 0 2px 0 var(--anc-color-sunlight-deep); }
+.anc-skill__head { display: flex; align-items: center; justify-content: space-between; gap: var(--anc-space-sm); min-width: 0; }
+.anc-skill__name { font-family: var(--anc-font-heading); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-skill__badges { display: inline-flex; gap: var(--anc-space-xs); flex-shrink: 0; }
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-skills__list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+
 .anc-creature {
   position: relative;
   display: inline-block;

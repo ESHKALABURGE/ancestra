@@ -13,6 +13,19 @@ export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from ".
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { StatBar, fillPercent, type StatBarProps, type StatTone } from "./StatBar";
 export {
+  SkillLevelsPanel,
+  SkillLevelRow,
+  TotalLevelBadge,
+  formatCount,
+  formatLevel,
+  type SkillLevelView,
+  type SkillLevelsView,
+  type SkillLevelsPanelProps,
+  type SkillLevelRowProps,
+  type TotalLevelBadgeProps,
+} from "./SkillLevels";
+export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
+export {
   CreatureLayers,
   snapScale,
   toPixel,
