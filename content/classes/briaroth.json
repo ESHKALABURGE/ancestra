@@ -1,407 +1,482 @@
 {
   "id": "briaroth",
   "name": "Briaroth",
-  "element": "seed",
-  "parts": {
-    "crown": [
-      {
-        "id": "seed-cap",
-        "name": "Seed Cap",
-        "rarity": "common",
-        "description": "Slows one enemy, and this creature heals every turn.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "sprout-leaves",
-        "name": "Sprout Leaves",
-        "rarity": "common",
-        "description": "One enemy misses its next turn, and this creature heals a little every turn.",
-        "effects": [
-          {
-            "effect": "stun",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "vine-crown",
-        "name": "Vine Crown",
-        "rarity": "uncommon",
-        "description": "One enemy misses its next turn and stays slowed.",
-        "effects": [
-          {
-            "effect": "stun",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          }
-        ]
-      },
-      {
-        "id": "bramble-horns",
-        "name": "Bramble Horns",
-        "rarity": "uncommon",
-        "description": "Slows every enemy, and this creature deals more damage.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "empower",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "elderwood-antlers",
-        "name": "Elderwood Antlers",
-        "rarity": "rare",
-        "description": "One enemy misses its next turn and takes more damage.",
-        "effects": [
-          {
-            "effect": "stun",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          }
-        ]
-      }
-    ],
-    "eyes": [
-      {
-        "id": "seed-eyes",
-        "name": "Seed Eyes",
-        "rarity": "common",
-        "description": "Heals itself every turn and deals more damage for a short time.",
-        "effects": [
-          {
-            "effect": "empower",
-            "target": "self"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "sprout-gaze",
-        "name": "Sprout Gaze",
-        "rarity": "common",
-        "description": "Heals a friend.",
-        "effects": [
-          {
-            "effect": "heal",
-            "target": "one-ally"
-          }
-        ]
-      },
-      {
-        "id": "vine-stare",
-        "name": "Vine Stare",
-        "rarity": "uncommon",
-        "description": "Heals a friend, who also deals more damage.",
-        "effects": [
-          {
-            "effect": "empower",
-            "target": "one-ally"
-          },
-          {
-            "effect": "heal",
-            "target": "one-ally"
-          }
-        ]
-      },
-      {
-        "id": "bramble-glare",
-        "name": "Bramble Glare",
-        "rarity": "uncommon",
-        "description": "One enemy takes more damage, and this creature heals itself.",
-        "effects": [
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "heal",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "elderwood-gaze",
-        "name": "Elderwood Gaze",
-        "rarity": "rare",
-        "description": "Heals the whole team, which also deals more damage.",
-        "effects": [
-          {
-            "effect": "heal",
-            "target": "all-allies"
-          },
-          {
-            "effect": "empower",
-            "target": "all-allies"
-          }
-        ]
-      }
-    ],
-    "arms": [
-      {
-        "id": "seed-slingers",
-        "name": "Seed Slingers",
-        "rarity": "common",
-        "description": "Several small hits on every enemy.",
-        "effects": [
-          {
-            "effect": "flurry",
-            "target": "all-enemies"
-          }
-        ]
-      },
-      {
-        "id": "sprout-fists",
-        "name": "Sprout Fists",
-        "rarity": "common",
-        "description": "Hits one enemy and removes its own bad effects.",
-        "effects": [
-          {
-            "effect": "strike",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "cleanse",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "vine-snares",
-        "name": "Vine Snares",
-        "rarity": "uncommon",
-        "description": "Hits and slows one enemy.",
-        "effects": [
-          {
-            "effect": "strike",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          }
-        ]
-      },
-      {
-        "id": "bramble-grips",
-        "name": "Bramble Grips",
-        "rarity": "uncommon",
-        "description": "Several small hits that slow every enemy.",
-        "effects": [
-          {
-            "effect": "flurry",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          }
-        ]
-      },
-      {
-        "id": "elderwood-roots",
-        "name": "Elderwood Roots",
-        "rarity": "rare",
-        "description": "Hits and slows every enemy.",
-        "effects": [
-          {
-            "effect": "sweep",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          }
-        ]
-      }
-    ],
-    "mantle": [
-      {
-        "id": "seed-husk",
-        "name": "Seed Husk",
-        "rarity": "common",
-        "description": "Heals itself now and every turn.",
-        "effects": [
-          {
-            "effect": "heal",
-            "target": "self"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "sprout-cloak",
-        "name": "Sprout Cloak",
-        "rarity": "common",
-        "description": "Shields a friend, who also deals more damage.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "one-ally"
-          },
-          {
-            "effect": "empower",
-            "target": "one-ally"
-          }
-        ]
-      },
-      {
-        "id": "vine-drape",
-        "name": "Vine Drape",
-        "rarity": "uncommon",
-        "description": "Shields a friend and removes its bad effects.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "one-ally"
-          },
-          {
-            "effect": "cleanse",
-            "target": "one-ally"
-          }
-        ]
-      },
-      {
-        "id": "bramble-coat",
-        "name": "Bramble Coat",
-        "rarity": "uncommon",
-        "description": "Shields itself, and thorns hurt every enemy for a few turns.",
-        "effects": [
-          {
-            "effect": "damage-over-time",
-            "target": "all-enemies",
-            "turns": 3
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "elderwood-bark",
-        "name": "Elderwood Bark",
-        "rarity": "rare",
-        "description": "Heals the whole team and removes its bad effects.",
-        "effects": [
-          {
-            "effect": "heal",
-            "target": "all-allies"
-          },
-          {
-            "effect": "cleanse",
-            "target": "all-allies"
-          }
-        ]
-      }
-    ],
-    "tail": [
-      {
-        "id": "seed-rattle",
-        "name": "Seed Rattle",
-        "rarity": "common",
-        "description": "One enemy slows down and takes more damage.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          }
-        ]
-      },
-      {
-        "id": "sprout-tail",
-        "name": "Sprout Tail",
-        "rarity": "common",
-        "description": "Slows every enemy a little and heals itself.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "heal",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "vine-tail",
-        "name": "Vine Tail",
-        "rarity": "uncommon",
-        "description": "Slows every enemy.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          }
-        ]
-      },
-      {
-        "id": "bramble-tail",
-        "name": "Bramble Tail",
-        "rarity": "uncommon",
-        "description": "Thorns hurt every enemy for a few turns, and this creature heals every turn.",
-        "effects": [
-          {
-            "effect": "damage-over-time",
-            "target": "all-enemies",
-            "turns": 3
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "elderwood-tail",
-        "name": "Elderwood Tail",
-        "rarity": "rare",
-        "description": "Slows every enemy and shields itself.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      }
-    ]
-  }
+  "theme": "Seed. Descended from the traveler who planted seeds. It traps enemies: it slows them or costs them a turn.",
+  "bonus": {
+    "health": 10
+  },
+  "skills": [
+    {
+      "id": "seed-cap",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Seed Cap",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Scatters sticky seeds that slow one enemy, while this creature heals each turn.",
+      "exDescription": "The seeds grow, so the healing lasts one more turn.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 39, "turns": 3 },
+        { "effect": "recovery", "strength": 58, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 39, "turns": 3 },
+        { "effect": "recovery", "strength": 84, "turns": 4 }
+      ]
+    },
+    {
+      "id": "sprout-leaves",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Sprout Leaves",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Sleepy leaves make one enemy miss its next turn, while this creature heals each turn.",
+      "exDescription": "Fresh leaves open, so this creature heals more.",
+      "effects": [
+        { "effect": "stun" },
+        { "effect": "recovery", "strength": 8, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "stun" },
+        { "effect": "recovery", "strength": 20, "turns": 3 }
+      ]
+    },
+    {
+      "id": "vine-crown",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Vine Crown",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Vines wrap up one enemy, which misses its next turn and is slower after that.",
+      "exDescription": "The vines cling tighter and slow it more.",
+      "effects": [
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 }
+      ]
+    },
+    {
+      "id": "bramble-horns",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Bramble Horns",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A tangle of brambles slows every enemy, and this creature deals more damage for a short time.",
+      "exDescription": "The horns grow sharper, for an even bigger boost to damage.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 51, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 70, "turns": 2 }
+      ]
+    },
+    {
+      "id": "elderwood-antlers",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Elderwood Antlers",
+      "tier": 3,
+      "rare": true,
+      "target": "oneEnemy",
+      "description": "Ancient antlers pin down one enemy, which misses its next turn and takes more damage.",
+      "exDescription": "The enemy takes even more damage, for one more turn.",
+      "effects": [
+        { "effect": "stun" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 16, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "stun" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 24, "turns": 3 }
+      ]
+    },
+    {
+      "id": "seed-eyes",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Seed Eyes",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Soaks up the sun. This creature heals each turn and deals more damage for a short time.",
+      "exDescription": "The sun shines brighter, so this creature heals more, for one more turn.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 26, "turns": 2 },
+        { "effect": "recovery", "strength": 28, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 26, "turns": 2 },
+        { "effect": "recovery", "strength": 52, "turns": 4 }
+      ]
+    },
+    {
+      "id": "sprout-gaze",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Sprout Gaze",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A kind look makes new leaves grow over one friend, who heals.",
+      "exDescription": "The leaves also draw out the harmful effects on that friend.",
+      "effects": [
+        { "effect": "heal", "strength": 20 }
+      ],
+      "exEffects": [
+        { "effect": "heal", "strength": 20 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "vine-stare",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Vine Stare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Lends its own strength to one friend, who heals and deals more damage for a short time.",
+      "exDescription": "It lends more, so the friend heals more.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 28, "turns": 2 },
+        { "effect": "heal", "strength": 25 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "empower", "strength": 28, "turns": 2 },
+        { "effect": "heal", "strength": 34 }
+      ]
+    },
+    {
+      "id": "bramble-glare",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Bramble Glare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A prickly glare leaves one enemy open to more damage, and this creature heals.",
+      "exDescription": "The glare cuts deeper, so that enemy takes even more damage.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 37, "turns": 2 },
+        { "effect": "heal", "strength": 32 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 67, "turns": 2 },
+        { "effect": "heal", "strength": 32 }
+      ]
+    },
+    {
+      "id": "elderwood-gaze",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Elderwood Gaze",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "The oldest tree watches over the whole team, which heals and deals more damage.",
+      "exDescription": "The team gets a bigger boost to damage.",
+      "effects": [
+        { "effect": "heal", "strength": 15 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 17, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "heal", "strength": 15 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
+      ]
+    },
+    {
+      "id": "seed-slingers",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Seed Slingers",
+      "tier": 1,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Slings seeds at every enemy for quick hits.",
+      "exDescription": "The seeds sprout where they land and feed this creature, which heals each turn.",
+      "effects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "recovery", "strength": 22, "turns": 3 }
+      ]
+    },
+    {
+      "id": "sprout-fists",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Sprout Fists",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A fresh, leafy punch hits one enemy, and new growth pushes out the harmful effects on this creature.",
+      "exDescription": "The punch hits harder.",
+      "effects": [
+        { "effect": "strike", "strength": 22 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 25 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "vine-snares",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Vine Snares",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Snaps a vine at one enemy, which hits it and makes it slower for a few turns.",
+      "exDescription": "The snare is tighter, so the enemy is even slower, for one more turn.",
+      "effects": [
+        { "effect": "strike", "strength": 26 },
+        { "effect": "speed", "direction": "down", "strength": 22, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 26 },
+        { "effect": "speed", "direction": "down", "strength": 31, "turns": 4 }
+      ]
+    },
+    {
+      "id": "bramble-grips",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Bramble Grips",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Grabs every enemy with brambles for quick hits that also make them slower.",
+      "exDescription": "The brambles grab once more for an extra hit on every enemy.",
+      "effects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "speed", "direction": "down", "strength": 12, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 16, "hits": 4 },
+        { "effect": "speed", "direction": "down", "strength": 12, "turns": 3 }
+      ]
+    },
+    {
+      "id": "elderwood-roots",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Elderwood Roots",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Great roots burst up under every enemy, which hits them and makes them slower.",
+      "exDescription": "The roots hold tighter, so enemies are even slower, for one more turn.",
+      "effects": [
+        { "effect": "sweep", "strength": 16 },
+        { "effect": "speed", "direction": "down", "strength": 14, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 16 },
+        { "effect": "speed", "direction": "down", "strength": 22, "turns": 4 }
+      ]
+    },
+    {
+      "id": "seed-husk",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Seed Husk",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Curls up inside a husk. This creature heals at once, and a little more each turn.",
+      "exDescription": "The husk is thicker, so this creature heals more each turn, for one more turn.",
+      "effects": [
+        { "effect": "heal", "strength": 19 },
+        { "effect": "recovery", "strength": 23, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "heal", "strength": 19 },
+        { "effect": "recovery", "strength": 43, "turns": 4 }
+      ]
+    },
+    {
+      "id": "sprout-cloak",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Sprout Cloak",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Covers one friend in young leaves that shield it and let it deal more damage.",
+      "exDescription": "The leaves are thicker, so the shield is bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 29, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 }
+      ]
+    },
+    {
+      "id": "vine-drape",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Vine Drape",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Drapes living vines over one friend. They pull away its harmful effects and shield it.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 19, "turns": 2 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 27, "turns": 2 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "bramble-coat",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Bramble Coat",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Grows a coat of brambles. Thorns hurt every enemy for a few turns, and this creature is shielded.",
+      "exDescription": "The thorns are sharper and last one more turn.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 15, "turns": 3 },
+        { "effect": "shield", "strength": 39, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 23, "turns": 4 },
+        { "effect": "shield", "strength": 39, "turns": 2 }
+      ]
+    },
+    {
+      "id": "elderwood-bark",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Elderwood Bark",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Ancient bark grows over the whole team, which heals and loses its harmful effects.",
+      "exDescription": "The bark is thicker and heals more.",
+      "effects": [
+        { "effect": "heal", "strength": 6 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "heal", "strength": 11 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "seed-rattle",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Seed Rattle",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Shakes a rattle of seeds that puzzles one enemy, which is slower and takes more damage.",
+      "exDescription": "The puzzle is harder, so that enemy takes even more damage.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 28, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 44, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 28, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 64, "turns": 2 }
+      ]
+    },
+    {
+      "id": "sprout-tail",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Sprout Tail",
+      "tier": 1,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Sprouts spring up around the feet of every enemy and slow them, and this creature heals.",
+      "exDescription": "The sprouts are full of life, so this creature heals more.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "heal", "strength": 26 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "heal", "strength": 36 }
+      ]
+    },
+    {
+      "id": "vine-tail",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Vine Tail",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Long vines tangle every enemy, and they are slower for a few turns.",
+      "exDescription": "The vines grow thorns that hurt every enemy each turn.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 32, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 32, "turns": 3 },
+        { "effect": "damageOverTime", "strength": 8, "turns": 3 }
+      ]
+    },
+    {
+      "id": "bramble-tail",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Bramble Tail",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Drags brambles through every enemy. Thorns hurt them for a few turns, while this creature heals each turn.",
+      "exDescription": "The thorns are sharper and last one more turn.",
+      "effects": [
+        { "effect": "damageOverTime", "strength": 18, "turns": 3 },
+        { "effect": "recovery", "strength": 51, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "damageOverTime", "strength": 28, "turns": 4 },
+        { "effect": "recovery", "strength": 51, "turns": 3 }
+      ]
+    },
+    {
+      "id": "elderwood-tail",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Elderwood Tail",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Roots rise from the ground, slow every enemy and form a shield around this creature.",
+      "exDescription": "The roots rise higher and slow enemies more.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 },
+        { "effect": "shield", "strength": 57, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 29, "turns": 3 },
+        { "effect": "shield", "strength": 57, "turns": 2 }
+      ]
+    }
+  ]
 }
