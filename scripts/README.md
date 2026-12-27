@@ -18,8 +18,8 @@ Run automatically by `.github/workflows/pr-checks.yml` (SHA-pinned Actions, 15m 
   - Uses `git diff --no-renames -z` + raw git mode inspection (catches 101+ files, renames out of Red Lane, symlinks/submodules)
   - Keys `ownerDrawers` by immutable numeric GitHub User ID
   - Blocks nested fuse boxes anywhere (`package.json`, lockfiles, `*.config.*`, `tsconfig*.json`, `.gitattributes`, `wrangler.*`, `_headers`, `_redirects`, `functions/**`)
-- **`scripts/merge-policy.json`** — Single trusted policy loaded from `origin/develop` (`autoMergeGreenLane` starts `false` pending Issue #145 + Public GitHub Rulesets; includes `stop-automerge` emergency kill-switch label, `requireDoneWhenForGreenLane: true`, and daily merge cap).
-- **`scripts/test-metal-detector.mjs`** — 23-case adversarial regression test suite run on every PR.
+- **`scripts/merge-policy.json`** — Single trusted policy loaded from `origin/develop` (`autoMergeGreenLane` is `true` per unanimous Group Vote #145 (`docs/decisions/2026-12-27-safe-build-code-may-merge-by-itself.md`); includes `stop-automerge` emergency kill-switch label, `requireDoneWhenForGreenLane: true`, and daily merge cap).
+- **`scripts/test-metal-detector.mjs`** — 27-case adversarial regression test suite run on every PR.
 
 ### Run Locally
 ```bash
