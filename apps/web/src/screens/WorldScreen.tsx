@@ -72,9 +72,10 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
   const { message, run } = useAction(3);
   const inFight = Boolean(here?.fight);
   const inContest = Boolean(here?.contest);
+  const needsTeam = Boolean(here?.needsTeam);
 
   useEffect(() => {
-    if (inFight || inContest) return;
+    if (inFight || inContest || needsTeam) return;
     const onKey = (event: KeyboardEvent) => {
       const direction = KEYS[event.key];
       if (!direction) return;
@@ -83,7 +84,7 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, inContest, move, run]);
+  }, [inFight, inContest, needsTeam, move, run]);
 
   if (!here) return <Card>Loading…</Card>;
   const { map, tile } = here.position;
@@ -132,7 +133,14 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
       {here.contest ? (
         <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />
       ) : (
-        <ArrowPad disabled={inFight} onMove={(direction) => void run(async () => void (await move({ direction })))} />
+        <>
+          {here.needsTeam && (
+            <p>
+              <strong>{here.needsTeam}</strong> You can do that on the Team page.
+            </p>
+          )}
+          <ArrowPad disabled={inFight || needsTeam} onMove={(direction) => void run(async () => void (await move({ direction })))} />
+        </>
       )}
       <Grid
         size={WORLD_SIZE.tiles}

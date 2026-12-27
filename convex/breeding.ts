@@ -28,13 +28,15 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
+import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { lockedReason, requireUnlock, timesLocked, type LockedTime } from "./unlocks";
+import { UNLOCKS } from "./standIns";
+import { lockedReason, requireUnlock, timesBelow, totalLevelOf, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //
@@ -45,6 +47,7 @@ import { lockedReason, requireUnlock, timesLocked, type LockedTime } from "./unl
 //   collecting is what makes the creature and frees the nest. No timer has to fire for an egg to hatch.
 // - Breeding opens at a total level, which a player can lose again (D-14). While it is locked no egg can be started
 //   and the eggs in the nests pause (D-68). The saved `hatchesAt` never changes: `timerOf` adds the time locked.
+// - A creature from a region whose level is lost cannot breed, and an egg whose child would be locked pauses too (#430).
 
 const SKILLS: CreatureSkill[] = CLASSES.flatMap((creatureClass) => creatureClass.skills);
 const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
@@ -72,7 +75,7 @@ function sentenceFor(refusal: BreedRefusal, energy: number): string {
 }
 
 /** A creature's class and purity, worked out from its genes (D-22). Null when a gene's skill is not in the class list. */
-function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
+export function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
   if (BODY_PARTS.some((part) => SKILL_BY_ID.get(genes[part].skillId)?.part !== part)) return null;
   const found = classAndPurity(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
   const className =
@@ -96,7 +99,7 @@ async function eggsOf(ctx: QueryCtx, playerId: Id<"players">) {
     .collect();
 }
 
-/** An egg's timer once the times breeding was locked are left out of it (3.4, D-68). An egg that hatched first stays hatched. */
+/** An egg's timer once the times it was paused are left out of it (3.4, D-68). An egg that hatched first stays hatched. */
 function timerOf(egg: Doc<"eggs">, locked: LockedTime[]): { hatchesAt: number; pausedWithLeft: number | null } {
   let { hatchesAt } = egg;
   for (const { from, until } of locked) {
@@ -106,6 +109,30 @@ function timerOf(egg: Doc<"eggs">, locked: LockedTime[]): { hatchesAt: number; p
     hatchesAt += Math.max(0, until - pausedAt);
   }
   return { hatchesAt, pausedWithLeft: null };
+}
+
+/** The total level an egg needs to go on: the one for breeding, or for using the child, whichever is higher (world.md 3.6). */
+async function levelToHatch(ctx: QueryCtx, egg: Doc<"eggs">): Promise<number> {
+  const parents = await Promise.all(egg.parentIds.map((id) => ctx.db.get(id)));
+  return Math.max(UNLOCKS.breeding.level, ...parents.map((parent) => levelToUse(parent ?? {})));
+}
+
+const childLocked = (level: number) => `The creature inside comes from a region you lost. The egg goes on at total level ${level}.`;
+
+/**
+ * The nests whose egg would stop its timer if this player removed this entry, lowest first (world.md 3.6). An egg that
+ * is paused already, or has hatched and only has to be collected, is left out. Ask it before the entry is removed.
+ */
+export async function eggsStoppedByRemoving(ctx: QueryCtx, player: Doc<"players">, entry: Doc<"activityLogs">): Promise<number[]> {
+  const now = await totalLevelOf(ctx, player);
+  const after = await totalLevelOf(ctx, player, entry);
+  const nests: number[] = [];
+  for (const egg of await eggsOf(ctx, player._id)) {
+    const level = await levelToHatch(ctx, egg);
+    if (level > now || level <= after) continue;
+    if (Date.now() < timerOf(egg, await timesBelow(ctx, player, level)).hatchesAt) nests.push(egg.nest);
+  }
+  return nests.sort((a, b) => a - b);
 }
 
 /** What the server knows about a pair one player wants to breed. */
@@ -151,6 +178,9 @@ async function readPair(
   const secondParent = asParent(second);
   const parents: PairRead["parents"] =
     firstParent && secondParent && refusal !== "sameCreature" ? [firstParent, secondParent] : null;
+  const lockOf = await creatureLocks(ctx, player);
+  const locked = lockOf(first) ?? lockOf(second);
+  if (locked) return { reason: locked, parents, eggs };
   if (refusal) return { reason: sentenceFor(refusal, player.energy), parents, eggs };
   return { reason: parents ? null : UNREADABLE, parents, eggs };
 }
@@ -166,6 +196,8 @@ export interface EggParent {
   id: Id<"creatures">;
   /** True when the player has let it go since. It no longer shows in their collection. */
   released: boolean;
+  /** The name the player gave it. Left out if they never did. */
+  name?: string;
   /** The name of its class, or "Wanderyn". Null when it cannot be worked out. */
   className: string | null;
 }
@@ -184,8 +216,10 @@ export interface Nest {
      * Whether an egg may be collected is still decided by the server, in `collect`.
      */
     hatchesAt: number;
-    /** While breeding is locked, how long the egg still needs once it is open again, in milliseconds. Null when it is not paused. */
+    /** While the egg is paused, how long it still needs once the player has the level again, in milliseconds. Null when it is not paused. */
     pausedWithLeft: number | null;
+    /** Why it is paused, in plain words, with the total level it needs. Null when it is not. */
+    pausedReason: string | null;
   } | null;
 }
 
@@ -214,7 +248,12 @@ export const nests = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const eggs = await eggsOf(ctx, player._id);
-    const lockedTimes = eggs.length > 0 ? await timesLocked(ctx, player, "breeding") : [];
+    const locked = await lockedReason(ctx, player, "breeding");
+    // Eggs that need the same level pause at the same times, so each level is looked up once.
+    const levels = new Map(await Promise.all(eggs.map(async (egg) => [egg._id, await levelToHatch(ctx, egg)] as const)));
+    const lockedTimes = new Map(
+      await Promise.all([...new Set(levels.values())].map(async (level) => [level, await timesBelow(ctx, player, level)] as const)),
+    );
     const owned = await ctx.db
       .query("creatures")
       .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
@@ -224,7 +263,7 @@ export const nests = query({
       const row = owned.find((creature) => creature._id === id) ?? (await ctx.db.get(id));
       // A released creature's row is kept, so a parent is always found. If one ever were not, it is as good as released.
       if (!row) return { id, released: true, className: null };
-      return { id, released: row.releasedAt !== undefined, className: classOf(row.genes)?.className ?? null };
+      return { id, released: row.releasedAt !== undefined, name: row.name, className: classOf(row.genes)?.className ?? null };
     };
     // An egg always shows, even one in a nest numbered above the setting after the setting was lowered.
     const numbers = new Set(eggs.map((egg) => egg.nest));
@@ -235,14 +274,14 @@ export const nests = query({
         const egg = eggs.find((candidate) => candidate.nest === nest);
         if (!egg) return { nest, egg: null };
         const [firstId, secondId] = egg.parentIds;
-        return {
-          nest,
-          egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timerOf(egg, lockedTimes) },
-        };
+        const level = levels.get(egg._id)!;
+        const timer = timerOf(egg, lockedTimes.get(level)!);
+        const pausedReason = timer.pausedWithLeft === null ? null : (locked ?? childLocked(level));
+        return { nest, egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timer, pausedReason } };
       });
 
     return {
-      locked: await lockedReason(ctx, player, "breeding"),
+      locked,
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
       energyCost: STAND_IN_BREEDING_ENERGY_COST,
@@ -362,7 +401,7 @@ export const collect = mutation({
     // An egg that is gone and one that is someone else's get the same answer.
     if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);
     const now = Date.now();
-    const { hatchesAt, pausedWithLeft } = timerOf(egg, await timesLocked(ctx, player, "breeding"));
+    const { hatchesAt, pausedWithLeft } = timerOf(egg, await timesBelow(ctx, player, await levelToHatch(ctx, egg)));
     if (pausedWithLeft !== null || now < hatchesAt) throw new ConvexError(NOT_HATCHED);
 
     // An offspring starts with no EX on any gene, whatever its parents had, and with its two parents recorded (1.3).

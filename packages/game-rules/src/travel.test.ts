@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { TRAVEL_ENERGY_PER_MAP, WALKING } from "../../../convex/standIns.ts";
 import { regionSchema, TILE_TYPES, type Position, type TileSymbol } from "../../contracts/src/index.ts";
-import { mapsAway } from "./travel.ts";
+import { closestOpenMap, mapsAway } from "./travel.ts";
 import { DIRECTIONS, takeStep, type Direction } from "./walking.ts";
-import { mapKey } from "./worldMap.ts";
+import { mapKey, START_MAP } from "./worldMap.ts";
 
 const world = ["region-1", "region-2", "locked-region"].map((id) =>
   regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8"))),
@@ -20,6 +20,26 @@ test("distance is counted in maps, through the crossing, and never into a locked
   expect(away.get("0,1/0,1")).toBe(4); // the boss map, four maps from the start (D-66)
   // From the top corner the way leads diagonally down over the crossing, and back up.
   expect(mapsAway({ region: { x: 1, y: 1 }, map: { x: 0, y: 0 } }, world, isOpen).get("0,1/2,0")).toBe(2);
+});
+
+test("a player in a region that locks is sent straight over the border to the closest open map", () => {
+  const locked = world.find((region) => !isOpen(region))!;
+  // Region 3 is above region 2, and they join in the middle.
+  for (const { map } of locked.maps) {
+    const to = closestOpenMap({ region: locked.cell, map }, world, isOpen);
+    expect(mapKey(to)).toBe("0,1/1,0");
+  }
+  // Between two regions equally far away, the easier one.
+  const middle = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 } };
+  const between = [
+    { ...locked, id: "easy", cell: { x: 2, y: 1 } },
+    { ...locked, id: "hard", cell: { x: 0, y: 1 } },
+    { ...locked, cell: middle.region },
+  ];
+  expect(closestOpenMap(middle, between, (region) => region.id !== locked.id).region).toEqual({ x: 2, y: 1 });
+  expect(closestOpenMap(middle, [between[1], between[0], between[2]], (region) => region.id !== locked.id).region).toEqual({ x: 0, y: 1 });
+  // Cut off from everything open: back to where everyone starts.
+  expect(closestOpenMap(middle, [between[2]], isOpen)).toEqual(START_MAP);
 });
 
 test("with the stand-in amounts, travelling is cheaper than walking from every tile to every map", () => {

@@ -6,6 +6,7 @@ import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
+import { when } from "./when";
 
 /** The world of regions. Pressing one shows its maps. Plain on purpose; Jasper styles it later. */
 export function WorldMapCard() {
@@ -50,9 +51,14 @@ export function WorldMapCard() {
       <h3>
         {shown.label} <Badge tone={shown.open ? "neutral" : "locked"}>{shown.open ? "Open" : "Locked"}</Badge>
       </h3>
+      {shown.closedUntil !== null && (
+        <p>
+          Closed to you until {when.format(shown.closedUntil)}, because you removed a task while you were here.
+        </p>
+      )}
       {!shown.open && shown.gate && (
         <p>
-          Opens at total level {shown.gate.level}
+          {shown.closedUntil === null ? "Opens" : "After that it opens"} at total level {shown.gate.level}
           {shown.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
         </p>
       )}

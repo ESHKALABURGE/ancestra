@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
+import { LONGEST_CREATURE_NAME, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
 import {
   Badge,
@@ -14,6 +14,7 @@ import {
   lookupSkillVisual,
   PART_SLOT_META,
   PixelIcon,
+  SkillCard,
   StatBar,
 } from "../ui-kit";
 import {
@@ -21,8 +22,9 @@ import {
   resolveCollectionCreatureParts,
   useBattleScreenStyles,
 } from "./battleScreenStyles";
+import { creatureName } from "./creatureName";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
-import { useAction } from "./useAction";
+import { useSending } from "./useSending";
 
 type Collection = NonNullable<FunctionReturnType<typeof api.creatures.list>>;
 type CollectionCreature = Collection[number];
@@ -78,9 +80,6 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
   );
 }
 
-/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
-const nameOf = (creature: CollectionCreature) => (creature.readable ? creature.className : "Creature");
-
 /** The creatures in the team, first place first. The server says which they are and where each one sits. */
 export const teamIn = (creatures: Collection) =>
   creatures
@@ -91,6 +90,8 @@ export const teamIn = (creatures: Collection) =>
 export const teamAfterPress = (team: CollectionCreature["id"][], pressed: CollectionCreature["id"]) =>
   team.includes(pressed) ? team.filter((id) => id !== pressed) : [...team, pressed];
 
+export const EMPTY_TEAM = "Your team is empty. Choose a creature below that can fight before you walk on.";
+export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
 export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
 
 /** One illuminated bestiary card for an owned creature (#111). Every number comes from the server. */
@@ -102,7 +103,7 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
   const spriteParts = resolveCollectionCreatureParts(classId, creature.parts);
 
   return (
-    <Card title={nameOf(creature)} className={cx("anc-col-card", `anc-col-card--${colorKey}`)}>
+    <Card title={creatureName(creature)} className={cx("anc-col-card", `anc-col-card--${colorKey}`)}>
       <div className="anc-col-card__hero">
         <div className={cx("anc-col-card__stage", `anc-col-card__stage--${colorKey}`)}>
           <CreatureSprite
@@ -112,7 +113,7 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
             scale={2}
             animate="idle"
             showShadow={false}
-            label={nameOf(creature)}
+            label={creatureName(creature)}
             className="anc-col-card__sprite"
           />
         </div>
@@ -123,11 +124,12 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
             </div>
           )}
           <p className="anc-col-card__purity-row">
-            <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+            <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
             {creature.readable
               ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
               : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
           </p>
+          {creature.locked && <p className="anc-col-card__locked">{creature.locked}</p>}
           {creature.readable && (
             <div className="anc-col-purity-pips" aria-hidden="true">
               {PURITY_SLOTS.map((slot) => (
@@ -140,7 +142,6 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
           )}
         </div>
       </div>
-
       {creature.readable && (
         <div className="anc-col-stats-box">
           <div className="anc-col-stat-bars" aria-hidden="true">
@@ -186,6 +187,41 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
 }
 
 /**
+ * Where the player names a creature. `onName` sends what was typed to the server, which decides whether it is
+ * allowed. An empty name takes the name away.
+ */
+function NameForm({ creature, sending, onName }: { creature: CollectionCreature; sending: boolean; onName: (name: string) => void }) {
+  const [typed, setTyped] = useState(creature.name ?? "");
+  return (
+    <form
+      className="anc-col-name-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onName(typed);
+      }}
+    >
+      <label className="anc-col-name-form__label">
+        Name{" "}
+        <input
+          className="anc-col-name-form__input"
+          maxLength={LONGEST_CREATURE_NAME}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+      </label>{" "}
+      <Button type="submit" size="small" disabled={sending} aria-label={`Save name of ${creatureName(creature)}`}>
+        Save name
+      </Button>{" "}
+      {creature.name && (
+        <Button size="small" disabled={sending} aria-label={`Clear name of ${creatureName(creature)}`} onClick={() => onName("")}>
+          Clear name
+        </Button>
+      )}
+    </form>
+  );
+}
+
+/**
  * Illustrated Daylight Shrine Creature Bestiary & Active 3-Slot Party Pedestal (#111).
  * Each press of a team button sends the whole new team to the server, which decides whether it is allowed.
  */
@@ -194,8 +230,8 @@ export function CollectionScreen() {
 
   const creatures = useQuery(api.creatures.list);
   const chooseTeam = useMutation(api.team.choose);
-  const { message, run } = useAction();
-  const [sending, setSending] = useState(false);
+  const rename = useMutation(api.creatures.rename);
+  const { message, sending, send } = useSending();
   if (!creatures) return <Card>Loading…</Card>;
   if (creatures.length === 0) return <Card title="Your creatures">You do not own any creatures yet.</Card>;
 
@@ -205,21 +241,18 @@ export function CollectionScreen() {
 
   const press = (creature: CollectionCreature) => {
     const creatureIds = teamAfterPress(team.map((member) => member.id), creature.id);
-    setSending(true);
-    void run(async () => {
-      try {
-        await chooseTeam({ creatureIds });
-      } finally {
-        setSending(false);
-      }
-    });
+    send(() => chooseTeam({ creatureIds }));
   };
 
   return (
     <div className="anc-col-shell">
       <p role="status">{message}</p>
       <Card title="Your team" tone="highlight" className="anc-col-pedestal">
-        {team.length === 0 && <p className="anc-col-pedestal__empty-msg">You have not chosen a team yet.</p>}
+        {team.length === 0 && (
+          <p className="anc-col-pedestal__empty-msg">
+            {creatures.some((creature) => creature.locked === null) ? EMPTY_TEAM : ALL_LOCKED}
+          </p>
+        )}
         <div className="anc-col-pedestal__slots">
           {team.map((member) => {
             const memberClassId = member.readable ? member.classId : "wanderyn";
@@ -233,10 +266,10 @@ export function CollectionScreen() {
                   scale={1}
                   animate="idle"
                   showShadow={false}
-                  label={nameOf(member)}
+                  label={creatureName(member)}
                 />
                 <p className="anc-col-pedestal__name">
-                  {member.teamPosition}. {nameOf(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
+                  {member.teamPosition}. {creatureName(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
                 </p>
               </div>
             );
@@ -258,13 +291,20 @@ export function CollectionScreen() {
                 <Button
                   variant={inTeam ? "secondary" : "primary"}
                   size="small"
-                  disabled={sending || (!inTeam && full)}
+                  disabled={sending || (!inTeam && (full || creature.locked !== null))}
                   onClick={() => press(creature)}
                 >
                   {inTeam ? "Take out of team" : "Add to team"}
                 </Button>{" "}
                 {!inTeam && full && TEAM_FULL}
               </p>
+              {/* Starts again from the saved name whenever that changes. */}
+              <NameForm
+                key={creature.name}
+                creature={creature}
+                sending={sending}
+                onName={(name) => send(() => rename({ creatureId: creature.id, name }))}
+              />
             </CreatureCard>
           );
         })}

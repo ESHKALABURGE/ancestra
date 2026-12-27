@@ -5,6 +5,7 @@ import {
   creatureSchema,
   LONGEST_CREATURE_NAME,
   encounterSchema,
+  objectionSchema,
   playerSchema,
   regionSchema,
   TILE_TYPES,
@@ -37,6 +38,8 @@ describe("player", () => {
   test("can owe energy, but not moves", () => {
     expect(ok(playerSchema, player)).toBe(true);
     expect(ok(playerSchema, { ...player, energy: -5 })).toBe(true);
+    expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region", until: 1 }] })).toBe(true);
+    expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region" }] })).toBe(false);
     expect(ok(playerSchema, { ...player, movesLeft: -1 })).toBe(false);
   });
   test("is on a day that exists", () => {
@@ -76,6 +79,13 @@ describe("tasks and ticks", () => {
     expect(ok(activityLogSchema, { ...log, xp: -5 })).toBe(false);
     expect(ok(activityLogSchema, { ...log, energy: 0.5 })).toBe(false);
     expect(ok(activityLogSchema, { ...log, day: "yesterday" })).toBe(false);
+  });
+  test("an objection has a reason, and may be answered and withdrawn", () => {
+    const objection = { logId: "l", objectorId: "p", reason: "You were at home.", objectedAt: 0 };
+    expect(ok(objectionSchema, objection)).toBe(true);
+    expect(ok(objectionSchema, { ...objection, reason: "" })).toBe(false);
+    expect(ok(objectionSchema, { ...objection, reply: { text: "I ran indoors.", repliedAt: 1 }, withdrawnAt: 2 })).toBe(true);
+    expect(ok(objectionSchema, { ...objection, reply: { text: "", repliedAt: 1 } })).toBe(false);
   });
 });
 

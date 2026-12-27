@@ -92,7 +92,8 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
   - **Deep water** is lava.
   - **Wild growth** is cracked, glowing ground. It still means more fights.
   - **Trees** are sharp rocks. They still block the way.
-- **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
+- **There is no water in the volcano (#464).** Regions 2 and 3 have no shallow water. The ground beside lava is wild growth instead.
+- **The land has a natural shape (#464).** Region 1 has an uneven coast, a river from the hills to the sea, and undergrowth round its forests. In region 2 the lava runs downhill from the cone to the southern edge. Region 3 is a cave with thick walls round its lava lakes.
 - **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
 - **The names** were chosen by Kristian on 28 December (#378). Players see only the names. These notes still use the numbers where the order matters, and the files and saved data keep their old ids: `region-1`, `region-2` and `locked-region`.
 
@@ -243,10 +244,14 @@ The lock looks only at the level the player has now. The game does not have to k
 |---|---|
 | A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
 | A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
-| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back |
 | A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+| A draft already going | Picks already made stand. A locked creature cannot be picked after that. A player left with too few to pick forfeits, as in any draft |
+| A match already going | It is played to its end with the same teams |
+| Challenges and tournaments | A locked creature does not count when the game checks whether a player has enough creatures |
+| Releasing a creature | A player cannot release their last creature that can never lock, such as the starter. The other release rules are in [breeding-ex.md](breeding-ex.md) section 3.6 |
 
-**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
+Justin said yes to the rules for eggs, releasing, drafts and matches on 28 December (#379).
 
 **Checked for abuse:**
 
@@ -367,7 +372,7 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 | **Trees** | No | None | None |
 
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
-- **Shallow water is where a player goes to look for Thalune.**
+- **Shallow water is where a player goes to look for Thalune.** It is only in region 1 (section 1.5). In the other two regions Thalune is met on land.
 - **A safe path is a way through, not a way out.** It costs the same to walk on as any other tile. Region 1 has the most of it, as a road with gaps. Region 2 has only broken pieces, and region 3 has none.
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
@@ -375,7 +380,14 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 
 ### 6.2 Which encounter table a tile uses
 
-Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
+Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. The shallow-water tables of regions 2 and 3 are not used by any tile now (section 1.5). What is inside the table is Justin's (#67), including how a table holds one class only.
+
+**Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
+
+- The server checks the level once, when the battle starts and the wild creatures are drawn. XP gained or lost after that never changes the fight.
+- The player is not told that a skill was changed.
+- Every table must have an ordinary skill for each part of each of its classes. The server refuses a table that does not.
+- Boss fights are not affected. A boss's escorts carry their rare skills at any level (`D-63`).
 
 This does not change section 1.4. A region's theme still never decides which classes live there, and a region's favoured class stays with its modifier (`D-76`).
 

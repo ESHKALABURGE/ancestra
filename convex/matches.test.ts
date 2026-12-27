@@ -100,6 +100,8 @@ async function contender(t: Game, name: string, team: (Colour | Genes)[]) {
       ),
     );
   }
+  // A player needs a team to walk on the map.
+  await t.run((ctx) => ctx.db.patch(id, { teamIds: creatures }));
   return { person, id, creatures, team: team.map((member) => (typeof member === "string" ? genes(member) : member)) };
 }
 
@@ -1513,3 +1515,16 @@ test("a skill a player has not discovered never reaches their browser, at any st
   expect(hiddenChecked).toBeGreaterThan(200);
   expect([...used].filter((used) => used.includes("placeholder-")).length).toBeGreaterThan(5);
 }, 30_000);
+
+test("both players see the name a creature has now beside its class, in a match saved before it had one", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await drafted(t, { size: 1 });
+  const shown = async (person: Person) => ((await person.query(api.matches.view, {})) as Started).creatures.map(({ name, className }) => ({ name, className }));
+  const unnamed = [{ className: "Placeholder Red" }, { className: "Placeholder Blue" }];
+  expect(await shown(luis.person)).toEqual(unnamed);
+
+  await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
+  const named = [{ name: "Mossy", className: "Placeholder Red" }, unnamed[1]];
+  expect(await shown(tala.person)).toEqual(named);
+  expect(await shown(luis.person)).toEqual(named);
+});
