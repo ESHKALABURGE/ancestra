@@ -123,6 +123,7 @@ test("a full breed: pay, wait a day, collect a creature with both parents, no EX
     ],
     hatchesAt: started.hatchesAt,
     pausedWithLeft: null,
+    pausedReason: null,
   });
   expect(waiting.nests.slice(1).map((nest) => nest.egg)).toEqual([null, null, null, null]);
   expect(waiting.creatures).toEqual([

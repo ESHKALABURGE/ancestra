@@ -73,6 +73,7 @@ const called = (className: string, details: Partial<Extract<Creature, { readable
   purity: 0.8,
   stats: { health: 110, attack: 10, defense: 10, speed: 20, luck: 0.1 },
   teamHealingShare: 0,
+  locked: null,
   teamPosition: null,
   parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => ({
     part,
@@ -84,13 +85,14 @@ const called = (className: string, details: Partial<Extract<Creature, { readable
   })),
   ...details,
 });
-const egg = (nest: number, hatchesAt: number, parents: [string | null, string | null] = ["Alder", "Birch"], pausedWithLeft: number | null = null): Nest => ({
+const egg = (nest: number, hatchesAt: number, parents: [string | null, string | null] = ["Alder", "Birch"], pausedWithLeft: number | null = null, pausedReason: string | null = null): Nest => ({
   nest,
   egg: {
     id: `egg-${nest}` as Egg["id"],
     parents: parents.map((className) => ({ id: id(className ?? "gone"), released: false, className })) as Egg["parents"],
     hatchesAt,
     pausedWithLeft,
+    pausedReason,
   },
 });
 /** Five nests, with the given ones holding an egg, and how many breeds each creature has left. */
@@ -142,14 +144,24 @@ test("a hatched egg says so and has a Collect button that names its nest", () =>
   ]);
 });
 
+test("a locked creature says so with the level it needs, and cannot be picked as a parent", () => {
+  const locked = "This creature is locked. You can use it again at total level 10.";
+  serverSays({ nests: view([], { Alder: 5, Birch: 3, Cedar: 2 }), creatures: [...twoCreatures, called("Cedar", { locked })], me });
+  const text = words();
+  expect(text).toContain("Cedar Captured Locked");
+  expect(text).toContain(locked);
+  expect(text.split("Locked")).toHaveLength(2);
+  expect(buttons().map((button) => button.disabled)).toEqual([false, false, true]);
+});
+
 test("while breeding is locked, the level it needs is shown instead of Start, and only a hatched egg can be collected", () => {
   const locked = "Breeding opens at total level 8.";
-  const nests = view([egg(1, NOW - 1, undefined, 14 * HOUR), egg(2, NOW - 1)], twoCounts);
+  const nests = view([egg(1, NOW - 1, undefined, 14 * HOUR, locked), egg(2, NOW - 1)], twoCounts);
   serverSays({ nests: { ...nests, locked }, creatures: twoCreatures, me, pair: { ...mayBreed, mayBreed: false, reason: locked } });
   const picks = [id("Alder"), id("Birch")];
   const text = words(picks);
   expect(text).toContain(`Your pair ${locked} Your total level is 5. An egg costs 30 energy`);
-  expect(text).toContain("Nest 1: Egg from Alder and Birch. Paused until you have the level for it again, with 14 hours left. Nest 2:");
+  expect(text).toContain("Nest 1: Egg from Alder and Birch. Paused with 14 hours left. Breeding opens at total level 8. Nest 2:");
   expect(text).toContain("Nest 2: Egg from Alder and Birch. Hatched and ready to collect. Collect");
   expect(buttons(picks)).toEqual([
     { label: "Collect", name: "Collect the egg in nest 2", disabled: false },
@@ -259,7 +271,7 @@ test("two picked that may not breed: the server's reason in its own words, and S
 
 test("a pair the server cannot read shows only its reason, with no hatch time or mutation word", () => {
   const reason = "One of these creatures has a skill the game does not know, so it cannot breed for now.";
-  const unreadable: Creature = { id: id("lost"), origin: "captured", readable: false, teamPosition: null, parts: called("x").parts };
+  const unreadable: Creature = { id: id("lost"), origin: "captured", readable: false, locked: null, teamPosition: null, parts: called("x").parts };
   serverSays({
     nests: view([], { Alder: 5, lost: 5 }),
     creatures: [called("Alder"), unreadable],

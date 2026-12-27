@@ -49,6 +49,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   fight: inFight ? { kind: "wild" } : null,
   contest: null,
   canMove: !inFight,
+  needsTeam: null,
   movesLeft: 12,
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
@@ -116,6 +117,17 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
   expect(words()).toContain("Arrow keys work too");
   expect(words()).toContain("Go to map 3, 2 (1 energy)");
   expect(words()).not.toContain(reason);
+});
+
+test("with an empty team the map says to choose one first, and the arrows cannot be pressed", () => {
+  const needsTeam = "Your team is empty. Choose a creature that can fight before you walk on.";
+  const arrows = () => [...renderToStaticMarkup(<WorldScreen />).matchAll(/<button[^>]*aria-label="(?:Up|Down|Left|Right)[^>]*>/g)].map(([tag]) => / disabled/.test(tag));
+  serverSays({ here: { ...here(false), canMove: false, needsTeam }, fight: null });
+  expect(words()).toContain(`${needsTeam} You can do that on the Team page.`);
+  expect(new Set(arrows())).toEqual(new Set([true]));
+  serverSays({ here: here(false), fight: null });
+  expect(words()).not.toContain(needsTeam);
+  expect(new Set(arrows())).toEqual(new Set([false]));
 });
 
 test("a region the player closed to themself says until when, and what it needs after that", () => {

@@ -61,6 +61,8 @@ export const teamIn = (creatures: Collection) =>
 export const teamAfterPress = (team: CollectionCreature["id"][], pressed: CollectionCreature["id"]) =>
   team.includes(pressed) ? team.filter((id) => id !== pressed) : [...team, pressed];
 
+export const EMPTY_TEAM = "Your team is empty. Choose a creature below that can fight before you walk on.";
+export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
 export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
 
 /** One creature the player owns. Every number on it comes from the server. `children` go at the bottom of the card. */
@@ -68,11 +70,12 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
   return (
     <Card title={creatureName(creature)}>
       <p>
-        <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+        <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
         {creature.readable
           ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
           : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
       </p>
+      {creature.locked && <p>{creature.locked}</p>}
       {creature.readable && (
         <p>
           Health {tidy(creature.stats.health)}, Attack {tidy(creature.stats.attack)}, Defense {tidy(creature.stats.defense)},
@@ -141,7 +144,7 @@ export function CollectionScreen() {
     <>
       <p role="status">{message}</p>
       <Card title="Your team">
-        {team.length === 0 && <p>You have not chosen a team yet.</p>}
+        {team.length === 0 && <p>{creatures.some((creature) => creature.locked === null) ? EMPTY_TEAM : ALL_LOCKED}</p>}
         {team.map((member) => (
           <p key={member.id}>
             {member.teamPosition}. {creatureName(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
@@ -157,7 +160,7 @@ export function CollectionScreen() {
               <Button
                 variant={inTeam ? "secondary" : "primary"}
                 size="small"
-                disabled={sending || (!inTeam && full)}
+                disabled={sending || (!inTeam && (full || creature.locked !== null))}
                 onClick={() => press(creature)}
               >
                 {inTeam ? "Take out of team" : "Add to team"}

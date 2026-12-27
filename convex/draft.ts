@@ -140,6 +140,8 @@ export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promi
 interface Team {
   /** Their creatures that can still be picked, newest first: theirs, not released, readable, not locked, not picked yet. */
   canPick: Doc<"creatures">[];
+  /** The rest that could be picked if they were not locked, newest first, each with why it is. */
+  locked: { row: Doc<"creatures">; reason: string }[];
   standing: TeamStanding;
 }
 
@@ -154,10 +156,13 @@ async function teamOfSide(ctx: Reader, draft: Draft, side: DraftSide): Promise<T
   // A creature that locks after it was picked stays picked (docs/design/world.md section 3.6).
   const player = await ctx.db.get(playerIdOf(draft, side));
   const lockOf = player ? await creatureLocks(ctx, player) : () => null;
-  const canPick = owned
-    .filter((row) => !picked.includes(row._id) && canBeRead(row.genes) && lockOf(row) === null)
-    .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime);
-  return { canPick, standing: { picksStillTheirs: picked.every((id) => ownedIds.has(id)), leftToPick: canPick.length } };
+  const left = owned
+    .filter((row) => !picked.includes(row._id) && canBeRead(row.genes))
+    .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
+    .map((row) => ({ row, reason: lockOf(row) }));
+  const canPick = left.flatMap(({ row, reason }) => (reason === null ? [row] : []));
+  const locked = left.flatMap(({ row, reason }) => (reason === null ? [] : [{ row, reason }]));
+  return { canPick, locked, standing: { picksStillTheirs: picked.every((id) => ownedIds.has(id)), leftToPick: canPick.length } };
 }
 
 /**
@@ -496,6 +501,11 @@ export type DraftView =
        * the other player's pick too. Empty once their team is full, and unless the draft is going.
        */
       canPick: DraftCreature[];
+      /**
+       * The signed-in player's own creatures that cannot be picked because they are locked, each with why in plain
+       * words. Empty once their team is full, and unless the draft is going.
+       */
+      locked: (DraftCreature & { reason: string })[];
       /** Who forfeited and why. Null unless the state is "forfeited". */
       forfeit: {
         /** Usually one player. Both when they forfeited at the same moment. */
@@ -531,6 +541,7 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
   const going = state === "going";
   const winner = winnerByForfeit(by.map((forfeit) => forfeit.side));
   const teamIsFull = picksOf(draft, you).length >= draft.size;
+  const picking = going && standing && !teamIsFull ? standing.teams[you] : null;
 
   const order = orderFor(draft.size, DRAFT_SETTINGS);
   const waitingFor = going ? sidesToPick(draft, DRAFT_SETTINGS) : [];
@@ -559,7 +570,8 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
     pickSeconds: DRAFT_SETTINGS.pickSeconds,
     yourPicks: await picked(you),
     theirPicks: await picked(otherSide(you)),
-    canPick: going && standing && !teamIsFull ? standing.teams[you].canPick.map((row) => asDraftCreature(row, { known, own: true })) : [],
+    canPick: picking ? picking.canPick.map((row) => asDraftCreature(row, { known, own: true })) : [],
+    locked: picking ? picking.locked.map(({ row, reason }) => ({ ...asDraftCreature(row, { known, own: true }), reason })) : [],
     forfeit:
       by.length > 0
         ? {
