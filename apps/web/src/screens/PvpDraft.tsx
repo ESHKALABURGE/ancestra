@@ -4,6 +4,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
+import { creatureName } from "./creatureName";
 import { draftPartWords, isHiddenCard } from "./matchWords";
 import {
   coinFlipWords,
@@ -47,15 +48,12 @@ export function checkIsDue(view: DraftView, now: number): boolean {
   return view.state === "going" && view.pickBy !== null && hasPassed(view.pickBy, now);
 }
 
-/** What a creature is called in a draft: its class, or "Creature" while its class cannot be worked out. */
-const nameOf = (creature: DraftCreature) => creature.className ?? "Creature";
-
-/** One creature in a draft: its class and its five parts. `children` go beside its name. */
+/** One creature in a draft: what it is called and its five parts. `children` go beside its name. */
 function DraftCreatureLines({ creature, children }: { creature: DraftCreature; children?: ReactNode }) {
   return (
     <div>
       <p>
-        <strong>{nameOf(creature)}</strong> {children}
+        <strong>{creatureName(creature)}</strong> {children}
       </p>
       <ul>
         {creature.parts.map((part) => (
@@ -192,7 +190,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
                 variant="primary"
                 size="small"
                 disabled={sending || !view.yourPick}
-                aria-label={`Pick ${nameOf(creature)}`}
+                aria-label={`Pick ${creatureName(creature)}`}
                 onClick={() => send(() => pick({ creatureId: creature.id }))}
               >
                 Pick

@@ -393,6 +393,8 @@ export type DraftPart = (Pick<CollectionPart, "part" | "skillId" | "skill" | "ex
 /** One creature as the draft screen shows it: a player's own, or one the other player has picked. */
 export interface DraftCreature {
   id: Id<"creatures">;
+  /** The name its owner gave it. Left out until they give one. */
+  name?: string;
   /** The id and name of its class, or of a Wanderyn. Both null for a creature the game cannot read. */
   classId: string | null;
   className: string | null;
@@ -404,7 +406,7 @@ export interface DraftCreature {
  * A creature as the draft sends it to a browser. This is the ONE place a creature in a draft is turned into
  * what a player sees, for their own creatures and for the other player's picks alike.
  *
- * It sends the class and, for each part, the same skill fields the collection sends (convex/creatures.ts).
+ * It sends its name, its class and, for each part, the same skill fields the collection sends (convex/creatures.ts).
  * It leaves out stats, purity, EX points and where the creature came from.
  * A skill of the other player's creature that this player has not discovered is sent as a "?" card (#197,
  * docs/design/battle.md section 5). The class still shows. `known` is everything the viewer has discovered.
@@ -424,10 +426,10 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
       ex: gene.ex,
     };
   });
-  if (!canBeRead(row.genes)) return { id: row._id, classId: null, className: null, parts };
+  if (!canBeRead(row.genes)) return { id: row._id, name: row.name, classId: null, className: null, parts };
   const { classId } = classAndStats(row.genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
   const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
-  return { id: row._id, classId, className, parts };
+  return { id: row._id, name: row.name, classId, className, parts };
 }
 
 /** One of the two players of a draft. */
