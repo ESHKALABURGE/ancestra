@@ -3,6 +3,7 @@ import { getFunctionName, type FunctionReference, type FunctionReturnType } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
+import { when } from "./when";
 import { WorldScreen } from "./WorldScreen";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
@@ -48,6 +49,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   fight: inFight ? { kind: "wild" } : null,
   contest: null,
   canMove: !inFight,
+  needsTeam: null,
   movesLeft: 12,
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
@@ -99,7 +101,7 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
     visited: place === 4 || place === 5,
     travelCost: place === 5 ? 1 : null,
   }));
-  const world: World = { at: { region: at, map: at }, regions: [{ id: "made-up", label: "Made-up Region", cell: at, open: true, gate: null, maps }] };
+  const world: World = { at: { region: at, map: at }, regions: [{ id: "made-up", label: "Made-up Region", cell: at, open: true, gate: null, closedUntil: null, maps }] };
   const reason = "You are in a match. Finish it on the PvP screen before you walk on.";
 
   serverSays({ here: { ...here(false), canMove: false, contest: { kind: "match", reason, pickBy: null } }, fight: null, world });
@@ -115,6 +117,29 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
   expect(words()).toContain("Arrow keys work too");
   expect(words()).toContain("Go to map 3, 2 (1 energy)");
   expect(words()).not.toContain(reason);
+});
+
+test("with an empty team the map says to choose one first, and the arrows cannot be pressed", () => {
+  const needsTeam = "Your team is empty. Choose a creature that can fight before you walk on.";
+  const arrows = () => [...renderToStaticMarkup(<WorldScreen />).matchAll(/<button[^>]*aria-label="(?:Up|Down|Left|Right)[^>]*>/g)].map(([tag]) => / disabled/.test(tag));
+  serverSays({ here: { ...here(false), canMove: false, needsTeam }, fight: null });
+  expect(words()).toContain(`${needsTeam} You can do that on the Team page.`);
+  expect(new Set(arrows())).toEqual(new Set([true]));
+  serverSays({ here: here(false), fight: null });
+  expect(words()).not.toContain(needsTeam);
+  expect(new Set(arrows())).toEqual(new Set([false]));
+});
+
+test("a region the player closed to themself says until when, and what it needs after that", () => {
+  const maps = Array.from({ length: 9 }, (_, place) => ({ map: { x: place % 3, y: Math.floor(place / 3) }, boss: false, visited: false, travelCost: null }));
+  const region = { id: "made-up", label: "Made-up Region", cell: at, open: false, gate: { level: 10, bossBeaten: true }, maps };
+  const until = Date.parse("2026-12-29T12:00:00+08:00");
+  serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: until }] } });
+  expect(words()).toContain(`Closed to you until ${when.format(until)}, because you removed a task while you were here.`);
+  expect(words()).toContain("After that it opens at total level 10.");
+  serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: null }] } });
+  expect(words()).toContain("Opens at total level 10.");
+  expect(words()).not.toContain("Closed to you");
 });
 
 test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
@@ -169,6 +194,12 @@ test("a boss on offer says its price before anything starts, and the player can 
 test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
   expect(words()).toContain("Fighting this boss costs 7 energy, and you do not have that much.");
+  expect(fightButton()).toContain("disabled");
+});
+
+test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
+  serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
+  expect(words()).toContain("You can fight it again from 03:00, when your next day starts.");
   expect(fightButton()).toContain("disabled");
 });
 

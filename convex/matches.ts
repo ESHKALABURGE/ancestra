@@ -41,6 +41,7 @@ import {
   type BattleSkillView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
+import { namesOf } from "./creatures";
 import { discover, eventsFor, knownTo, revealedByEvents, shownSkillCard, skillCards, type Known, type SkillCard } from "./discovery";
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
 import { MATCH_SETTINGS } from "./matchSettings";
@@ -532,6 +533,8 @@ export interface MatchCreatureView {
   side: DraftSide;
   /** True for the signed-in player's own creature. */
   yours: boolean;
+  /** The name its owner gave it. Left out until they give one. */
+  name?: string;
   classId: string;
   className: string;
   /** Health left, and its full Health. */
@@ -622,14 +625,15 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * The other player's creature is sent with five cards, as the draft already showed them (`asDraftCreature` in
  * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other. How long
  * each still waits is not sent. Never sent for any creature: its genes, stats, turn bar or EX points.
- * `known` is everything the viewer has discovered.
+ * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.
  */
-function creatureView(fighter: Fighter, yours: boolean, known: Known): MatchCreatureView {
+function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined): MatchCreatureView {
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
     side: fighter.side as DraftSide,
     yours,
+    name,
     classId,
     className: classNameOf(classId),
     health: fighter.health,
@@ -672,6 +676,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
   const winnerId = match.result?.winnerId ?? null;
   const known = await knownTo(ctx, viewer);
   const fighters = battle?.fighters ?? [];
+  const names = await namesOf(ctx, fighters.map((fighter) => fighter.id as Id<"creatures">));
   return {
     status: match.result ? "over" : "going",
     matchId: match._id,
@@ -682,7 +687,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
     size: draft.size,
     wager: draft.wager,
     startedAt: match.startedAt,
-    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known)),
+    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id))),
     turn: going
       ? {
           creatureId: actor.id,

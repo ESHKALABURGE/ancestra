@@ -74,11 +74,11 @@
       "description": "A venomous crest poisons one enemy, which also takes more damage for a short time.",
       "exDescription": "The venom is stronger, so the poison hurts more and that enemy takes even more damage.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 60, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 60, "turns": 4, "kind": "poison" },
         { "effect": "empowerExpose", "kind": "expose", "strength": 54, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 68, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 68, "turns": 4, "kind": "poison" },
         { "effect": "empowerExpose", "kind": "expose", "strength": 60, "turns": 2 }
       ]
     },
@@ -90,15 +90,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Darkness falls over every enemy. They are slower and take more damage.",
+      "description": "Darkness falls over every enemy. They are slower and take more damage, and this creature deals more.",
       "exDescription": "The dark is deeper, so they take even more damage.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 28, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 18, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 14, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 36, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 24, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 14, "turns": 2 }
       ]
     },
     {
@@ -131,11 +133,11 @@
       "description": "A long stare poisons one enemy, while this creature heals each turn.",
       "exDescription": "The poison is stronger.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 24, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 24, "turns": 4, "kind": "poison" },
         { "effect": "recovery", "strength": 32, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 36, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 36, "turns": 4, "kind": "poison" },
         { "effect": "recovery", "strength": 32, "turns": 3 }
       ]
     },
@@ -166,16 +168,17 @@
       "tier": 2,
       "rare": false,
       "target": "oneEnemy",
-      "description": "A glare poisons one enemy and drinks in its strength, so this creature heals.",
+      "description": "A glare poisons one enemy and drinks in its strength, so this creature heals. It heals much more if that enemy was already poisoned.",
       "exDescription": "It drinks in more, so it heals more.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 24, "turns": 4 },
-        { "effect": "heal", "strength": 29 }
+        { "effect": "damageOverTime", "strength": 22, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 26 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 24, "turns": 4 },
-        { "effect": "heal", "strength": 41 }
-      ]
+        { "effect": "damageOverTime", "strength": 22, "turns": 4, "kind": "poison" },
+        { "effect": "heal", "strength": 37 }
+      ],
+      "strongerIf": { "who": "target", "has": "poison", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "eclipse-eyes",
@@ -185,15 +188,17 @@
       "tier": 3,
       "rare": true,
       "target": "self",
-      "description": "Vanishes behind a dark sun. This creature heals each turn, and enemies cannot choose it for a turn.",
+      "description": "Vanishes behind a dark sun. Enemies cannot choose this creature for a turn, and it heals each turn and comes out dealing more damage.",
       "exDescription": "The healing lasts one more turn.",
       "effects": [
         { "effect": "invisible" },
-        { "effect": "recovery", "strength": 90, "turns": 3 }
+        { "effect": "recovery", "strength": 91, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ],
       "exEffects": [
         { "effect": "invisible" },
-        { "effect": "recovery", "strength": 131, "turns": 4 }
+        { "effect": "recovery", "strength": 130, "turns": 4 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ]
     },
     {
@@ -204,16 +209,17 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Quick claws strike one enemy, while this creature heals each turn.",
+      "description": "Quick claws strike one enemy, while this creature heals each turn. They strike much harder from hiding.",
       "exDescription": "One more claw strikes.",
       "effects": [
-        { "effect": "flurry", "strength": 22, "hits": 3 },
-        { "effect": "recovery", "strength": 29, "turns": 3 }
+        { "effect": "flurry", "strength": 23, "hits": 3 },
+        { "effect": "recovery", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 24, "hits": 4 },
-        { "effect": "recovery", "strength": 29, "turns": 3 }
-      ]
+        { "effect": "flurry", "strength": 25, "hits": 4 },
+        { "effect": "recovery", "strength": 30, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "invisible", "makes": "hit", "byPercent": 100 }
     },
     {
       "id": "shadow-needles",
@@ -265,11 +271,11 @@
       "exDescription": "The poison is stronger and lasts one more turn.",
       "effects": [
         { "effect": "flurry", "strength": 25, "hits": 3 },
-        { "effect": "damageOverTime", "strength": 20, "turns": 4 }
+        { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" }
       ],
       "exEffects": [
         { "effect": "flurry", "strength": 25, "hits": 3 },
-        { "effect": "damageOverTime", "strength": 33, "turns": 5 }
+        { "effect": "damageOverTime", "strength": 33, "turns": 5, "kind": "poison" }
       ]
     },
     {
@@ -280,16 +286,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Curved shadows cut every enemy with quick hits and poison them.",
+      "description": "Curved shadows cut every enemy with quick hits and poison them. They cut much deeper on every enemy that is already poisoned.",
       "exDescription": "The shadows swing back for an extra hit on every enemy.",
       "effects": [
         { "effect": "flurry", "strength": 14, "hits": 3 },
-        { "effect": "damageOverTime", "strength": 12, "turns": 4 }
+        { "effect": "damageOverTime", "strength": 13, "turns": 4, "kind": "poison" }
       ],
       "exEffects": [
         { "effect": "flurry", "strength": 16, "hits": 4 },
-        { "effect": "damageOverTime", "strength": 12, "turns": 4 }
-      ]
+        { "effect": "damageOverTime", "strength": 13, "turns": 4, "kind": "poison" }
+      ],
+      "strongerIf": { "who": "target", "has": "poison", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "dusk-cloak",
@@ -302,11 +309,11 @@
       "description": "Flicks poison at one enemy from under its cloak, then hides, so enemies cannot choose this creature for a turn.",
       "exDescription": "The poison is stronger.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 31, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 31, "turns": 4, "kind": "poison" },
         { "effect": "invisible" }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 42, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 42, "turns": 4, "kind": "poison" },
         { "effect": "invisible" }
       ]
     },
@@ -318,15 +325,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Wraps itself in shadow. This creature is shielded and deals more damage for a short time.",
+      "description": "Melts into shadow. The harmful effects slip off this creature, and it deals more damage for a short time.",
       "exDescription": "The shadow lends it more power, for a bigger boost to damage.",
       "effects": [
-        { "effect": "shield", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 36, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 55, "turns": 2 }
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 48, "turns": 2 }
       ]
     },
     {
@@ -359,11 +366,11 @@
       "description": "A shawl of poison mist settles on every enemy, and this creature heals.",
       "exDescription": "The mist drinks in more strength, so this creature heals more.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 14, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 14, "turns": 4, "kind": "poison" },
         { "effect": "heal", "strength": 32 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 14, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 14, "turns": 4, "kind": "poison" },
         { "effect": "heal", "strength": 46 }
       ]
     },
@@ -374,16 +381,16 @@
       "name": "Eclipse Veil",
       "tier": 3,
       "rare": true,
-      "target": "allEnemies",
-      "description": "A dark veil poisons every enemy and hides this creature, so they cannot choose it for a turn.",
-      "exDescription": "The poison lasts one more turn.",
+      "target": "allAllies",
+      "description": "A dark veil hides its friends, so enemies cannot choose them for a turn, while this creature keeps watch. The whole team deals more damage.",
+      "exDescription": "The veil is darker, so the boost to damage is bigger.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 39, "turns": 4 },
-        { "effect": "invisible" }
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 44, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 53, "turns": 5 },
-        { "effect": "invisible" }
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 61, "turns": 2 }
       ]
     },
     {
@@ -397,11 +404,11 @@
       "description": "Stings one enemy with poison and darts away, so this creature is faster for a few turns.",
       "exDescription": "The poison is stronger.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 41, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 41, "turns": 4, "kind": "poison" },
         { "effect": "speed", "direction": "up", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 57, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 57, "turns": 4, "kind": "poison" },
         { "effect": "speed", "direction": "up", "strength": 30, "turns": 3 }
       ]
     },
@@ -454,11 +461,11 @@
       "description": "A venomous barb poisons one enemy and makes it slower for a few turns.",
       "exDescription": "The venom numbs it more, so it is even slower.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 45, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 45, "turns": 4, "kind": "poison" },
         { "effect": "speed", "direction": "down", "strength": 35, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 45, "turns": 4 },
+        { "effect": "damageOverTime", "strength": 45, "turns": 4, "kind": "poison" },
         { "effect": "speed", "direction": "down", "strength": 48, "turns": 3 }
       ]
     },
@@ -470,15 +477,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Sweeps darkness over every enemy, which poisons them and makes them slower.",
+      "description": "Sweeps darkness over every enemy, which poisons and slows them, while this creature slips away faster.",
       "exDescription": "The poison is stronger and lasts one more turn.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 21, "turns": 4 },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+        { "effect": "damageOverTime", "strength": 11, "turns": 4, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 13, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 35, "turns": 5 },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+        { "effect": "damageOverTime", "strength": 19, "turns": 5, "kind": "poison" },
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 13, "turns": 3 }
       ]
     }
   ]

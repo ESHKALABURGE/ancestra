@@ -8,7 +8,8 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { draftedMatchOf, type DraftView } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { UNLOCKS } from "./standIns";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
 import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
@@ -84,6 +85,8 @@ async function contender(t: Game, name: string, colour: Colour, creatureGenes: G
   await t.run((ctx) => ctx.db.patch(id, { energy }));
   const creatures: Id<"creatures">[] = [];
   for (let count = 0; count < 3; count += 1) creatures.push(await give(t, name, creatureGenes, count + 1));
+  // A player needs a team to walk on the map.
+  await t.run((ctx) => ctx.db.patch(id, { teamIds: creatures }));
   return { person, id, creatures };
 }
 
@@ -416,13 +419,16 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
+  expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
   // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
-  // no id or name of a skill anywhere in the answer.
+  // no id, name or words of a skill anywhere in the answer.
   expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
+  for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
     expect(text).not.toContain(skillId);
     expect(text).not.toContain(skill!.name);
+    expect(text).not.toContain(skill!.description);
   }
 
   // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is
@@ -784,6 +790,61 @@ test("releasing a creature that was not picked is fine while enough are left, an
   expect(await tala.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [tala.id] });
 });
 
+/** Makes it as if these creatures came from region 3, so they are locked below its level (#431). */
+const fromRegion3 = (t: Game, ...creatureIds: Id<"creatures">[]) =>
+  t.run(async (ctx) => {
+    for (const id of creatureIds) await ctx.db.patch(id, { regionIds: ["locked-region"] });
+  });
+const LOCKED = `This creature is locked. You can use it again at total level ${UNLOCKS["locked-region"].level}.`;
+
+test("a locked creature cannot be picked, a pick already made stands, and the match is played with it", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  await fromRegion3(t, tala.creatures[0]);
+  expect(ids((await view(tala.person)).canPick)).toEqual([tala.creatures[2], tala.creatures[1]]);
+  expect((await view(tala.person)).locked).toMatchObject([{ id: tala.creatures[0], reason: LOCKED }]);
+  // Nobody is told anything about the other player's locked creatures.
+  expect((await view(luis.person)).locked).toEqual([]);
+  expect(await sentTo(luis.person)).not.toContain(tala.creatures[0]);
+  await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(LOCKED);
+
+  // With the level it can be picked. Losing the level afterwards leaves that pick alone.
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
+  await pick(tala.person, tala.creatures[0]);
+  await fromRegion3(t, tala.creatures[1]);
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level - 1);
+  await pick(luis.person, luis.creatures[0]);
+  await pick(luis.person, luis.creatures[1]);
+  await expect(pick(tala.person, tala.creatures[1])).rejects.toThrow(LOCKED);
+  expect(await pick(tala.person, tala.creatures[2])).toMatchObject({ state: "complete" });
+  const [match] = await t.run((ctx) => ctx.db.query("matches").collect());
+  expect(match.result).toBeUndefined();
+  expect(JSON.stringify(match.battle)).toContain(tala.creatures[0]);
+});
+
+test("a player left with too few creatures to pick because they locked forfeits, as in any draft", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  await fromRegion3(t, tala.creatures[1], tala.creatures[2]);
+  expect(await view(luis.person)).toMatchObject({ state: "forfeited", forfeit: { by: [{ playerId: tala.id, reason: "cannotField" }] } });
+});
+
+test("locked creatures do not count for the size of a challenge or a tournament", async () => {
+  const t = emptyGame();
+  const tala = await contender(t, "tala", "red");
+  const luis = await contender(t, "luis", "blue");
+  const opens = async () => (await tala.person.query(api.tournaments.opening, {}))!.sizes;
+  const send = (size: number) => tala.person.mutation(api.challenges.send, { playerId: luis.id, size, wager: 0 });
+  expect(await opens()).toEqual([1, 2, 3]);
+  await fromRegion3(t, tala.creatures[0], tala.creatures[1]);
+  expect(await opens()).toEqual([1]);
+  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow("creature");
+  await expect(send(2)).rejects.toThrow("creature");
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
+  expect(await opens()).toEqual([1, 2, 3]);
+  await send(3);
+});
+
 test("a player whose creatures the game cannot read cannot bring a team, and forfeits as soon as the draft opens", async () => {
   const t = emptyGame();
   const { tala, luis } = await accepted(t, { size: 3, luisGenes: UNKNOWN_GENES });
@@ -932,4 +993,17 @@ test("a saved draft says when its next pick is due while going, has every pick o
   expect(fits({ ...going, size: 2, picks: [pickOf("A", "a1"), pickOf("B", "a1")] })).toBe(false);
   expect(fits({ ...going, wager: -1 })).toBe(false);
   expect(fits({ ...going, size: 0 })).toBe(false);
+});
+
+test("the other player sees the name of a picked creature beside its class, and in a secret draft not before both have picked", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 1 });
+  await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
+  expect((await view(tala.person)).canPick.map((creature) => creature.name)).toEqual([undefined, undefined, "Mossy"]);
+  await pick(tala.person, tala.creatures[0]);
+  expect(await sentTo(luis.person)).not.toContain("Mossy");
+
+  await pick(luis.person, luis.creatures[0]);
+  expect((await view(luis.person)).theirPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
+  expect((await view(tala.person)).yourPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
 });

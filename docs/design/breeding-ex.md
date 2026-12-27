@@ -176,6 +176,7 @@ Breeding costs energy, paid when breeding starts and not given back. The amount,
 
 - A player can release a creature for good. Nothing is given back.
 - A player cannot release their last creature, or one that is in a fight or a draft.
+- A player cannot release their last creature that can never lock, such as the starter ([world.md](world.md) section 3.6).
 - Releasing a parent does not affect an egg already in a nest.
 
 ### 3.7 Checked for abuse

@@ -20,7 +20,7 @@ import {
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
-import { skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { battleNames, effectsOnCreature, eventSentence, isHiddenCard, skillCardWords, TARGET_WORDS, tidy } from "./matchWords";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement, usePvpScreenStyles } from "./pvpScreenStyles";
 import {
@@ -461,6 +461,7 @@ export function PvpMatch({
                               (waitTurns > 0
                                 ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
                                 : " It cannot be used right now.")}
+                            {descriptionPhrase(skill) && ` ${descriptionPhrase(skill)}`}
                           </span>
                         </p>
                       );

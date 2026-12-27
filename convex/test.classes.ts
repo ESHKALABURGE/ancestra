@@ -1,4 +1,4 @@
-import { creatureClassSchema, type CreatureClass, type SkillEffect } from "../packages/contracts/src/index.ts";
+import { creatureClassSchema, type CreatureClass, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
 import { PLACEHOLDER_CLASSES } from "../packages/game-rules/src/placeholders/placeholder-classes.ts";
 
 // FOR TESTS ONLY. NOT REAL GAME CONTENT.
@@ -16,11 +16,23 @@ export const TEST_EX_EXTRA_STRENGTH = 5;
 const stronger = (effect: SkillEffect): SkillEffect =>
   "strength" in effect ? { ...effect, strength: effect.strength + TEST_EX_EXTRA_STRENGTH } : effect;
 
+/**
+ * A combo on every attack, so the tests of what a browser is sent can look for it. It never changes a fight: a
+ * creature using a skill is never stunned.
+ */
+const NEVER_TRUE: CreatureSkill["strongerIf"] = { who: "self", has: "stun", makes: "hit", byPercent: 50 };
+
 export const TEST_CLASSES: CreatureClass[] = PLACEHOLDER_CLASSES.map((placeholder) =>
   creatureClassSchema.parse({
     ...placeholder,
     theme: "Made up for tests",
     bonus: {},
-    skills: placeholder.skills.map((skill) => ({ ...skill, exEffects: skill.effects.map(stronger) })),
+    skills: placeholder.skills.map((skill) => ({
+      ...skill,
+      description: `Made-up words of ${skill.name}.`,
+      exDescription: `Made-up EX words of ${skill.name}.`,
+      exEffects: skill.effects.map(stronger),
+      ...(skill.effects.some(({ effect }) => effect === "strike" || effect === "sweep" || effect === "flurry") && { strongerIf: NEVER_TRUE }),
+    })),
   }),
 );

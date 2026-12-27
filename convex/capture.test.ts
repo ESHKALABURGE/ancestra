@@ -215,15 +215,15 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
   const spentBefore = await won.spentToday();
 
   // What the capture screen is told first: every wild creature of the fight, one word for each number of boosts,
-  // and what each boost costs. Three plain red creatures are Easy, which is 60%: Good, then Strong with any boost.
+  // and what each boost costs. Three plain red creatures are Easy, which is 35%: Fair, then Good, and Strong with all three boosts.
   const untried = {
     classId: "placeholder-red",
     className: "Placeholder Red",
     attempt: null,
     choices: [
-      { boosts: 0, hint: "Good", energy: 0, canPay: true },
-      { boosts: 1, hint: "Strong", energy: 5, canPay: true },
-      { boosts: 2, hint: "Strong", energy: 15, canPay: true },
+      { boosts: 0, hint: "Fair", energy: 0, canPay: true },
+      { boosts: 1, hint: "Good", energy: 5, canPay: true },
+      { boosts: 2, hint: "Good", energy: 15, canPay: true },
       { boosts: 3, hint: "Strong", energy: 35, canPay: true },
     ],
   };
@@ -291,7 +291,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
       teamPosition: null,
     });
   }
-  expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]);
+  expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds", "regionIds"]);
   // Their parts count as discovered from now on, each listed once (capture.md 1). The two captures added the
   // parts that were not discovered yet to the end of the list, and nothing else.
   const caughtSkills = [...new Set([wild[1], wild[2]].flatMap((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId)))];
@@ -334,6 +334,8 @@ test("a caught creature arrives with no EX, whatever it had in the wild", async 
 
   const [kept] = await won.caught();
   expect(kept._id).toBe(creatureId);
+  // It is saved with the region its encounter table belongs to, not the one the fight stands in on the map (#429).
+  expect(kept.regionIds).toEqual(["placeholder-region"]);
   for (const part of BODY_PARTS) {
     expect(kept.genes[part]).toEqual({ skillId: wildGenes[part].skillId, ex: false, exPoints: 0 });
   }
@@ -520,14 +522,14 @@ test("over many seeds a capture succeeds about as often as its chance, for every
     });
 
   const cases = [
-    { name: "Easy", rareParts: 0, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.6 },
-    { name: "Normal", rareParts: 1, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.4 },
-    { name: "Hard", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.25 },
+    { name: "Easy", rareParts: 0, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.35 },
+    { name: "Normal", rareParts: 1, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.25 },
+    { name: "Hard", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.17 },
     { name: "Very hard", rareParts: 3, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.1 },
-    // The table's capture modifier moves the chance: Hard with 20 points added is 45%.
-    { name: "Hard on a kinder table", rareParts: 2, table: MODIFIER_TABLES.plus20, modifier: 0.2, boosts: 0, chance: 0.45 },
-    // Boosts move it too: Hard with three boosts is the design's worked example, 62.6%.
-    { name: "Hard with three boosts", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 3, chance: 0.62578125 },
+    // The table's capture modifier moves the chance: Hard with 20 points added is 37%.
+    { name: "Hard on a kinder table", rareParts: 2, table: MODIFIER_TABLES.plus20, modifier: 0.2, boosts: 0, chance: 0.37 },
+    // Boosts move it too: Hard with three boosts is the design's worked example, 59.2%.
+    { name: "Hard with three boosts", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 3, chance: 0.59203125 },
   ];
   for (const [index, one] of cases.entries()) {
     // The chance written above is the one the capture rule gives.
@@ -555,13 +557,13 @@ test("over many seeds a capture succeeds about as often as its chance, for every
 test("the word follows the capture level, the table's capture modifier and the boosts", async () => {
   const hints = (view: CaptureView | null) => view!.creatures.map((creature) => creature.choices!.map((choice) => choice.hint));
 
-  // Easy is 60%, Normal 40% and Hard 25%, and each boost closes a quarter of the gap to 90%.
+  // Easy is 35%, Normal 25% and Hard 17%, and each boost closes a quarter of the gap to 90%.
   const won = await afterAWin();
   await won.setRareParts([0, 1, 2]);
   expect(hints(await won.view())).toEqual([
-    ["Good", "Strong", "Strong", "Strong"],
     ["Fair", "Good", "Good", "Strong"],
     ["Fair", "Fair", "Good", "Good"],
+    ["Slim", "Fair", "Good", "Good"],
   ]);
   // Very hard is 10%, and three or more rare parts are all Very hard.
   await won.setRareParts([3, 3, 0]);
@@ -570,11 +572,11 @@ test("the word follows the capture level, the table's capture modifier and the b
   expect(veryHard[0][0]).toBe("Slim");
   expect(veryHard[1]).toEqual(veryHard[0]);
 
-  // A table with 20 points added: Easy becomes 80%. With 20 taken away it becomes 40%, the same as Normal.
+  // A table with 20 points added: Easy becomes 55%. With 20 taken away it becomes 15%.
   const kinder = await afterAWin({ table: MODIFIER_TABLES.plus20 });
-  expect(hints(await kinder.view())).toEqual([0, 1, 2].map(() => ["Strong", "Strong", "Strong", "Strong"]));
+  expect(hints(await kinder.view())).toEqual([0, 1, 2].map(() => ["Good", "Good", "Strong", "Strong"]));
   const harsher = await afterAWin({ table: MODIFIER_TABLES.minus20 });
-  expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Fair", "Good", "Good", "Strong"]));
+  expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Slim", "Fair", "Good", "Good"]));
   // The modifier moves every level on its table, and the answer is always the capture rule's own word.
   await kinder.setRareParts([1, 2, 3]);
   expect(hints(await kinder.view())).toEqual([hintsOf(1, 0.2), hintsOf(2, 0.2), hintsOf(3, 0.2)]);

@@ -33,7 +33,7 @@ import {
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 // Section numbers point at docs/design/battle.md.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy. It never waits.
-const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy. Rare, so it waits 3 turns.
+const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy. Rare, so it waits 4 turns.
 const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself
 const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield, all allies
@@ -164,6 +164,17 @@ describe("Hunter (2.3): attacks the enemy with the least Health left", () => {
     while (battle.actorId !== "w1") battle = play(battle, STRIKE, battle.actorId!.startsWith("p") ? "w2" : "p1").battle;
     expect(of(battle, "w1").waits[FLURRY]).toBeGreaterThan(0);
     expect(smart(battle, "hunter")).toMatchObject({ skillId: STRIKE });
+  });
+
+  test("a combo counts when it would work on that enemy, and not when it would not", () => {
+    const combo = testSkill("combo", {
+      target: "oneEnemy",
+      effects: [{ effect: "strike", strength: 25 }],
+      strongerIf: { who: "target", has: "provoke", makes: "hit", byPercent: 50 },
+    });
+    const battle = scene([STRIKE, combo]);
+    expect(smart(battle, "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
+    expect(smart(put(battle, "p2", "provoke"), "hunter")).toEqual({ skillId: "combo", targetId: "p2" });
   });
 
   test("with no attack skill ready it uses the plain attack", () => {

@@ -15,6 +15,7 @@ import {
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
+import { creatureName } from "./creatureName";
 import { draftPartWords, isHiddenCard } from "./matchWords";
 import { countdownPercent, partsForDraftCreature, usePvpScreenStyles } from "./pvpScreenStyles";
 import {
@@ -60,9 +61,6 @@ export function checkIsDue(view: DraftView, now: number): boolean {
   return view.state === "going" && view.pickBy !== null && hasPassed(view.pickBy, now);
 }
 
-/** What a creature is called in a draft: its class, or "Creature" while its class cannot be worked out. */
-const nameOf = (creature: DraftCreature) => creature.className ?? "Creature";
-
 /** One creature pedestal in a draft: layered 96×96 sprite, class badge, and genetic skill slots (with MysterySkillCard for hidden enemy parts). */
 function DraftCreatureCard({
   creature,
@@ -88,11 +86,11 @@ function DraftCreatureCard({
           facing={facing}
           scale={1}
           animate={animate}
-          label={nameOf(creature)}
+          label={creatureName(creature)}
         />
       </div>
       <p className="anc-pvp-draft-creature__head">
-        <strong>{nameOf(creature)}</strong> {children}
+        <strong>{creatureName(creature)}</strong> {children}
       </p>
       <ul className="anc-pvp-parts-list">
         {creature.parts.map((part) =>
@@ -320,12 +318,21 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
                     variant="primary"
                     size="small"
                     disabled={sending || !view.yourPick}
-                    aria-label={`Pick ${nameOf(creature)}`}
+                    aria-label={`Pick ${creatureName(creature)}`}
                     onClick={() => send(() => pick({ creatureId: creature.id }))}
                   >
                     Pick
                   </Button>{" "}
                   {!view.yourPick && <Badge>Not your pick</Badge>}
+                </DraftCreatureCard>
+              ))}
+            </div>
+          )}
+          {view.locked.length > 0 && (
+            <div className="anc-pvp-draft-pool anc-pvp-draft-pool--locked">
+              {view.locked.map((creature) => (
+                <DraftCreatureCard key={creature.id} creature={creature} facing="right" animate="none">
+                  <Badge tone="locked">Locked</Badge> {creature.reason}
                 </DraftCreatureCard>
               ))}
             </div>

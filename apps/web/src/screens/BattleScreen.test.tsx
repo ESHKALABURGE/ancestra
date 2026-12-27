@@ -191,6 +191,15 @@ test("a player who cannot pay a boss's entry cost is told so, cannot press Fight
   ]);
 });
 
+test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
+  const boss: Waiting = { ...bossNotStarted(true), entryCost: { energy: 20, canPay: true, opensAgainAt: "03:00" } };
+  expect(words(boss)).toContain("You have already fought this boss today. You can fight it again from 03:00, when your next day starts.");
+  expect(buttons(boss)).toEqual([
+    { label: "Fight", disabled: true },
+    { label: "Run away", disabled: false },
+  ]);
+});
+
 test("in a boss fight the boss is marked among the wild creatures, and nobody is marked in a wild fight", () => {
   const marks = (view: FightView) => [...page(view).matchAll(/<strong>([^<]*)<\/strong>\s*<span[^>]*>Boss<\/span>/g)].map(([, name]) => name);
   expect(marks(going({ kind: "boss", bossId: "wild-2" }))).toEqual(["Wild Cedar 2"]);
@@ -213,6 +222,19 @@ test("on the player's turn the screen says whose turn it is and lists its moves,
   expect(text).toContain("Made-up Lash Strike, strength 30. Target: one enemy.");
   expect(text).toContain("Made-up Wave EX Sweep, strength 15. Target: all enemies.");
   expect(text).toContain("Made-up Mend Cleanse plus Heal 15. Target: one ally.");
+});
+
+test("each move and each discovered wild skill says what it does in its own words, and an EX one what EX adds", () => {
+  const drizzle = skill("Drizzle", { description: "It rains." });
+  const pour = skill("Pour", { description: "It pours.", exDescription: "It floods.", ex: true });
+  const view = going({
+    creatures: [creature("mine-a", "player", "Alder", { skills: [drizzle, pour] }), creature("wild-1", "wild", "Cedar", { skills: [pour, hidden("wild-1", "tail")] })],
+    turn: { creatureId: "mine-a", moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
+  });
+  const text = words(view);
+  expect(text).toContain("Made-up Drizzle Strike, strength 30. Target: one enemy. It rains. Made-up Pour EX");
+  expect(text).toContain("It cannot be used right now. It pours. EX: It floods. Plain attack");
+  expect(text).toContain("Arms: Made-up Pour (EX). Strike, strength 30. Target: one enemy. It pours. EX: It floods. Tail: ?");
 });
 
 test("only an EX skill has the EX mark", () => {
