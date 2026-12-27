@@ -14,6 +14,7 @@ import { wageredTodayBy } from "./wagerCaps";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
 // The real amounts are Jasper's and will change. These tests use made-up ones: at most 30 a match and 50 a
 // day. A test can change them, as if the setting had been changed, and they are put back before the next test.

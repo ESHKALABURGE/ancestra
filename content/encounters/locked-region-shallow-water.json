@@ -1,0 +1,22 @@
+{
+  "id": "locked-region-shallow-water",
+  "regionId": "locked-region",
+  "sharpness": 0.8,
+  "captureModifier": 0,
+  "exValue": 10,
+  "exGenes": 0,
+  "skillTiers": [1, 2],
+  "mixedPartChance": 0.35,
+  "groupSizes": [
+    { "size": 2, "weight": 2 },
+    { "size": 3, "weight": 3 }
+  ],
+  "creatures": [
+    { "classId": "thalune", "style": "guardian", "weight": 1 }
+  ],
+  "rareSkillIds": [
+    "ocean-halo",
+    "ocean-eyes",
+    "ocean-hands"
+  ]
+}

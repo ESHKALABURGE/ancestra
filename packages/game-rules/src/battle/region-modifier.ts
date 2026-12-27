@@ -18,6 +18,9 @@ import { WANDERYN_CLASS_ID } from "./class-circle";
 import type { DamageAdjustment } from "./damage";
 import type { BattleRules } from "./state";
 
+/** How much more damage the class a region favours deals there, in percent (battle.md 6.2). To be tuned after playing. */
+export const REGION_FAVOUR_PERCENT = 10;
+
 /**
  * A region's modifier, as the region file holds it: the class it changes, and how many percent
  * more damage that class deals there. A negative amount means less damage.

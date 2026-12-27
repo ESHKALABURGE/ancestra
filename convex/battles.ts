@@ -17,7 +17,7 @@ import {
   type Fighter,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
-import { rulesForWildFight } from "../packages/game-rules/src/battle/region-modifier.ts";
+import { REGION_FAVOUR_PERCENT, rulesForWildFight } from "../packages/game-rules/src/battle/region-modifier.ts";
 import { runAwayOffer, type RunAwayOffer } from "../packages/game-rules/src/battle/running-away.ts";
 import { pickWildMove } from "../packages/game-rules/src/battle/wild-picker.ts";
 import {
@@ -177,9 +177,15 @@ export async function mustBePlayed(ctx: QueryCtx, fight: Fight): Promise<boolean
   return realBattleCanBeMade(fight) || (await battleOf(ctx, fight._id)) !== null;
 }
 
-/** The rules of a fight on the map: the starting rules, with the modifier of the region it is in (battle.md 6). */
+/**
+ * The rules of a fight on the map: the starting rules, with the modifier of the region it is in (battle.md 6).
+ * The class a region favours is named in its encounter tables (6.2), and holds for every fight in the region, a
+ * boss's included. A region whose own file sets a modifier uses that one.
+ */
 export function rulesForFight(fight: Pick<Fight, "position">): BattleRules {
-  return rulesForWildFight(STARTING_BATTLE_RULES, findRegion(WORLD, fight.position.region)?.modifier);
+  const region = findRegion(WORLD, fight.position.region);
+  const classId = ENCOUNTER_TABLES.find((table) => table.regionId === region?.id && table.favouredClassId)?.favouredClassId;
+  return rulesForWildFight(STARTING_BATTLE_RULES, region?.modifier ?? (classId ? { classId, damagePercent: REGION_FAVOUR_PERCENT } : undefined));
 }
 
 /**

@@ -8,6 +8,7 @@ import { emptyGame, newPlayer, signUp } from "./test.setup";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
 type Game = ReturnType<typeof emptyGame>;
 

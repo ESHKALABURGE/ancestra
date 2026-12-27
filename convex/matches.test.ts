@@ -28,6 +28,7 @@ import { asIfStillWaiting } from "./test.waitingMatch";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 // No real region has a modifier yet. Here Region 2 makes the made-up red class deal twice the damage.
 const RED_IN_REGION_2 = vi.hoisted(() => ({ classId: "placeholder-red", damagePercent: 100 }));
 vi.mock("./world", async (importOriginal) => {

@@ -69,8 +69,21 @@ export interface EncounterTable {
    * STAND-IN: the docs say wild creatures may have EX skills, set per table, but not how. A plain count is the simplest.
    */
   exGenes: number;
-  /** The class the region favours, if this table names one (battle.md 6.2). Not read here. */
+  /**
+   * The class the region favours, if it has one (battle.md 6.2). Every table of the region names the same one.
+   * Not read here.
+   */
   favouredClassId?: string;
+  /**
+   * Which rarity levels its ordinary skills come from: 1 is common and 2 is uncommon. Left out, both. Rare skills
+   * are not named here: `rareSkillIds` lists each one.
+   */
+  skillTiers?: readonly number[];
+  /**
+   * The chance, from 0 to 1, that a part comes from another class in the table, so how pure its creatures are.
+   * Left out, the one in the settings.
+   */
+  mixedPartChance?: number;
   /** How big a group is, and how often (D-17). */
   groupSizes: readonly EncounterTableGroupSize[];
   /** Which wild creatures appear, and how often. */
@@ -87,12 +100,12 @@ export interface WildGroupSettings {
   mixedPartChance: number;
   /**
    * The chance, from 0 to 1, that a part carries a rare skill, when its table allows one for that class and part.
-   * STAND-IN: the docs say where a rare skill is found (D-28), but not how often.
+   * How often a rare skill the table allows really appears. Justin's starting number, to be tuned (#138).
    */
   rareSkillChance: number;
 }
 
-/** Starting settings. Both numbers are stand-ins, to be settled when the real tables are written (card #67). */
+/** Starting settings, for a table that does not say. Both are to be tuned after playing (#138). */
 export const STARTING_WILD_GROUP_SETTINGS: WildGroupSettings = {
   mixedPartChance: 0.2,
   rareSkillChance: 0.1,
@@ -100,7 +113,7 @@ export const STARTING_WILD_GROUP_SETTINGS: WildGroupSettings = {
 
 /** What these rules read from a class. The shared class shape fits it, and so do the placeholder classes. */
 export type WildGroupClass = Pick<CreatureClass, "id"> & {
-  skills: readonly Pick<CreatureSkill, "id" | "classId" | "part" | "rare">[];
+  skills: readonly Pick<CreatureSkill, "id" | "classId" | "part" | "rare" | "tier">[];
 };
 
 /** One wild creature, ready for a fight. Its class, purity and stats are worked out from its genes (D-22). */
@@ -117,9 +130,10 @@ export interface WildCreature {
  * How a group is drawn:
  * 1. The group size is drawn from the table's sizes, by weight.
  * 2. Each creature is drawn from the table's creatures, by weight. The same entry can be drawn more than once.
- * 3. Each of its five parts comes from its own class, or, with the chance in the settings, from
+ * 3. Each of its five parts comes from its own class, or, with the table's chance of a mixed part, from
  *    another class in the table. A creature with many mixed parts can come out as another class or as a Wanderyn.
- * 4. The part's skill is one of that class's skills for that part that are not rare, each equally likely.
+ * 4. The part's skill is one of that class's skills for that part that are not rare and of a rarity level the
+ *    table allows, each equally likely.
  *    If the table allows a rare skill for that class and part, the part carries it with the chance in the settings.
  * 5. As many genes as the table says are EX, on parts picked at random.
  *
@@ -135,6 +149,7 @@ export function makeWildGroup(
   checkSettings(settings);
   checkEncounterTable(table, classes);
 
+  const mixedPartChance = table.mixedPartChance ?? settings.mixedPartChance;
   const size = pickByWeight(table.groupSizes, random).size;
   const group: WildCreature[] = [];
   for (let count = 0; count < size; count += 1) {
@@ -143,7 +158,7 @@ export function makeWildGroup(
 
     const genes = {} as Creature["genes"];
     for (const part of BODY_PARTS) {
-      const mixed = random() < settings.mixedPartChance && others.length > 0;
+      const mixed = random() < mixedPartChance && others.length > 0;
       const classId = mixed ? pickByWeight(others, random).classId : entry.classId;
       const { common, rare } = skillsFor(classId, part, table, classes);
       const useRare = rare.length > 0 && (random() < settings.rareSkillChance || common.length === 0);
@@ -175,6 +190,10 @@ export function checkEncounterTable(table: EncounterTable, classes: readonly Wil
   if (!Number.isInteger(table.exGenes) || table.exGenes < 0 || table.exGenes > BODY_PARTS.length) {
     throw new Error(`${name} must say how many genes are EX as a whole number from 0 to ${BODY_PARTS.length}.`);
   }
+  if (table.mixedPartChance !== undefined && !(table.mixedPartChance >= 0 && table.mixedPartChance <= 1)) {
+    throw new Error(`${name} needs a chance of a mixed part from 0 to 1.`);
+  }
+  if (table.skillTiers?.length === 0) throw new Error(`${name} allows no rarity level at all.`);
   if (table.favouredClassId !== undefined && !classIds.has(table.favouredClassId)) {
     throw new Error(`${name} favours the class ${table.favouredClassId}, which does not exist.`);
   }
@@ -220,7 +239,7 @@ export function checkEncounterTable(table: EncounterTable, classes: readonly Wil
   }
 }
 
-/** The ids of the skills a part of one class can carry from this table: the ones that are not rare, and the rare ones the table allows. */
+/** The ids of the skills a part of one class can carry from this table: the ordinary ones of its rarity levels, and the rare ones it allows. */
 function skillsFor(
   classId: string,
   part: BodyPart,
@@ -232,8 +251,9 @@ function skillsFor(
   for (const creatureClass of classes) {
     for (const skill of creatureClass.skills) {
       if (skill.classId !== classId || skill.part !== part) continue;
-      if (!skill.rare) common.push(skill.id);
-      else if (table.rareSkillIds.includes(skill.id)) rare.push(skill.id);
+      if (!skill.rare) {
+        if (!table.skillTiers || table.skillTiers.includes(skill.tier)) common.push(skill.id);
+      } else if (table.rareSkillIds.includes(skill.id)) rare.push(skill.id);
     }
   }
   return { common, rare };

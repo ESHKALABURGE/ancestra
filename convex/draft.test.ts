@@ -12,6 +12,7 @@ import { emptyGame, newPlayer } from "./test.setup";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
 const SECOND = 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");

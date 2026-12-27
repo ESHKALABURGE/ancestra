@@ -11,6 +11,7 @@ import { emptyGame, newPlayer } from "./test.setup";
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 // A challenge counts only creatures that can fight, and with no classes no creature can.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 // These tests are about challenges, not about how tight the wager caps are, so they run with roomy made-up caps.
 // The caps themselves are tested in convex/wagerCaps.test.ts. This also keeps them passing when Jasper sets the
 // real amounts (#37).
