@@ -226,7 +226,7 @@ The EX version of a skill is discovered separately, in the same two ways.
 
 ## 6. Region modifiers (`D-76`)
 
-Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's, and the numbers are to be agreed with Jason.
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's.
 
 ### 6.1 The rule
 
@@ -236,10 +236,13 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - A creature's class is its majority class (`D-21`).
 - PvP has no location, so modifiers never apply in PvP.
 
-### 6.2 What is still open
+### 6.2 What a modifier changes, and where (settles #194)
 
-- **Which numbers a modifier touches, and by how much.** Agreed with Jason once the stat list exists (#18). Each region's size is one setting.
-- **Which class each region favours.** Justin proposes it with the encounter tables. Whether region themes line up with classes is a question for Jason and Kristian.
+- **Damage dealt, and nothing else.** Creatures of the favoured class deal more damage in that region. A modifier never changes a stat, so Speed and turn order are the same everywhere.
+- **Size.** One setting per region. The starting size is 10% more damage dealt, to be tuned after playing.
+- **With other bonuses.** How it combines with the other bonuses on a hit is part of the damage formula.
+- **The starting region has none.** A new player's first creature is neither helped nor hurt by where the game begins.
+- **The second region favours one class.** The class is named in that region's encounter table (`content/encounters/`), once the region themes are chosen (`docs/design/world.md` section 1.5). A theme never decides which classes live in a region (`docs/design/world.md` section 1.4); the modifier is the only link between the two.
 
 ### 6.3 What it must never become
 
