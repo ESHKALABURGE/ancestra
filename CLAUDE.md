@@ -12,7 +12,7 @@ Four different AIs working in one repo will create conflicting instructions unle
 |---|---|---|
 | Team & AI rules | `CLAUDE.md` (`AGENTS.md` points here only) | Never repeat rules in other files. |
 | Git branch & PR workflow | `CONTRIBUTING.md` | Never duplicate workflow steps elsewhere. |
-| Permanent settled decisions | `DECISIONS.md` (append-only) | Never edit old rows; append `D-XX` citing what it replaces. |
+| Permanent settled decisions | `docs/decisions/YYYY-MM-DD-<short-topic>.md` (auto-indexed into `DECISIONS.md`) | **Never hand-edit `DECISIONS.md` in a pull request.** Add one new dated file under `docs/decisions/` (see `docs/decisions/README.md`) citing what it replaces; GitHub Actions automatically updates `DECISIONS.md` on merge. Historical rows `D-01`–`D-83` stay frozen. |
 | Group-wide decisions for our next meeting | `docs/MEETING_AGENDA.md` | **Every** group-wide proposal, scope change or cross-owner deadlock goes here and nowhere else. Delete settled items after logging them in `DECISIONS.md`. |
 | Big-picture V1 scope, approved stack & milestones | `docs/V1_PLAN.md` | High-level only; link to the board instead of repeating task lists. |
 | Each owner's folders, AI prompt & open questions | `docs/briefs/<owner>.md` | **The ONLY place** an owner's open questions live. |
@@ -60,7 +60,7 @@ Anyone may work in any area. The owner decides.
 3. **Ask before deciding.** If the work touches gameplay, saved data, or another person's area, stop and ask. Give two or three options and a recommendation. If the owner is not the person in front of you, open a Decide issue labelled with that owner (or comment on the one that exists), mark your own issue `stuck`, and pick other work.
 4. **Check your own proposal first.** Before showing any design: how could a player pad it, what does it double count, does it need someone to judge, is it more than V1 needs.
 5. **Work small.** One branch per issue, created from the latest `develop` and named `feature/<task-name>` or `fix/<task-name>`, as `CONTRIBUTING.md` says. Keep the change small. Add or update tests.
-6. **Record.** Add any decision made to `DECISIONS.md` with the date, who decided, and why.
+6. **Record.** Add any decision made as a new dated file under `docs/decisions/YYYY-MM-DD-<short-topic>.md` (following `docs/decisions/TEMPLATE.md`) with the date, who decided, what it replaces, and why. Do **not** edit `DECISIONS.md` directly in your pull request — GitHub Actions refreshes `DECISIONS.md` automatically on merge into `develop`.
 7. **Open a pull request into `develop`.** Say what changed, how to try it (the preview link and the steps), and what you did not test. Put "Part of #N" in the description. Create follow-up issues for anything left.
 8. **Never** push to `main` or `develop`, merge, change someone's content file without their say, or commit a key or password.
 
@@ -70,10 +70,10 @@ Explain things in plain language. The team knows push, pull and pull requests, n
 
 The plan, the scope and these rules can be revised by anyone, the same way as code: on a branch, in a pull request into `develop`, never straight to `main` or `develop`.
 
-- **Inside your own area:** the owner decides. Add a new entry to `DECISIONS.md` and update the plan to match.
+- **Inside your own area:** the owner decides. Add a new decision file under `docs/decisions/YYYY-MM-DD-<short-topic>.md` and update the plan or design doc to match.
 - **Inside someone else's area:** propose it in a Decide issue labelled with that owner. Do not change their files.
-- **A group decision** (anything in `DECISIONS.md` not owned by one person, the V1 scope, the roles, these rules): add it to `docs/MEETING_AGENDA.md` so all four can settle it in a meeting, then record the outcome in `DECISIONS.md` in a pull request approved by all four.
-- Never edit or delete an old entry in `DECISIONS.md`. Add a new one that says which entry it replaces and why.
+- **A group decision** (anything in `DECISIONS.md` / `docs/decisions/` not owned by one person, the V1 scope, the roles, these rules): add it to `docs/MEETING_AGENDA.md` so all four can settle it in a meeting, then record the outcome as a new file under `docs/decisions/` in a pull request approved by all four.
+- Never edit or delete an old entry in `DECISIONS.md` (`D-01`–`D-83`) or delete an old file in `docs/decisions/`. Add a new dated file that says which entry or file it replaces and why.
 - When reviewing the plan, report problems and suggestions as a list first. Do not rewrite the documents in one large change.
 
 ## Tasks and the board
@@ -83,7 +83,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 **Each issue has:**
 - A title a non-coder can read, starting with a verb: "Decide how speed works in battle", not "Battle engine: speed model".
 - One type label:
-  - `type: decide`: the owner settles it with their AI. Ends in a `DECISIONS.md` entry and a note under `docs/design/`.
+  - `type: decide`: the owner settles it with their AI. Ends in a new file under `docs/decisions/` and a note under `docs/design/`.
   - `type: agree`: two owners settle it together. Not done until both have said yes in the issue.
   - `type: group vote`: all four decide. The options live in `docs/MEETING_AGENDA.md`.
   - `type: build`: code or screens, with tests, through a pull request.

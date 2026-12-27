@@ -12,12 +12,14 @@ import path from "node:path";
 import { classifyPR, extractIssueNumbers } from "./pr-risk-tier.mjs";
 import {
   checkBranchFlow,
+  checkDecisionFiles,
   checkDecisionsAppendOnly,
   checkJsonFiles,
   checkRepoHygiene,
   checkSecretsAndIsolation,
   checkSingleSourceOfTruth,
 } from "./pr-metal-detector.mjs";
+import { syncDecisionsIndex } from "./build-decisions-index.mjs";
 
 const policy = JSON.parse(fs.readFileSync(path.resolve("scripts/merge-policy.json"), "utf8"));
 const JASPER_ID = "150170894";
@@ -430,6 +432,83 @@ test("23. Definition of Done Gate: type: build issue missing 'Done when' fails c
   assert.equal(hasDw.tier, "GREEN_LANE");
   assert.equal(hasDw.doneWhenChecks.length, 1);
   assert.match(hasDw.doneWhenChecks[0].doneWhen, /Button component/);
+});
+
+test("24. One-File-Per-Decision (docs/decisions/) validation, immutability, and lossless DECISIONS.md index sync", () => {
+  const adrTmp = fs.mkdtempSync(path.join(os.tmpdir(), "ancestra-adr-"));
+  try {
+    fs.mkdirSync(path.join(adrTmp, "docs/decisions"), { recursive: true });
+    const baseDecisions =
+      "# Decision log\n\n| # | Decision | Why |\n|---|---|---|\n| D-01 | Original rule | Original reason |\n";
+    fs.writeFileSync(path.join(adrTmp, "DECISIONS.md"), baseDecisions);
+    fs.writeFileSync(
+      path.join(adrTmp, "docs/decisions/2026-12-27-sample-rule.md"),
+      [
+        "---",
+        "date: 2026-12-27",
+        "owner: Jasper",
+        "status: accepted",
+        "title: Sample zero-conflict rule",
+        "summary: Keeps parallel pull requests conflict-free.",
+        "---",
+        "",
+        "## Decision",
+        "Use one file per decision.",
+        "",
+        "## Why",
+        "Eliminates merge conflicts.",
+        "",
+      ].join("\n")
+    );
+
+    const okCheck = checkDecisionFiles(adrTmp, "origin/develop", {
+      overrideBaseDecisionFiles: ["docs/decisions/2026-12-27-sample-rule.md"],
+    });
+    assert.equal(okCheck.passed, true, okCheck.details);
+
+    const syncRes = syncDecisionsIndex(adrTmp);
+    assert.equal(syncRes.passed, true, syncRes.errors.join("; "));
+    assert.equal(syncRes.changed, true);
+    const updatedMd = fs.readFileSync(path.join(adrTmp, "DECISIONS.md"), "utf8");
+    assert.match(updatedMd, /\| D-01 \| Original rule \| Original reason \|/);
+    assert.match(updatedMd, /2026-12-27-sample-rule\.md/);
+    assert.equal(
+      checkDecisionsAppendOnly(adrTmp, "origin/develop", { overrideBaseContent: baseDecisions }).passed,
+      true
+    );
+
+    // Deleting a historical ADR file must fail
+    const delCheck = checkDecisionFiles(adrTmp, "origin/develop", {
+      overrideBaseDecisionFiles: [
+        "docs/decisions/2026-12-27-sample-rule.md",
+        "docs/decisions/2026-12-26-deleted-history.md",
+      ],
+    });
+    assert.equal(delCheck.passed, false);
+
+    // Bad filename or missing ## Why must fail
+    fs.writeFileSync(path.join(adrTmp, "docs/decisions/bad-name.md"), "no frontmatter\n");
+    const badCheck = checkDecisionFiles(adrTmp, "origin/develop", { overrideBaseDecisionFiles: [] });
+    assert.equal(badCheck.passed, false);
+  } finally {
+    fs.rmSync(adrTmp, { recursive: true, force: true });
+  }
+});
+
+test("25. Team Pitch Gate: new file in docs/decisions/ -> RED_LANE + requiresTeamPitch", () => {
+  const res = classifyPR(
+    { ...policy, autoMergeGreenLane: true },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/new-adr",
+      authorId: JASPER_ID,
+      changedFiles: ["docs/decisions/2026-12-27-sample-rule.md"],
+      linkedIssues: BUILD_ISSUE,
+    }
+  );
+  assert.equal(res.tier, "RED_LANE");
+  assert.equal(res.requiresTeamPitch, true);
+  assert.equal(res.autoMergeAllowedNow, false);
 });
 
 if (process.exitCode) {

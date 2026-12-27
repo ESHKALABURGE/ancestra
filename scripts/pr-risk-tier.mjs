@@ -165,6 +165,7 @@ function isRedLaneFile(policy, file) {
 function isTeamPitchFile(policy, file) {
   const rules = policy.teamPitchPaths || [
     "DECISIONS.md",
+    "docs/decisions/",
     "docs/V1_PLAN.md",
     "docs/MEETING_AGENDA.md",
     "docs/design/",
