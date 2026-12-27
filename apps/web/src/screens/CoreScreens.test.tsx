@@ -1,13 +1,24 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
+import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { PIXEL_ICON_GRID } from "../ui-kit";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
-import { FeedScreen } from "./FeedScreen";
+import type { EndedFight } from "./EndedFights";
+import { FeedScreen, type FeedEntry } from "./FeedScreen";
 import { Game, ShrineLoadingScreen } from "./Game";
-import { TasksScreen } from "./TasksScreen";
+import {
+  filterTasksBySkill,
+  nextTabFromKey,
+  PRIMARY_TABS,
+  TasksBoardView,
+  tasksForTab,
+  TasksScreen,
+  type QuestBoardTab,
+  type SkillFilter,
+} from "./TasksScreen";
 import { UnlocksCard } from "./UnlocksCard";
 
 vi.mock("convex/react", () => ({
@@ -33,6 +44,7 @@ interface ServerState {
   tasks?: TaskList;
   feed?: Feed;
   unlocks?: Unlocks;
+  endedFights?: EndedFight[];
 }
 
 const serverSays = (state: ServerState) =>
@@ -43,6 +55,7 @@ const serverSays = (state: ServerState) =>
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
+    if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "walk:here" || name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
     }
@@ -50,6 +63,17 @@ const serverSays = (state: ServerState) =>
   }) as typeof useQuery);
 
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+function collectElements(node: unknown, out: ReactElement[] = []): ReactElement[] {
+  if (Array.isArray(node)) {
+    for (const child of node) collectElements(child, out);
+  } else if (isValidElement(node)) {
+    out.push(node);
+    const props = node.props as { children?: unknown };
+    collectElements(props.children, out);
+  }
+  return out;
+}
 
 const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
@@ -84,6 +108,16 @@ const SAMPLE_TASKS: NonNullable<TaskList> = {
       label: "Run 15km this week",
       rhythm: "weekly",
       xp: 100,
+      energy: 0,
+      done: false,
+    },
+    {
+      id: "run-monthly",
+      lifeSkillId: "running",
+      activity: "Endurance goal",
+      label: "Run 60km this month",
+      rhythm: "monthly",
+      xp: 200,
       energy: 0,
       done: false,
     },
@@ -134,26 +168,44 @@ const SAMPLE_UNLOCKS: NonNullable<Unlocks> = {
   total: 9,
   unlocks: [
     { id: "breeding", name: "Breeding", level: 8, reached: true },
-    { id: "locked-region", name: "Region 3", level: 10, reached: false },
+    { id: "locked-region", name: "Underglow", level: 10, reached: false },
   ],
 };
 
 const SAMPLE_FEED: NonNullable<Feed> = [
   {
-    id: "log-1" as NonNullable<Feed>[number]["id"],
+    id: "log-1" as FeedEntry["id"],
     who: "Jasper",
     lifeSkillId: "running",
     task: "Run 5km",
     xp: 50,
+    energy: 20,
     loggedAt: Date.UTC(2026, 11, 27, 8, 30),
+    mine: true,
+    removed: false,
+    canObject: false,
+    objections: [],
   },
   {
-    id: "log-2" as NonNullable<Feed>[number]["id"],
+    id: "log-2" as FeedEntry["id"],
     who: "Kristian",
     lifeSkillId: "cooking",
     task: "Cook a real meal",
     xp: 50,
+    energy: 20,
     loggedAt: Date.UTC(2026, 11, 27, 7, 15),
+    mine: false,
+    removed: false,
+    canObject: true,
+    objections: [
+      {
+        id: "obj-1" as FeedEntry["objections"][number]["id"],
+        who: "Justin",
+        reason: "Takeout box was visible.",
+        mine: false,
+        reply: "That was only the dessert!",
+      },
+    ],
   },
 ];
 
@@ -171,12 +223,16 @@ describe("coreScreenStyles", () => {
     }
   });
 
-  test("CoreScreenStyles mounts Daylight Shrine CSS with responsive 2-column laptop guild grid", () => {
+  test("CoreScreenStyles mounts Daylight Shrine CSS with zero-scroll tabbed quest chronicle and 2-column laptop grid", () => {
     const out = renderToStaticMarkup(<CoreScreenStyles />);
     expect(out.startsWith("<style")).toBe(true);
     expect(out).toContain("data-ancestra-core-screens");
     expect(coreScreenCss).toContain("repeat(2, minmax(0, 1fr))");
+    expect(coreScreenCss).toContain(".anc-qb");
+    expect(coreScreenCss).toContain(".anc-qb-tabs");
+    expect(coreScreenCss).toContain(".anc-qb-subtabs");
     expect(coreScreenCss).toContain(".anc-core-timeline");
+    expect(coreScreenCss).toContain(".anc-core-objection");
     expect(coreScreenCss).toContain(".anc-core-loader");
     expect(coreScreenCss).toContain("prefers-reduced-motion: reduce");
   });
@@ -194,15 +250,29 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(read(html)).toContain("Loading…");
   });
 
-  test("wires AppShell with server status (energy, totalLevel, displayName) when signed in", () => {
-    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, unlocks: SAMPLE_UNLOCKS });
+  test("wires AppShell with server status, EndedFights, and Quest Chronicle when signed in", () => {
+    serverSays({
+      me: SAMPLE_ME,
+      tasks: SAMPLE_TASKS,
+      unlocks: SAMPLE_UNLOCKS,
+      endedFights: [
+        {
+          about: "fight",
+          id: "ended-1",
+          kind: "wild",
+          endedAt: Date.UTC(2026, 11, 27, 9, 0),
+          entryEnergy: 0,
+        },
+      ],
+    });
     const html = renderToStaticMarkup(<Game />);
     expect(html).toContain("data-ancestra-core-screens");
     expect(html).toContain('aria-label="Profile, Jasper"');
     expect(html).toContain('<span class="anc-status__num">60</span>');
     expect(html).toContain('<span class="anc-status__num">19</span>');
     expect(html).not.toContain("anc-frame--full-bleed");
-    expect(read(html)).toContain("Jasper&#x27;s Quest Board");
+    expect(read(html)).toContain("Your wild fight ended");
+    expect(read(html)).toContain("Quest Chronicle");
   });
 
   test("enables fullBleed on AppShell when viewing the World screen", () => {
@@ -226,7 +296,7 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
   });
 });
 
-describe("TasksScreen (RPG Quest Board & Live SkillLevelsPanel)", () => {
+describe("TasksScreen (Zero-Scroll Multi-Tier Tabbed Quest Chronicle)", () => {
   test("shows a Daylight Shrine loading card while tasks are loading", () => {
     serverSays({ tasks: undefined, me: SAMPLE_ME });
     const html = renderToStaticMarkup(<TasksScreen />);
@@ -234,45 +304,221 @@ describe("TasksScreen (RPG Quest Board & Live SkillLevelsPanel)", () => {
     expect(read(html)).toContain("Loading…");
   });
 
-  test("renders hero quest board, live server SkillLevelsPanel, all 5 guilds, exact tick aria-labels, and UnlocksCard", () => {
+  test("defaults to Dailies tab with compact header strip, Tier-1 primary tabs, Tier-2 skill filter bar, and daily quest cards", () => {
     serverSays({ tasks: SAMPLE_TASKS, me: SAMPLE_ME, unlocks: SAMPLE_UNLOCKS });
     const html = renderToStaticMarkup(<TasksScreen />);
     const text = read(html);
 
-    // Daily Quest Board hero progress
-    expect(text).toContain("DAILY QUEST BOARD");
-    expect(text).toContain("DAY 2026-12-27");
-    expect(text).toContain("2 / 5"); // daily sealed
-    expect(text).toContain("2 / 6"); // total tasks ticked
+    // Compact Header Strip
+    expect(html).toContain('data-quest-board="tabbed"');
+    expect(text).toContain("Quest Chronicle");
+    expect(text).toContain("Jasper • Day 2026-12-27");
+    expect(text).toContain("+40 Energy");
+    expect(text).toContain("+100 XP");
+    expect(text).toContain("2/5 Active");
 
-    // Live server SkillLevelsPanel (#41): uses server me.totalLevel (19), never summing rows (4+3+99+2+1=109)
-    expect(html).toContain("anc-skills");
-    expect(html).toContain('<span class="anc-skills__total-value">19</span>');
-    expect(text).toContain("Life Skill Mastery");
+    // Tier-1 Primary Category Nav Bar (role="tablist")
+    expect(html).toContain('role="tablist" aria-label="Quest categories"');
+    expect(html).toContain('id="anc-qb-tab-dailies" aria-selected="true"');
+    expect(text).toContain("Dailies 2/5");
+    expect(text).toContain("Weeklies 0/1");
+    expect(text).toContain("Monthlies 0/1");
+    expect(text).toContain("Quests 0");
+    expect(text).toContain("Skills &amp; Unlocks Lv 19");
 
-    // All 5 Skill Guild Cards + max-level badge + XP StatBars
+    // Tier-2 Sub-Navigation Skill Filter Bar
+    expect(html).toContain('role="tablist" aria-label="Filter quests by life skill"');
+    expect(html).toContain('id="anc-qb-skill-all" aria-selected="true"');
     for (const skill of ["Running", "Tennis", "Golf", "Survival", "Cooking"]) {
       expect(text).toContain(skill);
-      expect(html).toContain(`aria-label="${skill} XP"`);
     }
-    expect(html).toContain("anc-badge--ex");
-    expect(text).toContain("Max level reached");
+    expect(text).toContain("All 2/5");
+    expect(text).toContain("Running 1/1");
+    expect(text).toContain("Tennis 0/1");
 
-    // Exact Tick / Done aria-label contract & reward badges
+    // Daily tasks visible with exact Tick / Done aria-labels; weekly/monthly/unlocks tucked in their tabs
     expect(html).toContain('aria-label="Run 5km, done"');
     expect(html).toContain('aria-label="Tick Play 1 set of tennis"');
-    expect(html).toContain('aria-label="Tick Run 15km this week"');
+    expect(html).toContain('aria-label="Tick Hit 50 range balls"');
+    expect(html).toContain('aria-label="Drink 2L of water, done"');
+    expect(html).toContain('aria-label="Tick Cook a real meal"');
     expect(html).toContain("anc-core-tick-btn--done");
-    expect(text).toContain("+50 XP");
-    expect(text).toContain("+20 energy");
-    expect(text).toContain("+100 XP");
+    expect(html).not.toContain('aria-label="Tick Run 15km this week"');
+    expect(html).not.toContain('aria-label="Tick Run 60km this month"');
+    expect(text).not.toContain("Shrine Progression Ladder");
+  });
 
-    // Embedded Shrine Progression Ladder
-    expect(text).toContain("Shrine Progression Ladder");
+  test("keeps Quest Chronicle header stable while me is still loading", () => {
+    serverSays({ tasks: SAMPLE_TASKS, me: undefined });
+    const html = renderToStaticMarkup(<TasksScreen />);
+    const text = read(html);
+    expect(text).toContain("Quest Chronicle");
+    expect(text).toContain("Sunlit Shrine Board");
+  });
+
+  test("switches cleanly across Weeklies, Monthlies, Quests, and Skills & Unlocks tabs", () => {
+    serverSays({ tasks: SAMPLE_TASKS, me: SAMPLE_ME, unlocks: SAMPLE_UNLOCKS });
+
+    // Weeklies tab
+    const weekliesHtml = renderToStaticMarkup(<TasksScreen initialTab="weeklies" />);
+    expect(weekliesHtml).toContain('id="anc-qb-tab-weeklies" aria-selected="true"');
+    expect(weekliesHtml).toContain('aria-label="Tick Run 15km this week"');
+    expect(weekliesHtml).not.toContain('aria-label="Run 5km, done"');
+    expect(read(weekliesHtml)).toContain("+100 XP");
+    expect(read(weekliesHtml)).toContain("XP milestone");
+
+    // Monthlies tab (with task)
+    const monthliesHtml = renderToStaticMarkup(<TasksScreen initialTab="monthlies" />);
+    expect(monthliesHtml).toContain('id="anc-qb-tab-monthlies" aria-selected="true"');
+    expect(monthliesHtml).toContain('aria-label="Tick Run 60km this month"');
+    expect(read(monthliesHtml)).toContain("+200 XP");
+
+    // Monthlies tab (empty state when no monthly tasks exist)
+    serverSays({
+      tasks: { ...SAMPLE_TASKS, tasks: SAMPLE_TASKS.tasks.filter((t) => t.rhythm !== "monthly") },
+      me: SAMPLE_ME,
+      unlocks: SAMPLE_UNLOCKS,
+    });
+    const emptyMonthlies = renderToStaticMarkup(<TasksScreen initialTab="monthlies" />);
+    expect(read(emptyMonthlies)).toContain("No Monthlies Posted Yet");
+    expect(read(emptyMonthlies)).toContain("View Daily Deeds");
+
+    // Quests tab (tasteful empty state, no Tier-2 skill filter bar)
+    serverSays({ tasks: SAMPLE_TASKS, me: SAMPLE_ME, unlocks: SAMPLE_UNLOCKS });
+    const questsHtml = renderToStaticMarkup(<TasksScreen initialTab="quests" />);
+    expect(questsHtml).toContain('id="anc-qb-tab-quests" aria-selected="true"');
+    expect(questsHtml).not.toContain('aria-label="Filter quests by life skill"');
+    expect(read(questsHtml)).toContain("Guild Quests Open Soon");
+    expect(read(questsHtml)).toContain("View Daily Deeds");
+
+    // Skills & Unlocks tab (houses live server SkillLevelsPanel + UnlocksCard)
+    const skillsHtml = renderToStaticMarkup(<TasksScreen initialTab="skills" />);
+    const skillsText = read(skillsHtml);
+    expect(skillsHtml).toContain('id="anc-qb-tab-skills" aria-selected="true"');
+    expect(skillsHtml).not.toContain('aria-label="Filter quests by life skill"');
+    expect(skillsHtml).toContain("anc-skills");
+    // Uses server me.totalLevel (19), never summing skill rows (4+3+99+2+1=109)
+    expect(skillsHtml).toContain('<span class="anc-skills__total-value">19</span>');
+    expect(skillsText).toContain("Life Skill Mastery");
+    expect(skillsHtml).toContain("anc-badge--ex");
+    expect(skillsText).toContain("Max level reached");
+    expect(skillsText).toContain("Shrine Progression Ladder");
+  });
+
+  test("filters active quests by Tier-2 skill sub-tabs and renders inline Guild Mastery focus strip", () => {
+    serverSays({ tasks: SAMPLE_TASKS, me: SAMPLE_ME, unlocks: SAMPLE_UNLOCKS });
+
+    // Filtered to Tennis inside Dailies
+    const tennisHtml = renderToStaticMarkup(<TasksScreen initialTab="dailies" initialSkill="tennis" />);
+    const tennisText = read(tennisHtml);
+    expect(tennisHtml).toContain('id="anc-qb-skill-tennis" aria-selected="true"');
+    expect(tennisHtml).toContain('aria-label="Tennis XP"');
+    expect(tennisText).toContain("Court Rally Guild");
+    expect(tennisHtml).toContain('aria-label="Tick Play 1 set of tennis"');
+    expect(tennisHtml).not.toContain('aria-label="Run 5km, done"');
+    expect(tennisHtml).not.toContain('aria-label="Tick Cook a real meal"');
+
+    // Filtered to max-level Golf inside Dailies
+    const golfHtml = renderToStaticMarkup(<TasksScreen initialTab="dailies" initialSkill="golf" />);
+    expect(golfHtml).toContain('aria-label="Golf XP"');
+    expect(golfHtml).toContain("anc-badge--ex");
+    expect(read(golfHtml)).toContain("Max level reached");
+
+    // Filtered to a skill with 0 tasks in Weeklies -> shows recovery CTA to view all Weeklies
+    const emptyWeeklySkill = renderToStaticMarkup(<TasksScreen initialTab="weeklies" initialSkill="tennis" />);
+    expect(read(emptyWeeklySkill)).toContain("No weeklies for Tennis yet");
+    expect(read(emptyWeeklySkill)).toContain("Show all Weeklies");
+  });
+
+  test("handles Tier-1 tab clicks, Tier-2 skill sub-tab clicks, and task ticking inside filtered tabs", () => {
+    const onTabChange = vi.fn();
+    const onSkillChange = vi.fn();
+    const onTick = vi.fn();
+
+    const tree = TasksBoardView({
+      list: SAMPLE_TASKS,
+      me: SAMPLE_ME,
+      activeTab: "dailies",
+      selectedSkill: "tennis",
+      sending: [],
+      message: "",
+      onTabChange,
+      onSkillChange,
+      onTick,
+    });
+    const elements = collectElements(tree);
+
+    // Click Tier-1 tabs
+    const weekliesTab = elements.find((el) => (el.props as { id?: string }).id === "anc-qb-tab-weeklies");
+    const skillsTab = elements.find((el) => (el.props as { id?: string }).id === "anc-qb-tab-skills");
+    expect(weekliesTab).toBeDefined();
+    expect(skillsTab).toBeDefined();
+    (weekliesTab!.props as { onClick: () => void }).onClick();
+    (skillsTab!.props as { onClick: () => void }).onClick();
+    expect(onTabChange).toHaveBeenNthCalledWith(1, "weeklies");
+    expect(onTabChange).toHaveBeenNthCalledWith(2, "skills");
+
+    // Click Tier-2 skill filter pills
+    const allPill = elements.find((el) => (el.props as { id?: string }).id === "anc-qb-skill-all");
+    const runningPill = elements.find((el) => (el.props as { id?: string }).id === "anc-qb-skill-running");
+    expect(allPill).toBeDefined();
+    expect(runningPill).toBeDefined();
+    (allPill!.props as { onClick: () => void }).onClick();
+    (runningPill!.props as { onClick: () => void }).onClick();
+    expect(onSkillChange).toHaveBeenNthCalledWith(1, "all");
+    expect(onSkillChange).toHaveBeenNthCalledWith(2, "running");
+
+    // Click Tick inside filtered Tennis tab
+    const tickButton = elements.find(
+      (el) => (el.props as { "aria-label"?: string })["aria-label"] === "Tick Play 1 set of tennis",
+    );
+    expect(tickButton).toBeDefined();
+    expect((tickButton!.props as { disabled?: boolean }).disabled).toBe(false);
+    (tickButton!.props as { onClick: () => void }).onClick();
+    expect(onTick).toHaveBeenCalledWith("tennis-rally");
+
+    // Verify done and sending tasks stay disabled
+    const doneTree = TasksBoardView({
+      list: SAMPLE_TASKS,
+      me: SAMPLE_ME,
+      activeTab: "dailies",
+      selectedSkill: "all",
+      sending: ["tennis-rally"],
+      message: "",
+      onTabChange,
+      onSkillChange,
+      onTick,
+    });
+    const doneElements = collectElements(doneTree);
+    const doneBtn = doneElements.find((el) => (el.props as { "aria-label"?: string })["aria-label"] === "Run 5km, done");
+    const sendingBtn = doneElements.find(
+      (el) => (el.props as { "aria-label"?: string })["aria-label"] === "Tick Play 1 set of tennis",
+    );
+    expect((doneBtn!.props as { disabled?: boolean }).disabled).toBe(true);
+    expect((sendingBtn!.props as { disabled?: boolean }).disabled).toBe(true);
+  });
+
+  test("pure filter and keyboard roving tab helpers behave deterministically", () => {
+    expect(tasksForTab(SAMPLE_TASKS.tasks, "dailies")).toHaveLength(5);
+    expect(tasksForTab(SAMPLE_TASKS.tasks, "weeklies")).toHaveLength(1);
+    expect(tasksForTab(SAMPLE_TASKS.tasks, "monthlies")).toHaveLength(1);
+    expect(tasksForTab(SAMPLE_TASKS.tasks, "quests")).toHaveLength(0);
+    expect(filterTasksBySkill(tasksForTab(SAMPLE_TASKS.tasks, "dailies"), "all")).toHaveLength(5);
+    expect(filterTasksBySkill(tasksForTab(SAMPLE_TASKS.tasks, "dailies"), "cooking").map((t) => t.id)).toEqual([
+      "cooking-meal",
+    ]);
+
+    const ids: readonly QuestBoardTab[] = PRIMARY_TABS.map((t) => t.id);
+    expect(nextTabFromKey(ids, "dailies", "ArrowRight")).toBe("weeklies");
+    expect(nextTabFromKey(ids, "skills", "ArrowRight")).toBe("dailies");
+    expect(nextTabFromKey(ids, "dailies", "ArrowLeft")).toBe("skills");
+    expect(nextTabFromKey(ids, "weeklies", "Home")).toBe("dailies");
+    expect(nextTabFromKey(ids, "weeklies", "End")).toBe("skills");
+    expect(nextTabFromKey(ids, "weeklies", "Enter")).toBeNull();
   });
 });
 
-describe("FeedScreen (Guild Chronicle & Adventure Log)", () => {
+describe("FeedScreen (Guild Chronicle, Adventure Log & Honesty Controls)", () => {
   test("shows a loading state while feed is loading", () => {
     serverSays({ feed: undefined });
     expect(read(renderToStaticMarkup(<FeedScreen />))).toContain("Loading…");
@@ -287,7 +533,7 @@ describe("FeedScreen (Guild Chronicle & Adventure Log)", () => {
     expect(text).toContain("0 deeds");
   });
 
-  test("renders timeline entries with avatar initials, skill guild badges, XP ribbons, and timestamps", () => {
+  test("renders timeline entries with avatar crests, skill guild badges, XP ribbons, honesty buttons, objections, and replies", () => {
     serverSays({ feed: SAMPLE_FEED });
     const html = renderToStaticMarkup(<FeedScreen />);
     const text = read(html);
@@ -297,6 +543,8 @@ describe("FeedScreen (Guild Chronicle & Adventure Log)", () => {
     expect(html).toContain(">K</span>");
     expect(html).toContain("anc-core-skill-pill");
     expect(html).toContain("anc-core-xp-ribbon");
+    expect(html).toContain("anc-core-objections");
+    expect(html).toContain("anc-core-objection__reply");
     expect(html).toContain("<time");
     expect(text).toContain("Jasper");
     expect(text).toContain("Running");
@@ -306,6 +554,19 @@ describe("FeedScreen (Guild Chronicle & Adventure Log)", () => {
     expect(text).toContain("+50 XP");
     expect(text).toContain("2 deeds");
     expect(text).toContain("2 travelers");
+    expect(text).toContain("Takeout box was visible.");
+    expect(text).toContain("Kristian replied: That was only the dessert!");
+  });
+
+  test("styles removed entries with Removed badge and muted card styling", () => {
+    serverSays({
+      feed: [{ ...SAMPLE_FEED[0], removed: true, objections: [] }],
+    });
+    const html = renderToStaticMarkup(<FeedScreen />);
+    expect(html).toContain("anc-core-entry--removed");
+    expect(html).toContain("anc-core-removed-badge");
+    expect(read(html)).toContain("Run 5km (Running) Removed");
+    expect(read(html)).not.toContain("XP");
   });
 });
 
@@ -322,9 +583,9 @@ describe("UnlocksCard (Milestone Shrine Ladder)", () => {
     expect(text).toContain("Total level 9");
     expect(text).toContain("1 / 2 reached");
     expect(text).toContain("NEXT MILESTONE");
-    expect(text).toContain("Region 3");
+    expect(text).toContain("Underglow");
     expect(text).toContain("1 lv to go");
-    expect(html).toContain('aria-label="Progress toward Region 3"');
+    expect(html).toContain('aria-label="Progress toward Underglow"');
     expect(html).toContain("anc-core-milestone--reached");
     expect(html).toContain("anc-core-milestone--locked");
     expect(html).toContain("anc-core-milestone--next");
@@ -340,7 +601,7 @@ describe("UnlocksCard (Milestone Shrine Ladder)", () => {
         total: 15,
         unlocks: [
           { id: "breeding", name: "Breeding", level: 8, reached: true },
-          { id: "locked-region", name: "Region 3", level: 10, reached: true },
+          { id: "locked-region", name: "Underglow", level: 10, reached: true },
         ],
       },
     });
@@ -348,5 +609,27 @@ describe("UnlocksCard (Milestone Shrine Ladder)", () => {
     expect(html).toContain("anc-core-unlocks__complete");
     expect(read(html)).toContain("All total-level milestones reached!");
     expect(read(html)).toContain("2 / 2 reached");
+  });
+});
+
+describe("Copy hygiene (zero em dashes)", () => {
+  test("user-facing copy in TasksScreen, FeedScreen, UnlocksCard, and Game contains zero em dashes", () => {
+    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, feed: SAMPLE_FEED, unlocks: SAMPLE_UNLOCKS });
+    const tabs: readonly QuestBoardTab[] = ["dailies", "weeklies", "monthlies", "quests", "skills"];
+    const skills: readonly SkillFilter[] = ["all", "running", "tennis"];
+
+    for (const tab of tabs) {
+      expect(read(renderToStaticMarkup(<TasksScreen initialTab={tab} />)), `TasksScreen:${tab}`).not.toContain("\u2014");
+    }
+    for (const skill of skills) {
+      expect(read(renderToStaticMarkup(<TasksScreen initialTab="dailies" initialSkill={skill} />)), `TasksScreen:${skill}`).not.toContain("\u2014");
+    }
+    expect(read(renderToStaticMarkup(<FeedScreen />))).not.toContain("\u2014");
+    expect(read(renderToStaticMarkup(<UnlocksCard />))).not.toContain("\u2014");
+    expect(read(renderToStaticMarkup(<ShrineLoadingScreen />))).not.toContain("\u2014");
+    const noticesHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
+    const mainNotices = noticesHtml.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+    expect(mainNotices).toContain("Shrine Bell");
+    expect(read(mainNotices.replace(/<style[\s\S]*?<\/style>/g, ""))).not.toContain("\u2014");
   });
 });

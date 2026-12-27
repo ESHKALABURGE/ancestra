@@ -169,6 +169,17 @@ test("a forfeited secret draft does not say anything about the other player's hi
   expect(words(view)).not.toContain("team so far");
 });
 
+test("each skill in a draft that may be read says what it does in its own words, and an EX one what EX adds", () => {
+  const effects = [{ effect: "strike" as const, strength: 30 }];
+  const mine = draftCreature("a1", "Alder", { arms: { skill: { name: "Made-up Drizzle", description: "It rains.", effects } } });
+  const theirs = draftCreature("b1", "Birch", {
+    arms: { ex: true, skill: { name: "Made-up Pour", description: "It pours.", exDescription: "It floods.", effects } },
+  });
+  const said = words(draftGoing({ canPick: [mine], theirPicks: [theirs] }));
+  expect(said).toContain("Arms: Made-up Drizzle. Strike, strength 30. It rains.");
+  expect(said).toContain("Arms: Made-up Pour (EX). Strike, strength 30. It pours. EX: It floods.");
+});
+
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
   const birch = draftCreature("b1", "Birch");
   const withHidden = { ...birch, parts: [hiddenCard("b1", "crown"), ...birch.parts.slice(1)] } as unknown as DraftCreature;
@@ -203,4 +214,21 @@ test("the server is asked to check when the draft has not begun and when a pick'
 test("once a pick's time has passed by this clock the screen says the time is up", () => {
   const late = read(renderToStaticMarkup(<PvpDraft view={draftGoing()} now={NOW + 50 * SECOND} />));
   expect(late).toContain("This pick ends at 14:03:42. The time is up.");
+});
+
+test("a creature with a name of its own is shown by it, with its class, on both teams and on its button", () => {
+  const named = (id: string, className: string, name: string) => ({ ...draftCreature(id, className), name });
+  const html = page(draftGoing({ canPick: [named("a1", "Alder", "Mossy")], theirPicks: [named("b1", "Birch", "<b>Bo</b>")] }));
+  expect(read(html)).toContain("Mossy (Alder)");
+  expect(buttonsIn(html)).toContainEqual({ label: "Pick", name: "Pick Mossy (Alder)", disabled: false });
+  // A name is only ever text.
+  expect(html).toContain("&lt;b&gt;Bo&lt;/b&gt; (Birch)");
+});
+
+test("a locked creature is listed with why, and has no button to pick it", () => {
+  const reason = "This creature is locked. You can use it again at total level 10.";
+  const html = page(draftGoing({ canPick: [draftCreature("a1", "Alder")], locked: [{ ...draftCreature("a2", "Cedar"), reason }] }));
+  expect(html).toContain(reason);
+  expect(html).toContain('aria-label="Pick Alder"');
+  expect(html).not.toContain('aria-label="Pick Cedar"');
 });

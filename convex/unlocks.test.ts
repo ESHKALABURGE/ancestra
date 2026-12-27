@@ -52,7 +52,7 @@ test("rare creatures are on the list, and lock again when the level is lost", as
     const saved = await player(t);
     return t.run((ctx) => hasUnlock(ctx, saved, "rare-creatures"));
   };
-  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "Region 3"]);
+  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "Underglow"]);
   expect(await has()).toBe(false);
   await setTotalLevel(t, level);
   expect(await has()).toBe(true);
@@ -75,7 +75,7 @@ test("a gated region needs both the boss and the level, and shuts again if the l
   await expect(goIn()).rejects.toThrow("boss");
   await setPlayer(t, { bossesBeaten: ["region-2-boss"] });
   await goIn();
-  expect(await tala.query(api.walk.here, {})).toMatchObject({ regionLabel: "Region 3" });
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ regionLabel: "Underglow" });
 
   await setPlayer(t, before);
   await setTotalLevel(t, level - 1);
@@ -86,7 +86,11 @@ test("every gated region file names an unlock that has a level", async () => {
   const t = emptyGame();
   await newPlayer(t, "tala");
   const saved = await player(t);
-  for (const region of WORLD) gateOf(region, saved);
+  for (const region of WORLD) {
+    gateOf(region, saved);
+    // The list of unlocks and the world map must call it the same thing.
+    if (region.access.kind === "gated") expect(UNLOCKS[region.access.unlockId as keyof typeof UNLOCKS].name).toBe(region.label);
+  }
   const isOpen = await t.run((ctx) => regionsOpenTo(ctx, { ...saved, bossesBeaten: ["region-2-boss"] }).then((f) => WORLD.map(f)));
   expect(isOpen).toEqual([true, true, false]);
 });

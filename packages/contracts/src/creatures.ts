@@ -21,7 +21,13 @@ export const skillEffectSchema = z.discriminatedUnion("effect", [
   z.object({ effect: z.literal("heal"), strength }),
   z.object({ effect: z.literal("shield"), strength, turns }),
   z.object({ effect: z.literal("recovery"), strength, turns }),
-  z.object({ effect: z.literal("damageOverTime"), strength, turns }),
+  z.object({
+    effect: z.literal("damageOverTime"),
+    strength,
+    turns,
+    /** Burn or poison, so the two can sit side by side (#374). Optional until Jason has labelled every skill that has one. */
+    kind: z.enum(["burn", "poison"]).optional(),
+  }),
   z.object({ effect: z.literal("stun") }),
   z.object({ effect: z.literal("provoke"), turns }),
   z.object({ effect: z.literal("speed"), direction: z.enum(["up", "down"]), strength, turns }),
@@ -35,6 +41,29 @@ const one = skillEffectSchema;
 /** One to four effects. Only a rare skill may have more than `MOST_ORDINARY_EFFECTS` (#373). */
 const effects = z.union([z.tuple([one]), z.tuple([one, one]), z.tuple([one, one, one]), z.tuple([one, one, one, one])]);
 export const MOST_ORDINARY_EFFECTS = 2;
+
+/** What a combo makes stronger, and the effects on the skill that each one covers. */
+export const COMBO_MAKES_STRONGER = {
+  hit: ["strike", "sweep", "flurry"],
+  heal: ["heal", "recovery"],
+  shield: ["shield"],
+} as const satisfies Record<string, readonly SkillEffect["effect"][]>;
+
+/**
+ * A combo: part of the skill is stronger when something is already true (docs/decisions/2026-12-28-skill-combos.md).
+ * It is the same for the normal and the EX version. A key that is not listed here is refused, not ignored.
+ */
+export const strongerIfSchema = z.strictObject({
+  /** Whose effects are looked at: the creature using the skill, or the one it is used on. */
+  who: z.enum(["self", "target"]),
+  /** The effect that creature must already have. */
+  has: z.enum(["burn", "poison", "shield", "recovery", "speedUp", "speedDown", "empower", "expose", "stun", "provoke", "invisible"]),
+  /** What gets stronger. The skill's other effects stay as they are. */
+  makes: z.enum(["hit", "heal", "shield"]),
+  /** How much stronger, in percent: 50 is half as much again. */
+  byPercent: z.number().int().min(1).max(100),
+});
+export type StrongerIf = z.infer<typeof strongerIfSchema>;
 
 /** One battle skill, which is also one visible body part (D-23). */
 export const creatureSkillSchema = z
@@ -55,8 +84,22 @@ export const creatureSkillSchema = z
     effects,
     /** The slightly stronger EX version (D-25). */
     exEffects: effects,
+    /** A combo, on the few skills that have one. */
+    strongerIf: strongerIfSchema.optional(),
   })
   .superRefine((skill, ctx) => {
+    if (skill.strongerIf) {
+      const { who, makes } = skill.strongerIf;
+      const problem = (message: string) => ctx.addIssue({ code: "custom", path: ["strongerIf"], message: `${skill.id}: ${message}` });
+      const covered: readonly string[] = COMBO_MAKES_STRONGER[makes];
+      if (![skill.effects, skill.exEffects].every((list) => list.some(({ effect }) => covered.includes(effect)))) {
+        problem(`its combo makes a ${makes} stronger, so both versions need one`);
+      }
+      // The heal or shield lands on the user, and no single enemy was chosen to look at.
+      if (who === "target" && skill.target === "allEnemies" && makes !== "hit") {
+        problem(`a skill on every enemy has no one target that could make its ${makes} stronger`);
+      }
+    }
     if (skill.rare) return;
     for (const list of ["effects", "exEffects"] as const) {
       if (skill[list].length > MOST_ORDINARY_EFFECTS) {
@@ -102,6 +145,11 @@ export const creatureSchema = z
     origin: z.enum(["starter", "captured", "bred"]),
     /** Both parents of a bred creature; empty for any other. */
     parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),
+    /**
+     * The ids of the regions it comes from (#429): the one it was caught in, or every region its parents come from.
+     * Empty for a starter creature and its line. Left out only on a creature saved before #429 and not filled in yet.
+     */
+    regionIds: z.array(z.string().min(1)).optional(),
     /** How many times it has bred (pull request 214). */
     breedCount: z.number().int().min(0),
     createdAt: z.number(),
@@ -111,5 +159,13 @@ export const creatureSchema = z
   .refine((c) => (c.origin === "bred") === (c.parentIds.length === 2), {
     message: "A bred creature has two parents, and any other has none",
     path: ["parentIds"],
+  })
+  .refine((c) => !c.regionIds || c.origin === "bred" || c.regionIds.length === (c.origin === "captured" ? 1 : 0), {
+    message: "A captured creature comes from one region, and a starter creature from none",
+    path: ["regionIds"],
+  })
+  .refine((c) => !c.regionIds || new Set(c.regionIds).size === c.regionIds.length, {
+    message: "A creature names each of its regions once",
+    path: ["regionIds"],
   });
 export type Creature = z.infer<typeof creatureSchema>;

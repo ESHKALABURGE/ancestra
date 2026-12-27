@@ -212,7 +212,7 @@ Every skill has an EX version (`D-25`). It is **the same skill with one extensio
 - **Never a new skill.** An EX skill still does everything the normal one does, for the same purpose.
 - **Slightly stronger.** An extension is a bonus, not a replacement for a rarer skill.
 - **Examples of an extension:** a burn that lasts one more turn, a bigger shield, or a small second effect on a skill that has only one.
-- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
+- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects, or up to four on a rare skill. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
 
 How EX is earned is in `docs/design/breeding-ex.md` section 2.
 
@@ -225,7 +225,9 @@ A creature can use all five of its skills in a battle. After it uses one, that s
 | Common, and only attacks one enemy | None |
 | Any other common skill | 1 turn |
 | Uncommon | 2 turns |
-| Rare | 3 turns |
+| Rare | 4 turns |
+
+Rare was 3 turns until rare skills could have up to four effects (`docs/decisions/2026-12-28-rare-skills-and-combos.md`).
 
 Three effects wait longer, whatever the skill's rarity:
 
@@ -233,7 +235,7 @@ Three effects wait longer, whatever the skill's rarity:
 |---|---|
 | Stun | 5 turns |
 | Cleanse on the whole team | 5 turns |
-| Invisible | 2 turns, or 3 on a rare skill |
+| Invisible | 2 turns, or 4 on a rare skill |
 
 - **The longest wait counts** when more than one line fits.
 - **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.

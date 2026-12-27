@@ -1,6 +1,6 @@
 // The shapes of a battle: the creatures in it, what is on them, a move, and what happened.
 // The rules are in docs/design/battle.md. Section numbers below point there.
-import type { CreatureSkill } from "../../../contracts/src/index.ts";
+import type { CreatureSkill, SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import type { EffectName } from "../skills";
 import type { DamageAdjustment, DamageFormula, Stats } from "./damage";
@@ -38,12 +38,15 @@ export interface BattleCreature {
 
 /**
  * What can sit on a creature for a while. Each is one "same effect" for the no-stacking rule (7.3):
- * Speed up and Speed down are two different effects, and so are Empower and Expose.
+ * Speed up and Speed down are two different effects, and so are Empower and Expose, and Burn and Poison.
+ * "damageOverTime" is damage over time whose skill does not say which of those two it is. How it meets
+ * them is in `sameEffectOn` (effects.ts).
  */
 export type EffectKind =
   | "shield"
   | "recovery"
   | "damageOverTime"
+  | DamageOverTimeLabel
   | "stun"
   | "provoke"
   | "speedUp"
@@ -52,8 +55,14 @@ export type EffectKind =
   | "empower"
   | "expose";
 
+/** What a skill may say its damage over time is: burn or poison. */
+export type DamageOverTimeLabel = NonNullable<Extract<SkillEffect, { effect: "damageOverTime" }>["kind"]>;
+
+/** Every kind of damage over time: with no label, burn and poison. */
+export const DAMAGE_OVER_TIME_KINDS: readonly EffectKind[] = ["damageOverTime", "burn", "poison"];
+
 /** The effects that Cleanse removes (7.1). Every other effect helps the creature it is on, or its team. */
-export const HARMFUL_EFFECTS: readonly EffectKind[] = ["damageOverTime", "stun", "speedDown", "expose"];
+export const HARMFUL_EFFECTS: readonly EffectKind[] = [...DAMAGE_OVER_TIME_KINDS, "stun", "speedDown", "expose"];
 
 /** An effect that is on a creature right now. */
 export interface ActiveEffect {
@@ -61,7 +70,7 @@ export interface ActiveEffect {
   /**
    * How strong it is. The bigger one is "the stronger one" for the no-stacking rule (7.3).
    * Shield: the damage it can still absorb. Recovery: the Health restored each turn.
-   * Damage over time: the damage each turn. Speed up or down, Empower and Expose: a percent.
+   * Damage over time, burn and poison: the damage each turn. Speed up or down, Empower and Expose: a percent.
    * Stun, Provoke and Invisible: always 0.
    */
   size: number;
@@ -199,6 +208,8 @@ export type DidNothingReason =
   | "lastTargetable"
   /** Invisible: the target is already invisible, or has not been targetable for a full turn of its own since it last was. */
   | "mustBeSeenFirst"
+  /** The target already has a stronger one of the same effect, which stays exactly as it was (7.3). */
+  | "strongerAlreadyThere"
   /** Cleanse: the target has no harmful effect. */
   | "nothingToRemove"
   /** Heal: the target is at full Health. */
@@ -275,13 +286,13 @@ export type BattleEvent =
       byId: string | null;
       skillId: string | null;
     }
-  /** An effect on a skill did nothing. `effect` is its name on the menu (7.1). */
+  /** An effect on a skill did nothing. `effect` is its name on the menu (7.1), or burn or poison when the skill says which. */
   | {
       type: "effectDidNothing";
       byId: string;
       skillId: string | null;
       targetId: string | null;
-      effect: EffectName;
+      effect: EffectName | DamageOverTimeLabel;
       reason: DidNothingReason;
     }
   /**
@@ -296,9 +307,13 @@ export type BattleEvent =
   | { type: "turnLost"; creatureId: string; reason: "stun" | "timedOut" }
   /** Sudden death damage at the start of a creature's turn (7.4). No shield absorbs it. */
   | { type: "suddenDeathDamage"; targetId: string; amount: number; healthLeft: number; defeated: boolean }
-  /** Damage over time at the start of a creature's turn. `byId` is the creature that put it there. */
+  /**
+   * Damage over time at the start of a creature's turn. `byId` is the creature that put it there. `kind` says
+   * whether it is burn or poison, and is left out when its skill does not.
+   */
   | {
       type: "damageOverTime";
+      kind?: DamageOverTimeLabel;
       byId: string;
       skillId: string | null;
       targetId: string;

@@ -101,6 +101,8 @@ export interface WildGroupSettings {
   /**
    * The chance, from 0 to 1, that a part carries a rare skill, when its table allows one for that class and part.
    * How often a rare skill the table allows really appears. Justin's starting number, to be tuned (#138).
+   * At 0 none does. The same seed then gives the same group, with an ordinary skill of the same class and part
+   * wherever a rare one would have been: that is what a player below the level for rare creatures meets.
    */
   rareSkillChance: number;
 }
@@ -161,7 +163,7 @@ export function makeWildGroup(
       const mixed = random() < mixedPartChance && others.length > 0;
       const classId = mixed ? pickByWeight(others, random).classId : entry.classId;
       const { common, rare } = skillsFor(classId, part, table, classes);
-      const useRare = rare.length > 0 && (random() < settings.rareSkillChance || common.length === 0);
+      const useRare = rare.length > 0 && random() < settings.rareSkillChance;
       const choices = useRare ? rare : common;
       genes[part] = { skillId: choices[randomIndex(random, choices.length)], ex: false, exPoints: 0 };
     }
@@ -231,9 +233,9 @@ export function checkEncounterTable(table: EncounterTable, classes: readonly Wil
 
   for (const classId of tableClassIds) {
     for (const part of BODY_PARTS) {
-      const { common, rare } = skillsFor(classId, part, table, classes);
-      if (common.length + rare.length === 0) {
-        throw new Error(`${name} lists the class ${classId}, which has no skill it can use for the ${part}.`);
+      // A rare skill is not enough: a player below the level for rare creatures needs an ordinary one in its place.
+      if (skillsFor(classId, part, table, classes).common.length === 0) {
+        throw new Error(`${name} lists the class ${classId}, which has no ordinary skill it can use for the ${part}.`);
       }
     }
   }

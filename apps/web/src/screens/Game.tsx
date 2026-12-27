@@ -13,6 +13,7 @@ import {
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
@@ -129,6 +130,7 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
       status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}
     >
       <CoreScreenStyles />
+      <EndedFights />
       {activeView}
     </AppShell>
   );

@@ -185,15 +185,42 @@ test("winning from the tile is saved, and opens the way into region 3 for a play
   expect((await player()).bossesBeaten).toEqual([BOSS]);
   expect(await region3()).toMatchObject({ open: true, gate: { bossBeaten: true } });
 
-  // The escorts come first. After that the boss is still there, at the same price.
+  // The escorts come first. After that the boss is still there, at the same price, from the player's next day.
   expect((await here()).bossOffer).toBeNull();
   await expect(fight()).rejects.toThrow("Try or leave the wild creatures you beat first.");
   await tala.mutation(api.capture.leaveRest, { encounterId });
-  expect((await here()).bossOffer).toEqual({ energy: PRICE, canPay: true });
+  expect((await here()).bossOffer).toEqual({ energy: PRICE, canPay: true, opensAgainAt: "03:00" });
 
   await set({ position: wayIntoRegion3 });
   await step("up");
   expect((await here()).regionLabel).toBe(lockedRegion.label);
+});
+
+test("a boss beaten today is offered again tomorrow, and pressing Fight before then saves and charges nothing", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-28T12:00:00+08:00"), toFake: ["Date"] });
+  try {
+    const { tala, player, set, fights, here, step, fight, play } = await belowTheBoss();
+    await step("up");
+    const { encounterId } = await fight();
+    expect(await play(encounterId)).toBe("win");
+    await tala.mutation(api.capture.leaveRest, { encounterId });
+
+    const { energy } = await player();
+    await expect(fight()).rejects.toThrow("You have already fought this boss today. You can fight it again from 03:00");
+    expect(await fights()).toHaveLength(1);
+    expect(await player()).toMatchObject({ energy });
+
+    vi.setSystemTime(Date.parse("2026-12-29T03:00:00+08:00"));
+    // A new day starts with no energy, so they earn some first.
+    expect((await here()).bossOffer).toEqual({ energy: PRICE, canPay: false });
+    await tala.mutation(api.team.choose, { creatureIds: (await player()).teamIds });
+    await set({ energy: 50 });
+    expect((await here()).bossOffer).toEqual({ energy: PRICE, canPay: true });
+    await fight();
+    expect(await fights()).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("losing to the boss saves no win, keeps the price and leaves region 3 shut", async () => {

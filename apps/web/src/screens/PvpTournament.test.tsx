@@ -241,8 +241,8 @@ test("the PvP destination has two pages, and shows the one that is open", () => 
 test("a tournament match that was started is an accepted challenge with no wager, so the draft takes over", () => {
   const accepted = challenges({ outgoing: offer({ state: "accepted", wager: 0, yourTurn: false, answerBy: null, acceptedAt: NOW }) });
   const draft = { ...DRAFT_NOT_BEGUN, wager: 0 };
-  expect(pvpStep({ challenges: accepted, draft, match: null }, null)).toEqual({ step: "draft", draft, closes: null });
-  expect(pvpStep({ challenges: accepted, draft, match: matchOver() }, null).step).toBe("draft");
+  expect(pvpStep({ challenges: accepted, draft, match: null }, [])).toEqual({ step: "draft", draft, closes: null });
+  expect(pvpStep({ challenges: accepted, draft, match: matchOver() }, []).step).toBe("draft");
 });
 
 test("the tournament files import nothing from the game rules or the content", () => {

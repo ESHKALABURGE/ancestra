@@ -16,6 +16,12 @@ import { rewardFor, TASKS } from "./standIns";
 export const STAND_IN_BOSS_ENTRY_ENERGY = 20;
 
 /**
+ * How many fights a day a player gets against a boss they have beaten, counted in their own day (battle.md 3.3).
+ * A boss they have not beaten yet has no daily limit.
+ */
+export const DAILY_FIGHTS_WITH_A_BEATEN_BOSS = 1;
+
+/**
  * What a typical active day earns on the server today: every sample daily task ticked once (D-59). It is worked
  * out from the stand-in tasks and rewards in convex/standIns.ts, so the number has no second home here.
  */

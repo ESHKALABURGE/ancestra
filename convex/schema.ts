@@ -30,6 +30,8 @@ export default defineSchema({
     position,
     visitedMaps: v.array(v.string()),
     bossesBeaten: v.array(v.string()),
+    // Regions closed to this player for a while, and when each opens again (#335). Left out until the first one.
+    closedRegions: v.optional(v.array(v.object({ regionId: v.string(), until: v.number() }))),
     discovered: v.array(v.object({ skillId: v.string(), ex: v.boolean() })),
     teamIds: v.array(v.string()),
     createdAt: v.number(),
@@ -51,6 +53,8 @@ export default defineSchema({
     genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
+    // The regions it comes from (#429). Left out only until `creatureRegions:fillIn` has run on an older creature.
+    regionIds: v.optional(v.array(v.string())),
     breedCount: v.number(),
     createdAt: v.number(),
     releasedAt: v.optional(v.number()),
@@ -75,6 +79,16 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+
+  // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
+  objections: defineTable({
+    logId: v.id("activityLogs"),
+    objectorId: v.id("players"),
+    reason: v.string(),
+    objectedAt: v.number(),
+    reply: v.optional(v.object({ text: v.string(), repliedAt: v.number() })),
+    withdrawnAt: v.optional(v.number()),
+  }).index("by_log", ["logId"]),
 
   // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
   // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.

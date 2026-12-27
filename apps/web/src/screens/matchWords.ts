@@ -6,7 +6,8 @@ import {
   type EffectKind,
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
-import { skillPhrase } from "./effectPhrase";
+import { creatureName } from "./creatureName";
+import { skillPhrase, withDescription, type SkillWordsToSay } from "./effectPhrase";
 
 // Everything the PvP screens say about the battle inside a live match, in a player's words. Nothing here works
 // anything out: each function only puts what the server sent into a sentence. The effects are the menu in
@@ -19,6 +20,7 @@ import { skillPhrase } from "./effectPhrase";
 export interface NamedCreature {
   id: string;
   side: string;
+  name?: string;
   className: string;
 }
 
@@ -26,9 +28,9 @@ export interface NamedCreature {
 export const UNKNOWN_CREATURE = "A creature";
 
 /**
- * What every creature in a battle is called, by its id: whose it is, its class, and its place on its side, such
- * as "Your Emberoth 1" or "Bea's Thalune 2". The place is always there, so two creatures of the same class on
- * one side never share a name. The server sends each side in order, and that order is the place.
+ * What every creature in a battle is called, by its id: whose it is, its name or class, and its place on its
+ * side, such as "Your Emberoth 1" or "Bea's Mossy (Thalune) 2". The place is always there, so two creatures of the
+ * same class, or with the same name, on one side are never called the same. The server sends each side in order, and that order is the place.
  * `sideWords` is what each side is called, such as { A: "Your", B: "Bea's" }.
  */
 export function creatureNames(creatures: readonly NamedCreature[], sideWords: Record<string, string>): Record<string, string> {
@@ -36,7 +38,7 @@ export function creatureNames(creatures: readonly NamedCreature[], sideWords: Re
   const names: Record<string, string> = {};
   for (const creature of creatures) {
     const place = (placed[creature.side] = (placed[creature.side] ?? 0) + 1);
-    names[creature.id] = `${sideWords[creature.side] ?? creature.side} ${creature.className} ${place}`;
+    names[creature.id] = `${sideWords[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
   }
   return names;
 }
@@ -51,6 +53,8 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speedUp: "Speed up",
@@ -68,7 +72,9 @@ function effectWithSize(kind: EffectKind, size: number): string {
     case "recovery":
       return `Recovery ${tidy(size)} each turn`;
     case "damageOverTime":
-      return `Damage over time ${tidy(size)} each turn`;
+    case "burn":
+    case "poison":
+      return `${EFFECT_NAMES[kind]} ${tidy(size)} each turn`;
     case "speedUp":
     case "speedDown":
     case "empower":
@@ -116,6 +122,8 @@ const MENU_NAMES: Record<Extract<BattleEvent, { type: "effectDidNothing" }>["eff
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speed: "Speed up or down",
@@ -129,6 +137,7 @@ const DID_NOTHING: Record<DidNothingReason, (target: string) => string> = {
   cannotBeStunnedYet: (target) => `${target} cannot be stunned again until it has taken a turn`,
   lastTargetable: (target) => `${target} is the last creature on its side that can be targeted`,
   mustBeSeenFirst: (target) => `${target} must be seen for a full turn of its own before it can hide again`,
+  strongerAlreadyThere: (target) => `${target} already has a stronger one`,
   nothingToRemove: (target) => `${target} has nothing harmful on it`,
   fullHealth: (target) => `${target} is at full Health`,
   targetDefeated: (target) => `${target} was already defeated`,
@@ -166,7 +175,7 @@ export const UNDISCOVERED = "?";
 export const hiddenCardWords = (card: HiddenCard, partNames: Record<BodyPart, string>) => `${partNames[card.part]}: ${UNDISCOVERED}`;
 
 /** One of a creature's skills in a match as the server sends it, as far as saying it goes. */
-export interface SkillCardToSay {
+export interface SkillCardToSay extends SkillWordsToSay {
   name: string;
   part: BodyPart | null;
   ex: boolean;
@@ -176,20 +185,23 @@ export interface SkillCardToSay {
 
 /**
  * One skill card of a creature in a match as a line, starting with its body part. A card the player may read
- * says what the skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy."
- * A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in a
- * player's words.
+ * says what the skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy.",
+ * then the skill's own words. A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body
+ * parts in a player's words.
  */
 export function skillCardWords(card: SkillCardToSay | HiddenCard, partNames: Record<BodyPart, string>): string {
   if (isHiddenCard(card)) return hiddenCardWords(card, partNames);
   const part = card.part === null ? "" : `${partNames[card.part]}: `;
-  return `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
+  return withDescription(
+    `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`,
+    card,
+  );
 }
 
 /** One body part of a creature in a draft as the server sends it, as far as saying it goes. */
 export interface DraftPartToSay {
   part: BodyPart;
-  skill: { name: string; effects: readonly SkillEffect[] } | null;
+  skill: ({ name: string; effects: readonly SkillEffect[] } & SkillWordsToSay) | null;
   ex: boolean;
 }
 
@@ -200,7 +212,10 @@ export interface DraftPartToSay {
 export function draftPartWords(part: DraftPartToSay | HiddenCard, partNames: Record<BodyPart, string>): string {
   if (isHiddenCard(part)) return hiddenCardWords(part, partNames);
   if (!part.skill) return `${partNames[part.part]}: Unknown skill. This skill is missing from the game right now.`;
-  return `${partNames[part.part]}: ${part.skill.name}${part.ex ? " (EX)" : ""}. ${skillPhrase(part.skill.effects)}.`;
+  return withDescription(
+    `${partNames[part.part]}: ${part.skill.name}${part.ex ? " (EX)" : ""}. ${skillPhrase(part.skill.effects)}.`,
+    part.skill,
+  );
 }
 
 /** What a battle's events are put into words with: what each creature, each skill and each side is called. */
@@ -306,7 +321,8 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
     }
     case "damageOverTime": {
       const target = names.creature(event.targetId);
-      return `${target} took ${tidy(event.amount)} damage over time.${afterDamage(target, event)}`;
+      const damage = event.kind ? `${event.kind} damage` : "damage over time";
+      return `${target} took ${tidy(event.amount)} ${damage}.${afterDamage(target, event)}`;
     }
     case "recovery": {
       const target = names.creature(event.targetId);

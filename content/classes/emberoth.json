@@ -70,11 +70,11 @@
       "description": "White-hot horns burn one enemy and leave it dazed, so it misses its next turn.",
       "exDescription": "The burn is hotter and lasts one more turn.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 8, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 8, "turns": 2, "kind": "burn" },
         { "effect": "stun" }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 21, "turns": 3 },
+        { "effect": "damageOverTime", "strength": 21, "turns": 3, "kind": "burn" },
         { "effect": "stun" }
       ]
     },
@@ -86,15 +86,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "A ring of sunfire burns every enemy, and they take more damage for a short time.",
-      "exDescription": "The burn lasts one more turn.",
+      "description": "A ring of sunfire burns every enemy and leaves them open to more damage, and this creature deals more damage.",
+      "exDescription": "The burn is hotter and lasts one more turn.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 22, "turns": 2, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 18, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 39, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 32, "turns": 3, "kind": "burn" },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 18, "turns": 2 }
       ]
     },
     {
@@ -123,16 +125,16 @@
       "name": "Ember Gaze",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "A glowing stare hits one enemy, and its warmth heals this creature a little each turn.",
-      "exDescription": "The stare hits harder.",
+      "target": "oneAlly",
+      "description": "A glowing look warms one friend, who heals each turn and deals more damage for a short time.",
+      "exDescription": "The warmth is stronger, so the friend heals more.",
       "effects": [
-        { "effect": "strike", "strength": 18 },
-        { "effect": "recovery", "strength": 20, "turns": 2 }
+        { "effect": "recovery", "strength": 36, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 21 },
-        { "effect": "recovery", "strength": 20, "turns": 2 }
+        { "effect": "recovery", "strength": 47, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ]
     },
     {
@@ -146,11 +148,11 @@
       "description": "One enemy burns under a long stare, and this creature deals more damage for a short time.",
       "exDescription": "The burn is hotter.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 32, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 32, "turns": 2, "kind": "burn" },
         { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 45, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 45, "turns": 2, "kind": "burn" },
         { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
       ]
     },
@@ -180,15 +182,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Warm light covers the whole team, which heals each turn and deals more damage.",
+      "description": "Warm light covers the whole team, which heals each turn, deals more damage and is faster.",
       "exDescription": "The light is brighter, so the boost to damage is bigger.",
       "effects": [
-        { "effect": "recovery", "strength": 28, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "recovery", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "recovery", "strength": 28, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 40, "turns": 2 }
+        { "effect": "recovery", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 28, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
       ]
     },
     {
@@ -199,15 +203,16 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "One strong, burning punch on one enemy.",
+      "description": "One strong, burning punch on one enemy. It hits much harder if that enemy is burning.",
       "exDescription": "Two quick jabs follow the punch.",
       "effects": [
-        { "effect": "strike", "strength": 25 }
+        { "effect": "strike", "strength": 22 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 25 },
+        { "effect": "strike", "strength": 22 },
         { "effect": "flurry", "strength": 4, "hits": 2 }
-      ]
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "ember-claws",
@@ -221,11 +226,11 @@
       "exDescription": "The burn is hotter.",
       "effects": [
         { "effect": "strike", "strength": 18 },
-        { "effect": "damageOverTime", "strength": 24, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 24, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 18 },
-        { "effect": "damageOverTime", "strength": 30, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 30, "turns": 2, "kind": "burn" }
       ]
     },
     {
@@ -273,16 +278,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Glowing blades cut every enemy and leave them burning.",
-      "exDescription": "The burn lasts one more turn.",
+      "description": "Glowing blades cut every enemy and set them alight. The cuts are much deeper on every enemy that is already burning.",
+      "exDescription": "The burn is hotter and lasts one more turn.",
       "effects": [
-        { "effect": "sweep", "strength": 13 },
-        { "effect": "damageOverTime", "strength": 13, "turns": 2 }
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "damageOverTime", "strength": 12, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 13 },
-        { "effect": "damageOverTime", "strength": 21, "turns": 3 }
-      ]
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "damageOverTime", "strength": 19, "turns": 3, "kind": "burn" }
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "smoke-cloak",
@@ -311,16 +317,17 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Hits one enemy, and falling ash settles into a shield on this creature.",
+      "description": "Hits one enemy, and falling ash settles into a shield on this creature. The shield is much bigger if that enemy is burning.",
       "exDescription": "The shield is bigger.",
       "effects": [
-        { "effect": "strike", "strength": 18 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "strike", "strength": 15 },
+        { "effect": "shield", "strength": 13, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 18 },
-        { "effect": "shield", "strength": 28, "turns": 2 }
-      ]
+        { "effect": "strike", "strength": 15 },
+        { "effect": "shield", "strength": 24, "turns": 2 }
+      ],
+      "strongerIf": { "who": "target", "has": "burn", "makes": "shield", "byPercent": 50 }
     },
     {
       "id": "flame-cape",
@@ -334,11 +341,11 @@
       "exDescription": "The burn is hotter.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "damageOverTime", "strength": 20, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 20, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "damageOverTime", "strength": 26, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 26, "turns": 2, "kind": "burn" }
       ]
     },
     {
@@ -353,11 +360,11 @@
       "exDescription": "The shield is bigger.",
       "effects": [
         { "effect": "shield", "strength": 32, "turns": 2 },
-        { "effect": "damageOverTime", "strength": 28, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 28, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
         { "effect": "shield", "strength": 45, "turns": 2 },
-        { "effect": "damageOverTime", "strength": 28, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 28, "turns": 2, "kind": "burn" }
       ]
     },
     {
@@ -368,15 +375,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Wide wings of light shield the whole team, which also deals more damage for a short time.",
+      "description": "Wide wings of light heal and shield the whole team, which also deals more damage for a short time.",
       "exDescription": "The shields are bigger.",
       "effects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 },
+        { "effect": "heal", "strength": 8 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 21, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 },
+        { "effect": "heal", "strength": 8 }
       ]
     },
     {
@@ -408,10 +417,10 @@
       "description": "A lash of the tail sets one enemy burning fiercely.",
       "exDescription": "The burn is hotter.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 45, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 45, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 54, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 54, "turns": 2, "kind": "burn" }
       ]
     },
     {
@@ -443,10 +452,10 @@
       "description": "A swinging, white-hot tail burns every enemy.",
       "exDescription": "The swing also carries this creature along, and it is faster for a short time.",
       "effects": [
-        { "effect": "damageOverTime", "strength": 27, "turns": 2 }
+        { "effect": "damageOverTime", "strength": 27, "turns": 2, "kind": "burn" }
       ],
       "exEffects": [
-        { "effect": "damageOverTime", "strength": 27, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 27, "turns": 2, "kind": "burn" },
         { "effect": "speed", "direction": "up", "strength": 15, "turns": 2 }
       ]
     },
@@ -458,15 +467,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Streaks through the whole enemy team, hitting each enemy twice, and ends up blazing, so it deals more damage for a short time.",
-      "exDescription": "It hits every enemy three times.",
+      "description": "Streaks through every enemy with two quick hits and comes out blazing. This creature deals more damage and is faster.",
+      "exDescription": "It hits every enemy one more time.",
       "effects": [
-        { "effect": "flurry", "strength": 18, "hits": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "flurry", "strength": 12, "hits": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 20, "hits": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
       ]
     }
   ]
