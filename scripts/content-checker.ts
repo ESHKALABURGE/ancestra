@@ -1,0 +1,82 @@
+import type { z } from "zod";
+import { creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+
+export interface ContentFile {
+  /** Where it is inside content/, for example "regions/region-1.json". */
+  path: string;
+  text: string;
+}
+export interface CheckResult {
+  /** One line per problem, each starting with the file it is in. */
+  problems: string[];
+  /** Files that are valid JSON but have no agreed shape to check against yet. */
+  unchecked: string[];
+}
+
+/** The folders whose shape is agreed. Add a line here when another one is. */
+const SHAPES = {
+  regions: regionSchema,
+  classes: creatureClassSchema,
+  skills: lifeSkillFileSchema,
+} satisfies Record<string, z.ZodType>;
+type Folder = keyof typeof SHAPES;
+type Parsed = { [F in Folder]: { path: string; data: z.infer<(typeof SHAPES)[F]> }[] };
+
+export function checkContent(files: ContentFile[]): CheckResult {
+  const problems: string[] = [];
+  const unchecked: string[] = [];
+  const parsed: Parsed = { regions: [], classes: [], skills: [] };
+
+  for (const { path, text } of files) {
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch (error) {
+      problems.push(`${path}: not valid JSON. ${(error as Error).message}`);
+      continue;
+    }
+    const folder = path.split("/")[0];
+    if (!Object.hasOwn(SHAPES, folder)) {
+      unchecked.push(path);
+      continue;
+    }
+    const result = SHAPES[folder as Folder].safeParse(data);
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
+      }
+      continue;
+    }
+    if (path !== `${folder}/${result.data.id}.json`) {
+      problems.push(`${path}: the file name must match its id, "${result.data.id}"`);
+    }
+    (parsed[folder as Folder] as { path: string; data: unknown }[]).push({ path, data: result.data });
+  }
+
+  // Rules that need more than one file.
+  const unique = (what: string, items: { path: string; key: string }[]) => {
+    const first = new Map<string, string>();
+    for (const { path, key } of items) {
+      const other = first.get(key);
+      if (other) problems.push(`${path}: ${what} "${key}" is already used in ${other}`);
+      else first.set(key, path);
+    }
+  };
+  unique("place in the world", parsed.regions.map(({ path, data }) => ({ path, key: `${data.cell.x},${data.cell.y}` })));
+  unique("task id", parsed.skills.flatMap(({ path, data }) => data.tasks.map((t) => ({ path, key: t.id }))));
+  unique("skill id", parsed.classes.flatMap(({ path, data }) => data.skills.map((s) => ({ path, key: s.id }))));
+  const bosses = parsed.regions.flatMap(({ path, data }) => data.maps.flatMap((m) => (m.boss ? [{ path, key: m.boss.bossRef }] : [])));
+  unique("boss", bosses);
+  for (const { path, data } of parsed.regions) {
+    const { access } = data;
+    if (access.kind === "gated" && !bosses.some((boss) => boss.key === access.bossRef)) {
+      problems.push(`${path}: access.bossRef: no map has a boss called "${access.bossRef}"`);
+    }
+  }
+  for (const { path, data } of parsed.skills) {
+    for (const task of data.tasks) {
+      if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
+    }
+  }
+  return { problems, unchecked };
+}
