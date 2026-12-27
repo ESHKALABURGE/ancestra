@@ -90,3 +90,10 @@ export const creatureSchema = z
     path: ["parentIds"],
   });
 export type Creature = z.infer<typeof creatureSchema>;
+
+/** content/starter.json: the five skills every new player's first creature has (D-30). */
+export const starterSchema = z.object({
+  note: z.string().optional(),
+  genes: z.object({ crown: id, eyes: id, arms: id, mantle: id, tail: id }),
+});
+export type Starter = z.infer<typeof starterSchema>;
