@@ -53,7 +53,7 @@ D-15, D-16 (3v3, speed order, player picks move and target), D-20 to D-23 (no sp
 8. **EX upgrades (`D-25`):** How much stronger is an EX skill than the normal one? One general rule for all skills, or custom per skill?
 9. **Using skills in battle:** Can a creature use all five of its skills in battle, and is there any limit such as a cooldown?
 10. **Class tie-break (with Justin):** What happens when five genes split `2-2-1` or `1-1-1-1-1` and no class has a majority? (E.g., a balanced "Hybrid" class, or one main body slot like the Crown breaks the tie?)
-11. **Capture difficulty (`D-19`):** What makes one wild creature harder to capture than another, now that there are no species? (E.g., rarity tier of its genes, purity, or region depth?)
+11. ~~**Capture difficulty (`D-19`):** What makes one wild creature harder to capture than another, now that there are no species?~~ **Settled (`#47`, `docs/decisions/2026-12-27-capture-difficulty-levels.md`):** how many of its five parts are rare. None is Easy, 1 is Normal, 2 is Hard, and 3 or more is Very hard (`docs/design/creatures.md` section 5).
 12. **Starter creature (`D-30`):** What exact class and five genes does every brand-new player start with?
 
 ## Your tasks
