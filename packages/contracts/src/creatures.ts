@@ -50,7 +50,7 @@ export const COMBO_MAKES_STRONGER = {
 } as const satisfies Record<string, readonly SkillEffect["effect"][]>;
 
 /**
- * A combo: part of the skill is stronger when something is already true (docs/design/battle.md section 7.2).
+ * A combo: part of the skill is stronger when something is already true (docs/decisions/2026-12-28-skill-combos.md).
  * It is the same for the normal and the EX version. A key that is not listed here is refused, not ignored.
  */
 export const strongerIfSchema = z.strictObject({
