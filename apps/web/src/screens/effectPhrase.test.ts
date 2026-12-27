@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { skillEffectSchema, type SkillEffect } from "../../../../packages/contracts/src/index.ts";
-import { effectPhrase, skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, effectPhrase, skillPhrase, withDescription } from "./effectPhrase";
 
 const PHRASES: [SkillEffect, string][] = [
   [{ effect: "strike", strength: 30 }, "Strike, strength 30"],
@@ -36,4 +36,12 @@ test("the two-way effects say which way, and one turn is not written as turns", 
 test("a skill with two effects reads as both", () => {
   expect(skillPhrase([{ effect: "cleanse" }, { effect: "heal", strength: 15 }])).toBe("Cleanse plus Heal 15");
   expect(skillPhrase([{ effect: "stun" }])).toBe("Stun");
+});
+
+test("a skill's own words come after what it does, with what EX adds when the server sent it", () => {
+  expect(descriptionPhrase({ description: "It rains." })).toBe("It rains.");
+  expect(descriptionPhrase({ description: "It rains.", exDescription: "It pours." })).toBe("It rains. EX: It pours.");
+  expect(descriptionPhrase({})).toBe("");
+  expect(withDescription("Heal 15.", { description: "It rains." })).toBe("Heal 15. It rains.");
+  expect(withDescription("Heal 15.", {})).toBe("Heal 15.");
 });

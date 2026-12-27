@@ -183,7 +183,7 @@ function knownNow(fight: Fight, knownBefore: Discovered[], events: readonly Batt
 
 /**
  * Reads everything the browser was sent at one moment, as text, and checks it against what the player knows:
- * - nothing of a Test Veil skill the player may not see is anywhere in it: not its id, not its name, not its numbers;
+ * - nothing of a Test Veil skill the player may not see is anywhere in it: not its id, its name, its words or its numbers;
  * - every wild creature lists its five parts, a discovered skill as its real card and any other as a bare "?" card;
  * - the player's own creatures never show a "?".
  * Returns how many "?" cards there were, and which versions of wild skills were shown.
@@ -197,7 +197,10 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
     if (shownSomewhere.length === 0) {
       expect(text, `the id of ${skill.name}`).not.toContain(skill.id);
       expect(text, `the name of ${skill.name}`).not.toContain(skill.name);
+      expect(text, `the words of ${skill.name}`).not.toContain(skill.description);
     }
+    // What EX adds is sent only for a version that is EX and may be seen, never beside a plain card.
+    if (!shownSomewhere.some((held) => held.ex)) expect(text, `the EX words of ${skill.name}`).not.toContain(skill.exDescription);
     for (const ex of [false, true]) {
       if (shownSomewhere.some((held) => held.ex === ex)) continue;
       for (const numbers of numbersOf(skill, ex)) expect(text, `${skill.name}${ex ? " (EX)" : ""}: ${numbers}`).not.toContain(numbers);
@@ -216,7 +219,7 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
       if (own || known.has(keyOf({ skillId: skill.id, ex }))) {
         // The real card, whole: its name and what this version does.
         expect(card).toEqual({ ...shownSkillCard(skill, ex), waitTurns: own ? expect.any(Number) : null });
-        for (const word of [skill.id, skill.name, ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
+        for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : []), ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
         if (!own) shownWild.push(keyOf({ skillId: skill.id, ex }));
       } else {
         // A "?" card: its body part, a stand-in made of the creature and the part, and nothing else.
@@ -638,7 +641,7 @@ test("a ? card carries the body part and a stand-in made of the creature and the
   expect(card).toEqual({ hidden: true, key: "hidden:wild-2:arms", part: "arms" });
   expect(hiddenSkillKey("wild-2", "arms")).toBe("hidden:wild-2:arms");
   const text = JSON.stringify(card);
-  for (const word of [rake.id, rake.name, "strength", "target", "effects", "oneEnemy", "strike", "ex"]) expect(text).not.toContain(word);
+  for (const word of [rake.id, rake.name, rake.description, rake.exDescription, "words", "strength", "target", "effects", "oneEnemy", "strike", "ex"]) expect(text).not.toContain(word);
   // The same hidden skill on another creature, or on another part, has another stand-in.
   expect(skillCard(knowing(), { creatureId: "wild-3", own: false }, rake, true)).toMatchObject({ key: "hidden:wild-3:arms" });
   expect(skillCard(knowing(), { creatureId: "wild-2", own: false }, skillOf("reed-snap"), false)).toMatchObject({ key: "hidden:wild-2:tail" });
@@ -646,15 +649,17 @@ test("a ? card carries the body part and a stand-in made of the creature and the
 
 test("the real card is sent when the viewer has discovered that version, or the creature is their own", () => {
   const rake = skillOf("thorn-rake");
-  const real = { skillId: "thorn-rake", name: "Thorn Rake", part: "arms", ex: false, target: "oneEnemy", effects: rake.effects };
+  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, target: "oneEnemy", effects: rake.effects };
+  // The EX card says what EX adds as well. The plain card does not.
+  const realEx = { ...real, ex: true, exDescription: rake.exDescription, effects: rake.exEffects };
   const on = { creatureId: "wild-1", own: false };
   expect(skillCard(knowing(plain("thorn-rake")), on, rake, false)).toEqual(real);
-  expect(skillCard(knowing(exOf("thorn-rake")), on, rake, true)).toEqual({ ...real, ex: true, effects: rake.exEffects });
+  expect(skillCard(knowing(exOf("thorn-rake")), on, rake, true)).toEqual(realEx);
   // Each version by itself: knowing one does not show the other.
   expect(skillCard(knowing(plain("thorn-rake")), on, rake, true)).toMatchObject({ hidden: true });
   expect(skillCard(knowing(exOf("thorn-rake")), on, rake, false)).toMatchObject({ hidden: true });
   // A player's own creature never shows a "?" (5.2), whatever their list holds.
-  expect(skillCard(knowing(), { creatureId: "mine", own: true }, rake, true)).toEqual({ ...real, ex: true, effects: rake.exEffects });
+  expect(skillCard(knowing(), { creatureId: "mine", own: true }, rake, true)).toEqual(realEx);
 });
 
 test("a saved creature's cards are read from its genes, for a screen outside a battle such as the draft", () => {

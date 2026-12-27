@@ -9,6 +9,7 @@ import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.
 import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { CLASSES } from "./classes";
+import { skillWords, type SkillWords } from "./discovery";
 import { findPlayer } from "./session";
 import { teamOf } from "./team";
 
@@ -23,7 +24,7 @@ export interface CollectionPart {
    * The skill on this part, with what it does for this creature: the EX version's effects once the gene is EX.
    * Null when the class list has no such skill for this part.
    */
-  skill: { name: string; effects: SkillEffect[] } | null;
+  skill: ({ name: string; effects: SkillEffect[] } & SkillWords) | null;
   ex: boolean;
   exPoints: number;
   /** The points a gene needs to become EX. */
@@ -80,7 +81,7 @@ function asListed(
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
       ex: gene.ex,
       exPoints: gene.exPoints,
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,

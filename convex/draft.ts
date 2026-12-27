@@ -36,7 +36,7 @@ import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
-import { knownTo, skillCardsFromGenes, type HiddenSkillCard, type Known } from "./discovery";
+import { knownTo, skillCardsFromGenes, skillWords, type HiddenSkillCard, type Known } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
@@ -403,7 +403,7 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
       ex: gene.ex,
     };
   });
