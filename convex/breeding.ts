@@ -30,7 +30,8 @@ import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSett
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
 import { eggSchema } from "./eggShape";
-import { asOfToday, findPlayer, playerForChange, recordEnergy } from "./session";
+import { recordEnergy } from "./energy";
+import { asOfToday, findPlayer, playerForChange } from "./session";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //

@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
-import type { ActivityLog, Creature, Player, PlayerDay } from "../packages/contracts/src/index.ts";
+import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { Egg } from "./eggShape";
 
@@ -23,7 +23,17 @@ const inStep: {
   // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
-} = { players: true, playerDays: true, activityLogs: true, creatures: true, creatureParents: true, eggs: true, eggParents: true };
+  encounters: Matches<Saved<"encounters">, Encounter>;
+} = {
+  players: true,
+  playerDays: true,
+  activityLogs: true,
+  creatures: true,
+  creatureParents: true,
+  eggs: true,
+  eggParents: true,
+  encounters: true,
+};
 
 test("every saved table matches its agreed shape", () => {
   expect(Object.values(inStep)).not.toContain(false);
