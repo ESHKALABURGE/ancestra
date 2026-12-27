@@ -243,10 +243,14 @@ The lock looks only at the level the player has now. The game does not have to k
 |---|---|
 | A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
 | A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
-| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back |
 | A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+| A draft already going | Picks already made stand. A locked creature cannot be picked after that. A player left with too few to pick forfeits, as in any draft |
+| A match already going | It is played to its end with the same teams |
+| Challenges and tournaments | A locked creature does not count when the game checks whether a player has enough creatures |
+| Releasing a creature | A player cannot release their last creature that can never lock, such as the starter. The other release rules are in [breeding-ex.md](breeding-ex.md) section 3.6 |
 
-**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
+Justin said yes to the rules for eggs, releasing, drafts and matches on 28 December (#379).
 
 **Checked for abuse:**
 
