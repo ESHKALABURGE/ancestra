@@ -1,0 +1,401 @@
+{
+  "id": "gravorn",
+  "name": "Gravorn",
+  "element": "stone",
+  "parts": {
+    "crown": [
+      {
+        "id": "pebble-ring",
+        "name": "Pebble Ring",
+        "rarity": "common",
+        "description": "Draws enemy attacks and heals itself.",
+        "effects": [
+          {
+            "effect": "provoke",
+            "target": "self"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "slate-visor",
+        "name": "Slate Visor",
+        "rarity": "common",
+        "description": "Shields itself, and one enemy takes more damage for a short time.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "boulder-brow",
+        "name": "Boulder Brow",
+        "rarity": "uncommon",
+        "description": "Slows one enemy and draws enemy attacks.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "provoke",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "cliff-horns",
+        "name": "Cliff Horns",
+        "rarity": "uncommon",
+        "description": "Draws enemy attacks and shields itself.",
+        "effects": [
+          {
+            "effect": "provoke",
+            "target": "self"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "mountain-crown",
+        "name": "Mountain Crown",
+        "rarity": "rare",
+        "description": "Draws enemy attacks and heals itself every turn.",
+        "effects": [
+          {
+            "effect": "provoke",
+            "target": "self"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "eyes": [
+      {
+        "id": "pebble-gaze",
+        "name": "Pebble Gaze",
+        "rarity": "common",
+        "description": "Heals itself every turn.",
+        "effects": [
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "slate-stare",
+        "name": "Slate Stare",
+        "rarity": "common",
+        "description": "One enemy takes more damage, and this creature heals a little every turn.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "boulder-stare",
+        "name": "Boulder Stare",
+        "rarity": "uncommon",
+        "description": "Shields itself and heals itself every turn.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "cliff-glare",
+        "name": "Cliff Glare",
+        "rarity": "uncommon",
+        "description": "One enemy takes more damage, and this creature draws enemy attacks.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "provoke",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "mountain-gaze",
+        "name": "Mountain Gaze",
+        "rarity": "rare",
+        "description": "Shields the whole team and heals it every turn.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          },
+          {
+            "effect": "recovery",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "arms": [
+      {
+        "id": "pebble-knuckles",
+        "name": "Pebble Knuckles",
+        "rarity": "common",
+        "description": "Hits one enemy, then draws enemy attacks.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "provoke",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "slate-blades",
+        "name": "Slate Blades",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then shields itself.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "boulder-fists",
+        "name": "Boulder Fists",
+        "rarity": "uncommon",
+        "description": "Hits one enemy, who misses its next turn.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "stun",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "cliff-breakers",
+        "name": "Cliff Breakers",
+        "rarity": "uncommon",
+        "description": "Hits every enemy and shakes off its own bad effects.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "mountain-hammers",
+        "name": "Mountain Hammers",
+        "rarity": "rare",
+        "description": "Hits every enemy and shields itself.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "mantle": [
+      {
+        "id": "pebble-coat",
+        "name": "Pebble Coat",
+        "rarity": "common",
+        "description": "Shields itself.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "slate-plates",
+        "name": "Slate Plates",
+        "rarity": "common",
+        "description": "Shields a friend.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "boulder-shell",
+        "name": "Boulder Shell",
+        "rarity": "uncommon",
+        "description": "Shields itself and removes its bad effects.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "cliff-wall",
+        "name": "Cliff Wall",
+        "rarity": "uncommon",
+        "description": "Shields the whole team.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          }
+        ]
+      },
+      {
+        "id": "mountain-back",
+        "name": "Mountain Back",
+        "rarity": "rare",
+        "description": "Shields the whole team and removes its bad effects.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          },
+          {
+            "effect": "cleanse",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "tail": [
+      {
+        "id": "pebble-rattle",
+        "name": "Pebble Rattle",
+        "rarity": "common",
+        "description": "Draws enemy attacks and speeds itself up.",
+        "effects": [
+          {
+            "effect": "provoke",
+            "target": "self"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "slate-tail",
+        "name": "Slate Tail",
+        "rarity": "common",
+        "description": "Slows one enemy and shields itself.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "boulder-flail",
+        "name": "Boulder Flail",
+        "rarity": "uncommon",
+        "description": "One enemy misses its next turn, and this creature shields itself.",
+        "effects": [
+          {
+            "effect": "stun",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "cliff-sweeper",
+        "name": "Cliff Sweeper",
+        "rarity": "uncommon",
+        "description": "Hits every enemy, then draws their attacks.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "provoke",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "mountain-quake",
+        "name": "Mountain Quake",
+        "rarity": "rare",
+        "description": "Hits every enemy, and they take more damage for a short time.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          }
+        ]
+      }
+    ]
+  }
+}
