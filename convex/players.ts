@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
+import { playerSchema } from "../packages/contracts/src/index.ts";
 import { gameDay } from "../packages/game-rules/src/day.ts";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { findPlayer, requireUserId } from "./session";
-import { RESET_TIME } from "./standIns";
 import { mapKey, START } from "./world";
 
 /** The signed-in player, as the screens show them. */
@@ -14,25 +14,31 @@ export const me = query({
   },
 });
 
-/** Makes the player for a new login. Each login has exactly one. */
+/** The player's own day right now, or a refusal if the time or the time zone makes no sense. */
+function dayFor(resetTime: string, timeZone: string) {
+  if (!playerSchema.shape.resetTime.safeParse(resetTime).success) {
+    throw new ConvexError("Choose a reset time, for example 03:00.");
+  }
+  try {
+    return gameDay(Date.now(), timeZone, resetTime);
+  } catch {
+    throw new ConvexError("That time zone is not known.");
+  }
+}
+
+/** Makes the player for a new login. Each login has exactly one, and its reset time is chosen here, once (D-78). */
 export const create = mutation({
-  args: { displayName: v.string(), timeZone: v.string() },
+  args: { displayName: v.string(), resetTime: v.string(), timeZone: v.string() },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (await findPlayer(ctx)) throw new ConvexError("You already have a player.");
     const displayName = args.displayName.trim();
     if (displayName.length < 1 || displayName.length > 24) throw new ConvexError("Use a name of 1 to 24 letters.");
-    const now = Date.now();
-    let day: string;
-    try {
-      day = gameDay(now, args.timeZone, RESET_TIME);
-    } catch {
-      throw new ConvexError("That time zone is not known.");
-    }
+    const day = dayFor(args.resetTime, args.timeZone);
     await ctx.db.insert("players", {
       userId,
       displayName,
-      resetTime: RESET_TIME,
+      resetTime: args.resetTime,
       timeZone: args.timeZone,
       day,
       energy: 0,
@@ -43,7 +49,25 @@ export const create = mutation({
       bossesBeaten: [],
       discovered: [],
       teamIds: [],
-      createdAt: now,
+      createdAt: Date.now(),
     });
+  },
+});
+
+/**
+ * Corrects a player's reset time by hand. Only Kristian can run it, from the Convex dashboard (docs/design/world.md
+ * section 4). The player's current day never changes here, so a correction alone never clears or refills anything.
+ */
+export const correctResetTime = internalMutation({
+  args: { playerId: v.id("players"), resetTime: v.string(), timeZone: v.string() },
+  handler: async (ctx, { playerId, resetTime, timeZone }) => {
+    const player = await ctx.db.get(playerId);
+    if (!player) throw new ConvexError("There is no such player.");
+    const day = dayFor(resetTime, timeZone);
+    // A later day would give this player a second reset straight away.
+    if (day > player.day && player.day === gameDay(Date.now(), player.timeZone, player.resetTime)) {
+      throw new ConvexError("That would give a second reset today. Try again after their next reset.");
+    }
+    await ctx.db.patch(playerId, { resetTime, timeZone });
   },
 });
