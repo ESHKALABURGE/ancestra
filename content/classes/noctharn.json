@@ -1,0 +1,428 @@
+{
+  "id": "noctharn",
+  "name": "Noctharn",
+  "element": "night",
+  "parts": {
+    "crown": [
+      {
+        "id": "dusk-ears",
+        "name": "Dusk Ears",
+        "rarity": "common",
+        "description": "One enemy takes more damage, and this creature hides for a moment.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "shadow-horns",
+        "name": "Shadow Horns",
+        "rarity": "common",
+        "description": "Slows one enemy, and this creature deals more damage.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "midnight-plume",
+        "name": "Midnight Plume",
+        "rarity": "uncommon",
+        "description": "One enemy misses its next turn, and this creature hides for a moment.",
+        "effects": [
+          {
+            "effect": "stun",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "venom-crest",
+        "name": "Venom Crest",
+        "rarity": "uncommon",
+        "description": "Poisons one enemy, who also takes more damage.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "eclipse-crown",
+        "name": "Eclipse Crown",
+        "rarity": "rare",
+        "description": "Every enemy slows down and takes more damage.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          }
+        ]
+      }
+    ],
+    "eyes": [
+      {
+        "id": "dusk-gaze",
+        "name": "Dusk Gaze",
+        "rarity": "common",
+        "description": "Heals itself and deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "empower",
+            "target": "self"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "shadow-stare",
+        "name": "Shadow Stare",
+        "rarity": "common",
+        "description": "Poisons one enemy, and this creature heals a little every turn.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "midnight-gaze",
+        "name": "Midnight Gaze",
+        "rarity": "uncommon",
+        "description": "Hides for a moment and heals itself.",
+        "effects": [
+          {
+            "effect": "invisible",
+            "target": "self"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "venom-glare",
+        "name": "Venom Glare",
+        "rarity": "uncommon",
+        "description": "Poisons one enemy and heals itself.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "eclipse-eyes",
+        "name": "Eclipse Eyes",
+        "rarity": "rare",
+        "description": "Hides for a moment and heals itself every turn.",
+        "effects": [
+          {
+            "effect": "invisible",
+            "target": "self"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "arms": [
+      {
+        "id": "dusk-claws",
+        "name": "Dusk Claws",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then heals a little every turn.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "shadow-needles",
+        "name": "Shadow Needles",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then hides for a moment.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "midnight-blades",
+        "name": "Midnight Blades",
+        "rarity": "uncommon",
+        "description": "Hits every enemy, then deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "venom-claws",
+        "name": "Venom Claws",
+        "rarity": "uncommon",
+        "description": "Several quick hits that also poison one enemy.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          }
+        ]
+      },
+      {
+        "id": "eclipse-scythes",
+        "name": "Eclipse Scythes",
+        "rarity": "rare",
+        "description": "Several quick hits that also poison every enemy.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 4
+          }
+        ]
+      }
+    ],
+    "mantle": [
+      {
+        "id": "dusk-cloak",
+        "name": "Dusk Cloak",
+        "rarity": "common",
+        "description": "Poisons one enemy, then hides for a moment.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "shadow-shroud",
+        "name": "Shadow Shroud",
+        "rarity": "common",
+        "description": "Shields itself and deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "midnight-cape",
+        "name": "Midnight Cape",
+        "rarity": "uncommon",
+        "description": "Hides a friend for a moment, and that friend deals more damage.",
+        "effects": [
+          {
+            "effect": "invisible",
+            "target": "one-ally"
+          },
+          {
+            "effect": "empower",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "venom-shawl",
+        "name": "Venom Shawl",
+        "rarity": "uncommon",
+        "description": "Poisons every enemy and heals itself.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 4
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "eclipse-veil",
+        "name": "Eclipse Veil",
+        "rarity": "rare",
+        "description": "Poisons every enemy, then hides for a moment.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 4
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "tail": [
+      {
+        "id": "dusk-tail",
+        "name": "Dusk Tail",
+        "rarity": "common",
+        "description": "Poisons one enemy and speeds itself up.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "shadow-trail",
+        "name": "Shadow Trail",
+        "rarity": "common",
+        "description": "Every enemy takes a bit more damage, and this creature speeds up.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "midnight-lash",
+        "name": "Midnight Lash",
+        "rarity": "uncommon",
+        "description": "Hits every enemy, then hides for a moment.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "venom-barb",
+        "name": "Venom Barb",
+        "rarity": "uncommon",
+        "description": "Poisons and slows one enemy.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 4
+          },
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "eclipse-tail",
+        "name": "Eclipse Tail",
+        "rarity": "rare",
+        "description": "Poisons and slows every enemy.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 4
+          },
+          {
+            "effect": "slow-down",
+            "target": "all-enemies"
+          }
+        ]
+      }
+    ]
+  }
+}
