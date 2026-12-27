@@ -416,13 +416,16 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
+  expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
   // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
-  // no id or name of a skill anywhere in the answer.
+  // no id, name or words of a skill anywhere in the answer.
   expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
+  for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
     expect(text).not.toContain(skillId);
     expect(text).not.toContain(skill!.name);
+    expect(text).not.toContain(skill!.description);
   }
 
   // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is

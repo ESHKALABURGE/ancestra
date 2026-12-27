@@ -36,7 +36,7 @@ import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
-import { knownTo, skillCardsFromGenes, type HiddenSkillCard, type Known } from "./discovery";
+import { knownTo, skillCardsFromGenes, skillWords, type HiddenSkillCard, type Known } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
@@ -120,7 +120,7 @@ const draftOfChallenge = (ctx: Reader, challengeId: Id<"challenges">) =>
     .unique();
 
 /** The newest draft this player has been part of, whatever its state. Null when they have never drafted. */
-async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
+export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
   const asA = await ctx.db
     .query("drafts")
     .withIndex("by_player_a", (q) => q.eq("playerAId", playerId))
@@ -414,7 +414,7 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
       ex: gene.ex,
     };
   });

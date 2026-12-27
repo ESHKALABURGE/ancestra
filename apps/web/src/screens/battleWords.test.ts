@@ -66,6 +66,8 @@ const ON_A_CREATURE: [EffectKind, number, number | null, string][] = [
   ["shield", 20, 2, "Shield 20, 2 turns left"],
   ["recovery", 8, 3, "Recovery 8 each turn, 3 turns left"],
   ["damageOverTime", 6, 1, "Damage over time 6 each turn, 1 turn left"],
+  ["burn", 6, 1, "Burn 6 each turn, 1 turn left"],
+  ["poison", 3, 4, "Poison 3 each turn, 4 turns left"],
   ["stun", 0, null, "Stunned"],
   ["provoke", 0, 2, "Provoke, 2 turns left"],
   ["speedUp", 15, 3, "Speed up 15%, 3 turns left"],
@@ -247,6 +249,16 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Wild Cedar 1 took 6 damage over time. It has 60 Health left.",
   ],
   [
+    "burn",
+    { type: "damageOverTime", kind: "burn", ...from, targetId: "wild-1", amount: 6, absorbed: 0, healthLost: 6, healthLeft: 60, defeated: false },
+    "Wild Cedar 1 took 6 burn damage. It has 60 Health left.",
+  ],
+  [
+    "poison",
+    { type: "damageOverTime", kind: "poison", ...from, targetId: "wild-1", amount: 3, absorbed: 0, healthLost: 3, healthLeft: 57, defeated: false },
+    "Wild Cedar 1 took 3 poison damage. It has 57 Health left.",
+  ],
+  [
     "damage over time into a shield",
     { type: "damageOverTime", ...from, targetId: "wild-1", amount: 6, absorbed: 4, healthLost: 2, healthLeft: 64, defeated: false },
     "Wild Cedar 1 took 6 damage over time. Its shield absorbed 4, so it lost 2 Health. It has 64 Health left.",
@@ -340,6 +352,12 @@ test("a boss's entry cost is said in plain words, whether or not the player can 
     "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
+  // Once today's fight is used, when the next one opens matters and the cost does not.
+  for (const canPay of [true, false]) {
+    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
+      "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.",
+    );
+  }
 });
 
 test("when running away is not offered, the screen says why and that the player can fight on", () => {
@@ -355,6 +373,7 @@ test("a skill card the player may read says its part, its name, what it does and
   const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };
   expect(skillCardWords(lash, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy.");
   expect(skillCardWords({ ...lash, ex: true, part: "tail" }, PARTS)).toBe("Tail: Made-up Lash (EX). Strike, strength 30. Target: one enemy.");
+  expect(skillCardWords({ ...lash, description: "It rains." }, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   // The plain attack is not a part, so it has none to name.
   expect(skillCardWords({ ...lash, name: "Plain attack", part: null }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
 });

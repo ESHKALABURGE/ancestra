@@ -27,9 +27,9 @@ The nine regions          The maps of the island
                 region 2  [B] [ ] [ ] - [ ] [S] [ ]  region 1
                           [ ] [ ] [ ] | [ ] [ ] [ ]
 
-1 = start region, in the middle of the universe     S = start map
-2 = second open region                              B = boss map
-3 = first locked region                             G = the way into region 3
+1 = Wakeshore, the start region, in the middle      S = start map
+2 = Cinderback, the second open region              B = boss map
+3 = Underglow, the first locked region              G = the way into region 3
 . = closed at launch
 ```
 
@@ -80,11 +80,11 @@ Walking costs energy, so long paths hurt. Region 2 is right beside the start. Re
 
 Chosen by Kristian on 27 December. The player wakes up on an island, and the three launch regions are parts of it.
 
-| Region | Part of the island | What it is like |
-|---|---|---|
-| **1** (start) | Where you wake up | Beaches, grass and forest, with the sea around it |
-| **2** (boss) | The volcano | Bare ash and dark rock, with lava in sight. No grass or trees |
-| **3** (locked) | Inside the volcano | A dark cave floor, sharp rocks and lakes of lava. No grass or trees |
+| Region | Name | Part of the island | What it is like |
+|---|---|---|---|
+| **1** (start) | **Wakeshore** | Where you wake up | Beaches, grass and forest, with the sea around it |
+| **2** (boss) | **Cinderback** | The volcano | Bare ash and dark rock, with lava in sight. No grass or trees |
+| **3** (locked) | **Underglow** | Inside the volcano | A dark cave floor, sharp rocks and lakes of lava. No grass or trees |
 
 - **Jasper decides how it looks** (section 1.4), in #294. Pictures made so far are only ideas.
 - **It gets hotter as you get closer.** The grass dries out on the side of region 1 nearest the volcano. In region 2 the ash gets darker towards the way in. Region 3 is the darkest, and glows the most.
@@ -94,7 +94,22 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
   - **Trees** are sharp rocks. They still block the way.
 - **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
 - **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
-- `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
+- **The names** were chosen by Kristian on 28 December (#378). Players see only the names. These notes still use the numbers where the order matters, and the files and saved data keep their old ids: `region-1`, `region-2` and `locked-region`.
+
+#### The background: the island is fading (#378)
+
+> Long ago the world was empty and grey. Six ordinary travelers each did one small thing every day. One kept a fire burning, one stacked stones into shelter, one carried water, one ran messages, one kept watch in the dark, and one planted seeds. Over many years, the world came to life. They are called the First Six.
+>
+> Those small habits kept this island alive too. For a long time, other people carried them on. Then they skipped a day, and then another, until almost nobody did them at all. Nothing broke. The island only grew dimmer, a little at a time, and it is still fading.
+>
+> You wake up at Wakeshore, between the sea and the forest. Past the trees stands Cinderback, the volcano, all bare ash and dark rock. Inside it lies Underglow, where lakes of lava light the dark.
+>
+> You do not have to be a hero. Go for a run. Cook a meal. Every real thing you do helps to bring the island back.
+
+- It builds on Jason's First Six (`docs/design/creatures.md` section 1.1) and changes nothing in that story.
+- **It is background to read, not a story mode.** There are no scenes, quests or characters to meet, and it changes no rule. The island does not look any brighter as a player does tasks.
+- The same words are in `content/lore.json`, so a screen can show them later. A test keeps the two the same.
+- **Still open:** how much of it players see, and where. That is for Kristian and Jasper, in question 3 of [docs/briefs/kristian.md](../briefs/kristian.md). Until then the game shows only the names.
 
 ## 2. Map and battle hand-off (`D-67`, from #32)
 
@@ -131,7 +146,7 @@ The battle side picks the actual wild creatures from the table, using its own se
 
 **Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
 
-- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there.
+- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there, and so is a player who has beaten this boss and already had today's fight with it (`docs/design/battle.md` section 3.3).
 - **Pressing Fight is the confirmation.** The server opens the fight, charges the cost once and starts the battle, all in one step. If any part is refused, nothing is saved or charged.
 - Resuming an interrupted fight never charges again, and running away does not give the cost back.
 - **While no boss is ready, the tile does nothing.** There is no offer and no error, and the player walks on as normal.

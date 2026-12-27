@@ -14,15 +14,15 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Heavy drops weigh down one enemy, which is slower for a few turns, and this creature heals.",
-      "exDescription": "The drops are bigger, so this creature heals more.",
+      "description": "Cold drops find the gaps in one enemy, which takes more damage, and wash the harmful effects off this creature.",
+      "exDescription": "The drops find bigger gaps, so that enemy takes even more damage.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 26, "turns": 3 },
-        { "effect": "heal", "strength": 33 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 55, "turns": 2 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 26, "turns": 3 },
-        { "effect": "heal", "strength": 44 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 71, "turns": 2 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -108,14 +108,15 @@
       "name": "Dew Eyes",
       "tier": 1,
       "rare": false,
-      "target": "self",
-      "description": "Bright drops of dew fall from its eyes, and this creature heals.",
-      "exDescription": "The dew also washes away its harmful effects.",
+      "target": "oneAlly",
+      "description": "Bright drops of dew fall on one friend, who heals and loses its harmful effects.",
+      "exDescription": "The drops are bigger, so the friend heals more.",
       "effects": [
-        { "effect": "heal", "strength": 25 }
+        { "effect": "heal", "strength": 10 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 25 },
+        { "effect": "heal", "strength": 14 },
         { "effect": "cleanse" }
       ]
     },
@@ -145,16 +146,17 @@
       "tier": 2,
       "rare": false,
       "target": "oneAlly",
-      "description": "A steady stare heals one friend at once, and a little more each turn.",
+      "description": "A steady stare heals one friend at once, and a little more each turn. It heals much more if that friend is already healing each turn.",
       "exDescription": "The first wave of healing is bigger.",
       "effects": [
-        { "effect": "heal", "strength": 21 },
-        { "effect": "recovery", "strength": 28, "turns": 3 }
+        { "effect": "heal", "strength": 20 },
+        { "effect": "recovery", "strength": 26, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 29 },
-        { "effect": "recovery", "strength": 28, "turns": 3 }
-      ]
+        { "effect": "heal", "strength": 27 },
+        { "effect": "recovery", "strength": 26, "turns": 3 }
+      ],
+      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "tide-gaze",
@@ -181,16 +183,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Deep blue eyes heal the whole team at once, and a little more each turn.",
+      "description": "Deep blue eyes heal the whole team at once, and a little more each turn. Friends who are already healing each turn heal much more.",
       "exDescription": "The healing flows stronger, for one more turn.",
       "effects": [
-        { "effect": "heal", "strength": 13 },
-        { "effect": "recovery", "strength": 17, "turns": 3 }
+        { "effect": "heal", "strength": 12 },
+        { "effect": "recovery", "strength": 16, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 13 },
-        { "effect": "recovery", "strength": 31, "turns": 4 }
-      ]
+        { "effect": "heal", "strength": 12 },
+        { "effect": "recovery", "strength": 25, "turns": 4 }
+      ],
+      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "dew-ribbons",
@@ -218,16 +221,16 @@
       "name": "Stream Darts",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Throws a quick stream of water darts at one enemy, and this creature heals.",
+      "target": "allEnemies",
+      "description": "Throws quick streams of water darts at every enemy, and this creature heals.",
       "exDescription": "One more dart joins the stream.",
       "effects": [
-        { "effect": "flurry", "strength": 19, "hits": 3 },
-        { "effect": "heal", "strength": 18 }
+        { "effect": "flurry", "strength": 13, "hits": 3 },
+        { "effect": "heal", "strength": 14 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 21, "hits": 4 },
-        { "effect": "heal", "strength": 18 }
+        { "effect": "flurry", "strength": 14, "hits": 4 },
+        { "effect": "heal", "strength": 14 }
       ]
     },
     {
@@ -276,15 +279,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Huge hands of sea water strike every enemy, and this creature heals.",
+      "description": "Huge hands of sea water strike every enemy and drag at them, so they are slower, and this creature heals.",
       "exDescription": "The hands strike harder.",
       "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "heal", "strength": 30 }
+        { "effect": "sweep", "strength": 9 },
+        { "effect": "heal", "strength": 19 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 17 },
-        { "effect": "heal", "strength": 30 }
+        { "effect": "sweep", "strength": 11 },
+        { "effect": "heal", "strength": 19 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -352,16 +357,17 @@
       "tier": 2,
       "rare": false,
       "target": "self",
-      "description": "Closes a shell of water around this creature, which shields it and heals it.",
+      "description": "Closes a shell of water around this creature, which shields it and heals it. The shield is much bigger if this creature is already healing each turn.",
       "exDescription": "The water inside heals more.",
       "effects": [
-        { "effect": "shield", "strength": 21, "turns": 2 },
-        { "effect": "heal", "strength": 18 }
+        { "effect": "shield", "strength": 29, "turns": 2 },
+        { "effect": "heal", "strength": 24 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 21, "turns": 2 },
-        { "effect": "heal", "strength": 25 }
-      ]
+        { "effect": "shield", "strength": 29, "turns": 2 },
+        { "effect": "heal", "strength": 34 }
+      ],
+      "strongerIf": { "who": "self", "has": "recovery", "makes": "shield", "byPercent": 50 }
     },
     {
       "id": "ocean-mantle",
@@ -371,15 +377,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "A wide cloak of sea water shields the whole team and heals it.",
+      "description": "A wide cloak of sea water shields the whole team, heals it and carries it along, so it is faster for a few turns.",
       "exDescription": "The shields are bigger.",
       "effects": [
-        { "effect": "shield", "strength": 13, "turns": 2 },
-        { "effect": "heal", "strength": 12 }
+        { "effect": "shield", "strength": 12, "turns": 2 },
+        { "effect": "heal", "strength": 9 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 18, "turns": 2 },
-        { "effect": "heal", "strength": 12 }
+        { "effect": "shield", "strength": 17, "turns": 2 },
+        { "effect": "heal", "strength": 9 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
       ]
     },
     {
@@ -390,15 +398,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Slides along a trail of dew. This creature heals and is faster for a few turns.",
-      "exDescription": "The trail is slicker, so it is even faster, for one more turn.",
+      "description": "Slips away along a trail of dew. The harmful effects on this creature are gone, and it is faster for a few turns.",
+      "exDescription": "The trail is slicker, so it is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 },
-        { "effect": "heal", "strength": 23 }
+        { "effect": "cleanse" },
+        { "effect": "speed", "direction": "up", "strength": 45, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 50, "turns": 4 },
-        { "effect": "heal", "strength": 23 }
+        { "effect": "cleanse" },
+        { "effect": "speed", "direction": "up", "strength": 62, "turns": 3 }
       ]
     },
     {
@@ -465,15 +473,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "A great swell carries the whole team, which heals and is faster for a few turns.",
-      "exDescription": "The swell is bigger and heals more.",
+      "description": "A great swell carries the whole team, which heals at once, heals more each turn, and is faster for a few turns.",
+      "exDescription": "The swell is bigger and heals more at once.",
       "effects": [
         { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
-        { "effect": "heal", "strength": 15 }
+        { "effect": "heal", "strength": 13 },
+        { "effect": "recovery", "strength": 14, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
-        { "effect": "heal", "strength": 20 }
+        { "effect": "heal", "strength": 19 },
+        { "effect": "recovery", "strength": 14, "turns": 3 }
       ]
     }
   ]

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
@@ -46,8 +46,9 @@ import {
 } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
-import { skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
+import { watchedEndings } from "./keptIds";
 
 // The Daylight Shrine 16-bit RPG 3v3 faceoff battle screen (cards #51, #111, #196, #207).
 // Designs: docs/design/screens.md (screen 6) and docs/design/battle.md.
@@ -260,6 +261,11 @@ export function BattleScreen({
   const [waiting, setWaiting] = useState(startWith);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
   const [logExpanded, setLogExpanded] = useState(false);
+  const endedId = view.status === "over" && view.endedBy === "reset" ? view.encounterId : null;
+  // The player is looking at how it ended, so it is not told again (EndedFights.tsx).
+  useLayoutEffect(() => {
+    if (endedId) watchedEndings.add(endedId);
+  }, [endedId]);
 
   const initialCount = view.status === "notStarted" ? 0 : view.eventCount;
   const encounterRef = useRef(view.encounterId);
@@ -355,6 +361,7 @@ export function BattleScreen({
 
   if (view.status === "notStarted") {
     const boss = view.kind === "boss";
+    const closed = view.entryCost?.canPay === false || view.entryCost?.opensAgainAt !== undefined;
     return (
       <div className="anc-b-shell">
         <p role="status">{message}</p>
@@ -380,7 +387,7 @@ export function BattleScreen({
           )}
           <div className="anc-b-encounter__actions">
             <p className="anc-b-encounter__fight">
-              <Button variant="primary" disabled={sending || view.entryCost?.canPay === false} onClick={() => send(() => startBattle())}>
+              <Button variant="primary" disabled={sending || closed} onClick={() => send(() => startBattle())}>
                 Fight
               </Button>
             </p>

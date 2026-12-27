@@ -76,6 +76,7 @@ export const create = mutation({
       genes,
       origin: "starter",
       parentIds: [],
+      regionIds: [],
       breedCount: 0,
       createdAt,
     });

@@ -21,7 +21,7 @@ import {
   resolveCollectionCreatureParts,
   useBattleScreenStyles,
 } from "./battleScreenStyles";
-import { skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
 
 type Collection = NonNullable<FunctionReturnType<typeof api.creatures.list>>;
@@ -68,6 +68,8 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
         {part.ex && <Badge tone="ex">EX</Badge>}
         <br />
         {part.skill ? skillPhrase(part.skill.effects) : "This skill is missing from the game right now."}
+        {part.skill && descriptionPhrase(part.skill) && <br />}
+        {part.skill && descriptionPhrase(part.skill)}
       </p>
       {!part.ex && (
         <StatBar label="EX progress" ariaLabel={`${name} EX progress`} value={part.exPoints} max={part.exPointsNeeded} tone="xp" />

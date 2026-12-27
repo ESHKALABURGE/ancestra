@@ -54,6 +54,8 @@ test("each effect on a creature is said with the server's size and turns left", 
   expect(effectOnCreature({ kind: "shield", size: 20, turnsLeft: 2 })).toBe("Shield 20, 2 turns left");
   expect(effectOnCreature({ kind: "recovery", size: 5, turnsLeft: 1 })).toBe("Recovery 5 each turn, 1 turn left");
   expect(effectOnCreature({ kind: "damageOverTime", size: 4, turnsLeft: 3 })).toBe("Damage over time 4 each turn, 3 turns left");
+  expect(effectOnCreature({ kind: "burn", size: 4, turnsLeft: 3 })).toBe("Burn 4 each turn, 3 turns left");
+  expect(effectOnCreature({ kind: "poison", size: 4, turnsLeft: 3 })).toBe("Poison 4 each turn, 3 turns left");
   expect(effectOnCreature({ kind: "speedUp", size: 20, turnsLeft: 2 })).toBe("Speed up 20%, 2 turns left");
   expect(effectOnCreature({ kind: "speedDown", size: 20, turnsLeft: 1 })).toBe("Speed down 20%, 1 turn left");
   expect(effectOnCreature({ kind: "empower", size: 15, turnsLeft: 2 })).toBe("Empower 15%, 2 turns left");
@@ -88,6 +90,7 @@ test("a skill card in a match says its part, name, version, what it does and who
   expect(skillCardWords({ ...card, ex: true, target: "allEnemies" }, PARTS)).toBe(
     "Arms: Made-up Lash (EX). Strike, strength 30. Target: all enemies.",
   );
+  expect(skillCardWords({ ...card, description: "It rains." }, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   expect(skillCardWords({ ...card, part: null, name: "Plain attack" }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
 });
 
@@ -95,6 +98,10 @@ test("a part in a draft says its skill and what it does, or that the skill is mi
   const skill = { name: "Made-up Shell", effects: [{ effect: "shield", strength: 25, turns: 2 }] } as const;
   expect(draftPartWords({ part: "mantle", skill, ex: false }, PARTS)).toBe("Mantle: Made-up Shell. Shield 25 for 2 turns.");
   expect(draftPartWords({ part: "mantle", skill, ex: true }, PARTS)).toBe("Mantle: Made-up Shell (EX). Shield 25 for 2 turns.");
+  const told = { ...skill, description: "It rains.", exDescription: "It pours." };
+  expect(draftPartWords({ part: "mantle", skill: told, ex: true }, PARTS)).toBe(
+    "Mantle: Made-up Shell (EX). Shield 25 for 2 turns. It rains. EX: It pours.",
+  );
   expect(draftPartWords({ part: "tail", skill: null, ex: false }, PARTS)).toBe(
     "Tail: Unknown skill. This skill is missing from the game right now.",
   );
@@ -192,6 +199,11 @@ test("damage at the start of a turn says what it was and what is left", () => {
   expect(
     say({ type: "damageOverTime", byId: "b1", skillId: null, targetId: "a2", amount: 4, absorbed: 1, healthLost: 3, healthLeft: 50, defeated: false }),
   ).toBe("Your Alder 2 took 4 damage over time. Its shield absorbed 1, so it lost 3 Health. It has 50 Health left.");
+  for (const kind of ["burn", "poison"] as const) {
+    expect(
+      say({ type: "damageOverTime", kind, byId: "b1", skillId: null, targetId: "a2", amount: 4, absorbed: 0, healthLost: 4, healthLeft: 50, defeated: false }),
+    ).toBe(`Your Alder 2 took 4 ${kind} damage. It has 50 Health left.`);
+  }
 });
 
 test("the end of the battle says whose team won, for either side", () => {

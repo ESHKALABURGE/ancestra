@@ -111,6 +111,18 @@ describe("creatures", () => {
     expect(ok(creatureSchema, { ...creature, origin: "starter" })).toBe(false);
     expect(ok(creatureSchema, { ...creature, origin: "starter", parentIds: [] })).toBe(true);
   });
+  test("name one region when caught, none for a starter, and each region once when bred (#429)", () => {
+    const from = (origin: string, regionIds: string[]) =>
+      ok(creatureSchema, { ...creature, origin, parentIds: origin === "bred" ? ["x", "y"] : [], regionIds });
+    expect(from("captured", ["a"])).toBe(true);
+    expect(from("captured", [])).toBe(false);
+    expect(from("captured", ["a", "b"])).toBe(false);
+    expect(from("starter", [])).toBe(true);
+    expect(from("starter", ["a"])).toBe(false);
+    expect(from("bred", [])).toBe(true);
+    expect(from("bred", ["a", "b"])).toBe(true);
+    expect(from("bred", ["a", "a"])).toBe(false);
+  });
 
   const skill = {
     id: "red-arms-1",
@@ -141,6 +153,49 @@ describe("creatures", () => {
     expect(allowed(true, stuns(4), stuns(5))).toBe(false);
     expect(allowed(false, stuns(2), stuns(2))).toBe(true);
     expect(allowed(false, stuns(2), stuns(3))).toBe(false);
+  });
+  test("damage over time may say whether it is burn or poison, and nothing else", () => {
+    const withKind = (kind?: string) => ({
+      ...creatureClass,
+      skills: [{ ...skill, effects: [{ effect: "damageOverTime", strength: 30, turns: 3, ...(kind && { kind }) }] }],
+    });
+    expect(ok(creatureClassSchema, withKind())).toBe(true);
+    expect(ok(creatureClassSchema, withKind("burn"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("poison"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("rot"))).toBe(false);
+    expect(creatureClassSchema.parse(withKind("burn")).skills[0].effects[0]).toMatchObject({ kind: "burn" });
+  });
+  test("a skill may have a combo, and only one that makes sense", () => {
+    const strike = [{ effect: "strike", strength: 30 }];
+    const heal = [{ effect: "heal", strength: 10 }];
+    const combo = { who: "target", has: "burn", makes: "hit", byPercent: 50 };
+    const withCombo = (change: object, skillChange: object = {}) => ({
+      ...creatureClass,
+      skills: [{ ...skill, target: "oneEnemy", effects: strike, exEffects: strike, strongerIf: { ...combo, ...change }, ...skillChange }],
+    });
+    expect(ok(creatureClassSchema, withCombo({}))).toBe(true);
+    expect(creatureClassSchema.parse(withCombo({})).skills[0].strongerIf).toEqual(combo);
+    for (const wrong of [
+      { who: "friend" },
+      { has: "damageOverTime" },
+      { has: "speed" },
+      { makes: "burn" },
+      { byPercent: 0 },
+      { byPercent: 0.5 },
+      { byPercent: 101 },
+      { byPercent: undefined },
+      { andAlso: "poison" },
+    ]) {
+      expect(ok(creatureClassSchema, withCombo(wrong)), JSON.stringify(wrong)).toBe(false);
+    }
+    // Both versions need the part that gets stronger.
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }))).toBe(false);
+    expect(ok(creatureClassSchema, withCombo({}, { exEffects: heal }))).toBe(false);
+    // A heal on the user, looked for on "the target", needs one chosen enemy.
+    const healing = { effects: heal, exEffects: heal };
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }, healing))).toBe(true);
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }, { ...healing, target: "allEnemies" }))).toBe(false);
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal", who: "self" }, { ...healing, target: "allEnemies" }))).toBe(true);
   });
   test("a skill may say in plain words what it and its EX version do", () => {
     const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
