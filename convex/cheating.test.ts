@@ -63,6 +63,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "players.create": ["classId", "displayName", "resetTime", "timeZone"],
   "players.me": [],
   "players.starterChoices": [],
+  "presence.signal": [],
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "tasks.list": [],
