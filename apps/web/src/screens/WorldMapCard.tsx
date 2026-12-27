@@ -460,10 +460,50 @@ const CLOUD_FORMATIONS_BY_CELL: Record<string, readonly CloudPuffSpec[]> = {
   ],
 };
 
+/** Delicate antique cartographer etched dashed contour arcs & crosshairs over one hidden territory. */
+function CartographerEtchCluster({
+  territory,
+  isLocked,
+}: {
+  territory: IslandTerritory;
+  isLocked: boolean;
+}) {
+  return (
+    <g
+      transform={`translate(${territory.center.x}, ${territory.center.y})`}
+      className="anc-cartographer-etch"
+      opacity={isLocked ? "0.24" : "0.32"}
+      pointerEvents="none"
+    >
+      <path
+        d="M-92 18 Q-24 -26 42 8 T112 -14"
+        fill="none"
+        stroke={isLocked ? "#A893C8" : "#C9C0AA"}
+        strokeWidth="1.2"
+        strokeDasharray="5 6"
+      />
+      <path
+        d="M-74 44 Q6 14 82 38"
+        fill="none"
+        stroke={isLocked ? "#8A76AE" : "#9AA7BA"}
+        strokeWidth="1"
+        strokeDasharray="3 6"
+      />
+      {!isLocked && (
+        <g stroke="#D7D0BE" strokeWidth="1" opacity="0.62">
+          <line x1="-10" y1="0" x2="10" y2="0" />
+          <line x1="0" y1="-10" x2="0" y2="10" />
+          <circle cx="0" cy="0" r="4.5" fill="none" strokeDasharray="2 2" />
+        </g>
+      )}
+    </g>
+  );
+}
+
 /**
- * Painterly, softly feathered mist banks & organic billowing cloud wisps for one hidden territory.
- * Uses multi-tone radial gradients and soft Gaussian mist blur (zero hard cartoon strokes) layered
- * above the 100% opaque shadowed landmass silhouette and delicate cartographer etched contours.
+ * Painterly radial-gradient mist banks & organic billowing cloud wisps for one hidden territory.
+ * Rendered inside the root-coordinate `<g className="anc-cloud-sea" filter="url(#anc-mist-soft)">` so
+ * filterUnits="userSpaceOnUse" covers the entire canvas with zero local-coordinate filter-box clipping.
  */
 function OrganicCloudSeaCluster({
   territory,
@@ -477,36 +517,7 @@ function OrganicCloudSeaCluster({
 
   return (
     <g transform={`translate(${territory.center.x}, ${territory.center.y})`}>
-      {/* Delicate antique cartographer crosshair & etched arc over the dark shadowed landmass */}
-      <g className="anc-cartographer-etch" opacity={isLocked ? "0.24" : "0.32"} pointerEvents="none">
-        <path
-          d="M-92 18 Q-24 -26 42 8 T112 -14"
-          fill="none"
-          stroke={isLocked ? "#A893C8" : "#C9C0AA"}
-          strokeWidth="1.2"
-          strokeDasharray="5 6"
-        />
-        <path
-          d="M-74 44 Q6 14 82 38"
-          fill="none"
-          stroke={isLocked ? "#8A76AE" : "#9AA7BA"}
-          strokeWidth="1"
-          strokeDasharray="3 6"
-        />
-        {!isLocked && (
-          <g stroke="#D7D0BE" strokeWidth="1" opacity="0.62">
-            <line x1="-10" y1="0" x2="10" y2="0" />
-            <line x1="0" y1="-10" x2="0" y2="10" />
-            <circle cx="0" cy="0" r="4.5" fill="none" strokeDasharray="2 2" />
-          </g>
-        )}
-      </g>
-
-      {/* Softly feathered radial-gradient billowing mist banks & cloud wisps (NO hard strokes!) */}
-      <g
-        className={`anc-svg-cloud-drift anc-svg-cloud-drift--${territory.driftVariant}`}
-        filter="url(#anc-mist-soft)"
-      >
+      <g className={`anc-svg-cloud-drift anc-svg-cloud-drift--${territory.driftVariant}`}>
         {puffs.map((puff, index) => {
           const fill = isLocked
             ? puff.tier === "under"
@@ -1074,22 +1085,22 @@ export function WorldAtlasView({
               <filter
                 id="anc-biome-feather"
                 filterUnits="userSpaceOnUse"
-                x="0"
-                y="0"
-                width={OVERMAP_VIEWBOX.width}
-                height={OVERMAP_VIEWBOX.height}
+                x="-120"
+                y="-120"
+                width={OVERMAP_VIEWBOX.width + 240}
+                height={OVERMAP_VIEWBOX.height + 240}
               >
                 <feGaussianBlur stdDeviation="14" />
               </filter>
 
-              {/* Painterly soft mist blur filter for organic billowing cloud wisps */}
+              {/* Painterly soft mist blur filter applied in root SVG coordinates (zero rectangular clip edges) */}
               <filter
                 id="anc-mist-soft"
                 filterUnits="userSpaceOnUse"
-                x="0"
-                y="0"
-                width={OVERMAP_VIEWBOX.width}
-                height={OVERMAP_VIEWBOX.height}
+                x="-120"
+                y="-120"
+                width={OVERMAP_VIEWBOX.width + 240}
+                height={OVERMAP_VIEWBOX.height + 240}
               >
                 <feGaussianBlur stdDeviation="10" />
               </filter>
@@ -1242,8 +1253,19 @@ export function WorldAtlasView({
                 </g>
               ))}
 
-              {/* 3F. Painterly, softly feathered radial-gradient mist banks & organic billowing cloud wisps */}
-              <g className="anc-cloud-sea" pointerEvents="none">
+              {/* 3F-a. Delicate crisp antique cartographer etched contours & crosshairs over hidden territories */}
+              <g pointerEvents="none">
+                {hiddenEntries.map(({ territory, state }) => (
+                  <CartographerEtchCluster
+                    key={`etch-${territory.key}`}
+                    territory={territory}
+                    isLocked={state === "locked"}
+                  />
+                ))}
+              </g>
+
+              {/* 3F-b. Painterly, softly feathered radial-gradient mist banks in root coordinates (zero filter-box seams) */}
+              <g className="anc-cloud-sea" filter="url(#anc-mist-soft)" pointerEvents="none">
                 {hiddenEntries.map(({ territory, state }) => (
                   <OrganicCloudSeaCluster
                     key={`clouds-${territory.key}`}
