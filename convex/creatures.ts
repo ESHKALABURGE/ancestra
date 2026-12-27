@@ -10,6 +10,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { CLASSES } from "./classes";
 import { findPlayer } from "./session";
+import { teamOf } from "./team";
 
 /** What a creature of no class is called (docs/design/creatures.md section 1.3). */
 export const WANDERYN_NAME = "Wanderyn";
@@ -34,6 +35,8 @@ interface Listed {
   origin: Creature["origin"];
   /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
   parts: CollectionPart[];
+  /** Its place in the player's team: 1 for the first creature, then 2, then 3. Null when it is not in the team. */
+  teamPosition: number | null;
 }
 
 /** A creature whose class, purity and stats could be worked out from its genes. */
@@ -65,7 +68,11 @@ export interface UnreadableCreature extends Listed {
 export type CollectionCreature = ReadableCreature | UnreadableCreature;
 
 /** A saved creature as the collection shows it. Class, purity and stats are worked out here, on every read (D-22). */
-function asListed(row: Doc<"creatures">, skills: ReadonlyMap<string, CreatureSkill>): CollectionCreature {
+function asListed(
+  row: Doc<"creatures">,
+  skills: ReadonlyMap<string, CreatureSkill>,
+  teamPosition: number | null,
+): CollectionCreature {
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
     const found = skills.get(gene.skillId);
@@ -79,7 +86,7 @@ function asListed(row: Doc<"creatures">, skills: ReadonlyMap<string, CreatureSki
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
-  const listed: Listed = { id: row._id, origin: row.origin, parts };
+  const listed: Listed = { id: row._id, origin: row.origin, parts, teamPosition };
   if (parts.some((part) => part.skill === null)) return { ...listed, readable: false };
 
   const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
@@ -107,9 +114,12 @@ export const list = query({
       .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
       .collect();
     const skills = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
+    const team = (await teamOf(ctx, player)).map((row) => row._id);
+    /** 1, 2 or 3 for a creature in the team, and null for any other. */
+    const teamPosition = (row: Doc<"creatures">) => (team.includes(row._id) ? team.indexOf(row._id) + 1 : null);
     return rows
       .filter((row) => row.releasedAt === undefined)
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
-      .map((row) => asListed(row, skills));
+      .map((row) => asListed(row, skills, teamPosition(row)));
   },
 });

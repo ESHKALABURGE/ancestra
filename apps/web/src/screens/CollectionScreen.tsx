@@ -1,9 +1,12 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
-import { Badge, Card, StatBar } from "../ui-kit";
+import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
+import { Badge, Button, Card, StatBar } from "../ui-kit";
 import { skillPhrase } from "./effectPhrase";
+import { useAction } from "./useAction";
 
 type Collection = NonNullable<FunctionReturnType<typeof api.creatures.list>>;
 type CollectionCreature = Collection[number];
@@ -45,10 +48,25 @@ function PartRow({ part }: { part: CollectionPart }) {
   );
 }
 
-/** One creature the player owns. Every number on it comes from the server. */
-export function CreatureCard({ creature }: { creature: CollectionCreature }) {
+/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
+const nameOf = (creature: CollectionCreature) => (creature.readable ? creature.className : "Creature");
+
+/** The creatures in the team, first place first. The server says which they are and where each one sits. */
+export const teamIn = (creatures: Collection) =>
+  creatures
+    .filter((creature) => creature.teamPosition !== null)
+    .sort((a, b) => (a.teamPosition ?? 0) - (b.teamPosition ?? 0));
+
+/** The team to ask the server for when a creature's button is pressed: without it if it was in, with it last if not. */
+export const teamAfterPress = (team: CollectionCreature["id"][], pressed: CollectionCreature["id"]) =>
+  team.includes(pressed) ? team.filter((id) => id !== pressed) : [...team, pressed];
+
+export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
+
+/** One creature the player owns. Every number on it comes from the server. `children` go at the bottom of the card. */
+export function CreatureCard({ creature, children }: { creature: CollectionCreature; children?: ReactNode }) {
   return (
-    <Card title={creature.readable ? creature.className : "Creature"}>
+    <Card title={nameOf(creature)}>
       <p>
         <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
         {creature.readable
@@ -67,20 +85,67 @@ export function CreatureCard({ creature }: { creature: CollectionCreature }) {
       {creature.parts.map((part) => (
         <PartRow key={part.part} part={part} />
       ))}
+      {children}
     </Card>
   );
 }
 
-/** A plain list of the player's creatures. The real collection and team screen is Jasper's to style (#111). */
+/**
+ * A plain list of the player's creatures, with their team at the top. Each press of a button sends the whole
+ * new team to the server, which decides whether it is allowed. The real collection and team screen is Jasper's
+ * to style (#111).
+ */
 export function CollectionScreen() {
   const creatures = useQuery(api.creatures.list);
+  const chooseTeam = useMutation(api.team.choose);
+  const { message, run } = useAction();
+  const [sending, setSending] = useState(false);
   if (!creatures) return <Card>Loading…</Card>;
   if (creatures.length === 0) return <Card title="Your creatures">You do not own any creatures yet.</Card>;
+
+  const team = teamIn(creatures);
+  const full = team.length >= LARGEST_TEAM;
+  const press = (creature: CollectionCreature) => {
+    const creatureIds = teamAfterPress(team.map((member) => member.id), creature.id);
+    setSending(true);
+    void run(async () => {
+      try {
+        await chooseTeam({ creatureIds });
+      } finally {
+        setSending(false);
+      }
+    });
+  };
   return (
     <>
-      {creatures.map((creature) => (
-        <CreatureCard key={creature.id} creature={creature} />
-      ))}
+      <p role="status">{message}</p>
+      <Card title="Your team">
+        {team.length === 0 && <p>You have not chosen a team yet.</p>}
+        {team.map((member) => (
+          <p key={member.id}>
+            {member.teamPosition}. {nameOf(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
+          </p>
+        ))}
+      </Card>
+      {creatures.map((creature) => {
+        const inTeam = creature.teamPosition !== null;
+        return (
+          <CreatureCard key={creature.id} creature={creature}>
+            <p>
+              {inTeam && <Badge>In your team, place {creature.teamPosition}</Badge>}{" "}
+              <Button
+                variant={inTeam ? "secondary" : "primary"}
+                size="small"
+                disabled={sending || (!inTeam && full)}
+                onClick={() => press(creature)}
+              >
+                {inTeam ? "Take out of team" : "Add to team"}
+              </Button>{" "}
+              {!inTeam && full && TEAM_FULL}
+            </p>
+          </CreatureCard>
+        );
+      })}
     </>
   );
 }
