@@ -114,12 +114,23 @@ describe("creatures", () => {
     exEffects: [{ effect: "strike", strength: 33 }],
   };
   const creatureClass = { id: "red", name: "Red", theme: "Test", bonus: { attack: 10 }, skills: [skill] };
-  test("a skill has one or two effects from the menu", () => {
+  test("an ordinary skill has one or two effects from the menu", () => {
     const withEffects = (effects: unknown[]) => ({ ...creatureClass, skills: [{ ...skill, effects }] });
     expect(ok(creatureClassSchema, creatureClass)).toBe(true);
     expect(ok(creatureClassSchema, withEffects([]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
+  });
+  test("a rare skill may have up to four effects, in its normal and its EX version", () => {
+    const stuns = (count: number) => Array(count).fill({ effect: "stun" });
+    const allowed = (rare: boolean, effects: unknown[], exEffects: unknown[]) =>
+      ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, rare, effects, exEffects }] });
+    for (const count of [1, 2, 3, 4]) expect(allowed(true, stuns(count), stuns(count))).toBe(true);
+    expect(allowed(true, [], stuns(1))).toBe(false);
+    expect(allowed(true, stuns(5), stuns(4))).toBe(false);
+    expect(allowed(true, stuns(4), stuns(5))).toBe(false);
+    expect(allowed(false, stuns(2), stuns(2))).toBe(true);
+    expect(allowed(false, stuns(2), stuns(3))).toBe(false);
   });
   test("a skill may say in plain words what it and its EX version do", () => {
     const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
