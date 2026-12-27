@@ -114,11 +114,11 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.5).
+Creatures have no levels (`D-25`), so stats never grow. They come only from a creature's class and purity (see 3.5).
 
 ### 3.2 Each class has one bonus
 
-The bonus is on top of what a plain creature has. It grows by the same amount with each matching part.
+The bonus is on top of the stats its class starts from. It grows by the same amount with each matching part.
 
 | Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
 |---|---|---|---|---|
@@ -171,10 +171,26 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - **Damage over time is not a hit**, so it never sets off a chance.
 - **These are starting numbers**, to be tuned after playing (#138).
 
-### 3.5 Not decided here
+### 3.5 Where one creature's stats come from (`docs/decisions/2026-12-27-where-creature-stats-come-from.md`, settles #19)
+
+**A creature's stats come only from its class and how many of its parts match that class.** Nothing else changes them.
+
+- **Each class has its own starting Health and Attack**, and every creature of that class starts from them. The numbers are part of the damage formula (#28). The class bonus from 3.2 goes on top. A Wanderyn has starting numbers too but gets no bonus, so every Wanderyn has the same stats.
+- **Parts that do not match add no stats.** They still bring their own skill.
+- **Nothing is random.** Being caught or bred never makes a creature's stats a little higher or lower.
+- **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their five parts and the skills those parts bring.
+
+| Example | Attack |
+|---|---|
+| Emberoth with 3 Emberoth parts and 2 Gravorn parts | Emberoth's starting Attack +10% |
+| Emberoth with 3 Emberoth parts and 2 Zephyrn parts | Emberoth's starting Attack +10%, the same |
+| Emberoth with 4 Emberoth parts and 1 Gravorn part | Emberoth's starting Attack +20% |
+
+The Gravorn parts above add no Defense. Skills can still raise or lower a stat for a while during a battle.
+
+### 3.6 Not decided here
 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
-- Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
 
 ## 4. EX skills and waiting times (`docs/decisions/2026-12-27-ex-extension-and-skill-waiting-times.md`, settles #24)
 
