@@ -176,6 +176,40 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
 
+## 7. The starter creature (`docs/decisions/2026-12-27-starter-creature.md`, settles #48)
+
+**A new player picks one of the six classes and gets one random creature of that class.** They catch or breed every other creature (`D-30`).
+
+- **All five parts match the class they picked**, so a starter is always 5 of 5 and has the full class bonus (section 3.2).
+- **Every part has a common skill.** Each part has two common skills to draw from, and each is equally likely.
+- **A Wanderyn cannot be picked.** It never has three matching parts (section 1.3).
+- **No starter has an EX skill** (`D-25`).
+- **It happens once.** The player sees the creature after picking, and cannot pick or draw again.
+
+### 7.1 The parts a starter can have
+
+| Class | Crown | Eyes | Arms | Mantle | Tail |
+|---|---|---|---|---|---|
+| **Emberoth** | Spark Tuft or Ember Circlet | Spark Glance or Ember Gaze | Fiery Fists or Ember Claws | Smoke Cloak or Ash Coat | Spark Trail or Ember Lash |
+| **Thalune** | Dew Drops or Stream Fins | Dew Eyes or Stream Gaze | Dew Ribbons or Stream Darts | Dew Veil or Stream Cloak | Dew Trail or Stream Tail |
+| **Gravorn** | Pebble Ring or Slate Visor | Pebble Gaze or Slate Stare | Pebble Knuckles or Slate Blades | Pebble Coat or Slate Plates | Pebble Rattle or Slate Tail |
+| **Zephyrn** | Breath Plume or Breeze Feathers | Breath Gaze or Breeze Eyes | Breath Fins or Breeze Blades | Breath Wisps or Breeze Scarf | Breath Ribbon or Breeze Streamer |
+| **Noctharn** | Dusk Ears or Shadow Horns | Dusk Gaze or Shadow Stare | Dusk Claws or Shadow Needles | Dusk Cloak or Shadow Shroud | Dusk Tail or Shadow Trail |
+| **Briaroth** | Seed Cap or Sprout Leaves | Seed Eyes or Sprout Gaze | Seed Slingers or Sprout Fists | Seed Husk or Sprout Cloak | Seed Rattle or Sprout Tail |
+
+That is 32 possible starters for each class, 192 in all. Skill names and what they do are in `content/classes/` (#46, #49). If the common skills change, the rule above still holds and this table follows them.
+
+**Example:** a player picks Emberoth and draws Spark Tuft, Ember Gaze, Fiery Fists, Ash Coat and Ember Lash. Another player who picks Emberoth may get Ember Circlet in place of Spark Tuft.
+
+### 7.2 The classes are not equally strong alone
+
+In test fights of one starter against one common wild creature, Emberoth won most often and Zephyrn least. In a team of three the classes are close. The starting maps therefore need fights that every starter can win (`docs/design/battle.md` section 2.5, #67).
+
+### 7.3 Not decided here
+
+- How the class choice looks (Jasper), and how the creature is given to a new account (#104).
+- Which wild creatures the starting maps hold (#67).
+
 ## 8. Rarity levels (`docs/decisions/2026-12-27-rarity-levels.md`, settles #136)
 
 **Every skill has one of three levels: Common, Uncommon or Rare.** Only the 30 skills of the Rare level carry the rare mark (`D-28`).

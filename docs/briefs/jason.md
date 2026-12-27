@@ -54,7 +54,7 @@ D-15, D-16 (3v3, speed order, player picks move and target), D-20 to D-23 (no sp
 9. **Using skills in battle:** Can a creature use all five of its skills in battle, and is there any limit such as a cooldown?
 10. ~~**Class tie-break (with Justin):** What happens when five genes split `2-2-1` or `1-1-1-1-1` and no class has a majority?~~ **Settled (`#25`, `docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`):** three or more matching parts make a creature that class; with two or fewer it is a Wanderyn, which stays plain.
 11. **Capture difficulty (`D-19`):** What makes one wild creature harder to capture than another, now that there are no species? (E.g., rarity tier of its genes, purity, or region depth?)
-12. **Starter creature (`D-30`):** What exact class and five genes does every brand-new player start with?
+12. ~~**Starter creature (`D-30`):** What exact class and five genes does every brand-new player start with?~~ **Settled (`#48`, `docs/decisions/2026-12-27-starter-creature.md`):** the player picks one of the six classes and gets one random creature of it. All five parts match, and every skill is common (`docs/design/creatures.md` section 7).
 
 ## Your tasks
 
