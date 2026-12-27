@@ -234,13 +234,13 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- **Any tile a player can walk on** can start a wild fight. There are no special encounter tiles and no safe paths. The only exceptions are a map's entrance and a boss's tile.
-- Each move has a **1 in 10** chance of starting a fight.
+- **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
 - After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
-- Both numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
+- These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
 - The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
 
-**What this gives, from a simulation, not from play:**
+**What this gives, from a simulation, not from play.** It was run on open ground only, before maps had tile types; section 6.4 has the numbers for wild growth.
 
 | On a typical active day of 100 energy (`D-59`) | Result |
 |---|---|
@@ -255,7 +255,7 @@ Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 
 - **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
 - **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
-The two encounter numbers are world settings and belong with the region files. The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+The encounter chance of each tile type and the quiet moves are world settings. The chance is written once, in the list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
 **Checked for abuse:**
 
@@ -263,3 +263,46 @@ The two encounter numbers are world settings and belong with the region files. T
 - **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
 - **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
 - **Stepping on and off an entrance to use up the quiet moves:** gains nothing, because those moves cost the same.
+
+## 6. Tile types (settles #285)
+
+Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map. It adds to version 1, so **all four have to agree** before it merges.
+
+### 6.1 The six types
+
+| Tile | Walk on it? | Chance of a fight on each move | Which creatures |
+|---|---|---|---|
+| **Open ground** | Yes | 1 in 10 | The region's land creatures |
+| **Wild growth** | Yes | 1 in 5 | The same land creatures as open ground |
+| **Shallow water** | Yes | 1 in 10 | Thalune, the water class |
+| **Deep water** | No | None | None |
+| **Rock** | No | None | None |
+| **Trees** | No | None | None |
+
+- **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
+- **Shallow water is where a player goes to look for Thalune.**
+- **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
+- The names are plain on purpose, because the regions have no theme yet (section 1.5). A theme may change how a type looks, never what it does.
+- A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
+
+### 6.2 Which encounter table a tile uses
+
+Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
+
+This does not change section 1.4. A region's theme still never decides which classes live there, and a region's favoured class stays with its modifier (`D-76`).
+
+### 6.3 Rules every map obeys
+
+1. Every one of the 225 tiles has a type.
+2. The entrance and the boss stand on tiles that can be walked on.
+3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
+4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every shared side.
+
+A move onto a tile that cannot be walked on is refused and costs nothing.
+
+### 6.4 Checked for abuse
+
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. With the 5 quiet moves, a fight comes about every 10 moves instead of every 15. If a player spent a whole 100 energy this way, it would be about 50 fights instead of about 33. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
+- **Avoiding fights:** open ground still has them, so there is no free way across a map.
+- **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.
