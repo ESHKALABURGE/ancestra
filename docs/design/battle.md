@@ -243,7 +243,7 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - **With other bonuses.** How it combines with the other bonuses on a hit is part of the damage formula.
 - **Two regions are open at launch** (`docs/design/world.md` section 1.1), and this covers both. The locked region's modifier is decided when that region is built.
 - **The starting region has none.** A new player's first creature is neither helped nor hurt by where the game begins.
-- **The second region favours one class.** The class is named in that region's encounter table (`content/encounters/`), once the region themes are chosen (`docs/design/world.md` section 1.5). A theme never decides which classes live in a region (`docs/design/world.md` section 1.4); the modifier is the only link between the two.
+- **The second region favours one class.** The class is chosen when that region's encounter table is written, and is named there (`content/encounters/`). It does not wait for a region theme. A theme never decides which classes live in a region (`docs/design/world.md` section 1.4); the modifier is the only link between the two.
 
 ### 6.3 What it must never become
 
