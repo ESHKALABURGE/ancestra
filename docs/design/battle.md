@@ -50,7 +50,7 @@ The same ladder is used in wild battles and in PvP.
 
 The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
 
-- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** The lowest allowed Speed is half of the creature's own normal Speed (`docs/design/creatures.md` section 3.3). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
 - **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
 
 Two limits:
@@ -238,7 +238,7 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 
 ### 6.2 What is still open
 
-- **Which numbers a modifier touches, and by how much.** Agreed with Jason, now that the stat list exists (`docs/design/creatures.md` section 3). Each region's size is one setting.
+- **Which numbers a modifier touches, and by how much.** Agreed with Jason once the stat list exists (#18). Each region's size is one setting.
 - **Which class each region favours.** Justin proposes it with the encounter tables. Whether region themes line up with classes is a question for Jason and Kristian.
 
 ### 6.3 What it must never become
