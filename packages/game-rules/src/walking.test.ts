@@ -10,7 +10,7 @@ const rules: WorldRules = {
     flat(regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8")))),
   ),
   isOpen: (region) => region.access.kind === "open",
-  settings: { movesPerEnergy: 5, encounterChance: 0.1, quietMovesAfterFight: 5, runAwayMoves: 2 },
+  settings: { movesPerEnergy: 5, quietMovesAfterFight: 5, runAwayMoves: 2 },
 };
 /** A tile on the map `mx`,`my` of the middle region, or of another region on the middle row. */
 const at = (mx: number, my: number, tx: number, ty: number, rx = 1): Position => ({
@@ -78,10 +78,10 @@ test("a locked region, an empty part of the world and the edge of the world all 
 });
 
 test("a step starts a fight one time in ten, but never on an entrance or a boss's tile", () => {
-  expect(step(walker(at(1, 1, 7, 7)), "up", 0.09)).toMatchObject({ encounter: true });
-  expect(step(walker(at(1, 1, 7, 7)), "up", 0.1)).toMatchObject({ encounter: false });
-  expect(step(walker(at(1, 1, 7, 6)), "down", 0)).toMatchObject({ encounter: false });
-  expect(step(walker(at(0, 1, 7, 6, 0)), "up", 0)).toMatchObject({ encounter: false });
+  expect(step(walker(at(1, 1, 7, 7)), "up", 0.09)).toMatchObject({ encounterRef: "region-1-land" });
+  expect(step(walker(at(1, 1, 7, 7)), "up", 0.1)).toMatchObject({ encounterRef: null });
+  expect(step(walker(at(1, 1, 7, 6)), "down", 0)).toMatchObject({ encounterRef: null });
+  expect(step(walker(at(0, 1, 7, 6, 0)), "up", 0)).toMatchObject({ encounterRef: null });
 });
 
 test("the five moves after a fight are quiet, and the sixth is not", () => {
@@ -90,7 +90,7 @@ test("the five moves after a fight are quiet, and the sixth is not", () => {
     const result = step(now, "right", 0);
     if (!result.ok) throw new Error(result.reason);
     now = result.walker;
-    return result.encounter;
+    return result.encounterRef !== null;
   });
   expect(fights).toEqual([false, false, false, false, false, true]);
 });
@@ -142,4 +142,32 @@ test("a player left on a blocked tile by a redrawn map can walk off it, but not 
   const second = first.ok ? on(first.walker, "up") : first;
   expect(second).toMatchObject({ ok: true, walker: { position: at(1, 1, 3, 7) } });
   expect(second.ok && on(second.walker, "down")).toEqual({ ok: false, reason: "blocked" });
+});
+
+test("wild growth starts a fight twice as often as open ground, with the same creatures", () => {
+  const world = drawn({ 6: ".....***......." });
+  const up = (x: number, roll: number) => takeStep(walker(at(1, 1, x, 7)), "up", { ...rules, world }, () => roll);
+  expect(up(5, 0.19)).toMatchObject({ encounterRef: "region-1-land" });
+  expect(up(5, 0.2)).toMatchObject({ encounterRef: null });
+  expect(up(4, 0.09)).toMatchObject({ encounterRef: "region-1-land" });
+  expect(up(4, 0.1)).toMatchObject({ encounterRef: null });
+});
+
+test("shallow water starts a fight as often as open ground, with the region's water creatures", () => {
+  const world = drawn({ 6: ".....~~~......." });
+  const up = (roll: number) => takeStep(walker(at(1, 1, 5, 7)), "up", { ...rules, world }, () => roll);
+  expect(up(0.09)).toMatchObject({ encounterRef: "region-1-shallow-water" });
+  expect(up(0.1)).toMatchObject({ encounterRef: null });
+});
+
+test("a tile that starts no fights never starts one, whatever its type and whatever the dice say", () => {
+  // The entrance in wild growth, and a blocked tile a player was left on by a redrawn map.
+  const world = drawn({ 7: ".....*****.....", 8: "..===..........", 9: "..===.........." });
+  const step = (from: Position, direction: Direction) => takeStep(walker(from), direction, { ...rules, world }, () => 0);
+  expect(step(at(1, 1, 7, 6), "down")).toMatchObject({ ok: true, encounterRef: null });
+  expect(step(at(1, 1, 3, 9), "up")).toMatchObject({ ok: true, encounterRef: null });
+});
+
+test("the encounter table belongs to the region stepped into", () => {
+  expect(step(walker(at(0, 1, 0, 7)), "left", 0)).toMatchObject({ encounterRef: "region-2-land" });
 });

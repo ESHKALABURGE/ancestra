@@ -1,5 +1,5 @@
 import { tileAt, WORLD_SIZE, type Cell, type EncounterResult, type Position, type Region } from "../../contracts/src/index.ts";
-import { findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
+import { encounterTableId, findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
 
 export type Direction = "up" | "down" | "left" | "right";
 const STEP: Record<Direction, Cell> = {
@@ -12,8 +12,6 @@ const STEP: Record<Direction, Cell> = {
 export interface WalkSettings {
   /** How many moves one energy buys. They are paid for in batches (D-69). */
   movesPerEnergy: number;
-  /** The chance that one step starts a fight, from 0 to 1. */
-  encounterChance: number;
   /** Moves after a fight in which no new one can start. */
   quietMovesAfterFight: number;
   /** What running away costs, in moves. */
@@ -63,7 +61,8 @@ export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
 }
 
 export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "blocked" | "no-energy";
-export type StepResult<T> = { ok: false; reason: Refusal } | { ok: true; walker: T; energySpent: number; encounter: boolean };
+/** `encounterRef` is the encounter table to fight from, or null when the step starts no fight. */
+export type StepResult<T> = { ok: false; reason: Refusal } | { ok: true; walker: T; energySpent: number; encounterRef: string | null };
 
 export interface WorldRules {
   world: Region[];
@@ -93,13 +92,16 @@ export function takeStep<T extends Walker>(
   const paid = payMoves(walker, 1, rules.settings);
   if (!paid) return { ok: false, reason: "no-energy" };
 
-  const { entrance, boss } = findMap(rules.world, position);
+  const map = findMap(rules.world, position);
+  const { entrance, boss } = map;
   const safeTile = sameCell(position.tile, entrance) || (boss !== undefined && sameCell(position.tile, boss.tile));
   const quiet = walker.quietMovesLeft > 0;
+  const type = tileAt(map, position.tile);
+  const starts = type.walk && !quiet && !safeTile && roll() < type.encounterChance;
   return {
     ok: true,
     energySpent: paid.energySpent,
-    encounter: !quiet && !safeTile && roll() < rules.settings.encounterChance,
+    encounterRef: starts ? encounterTableId(findRegion(rules.world, position.region)!, type.creatures) : null,
     walker: { ...paid.walker, position, quietMovesLeft: quiet ? walker.quietMovesLeft - 1 : 0 },
   };
 }

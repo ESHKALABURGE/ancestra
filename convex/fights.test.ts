@@ -30,6 +30,8 @@ test("a step can start a fight, which carries the agreed fields and stops you wa
   const { tala, player, fights } = await inAFight();
   const { _id: playerId, teamIds } = await player();
   expect(await fights()).toMatchObject([{ playerId, kind: "wild", position: place, teamIds }]);
+  // The tile names the table: the start map has land here, and region 1 has two tables.
+  expect((await fights())[0].encounterRef).toBe("region-1-land");
   expect(encounterSchema.safeParse((await fights())[0]).success).toBe(true);
   expect(await tala.query(api.walk.here, {})).toMatchObject({ fight: { kind: "wild" }, canMove: false });
   await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow("Finish your fight");

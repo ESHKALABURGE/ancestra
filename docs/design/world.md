@@ -288,7 +288,7 @@ Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map
 
 ### 6.2 Which encounter table a tile uses
 
-Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
+Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
 
 This does not change section 1.4. A region's theme still never decides which classes live there, and a region's favoured class stays with its modifier (`D-76`).
 
