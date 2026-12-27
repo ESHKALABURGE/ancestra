@@ -5,10 +5,12 @@ import type { Battle, BattleEvent } from "../packages/game-rules/src/battle/batt
 // packages/contracts do not have it yet. When Kristian adds it there, this file goes and everything
 // reads the shape from packages/contracts. convex/schema.test.ts keeps the `matches` table in step with it.
 
-/** Why a player forfeited a match (docs/design/pvp.md sections 1.2 and 3.3). The timer card (#127) adds its own. */
+/** Why a player forfeited a match (docs/design/pvp.md sections 1.2 and 3.3). */
 export const MATCH_FORFEIT_REASONS = [
   /** They gave the match up on purpose (1.2). */
   "gaveUp",
+  /** Enough of their turns in a row ran out of time (1.2, card #127). How many is MATCH_SETTINGS in convex/matchSettings.ts. */
+  "timedOut",
   /** A creature they drafted was no longer theirs, or could no longer fight, when the match was to start (3.3). */
   "cannotField",
 ] as const;
@@ -67,17 +69,24 @@ export const matchSchema = z
     randomDraws: z.number().int().min(0),
     /** Going only: the player whose creature is to move. The same player may have several turns in a row. */
     turnPlayerId: z.string().optional(),
-    /** Going only: when the current turn began. The turn timer (#127) counts from here (1.1). */
+    /** Going only: when the current turn began. The turn timer counts from here (1.1). */
     turnBeganAt: z.number().optional(),
+    /**
+     * Going only: how many turns in a row each player has let time out (1.2). The count is per player, across
+     * all their creatures: a turn of theirs that times out adds one, and a real move of theirs sets it back to
+     * zero. When it reaches the setting, that player forfeits. The rules are in
+     * packages/game-rules/src/battle/turn-timer.ts.
+     */
+    timedOutInARow: z.object({ A: z.number().int().min(0), B: z.number().int().min(0) }).optional(),
     /** How the match ended. Missing while it is going. */
     result: matchResultSchema.optional(),
   })
   .refine((match) => match.playerAId !== match.playerBId, "A match is between two different players.")
   .refine((match) => {
-    if (match.result) return match.turnPlayerId === undefined && match.turnBeganAt === undefined;
+    if (match.result) return match.turnPlayerId === undefined && match.turnBeganAt === undefined && match.timedOutInARow === undefined;
     const theirs = match.turnPlayerId === match.playerAId || match.turnPlayerId === match.playerBId;
-    return theirs && match.turnBeganAt !== undefined && match.battle !== undefined;
-  }, "A match that is going has a battle, and says whose turn it is and when it began. A finished one says neither.")
+    return theirs && match.turnBeganAt !== undefined && match.timedOutInARow !== undefined && match.battle !== undefined;
+  }, "A match that is going has a battle, and says whose turn it is, when it began, and how many turns in a row each player has let time out. A finished one says none of the three.")
   .refine((match) => {
     const result = match.result;
     if (!result) return true;

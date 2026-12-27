@@ -289,8 +289,11 @@ export type BattleEvent =
    * team. The events that follow it, with the same `byId` and no `skillId`, say what it did.
    */
   | { type: "builtInEffect"; byId: string; effectId: string }
-  /** A creature lost its turn to Stun. */
-  | { type: "turnLost"; creatureId: string; reason: "stun" }
+  /**
+   * A creature's turn passed without a move. "stun": it lost the turn to Stun. "timedOut": its player did not
+   * choose a move in time, in a live match (docs/design/pvp.md 1.1, `skipTurn` in skipped-turn.ts).
+   */
+  | { type: "turnLost"; creatureId: string; reason: "stun" | "timedOut" }
   /** Sudden death damage at the start of a creature's turn (7.4). No shield absorbs it. */
   | { type: "suddenDeathDamage"; targetId: string; amount: number; healthLeft: number; defeated: boolean }
   /** Damage over time at the start of a creature's turn. `byId` is the creature that put it there. */

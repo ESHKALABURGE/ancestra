@@ -1,5 +1,5 @@
 // @vitest-environment edge-runtime
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
@@ -11,14 +11,16 @@ import {
   type BattleEvent,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { skipTurn } from "../packages/game-rules/src/battle/skipped-turn.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { orderFor, type DraftSide } from "../packages/game-rules/src/pvp/draft.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { rulesForFight, UPCOMING_TURNS_SENT } from "./battles";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { MATCH_RULES, matchInPlay, type MatchView } from "./matches";
+import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema } from "./matchShape";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayer } from "./test.setup";
@@ -42,7 +44,9 @@ const STILL_DRAFTING = "Your match cannot start yet. The draft is not finished."
 const NOT_STARTED = "Your match has not started yet.";
 const MATCH_OVER = "That match is over.";
 
-beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
+// The clock and the server's timers are both the test's own. A turn's timer goes off only when a test lets
+// that much time pass (`pass` below), so a test that never does is never interrupted by one.
+beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -257,13 +261,14 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
   expect(await energyBook(t)).toEqual({ tala: HELD, luis: HELD, mira: UNTOUCHED });
   await expect(mira.person.mutation(api.challenges.send, { playerId: tala.id, size: 1, wager: 0 })).rejects.toThrow("tala is in a match right now.");
 
-  vi.setSystemTime(NOON + 5 * 60 * SECOND);
+  // Twenty seconds later, inside the first turn's time, the first move is sent and the rest follow at once.
+  vi.setSystemTime(NOON + 30 * SECOND);
   const { result } = await play(game);
   expect(result).toMatchObject({ how: "played", forfeitedBy: [] });
   const winner = result!.winnerId === tala.id ? tala : luis;
   const loser = winner === tala ? luis : tala;
   expect(result!.loserId).toBe(loser.id);
-  expectAt(result!.endedAt, NOON + 5 * 60 * SECOND);
+  expectAt(result!.endedAt, NOON + 30 * SECOND);
 
   // The winner takes both wagers at once, written down as earned today. The loser gets nothing back.
   const book = await energyBook(t);
@@ -278,6 +283,7 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
   expect(kept.events.at(-1)).toEqual({ type: "ended", winner: kept.battle.winner });
   expect(kept.turnPlayerId).toBeUndefined();
   expect(kept.turnBeganAt).toBeUndefined();
+  expect(kept.timedOutInARow).toBeUndefined();
   expect(() => matchSchema.parse(kept)).not.toThrow();
   expect(await allMatches(t)).toHaveLength(1);
 
@@ -383,7 +389,7 @@ test("each player sees the other's move in the one view both watch, without doin
     expect(before.turn).toMatchObject({ creatureId: moverBefore.turn!.creatureId, yours: false, moves: null });
     expect(moverBefore.turn!.yours).toBe(true);
 
-    vi.setSystemTime(NOON + (30 + moves * 10) * SECOND);
+    vi.setSystemTime(NOON + (25 + moves * 10) * SECOND);
     const chosen = attack(moverBefore);
     const answer = await game[turn.mover].person.mutation(api.matches.move, chosen);
 
@@ -406,7 +412,7 @@ test("each player sees the other's move in the one view both watch, without doin
     expect(shared(after)).toEqual(shared(moverAfter));
     expect(after.turn!.creatureId).toBe(moverAfter.turn!.creatureId);
     expect(after.turn!.yours).toBe(!moverAfter.turn!.yours);
-    expectAt(after.turn!.beganAt, NOON + (30 + moves * 10) * SECOND);
+    expectAt(after.turn!.beganAt, NOON + (25 + moves * 10) * SECOND);
     expect(after.turn!.beganAt).toBe(moverAfter.turn!.beganAt);
     expect(after.turn!.beganAt).toBeGreaterThan(before.turn!.beganAt);
   }
@@ -900,18 +906,23 @@ test("winnings from a match that ends after the winner's daily reset land in the
 });
 
 test("a saved match says whose turn it is while going, who won once over, and has no battle only when a team could not fight", () => {
-  const going = { draftId: "d", playerAId: "a", playerBId: "b", seed: 1, startedAt: NOON, battle: {}, events: [], randomDraws: 3, turnPlayerId: "a", turnBeganAt: NOON };
-  const { turnPlayerId, turnBeganAt, ...kept } = going;
+  const going = {
+    draftId: "d", playerAId: "a", playerBId: "b", seed: 1, startedAt: NOON, battle: {}, events: [], randomDraws: 3,
+    turnPlayerId: "a", turnBeganAt: NOON, timedOutInARow: { A: 0, B: 2 },
+  };
+  const { turnPlayerId, turnBeganAt, timedOutInARow, ...kept } = going;
   const result = { how: "played", winnerId: "a", loserId: "b", forfeitedBy: [], endedAt: NOON };
   const gaveUp = { how: "forfeited", winnerId: "a", loserId: "b", forfeitedBy: [{ playerId: "b", reason: "gaveUp" }], endedAt: NOON };
   const { battle, ...unfought } = kept;
   const couldNot = { ...gaveUp, forfeitedBy: [{ playerId: "b", reason: "cannotField" }] };
   const bothCouldNot = { how: "forfeited", winnerId: null, loserId: null, forfeitedBy: ["a", "b"].map((playerId) => ({ playerId, reason: "cannotField" })), endedAt: NOON };
-  for (const fine of [going, { ...kept, result }, { ...kept, result: gaveUp }, { ...unfought, result: couldNot }, { ...unfought, result: bothCouldNot }]) {
+  const timedOut = { ...gaveUp, forfeitedBy: [{ playerId: "b", reason: "timedOut" }] };
+  for (const fine of [going, { ...kept, result }, { ...kept, result: gaveUp }, { ...kept, result: timedOut }, { ...unfought, result: couldNot }, { ...unfought, result: bothCouldNot }]) {
     expect(() => matchSchema.parse(fine)).not.toThrow();
   }
   expect(turnPlayerId).toBe("a");
   expect(turnBeganAt).toBe(NOON);
+  expect(timedOutInARow).toEqual({ A: 0, B: 2 });
   expect(battle).toEqual({});
 
   for (const wrong of [
@@ -921,10 +932,16 @@ test("a saved match says whose turn it is while going, who won once over, and ha
     kept,
     { ...kept, turnPlayerId: "a" },
     { ...going, turnPlayerId: "c" },
+    // Going, but it does not say how many turns in a row each player has let time out, or a count is not a whole number from zero up.
+    { ...kept, turnPlayerId: "a", turnBeganAt: NOON },
+    { ...going, timedOutInARow: { A: 0 } },
+    { ...going, timedOutInARow: { A: -1, B: 0 } },
+    { ...going, timedOutInARow: { A: 0.5, B: 0 } },
     // Going with no battle.
-    { ...unfought, turnPlayerId: "a", turnBeganAt: NOON },
-    // Over, but still somebody's turn.
+    { ...unfought, turnPlayerId: "a", turnBeganAt: NOON, timedOutInARow },
+    // Over, but still somebody's turn, or still counting timed-out turns.
     { ...going, result },
+    { ...kept, timedOutInARow, result },
     // Played to the end with nobody winning, with a winner who also lost, or with a third player winning.
     { ...kept, result: { ...result, winnerId: null } },
     { ...kept, result: { ...result, loserId: "a" } },
@@ -941,9 +958,422 @@ test("a saved match says whose turn it is while going, who won once over, and ha
     // A team could not fight, but there is a battle. Or there is no battle although both teams could.
     { ...kept, result: couldNot },
     { ...unfought, result: gaveUp },
+    // Timing out is a forfeit like any other: the player who timed out is the loser.
+    { ...kept, result: { ...gaveUp, forfeitedBy: [{ playerId: "a", reason: "timedOut" }] } },
     // A reason that does not exist.
     { ...kept, result: { ...gaveUp, forfeitedBy: [{ playerId: "b", reason: "bored" }] } },
   ]) {
     expect(() => matchSchema.parse(wrong)).toThrow();
   }
+});
+
+describe("the turn timer (pvp.md section 1)", () => {
+  /** How long a turn has, in milliseconds. */
+  const TURN = MATCH_SETTINGS.turnSeconds * SECOND;
+  const TURN_RAN_OUT = "Time ran out for this turn, so it is skipped.";
+
+  /**
+   * Lets this much time pass on the server, and waits for any of the server's timers that went off on the way.
+   * Nobody asks the server anything meanwhile: no screen is open.
+   */
+  async function pass(t: Game, ms: number) {
+    vi.advanceTimersByTime(ms);
+    await t.finishInProgressScheduledFunctions();
+  }
+  /** Long enough for the turn being waited for to run out, and no longer than that one turn. */
+  const outwait = (t: Game) => pass(t, TURN + SECOND);
+
+  /** Every turn timer the server has set, oldest first: the turn it is for, when it goes off, and whether it has. */
+  const timers = (t: Game) =>
+    t.run(async (ctx) =>
+      (await ctx.db.system.query("_scheduled_functions").collect())
+        .filter((job) => job.name.includes("turnRanOut"))
+        .map((job) => ({ turn: (job.args[0] as { turn: number }).turn, at: job.scheduledTime, state: job.state.kind })),
+    );
+  const timedOut = (events: BattleEvent[]) =>
+    events.filter((event): event is Extract<BattleEvent, { type: "turnLost" }> => event.type === "turnLost" && event.reason === "timedOut");
+  const sideOf = (game: Pick<InPlay, "playerA">, name: Name): DraftSide => (game.playerA === name ? "A" : "B");
+  const count = (game: Pick<InPlay, "playerA">, tala: number, luis: number) =>
+    game.playerA === "tala" ? { A: tala, B: luis } : { A: luis, B: tala };
+
+  test("no timer runs before a match starts, and starting it sets one for the end of the first turn", async () => {
+    const t = emptyGame();
+    const game = await drafted(t, { size: 1 });
+    expect(await timers(t)).toEqual([]);
+    await pass(t, 10 * TURN);
+    expect(await allMatches(t)).toEqual([]);
+    expect(await game.tala.person.query(api.matches.view, {})).toMatchObject({ status: "notStarted" });
+
+    await game.luis.person.mutation(api.matches.start, {});
+    const row = await saved(t);
+    expect(row.timedOutInARow).toEqual({ A: 0, B: 0 });
+    expect(await timers(t)).toEqual([{ turn: row.battle.turnsStarted, at: row.turnBeganAt! + TURN, state: "pending" }]);
+    // Starting again sets no second timer.
+    await game.tala.person.mutation(api.matches.start, {});
+    expect(await timers(t)).toHaveLength(1);
+  });
+
+  test("each player is told when the turn ends, how long a turn is, and both counts of timed-out turns", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const row = await saved(t);
+    for (const person of [game.tala.person, game.luis.person]) {
+      const shown = await view(person);
+      expect(shown.turn).toMatchObject({ beganAt: row.turnBeganAt, endsAt: row.turnBeganAt! + TURN });
+      expect(shown).toMatchObject({ turnSeconds: 30, timedOutTurnsToForfeit: 3, timedOutTurnsInARow: { A: 0, B: 0 } });
+      expect(shown.turnSeconds).toBe(MATCH_SETTINGS.turnSeconds);
+      expect(shown.timedOutTurnsToForfeit).toBe(MATCH_SETTINGS.timedOutTurnsToForfeit);
+    }
+    // The end is a moment by the server's clock, not a countdown: asking again later gives the same answer.
+    const before = await view(game.tala.person);
+    await pass(t, 10 * SECOND);
+    expect(await view(game.tala.person)).toEqual(before);
+
+    // Once the match is over there is no turn and nothing is being counted. The settings are still told.
+    await game.tala.person.mutation(api.matches.forfeit, {});
+    expect(await view(game.luis.person)).toMatchObject({ status: "over", turn: null, turnSeconds: 30, timedOutTurnsToForfeit: 3, timedOutTurnsInARow: null });
+  });
+
+  test("a turn that runs out of time is skipped by the server itself: an event says so, and the next creature is up", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const turn = await turnOf(game);
+    const skippedId = turn.view.turn!.creatureId;
+    const before = await saved(t);
+
+    // Just before the time is up nothing has happened.
+    await pass(t, TURN - 2 * SECOND);
+    expect(await saved(t)).toEqual(before);
+
+    // Nobody asks the server anything. The time runs out, and the server skips the turn by itself.
+    await pass(t, 3 * SECOND);
+    const after = await saved(t);
+    // The battle moved on exactly as the battle rules pass a turn: the skipped turn counts as a turn taken for
+    // the turn order (the bars and the turns counted in the cycle are part of `battle`), and nothing was rolled.
+    const expected = skipTurn(before.battle as Battle, MATCH_RULES);
+    expect(after.battle).toEqual(expected.battle);
+    expect(after.events).toEqual([...before.events, ...expected.events]);
+    expect(after.events[before.events.length]).toEqual({ type: "turnLost", creatureId: skippedId, reason: "timedOut" });
+    expect(after.randomDraws).toBe(before.randomDraws);
+    expect(after.battle.movesPlayed).toBe(0);
+    expect(after.battle.turnsStarted).toBe(before.battle.turnsStarted + 1);
+    const taken = (row: typeof after) => row.battle.turnOrder.combatants.find((combatant: { id: string }) => combatant.id === skippedId).turnsTaken;
+    expect(taken(after)).toBe(taken(before));
+    expect(taken(after)).toBe(1);
+    expect(after.result).toBeUndefined();
+    expect(() => matchSchema.parse(after)).not.toThrow();
+
+    // The player who was away has one timed-out turn. The other has none.
+    expect(after.timedOutInARow).toEqual(turn.mover === "tala" ? count(game, 1, 0) : count(game, 0, 1));
+
+    // The next creature is up, the one the screen was already showing as next, and its own turn has just begun.
+    const shown = await view(game.tala.person);
+    expect(shown.turn!.creatureId).toBe(turn.view.upcomingTurns[1]);
+    expect(shown.turn!.creatureId).not.toBe(skippedId);
+    expect(after.turnPlayerId).toBe(shown.turn!.yours ? game.tala.id : game.luis.id);
+    expectAt(shown.turn!.beganAt, NOON + TURN + SECOND);
+    expect(shown.turn!.endsAt).toBe(shown.turn!.beganAt + TURN);
+    expect(shown.timedOutTurnsInARow).toEqual(after.timedOutInARow);
+    // Both players are shown the skipped turn in the events they already watch.
+    expect((await view(game.luis.person)).events).toEqual(shown.events);
+    expect(timedOut(shown.events)).toEqual([{ type: "turnLost", creatureId: skippedId, reason: "timedOut" }]);
+
+    // The new turn has its own timer. The old one has gone off, once.
+    expect(await timers(t)).toEqual([
+      { turn: before.battle.turnsStarted, at: before.turnBeganAt! + TURN, state: "success" },
+      { turn: after.battle.turnsStarted, at: after.turnBeganAt! + TURN, state: "pending" },
+    ]);
+    // The wagers are still held: a skipped turn pays nobody.
+    expect(await energyBook(t)).toEqual({ tala: HELD, luis: HELD, mira: UNTOUCHED });
+  });
+
+  test("three of one player's turns in a row timing out forfeits the match, and the other player is paid", async () => {
+    const t = emptyGame();
+    // Every made-up creature has the same Speed, so the seed alone decides the order of the six. With this one
+    // the two players' turns come mixed together.
+    const game = await started(t, { size: 3, wager: 20, playerA: "luis", seed: 1 });
+    const { tala, luis } = game;
+    // Tala is away. Luis plays every turn of his in good time.
+    const skipped: string[] = [];
+    let luisMovesBetween = 0;
+    for (let turns = 0; turns < 30 && (await view(luis.person)).status === "going"; turns += 1) {
+      const turn = await turnOf(game);
+      if (turn.mover === "luis") {
+        await luis.person.mutation(api.matches.move, attack(turn.view));
+        if (skipped.length > 0) luisMovesBetween += 1;
+        // The other player's move does not touch her count, and he has none of his own.
+        expect((await view(luis.person)).timedOutTurnsInARow).toEqual(count(game, skipped.length, 0));
+        continue;
+      }
+      skipped.push(turn.view.turn!.creatureId);
+      await outwait(t);
+      if (skipped.length < 3) expect((await view(tala.person)).timedOutTurnsInARow).toEqual(count(game, skipped.length, 0));
+    }
+    // The count is the player's, across all her creatures: the three turns were not one creature's.
+    expect(skipped).toHaveLength(3);
+    expect(new Set(skipped).size).toBeGreaterThan(1);
+    expect(luisMovesBetween).toBeGreaterThan(0);
+
+    const result = { how: "forfeited", winnerId: luis.id, loserId: tala.id, forfeitedBy: [{ playerId: tala.id, reason: "timedOut" }] };
+    const kept = await saved(t);
+    expect(kept.result).toMatchObject(result);
+    expect(() => matchSchema.parse(kept)).not.toThrow();
+    // Two turns were skipped. The third ended the match where it stood: nobody won the battle itself.
+    expect(timedOut(kept.events).map((event) => event.creatureId)).toEqual(skipped.slice(0, 2));
+    expect(kept.battle.winner).toBeNull();
+    expect(kept.battle.actorId).toBe(skipped[2]);
+    expect(kept.turnPlayerId).toBeUndefined();
+    expect(kept.timedOutInARow).toBeUndefined();
+
+    // Paid exactly as any forfeit is: both wagers to the other player, and the challenge ended.
+    expect(await energyBook(t)).toEqual({ tala: HELD, luis: PAID, mira: UNTOUCHED });
+    expect(await allChallenges(t)).toEqual([]);
+    expect(await view(luis.person)).toMatchObject({ status: "over", turn: null, timedOutTurnsInARow: null, result: { ...result, youWon: true } });
+    expect(await view(tala.person)).toMatchObject({ status: "over", turn: null, result: { ...result, youWon: false } });
+    await luis.person.mutation(api.challenges.send, { playerId: tala.id, size: 1, wager: 0 });
+
+    // Nothing more happens to it, however long it is left.
+    const book = await energyBook(t);
+    await pass(t, 10 * TURN);
+    expect(await saved(t)).toEqual(kept);
+    expect(await energyBook(t)).toEqual(book);
+    expect((await timers(t)).every((timer) => timer.state === "success")).toBe(true);
+  });
+
+  test("one real move sets a player's count back to zero, and a refused move does not", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 3 });
+    const { tala, luis } = game;
+    // What Tala does on each of her turns. Luis always plays.
+    const plan = ["away", "away", "move", "away", "away", "move"] as const;
+    const counts: number[] = [];
+    let hers = 0;
+    while (hers < plan.length) {
+      const turn = await turnOf(game);
+      if (turn.mover === "luis") {
+        await luis.person.mutation(api.matches.move, attack(turn.view));
+        continue;
+      }
+      if (hers === 1) {
+        // A move the rules refuse saves nothing, so it does not count as a real move.
+        await expect(tala.person.mutation(api.matches.move, { skillId: "placeholder-blue-arms-1" })).rejects.toThrow("Your creature does not have that skill.");
+        expect((await view(tala.person)).timedOutTurnsInARow).toEqual(count(game, 1, 0));
+      }
+      if (plan[hers] === "away") await outwait(t);
+      else await tala.person.mutation(api.matches.move, attack(turn.view));
+      counts.push((await view(tala.person)).timedOutTurnsInARow![sideOf(game, "tala")]);
+      hers += 1;
+    }
+    expect(counts).toEqual([1, 2, 0, 1, 2, 0]);
+    // Four of her turns timed out, never three in a row: the match is still going and nobody has been paid.
+    const row = await saved(t);
+    expect(row.result).toBeUndefined();
+    expect(timedOut(row.events)).toHaveLength(4);
+    expect(row.timedOutInARow).toEqual({ A: 0, B: 0 });
+    expect(await energyBook(t)).toEqual({ tala: HELD, luis: HELD, mira: UNTOUCHED });
+  });
+
+  test.each([
+    { size: 1, playerA: "tala" },
+    { size: 1, playerA: "luis" },
+    { size: 2, playerA: "luis" },
+    { size: 3, playerA: "tala" },
+  ] as const)("when both players are away in a $size against $size, whoever reaches three first forfeits (A is $playerA)", async ({ size, playerA }) => {
+    const t = emptyGame();
+    const game = await started(t, { size, playerA });
+    // Nobody ever moves. Each turn runs out in its turn, and the server skips it by itself.
+    const order: Name[] = [];
+    for (let turns = 0; turns < 10 && (await view(game.tala.person)).status === "going"; turns += 1) {
+      order.push((await turnOf(game)).mover);
+      await outwait(t);
+    }
+    // Whose third timed-out turn came first?
+    const third = (name: Name) => order.map((mover, index) => (mover === name ? index : -1)).filter((index) => index >= 0)[2] ?? Infinity;
+    const loser: Name = third("tala") < third("luis") ? "tala" : "luis";
+    const winner: Name = loser === "tala" ? "luis" : "tala";
+    // The match ended on that very turn, and the other player had not reached three.
+    expect(order.at(-1)).toBe(loser);
+    expect(order.filter((mover) => mover === loser)).toHaveLength(3);
+    expect(order.filter((mover) => mover === winner).length).toBeLessThan(3);
+
+    const kept = await saved(t);
+    expect(kept.result).toMatchObject({
+      how: "forfeited",
+      winnerId: game[winner].id,
+      loserId: game[loser].id,
+      forfeitedBy: [{ playerId: game[loser].id, reason: "timedOut" }],
+    });
+    expectAt(kept.result!.endedAt, NOON + order.length * (TURN + SECOND));
+    // Nobody played a move: every turn before the last was skipped.
+    expect((kept.events as BattleEvent[]).some((event) => event.type === "skillUsed")).toBe(false);
+    expect(timedOut(kept.events)).toHaveLength(order.length - 1);
+    const book = await energyBook(t);
+    expect(book[winner]).toEqual(PAID);
+    expect(book[loser]).toEqual(HELD);
+    expect(await allChallenges(t)).toEqual([]);
+  });
+
+  test("an old timer that goes off after the player already moved does nothing", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const first = await turnOf(game);
+    // The player moves ten seconds into the turn. The timer set for that turn is still waiting.
+    await pass(t, 10 * SECOND);
+    await game[first.mover].person.mutation(api.matches.move, attack(first.view));
+    const moved = await saved(t);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["pending", "pending"]);
+
+    // Thirty seconds after the first turn began the old timer goes off. The turn it was for is over, so nothing changes.
+    await pass(t, TURN - 10 * SECOND + SECOND);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["success", "pending"]);
+    expect(await saved(t)).toEqual(moved);
+    expect(timedOut(moved.events)).toEqual([]);
+    expect(moved.timedOutInARow).toEqual({ A: 0, B: 0 });
+
+    // The second turn still has its own full thirty seconds, and is skipped when they are up.
+    const second = await turnOf(game);
+    await pass(t, 8 * SECOND);
+    expect(await saved(t)).toEqual(moved);
+    await pass(t, 2 * SECOND);
+    const after = await saved(t);
+    expect(timedOut(after.events)).toEqual([{ type: "turnLost", creatureId: second.view.turn!.creatureId, reason: "timedOut" }]);
+    expect(after.timedOutInARow).toEqual(second.mover === "tala" ? count(game, 1, 0) : count(game, 0, 1));
+  });
+
+  test("a move sent after the time has run out is refused even before the timer has gone off, and the timer still skips the turn", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const turn = await turnOf(game);
+    const mover = game[turn.mover].person;
+    // A move one second before the end is in time. (It is not sent here: this turn is to run out.)
+    // Each player already has one timed-out turn, so that a wrongly counted move would show.
+    await t.run((ctx) => ctx.db.patch(game.matchId, { timedOutInARow: { A: 1, B: 1 } }));
+    const before = await saved(t);
+
+    // The server's clock passes the end of the turn, but its timer has not gone off yet.
+    vi.setSystemTime(NOON + TURN + SECOND);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["pending"]);
+    await expect(mover.mutation(api.matches.move, attack(turn.view))).rejects.toThrow(TURN_RAN_OUT);
+    // The other player is still told whose turn it is, as ever.
+    await expect(game[turn.other].person.mutation(api.matches.move, attack(turn.view))).rejects.toThrow(`It is ${turn.mover}'s creature's turn.`);
+    // The refusal saved nothing: no move was played, the turn was not skipped, and no count changed.
+    expect(await saved(t)).toEqual(before);
+
+    // The timer goes off, late, and skips the turn. The late call did not count as a real move.
+    await outwait(t);
+    const after = await saved(t);
+    expect(timedOut(after.events)).toEqual([{ type: "turnLost", creatureId: turn.view.turn!.creatureId, reason: "timedOut" }]);
+    expect((after.events as BattleEvent[]).some((event) => event.type === "skillUsed")).toBe(false);
+    expect(after.timedOutInARow).toEqual(turn.mover === "tala" ? count(game, 2, 1) : count(game, 1, 2));
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["success", "pending"]);
+  });
+
+  test("a move sent in the last second of a turn is played", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const turn = await turnOf(game);
+    await pass(t, TURN - 2 * SECOND);
+    const answer = await game[turn.mover].person.mutation(api.matches.move, attack(turn.view));
+    expect(answer.events[0]).toMatchObject({ type: "skillUsed", byId: turn.view.turn!.creatureId });
+    expect(timedOut((await saved(t)).events)).toEqual([]);
+  });
+
+  test("a timer that goes off after the match has ended does nothing", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    await pass(t, 5 * SECOND);
+    await game.tala.person.mutation(api.matches.forfeit, {});
+    const kept = await saved(t);
+    const book = await energyBook(t);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["pending"]);
+
+    await pass(t, 10 * TURN);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["success"]);
+    expect(await saved(t)).toEqual(kept);
+    expect(kept.result).toMatchObject({ how: "forfeited", forfeitedBy: [{ playerId: game.tala.id, reason: "gaveUp" }] });
+    expect(await energyBook(t)).toEqual(book);
+  });
+
+  test("a match given up before it was started leaves a timer that does nothing", async () => {
+    const t = emptyGame();
+    const game = await drafted(t, { size: 1 });
+    await game.luis.person.mutation(api.matches.forfeit, {});
+    const kept = await saved(t);
+    const book = await energyBook(t);
+    await pass(t, 10 * TURN);
+    expect(await saved(t)).toEqual(kept);
+    expect(await energyBook(t)).toEqual(book);
+  });
+
+  test("a timer is only ever right about its own turn: early, for another turn, or for no match, it skips nothing", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2 });
+    const before = await saved(t);
+    const turn = before.battle.turnsStarted as number;
+
+    // For the right turn but before its time: the turn is not skipped, and a timer is set again for the right moment.
+    await pass(t, 5 * SECOND);
+    await t.mutation(internal.matchTimer.turnRanOut, { matchId: game.matchId, turn });
+    expect(await saved(t)).toEqual(before);
+    expect(await timers(t)).toEqual([
+      { turn, at: before.turnBeganAt! + TURN, state: "pending" },
+      { turn, at: before.turnBeganAt! + TURN, state: "pending" },
+    ]);
+    // When the time is up the turn is skipped once, not twice: the second timer finds a later turn and does nothing.
+    await pass(t, TURN);
+    await pass(t, SECOND);
+    const after = await saved(t);
+    expect(timedOut(after.events)).toHaveLength(1);
+    expect(after.timedOutInARow!.A + after.timedOutInARow!.B).toBe(1);
+    expect((await timers(t)).map((timer) => timer.state)).toEqual(["success", "success", "pending"]);
+
+    // For a turn that is not the one being waited for, the one before it or the one after, even when the turn
+    // being waited for has itself run out on the clock: that turn's own timer skips it, and nothing else does.
+    vi.setSystemTime(after.turnBeganAt! + TURN + SECOND);
+    await t.mutation(internal.matchTimer.turnRanOut, { matchId: game.matchId, turn });
+    await t.mutation(internal.matchTimer.turnRanOut, { matchId: game.matchId, turn: after.battle.turnsStarted + 1 });
+    expect(await saved(t)).toEqual(after);
+    expect(await timers(t)).toHaveLength(3);
+
+    // For a match that is no longer there.
+    await t.run((ctx) => ctx.db.delete(game.matchId));
+    await t.mutation(internal.matchTimer.turnRanOut, { matchId: game.matchId, turn: after.battle.turnsStarted });
+    await pass(t, 10 * TURN);
+    expect(await allMatches(t)).toEqual([]);
+  });
+
+  test("a match played normally to a win has no skipped turn, and none of its timers changes anything afterwards", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 2, wager: 20 });
+    // Every move is sent five seconds into its turn.
+    const moves: Name[] = [];
+    for (let turns = 0; turns < 400 && (await view(game.tala.person)).status === "going"; turns += 1) {
+      const turn = await turnOf(game);
+      await pass(t, 5 * SECOND);
+      await game[turn.mover].person.mutation(api.matches.move, attack(turn.view));
+      moves.push(turn.mover);
+    }
+    const kept = await saved(t);
+    expect(kept.result).toMatchObject({ how: "played", forfeitedBy: [] });
+    expect(timedOut(kept.events)).toEqual([]);
+    expect((kept.events as BattleEvent[]).filter((event) => event.type === "skillUsed")).toHaveLength(moves.length);
+    const book = await energyBook(t);
+    const winner: Name = kept.result!.winnerId === game.tala.id ? "tala" : "luis";
+    expect(book[winner]).toEqual(PAID);
+
+    // A timer was set for every turn that had to be waited for. Some went off during the match, after their turn was over.
+    const set = await timers(t);
+    expect(set.length).toBeGreaterThanOrEqual(moves.length);
+    expect(set.some((timer) => timer.state === "pending")).toBe(true);
+
+    // Every timer left goes off, and nothing changes: the match, the energy and the ended challenge are as they were.
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await pass(t, 10 * TURN);
+    const done = await timers(t);
+    expect(done).toHaveLength(set.length);
+    expect(done.every((timer) => timer.state === "success")).toBe(true);
+    expect(await saved(t)).toEqual(kept);
+    expect(await energyBook(t)).toEqual(book);
+    expect(await allChallenges(t)).toEqual([]);
+  });
 });

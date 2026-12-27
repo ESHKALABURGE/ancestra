@@ -16,6 +16,7 @@
 //   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
 //   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
+//   skipped-turn.ts  a turn that is skipped because its player ran out of time in a live match
 //
 // Not built: running away is card #199.
 import type { SkillEffect } from "../../../contracts/src/index.ts";

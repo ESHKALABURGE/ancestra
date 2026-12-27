@@ -189,6 +189,8 @@ export default defineSchema({
     // Going only: whose creature is to move, and when that turn began (the turn timer counts from it).
     turnPlayerId: v.optional(v.id("players")),
     turnBeganAt: v.optional(v.number()),
+    // Going only: how many turns in a row each player has let time out. Enough of them forfeits the match.
+    timedOutInARow: v.optional(v.object({ A: v.number(), B: v.number() })),
     // How it ended. Missing while it is going.
     result: v.optional(
       v.object({
@@ -197,7 +199,10 @@ export default defineSchema({
         winnerId: v.union(v.id("players"), v.null()),
         loserId: v.union(v.id("players"), v.null()),
         forfeitedBy: v.array(
-          v.object({ playerId: v.id("players"), reason: v.union(v.literal("gaveUp"), v.literal("cannotField")) }),
+          v.object({
+            playerId: v.id("players"),
+            reason: v.union(v.literal("gaveUp"), v.literal("timedOut"), v.literal("cannotField")),
+          }),
         ),
         endedAt: v.number(),
       }),

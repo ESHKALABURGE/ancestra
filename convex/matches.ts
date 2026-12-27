@@ -16,8 +16,16 @@ import {
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
 import { rulesForPvpFight } from "../packages/game-rules/src/battle/region-modifier.ts";
+import {
+  afterRealMove,
+  NO_TIMED_OUT_TURNS,
+  turnEndsAt,
+  turnHasRunOut,
+  type TimedOutInARow,
+} from "../packages/game-rules/src/battle/turn-timer.ts";
 import { WANDERYN_CLASS_ID } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { DRAFT_SIDES, otherSide, winnerByForfeit, type DraftSide } from "../packages/game-rules/src/pvp/draft.ts";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import {
@@ -35,6 +43,7 @@ import {
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
+import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema, type MATCH_FORFEIT_REASONS } from "./matchShape";
 import { findPlayer, playerForChange } from "./session";
 
@@ -63,10 +72,15 @@ import { findPlayer, playerForChange } from "./session";
 //   here writes to a creature. A creature's Health exists only inside the battle, so every creature is at full
 //   Health afterwards (D-29).
 //
-// Not built here: the turn timer, skipped turns and the forfeit they lead to (#127: `turnBeganAt` is saved for
-// it, and it calls `forfeitMatch` and `saveProgress`), the wager caps and winnings disappearing at the reset
-// (#128), the win and loss record (#129: everything it needs is on the match's `result`), the screens (#130),
-// and hiding skills a player has not discovered (#197: see `creatureView`).
+// - Every turn has a time limit, kept by the server (1.1 to 1.3, card #127). When a turn begins, here, the
+//   server sets its own timer for the moment the turn's time runs out (`startTurnTimer`). What that timer does
+//   when it goes off is convex/matchTimer.ts: the turn is skipped, and enough skipped turns in a row forfeit the
+//   match. No screen has to be open for that. A move sent after the time has run out is refused here (`move`),
+//   by the server's clock: a time from a browser is never read. The numbers are convex/matchSettings.ts.
+//
+// Not built here: the wager caps and winnings disappearing at the reset (#128), the win and loss record (#129:
+// everything it needs is on the match's `result`), the screens (#130), and hiding skills a player has not
+// discovered (#197: see `creatureView`).
 
 type Reader = Pick<QueryCtx, "db">;
 type Match = Doc<"matches">;
@@ -77,6 +91,7 @@ const NOT_IN_A_MATCH = "You are not in a match.";
 const STILL_DRAFTING = "Your match cannot start yet. The draft is not finished.";
 const NOT_STARTED = "Your match has not started yet.";
 const MATCH_OVER = "That match is over.";
+const TURN_RAN_OUT = "Time ran out for this turn, so it is skipped.";
 /** `name` is the other player's. */
 const notYourTurn = (name: string) => `It is ${name}'s creature's turn.`;
 
@@ -146,7 +161,7 @@ export type MatchEnding = { how: "played"; winnerId: PlayerId } | { how: "forfei
 
 /**
  * THE one place a match ends (1.2, 2.6). Everything that ends a match comes through here, once: a win played
- * to the end, a forfeit on purpose, and later the timer's forfeit (#127).
+ * to the end, a forfeit on purpose, and the turn timer's forfeit (convex/matchTimer.ts).
  *
  * - It saves how the match ended on the match's own row: who won, who lost, how and when. The row is kept, and
  *   it is all the win and loss record (#129) needs.
@@ -203,8 +218,8 @@ export async function endMatch(
 
 /**
  * THE one way a match is forfeited (1.2): the players in `by` lose, and the other player wins and takes both
- * wagers (see `endMatch`). `forfeit` below calls it for a player who gives up. The timer card (#127) calls it
- * for a player whose turns have timed out three times in a row.
+ * wagers (see `endMatch`). `forfeit` below calls it for a player who gives up. The turn timer
+ * (convex/matchTimer.ts) calls it for a player who has let enough turns in a row time out.
  */
 export const forfeitMatch = (ctx: MutationCtx, match: Match, by: MatchForfeit[], now: number) =>
   endMatch(ctx, match, { how: "forfeited", by }, now);
@@ -222,11 +237,36 @@ function playerToMove(match: Pick<Match, "playerAId" | "playerBId">, battle: Bat
 }
 
 /**
- * Saves a match after its battle has moved on. If one side has no creature left the match ends here
- * (`endMatch`). Otherwise the next turn begins now, for whichever player's creature is next.
+ * How many turns in a row each player of a match has let time out (1.2). A match saved before the timer was
+ * built has no count, which means none.
+ */
+export const timedOutInARow = (match: Pick<Match, "timedOutInARow">): TimedOutInARow => match.timedOutInARow ?? NO_TIMED_OUT_TURNS;
+
+/**
+ * Sets the server's own timer for the turn a match is waiting on (1.1). THE one place a turn's timer is set.
+ * When the turn's time runs out, the server itself runs `turnRanOut` in convex/matchTimer.ts, whether or not
+ * anybody has the match open (1.3).
  *
- * `move` below calls it after a move. The timer card (#127) calls it after a turn it has skipped.
+ * The timer is told which turn it is for: the battle's own count of turns started, which goes up with every
+ * turn and never comes back. A timer is never cancelled. If the turn it was set for is no longer the one being
+ * waited on, because the player moved in time or the match ended, it finds that out when it goes off and does
+ * nothing (see `turnRanOut`).
+ */
+export async function startTurnTimer(ctx: MutationCtx, match: Match): Promise<void> {
+  const battle = battleInMatch(match);
+  if (match.result || !battle || match.turnBeganAt === undefined) throw new Error("Only a match that is going has a turn to time.");
+  const endsAt = turnEndsAt(match.turnBeganAt, MATCH_SETTINGS);
+  await ctx.scheduler.runAt(endsAt, internal.matchTimer.turnRanOut, { matchId: match._id, turn: battle.turnsStarted });
+}
+
+/**
+ * Saves a match after its battle has moved on. If one side has no creature left the match ends here
+ * (`endMatch`). Otherwise the next turn begins now, for whichever player's creature is next, and its timer is
+ * set (`startTurnTimer`).
+ *
+ * `move` below calls it after a move. The turn timer (convex/matchTimer.ts) calls it after a turn it has skipped.
  * `randomDraws` is how many random numbers the match has used in all (`fightRandom(...).used()`).
+ * `match.timedOutInARow` is saved as it is passed in: the caller has already counted the turn that just ended.
  */
 export async function saveProgress(ctx: MutationCtx, match: Match, played: Played, randomDraws: number, now: number): Promise<Match> {
   if (match.result) throw new Error("A match that is over cannot move on.");
@@ -237,10 +277,12 @@ export async function saveProgress(ctx: MutationCtx, match: Match, played: Playe
     const winnerId = playerOn(match, played.battle.winner as DraftSide);
     return endMatch(ctx, { ...moved, _id }, { how: "played", winnerId }, now);
   }
-  const going = { ...moved, turnPlayerId: next, turnBeganAt: now } satisfies Saved;
+  const going = { ...moved, timedOutInARow: { ...timedOutInARow(match) }, turnPlayerId: next, turnBeganAt: now } satisfies Saved;
   matchSchema.parse(going);
   await ctx.db.replace(_id, going);
-  return (await ctx.db.get(_id))!;
+  const saved = (await ctx.db.get(_id))!;
+  await startTurnTimer(ctx, saved);
+  return saved;
 }
 
 /**
@@ -299,9 +341,13 @@ async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number):
     randomDraws: random.used(),
     turnPlayerId: first,
     turnBeganAt: now,
+    timedOutInARow: { ...NO_TIMED_OUT_TURNS },
   } satisfies Saved;
   matchSchema.parse(row);
-  return (await ctx.db.get(await ctx.db.insert("matches", row)))!;
+  const begun = (await ctx.db.get(await ctx.db.insert("matches", row)))!;
+  // The first turn's clock starts now, as the match does (1.1).
+  await startTurnTimer(ctx, begun);
+  return begun;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -365,6 +411,12 @@ export const start = mutation({
  * Plays the move the signed-in player chose for their creature whose turn it is. The browser sends only the
  * skill and, when the skill needs one, the target. Nothing is played for the other player: afterwards it is
  * the next creature's turn, whoever it belongs to. Returns what happened.
+ *
+ * A move that arrives after the turn's time has run out is refused, by the server's clock, even if the
+ * server's timer has not gone off yet (1.1). A refusal saves nothing, so the late call does not skip the turn
+ * itself: the timer does, a moment later, and it alone counts the timed-out turn (convex/matchTimer.ts).
+ * A move that is played sets the player's count of timed-out turns in a row back to zero (1.2). A refused
+ * move does not.
  */
 export const move = mutation({
   args: { skillId: v.string(), targetId: v.optional(v.string()) },
@@ -380,6 +432,7 @@ export const move = mutation({
     }
   > => {
     const you = await playerForChange(ctx);
+    const now = Date.now();
     const drafted = await draftedMatchOf(ctx, you._id);
     if (!drafted) throw new ConvexError(await whyNoMatch(ctx, you._id));
     const match = await matchOfDraft(ctx, drafted.draftId);
@@ -392,6 +445,8 @@ export const move = mutation({
       const other = await ctx.db.get(playerOn(match, otherSide(yourSide)));
       throw new ConvexError(notYourTurn(other?.displayName ?? "the other player"));
     }
+    // Too late: this turn's time has run out. The server's timer skips it (convex/matchTimer.ts).
+    if (match.turnBeganAt !== undefined && turnHasRunOut(match.turnBeganAt, now, MATCH_SETTINGS)) throw new ConvexError(TURN_RAN_OUT);
 
     // The same checks, in the same words, as a move in a wild fight.
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -410,7 +465,9 @@ export const move = mutation({
       console.error(error);
       throw new ConvexError(MOVE_NOT_ALLOWED);
     }
-    const after = await saveProgress(ctx, match, played, random.used(), Date.now());
+    // A real move: the player's count of timed-out turns in a row goes back to zero (1.2).
+    const counted = { ...match, timedOutInARow: afterRealMove(timedOutInARow(match), yourSide) };
+    const after = await saveProgress(ctx, counted, played, random.used(), now);
     return { ...statusOf(after), eventsFrom: before.length, events: played.events.slice(before.length) };
   },
 });
@@ -491,7 +548,10 @@ export type MatchView =
        * `moves` is what the creature may play, each skill that is ready and the plain attack, with the
        * creatures each may be aimed at (null when the skill takes no chosen target). It is sent ONLY to the
        * player whose turn it is: for the other player `moves` is null.
-       * `beganAt` is when this turn began, in milliseconds. The turn timer (#127) counts from it.
+       * `beganAt` is when this turn began, and `endsAt` is when its time runs out, both in milliseconds by
+       * the server's clock (1.1). They are moments, not a countdown: the screen works out what is left. If
+       * nothing has been played by `endsAt` the server skips the turn by itself, and a move sent at or after
+       * it is refused.
        */
       turn: {
         creatureId: string;
@@ -499,8 +559,18 @@ export type MatchView =
         /** True when it is the signed-in player's creature that is to move. */
         yours: boolean;
         beganAt: number;
+        endsAt: number;
         moves: (BattleSkillView & { targets: string[] | null })[] | null;
       } | null;
+      /** How many seconds every turn has (1.1). A setting. */
+      turnSeconds: number;
+      /** How many of one player's turns in a row must time out for that player to forfeit the match (1.2). A setting. */
+      timedOutTurnsToForfeit: number;
+      /**
+       * How many turns in a row each player has let time out, right now, by side (1.2). A real move by a
+       * player sets theirs back to zero. Null once the match is over: `result` then says who forfeited and why.
+       */
+      timedOutTurnsInARow: Record<DraftSide, number> | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
@@ -591,10 +661,14 @@ async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent:
           side: actor.side as DraftSide,
           yours: actor.side === youAre,
           beganAt: match.turnBeganAt!,
+          endsAt: turnEndsAt(match.turnBeganAt!, MATCH_SETTINGS),
           // The legal moves and targets go only to the player whose turn it is.
           moves: actor.side === youAre ? movesOf(battle, actor) : null,
         }
       : null,
+    turnSeconds: MATCH_SETTINGS.turnSeconds,
+    timedOutTurnsToForfeit: MATCH_SETTINGS.timedOutTurnsToForfeit,
+    timedOutTurnsInARow: match.result ? null : { ...timedOutInARow(match) },
     upcomingTurns: going ? turnQueue(battle, MATCH_RULES, UPCOMING_TURNS_SENT) : [],
     tieBreakOrder: battle ? [...battle.turnOrder.tieBreakOrder] : [],
     eventsFrom: from,
