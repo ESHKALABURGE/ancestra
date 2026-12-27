@@ -151,7 +151,10 @@ function sameEffectOn(fighter: Fighter, kind: EffectKind): ActiveEffect | undefi
   return burn && poison ? (poison.size > burn.size ? poison : burn) : (burn ?? poison);
 }
 
-/** Puts an effect on a creature in a working battle. Returns true when it landed or refreshed the one already there. */
+/**
+ * Puts an effect on a creature in a working battle. Returns true when it landed or refreshed the one already there,
+ * and false when it did nothing, as when a stronger one is already there.
+ */
 export function landEffect(
   working: WorkingBattle,
   targetId: string,
@@ -170,6 +173,9 @@ export function landEffect(
     return false;
   };
   if (target.defeated) return nothing("targetDefeated");
+  // No stacking: a weaker one changes nothing, so a small poison can never keep a big one going (7.3, #361).
+  const existing = sameEffectOn(target, effect.kind);
+  if (existing && effect.size < existing.size) return nothing("strongerAlreadyThere");
 
   if (effect.kind === "stun") {
     // A stunned creature cannot be stunned again until it has taken a real turn.
@@ -191,15 +197,12 @@ export function landEffect(
 
   // The turn an effect lands in does not count towards its timer.
   const countsFromNextTurn = working.actorId === target.id;
-  const existing = sameEffectOn(target, effect.kind);
   if (!existing) {
     target.effects.push({ ...effect, turnsLeft: effect.turns, countsFromNextTurn });
     events.push({ type: "effectApplied", ...from, targetId, effect: effect.kind, size: effect.size, turns: effect.turns });
   } else {
-    // No stacking: the stronger one stays and its timer restarts. With equal strength, the longer one is the stronger.
-    const newIsStronger =
-      effect.size > existing.size || (effect.size === existing.size && (effect.turns ?? 0) >= (existing.turns ?? 0));
-    const stays = newIsStronger ? effect : existing;
+    // A stronger one takes its place, and one just as strong restarts the timer, for whichever of the two is longer.
+    const stays = effect.size > existing.size || (effect.turns ?? 0) >= (existing.turns ?? 0) ? effect : existing;
     Object.assign(existing, { ...stays, turnsLeft: stays.turns, countsFromNextTurn });
     events.push({ type: "effectRefreshed", ...from, targetId, effect: stays.kind, size: stays.size, turns: stays.turns });
   }
