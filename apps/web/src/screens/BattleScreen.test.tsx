@@ -1,3 +1,4 @@
+import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import {
@@ -6,9 +7,12 @@ import {
   BattleScreen,
   fightToShow,
   moveAwaitingTarget,
+  resolveBattleBackdrop,
+  type BattleRegionModifier,
   type FightView,
   type WaitingMove,
 } from "./BattleScreen";
+import { battleScreenCss } from "./battleScreenStyles";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -23,9 +27,20 @@ type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
 type RunAway = NonNullable<Battle["runAway"]>;
 
-const page = (view: FightView, startWith?: WaitingMove, initialInspectedId?: string | null) =>
+const page = (
+  view: FightView,
+  startWith?: WaitingMove,
+  initialInspectedId?: string | null,
+  regionModifier?: BattleRegionModifier | null,
+) =>
   renderToStaticMarkup(
-    <BattleScreen view={view} onLeave={() => {}} startWith={startWith} initialInspectedId={initialInspectedId} />,
+    <BattleScreen
+      view={view}
+      onLeave={() => {}}
+      startWith={startWith}
+      initialInspectedId={initialInspectedId}
+      regionModifier={regionModifier}
+    />,
   );
 /** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -630,9 +645,176 @@ test("battle screen user-facing copy contains zero em dashes", () => {
     words(going()),
     words(going(), { creatureId: "mine-a", skillId: "made-up-lash" }),
     read(page(going(), undefined, "wild-1")),
+    read(page(going(), undefined, "wild-1", { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 })),
     words(over("win", "played")),
   ];
   for (const sample of samples) {
     expect(sample).not.toContain("\u2014");
   }
+});
+
+test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and cells to painted 16-bit backdrops", () => {
+  expect(resolveBattleBackdrop("Wakeshore")).toEqual({
+    id: "wakeshore",
+    src: "/assets/battle/bg-wakeshore.png",
+    label: "Wakeshore",
+  });
+  expect(resolveBattleBackdrop("Awakening Coast")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop("Region 1")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop(null, { x: 0, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop(undefined, undefined)).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+
+  expect(resolveBattleBackdrop("Cinderback")).toEqual({
+    id: "cinderback",
+    src: "/assets/battle/bg-cinderback.png",
+    label: "Cinderback",
+  });
+  expect(resolveBattleBackdrop("Volcano Slopes")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop("Region 2")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop(null, { x: 1, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+
+  expect(resolveBattleBackdrop("Underglow")).toEqual({
+    id: "underglow",
+    src: "/assets/battle/bg-underglow.png",
+    label: "Underglow",
+  });
+  expect(resolveBattleBackdrop("Inside the Volcano")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop("Region 3")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop("locked-region")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop(null, { x: 1, y: 0 })).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop(null, { x: 0, y: 0 })).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+
+  // Explicit regionName always takes precedence over regionCell.
+  expect(resolveBattleBackdrop("Wakeshore", { x: 1, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+});
+
+test("active battle renders zero-scroll viewport container, painted region backdrop, bigger sprites, floating log, and collectible SkillCards", () => {
+  const sunfire = skill("Sunfire Halo", {
+    skillId: "sunfire-halo",
+    name: "Sunfire Halo",
+    part: "crown",
+    ex: true,
+    effects: [{ effect: "sweep", strength: 25 }],
+    target: "allEnemies",
+  });
+  const flameWhip = skill("Flame Whip", {
+    skillId: "flame-whip",
+    name: "Flame Whip",
+    part: "arms",
+    effects: [{ effect: "strike", strength: 30 }],
+  });
+  const oceanMantle = skill("Ocean Mantle", {
+    skillId: "ocean-mantle",
+    name: "Ocean Mantle",
+    part: "mantle",
+    target: "self",
+    effects: [{ effect: "shield", strength: 28, turns: 2 }],
+    waitTurns: 2,
+  });
+
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", {
+        classId: "emberoth",
+        skills: [sunfire, flameWhip, oceanMantle],
+      }),
+      creature("wild-1", "wild", "Thalune", { classId: "thalune" }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(sunfire, null), asMove(flameWhip, ["wild-1"]), PLAIN],
+    },
+  });
+
+  const html = page(view, undefined, null, { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 });
+  // Zero-scroll viewport shell + painted region backdrop
+  expect(html).toContain("anc-b-shell--viewport");
+  expect(html).toContain('data-battle-viewport="true"');
+  expect(html).toContain('data-backdrop-id="cinderback"');
+  expect(html).toContain('data-backdrop-src="/assets/battle/bg-cinderback.png"');
+  expect(html).toContain("/assets/battle/bg-cinderback.png");
+  // Pre-battle also uses the zero-scroll viewport backdrop shell, while ended battle allows clean capture scrolling
+  expect(page(notStarted(true))).toContain("anc-b-shell--viewport");
+  expect(page(over("win", "played"))).toContain("anc-b-shell--ended");
+  expect(page(over("win", "played"))).not.toContain("anc-b-shell--viewport");
+
+  // Collectible SkillCard instances in bottom command dock with illustrated 16-bit artwork & root-class frames
+  expect(html).toContain("anc-b-card-hand");
+  expect(html).toContain('data-skill-card="true"');
+  expect(html).toContain("anc-skill-card--dock");
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).toContain('src="/assets/skill-cards/thalune/ocean-mantle.png"');
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("Wait 2t");
+
+  // Floating collapsed top-right Log (N) drawer out of vertical flow
+  expect(html).toContain('data-log-drawer="true" data-log-open="false"');
+  expect(html).toContain('data-log-toggle="true"');
+  expect(html).toContain("Log (0)");
+
+  // Stylesheet enforces zero-scroll viewport lock, bigger sprite scaling, and zero CSS tile grid on arena
+  expect(battleScreenCss).toContain(".anc-frame__main:has(> .anc-b-shell--viewport)");
+  expect(battleScreenCss).toContain("calc(100dvh - 56px)");
+  expect(battleScreenCss).toContain("calc(100dvh - 116px)");
+  expect(battleScreenCss).toContain("clamp(128px, 19vh, 184px)");
+  expect(battleScreenCss).toContain("clamp(108px, 16vh, 148px)");
+  expect(battleScreenCss).toContain("clamp(76px, 21vw, 108px)");
+  expect(battleScreenCss).not.toContain("anc-b-arena__scenery");
+  expect(read(html)).not.toContain("\u2014");
+});
+
+test("BattleScreen reads current region from walk:here when regionModifier is absent and falls back safely to Wakeshore", () => {
+  vi.mocked(useQuery).mockReturnValueOnce({
+    regionLabel: "Underglow",
+    position: { region: { x: 0, y: 0 }, map: { x: 0, y: 0 }, tile: { x: 0, y: 0 } },
+  } as never);
+  const underglowHtml = page(going());
+  expect(underglowHtml).toContain('data-backdrop-id="underglow"');
+  expect(underglowHtml).toContain("/assets/battle/bg-underglow.png");
+
+  vi.mocked(useQuery).mockImplementationOnce(() => {
+    throw new Error("walk:here not mocked");
+  });
+  const fallbackHtml = page(going());
+  expect(fallbackHtml).toContain('data-backdrop-id="wakeshore"');
+  expect(fallbackHtml).toContain("/assets/battle/bg-wakeshore.png");
+});
+
+test("Enemy Skill Inspector renders matching collectible SkillCard art and MysteryBattleCard ? slots in a floating overlay", () => {
+  const eclipse = skill("Eclipse Crown", {
+    skillId: "eclipse-crown",
+    name: "Eclipse Crown",
+    part: "crown",
+    ex: true,
+    target: "oneEnemy",
+    effects: [{ effect: "stun" }],
+    waitTurns: null,
+  });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [LASH] }),
+      creature("wild-1", "wild", "Noctharn", {
+        classId: "noctharn",
+        skills: [eclipse, hidden("wild-1", "eyes"), hidden("wild-1", "arms"), hidden("wild-1", "mantle"), hidden("wild-1", "tail")],
+      }),
+    ],
+  });
+
+  const html = page(view, undefined, "wild-1");
+  expect(html).toContain("anc-b-inspector-backdrop");
+  expect(html).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
+  expect(html).toContain('data-inspect-skill="eclipse-crown"');
+  expect(html).toContain("anc-skill-card--inspector");
+  expect(html).toContain("anc-skill-card--noctharn");
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-crown.png"');
+  expect(html.match(/anc-skill-card--mystery/g)).toHaveLength(4);
+  expect(html.match(/data-mystery="true"/g)).toHaveLength(4);
+  expect(html).toContain(">?<");
+  expect(html).not.toContain("hidden:");
+  expect(read(html)).not.toContain("\u2014");
 });
