@@ -176,6 +176,54 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
 
+## 4. EX skills and waiting times (`docs/decisions/2026-12-27-ex-extension-and-skill-waiting-times.md`, settles #24)
+
+### 4.1 What EX does to a skill
+
+Every skill has an EX version (`D-25`). It is **the same skill with one extension**, chosen for that skill when it is designed.
+
+- **Never a new skill.** An EX skill still does everything the normal one does, for the same purpose.
+- **Slightly stronger.** An extension is a bonus, not a replacement for a rarer skill.
+- **Examples of an extension:** a burn that lasts one more turn, a bigger shield, or a small second effect on a skill that has only one.
+- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
+
+How EX is earned is in `docs/design/breeding-ex.md` section 2.
+
+### 4.2 Waiting times
+
+A creature can use all five of its skills in a battle. After it uses one, that skill waits before it can be used again.
+
+| Skill | Wait |
+|---|---|
+| Common, and only attacks one enemy | None |
+| Any other common skill | 1 turn |
+| Uncommon | 2 turns |
+| Rare | 3 turns |
+
+Three effects wait longer, whatever the skill's rarity:
+
+| Effect | Wait |
+|---|---|
+| Stun | 5 turns |
+| Cleanse on the whole team | 5 turns |
+| Invisible | 2 turns, or 3 on a rare skill |
+
+- **The longest wait counts** when more than one line fits.
+- **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.
+- **Every skill is ready when a battle starts.**
+
+### 4.3 The plain attack
+
+Every creature has a small attack on one enemy that is always ready, so it is never left with nothing to do.
+
+- It is weaker than a normal attack skill.
+- It does not come from a body part, so it is not a gene, cannot be bred and has no EX version.
+
+### 4.4 Not decided here
+
+- The extension each skill gets. Those are designed with the skills, starting with the first class (#46).
+- Exact strengths, including the plain attack. They depend on the damage formula (#28). The waits are starting numbers too, to be tuned after playing.
+
 ## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
 
 **The more rare parts a wild creature has, the harder it is to capture.** Count how many of its five parts have a rare skill:
