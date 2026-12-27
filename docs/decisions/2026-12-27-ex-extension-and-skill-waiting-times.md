@@ -11,7 +11,7 @@ summary: The EX version of a skill is the same skill with one extension chosen f
 
 **EX.** The EX version of a skill is the same skill with **one extension**, chosen for that skill when it is designed. It is never a new skill, and it is only slightly stronger.
 
-**Waiting times.** A creature can use all five of its skills in a battle. After using one, it waits a number of its own turns before using that skill again: none for a common skill that only attacks one enemy, 1 for other common skills, 2 for uncommon and 3 for rare. Stunning an enemy or cleansing the whole team waits 5, and hiding a creature waits at least 2.
+**Waiting times.** A creature can use all five of its skills in a battle. After using one, it waits a number of its own turns before using that skill again: none for a common skill that only attacks one enemy, 1 for other common skills, 2 for uncommon and 3 for rare. Stunning an enemy or cleansing the whole team waits 5, and hiding a creature waits 2, or 3 on a rare skill.
 
 **Plain attack.** Every creature also has a small plain attack that is always ready, so it always has something to do.
 

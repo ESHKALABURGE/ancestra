@@ -141,7 +141,7 @@ Three effects wait longer, whatever the skill's rarity:
 |---|---|
 | Stun | 5 turns |
 | Cleanse on the whole team | 5 turns |
-| Invisible | At least 2 turns |
+| Invisible | 2 turns, or 3 on a rare skill |
 
 - **The longest wait counts** when more than one line fits.
 - **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.
