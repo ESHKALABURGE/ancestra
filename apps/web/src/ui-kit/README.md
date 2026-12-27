@@ -52,6 +52,10 @@ Wiring live data later means filling `status` from the server and swapping `scre
 | `Button` | Variants: `primary`, `secondary`, `danger`, `ghost`. At least 44×44px to tap. |
 | `Badge` | Small pill. Tones: `neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`. |
 | `StatBar` | XP, Energy, HP bars. Shows numbers you pass in; it never calculates game numbers. |
+| `SkillLevelsPanel` | Total Level plus each skill's level and XP bar (Home & Tasks, Profile). Pass the server's `{ totalLevel, skills }`, or `undefined` while it loads. |
+| `TotalLevelBadge` | Standalone Total Level pill for custom slots without `StatusBar` (`StatusBar` already renders the header Total Level pill). |
+| `SkillLevelRow` | One skill's name, level and XP bar. `xpForNextLevel: null` shows it as max level. |
+| `DEMO_SKILL_LEVELS` | Preview-only stand-in data for the levels pieces. Never in a live screen. |
 | `CreatureLayers` | Stacks a class body and part images at whole-pixel socket positions, zoomed 1× to 4×. `ex: true` adds the EX gleam (`D-26`). |
 | `tokens.ts` | Colours, spacing, fonts, breakpoints. The only place these values live. |
 
