@@ -82,7 +82,8 @@ test("regions join only in the middle", () => {
 });
 
 test("a locked region, an empty part of the world and the edge of the world all stop you", () => {
-  expect(step(walker(at(2, 1, 14, 7)), "right")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(1, 0, 7, 0, 0)), "up")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(2, 1, 14, 7)), "right")).toEqual({ ok: false, reason: "not-made" });
   expect(step(walker(at(1, 0, 7, 0)), "up")).toEqual({ ok: false, reason: "not-made" });
   expect(step(walker(at(0, 1, 0, 7, 0)), "left")).toEqual({ ok: false, reason: "edge" });
 });
@@ -199,8 +200,8 @@ test("a diagonal step crosses maps and regions only where a straight one could",
   expect(step(walker(at(0, 1, 0, 7)), "up-left")).toMatchObject({ ok: true, walker: { position: at(2, 1, 14, 6, 0) } });
   expect(step(walker(at(0, 0, 0, 14)), "down-left")).toMatchObject({ ok: true, walker: { position: at(2, 1, 14, 0, 0) } });
   expect(step(walker(at(0, 0, 0, 7)), "up-left")).toEqual({ ok: false, reason: "no-crossing" });
-  expect(step(walker(at(2, 1, 14, 7)), "up-right")).toEqual({ ok: false, reason: "locked" });
-  expect(step(walker(at(2, 0, 14, 14)), "down-right")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(1, 0, 7, 0, 0)), "up-right")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(0, 0, 14, 0, 0)), "up-right")).toEqual({ ok: false, reason: "locked" });
   expect(step(walker(at(1, 0, 7, 0)), "up-right")).toEqual({ ok: false, reason: "not-made" });
   expect(step(walker(at(0, 1, 0, 7, 0)), "up-left")).toEqual({ ok: false, reason: "edge" });
 });

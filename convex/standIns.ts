@@ -52,6 +52,6 @@ export const standInBattle = (): "win" | "loss" => "win";
 // Until Jasper settles the unlock table (#36): PLACEHOLDER levels, kept low so they can be tried. Total level starts at 5.
 export const UNLOCKS = {
   breeding: { name: "Breeding", level: 8 },
-  "locked-region": { name: "The locked region", level: 10 },
+  "locked-region": { name: "Region 3", level: 10 },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;

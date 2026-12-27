@@ -45,9 +45,9 @@ test("a step costs energy, and the new place is still there next time", async ()
 test("a refused step changes nothing", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  const position = { region: { x: 1, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 14, y: 7 } };
+  const position = { region: { x: 0, y: 1 }, map: { x: 1, y: 0 }, tile: { x: 7, y: 0 } };
   await setPlayer(t, { energy: 20, position });
-  await expect(tala.mutation(api.walk.move, { direction: "right" })).rejects.toThrow(/total level \d+ and after you beat the boss/);
+  await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow(/total level \d+ and after you beat the boss/);
   expect(await tala.query(api.walk.here, {})).toMatchObject({ position });
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
 });
@@ -91,7 +91,7 @@ test("the world map tells open regions from locked ones and marks the maps you h
   expect(regions.map((r) => [r.label, r.open])).toEqual([
     ["Region 1", true],
     ["Region 2", true],
-    ["Locked region", false],
+    ["Region 3", false],
   ]);
   const visited = regions.flatMap((r) => r.maps.filter((m) => m.visited).map((m) => [r.label, m.map]));
   expect(visited).toEqual([["Region 1", { x: 1, y: 1 }]]);
@@ -119,11 +119,11 @@ test("fast travel goes to the entrance of a visited map, for more energy the fur
 test("fast travel is refused without enough energy, to an unseen or locked map, or during a fight", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  await setPlayer(t, { energy: 3, visitedMaps: ["1,1/1,1", "0,1/0,1", "2,1/0,1"] });
+  await setPlayer(t, { energy: 3, visitedMaps: ["1,1/1,1", "0,1/0,1", "0,0/1,2"] });
   await expect(tala.mutation(api.walk.travel, bossMap)).rejects.toThrow("costs 4 energy");
   await expect(tala.mutation(api.walk.travel, { region: middle, map: { x: 0, y: 0 } })).rejects.toThrow("have been to");
   await expect(tala.mutation(api.walk.travel, { region: middle, map: middle })).rejects.toThrow("already on");
-  await expect(tala.mutation(api.walk.travel, { region: { x: 2, y: 1 }, map: { x: 0, y: 1 } })).rejects.toThrow("locked");
+  await expect(tala.mutation(api.walk.travel, { region: { x: 0, y: 0 }, map: { x: 1, y: 2 } })).rejects.toThrow("locked");
   await t.run(async (ctx) => {
     const { _id: playerId, position } = (await ctx.db.query("players").first())!;
     await ctx.db.insert("encounters", {
