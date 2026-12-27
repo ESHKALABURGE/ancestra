@@ -18,11 +18,11 @@ Each name belongs to both the ancestor and the class.
 
 | Class | Element | What the ancestor did every day | Look | Role in a fight |
 |---|---|---|---|---|
-| **Emberoth** | Fire | Kept a fire burning so nobody froze | Dark, coal-like skin with glowing cracks that brighten when it is angry | Builds up its heat, then lands one big hit |
+| **Emberoth** | Fire | Kept a fire burning so nobody froze | Dark, coal-like skin with glowing cracks that brighten when it is angry | Hits hard and burns its enemies |
 | **Gravorn** | Stone | Stacked stones into shelter | A body of balanced, stacked stones | Protects its friends by drawing attacks to itself |
 | **Thalune** | Water | Carried water to others | Smooth, clear and calm, with ripples | Heals |
 | **Zephyrn** | Wind | Ran messages between the travelers | Slim, with ribbon-like fins | Very fast, with many quick hits |
-| **Noctharn** | Night | Kept watch in the dark | Shadowy, with pale eyes and a hint of venom | Hides, strikes and poisons |
+| **Noctharn** | Night | Kept watch in the dark | Shadowy, with pale eyes and a hint of venom | Hides, poisons and lands lucky hits |
 | **Briaroth** | Seed | Planted seeds | Vines, bark and thorns | Traps enemies: slows them or costs them a turn |
 
 - **Look** is a starting point for Jasper, who designs all art (`D-48`).
