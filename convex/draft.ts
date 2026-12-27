@@ -120,7 +120,7 @@ const draftOfChallenge = (ctx: Reader, challengeId: Id<"challenges">) =>
     .unique();
 
 /** The newest draft this player has been part of, whatever its state. Null when they have never drafted. */
-async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
+export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
   const asA = await ctx.db
     .query("drafts")
     .withIndex("by_player_a", (q) => q.eq("playerAId", playerId))
