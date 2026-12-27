@@ -3,6 +3,9 @@ import { WORLD_SIZE, type Cell, type Position, type Region, type WorldMap } from
 /** Which map, without saying where on it. */
 export type MapPlace = Pick<Position, "region" | "map">;
 
+/** Where everyone starts: the middle map of the middle region (D-66). */
+export const START_MAP: MapPlace = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 } };
+
 export const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 
 /** How a map is written in a player's list of visited maps. */

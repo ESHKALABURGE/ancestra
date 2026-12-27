@@ -290,7 +290,7 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- **Any tile a player can walk on** can start a wild fight, apart from the exceptions in section 6.1.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
 - **There are no quiet moves.** Every step is only its tile's chance, so a fight can start on the very next step after another one (#365).
 - These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
@@ -323,19 +323,23 @@ The encounter chance of each tile type is a world setting. In code, the chance i
 
 Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map. It adds to version 1, so **all four have to agree** before it merges.
 
-### 6.1 The six types
+The safe path was added on 28 December (#367), after the [merge review of round #359](../meetings/2026-12-27-merge-review-round-359.md).
+
+### 6.1 The seven types
 
 | Tile | Walk on it? | Chance of a fight on each move | Which creatures |
 |---|---|---|---|
 | **Open ground** | Yes | 1 in 10 | The region's land creatures |
 | **Wild growth** | Yes | 1 in 5 | The same land creatures as open ground |
 | **Shallow water** | Yes | 1 in 10 | Thalune, the water class |
+| **Safe path** | Yes | None | None |
 | **Deep water** | No | None | None |
 | **Rock** | No | None | None |
 | **Trees** | No | None | None |
 
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
 - **Shallow water is where a player goes to look for Thalune.**
+- **A safe path is a way through, not a way out.** It costs the same to walk on as any other tile. Region 1 has the most of it, as a road with gaps. Region 2 has only broken pieces, and region 3 has none.
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
 - A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
@@ -352,6 +356,7 @@ This does not change section 1.4. A region's theme still never decides which cla
 2. The entrance and the boss stand on tiles that can be walked on.
 3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
 4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
+5. No safe path leads all the way from the start to another region. Somewhere on every way there, at least one step can start a fight.
 
 A move onto a tile that cannot be walked on is refused and costs nothing. So is a corner step between two such tiles (section 5.1).
 
@@ -359,5 +364,12 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 - **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 100 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
-- **Avoiding fights:** open ground still has them, so there is no free way across a map.
+- **Avoiding fights:** a safe path has gaps, and the content check refuses a map that breaks rule 5 (section 6.3). So nobody leaves the start region without risk.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.
+
+### 6.5 Where the safe paths are (#368)
+
+- **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
+- **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
+- **The road stops short of every map's edge and of every map's entrance.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

@@ -16,7 +16,7 @@
 - Approved $0/month stack (`D-53`) live: **React + TypeScript (Vite)** hosted on **Cloudflare Pages** (with automatic PR preview links) + **Convex (Free)** for database, login, live updates and server timers, with Vitest + content schema checker running on every PR, and `.env.example` listing names only.
 - Agreed shared data shapes (`packages/contracts/`): player, activity log, task definition, class, skill, creature (five genes, EX progress, parents), region.
 - Sign-in (Convex Auth) and a saved player.
-- A universe of 9 by 9 maps in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`), with two regions open at launch and one locked behind total level plus a boss (`D-66`), where each step costs energy and can trigger an encounter.
+- A universe of 9 by 9 maps in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`), with two regions open at launch and one locked behind total level plus a boss (`D-66`), where each step costs energy and can trigger an encounter, except on a safe path (#367).
 - Soft lock working for every unlock (`D-14`).
 - A small agreed handshake with Justin's battle system: the map says an encounter started and with what; the battle system says how it ended.
 

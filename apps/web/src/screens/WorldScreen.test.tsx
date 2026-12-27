@@ -133,6 +133,13 @@ test("a fight that can really be fought takes the map's place, and the old card 
   expect(text).not.toContain("Made-up Region");
 });
 
+test("the map says what every tile is, the safe path included", () => {
+  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
+  const text = words();
+  expect(text).toContain("+ + +");
+  expect(text).toContain("+ safe path, = deep water (blocked)");
+});
+
 test("opening the world screen in the middle of a fight shows the fight where it was", () => {
   serverSays({ here: here(true), fight: going });
   const text = words();

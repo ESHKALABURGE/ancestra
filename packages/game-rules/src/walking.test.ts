@@ -177,6 +177,14 @@ test("shallow water starts a fight as often as open ground, with the region's wa
   expect(up(0.1)).toMatchObject({ encounterRef: null });
 });
 
+test("a safe path can be walked on, costs the same, and never starts a fight, whatever the dice say (#367)", () => {
+  const world = drawn({ 6: ".....+++......." });
+  const up = (x: number) => takeStep(walker(at(1, 1, x, 7)), "up", { ...rules, world }, () => 0);
+  expect(up(5)).toMatchObject({ ok: true, energySpent: 1, encounterRef: null, walker: { position: at(1, 1, 5, 6) } });
+  // The open ground beside it still can.
+  expect(up(4)).toMatchObject({ ok: true, encounterRef: "region-1-land" });
+});
+
 test("a tile that starts no fights never starts one, whatever its type and whatever the dice say", () => {
   // The entrance in wild growth, and a blocked tile a player was left on by a redrawn map.
   const world = drawn({ 7: ".....*****.....", 8: "..===..........", 9: "..===.........." });

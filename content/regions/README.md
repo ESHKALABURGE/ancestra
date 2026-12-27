@@ -21,6 +21,7 @@ Each map says where its **entrance** is, where its **boss** stands if it has one
 | `.` | Open ground |
 | `*` | Wild growth |
 | `~` | Shallow water |
+| `+` | Safe path |
 | `=` | Deep water |
 | `#` | Rock |
 | `T` | Trees |

@@ -182,7 +182,7 @@ test("a fight needs one to three creatures", () => {
 });
 
 test("a map holds all 225 of its tiles, each one a known type", () => {
-  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~=#T..........", ...Array(14).fill(".".repeat(15))] };
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~+=#T.........", ...Array(14).fill(".".repeat(15))] };
   expect(ok(worldMapSchema, map)).toBe(true);
   expect(ok(worldMapSchema, { ...map, tiles: undefined })).toBe(false);
   expect(ok(worldMapSchema, { ...map, tiles: map.tiles.slice(1) })).toBe(false);
@@ -205,6 +205,13 @@ test("a tile is found by its column and its row, and says what it does", () => {
     "Open ground",
   ]);
   expect(tileAt(map, { x: 2, y: 1 })).toEqual({ label: "Rock", walk: false });
+});
+
+test("a safe path can be walked on, and has no creatures and no chance of a fight (#367)", () => {
+  expect(TILE_TYPES["+"]).toEqual({ label: "Safe path", walk: true, creatures: null, encounterChance: 0 });
+  for (const type of Object.values(TILE_TYPES)) {
+    if (type.walk) expect(type.creatures === null).toBe(type.encounterChance === 0);
+  }
 });
 
 test("wild growth has the same creatures as open ground and more fights, and a blocked tile has neither", () => {
