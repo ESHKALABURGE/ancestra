@@ -18,6 +18,7 @@ import {
   type Battle,
   type BattleEvent,
   type BattleRules,
+  type BuiltInEffect,
   type DidNothingReason,
   type EffectKind,
   type Fighter,
@@ -59,8 +60,8 @@ const MENU_NAMES: Record<EffectKind, EffectName> = {
  * Puts an effect on a creature, following every rule in 7.3: no stacking, Stun's no-repeat rule,
  * and the Invisible and Provoke rules. The battle passed in is not changed.
  *
- * This is the one way to put an effect on a creature. A later card that starts a battle with a
- * Shield, or poisons on a hit, calls this.
+ * This is the one way to put an effect on a creature from outside a move. Inside one, a skill and
+ * a creature's built-in effect (`runBuiltIn`) both land theirs through the same rules.
  */
 export function applyEffect(battle: Battle, targetId: string, effect: NewEffect, rules: BattleRules): MoveResult {
   const working = workingCopy(battle);
@@ -226,6 +227,41 @@ export function cleanse(
   const harmful = target.effects.filter((effect) => HARMFUL_EFFECTS.includes(effect.kind));
   for (const effect of harmful) removeEffect(working, target, effect.kind, "cleansed", from, rules, events);
   return harmful.length;
+}
+
+/**
+ * Runs a creature's built-in effect: says that it went off, then does each thing it asks for
+ * through the same rules a skill goes through. This is the one way a built-in effect changes a battle.
+ */
+export function runBuiltIn(
+  working: WorkingBattle,
+  byId: string,
+  builtIn: BuiltInEffect,
+  rules: BattleRules,
+  events: BattleEvent[],
+): void {
+  const from = { byId, skillId: null };
+  events.push({ type: "builtInEffect", byId, effectId: builtIn.effectId });
+  for (const action of builtIn.actions) {
+    const { targetId } = action;
+    if (action.do === "addEffect") {
+      const { kind, size, turns } = action.effect;
+      landEffect(working, targetId, { kind, size, turns, ...from }, rules, events);
+      continue;
+    }
+    const target = fighterOf(working, targetId);
+    const nothing = (reason: DidNothingReason) =>
+      events.push({ type: "effectDidNothing", ...from, targetId, effect: action.do, reason });
+    if (target.defeated) nothing("targetDefeated");
+    else if (action.do === "cleanse") {
+      if (cleanse(working, targetId, from, rules, events) === 0) nothing("nothingToRemove");
+    } else {
+      if (!Number.isFinite(action.amount) || action.amount < 0) throw new Error("A heal needs an amount of zero or more.");
+      const amount = restore(target, action.amount);
+      if (amount === 0) nothing("fullHealth");
+      else events.push({ type: "heal", ...from, targetId, amount, healthLeft: target.health });
+    }
+  }
 }
 
 /**

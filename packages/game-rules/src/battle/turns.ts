@@ -7,17 +7,22 @@
 //   3. Recovery. A creature defeated by step 1 or 2 is out before this, so it is not healed.
 //   4. If the creature is stunned it loses this turn, and the Stun is over.
 //   5. Otherwise it chooses its move.
+// After a real move that hit an enemy, and before the turn ends, the creature's built-in effects
+// are asked what they do (`afterMove`). They are asked at no other time, apart from the start of a battle.
 // The end of every turn, including a lost one: the creature's skill waits and effect timers count
 // down. They count at the end, so that an effect that lasts two turns is there for two whole turns.
-import { countDownEffects, harm, restore } from "./effects";
+import type { Random } from "../random";
+import { countDownEffects, harm, restore, runBuiltIn } from "./effects";
 import type { BattleSettings } from "./settings";
 import {
   effectOn,
   fighterOf,
   otherSide,
   sideThatIsOut,
+  workingCopy,
   type BattleEvent,
   type BattleRules,
+  type TurnThatHit,
   type WorkingBattle,
 } from "./state";
 import { takeNextTurn } from "./turn-order";
@@ -30,6 +35,44 @@ export function suddenDeathShare(turnsStarted: number, settings: BattleSettings[
   const turnsIn = turnsStarted - settings.startsAfterTurns;
   if (turnsIn < 1) return 0;
   return settings.firstDamageShare + settings.growthShare * (turnsIn - 1);
+}
+
+/**
+ * The start of a battle, before anybody's first turn: each creature in turn is asked what it does
+ * by itself (`BattleRules.atBattleStart`). Each question is given its own copy of the battle.
+ */
+export function startOfBattle(working: WorkingBattle, rules: BattleRules, random: Random, events: BattleEvent[]): void {
+  for (const { id } of working.fighters) {
+    for (const hook of rules.atBattleStart) {
+      const battle = workingCopy(working);
+      const builtIn = hook({ creature: fighterOf(battle, id), battle }, rules, random);
+      if (builtIn) runBuiltIn(working, id, builtIn, rules, events);
+    }
+  }
+}
+
+/**
+ * The end of a creature's own move, before its turn ends: if the move hit an enemy, the creature
+ * is asked once what it does by itself (`BattleRules.afterTurnThatHit`). Nothing is asked when the
+ * move hit nobody, or when it ended the battle.
+ */
+export function afterMove(
+  working: WorkingBattle,
+  actorId: string,
+  skillId: string,
+  moveEvents: readonly BattleEvent[],
+  rules: BattleRules,
+  random: Random,
+  events: BattleEvent[],
+): void {
+  const hits = moveEvents.filter((event): event is TurnThatHit["hits"][number] => event.type === "damage");
+  if (hits.length === 0) return;
+  for (const hook of rules.afterTurnThatHit) {
+    if (sideThatIsOut(working) !== undefined || fighterOf(working, actorId).defeated) return;
+    const battle = workingCopy(working);
+    const builtIn = hook({ actor: fighterOf(battle, actorId), battle, skillId, hits }, rules, random);
+    if (builtIn) runBuiltIn(working, actorId, builtIn, rules, events);
+  }
 }
 
 /**

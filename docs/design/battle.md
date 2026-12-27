@@ -420,11 +420,12 @@ Critical hits are not an effect. If Jason's stats include a crit chance, it is h
 
 ### 7.8 How changes to a hit's damage combine
 
-Three things can make a hit bigger or smaller today:
+Four things can make a hit bigger or smaller today:
 
 - **Empower** on the creature that attacks.
 - **Expose** on the creature that is hit.
 - **The class circle**, when one creature's class is strong against the other's. Which class beats which, and by how much, is Jason's decision: `docs/decisions/2026-12-27-class-circle.md`.
+- **A class's own effect**, when it is the kind that gives more damage (section 7.9).
 
 One hit is worked out in this order:
 
@@ -436,3 +437,19 @@ One hit is worked out in this order:
 **Example:** a 15% class advantage and a 20% Empower on the same hit give 35% more damage, not 38%.
 
 **Adding is a stand-in**, for Justin to confirm. It is one setting, so changing to multiplying touches no other rule.
+
+### 7.9 When class effects and Thalune's healing happen in a battle (#269)
+
+Each class has one small effect of its own that works by itself, and a Thalune heals its team when its hits take Health. What they are and how big they are is Jason's: `docs/decisions/2026-12-27-class-effects.md`, and `docs/design/creatures.md` sections 3.2 and 3.4. This section only says when they happen. Every number is a setting.
+
+They happen at two moments, and at no other:
+
+- **At the start of a battle,** before anybody's first turn. An effect a creature starts with is already there on the first turn, and its timer counts down from that creature's first turn.
+- **After the creature's own turn in which it hit an enemy,** once its move has played out and before its timers count down. A chance is rolled once for the turn, however many hits the turn had, and the plain attack counts. Thalune's healing is not a chance: it happens every time the hits took Health, before the class's chance is rolled.
+
+The rules:
+
+- **A hit is a Strike, Sweep or Flurry landing on an enemy,** even when a shield absorbs all of it. Damage over time and sudden death are not hits. A turn that only helps allies sets nothing off, and neither does a lost turn or the move that ends the battle.
+- **They follow the same rules as an effect from a skill** (section 7.3). No stacking, the Stun and Invisible rules, shields and timers all hold.
+- **More damage from a class effect is one more damage adjustment.** Like the others, it applies to hits only.
+- **The battle says when one goes off:** which creature and which effect, then what it did, told the same way as for a skill. More damage is not told separately. It is part of the hit.

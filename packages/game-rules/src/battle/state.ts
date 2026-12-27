@@ -1,8 +1,10 @@
 // The shapes of a battle: the creatures in it, what is on them, a move, and what happened.
 // The rules are in docs/design/battle.md. Section numbers below point there.
 import type { CreatureSkill } from "../../../contracts/src/index.ts";
+import type { Random } from "../random";
 import type { EffectName } from "../skills";
 import type { DamageAdjustment, DamageFormula, Stats } from "./damage";
+import type { NewEffect } from "./effects";
 import type { BattleSettings } from "./settings";
 import type { TurnOrder, TurnOrderSettings } from "./turn-order";
 
@@ -26,6 +28,12 @@ export interface BattleCreature {
   classId?: string;
   /** How many of its five parts match its class. Carried and never read, like `classId`. */
   matchingParts?: number;
+  /**
+   * The share, from 0 to 1, of the Health its hits take in a turn that goes back to its team as
+   * healing (creatures.md 3.2, Thalune). Nothing or 0 for a creature that does not heal this way.
+   * Whoever builds the creature fills it in. `class-effects.ts` reads it.
+   */
+  teamHealingShare?: number;
 }
 
 /**
@@ -87,6 +95,62 @@ export interface Fighter extends BattleCreature {
   turnsUntilItCanHide: number;
 }
 
+/**
+ * One thing a built-in effect asks the battle rules to do. The rules do it the same way a skill
+ * would, so every rule in 7.3 holds. The creature the effect belongs to is the one doing it.
+ */
+export type BuiltInAction =
+  /** Put an effect on a creature. It lands through the same rules as an effect from a skill. */
+  | { do: "addEffect"; targetId: string; effect: Pick<NewEffect, "kind" | "size" | "turns"> }
+  /** Remove every harmful effect from a creature. */
+  | { do: "cleanse"; targetId: string }
+  /** Restore this much Health to a creature, never past full. */
+  | { do: "heal"; targetId: string; amount: number };
+
+/**
+ * Something a creature does by itself, without a skill: its class's own effect, or the healing a
+ * class gives its team. `effectId` names it for the screen.
+ */
+export interface BuiltInEffect {
+  effectId: string;
+  actions: readonly BuiltInAction[];
+}
+
+/** One creature as a battle starts, before anybody has taken a turn. A copy: changing it changes nothing. */
+export interface BattleStart {
+  creature: Fighter;
+  /** The battle at that moment. `creature` is one of its `fighters`. */
+  battle: Battle;
+}
+
+/**
+ * A creature's own turn in which it hit at least one enemy, just after its move has played out
+ * and before the turn ends. A copy: changing it changes nothing.
+ */
+export interface TurnThatHit {
+  /** The creature whose turn it is. */
+  actor: Fighter;
+  /** The battle at that moment. `actor` is one of its `fighters`. */
+  battle: Battle;
+  /** The skill it used, or the id of the plain attack. */
+  skillId: string;
+  /** Every hit it landed this turn, in order. Damage over time is never among them. */
+  hits: readonly Extract<BattleEvent, { type: "damage" }>[];
+}
+
+/**
+ * Asked once for each creature as a battle starts. It answers with what that creature's built-in
+ * effect does now, or with nothing. It may draw from the battle's random source.
+ */
+export type BattleStartHook = (start: BattleStart, rules: BattleRules, random: Random) => BuiltInEffect | null;
+
+/**
+ * Asked once at the end of a creature's own turn, and only if it hit an enemy in that turn. A
+ * Sweep or a Flurry is still one turn, so it is asked once. It answers with what the creature's
+ * built-in effect does now, or with nothing. It may draw from the battle's random source.
+ */
+export type TurnThatHitHook = (turn: TurnThatHit, rules: BattleRules, random: Random) => BuiltInEffect | null;
+
 export interface BattleRules {
   turnOrder: TurnOrderSettings;
   /** The damage formula. A stand-in until card #28 is decided. */
@@ -94,6 +158,10 @@ export interface BattleRules {
   /** Everything that makes a hit bigger or smaller, each as one small function. Later cards add to this list. */
   damageAdjustments: readonly DamageAdjustment[];
   settings: BattleSettings;
+  /** What creatures do by themselves as a battle starts. With an empty list, nothing. */
+  atBattleStart: readonly BattleStartHook[];
+  /** What a creature does by itself after its own turn in which it hit an enemy. With an empty list, nothing. */
+  afterTurnThatHit: readonly TurnThatHitHook[];
 }
 
 export interface Battle {
@@ -174,8 +242,8 @@ export type BattleEvent =
       healthLeft: number;
       defeated: boolean;
     }
-  /** A Heal. `amount` is the Health really restored. */
-  | { type: "heal"; byId: string; skillId: string; targetId: string; amount: number; healthLeft: number }
+  /** A Heal. `amount` is the Health really restored. `skillId` is nothing when a built-in effect did it. */
+  | { type: "heal"; byId: string; skillId: string | null; targetId: string; amount: number; healthLeft: number }
   /** A new effect landed on a creature. */
   | {
       type: "effectApplied";
@@ -216,6 +284,11 @@ export type BattleEvent =
       effect: EffectName;
       reason: DidNothingReason;
     }
+  /**
+   * A creature's built-in effect went off: its class's own effect, or the healing a class gives its
+   * team. The events that follow it, with the same `byId` and no `skillId`, say what it did.
+   */
+  | { type: "builtInEffect"; byId: string; effectId: string }
   /** A creature lost its turn to Stun. */
   | { type: "turnLost"; creatureId: string; reason: "stun" }
   /** Sudden death damage at the start of a creature's turn (7.4). No shield absorbs it. */

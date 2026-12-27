@@ -4,7 +4,8 @@
 //
 // Built here and in the files beside this one: all thirteen skill effects on the menu (7.1) with
 // their rules (7.3), EX versions, waiting times and the plain attack (#24), lucky hits, damage
-// adjustments (7.8), class strengths and weaknesses (#268), and sudden death (7.4).
+// adjustments (7.8), class strengths and weaknesses (#268), sudden death (7.4), and each class's own
+// effect with Thalune's healing (#269, 7.9).
 //   state.ts     the shapes: a creature in a battle, a move, an event
 //   settings.ts  every number that might change
 //   damage.ts    how a hit becomes damage
@@ -12,15 +13,15 @@
 //   moves.ts     which moves are legal: waits, the plain attack, Provoke and Invisible
 //   turns.ts     the start and the end of a turn, and sudden death
 //   class-circle.ts  which class is strong against which
-//
+//   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
-//
 //   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
 //
-// Not built: running away is card #199. A class's own effect is card #269.
+// Not built: running away is card #199.
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
+import { classEffectRules, STARTING_CLASS_EFFECTS, teamHealing } from "./class-effects";
 import { hitDamage, STAND_IN_DAMAGE_FORMULA } from "./damage";
 import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
 import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
@@ -43,7 +44,7 @@ import {
   type WorkingBattle,
   type WorkingFighter,
 } from "./state";
-import { endOfTurn, moveOn } from "./turns";
+import { afterMove, endOfTurn, moveOn, startOfBattle } from "./turns";
 import { startTurnOrder, STARTING_TURN_ORDER_SETTINGS, upcomingTurns } from "./turn-order";
 
 // Everything another file needs from the battle rules can be imported from this one.
@@ -60,6 +61,10 @@ export {
   type NewEffect,
 } from "./effects";
 export { suddenDeathShare } from "./turns";
+export * from "./class-effects";
+
+/** Each class's own effect (#269), turned from its settings into what the battle rules run. */
+const CLASS_EFFECTS = classEffectRules(STARTING_CLASS_EFFECTS);
 
 /**
  * The rules a battle starts from: the starting settings, the stand-in damage formula, and the
@@ -68,12 +73,31 @@ export { suddenDeathShare } from "./turns";
 export const STARTING_BATTLE_RULES: BattleRules = {
   turnOrder: STARTING_TURN_ORDER_SETTINGS,
   damage: STAND_IN_DAMAGE_FORMULA,
-  damageAdjustments: [...EFFECT_DAMAGE_ADJUSTMENTS, classCircleAdjustment(STARTING_CLASS_CIRCLE_SETTINGS)],
+  damageAdjustments: [
+    ...EFFECT_DAMAGE_ADJUSTMENTS,
+    classCircleAdjustment(STARTING_CLASS_CIRCLE_SETTINGS),
+    CLASS_EFFECTS.damageAdjustment,
+  ],
   settings: STARTING_BATTLE_SETTINGS,
+  atBattleStart: [CLASS_EFFECTS.atBattleStart],
+  afterTurnThatHit: [teamHealing, CLASS_EFFECTS.afterTurnThatHit],
 };
 
-/** Starts a battle and works out who moves first. Every skill is ready, and nothing is on any creature. */
+/**
+ * Starts a battle and works out who moves first. Every skill is ready, and the only things on any
+ * creature are what the rules in `atBattleStart` put there. Use `startBattleWithEvents` to also be
+ * told what those were.
+ */
 export function startBattle(creatures: readonly BattleCreature[], rules: BattleRules, random: Random): Battle {
+  return startBattleWithEvents(creatures, rules, random).battle;
+}
+
+/** Starts a battle, and tells everything a player could see happen before the first move. */
+export function startBattleWithEvents(
+  creatures: readonly BattleCreature[],
+  rules: BattleRules,
+  random: Random,
+): MoveResult {
   const sides = [...new Set(creatures.map((creature) => creature.side))];
   if (sides.length !== 2) throw new Error("A battle needs exactly two sides.");
   for (const side of sides) {
@@ -87,6 +111,10 @@ export function startBattle(creatures: readonly BattleCreature[], rules: BattleR
     if (!(creature.stats.health > 0)) throw new Error(`Creature ${creature.id} needs Health above zero.`);
     if (!(creature.stats.luck >= 0 && creature.stats.luck <= 1)) {
       throw new Error(`Creature ${creature.id} needs a Luck from 0 to 1.`);
+    }
+    const healingShare = creature.teamHealingShare ?? 0;
+    if (!(healingShare >= 0 && healingShare <= 1)) {
+      throw new Error(`Creature ${creature.id} needs a team healing share from 0 to 1.`);
     }
     const skillIds = creature.skills.map((skill) => skill.id);
     if (skillIds.includes(PLAIN_ATTACK_ID)) {
@@ -116,10 +144,13 @@ export function startBattle(creatures: readonly BattleCreature[], rules: BattleR
     turnsStarted: 0,
     winner: null,
   };
-  // The first turn starts like any other. Nothing is on any creature yet and sudden death is far
-  // off, so with the starting settings nothing happens here that a player could see.
-  moveOn(working, rules, []);
-  return working;
+  // What creatures do by themselves as the battle starts comes first, so it is there on the first turn.
+  const events: BattleEvent[] = [];
+  startOfBattle(working, rules, random, events);
+  // The first turn then starts like any other. Sudden death is far off, so with the starting
+  // settings nothing more happens here that a player could see.
+  moveOn(working, rules, events);
+  return { battle: working, events };
 }
 
 /**
@@ -164,6 +195,8 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
     }
     for (const targetId of targetIds) runEffect(working, actor, skill, effect, targetId, rules, random, events);
   }
+  // The creature's built-in effects are asked once, and only if this move hit an enemy (#269).
+  afterMove(working, actor.id, skill.id, [...events], rules, random, events);
 
   const own = actor.skills.find((candidate) => candidate.id === skill.id);
   const wait = own ? waitFor(own, rules.settings) : 0;
