@@ -123,7 +123,7 @@ describe("the settings (creatures.md 3.4)", () => {
         condition: { is: "healthBelowShare", share: 0.5 },
         moreDamageShare: 0.2,
       },
-      gravorn: { kind: "atBattleStart", id: "standing-stones", effect: { effect: "shield", strength: 11, turns: 3 } },
+      gravorn: { kind: "atBattleStart", id: "standing-stones", effect: { effect: "shield", strength: 11, turns: 3 }, percentOfHealth: true },
       thalune: {
         kind: "chanceOnHit",
         id: "clear-water",
@@ -161,8 +161,8 @@ describe("the settings (creatures.md 3.4)", () => {
   });
 
   test("the small poison is a stand-in: over its 4 turns it comes to a little under half of an ordinary attack", () => {
-    // The placeholder attacks have strengths of 25 to 40.
-    expect(STAND_IN_SMALL_POISON_STRENGTH * 4).toBe(12);
+    // An ordinary attack has a strength of 30. The strength is for all 4 turns together.
+    expect(STAND_IN_SMALL_POISON_STRENGTH / 30).toBe(0.4);
   });
 
   test("every fight uses them: they are in the starting rules", () => {

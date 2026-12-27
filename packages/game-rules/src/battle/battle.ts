@@ -24,10 +24,10 @@ import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
 import { classEffectRules, STARTING_CLASS_EFFECTS, teamHealing } from "./class-effects";
-import { hitDamage, STAND_IN_DAMAGE_FORMULA } from "./damage";
+import { hitDamage, DAMAGE_FORMULA } from "./damage";
 import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
 import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
-import { STAND_IN_STRENGTH_MEANINGS, STARTING_BATTLE_SETTINGS } from "./settings";
+import { STRENGTH_MEANINGS, STARTING_BATTLE_SETTINGS } from "./settings";
 import {
   fighterOf,
   LARGEST_TEAM,
@@ -74,7 +74,7 @@ const CLASS_EFFECTS = classEffectRules(STARTING_CLASS_EFFECTS);
  */
 export const STARTING_BATTLE_RULES: BattleRules = {
   turnOrder: STARTING_TURN_ORDER_SETTINGS,
-  damage: STAND_IN_DAMAGE_FORMULA,
+  damage: DAMAGE_FORMULA,
   damageAdjustments: [
     ...EFFECT_DAMAGE_ADJUSTMENTS,
     classCircleAdjustment(STARTING_CLASS_CIRCLE_SETTINGS),
@@ -263,11 +263,13 @@ function runEffect(
     case "strike":
     case "sweep":
     case "flurry": {
-      // Strike and Sweep hit each target once. Flurry hits it several times in a row.
+      // Strike and Sweep hit each target once. Flurry hits it several times in a row, and shares its strength
+      // equally between the hits (creatures.md 6.4).
       const hits = effect.effect === "flurry" ? effect.hits : 1;
+      const strength = effect.strength / hits;
       for (let hit = 0; hit < hits && !target.defeated; hit += 1) {
         const { amount, lucky } = hitDamage(
-          { attacker: actor, target, battle: working, skillId: skill.id, strength: effect.strength },
+          { attacker: actor, target, battle: working, skillId: skill.id, strength },
           rules,
           random,
         );
@@ -283,7 +285,7 @@ function runEffect(
       return;
     }
     case "heal": {
-      const amount = restore(target, STAND_IN_STRENGTH_MEANINGS.healthFor(effect.strength, target.stats.health));
+      const amount = restore(target, STRENGTH_MEANINGS.points(effect.strength));
       if (amount === 0) nothing("fullHealth");
       else events.push({ type: "heal", ...from, targetId, amount, healthLeft: target.health });
       return;
@@ -293,7 +295,7 @@ function runEffect(
       return;
     }
     default: {
-      const lingering = newEffectFrom(effect, actor, target, skill.id, rules, random);
+      const lingering = newEffectFrom(effect, actor, target, skill.id, working, rules, random);
       if (lingering) landEffect(working, targetId, lingering, rules, events);
     }
   }

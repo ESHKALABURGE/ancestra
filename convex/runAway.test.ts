@@ -317,7 +317,7 @@ test("between two calls it is always the player's turn, so running away is never
   const t = emptyGame();
   const results: (string | null)[] = [];
   for (const [name, team, table] of [
-    ["tala", 3, TEST_TABLE_IDS.oneHunter],
+    ["tala", 3, TEST_TABLE_IDS.threeGuardians],
     ["amihan", 1, TEST_TABLE_IDS.threeHunters],
   ] as const) {
     const fight = await inAFight({ name, team, table }, t);

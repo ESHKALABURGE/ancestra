@@ -17,7 +17,8 @@ import type { Stats } from "./damage";
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 // The effects, waits, lucky hits, adjustments and sudden death have their own test files beside this one.
-const rules: BattleRules = STARTING_BATTLE_RULES;
+// A hit moves up or down a little at random (damage.test.ts). Here it does not, so a test can say exactly what it does.
+const rules: BattleRules = { ...STARTING_BATTLE_RULES, settings: { ...STARTING_BATTLE_RULES.settings, damageSpread: 0 } };
 const STRIKE = "placeholder-red-arms-1"; // Strike, strength 30, one enemy. It never waits.
 const HEAL = "placeholder-red-eyes-1"; // Heal, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself

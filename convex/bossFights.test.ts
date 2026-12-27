@@ -60,7 +60,7 @@ const NOT_WON = "You can only capture after a fight you won.";
 const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
 
 /** Three made-up red creatures beat the stand-in boss and its escorts with this seed. One alone loses to them. */
-const SEED = 1;
+const SEED = 3;
 /** What a player in these tests starts a fight with, unless the test says otherwise. */
 const PURSE = { energy: 50, movesLeft: 4 };
 

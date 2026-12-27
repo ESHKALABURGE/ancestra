@@ -53,7 +53,7 @@ const WRONG_BOOSTS = "A capture takes from 0 to 3 boosts.";
 
 /** Three made-up red creatures win the fight against three Hunters with this seed, and lose it with the other. */
 const WINNING_SEED = 1;
-const LOSING_SEED = 2;
+const LOSING_SEED = 3;
 
 /** Five genes: skill number 1 of one made-up class on every part. */
 function genes(colour: Colour, change: Partial<Genes> = {}): Genes {
