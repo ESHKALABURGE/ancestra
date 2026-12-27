@@ -125,8 +125,9 @@ const called = (className: string, teamPosition: number | null): Creature => ({
   className,
   teamPosition,
 });
-/** Every button on the page: what it says and whether it can be pressed. */
-const buttons = () =>
+/** Every team button on the page: what it says and whether it can be pressed. */
+const buttons = () => allButtons().filter(({ label }) => label.includes("team"));
+const allButtons = () =>
   [...page().matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => ({
     label,
     disabled: /\sdisabled(=|\s|$)/.test(attributes),
@@ -188,4 +189,24 @@ test("a press asks for the team without that creature if it was in, and with it 
   expect(teamAfterPress([], a)).toEqual([a]);
   // Taking out the last one asks for an empty team, which the server refuses with its own message.
   expect(teamAfterPress([a], a)).toEqual([]);
+});
+
+test("every creature can be named, and one with a name is shown by it, with its class, and can have it cleared", () => {
+  serverSays([{ ...called("Alder", 1), name: "Mossy" }, called("Birch", null)]);
+  const text = words();
+  expect(text).toMatch(/Your team 1\. Mossy \(Alder\) Captured /);
+  expect(text).toContain("Mossy (Alder) Captured Purity");
+  expect(text).toContain("Birch Captured Purity");
+  const html = page();
+  expect(html.match(/<input[^>]*>/g)).toEqual([
+    expect.stringMatching(/maxLength="24".*value="Mossy"/i),
+    expect.stringMatching(/maxLength="24".*value=""/i),
+  ]);
+  expect(allButtons().map(({ label }) => label)).toEqual(["Take out of team", "Save name", "Clear name", "Add to team", "Save name"]);
+  expect(html).toContain('aria-label="Clear name of Mossy (Alder)"');
+});
+
+test("a creature with a name and a missing skill keeps its name", () => {
+  serverSays([{ id: madeUp.id, name: "Mossy", origin: "starter", readable: false, teamPosition: null, parts: parts({ tail: { skill: null } }) }]);
+  expect(words()).toContain("Mossy (Creature)");
 });

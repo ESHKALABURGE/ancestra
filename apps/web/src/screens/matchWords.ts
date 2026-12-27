@@ -6,6 +6,7 @@ import {
   type EffectKind,
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
+import { creatureName } from "./creatureName";
 import { skillPhrase } from "./effectPhrase";
 
 // Everything the PvP screens say about the battle inside a live match, in a player's words. Nothing here works
@@ -19,6 +20,7 @@ import { skillPhrase } from "./effectPhrase";
 export interface NamedCreature {
   id: string;
   side: string;
+  name?: string;
   className: string;
 }
 
@@ -26,9 +28,9 @@ export interface NamedCreature {
 export const UNKNOWN_CREATURE = "A creature";
 
 /**
- * What every creature in a battle is called, by its id: whose it is, its class, and its place on its side, such
- * as "Your Emberoth 1" or "Bea's Thalune 2". The place is always there, so two creatures of the same class on
- * one side never share a name. The server sends each side in order, and that order is the place.
+ * What every creature in a battle is called, by its id: whose it is, its name or class, and its place on its
+ * side, such as "Your Emberoth 1" or "Bea's Mossy (Thalune) 2". The place is always there, so two creatures of the
+ * same class, or with the same name, on one side are never called the same. The server sends each side in order, and that order is the place.
  * `sideWords` is what each side is called, such as { A: "Your", B: "Bea's" }.
  */
 export function creatureNames(creatures: readonly NamedCreature[], sideWords: Record<string, string>): Record<string, string> {
@@ -36,7 +38,7 @@ export function creatureNames(creatures: readonly NamedCreature[], sideWords: Re
   const names: Record<string, string> = {};
   for (const creature of creatures) {
     const place = (placed[creature.side] = (placed[creature.side] ?? 0) + 1);
-    names[creature.id] = `${sideWords[creature.side] ?? creature.side} ${creature.className} ${place}`;
+    names[creature.id] = `${sideWords[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
   }
   return names;
 }

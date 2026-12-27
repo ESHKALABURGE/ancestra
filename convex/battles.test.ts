@@ -739,3 +739,19 @@ test("nothing that would let a player predict the wild side is ever sent", async
   expect(neverUsed.length).toBeGreaterThan(0);
   for (const skillId of neverUsed) expect(text).not.toContain(skillId);
 });
+
+test("a battle shows the name each of the player's creatures has now, and saves none of them", async () => {
+  const { person, creatureIds, saved, view } = await inAFight({ team: ["red", "red"] });
+  await person.mutation(api.battles.start, {});
+  // The battle was saved before anything had a name, as every older one was.
+  const before = await view();
+  expect(before.creatures.every((creature) => creature.name === undefined)).toBe(true);
+  const row = await saved();
+
+  await person.mutation(api.creatures.rename, { creatureId: creatureIds[1], name: "Mossy" });
+  expect(await view()).toEqual({
+    ...before,
+    creatures: before.creatures.map((creature) => (creature.id === creatureIds[1] ? { ...creature, name: "Mossy" } : creature)),
+  });
+  expect(await saved()).toEqual(row);
+});

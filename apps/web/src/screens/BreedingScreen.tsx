@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card } from "../ui-kit";
 import { ORIGIN_NAMES } from "./CollectionScreen";
+import { creatureName } from "./creatureName";
 import { durationWords, hasHatched, hatchWords, HOUR_MS } from "./hatchTime";
 import { useAction } from "./useAction";
 
@@ -23,10 +24,7 @@ export const NEEDS_TWO = "You need two creatures to breed.";
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
-const UNNAMED = "Creature";
-const nameOf = (creature: Creature) => (creature.readable ? creature.className : UNNAMED);
-const parentName = (parent: Egg["parents"][number]) => `${parent.className ?? UNNAMED}${parent.released ? " (released)" : ""}`;
+const parentName = (parent: Egg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
 
 /**
  * The picks after a creature's button is pressed: without it if it was picked, with it last if there was room.
@@ -123,10 +121,10 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
       </Card>
       <Card title="Your pair">
         {parents.length === 0 && <p>Pick two creatures below to breed them.</p>}
-        {parents.length === 1 && <p>First parent: {nameOf(parents[0])}. Pick one more below.</p>}
+        {parents.length === 1 && <p>First parent: {creatureName(parents[0])}. Pick one more below.</p>}
         {parents.length === PARENTS && (
           <p>
-            Parents: {nameOf(parents[0])} and {nameOf(parents[1])}.
+            Parents: {creatureName(parents[0])} and {creatureName(parents[1])}.
           </p>
         )}
         <p>
@@ -156,7 +154,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           const breeds = view.creatures.find((counted) => counted.id === creature.id)?.breedsLeft;
           return (
             <p key={creature.id}>
-              <strong>{nameOf(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+              <strong>{creatureName(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
               {creature.teamPosition !== null && <Badge>In your team, place {creature.teamPosition}</Badge>}{" "}
               {creature.readable
                 ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts).`

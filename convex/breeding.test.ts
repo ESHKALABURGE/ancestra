@@ -569,3 +569,14 @@ test("an egg whose skill left the game while it waited can still be collected", 
   expect((await creature(t, hatched.creatureId)).genes.tail.skillId).toBe("a-skill-taken-out-of-the-game");
   expect((await tala.query(api.breeding.nests, {}))!.freeNests).toBe(5);
 });
+
+test("an egg's parents are listed by the names they have now", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala");
+  await tala.mutation(api.breeding.start, pair);
+  await tala.mutation(api.creatures.rename, { creatureId: red, name: "Mossy" });
+  expect((await tala.query(api.breeding.nests, {}))!.nests[0].egg!.parents).toEqual([
+    { id: red, released: false, name: "Mossy", className: "Placeholder Red" },
+    { id: blue, released: false, className: "Placeholder Blue" },
+  ]);
+});

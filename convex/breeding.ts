@@ -152,6 +152,8 @@ export interface EggParent {
   id: Id<"creatures">;
   /** True when the player has let it go since. It no longer shows in their collection. */
   released: boolean;
+  /** The name the player gave it. Left out if they never did. */
+  name?: string;
   /** The name of its class, or "Wanderyn". Null when it cannot be worked out. */
   className: string | null;
 }
@@ -205,7 +207,7 @@ export const nests = query({
       const row = owned.find((creature) => creature._id === id) ?? (await ctx.db.get(id));
       // A released creature's row is kept, so a parent is always found. If one ever were not, it is as good as released.
       if (!row) return { id, released: true, className: null };
-      return { id, released: row.releasedAt !== undefined, className: classOf(row.genes)?.className ?? null };
+      return { id, released: row.releasedAt !== undefined, name: row.name, className: classOf(row.genes)?.className ?? null };
     };
     // An egg always shows, even one in a nest numbered above the setting after the setting was lowered.
     const numbers = new Set(eggs.map((egg) => egg.nest));
