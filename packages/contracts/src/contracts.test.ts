@@ -8,7 +8,7 @@ import {
   regionSchema,
   taskSchema,
   WORLD_SIZE,
-} from "./index";
+} from "./index.ts";
 
 const ok = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) =>
   schema.safeParse(value).success;

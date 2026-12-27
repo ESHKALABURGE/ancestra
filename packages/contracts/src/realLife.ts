@@ -21,6 +21,10 @@ export const taskSchema = z.object({
 });
 export type Task = z.infer<typeof taskSchema>;
 
+/** One file in content/skills/: a life skill and its tasks. */
+export const lifeSkillFileSchema = z.object({ id: lifeSkillId, name: z.string().min(1), tasks: z.array(taskSchema).min(1) });
+export type LifeSkillFile = z.infer<typeof lifeSkillFileSchema>;
+
 /** What one task pays. Only daily tasks pay energy (D-52). */
 export const rewardSchema = z.object({ xp: z.number().int().min(0), energy: z.number().int().min(0) });
 export type Reward = z.infer<typeof rewardSchema>;
