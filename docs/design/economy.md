@@ -12,7 +12,7 @@
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
 - **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap; lean per-skill target = `115` Energy/skill, `5 × 115 = 575` max theoretical), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
-- **Simultaneous server switch on `#37` merge:** Kristian's server task rewards (`convex/standIns.ts`), movement settings (`1` move = `1` Energy, flee = `2`, `0` quiet steps), fast travel (`5`/map), and Justin's stand-in capture/breeding/boss/wager settings switch to this `×5` scale simultaneously when PR `#255` merges.
+- **Simultaneous server switch on `#37` merge:** Kristian's server task rewards (`convex/standIns.ts`), movement settings (`1` move = `1` Energy, flee = `2` (paired with Kristian's quiet-step removal in `#365`)), fast travel (`5`/map), and Justin's stand-in capture/breeding/boss/wager settings switch to this `×5` scale simultaneously when PR `#255` merges.
 - **Scope note:** Individual task XP/Energy payouts live in `#13`–`#14` and `#76`–`#78`; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
 ### 1.1 Single Economy File & Season 1 Unit Economics (`#37`, `D-47`)
@@ -28,7 +28,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3× cheaper than walking a 15-tile map (`D-69`). Start → Boss (`4` maps) = `20`; Start → Region 3 (`3–5` maps including diagonals via `mapsAway()`) = `15–25`. |
 | **Capture boosts (up to 3, additive)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (`~6.7` mixed fights) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
-| **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Pre-kill repeatable grind (`[Stand-in pending Justin's boss retry cap decision]`): 3 tries (`225` + `20` travel + `6` approach steps = `251`, ~70% win odds at 1-in-3) fits a typical `275`-Energy 3-skill day. Post-kill `1/day` farm (`75` + `20` = `95`) = `19%` of `500`. |
+| **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Pre-kill repeatable grind (`[Stand-in pending Justin's boss retry cap decision]`): 3 tries (`225` + `20` travel + `6` approach steps = `251`, ~70% win odds at 1-in-3) fits a typical `345`-Energy 3-skill day (`3 × 115`). Post-kill `1/day` farm (`75` + `20` = `95`) = `19%` of `500`. |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
 | **Total-Level unlocks (stand-in)** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
 
@@ -83,4 +83,3 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 - **Tennis, Golf, Survival, Cooking:** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
 - **Total-Level Unlock Table (with Kristian & Justin):** `#36`
-- **PvP Wager Caps (with Justin):** `#62`

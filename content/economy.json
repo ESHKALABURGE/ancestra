@@ -14,7 +14,6 @@
   "worldMovement": {
     "movesPerEnergy": 1,
     "runAwayMoves": 2,
-    "quietMovesAfterFight": 0,
     "notes": "Round #359 locked rules: 1 move = 1 Energy, Run away = 2 moves (2 Energy), zero quiet steps after a fight. On a 500-Energy benchmark day, Open ground/Shallow water (10%) yields ~50 fights (10 Energy/fight), Wild growth (20%) yields ~100 fights (5 Energy/fight), and mixed exploring (~7.5 Energy/fight) yields ~67 fights."
   },
   "energyCosts": {
