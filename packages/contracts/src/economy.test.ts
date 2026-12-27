@@ -25,3 +25,12 @@ test("the step and running costs cannot say two different things, and may be lef
   expect(problems(withCosts({ runAway: 3 }))).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);
   expect(problems({ ...withCosts({ runAway: 3 }), worldMovement: undefined })).toEqual([]);
 });
+
+test("the levels go up one by one, and their sums add up", () => {
+  const { levels } = real.levelCurve;
+  const withLevels = (change: object, at: number) =>
+    problems({ ...real, levelCurve: { levels: levels.map((row: object, index: number) => (index === at ? { ...row, ...change } : row)) } });
+  expect(withLevels({ cumulativeXp: 46 }, 1)).toEqual(["levelCurve.levels.1: cumulativeXp must be 45, the sum of the levels before it"]);
+  expect(withLevels({ level: 9 }, 4)).toEqual(["levelCurve.levels.4: must be level 5"]);
+  expect(withLevels({ xpToNext: 5 }, levels.length - 1)).toEqual([`levelCurve.levels.${levels.length - 1}: only the last level has no next one`]);
+});
