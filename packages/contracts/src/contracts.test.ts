@@ -6,6 +6,7 @@ import {
   encounterSchema,
   playerSchema,
   regionSchema,
+  TILE_TYPES,
   tileAt,
   worldMapSchema,
   taskSchema,
@@ -178,4 +179,10 @@ test("a tile is found by its column and its row, and says what it does", () => {
     "Open ground",
   ]);
   expect(tileAt(map, { x: 2, y: 1 })).toEqual({ label: "Rock", walk: false });
+});
+
+test("wild growth has the same creatures as open ground and more fights, and a blocked tile has neither", () => {
+  expect(TILE_TYPES["*"].creatures).toBe(TILE_TYPES["."].creatures);
+  expect(TILE_TYPES["*"].encounterChance).toBeGreaterThan(TILE_TYPES["."].encounterChance);
+  for (const type of Object.values(TILE_TYPES)) expect("encounterChance" in type).toBe(type.walk);
 });
