@@ -2,17 +2,17 @@
 
 **Owner:** Jason. This note holds the locked design of the creatures. Each section names the decision and the card that settled it. Sections are added as cards are settled; anything not here is not decided yet.
 
-## 1. The six classes (`D-74`, settles #17)
+## 1. The classes (`docs/decisions/2026-12-27-creature-classes.md`, settles #17)
 
 ### 1.1 The idea that ties them together: the First Six
 
-Long ago the world was empty and grey. Six ordinary travelers each did **one small thing every day**, and over many years that brought the world to life. Every creature descends from one of them, and each class carries on its ancestor's habit.
+Long ago the world was empty and grey. Six ordinary travelers each did **one small thing every day**, and over many years that brought the world to life. Almost every creature descends from one of them, and each of their classes carries on its ancestor's habit.
 
 It is the same idea as the game itself: small things done every day add up. The story is background for names and looks only. It adds no story mode, which stays out of version 1.
 
 The story and names are original (`D-42`). They are not based on the folklore of any real place.
 
-### 1.2 The classes
+### 1.2 The six classes
 
 Each name belongs to both the ancestor and the class.
 
@@ -29,56 +29,24 @@ Each name belongs to both the ancestor and the class.
 - **Role** is what most of a class's skills lean towards. A class may have a few skills that do something else.
 - Skills are not designed yet, and which effects they can use is still being agreed (#22).
 
-### 1.3 Why these six
+### 1.3 The Wanderyn, for mixed creatures
 
-- Six sits inside the agreed five to seven (`D-21`). It gives each class its own job without adding a seventh set of skills and art.
+A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
+
+A creature that belongs to none of the six classes is a **Wanderyn**.
+
+- **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
+- **No specialty.** It has no class effect.
+- **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
+- **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
+- **When a creature counts as a Wanderyn** is agreed with Justin in #25.
+
+### 1.4 Why these classes
+
+- Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
 
-## 2. Strengths and weaknesses between classes (PROPOSAL, waiting for Justin, #181)
-
-> **Not decided.** Jason wants this, but it is a new battle rule, so it needs Justin's yes. Nothing should be built on it until then.
-
-### 2.1 Who beats whom
-
-Each class is strong against one class and weak against one class. The six form a circle:
-
-**Thalune → Emberoth → Briaroth → Gravorn → Zephyrn → Noctharn → back to Thalune**
-
-| Stronger | Weaker | Why |
-|---|---|---|
-| Thalune (water) | Emberoth (fire) | Puts out flames |
-| Emberoth (fire) | Briaroth (seed) | Burns plants |
-| Briaroth (seed) | Gravorn (stone) | Roots crack rock |
-| Gravorn (stone) | Zephyrn (wind) | A wall stops wind |
-| Zephyrn (wind) | Noctharn (night) | Blows the poison away |
-| Noctharn (night) | Thalune (water) | Poison spoils water |
-
-### 2.2 How strong it should feel
-
-Jason chose **medium**. The goals, for two equally good players with creatures of a single class, one-on-one:
-
-- The stronger class wins about **7 in 10**.
-- Where neither class has the advantage, about **5 in 10** each.
-- In a team fight, bringing the advantage gives a small but real edge.
-
-These are goals, not numbers. The size of the bonus is agreed with the damage formula (#28) and tuned after playing (#138).
-
-### 2.3 What a rough test showed
-
-A throwaway battle simulation, using guessed rules, stats and skills, suggested:
-
-- **A small bonus goes a long way one-on-one.** With 15% more damage one way and about 13% less the other, the stronger class won 80% to 100% of the time. That is above the goal.
-- **It hardly showed in three-on-three.** Swapping in one creature with the advantage still won only about half the fights on average.
-
-Treat this as a warning to test early, not as evidence for any particular number. Bred creatures with mixed parts were not tested.
-
-### 2.4 Questions for Justin
-
-1. Are you happy to add strengths and weaknesses to the battle rules?
-2. Should it depend on the attacking creature's class, or on the class of the skill being used? The test used the creature's class.
-3. What should happen to a creature with no majority class (#25)?
-
-## 3. The five body parts (`D-84`, settles #20)
+## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
 Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
 
@@ -91,7 +59,7 @@ Every creature has the same five body parts, whatever its class. Each part is on
 | **Tail** | The tail | Speed and tricks |
 
 - **They can all be seen from the side.** That is how creatures stand in battle. An earlier idea, a Heart on the chest, was dropped because the chest is hidden from that angle.
-- **Eyes are never just the eyes.** `docs/design/art-rig.md` rules out tiny parts such as small eyes, so this part always includes bold face markings big enough to recognise on a phone. If Jasper finds it still reads too small, the part comes back to Jason.
+- **Eyes are never just the eyes.** `docs/design/art-rig.md` rules out tiny parts such as small eyes, so this part always includes bold face markings big enough to recognise on a phone.
 - **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all five parts.
 - **The leanings are a guide, not a limit.** They give each part its own job. A class may have a few skills that do something else, and which effects skills can use is still being agreed (#22).
 - **Not decided here:** where each part attaches and the canvas size (#26), and how many skills each class has for each part (#45).
