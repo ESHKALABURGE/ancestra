@@ -24,6 +24,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync, spawnSync } from "node:child_process";
+import {
+  DECISIONS_DIR_REL,
+  DECISION_FILENAME_RE,
+  validateDecisionFiles,
+} from "./build-decisions-index.mjs";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/;
@@ -438,6 +443,50 @@ export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
   };
 }
 
+export function checkDecisionFiles(root, baseRef, options = {}) {
+  const validation = validateDecisionFiles(root);
+  const errors = [...validation.errors];
+
+  let baseDecisionFiles = options.overrideBaseDecisionFiles ?? null;
+  if (baseDecisionFiles === null) {
+    try {
+      const out = execSync(`git ls-tree -r --name-only ${baseRef} -- ${DECISIONS_DIR_REL}`, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      baseDecisionFiles = out
+        .split("\n")
+        .map((s) => s.trim())
+        .filter((f) => f && DECISION_FILENAME_RE.test(path.posix.basename(f)));
+    } catch {
+      if (options.allowMissingBase) {
+        baseDecisionFiles = [];
+      } else {
+        baseDecisionFiles = [];
+      }
+    }
+  }
+
+  const currentSet = new Set(validation.files);
+  for (const oldFile of baseDecisionFiles) {
+    if (!currentSet.has(oldFile)) {
+      errors.push(`Historical decision file '${oldFile}' was deleted (add a new dated file with 'replaces:' instead).`);
+    }
+  }
+
+  return {
+    id: "decision-files-adr",
+    title: "One-File-Per-Decision (docs/decisions/) Integrity",
+    passed: errors.length === 0,
+    details:
+      errors.length === 0
+        ? `Validated ${validation.decisions.length} decision file(s) under ${DECISIONS_DIR_REL}/ (zero deleted history).`
+        : errors.join(" | "),
+    errors,
+  };
+}
+
 export function checkSingleSourceOfTruth(root, allFiles, changedFiles = null) {
   const errors = [];
   if (allFiles.includes("docs/OPEN_QUESTIONS.md") || fs.existsSync(path.join(root, "docs/OPEN_QUESTIONS.md"))) {
@@ -552,13 +601,16 @@ export function runMetalDetector(options) {
     checkRepoHygiene(root, files, gitEntries),
     checkJsonFiles(root, files),
     checkDecisionsAppendOnly(root, options.baseRef, options),
+    checkDecisionFiles(root, options.baseRef, options),
     checkSingleSourceOfTruth(root, files, changedFiles),
     checkProjectScripts(root),
   ];
   return { passed: checks.every((c) => c.passed), checks };
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+const isMain =
+  process.argv[1] &&
+  fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(path.resolve(process.argv[1]));
 if (isMain) {
   const args = parseArgs(process.argv);
   const result = runMetalDetector(args);

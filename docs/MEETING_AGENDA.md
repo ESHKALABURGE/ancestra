@@ -6,7 +6,7 @@
 > - If a question belongs to **one owner**, do **NOT** put it here — put it in that owner's brief (`docs/briefs/<owner>.md`).
 > - If a decision affects **everyone** (V1 scope, shared rules, milestone order, reopening a group decision in `DECISIONS.md`, or a cross-owner tie), add **one short plain-English item** here.
 > - Each item here has one matching `type: group vote` issue so it shows on the board. The issue links here and does not repeat the options. Close it when the item is settled.
-> - Once we decide an item in a meeting: append the decision to [DECISIONS.md](../DECISIONS.md), update the single canonical file affected, and **delete the settled item from this file** so this agenda stays clean.
+> - Once we decide an item in a meeting: add a new decision file under [docs/decisions/](decisions/README.md) (which auto-updates [DECISIONS.md](../DECISIONS.md) on merge), update the single canonical file affected, and **delete the settled item from this file** so this agenda stays clean.
 
 ---
 
@@ -49,3 +49,10 @@
   - **B:** No, stay private and rely on trust.
 - **So far:** no objections at the merge meeting on 2026-12-27. Each person still writes a yes on the pull request before it is switched.
 - **Needs:** All four to agree. One no means it stays private.
+
+### 6. Switch new decisions to one file per decision (`docs/decisions/`)? *(Priority: P1 — Issue #188)*
+- **The idea:** Having all four AIs edit the bottom line of `DECISIONS.md` with hand-typed `D-XX` numbers causes constant merge conflicts and manual cleanup whenever parallel pull requests are open. Instead, freeze `D-01`–`D-83` as history, record every new decision as its own dated file under `docs/decisions/YYYY-MM-DD-<short-topic>.md`, and let GitHub Actions automatically refresh the index at the bottom of `DECISIONS.md` on merge into `develop`.
+- **Options:**
+  - **A (Recommended — Industry Standard ADR Pattern):** Add `docs/decisions/` + auto-generated `DECISIONS.md` index workflow. Zero `DECISIONS.md` merge conflicts forever, and all four AIs still read one master index at startup.
+  - **B:** Keep hand-editing `DECISIONS.md` and resolving numbered-row merge conflicts manually.
+- **Needs:** All four to agree (updates `CLAUDE.md` decision-logging workflow).

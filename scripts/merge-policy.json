@@ -37,6 +37,7 @@
   ],
   "teamPitchPaths": [
     "DECISIONS.md",
+    "docs/decisions/",
     "docs/V1_PLAN.md",
     "docs/MEETING_AGENDA.md",
     "docs/design/",
@@ -55,6 +56,7 @@
     "docs/MEETING_AGENDA.md"
   ],
   "redLanePrefixes": [
+    "docs/decisions/",
     "docs/design/",
     "docs/briefs/",
     "content/",
