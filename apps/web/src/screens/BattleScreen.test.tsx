@@ -71,10 +71,9 @@ const PLAIN: TurnMove = {
   effects: [{ effect: "strike", strength: 20 }],
   targets: ["wild-1", "wild-2"],
 };
-/** Running away as the server offers it: paid for by moves the player already has, by energy for more, or not at all. */
-const CAN_RUN: RunAway = { offered: true, moves: 2, energy: 0 };
-const CAN_RUN_FOR_ENERGY: RunAway = { offered: true, moves: 2, energy: 1 };
-const CANNOT_RUN: RunAway = { offered: false, moves: 2, energy: null };
+/** Running away as the server offers it, or not. */
+const CAN_RUN: RunAway = { offered: true, energy: 2 };
+const CANNOT_RUN: RunAway = { offered: false, energy: 2 };
 const asMove = ({ waitTurns: _waitTurns, ...rest }: Skill, targets: string[] | null): TurnMove => ({ ...rest, targets });
 
 /** A fight that is going: two of one class on each side, and it is the first of the player's creatures' turn. */
@@ -125,21 +124,17 @@ test("a fight that can be fought and has not started offers Fight and Run away, 
   ]);
 });
 
-test("running away is offered with what it costs, in moves and in the energy that buys them", () => {
+test("running away is offered with what it costs", () => {
   // Before the battle starts, on the player's turn, and while a target is being chosen.
-  const paid = "Run away Running away costs 2 of your paid moves.";
+  const paid = "Run away Running away costs 2 energy.";
   expect(words(notStarted(true))).toContain(`Fight ${paid}`);
   expect(words(going())).toContain(paid);
   expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain(`Choose another move ${paid}`);
-
-  const forEnergy = "Run away Running away costs 2 moves. You have too few paid moves left, so it also takes 1 energy to buy more.";
-  expect(words(notStarted(true, CAN_RUN_FOR_ENERGY))).toContain(forEnergy);
-  expect(words(going({ runAway: CAN_RUN_FOR_ENERGY }))).toContain(forEnergy);
 });
 
 test("a player who cannot pay to run away is not shown the button, and is told why and that they can fight on", () => {
   const why =
-    "You cannot run away: it costs 2 moves, and you have too few paid moves left and not enough energy to buy more. You can still fight on.";
+    "You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.";
   const hasRunAway = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).some((button) => button.label === "Run away");
 
   const before = notStarted(true, CANNOT_RUN);

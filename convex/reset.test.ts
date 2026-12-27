@@ -24,7 +24,7 @@ test("two players with different reset times each get their own new day", async 
     return saved.map((player, i) => ({ energy: player.energy, open: open[i] }));
   };
   const fresh = { energy: 0, open: true };
-  const used = { energy: 20, open: false };
+  const used = { energy: 100, open: false };
 
   at("2026-12-28T02:59:00"); // after midnight, but nobody's day has ended
   expect(await state()).toEqual([used, used]);
@@ -41,13 +41,13 @@ test("a new day clears energy that is left, but not energy that is owed (D-68)",
   const tala = await newPlayer(t, "tala");
   await t.run(async (ctx) => {
     const [player] = await ctx.db.query("players").collect();
-    await ctx.db.patch(player._id, { energy: -15, movesLeft: 3 });
+    await ctx.db.patch(player._id, { energy: -15 });
   });
   at("2026-12-28T03:00:00");
   await t.mutation(internal.reset.endFinishedDays, {});
-  expect(await t.run((ctx) => ctx.db.query("players").first())).toMatchObject({ energy: -15, movesLeft: 0 });
+  expect(await t.run((ctx) => ctx.db.query("players").first())).toMatchObject({ energy: -15 });
   await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 5 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 85 });
 });
 
 test("a weekly task stays done until the week turns over", async () => {

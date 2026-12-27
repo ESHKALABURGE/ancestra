@@ -6,10 +6,13 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, type BattleView } from "./battles";
-import { WALKING } from "./standIns";
+import { WALKING } from "./walkSettings";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { WORLD } from "./world";
+
+/** What running away costs. */
+const COST = WALKING.runAwayEnergy;
 
 // Leaving a fight (card #199): running away, and a fight left unfinished at the player's own daily reset.
 // The designs are docs/design/battle.md section 4 and docs/design/world.md section 2.
@@ -52,12 +55,12 @@ interface SetUp {
   table?: string;
   seed?: number;
   /** What the player has to pay with once they are in the fight. */
-  purse?: { movesLeft: number; energy: number };
+  purse?: { energy: number };
 }
 
 /**
  * A new player with a team, standing in an open fight that has not started. They walked into it the real way:
- * one step with the dice at 0. That step leaves 4 paid moves and 19 energy unless `purse` says otherwise.
+ * one step with the dice at 0. That step leaves 19 energy unless `purse` says otherwise.
  */
 async function inAFight(setUp: SetUp = {}, t: Game = emptyGame()) {
   const name = setUp.name ?? "tala";
@@ -157,16 +160,15 @@ test("running away in the middle of a battle ends the fight as fled, for exactly
   const teamBefore = await fight.team();
   const battleBefore = await fight.saved();
   const spentBefore = await fight.energySpent();
-  // The step into the fight left 4 paid moves, so the running cost comes out of those and takes no energy.
-  expect(await fight.player()).toMatchObject({ movesLeft: 4, energy: 19 });
-  expect((await fight.started()).runAway).toEqual({ offered: true, moves: WALKING.runAwayMoves, energy: 0 });
+  expect(await fight.player()).toMatchObject({ energy: 19 });
+  expect((await fight.started()).runAway).toEqual({ offered: true, energy: COST });
 
   await fight.runAway();
 
   // The map is told `fled`: the player stays on their tile and pays the running cost, and nothing else.
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, movesLeft: 4 - WALKING.runAwayMoves, energy: 19, bossesBeaten: [] });
-  expect(await fight.energySpent()).toBe(spentBefore);
+  expect(await fight.player()).toMatchObject({ position: place, energy: 19 - COST, bossesBeaten: [] });
+  expect(await fight.energySpent()).toBe(spentBefore + COST);
   // No EX, even with a wild creature already beaten, and no creature was added: there is nothing to capture.
   await expectNoEx(fight, teamBefore);
   expect(await fight.t.run((ctx) => ctx.db.query("creatures").collect())).toHaveLength(teamBefore.length);
@@ -191,33 +193,24 @@ test("running away in the middle of a battle ends the fight as fled, for exactly
   await expect(fight.runAway()).rejects.toThrow(NO_FIGHT);
   expect(await fight.saved()).toEqual(battleBefore);
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled" });
-  expect(await fight.player()).toMatchObject({ movesLeft: 4 - WALKING.runAwayMoves, energy: 19 });
+  expect(await fight.player()).toMatchObject({ energy: 19 - COST });
   // The player is free to walk on.
   await fight.person.mutation(api.walk.move, { direction: "up" });
 });
 
-test("with too few paid moves left, running away takes the energy the view said it would", async () => {
-  const fight = await inAFight({ purse: { movesLeft: 1, energy: 3 } });
+test("a player with exactly the cost can run away with the last of their energy", async () => {
+  const fight = await inAFight({ purse: { energy: COST } });
   await fight.person.mutation(api.battles.start, {});
   await playOneMove(fight);
-  const spentBefore = await fight.energySpent();
-  expect((await fight.started()).runAway).toEqual({ offered: true, moves: WALKING.runAwayMoves, energy: 1 });
-
+  expect((await fight.started()).runAway).toEqual({ offered: true, energy: COST });
   await fight.runAway();
-
-  // One energy bought a new batch of moves, and the running cost came out of it.
-  expect(await fight.player()).toMatchObject({
-    position: place,
-    energy: 2,
-    movesLeft: 1 + WALKING.movesPerEnergy - WALKING.runAwayMoves,
-  });
-  expect(await fight.energySpent()).toBe(spentBefore + 1);
+  expect(await fight.player()).toMatchObject({ position: place, energy: 0 });
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
 });
 
 test("a player who cannot pay is not offered running away, is refused if the browser asks anyway, and can still fight on", async () => {
-  const fight = await inAFight({ purse: { movesLeft: 1, energy: 0 } });
-  const cannot = { offered: false, moves: WALKING.runAwayMoves, energy: null };
+  const fight = await inAFight({ purse: { energy: COST - 1 } });
+  const cannot = { offered: false, energy: COST };
   // Not offered before the battle starts, and refused.
   expect(await fight.view()).toMatchObject({ status: "notStarted", canStart: true, runAway: cannot });
   await expect(fight.runAway()).rejects.toThrow(NOT_ENOUGH_ENERGY);
@@ -243,13 +236,13 @@ test("a player who cannot pay is not offered running away, is refused if the bro
   await expect(fight.person.mutation(api.walk.move, { direction: "up" })).rejects.toThrow("Finish your fight first.");
 
   // Energy that is owed (D-68) is not energy to pay with.
-  await fight.setPurse({ movesLeft: 0, energy: -5 });
+  await fight.setPurse({ energy: -5 });
   expect((await fight.started()).runAway).toEqual(cannot);
   await expect(fight.runAway()).rejects.toThrow(NOT_ENOUGH_ENERGY);
 
   // Once they can pay, it is offered again and works.
-  await fight.setPurse({ movesLeft: 0, energy: 1 });
-  expect((await fight.started()).runAway).toEqual({ offered: true, moves: WALKING.runAwayMoves, energy: 1 });
+  await fight.setPurse({ energy: COST });
+  expect((await fight.started()).runAway).toEqual({ offered: true, energy: COST });
   await fight.runAway();
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled" });
 });
@@ -259,30 +252,26 @@ test("whatever the player has to pay with, the view offers exactly what the serv
   await fight.person.mutation(api.battles.start, {});
   let offered = 0;
   let refused = 0;
-  for (let movesLeft = 0; movesLeft <= WALKING.runAwayMoves + 1; movesLeft += 1) {
-    for (let energy = -1; energy <= 2; energy += 1) {
-      await fight.setPurse({ movesLeft, energy });
-      const { runAway } = await fight.started();
-      const spentBefore = await fight.energySpent();
-      if (runAway!.offered) {
-        offered += 1;
-        await fight.runAway();
-        expect((await fight.fight()).outcome).toMatchObject({ result: "fled" });
-        const after = await fight.player();
-        expect(energy - after.energy).toBe(runAway!.energy);
-        expect((await fight.energySpent()) - spentBefore).toBe(runAway!.energy);
-        // Every move paid for is either still there or went on running away.
-        expect(after.movesLeft).toBe(movesLeft + runAway!.energy! * WALKING.movesPerEnergy - runAway!.moves);
-        // Only for this test: the same fight is opened again, to try the next purse on it.
-        await fight.t.run((ctx) => ctx.db.patch(fight.encounterId, { outcome: undefined }));
-      } else {
-        refused += 1;
-        expect(runAway).toEqual({ offered: false, moves: WALKING.runAwayMoves, energy: null });
-        await expect(fight.runAway()).rejects.toThrow(NOT_ENOUGH_ENERGY);
-        expect((await fight.fight()).outcome).toBeUndefined();
-        expect(await fight.player()).toMatchObject({ movesLeft, energy });
-        expect(await fight.energySpent()).toBe(spentBefore);
-      }
+  for (let energy = -1; energy <= COST + 1; energy += 1) {
+    await fight.setPurse({ energy });
+    const { runAway } = await fight.started();
+    const spentBefore = await fight.energySpent();
+    if (runAway!.offered) {
+      offered += 1;
+      await fight.runAway();
+      expect((await fight.fight()).outcome).toMatchObject({ result: "fled" });
+      const after = await fight.player();
+      expect(energy - after.energy).toBe(runAway!.energy);
+      expect((await fight.energySpent()) - spentBefore).toBe(runAway!.energy);
+      // Only for this test: the same fight is opened again, to try the next purse on it.
+      await fight.t.run((ctx) => ctx.db.patch(fight.encounterId, { outcome: undefined }));
+    } else {
+      refused += 1;
+      expect(runAway).toEqual({ offered: false, energy: COST });
+      await expect(fight.runAway()).rejects.toThrow(NOT_ENOUGH_ENERGY);
+      expect((await fight.fight()).outcome).toBeUndefined();
+      expect(await fight.player()).toMatchObject({ energy });
+      expect(await fight.energySpent()).toBe(spentBefore);
     }
   }
   // Both answers were tried.
@@ -298,13 +287,13 @@ test("a player may run away before the battle has started, for the same cost, an
     encounterId: fight.encounterId,
     kind: "wild",
     canStart: true,
-    runAway: { offered: true, moves: WALKING.runAwayMoves, energy: 0 },
+    runAway: { offered: true, energy: COST },
   });
 
   await fight.runAway();
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, movesLeft: 4 - WALKING.runAwayMoves, energy: 19 });
+  expect(await fight.player()).toMatchObject({ position: place, energy: 19 - COST });
   // No battle was ever made for it, so no wild creature was drawn, and there is nothing to show or to play.
   expect(await fight.battles()).toEqual([]);
   expect(await fight.view()).toBeNull();
@@ -389,11 +378,11 @@ test("running away from a boss fight is fled too, and never counts as beating th
   expect(await waiting.view()).toMatchObject({
     status: "notStarted",
     kind: "boss",
-    runAway: { offered: true, moves: WALKING.runAwayMoves, energy: 0 },
+    runAway: { offered: true, energy: COST },
   });
   await waiting.runAway();
   expect((await waiting.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  expect(await waiting.player()).toMatchObject({ position: place, movesLeft: 4 - WALKING.runAwayMoves, bossesBeaten: [] });
+  expect(await waiting.player()).toMatchObject({ position: place, energy: 19 - COST, bossesBeaten: [] });
 
   const fighting = await inAFight({ name: "amihan" }, waiting.t);
   await fightUntilOneWildIsDown(fighting);
@@ -406,7 +395,7 @@ test("running away from a boss fight is fled too, and never counts as beating th
   await expectNoEx(fighting, teamBefore);
 
   // A boss fight the player cannot pay to leave is not offered either.
-  const stuck = await inAFight({ name: "dalisay", purse: { movesLeft: 0, energy: 0 } }, waiting.t);
+  const stuck = await inAFight({ name: "dalisay", purse: { energy: 0 } }, waiting.t);
   await asBoss(stuck);
   expect(await stuck.view()).toMatchObject({ kind: "boss", runAway: { offered: false } });
   await expect(stuck.runAway()).rejects.toThrow(NOT_ENOUGH_ENERGY);
@@ -443,7 +432,7 @@ test("a battle left unfinished at the player's own daily reset ends as a loss, w
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset", endedAt: AT_RESET });
   // A loss, not running away: the player is at an entrance of the map, and the new day's energy is untouched.
-  expect(await fight.player()).toMatchObject({ day: "2026-12-28", position: entrance, energy: 0, movesLeft: 0, bossesBeaten: [] });
+  expect(await fight.player()).toMatchObject({ day: "2026-12-28", position: entrance, energy: 0, bossesBeaten: [] });
   await expectNoEx(fight, teamBefore);
   expect(await fight.saved()).toEqual(battleBefore);
   // The view of that fight says how it ended and why, and offers nothing.
@@ -490,8 +479,8 @@ test("once the reset has passed, a move or running away cannot save the fight, e
 
   // The reset time passes. The timer has not run yet, and the player comes back with the fight still on screen.
   vi.setSystemTime(AT_RESET);
-  // Running away is no longer offered: the day's energy and paid moves are gone, as the server sees it.
-  expect((await fight.started()).runAway).toEqual({ offered: false, moves: WALKING.runAwayMoves, energy: null });
+  // Running away is no longer offered: the day's energy is gone, as the server sees it.
+  expect((await fight.started()).runAway).toEqual({ offered: false, energy: COST });
   await expect(fight.runAway()).rejects.toThrow(NO_FIGHT);
   await expect(fight.person.mutation(api.battles.move, anyMove)).rejects.toThrow(FIGHT_OVER);
   expect(await fight.saved()).toEqual(battleBefore);

@@ -12,7 +12,7 @@ import type { WildCreature } from "../packages/game-rules/src/encounter/wild-gro
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
-import { DAILY_FIGHTS_WITH_A_BEATEN_BOSS, STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
+import { DAILY_FIGHTS_WITH_A_BEATEN_BOSS, BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { openBoss } from "./bosses";
 import { CLASSES } from "./classes";
 import { recordEnergy } from "./energy";
@@ -118,7 +118,7 @@ async function hadTodaysFight(ctx: QueryCtx, player: Doc<"players">, bossRef: st
 
 /** What entering this boss fight costs this player now, and when it opens again if today's is used. A day that has just ended is counted as ended. */
 export async function bossEntryCostFor(ctx: QueryCtx, player: Doc<"players">, bossRef: string): Promise<BossEntryCost> {
-  const energy = STAND_IN_BOSS_ENTRY_ENERGY;
+  const energy = BOSS_ENTRY_ENERGY;
   return {
     energy,
     canPay: asOfToday(player, Date.now()).energy >= energy,

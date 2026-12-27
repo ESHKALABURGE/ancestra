@@ -50,7 +50,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   contest: null,
   canMove: !inFight,
   needsTeam: null,
-  movesLeft: 12,
+  stepEnergy: 1,
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
   sideEntrances: [{ x: 0, y: 7 }, { x: 14, y: 7 }],
@@ -59,7 +59,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   tiles: Array.from({ length: 15 }, () => "grass".slice(0, 1).repeat(15)),
 });
 const encounterId = "encounter-1" as NonNullable<Fight>["encounterId"];
-const runAway = { offered: true, moves: 2, energy: 0 };
+const runAway = { offered: true, energy: 2 };
 const notStarted = (canStart: boolean): Fight => ({ status: "notStarted", encounterId, kind: "wild", canStart, runAway });
 const going: Battle = {
   status: "going",

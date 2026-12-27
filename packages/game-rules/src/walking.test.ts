@@ -10,7 +10,7 @@ const rules: WorldRules = {
     flat(regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8")))),
   ),
   isOpen: (region) => region.access.kind === "open",
-  settings: { movesPerEnergy: 5, quietMovesAfterFight: 5, runAwayMoves: 2 },
+  settings: { stepEnergy: 1, quietMovesAfterFight: 5, runAwayEnergy: 2 },
 };
 /** A tile on the map `mx`,`my` of the middle region, or of another region on the middle row. */
 const at = (mx: number, my: number, tx: number, ty: number, rx = 1): Position => ({
@@ -21,7 +21,6 @@ const at = (mx: number, my: number, tx: number, ty: number, rx = 1): Position =>
 const walker = (position: Position, more: Partial<Walker> = {}): Walker => ({
   position,
   energy: 10,
-  movesLeft: 0,
   quietMovesLeft: 0,
   ...more,
 });
@@ -47,11 +46,11 @@ test("each direction moves one tile", () => {
   ]);
 });
 
-test("a diagonal step costs one move, the same as a straight one", () => {
-  expect(step(walker(at(1, 1, 7, 7), { movesLeft: 3 }), "up-left")).toMatchObject({ energySpent: 0, walker: { movesLeft: 2 } });
+test("a diagonal step costs the same as a straight one", () => {
+  expect(step(walker(at(1, 1, 7, 7), { energy: 3 }), "up-left")).toMatchObject({ energySpent: 1, walker: { energy: 2 } });
 });
 
-test("one energy buys five moves, taken on the first of them", () => {
+test("every step costs its energy, and nothing else is counted", () => {
   let now = walker(at(1, 1, 0, 0));
   const spent = Array.from({ length: 6 }, () => {
     const result = step(now, "right");
@@ -59,12 +58,12 @@ test("one energy buys five moves, taken on the first of them", () => {
     now = result.walker;
     return result.energySpent;
   });
-  expect(spent).toEqual([1, 0, 0, 0, 0, 1]);
-  expect(now).toMatchObject({ energy: 8, movesLeft: 4 });
+  expect(spent).toEqual([1, 1, 1, 1, 1, 1]);
+  expect(now.energy).toBe(4);
 });
 
-test("without energy only moves already paid for are allowed", () => {
-  expect(step(walker(at(1, 1, 7, 7), { energy: 0, movesLeft: 1 }), "up")).toMatchObject({ ok: true });
+test("the last energy buys a last step, and without any there is none", () => {
+  expect(step(walker(at(1, 1, 7, 7), { energy: 1 }), "up")).toMatchObject({ ok: true, walker: { energy: 0 } });
   expect(step(walker(at(1, 1, 7, 7), { energy: 0 }), "up")).toEqual({ ok: false, reason: "no-energy" });
   expect(step(walker(at(1, 1, 7, 7), { energy: -3 }), "up")).toEqual({ ok: false, reason: "no-energy" });
 });
@@ -115,8 +114,8 @@ test("with no quiet moves, the very next step after a fight can start another", 
   expect(step(after, "up", 0)).toMatchObject({ encounterRef: "region-1-land" });
 });
 
-test("winning keeps your place, losing sends you to the entrance, running away costs two moves", () => {
-  const from = walker(at(1, 1, 2, 2), { movesLeft: 1 });
+test("winning keeps your place, losing sends you to the entrance, running away costs its energy", () => {
+  const from = walker(at(1, 1, 2, 2));
   expect(afterFight(from, "win", rules)).toMatchObject({
     energySpent: 0,
     walker: { position: from.position, quietMovesLeft: 5 },
@@ -124,10 +123,10 @@ test("winning keeps your place, losing sends you to the entrance, running away c
   // The lowest roll picks the main entrance.
   expect(afterFight(from, "loss", rules, () => 0)!.walker.position).toEqual(at(1, 1, 7, 7));
   expect(afterFight(from, "fled", rules)).toMatchObject({
-    energySpent: 1,
-    walker: { position: from.position, energy: 9, movesLeft: 4 },
+    energySpent: 2,
+    walker: { position: from.position, energy: 8 },
   });
-  expect(afterFight({ ...from, energy: 0 }, "fled", rules)).toBeNull();
+  expect(afterFight({ ...from, energy: 1 }, "fled", rules)).toBeNull();
 });
 
 test("a loss can wake you up on any entrance of the map, each as likely as the others, and nowhere else (#371)", () => {

@@ -13,14 +13,15 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { battleIn, type BattleView } from "./battles";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
-import { STAND_IN_BOSS_ENTRY_ENERGY as ENTRY_COST } from "./bossSettings";
+import { BOSS_ENTRY_ENERGY as ENTRY_COST } from "./bossSettings";
 import type { CaptureView } from "./capture";
-import { WALKING } from "./standIns";
+import { rewardFor, TASKS } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { WORLD } from "./world";
+import { WALKING } from "./walkSettings";
 
 // Boss fights on the server (card #115). The design is docs/design/battle.md section 3 (D-63, D-18, D-19, D-81).
 //
@@ -65,7 +66,7 @@ const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
 /** Three made-up red creatures beat the stand-in boss and its escorts with this seed. One alone loses to them. */
 const SEED = 3;
 /** What a player in these tests starts a fight with, unless the test says otherwise. */
-const PURSE = { energy: 50, movesLeft: 4 };
+const PURSE = { energy: 3 * ENTRY_COST };
 
 const REGION_1 = { x: 1, y: 1 };
 const REGION_2 = { x: 0, y: 1 };
@@ -93,7 +94,7 @@ interface SetUp {
   name?: string;
   /** The player's team, one set of genes for each creature. Left out, it is three made-up red creatures. */
   team?: Genes[];
-  purse?: { energy: number; movesLeft: number };
+  purse?: { energy: number };
 }
 
 /** A new player with a team, standing nowhere in particular with something to pay with. */
@@ -241,7 +242,7 @@ test("a boss fight starts from its entry: the group is the one written out, what
     encounterId: fight.encounterId,
     kind: "boss",
     canStart: true,
-    runAway: { offered: true, moves: WALKING.runAwayMoves, energy: 0 },
+    runAway: { offered: true, energy: WALKING.runAwayEnergy },
     entryCost: { energy: ENTRY_COST, canPay: true },
   });
   // The stand-in that wins at once is refused: this fight has a real battle.
@@ -316,7 +317,7 @@ test("starting a boss fight costs its entry energy once, however often it is sta
   expect(await fight.energySpent()).toBe(0);
 
   await fight.start();
-  expect(await fight.player()).toMatchObject({ energy: PURSE.energy - ENTRY_COST, movesLeft: PURSE.movesLeft });
+  expect(await fight.player()).toMatchObject({ energy: PURSE.energy - ENTRY_COST });
   expect(await fight.energySpent()).toBe(ENTRY_COST);
 
   // Closing and reopening the app, pressing Fight again, and playing on: none of it charges again.
@@ -330,9 +331,9 @@ test("starting a boss fight costs its entry energy once, however often it is sta
 });
 
 test("the entry cost is less than a day's energy, and the screen is told it before the player presses Fight", async () => {
-  // Five sample daily tasks pay 20 energy each today (convex/standIns.ts): a typical active day (D-59).
+  const aDay = TASKS.reduce((energy, task) => energy + rewardFor(task).energy, 0);
   expect(ENTRY_COST).toBeGreaterThan(0);
-  expect(ENTRY_COST).toBeLessThan(100);
+  expect(ENTRY_COST).toBeLessThan(aDay);
   const fight = await atTheBoss();
   expect((await fight.view()) as NotStarted).toMatchObject({ entryCost: { energy: ENTRY_COST, canPay: true } });
   // A wild fight costs nothing to enter, so its view says nothing about a cost.
@@ -341,26 +342,26 @@ test("the entry cost is less than a day's energy, and the screen is told it befo
 });
 
 test("a player who cannot pay the entry cost is refused in plain words, and can still turn back", async () => {
-  const fight = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { purse: { energy: ENTRY_COST - 1, movesLeft: 4 } });
+  const fight = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { purse: { energy: ENTRY_COST - 1 } });
   expect((await fight.view()) as NotStarted).toMatchObject({ canStart: true, entryCost: { energy: ENTRY_COST, canPay: false } });
   await expect(fight.start()).rejects.toThrow(cannotPay(ENTRY_COST - 1));
   expect(await fight.battles()).toEqual([]);
   expect((await fight.fight()).outcome).toBeUndefined();
-  expect(await fight.player()).toMatchObject({ energy: ENTRY_COST - 1, movesLeft: 4 });
+  expect(await fight.player()).toMatchObject({ energy: ENTRY_COST - 1 });
   expect(await fight.energySpent()).toBe(0);
 
   // Turning back before the battle starts costs the running cost and nothing else: the player never entered.
   await fight.person.mutation(api.fights.runAway, {});
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled" });
-  expect(await fight.player()).toMatchObject({ energy: ENTRY_COST - 1, movesLeft: 4 - WALKING.runAwayMoves, bossesBeaten: [] });
+  expect(await fight.player()).toMatchObject({ energy: ENTRY_COST - 1 - WALKING.runAwayEnergy, bossesBeaten: [] });
 
   // With exactly the cost, the fight starts and leaves nothing.
-  const exact = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { name: "amihan", purse: { energy: ENTRY_COST, movesLeft: 0 } }, fight.t);
+  const exact = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { name: "amihan", purse: { energy: ENTRY_COST } }, fight.t);
   await exact.start();
   expect(await exact.player()).toMatchObject({ energy: 0 });
 
   // A player who owes energy is told they have none, not a number below zero.
-  const owing = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { name: "dalisay", purse: { energy: -5, movesLeft: 0 } }, fight.t);
+  const owing = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { name: "dalisay", purse: { energy: -5 } }, fight.t);
   await expect(owing.start()).rejects.toThrow(cannotPay(0));
 });
 
@@ -376,19 +377,18 @@ test("running away from a boss fight gives nothing back, and never counts as bea
   const fight = await atTheBoss();
   await fight.start();
   await fight.person.mutation(api.battles.move, attack(await fight.started()));
-  expect((await fight.started()).runAway).toEqual({ offered: true, moves: WALKING.runAwayMoves, energy: 0 });
+  expect((await fight.started()).runAway).toEqual({ offered: true, energy: WALKING.runAwayEnergy });
   const teamBefore = await fight.team();
 
   await fight.person.mutation(api.fights.runAway, {});
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  // The entry cost stays paid. Running cost the moves it always costs, and the player stays on the tile.
+  // The entry cost stays paid. Running cost what it always costs, and the player stays on the tile.
   expect(await fight.player()).toMatchObject({
-    energy: PURSE.energy - ENTRY_COST,
-    movesLeft: PURSE.movesLeft - WALKING.runAwayMoves,
+    energy: PURSE.energy - ENTRY_COST - WALKING.runAwayEnergy,
     position: bossTile(REGION_1),
     bossesBeaten: [],
   });
-  expect(await fight.energySpent()).toBe(ENTRY_COST);
+  expect(await fight.energySpent()).toBe(ENTRY_COST + WALKING.runAwayEnergy);
   // Nothing was earned, and nothing can be captured.
   expect(await fight.team()).toEqual(teamBefore);
   expect(await fight.started()).toMatchObject({ status: "over", result: "fled", exAwards: [], bossId: "wild-1" });
@@ -398,8 +398,8 @@ test("running away from a boss fight gives nothing back, and never counts as bea
   // Trying again is a new fight, and costs the entry again (world.md 2.4).
   const again = await meet(fight, TEST_BOSS_IDS.bossAndTwoEscorts);
   await again.start();
-  expect(await again.player()).toMatchObject({ energy: PURSE.energy - 2 * ENTRY_COST });
-  expect(await again.energySpent()).toBe(2 * ENTRY_COST);
+  expect(await again.player()).toMatchObject({ energy: PURSE.energy - 2 * ENTRY_COST - WALKING.runAwayEnergy });
+  expect(await again.energySpent()).toBe(2 * ENTRY_COST + WALKING.runAwayEnergy);
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -434,7 +434,7 @@ test("a second win is not recorded twice, and fighting again the next day costs 
   setClock("2026-12-27T20:00");
   const bossId = TEST_BOSS_IDS.bossAndTwoEscorts;
   const entry = entryOf(bossId);
-  const first = await atTheBoss(bossId, { purse: { energy: 2 * ENTRY_COST, movesLeft: 4 } });
+  const first = await atTheBoss(bossId, { purse: { energy: 2 * ENTRY_COST } });
   expect((await playToTheEnd(first)).result).toBe("win");
   expect((await first.player()).bossesBeaten).toEqual([bossId]);
   const firstAwards = (await first.started()).exAwards;
@@ -443,7 +443,7 @@ test("a second win is not recorded twice, and fighting again the next day costs 
 
   // The boss is still on its tile. The next day the same player walks onto it again: a new fight against the same boss.
   setClock("2026-12-28T20:00");
-  await wakeUp(first, { energy: 2 * ENTRY_COST, movesLeft: 4 });
+  await wakeUp(first, { energy: 2 * ENTRY_COST });
   const second = await meet(first, bossId);
   expect((await second.view()) as NotStarted).toMatchObject({ canStart: true, entryCost: { energy: ENTRY_COST, canPay: true } });
   expect((await playToTheEnd(second)).result).toBe("win");
@@ -471,7 +471,7 @@ test("a second win is not recorded twice, and fighting again the next day costs 
 
 test("until a player has beaten the boss they can try it again the same day, as often as they can pay", async () => {
   setClock("2026-12-27T20:00");
-  const who = await aPlayer({ team: [genes("red")], purse: { energy: 3 * ENTRY_COST, movesLeft: 4 } });
+  const who = await aPlayer({ team: [genes("red")], purse: { energy: 3 * ENTRY_COST } });
   for (const left of [2, 1, 0]) {
     const fight = await meet(who, TEST_BOSS_IDS.bossAndTwoEscorts);
     expect(((await fight.view()) as NotStarted).entryCost).toEqual({ energy: ENTRY_COST, canPay: true });
@@ -513,7 +513,7 @@ test("the day of the first win counts as that day's fight, and the next opens at
 test("once the boss is beaten, a fight that is lost or run from is that day's fight, and turning back is not", async () => {
   setClock("2026-12-27T20:00");
   const bossId = TEST_BOSS_IDS.bossAndTwoEscorts;
-  const purse = { energy: 5 * ENTRY_COST, movesLeft: 10 };
+  const purse = { energy: 5 * ENTRY_COST };
   const who = await aPlayer({ team: [genes("red")], purse });
   await who.t.run((ctx) => ctx.db.patch(who.playerId, { bossesBeaten: [bossId] }));
 

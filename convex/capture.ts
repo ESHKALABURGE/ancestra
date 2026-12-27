@@ -24,7 +24,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { battleIn, battleOf, encounterTableFor, fightRandom, PLAYER_SIDE } from "./battles";
 import { bossEncounterFor } from "./bossFights";
-import { energyForBoosts, STAND_IN_BOOST_ENERGY_COSTS } from "./captureSettings";
+import { energyForBoosts, BOOST_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { CLASSES } from "./classes";
 import { regionsOfFight } from "./creatureRegions";
@@ -301,7 +301,7 @@ export const view = query({
       encounterId: fight._id,
       leftBehind: step.leftBehind,
       leftByYou,
-      boostPrices: [...STAND_IN_BOOST_ENERGY_COSTS],
+      boostPrices: [...BOOST_ENERGY_COSTS],
       creatures: step.creatures.map((creature): CaptureCreatureView => {
         const tried = step.attempts.find((attempt) => attempt.wildId === creature.id);
         const choices: CaptureChoice[] = [];

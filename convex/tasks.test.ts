@@ -11,7 +11,7 @@ test("a tick adds the XP and energy the server says, and a second tick that day 
   const tala = await newPlayer(t, "tala");
   await tala.mutation(api.tasks.tick, running);
   await expect(tala.mutation(api.tasks.tick, running)).rejects.toThrow("already ticked");
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 100 });
   const { lifeSkills, tasks } = (await tala.query(api.tasks.list, {}))!;
   expect(lifeSkills.map((s) => s.xp)).toEqual([50, 0, 0, 0, 0]);
   expect(tasks.filter((task) => task.done).map((task) => task.id)).toEqual(["sample-running"]);
@@ -29,8 +29,8 @@ test("there is no daily cap: every different task pays (D-59)", async () => {
   const tala = await newPlayer(t, "tala");
   const { tasks } = (await tala.query(api.tasks.list, {}))!;
   for (const task of tasks.filter((x) => x.rhythm === "daily")) await tala.mutation(api.tasks.tick, { taskId: task.id });
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 100 });
-  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: 100, energySpent: 0 }]);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 500 });
+  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: 500, energySpent: 0 }]);
 });
 
 test("yesterday, an unknown task and someone signed out are all refused", async () => {
@@ -51,7 +51,7 @@ test("removing an entry takes back its XP and energy, and the task can be ticked
   await tala.mutation(api.tasks.tick, running);
   await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
   await tala.mutation(api.tasks.remove, { entryId: (await entries(t))[0]._id });
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 100 });
   const { lifeSkills, tasks } = (await tala.query(api.tasks.list, {}))!;
   expect(lifeSkills.find((skill) => skill.id === "running")!.xp).toBe(0);
   expect(lifeSkills.find((skill) => skill.id === "golf")!.xp).toBe(50);
@@ -59,7 +59,7 @@ test("removing an entry takes back its XP and energy, and the task can be ticked
 
   await tala.mutation(api.tasks.tick, running);
   expect((await entries(t)).map((entry) => entry.removedAt !== undefined)).toEqual([true, false, false]);
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 40 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 200 });
 });
 
 test("a weekly entry gives back only XP, because it never paid energy", async () => {

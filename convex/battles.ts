@@ -55,7 +55,7 @@ import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { WALKING } from "./standIns";
+import { WALKING } from "./walkSettings";
 import { teamOf } from "./team";
 import { hasUnlock } from "./unlocks";
 import { WORLD } from "./world";

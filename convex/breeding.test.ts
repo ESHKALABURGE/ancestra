@@ -10,7 +10,7 @@ import {
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";

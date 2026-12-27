@@ -84,7 +84,7 @@ async function startFight(t: Game, name: string) {
 }
 
 /**
- * A new player with three creatures, who has ticked one real task (20 energy, written down as earned) and
+ * A new player with three creatures, who has ticked one real task (its energy written down as earned) and
  * then been given `energy`. So every player starts with an energy record of their own that must not change.
  */
 async function contender(t: Game, name: string, energy = 50) {

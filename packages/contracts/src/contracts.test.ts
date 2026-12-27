@@ -26,7 +26,6 @@ describe("player", () => {
     timeZone: "Asia/Manila",
     day: "2026-12-27",
     energy: 20,
-    movesLeft: 0,
     quietMovesLeft: 0,
     position,
     visitedMaps: ["1,1/1,1"],
@@ -35,12 +34,12 @@ describe("player", () => {
     teamIds: [],
     createdAt: 0,
   };
-  test("can owe energy, but not moves", () => {
+  test("can owe energy, but not quiet moves", () => {
     expect(ok(playerSchema, player)).toBe(true);
     expect(ok(playerSchema, { ...player, energy: -5 })).toBe(true);
     expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region", until: 1 }] })).toBe(true);
     expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region" }] })).toBe(false);
-    expect(ok(playerSchema, { ...player, movesLeft: -1 })).toBe(false);
+    expect(ok(playerSchema, { ...player, quietMovesLeft: -1 })).toBe(false);
   });
   test("is on a day that exists", () => {
     expect(ok(playerSchema, { ...player, day: "2026-02-30" })).toBe(false);
