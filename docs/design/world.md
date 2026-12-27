@@ -256,7 +256,7 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- **Any tile a player can walk on** can start a wild fight, except a **safe path** (section 6.1), a map's entrance and a boss's tile.
+- **Any tile a player can walk on** can start a wild fight, apart from the exceptions in section 6.1.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
 - After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
 - These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
