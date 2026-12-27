@@ -241,6 +241,7 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - **Damage dealt, and nothing else.** Creatures of the favoured class deal more damage in that region. A modifier never changes a stat, so Speed and turn order are the same everywhere.
 - **Size.** One setting per region. The starting size is 10% more damage dealt, to be tuned after playing.
 - **With other bonuses.** How it combines with the other bonuses on a hit is part of the damage formula.
+- **Two regions are open at launch** (`docs/design/world.md` section 1.1), and this covers both. The locked region's modifier is decided when that region is built.
 - **The starting region has none.** A new player's first creature is neither helped nor hurt by where the game begins.
 - **The second region favours one class.** The class is named in that region's encounter table (`content/encounters/`), once the region themes are chosen (`docs/design/world.md` section 1.5). A theme never decides which classes live in a region (`docs/design/world.md` section 1.4); the modifier is the only link between the two.
 
