@@ -151,7 +151,7 @@ If removing a task drops a player below an unlock, nothing already made is undon
 
 | Unlock lost | Switched off | Still works |
 |---|---|---|
-| A region | Entering it or travelling to it | Every other open region; the boss win still counts |
+| A region | Entering it or travelling to it; fighting or breeding with creatures caught there and their children (section 3.6); hatch timers of their eggs pause | Every other open region; the boss win still counts |
 | Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
 | Rare creatures | Meeting wild creatures that carry a rare skill | Every rare skill the player already owns, in battle and in breeding |
 
@@ -184,7 +184,7 @@ All four voted for a penalty (#161), and Kristian chose this one. The merge revi
 - Before the player confirms the removal, the game says which region closes, until when, and where they will be moved.
 - Losing any other unlock has no penalty.
 
-**Still open:** what happens to something a player gained in a region they only reached through a false task. See question 8 in [docs/briefs/kristian.md](../briefs/kristian.md).
+What happens to creatures caught in a region the player has lost is in section 3.6.
 
 ### 3.5 Checked for abuse
 
@@ -193,6 +193,33 @@ All four voted for a penalty (#161), and Kristian chose this one. The merge revi
 - **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then that region also closes for 1 day, and the player is told before confirming.
 - **Walking out of the region before removing the task:** avoids the closure. The vote covers only the region a player is standing in, so this is left open and watched when playing.
 - **Leaving a false tick up to avoid the closure:** possible, and the reason the penalty is not harsher. The others can still object to the tick.
+
+### 3.6 Creatures caught in a region you lost (#379)
+
+Decided by Kristian on 28 December. It also covers what a player gained through a false task.
+
+- **Every creature caught in a region** stays in the collection, but **cannot fight or breed** while the player is below that region's level. This is so even if the same kind of creature lives in a region they can still enter. When they reach the level again, it works again by itself.
+- **Its children, and their children, lock and unlock with it.**
+- **Nothing is ever deleted.** A locked creature keeps its parts, its EX and its breed count.
+- **A player always keeps at least one creature that can fight.**
+
+The lock looks only at the level the player has now. The game does not have to know which task was false, and a removal by mistake is treated the same way.
+
+| Case | Rule |
+|---|---|
+| A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
+| A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+
+**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
+
+**Checked for abuse:**
+
+- **Tick, catch, then remove and keep using the creature:** closed by the lock.
+- **Breeding the creature before removing the task:** closed, because its children lock too and its eggs stop.
+- **Emptying the team to walk without fights:** closed, because a player with an empty team cannot take a step.
+- **Keeping a fight open to go on using a locked creature:** gains nothing beyond that one fight, which ends as a loss at the daily reset if it is not finished (section 2).
 
 ## 4. Each player's daily reset (`D-78`)
 
