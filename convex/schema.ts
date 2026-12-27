@@ -59,4 +59,21 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+
+  encounters: defineTable({
+    playerId: v.id("players"),
+    kind: v.union(v.literal("wild"), v.literal("boss")),
+    encounterRef: v.string(),
+    position,
+    teamIds: v.array(v.string()),
+    seed: v.number(),
+    startedAt: v.number(),
+    outcome: v.optional(
+      v.object({
+        result: v.union(v.literal("win"), v.literal("loss"), v.literal("fled")),
+        endedBy: v.union(v.literal("played"), v.literal("reset")),
+        endedAt: v.number(),
+      }),
+    ),
+  }).index("by_player_outcome", ["playerId", "outcome"]),
 });
