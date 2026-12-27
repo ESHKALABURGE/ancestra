@@ -153,6 +153,7 @@ If removing a task drops a player below an unlock, nothing already made is undon
 |---|---|---|
 | A region | Entering it or travelling to it | Every other open region; the boss win still counts |
 | Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
+| Rare creatures | Meeting wild creatures that carry a rare skill | Every rare skill the player already owns, in battle and in breeding |
 
 Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
 

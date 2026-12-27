@@ -52,6 +52,8 @@ export const standInBattle = (): "win" | "loss" => "win";
 // Until Jasper settles the unlock table (#36): PLACEHOLDER levels, kept low so they can be tried. Total level starts at 5.
 export const UNLOCKS = {
   breeding: { name: "Breeding", level: 8 },
+  // Aim for about 2 to 3 weeks in, after breeding and before region 3 (merge review of round #359).
+  "rare-creatures": { name: "Rare creatures", level: 9 },
   "locked-region": { name: "Region 3", level: 10 },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;
