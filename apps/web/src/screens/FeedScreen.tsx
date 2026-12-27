@@ -1,21 +1,59 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card } from "../ui-kit";
 import { AskText } from "./AskText";
 import { ConfirmButton } from "./ConfirmButton";
+import { durationWords } from "./hatchTime";
 import { SKILL_NAMES } from "./TasksScreen";
 import { useSending } from "./useSending";
+import { when } from "./when";
 
 export type FeedEntry = NonNullable<FunctionReturnType<typeof api.feed.latest>>[number];
-
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** Asked before an entry is removed: what goes, and that energy already spent is still owed. */
 export const removeSureWords = ({ xp, energy }: Pick<FeedEntry, "xp" | "energy">) =>
   energy > 0
     ? `Are you sure? You lose the ${xp} XP and ${energy} energy it gave. Any of that energy you already spent comes off what you earn next.`
     : `Are you sure? You lose the ${xp} XP it gave.`;
+
+type RemovalEffects = NonNullable<FunctionReturnType<typeof api.tasks.removalEffects>>;
+
+/** What else removing an entry does, one sentence each. Empty when it only takes back what the entry gave. */
+export function removalEffectsWords({ closes }: RemovalEffects, now: number): string[] {
+  const lines: string[] = [];
+  if (closes) {
+    const { region, forMs, movesTo, afterFight } = closes;
+    lines.push(
+      `You lose the level for ${region}, and you are in it. It closes to you for ${durationWords(forMs)}, until ${when.format(now + forMs)}, even if you earn the level back sooner.`,
+      `${afterFight ? "When your fight is over, you" : "You"} will be moved to map ${movesTo.map.x + 1}, ${movesTo.map.y + 1} of ${movesTo.region}.`,
+    );
+  }
+  return lines;
+}
+
+/** The button that removes an entry. The first press looks up what that would do, and says it before asking to confirm. */
+export function RemoveEntry({ entry, sending, onRemove, asking }: { entry: FeedEntry; sending: boolean; onRemove: () => void; asking?: boolean }) {
+  const [asked, setAsked] = useState(asking ?? false);
+  const effects = useQuery(api.tasks.removalEffects, asked ? { entryId: entry.id } : "skip");
+  const waiting = effects === undefined;
+  const question = [removeSureWords(entry), ...(effects ? removalEffectsWords(effects, Date.now()) : [])].join(" ");
+  return (
+    <ConfirmButton
+      label="Remove"
+      spokenName={`Remove ${entry.task}`}
+      question={waiting ? "Checking what you would lose…" : question}
+      yes="Yes, remove it"
+      variant="danger"
+      disabled={sending}
+      waiting={waiting}
+      onAsk={() => setAsked(true)}
+      onConfirm={onRemove}
+      asking={asking}
+    />
+  );
+}
 
 /** Everyone's ticks and the objections to them, plainly. Jasper styles it later (#90). */
 export function FeedScreen() {
@@ -37,15 +75,7 @@ export function FeedScreen() {
             {entry.removed ? <Badge>Removed</Badge> : <Badge tone="level">+{entry.xp} XP</Badge>}{" "}
             <time>{when.format(entry.loggedAt)}</time>{" "}
             {entry.mine && !entry.removed && (
-              <ConfirmButton
-                label="Remove"
-                spokenName={`Remove ${entry.task}`}
-                question={removeSureWords(entry)}
-                yes="Yes, remove it"
-                variant="danger"
-                disabled={sending}
-                onConfirm={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)}
-              />
+              <RemoveEntry entry={entry} sending={sending} onRemove={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)} />
             )}
             {entry.canObject && (
               <AskText
