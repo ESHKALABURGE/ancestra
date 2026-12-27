@@ -15,9 +15,9 @@ const attempt = (difficulty: string, boosts = 0, modifier = 0): CaptureAttempt =
 
 describe("from difficulty to a chance (capture.md 2)", () => {
   test("each difficulty level has its own base chance", () => {
-    expect(captureChance(attempt("easy"), settings)).toBe(0.6);
-    expect(captureChance(attempt("normal"), settings)).toBe(0.4);
-    expect(captureChance(attempt("hard"), settings)).toBe(0.25);
+    expect(captureChance(attempt("easy"), settings)).toBe(0.35);
+    expect(captureChance(attempt("normal"), settings)).toBe(0.25);
+    expect(captureChance(attempt("hard"), settings)).toBe(0.17);
     expect(captureChance(attempt("veryHard"), settings)).toBe(0.1);
   });
 
@@ -27,9 +27,9 @@ describe("from difficulty to a chance (capture.md 2)", () => {
   });
 
   test("the encounter table's capture modifier raises or lowers the chance", () => {
-    expect(captureChance(attempt("hard", 0, 0.2), settings)).toBeCloseTo(0.45);
-    expect(captureChance(attempt("hard", 0, -0.1), settings)).toBeCloseTo(0.15);
-    expect(captureChance(attempt("hard", 0, 0), settings)).toBe(0.25);
+    expect(captureChance(attempt("hard", 0, 0.2), settings)).toBeCloseTo(0.37);
+    expect(captureChance(attempt("hard", 0, -0.1), settings)).toBeCloseTo(0.07);
+    expect(captureChance(attempt("hard", 0, 0), settings)).toBe(0.17);
   });
 
   test("the modifier cannot lift a chance above the ceiling, or push it below zero", () => {
@@ -39,10 +39,10 @@ describe("from difficulty to a chance (capture.md 2)", () => {
 });
 
 describe("the energy gamble (capture.md 3)", () => {
-  test("the worked example: a hard creature goes from 25% to 41%, then 53%, then 62%", () => {
-    expect(captureChance(attempt("hard", 1), settings)).toBeCloseTo(0.4125);
-    expect(captureChance(attempt("hard", 2), settings)).toBeCloseTo(0.534375);
-    expect(captureChance(attempt("hard", 3), settings)).toBeCloseTo(0.62578125);
+  test("the worked example: a hard creature goes from 17% to 35%, then 49%, then 59%", () => {
+    expect(captureChance(attempt("hard", 1), settings)).toBeCloseTo(0.3525);
+    expect(captureChance(attempt("hard", 2), settings)).toBeCloseTo(0.489375);
+    expect(captureChance(attempt("hard", 3), settings)).toBeCloseTo(0.59203125);
   });
 
   test("every boost raises the chance, and each one adds less than the last", () => {
@@ -82,15 +82,15 @@ describe("the energy gamble (capture.md 3)", () => {
 
   test("the ceiling and the share of the gap a boost closes are settings", () => {
     const changed = { ...settings, ceiling: 0.8, boostGapShare: 0.5 };
-    expect(captureChance(attempt("hard", 1), changed)).toBeCloseTo(0.525);
-    expect(captureChance(attempt("hard", 2), changed)).toBeCloseTo(0.6625);
+    expect(captureChance(attempt("hard", 1), changed)).toBeCloseTo(0.485);
+    expect(captureChance(attempt("hard", 2), changed)).toBeCloseTo(0.6425);
   });
 });
 
 describe("the roll (capture.md 1, 2 and 5)", () => {
   test("the capture succeeds if the number drawn is under the chance", () => {
-    expect(rollCapture(attempt("hard"), settings, () => 0.2499)).toBe(true);
-    expect(rollCapture(attempt("hard"), settings, () => 0.25)).toBe(false);
+    expect(rollCapture(attempt("hard"), settings, () => 0.1699)).toBe(true);
+    expect(rollCapture(attempt("hard"), settings, () => 0.17)).toBe(false);
     expect(rollCapture(attempt("hard"), settings, () => 0.9)).toBe(false);
   });
 
@@ -99,7 +99,7 @@ describe("the roll (capture.md 1, 2 and 5)", () => {
   });
 
   test("over many rolls a capture succeeds about as often as its chance", () => {
-    for (const [difficulty, boosts, expected] of [["hard", 0, 0.25], ["easy", 0, 0.6], ["hard", 3, 0.626]] as const) {
+    for (const [difficulty, boosts, expected] of [["hard", 0, 0.17], ["easy", 0, 0.35], ["hard", 3, 0.592]] as const) {
       let caught = 0;
       const rolls = 20000;
       for (let seed = 0; seed < rolls; seed += 1) {
@@ -147,9 +147,9 @@ describe("what the player is shown (capture.md 4)", () => {
       "Good",
     ]);
     expect([0, 1, 2, 3].map((boosts) => hintFor(attempt("easy", boosts), settings))).toEqual([
+      "Fair",
       "Good",
-      "Strong",
-      "Strong",
+      "Good",
       "Strong",
     ]);
   });
