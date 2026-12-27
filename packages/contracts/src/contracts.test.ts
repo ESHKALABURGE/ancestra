@@ -38,6 +38,8 @@ describe("player", () => {
   test("can owe energy, but not moves", () => {
     expect(ok(playerSchema, player)).toBe(true);
     expect(ok(playerSchema, { ...player, energy: -5 })).toBe(true);
+    expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region", until: 1 }] })).toBe(true);
+    expect(ok(playerSchema, { ...player, closedRegions: [{ regionId: "locked-region" }] })).toBe(false);
     expect(ok(playerSchema, { ...player, movesLeft: -1 })).toBe(false);
   });
   test("is on a day that exists", () => {
