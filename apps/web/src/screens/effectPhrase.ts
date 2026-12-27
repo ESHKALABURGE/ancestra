@@ -1,10 +1,12 @@
 import type { SkillEffect } from "../../../../packages/contracts/src/index.ts";
 
-const forTurns = (turns: number) => `for ${turns} ${turns === 1 ? "turn" : "turns"}`;
+const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
+const forTurns = (turns: number) => `for ${turnsWord(turns)}`;
 
 /**
  * One skill effect as a short plain phrase, such as "Strike, strength 30" or "Shield 25 for 2 turns".
- * It only puts the server's numbers into words. The effects are the menu in docs/design/battle.md section 7.
+ * It only puts the server's numbers into words. The effects are the menu in docs/design/battle.md section 7, and
+ * what each number means is Jason's guide in content/classes/README.md: some are a total that is shared out.
  */
 export function effectPhrase(effect: SkillEffect): string {
   switch (effect.effect) {
@@ -13,27 +15,27 @@ export function effectPhrase(effect: SkillEffect): string {
     case "sweep":
       return `Sweep, strength ${effect.strength}`;
     case "flurry":
-      return `Flurry, ${effect.hits} hits of strength ${effect.strength}`;
+      return `Flurry, strength ${effect.strength} shared over ${effect.hits} hits`;
     case "heal":
       return `Heal ${effect.strength}`;
     case "shield":
       return `Shield ${effect.strength} ${forTurns(effect.turns)}`;
     case "recovery":
-      return `Recovery ${effect.strength} each turn ${forTurns(effect.turns)}`;
+      return `Recovery ${effect.strength} shared over ${turnsWord(effect.turns)}`;
     case "damageOverTime":
-      return `Damage over time ${effect.strength} each turn ${forTurns(effect.turns)}`;
+      return `Damage over time, strength ${effect.strength} shared over ${turnsWord(effect.turns)}`;
     case "stun":
       return "Stun";
     case "provoke":
       return `Provoke ${forTurns(effect.turns)}`;
     case "speed":
-      return `Speed ${effect.direction} ${effect.strength} ${forTurns(effect.turns)}`;
+      return `Speed ${effect.direction} ${effect.strength}% ${forTurns(effect.turns)}`;
     case "invisible":
       return "Invisible";
     case "cleanse":
       return "Cleanse";
     case "empowerExpose":
-      return `${effect.kind === "empower" ? "Empower" : "Expose"} ${effect.strength} ${forTurns(effect.turns)}`;
+      return `${effect.kind === "empower" ? "Empower" : "Expose"} ${effect.strength}% ${forTurns(effect.turns)}`;
     default: {
       // If the menu gains an effect, this line stops type checking until the effect has a phrase.
       const missing: never = effect;
