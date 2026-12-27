@@ -370,13 +370,13 @@ test("what happened is a list, oldest first and newest last, and says so when no
 
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
   ["won", "win", "played", "You won. You stay where you are."],
-  ["lost", "loss", "played", "You lost, and woke up at the entrance of this map."],
+  ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],
   ["run from", "fled", "played", "You ran away. You stay where you are."],
   [
     "ended by the daily reset",
     "loss",
     "reset",
-    "This fight was still going at your daily reset, so it ended as a loss. You woke up at the entrance of this map.",
+    "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map.",
   ],
 ];
 
