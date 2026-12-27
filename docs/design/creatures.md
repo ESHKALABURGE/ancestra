@@ -46,6 +46,34 @@ A creature that belongs to none of the six classes is a **Wanderyn**.
 - Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
 
+### 1.5 Which class beats which (`docs/decisions/2026-12-27-class-circle.md`, settles #181)
+
+Each class is strong against one class and weak against one other. Together the six make a circle:
+
+**Thalune → Emberoth → Briaroth → Gravorn → Zephyrn → Noctharn → back to Thalune**
+
+| Strong class | Weak class | Why |
+|---|---|---|
+| Thalune (water) | Emberoth (fire) | Water puts out flames |
+| Emberoth (fire) | Briaroth (seed) | Fire burns plants |
+| Briaroth (seed) | Gravorn (stone) | Roots crack rock |
+| Gravorn (stone) | Zephyrn (wind) | A wall stops wind |
+| Zephyrn (wind) | Noctharn (night) | Wind blows the poison away |
+| Noctharn (night) | Thalune (water) | Poison spoils water |
+
+**The advantage works both ways:**
+
+- The strong class deals **15% more** damage to the weak class.
+- The weak class deals **13% less** damage to the strong class.
+
+**Example:** a hit that normally does 100 damage does 115 when Thalune hits Emberoth, and 87 when Emberoth hits Thalune.
+
+- **It uses the class of the two creatures**, the one attacking and the one being hit. The class of the skill does not matter: a Thalune using an Emberoth skill still attacks as a Thalune.
+- **Any other pair of classes has no advantage**, and neither does a class against itself.
+- **A Wanderyn is never strong or weak** against anyone.
+- **It changes damage only**, and it is the same in wild fights and against other players.
+- **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
+
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
 Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
