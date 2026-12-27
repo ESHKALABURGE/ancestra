@@ -8,6 +8,7 @@ import type { Challenge } from "./challengeShape";
 import type { Draft } from "./draftShape";
 import type { Egg } from "./eggShape";
 import type { Match } from "./matchShape";
+import type { Heartbeat, Presence } from "./presenceShape";
 import type { Tournament } from "./tournamentShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -29,6 +30,9 @@ const inStep: {
   // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
+  // The agreed shapes have nothing on who is online yet, so both tables are compared with convex/presenceShape.ts.
+  presence: Matches<Saved<"presence">, Presence>;
+  heartbeats: Matches<Saved<"heartbeats">, Heartbeat>;
   // The agreed shapes have no challenge yet, so the table is compared with its stand-in in convex/challengeShape.ts.
   challenges: Matches<Saved<"challenges">, Challenge>;
   // The agreed shapes have no draft yet, so the table is compared with its stand-in in convex/draftShape.ts.
@@ -50,6 +54,8 @@ const inStep: {
   creatureParents: true,
   eggs: true,
   eggParents: true,
+  presence: true,
+  heartbeats: true,
   challenges: true,
   drafts: true,
   matches: true,

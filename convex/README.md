@@ -25,8 +25,10 @@ A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it b
    ```bash
    BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal ~/boss.json content/encounters/region-2-boss.sealed.json
    ```
-3. **Delete the readable file**, and add the sealed one to the list in `convex/bosses.ts`.
+3. **Delete the readable file**, and add the sealed one to the list in `convex/bosses.ts`, under the name the region file gives its boss (`bossRef`).
 4. **Check that the server can open it.** This answers only "opens" or "does not open".
    ```bash
    npx convex run bosses:check
    ```
+
+From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
