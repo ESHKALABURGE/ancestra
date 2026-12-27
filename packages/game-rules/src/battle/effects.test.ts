@@ -607,16 +607,37 @@ describe("Empower or expose", () => {
 describe("the same effect does not stack", () => {
   const shield = (size: number, turns: number) => effect("shield", size, turns, "me");
 
-  test("when a weaker one lands, the stronger one stays and its timer restarts", () => {
+  test("when a weaker one lands, the stronger one stays exactly as it was, and the battle says so (#361)", () => {
     let battle = put(duel(), "foe", shield(25, 2));
     battle = restUntil(rest(battle).battle, "me").battle; // the foe has had a turn
     expect(of(battle, "foe").effects[0]).toMatchObject({ size: 25, turnsLeft: 1 });
     const { battle: after, events } = applyEffect(battle, "foe", shield(10, 3), rules);
     expect(events).toEqual([
-      { type: "effectRefreshed", byId: "me", skillId: null, targetId: "foe", effect: "shield", size: 25, turns: 2 },
+      { type: "effectDidNothing", byId: "me", skillId: null, targetId: "foe", effect: "shield", reason: "strongerAlreadyThere" },
     ]);
-    expect(of(after, "foe").effects).toHaveLength(1);
-    expect(of(after, "foe").effects[0]).toMatchObject({ size: 25, turns: 2, turnsLeft: 2 });
+    expect(of(after, "foe").effects).toEqual(of(battle, "foe").effects);
+  });
+
+  test("when one just as strong lands, the timer restarts", () => {
+    let battle = put(duel(), "foe", shield(25, 2));
+    battle = restUntil(rest(battle).battle, "me").battle;
+    const { battle: after, events } = applyEffect(battle, "foe", shield(25, 2), rules);
+    expect(events).toMatchObject([{ type: "effectRefreshed", size: 25, turns: 2 }]);
+    expect(of(after, "foe").effects[0]).toMatchObject({ size: 25, turnsLeft: 2 });
+  });
+
+  test("a small poison used every turn cannot keep a big burn or poison going past its own turns", () => {
+    for (const big of ["damageOverTime", "poison"] as const) {
+      let battle = put(duel({}, { health: 1000 }), "foe", effect(big, 28, 2, "me"));
+      const hurt: number[] = [];
+      for (let turn = 0; turn < 4; turn += 1) {
+        battle = put(battle, "foe", effect("poison", 3, 2, "me"));
+        const mine = rest(battle); // me, and then the start of the foe's turn
+        hurt.push(...eventsOf(mine.events, "damageOverTime").map((event) => event.amount));
+        battle = rest(mine.battle).battle;
+      }
+      expect(hurt, big).toEqual([28, 28, 3, 3]);
+    }
   });
 
   test("when a stronger one lands, it takes the place of the weaker one", () => {
@@ -641,12 +662,12 @@ describe("the same effect does not stack", () => {
     expect(of(after, "me").effects[0]).toMatchObject({ kind: "shield", size: 15 });
   });
 
-  test("two skills with the same effect leave one of it on the creature", () => {
+  test("two skills with the same effect leave the stronger one on the creature", () => {
     let battle = play(duel(), SHIELD).battle;
     battle = rest(battle).battle;
     const { battle: after, events } = play(battle, TEAM_SHIELD);
-    expect(eventsOf(events, "effectRefreshed")[0]).toMatchObject({ effect: "shield", size: 25 });
-    expect(effectsOn(after, "me")).toEqual(["shield"]);
+    expect(eventsOf(events, "effectDidNothing")[0]).toMatchObject({ effect: "shield", targetId: "me", reason: "strongerAlreadyThere" });
+    expect(of(after, "me").effects).toMatchObject([{ kind: "shield", size: 25 }]);
   });
 
   test("different effects sit side by side", () => {
@@ -693,8 +714,8 @@ describe("burn and poison (#374)", () => {
   test("a second burn meets the burn only, and a second poison the poison only", () => {
     const both = restUntil(rest(put(duel(), "foe", burn(10, 3), poison(4, 3))).battle, "me").battle; // the foe has had a turn
     expect(onFoe(both)).toEqual([["burn", 10, 2], ["poison", 4, 2]]);
-    // A weaker burn restarts the burn, as any weaker effect does today. A stronger poison takes the poison's place.
-    expect(onFoe(put(both, "foe", burn(6, 5)))).toEqual([["burn", 10, 3], ["poison", 4, 2]]);
+    // A weaker burn changes nothing, even though it is stronger than the poison. A stronger poison takes the poison's place.
+    expect(onFoe(put(both, "foe", burn(6, 5)))).toEqual([["burn", 10, 2], ["poison", 4, 2]]);
     expect(onFoe(put(both, "foe", poison(8, 5)))).toEqual([["burn", 10, 2], ["poison", 8, 5]]);
   });
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavBar, PRIMARY_DESTINATIONS, type NavItem } from "./NavBar";
 import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
@@ -25,6 +25,62 @@ export type AppStatus = Omit<StatusBarProps, "activeId" | "onOpenNotifications" 
 
 export const MAIN_CONTENT_ID = "anc-main";
 
+export interface SidebarKeyEventTargetLike {
+  tagName?: string;
+  isContentEditable?: boolean;
+  getAttribute?: (name: string) => string | null;
+  closest?: (selector: string) => unknown;
+}
+
+export interface SidebarKeyEventLike {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  repeat?: boolean;
+  defaultPrevented?: boolean;
+  preventDefault?: () => void;
+  target?: EventTarget | SidebarKeyEventTargetLike | null;
+}
+
+export interface SidebarKeydownHostLike {
+  addEventListener: (type: "keydown", listener: (event: SidebarKeyEventLike) => void) => void;
+  removeEventListener: (type: "keydown", listener: (event: SidebarKeyEventLike) => void) => void;
+}
+
+const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const EDITABLE_SELECTOR =
+  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]';
+
+/** Returns true for unmodified `b`, `B`, or `[` presses outside form inputs and contentEditable elements. */
+export function isSidebarToggleShortcut(event: SidebarKeyEventLike): boolean {
+  if (event.defaultPrevented || event.repeat) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  if (event.key !== "b" && event.key !== "B" && event.key !== "[") return false;
+
+  const target = event.target as SidebarKeyEventTargetLike | null | undefined;
+  if (target) {
+    const tag = target.tagName?.toUpperCase();
+    if (tag && EDITABLE_TAGS.has(tag)) return false;
+    if (target.isContentEditable) return false;
+    const ceAttr = target.getAttribute?.("contenteditable");
+    if (ceAttr !== null && ceAttr !== undefined && ceAttr.toLowerCase() !== "false") return false;
+    if (target.closest?.(EDITABLE_SELECTOR)) return false;
+  }
+  return true;
+}
+
+/** Attaches the desktop sidebar keyboard shortcut listener (`b`, `B`, `[`) and returns its cleanup callback. */
+export function attachSidebarShortcut(host: SidebarKeydownHostLike, onToggle: () => void): () => void {
+  const handleKeyDown = (event: SidebarKeyEventLike) => {
+    if (!isSidebarToggleShortcut(event)) return;
+    event.preventDefault?.();
+    onToggle();
+  };
+  host.addEventListener("keydown", handleKeyDown);
+  return () => host.removeEventListener("keydown", handleKeyDown);
+}
+
 export interface AppShellProps {
   /** Current destination: a menu id ("tasks", "feed", …) or a header id ("notifications", "profile"). */
   activeId: string;
@@ -35,15 +91,41 @@ export interface AppShellProps {
   title?: ReactNode;
   /** Battle and live PvP draft: hides the menu (screens.md §3). */
   focusMode?: boolean;
+  /** Removes outer main padding and max-width cap so immersive views fill edge-to-edge. */
+  fullBleed?: boolean;
+  /** Initial desktop sidebar collapsed state when uncontrolled (defaults to false). */
+  defaultSidebarCollapsed?: boolean;
+  /** Controlled desktop sidebar collapsed state. */
+  sidebarCollapsed?: boolean;
+  /** Called whenever the desktop sidebar collapses or expands. */
+  onSidebarCollapsedChange?: (collapsed: boolean) => void;
   children?: ReactNode;
 }
 
-/**
- * The app frame every signed-in screen sits in: header with player status, the five-destination
- * menu (left sidebar on laptop, top bar on tablet, bottom dock on phone) and the main area.
- * Presentational only: pass the player's numbers in `status` and switch screens in `onNavigate`.
- */
-export function AppShell({ activeId, onNavigate, status, title, focusMode = false, children }: AppShellProps) {
+export interface AppShellViewProps {
+  activeId: string;
+  onNavigate?: (id: string) => void;
+  status?: AppStatus;
+  title?: ReactNode;
+  focusMode?: boolean;
+  fullBleed?: boolean;
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
+  children?: ReactNode;
+}
+
+/** Pure presentational view for AppShell. */
+export function AppShellView({
+  activeId,
+  onNavigate,
+  status,
+  title,
+  focusMode = false,
+  fullBleed = false,
+  sidebarCollapsed = false,
+  onToggleSidebar,
+  children,
+}: AppShellViewProps) {
   return (
     <>
       <a className="anc-skip" href={`#${MAIN_CONTENT_ID}`}>
@@ -61,10 +143,65 @@ export function AppShell({ activeId, onNavigate, status, title, focusMode = fals
         }
         nav={<NavBar items={APP_MENU} activeId={activeId} onSelect={onNavigate} />}
         focusMode={focusMode}
+        fullBleed={fullBleed}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={onToggleSidebar}
         mainId={MAIN_CONTENT_ID}
       >
         {children}
       </PageFrame>
     </>
+  );
+}
+
+/**
+ * The app frame every signed-in screen sits in: header with player status, the five-destination
+ * menu (collapsible left sidebar on laptop, top bar on tablet, bottom dock on phone) and the main area.
+ * Presentational only: pass the player's numbers in `status` and switch screens in `onNavigate`.
+ */
+export function AppShell({
+  activeId,
+  onNavigate,
+  status,
+  title,
+  focusMode = false,
+  fullBleed = false,
+  defaultSidebarCollapsed = false,
+  sidebarCollapsed: controlledCollapsed,
+  onSidebarCollapsedChange,
+  children,
+}: AppShellProps) {
+  const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultSidebarCollapsed);
+  const isControlled = controlledCollapsed !== undefined;
+  const sidebarCollapsed = isControlled ? controlledCollapsed : uncontrolledCollapsed;
+
+  const toggleSidebar = useCallback(() => {
+    if (isControlled) {
+      onSidebarCollapsedChange?.(!controlledCollapsed);
+      return;
+    }
+    const next = !uncontrolledCollapsed;
+    setUncontrolledCollapsed(next);
+    onSidebarCollapsedChange?.(next);
+  }, [controlledCollapsed, isControlled, onSidebarCollapsedChange, uncontrolledCollapsed]);
+
+  useEffect(() => {
+    if (focusMode || typeof window === "undefined") return;
+    return attachSidebarShortcut(window, toggleSidebar);
+  }, [focusMode, toggleSidebar]);
+
+  return (
+    <AppShellView
+      activeId={activeId}
+      onNavigate={onNavigate}
+      status={status}
+      title={title}
+      focusMode={focusMode}
+      fullBleed={fullBleed}
+      sidebarCollapsed={sidebarCollapsed}
+      onToggleSidebar={toggleSidebar}
+    >
+      {children}
+    </AppShellView>
   );
 }

@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 import { expect, test, vi } from "vitest";
-import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, LONGEST_CREATURE_NAME, type Creature } from "../packages/contracts/src/index.ts";
 import { STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { api } from "./_generated/api";
 import { TEST_EX_EXTRA_STRENGTH } from "./test.classes";
@@ -191,4 +191,71 @@ test("a creature with a skill the class list does not have is still listed, and 
     exPointsNeeded: 100,
   });
   expect(shown[0].parts[0].skill).toBeNull();
+});
+
+test("a player names a creature, changes the name and takes it away again", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const creatureId = await give(t, "tala");
+  const other = await give(t, "tala", { createdAt: 0 });
+  const before = (await tala.query(api.creatures.list, {}))!;
+  const saved = () => t.run(async (ctx) => (await ctx.db.get(creatureId))!);
+  const unnamed = await saved();
+  const rename = (name: string) => tala.mutation(api.creatures.rename, { creatureId, name });
+
+  await rename("  Sir Rocksalot ");
+  expect(await saved()).toEqual({ ...unnamed, name: "Sir Rocksalot" });
+  const [named, untouched] = (await tala.query(api.creatures.list, {}))!;
+  // The class is still sent beside the name.
+  expect(named).toEqual({ ...before[0], name: "Sir Rocksalot" });
+  expect(untouched).toEqual({ ...before[1], id: other });
+
+  await rename("Ñandú 石 💎");
+  expect((await saved()).name).toBe("Ñandú 石 💎");
+  // Nothing typed, only spaces, and letters that are drawn as nothing all mean no name.
+  for (const nothing of ["", "   ", "\u3164", "\u2800 \uFE0F"]) {
+    await rename("Mossy");
+    await rename(nothing);
+    expect(await saved()).toEqual(unnamed);
+  }
+  expect(await tala.query(api.creatures.list, {})).toEqual(before);
+});
+
+test("a name that is too long, has a hidden character, or could pass for a \"?\" card or a class is refused", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const creatureId = await give(t, "tala", { name: "Mossy" });
+  const rename = (name: string) => tala.mutation(api.creatures.rename, { creatureId, name });
+
+  await expect(rename("a".repeat(LONGEST_CREATURE_NAME + 1))).rejects.toThrow("Use a name of at most 24 letters.");
+  // A line break, a tab, a null, a line separator, a zero-width space and a mark that turns the text around.
+  for (const hidden of ["\n", "\r", "\t", "\u0000", "\u2028", "\u200B", "\u202E"]) {
+    await expect(rename(`Mo${hidden}ssy`)).rejects.toThrow("A name has to be one line, with no hidden characters.");
+  }
+  for (const kept of ["?", "Crown: ?", "Crown: \uFF1F", "\u2753", "Mossy (Placeholder Blue)", "Mossy \uFF08Blue\uFF09"]) {
+    await expect(rename(kept)).rejects.toThrow("A name cannot have a question mark or round brackets in it.");
+  }
+  expect((await tala.query(api.creatures.list, {}))![0].name).toBe("Mossy");
+
+  await rename(` ${"a".repeat(LONGEST_CREATURE_NAME)} `);
+  expect((await tala.query(api.creatures.list, {}))![0].name).toBe("a".repeat(LONGEST_CREATURE_NAME));
+});
+
+test("only the owner can name a creature, and not one they have released", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const luis = await newPlayer(t, "luis");
+  const talas = await give(t, "tala");
+  const released = await give(t, "tala", { releasedAt: 50 });
+  const gone = await give(t, "tala");
+  await t.run((ctx) => ctx.db.delete(gone));
+
+  await expect(luis.mutation(api.creatures.rename, { creatureId: talas, name: "Mine" })).rejects.toThrow("You can only name your own creatures.");
+  // Someone else's released creature and one that does not exist get the same answer, so nobody can probe.
+  await expect(luis.mutation(api.creatures.rename, { creatureId: released, name: "Mine" })).rejects.toThrow("You can only name your own creatures.");
+  await expect(tala.mutation(api.creatures.rename, { creatureId: gone, name: "Mine" })).rejects.toThrow("You can only name your own creatures.");
+  await expect(tala.mutation(api.creatures.rename, { creatureId: released, name: "Old" })).rejects.toThrow("You have released that creature, so it cannot be named.");
+  await expect(t.mutation(api.creatures.rename, { creatureId: talas, name: "Mine" })).rejects.toThrow("Please sign in again.");
+  const rows = await t.run((ctx) => ctx.db.query("creatures").collect());
+  expect(rows.filter((row) => row.name !== undefined)).toEqual([]);
 });
