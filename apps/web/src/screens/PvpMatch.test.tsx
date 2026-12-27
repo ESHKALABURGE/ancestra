@@ -1,6 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { afterMovePress, moveAwaitingTarget, PvpMatch, skillEffectsToMetrics, targetShortLabel, type WaitingMove } from "./PvpMatch";
+import {
+  afterFighterPress,
+  afterMovePress,
+  moveAwaitingTarget,
+  PVP_ARENA_BACKDROP_SRC,
+  PvpMatch,
+  skillEffectsToMetrics,
+  targetShortLabel,
+  type WaitingMove,
+} from "./PvpMatch";
+import { pvpScreenCss } from "./pvpScreenStyles";
 import type { MatchView } from "./pvpWords";
 import {
   ADA,
@@ -28,8 +38,10 @@ import {
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
-const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) =>
-  renderToStaticMarkup(<PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} />);
+const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void, initialInspectedId?: string | null) =>
+  renderToStaticMarkup(
+    <PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} initialInspectedId={initialInspectedId} />,
+  );
 const words = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) => read(page(view, startWith, onLeave));
 const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
 
@@ -390,14 +402,68 @@ test("PvP SkillCard metric conversion covers all battle effects and MysteryBattl
   ]);
 
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
-  const html = page(
-    matchOnTheirTurn({
-      creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
-    }),
-  );
-  expect(html).toContain("anc-skill-card--mystery");
-  expect(html).toContain('data-mystery="true"');
-  expect(html).toContain('data-part-slot="crown"');
-  expect(html).toContain(">?<");
+  const view = matchOnTheirTurn({
+    creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
+  });
+  // On the 3v3 arena itself, enemy fighters show compact skill-discovery pips without cluttering the floor.
+  const closedHtml = page(view);
+  expect(closedHtml).toContain("anc-pm-figure__pip--mystery");
+  expect(closedHtml).not.toContain('data-pvp-inspector="opponent"');
+
+  // Opening the opponent's floating Fighter Skill Inspector displays SkillCard + non-wrapping MysteryBattleCard ("Hidden").
+  const inspectedHtml = page(view, undefined, undefined, "b1");
+  expect(inspectedHtml).toContain('data-pvp-inspector="opponent"');
+  expect(inspectedHtml).toContain('data-inspected-id="b1"');
+  expect(inspectedHtml).toContain('data-inspect-skill="made-up-hush"');
+  expect(inspectedHtml).toContain('data-metric-icon="stun"');
+  expect(inspectedHtml).toContain("anc-skill-card--mystery");
+  expect(inspectedHtml).toContain('data-mystery="true"');
+  expect(inspectedHtml).toContain('data-part-slot="crown"');
+  expect(inspectedHtml).toContain(">?<");
+  expect(inspectedHtml).toContain('<span class="anc-skill-card__desc">Hidden</span>');
+  expect(inspectedHtml).not.toContain(">Undiscovered<");
+  expect(inspectedHtml).not.toContain("\u2014");
+});
+
+test("live PvP match uses full-bleed zero-scroll 3v3 arena, floating dock over terrain, Log drawer, and clickable fighter inspector/targeting", () => {
+  const view = matchGoing({
+    size: 3,
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth" }),
+      matchCreature("a2", "A", "Gravorn", { classId: "gravorn" }),
+      matchCreature("a3", "A", "Thalune", { classId: "thalune" }),
+      matchCreature("b1", "B", "Noctharn", { classId: "noctharn" }),
+      matchCreature("b2", "B", "Zephyrn", { classId: "zephyrn" }),
+      matchCreature("b3", "B", "Briaroth", { classId: "briaroth" }),
+    ],
+  });
+  const html = page(view);
+
+  expect(html).toContain('data-pvp-viewport="true"');
+  expect(html).toContain('data-pvp-stage="true"');
+  expect(html).toContain('data-pvp-arena="3v3-faceoff"');
+  expect(html).toContain(PVP_ARENA_BACKDROP_SRC);
+  expect(html).toContain('data-formation-side="yours"');
+  expect(html).toContain('data-formation-side="theirs"');
+  expect(html).toContain('data-team-size="3"');
+  expect(html).toContain("anc-pm-formation__slots--n3");
+  expect(html).toContain('data-pvp-floating-dock="true"');
+  expect(html).toContain('data-pvp-log-drawer="true"');
+  expect(html).toContain('data-pvp-log-toggle="true"');
+  expect(html).toContain("Log (0)");
   expect(html).not.toContain("\u2014");
+
+  // Stylesheet guarantees floating cards over transparent terrain dock, translucent glass HUD, and single-line mystery caption.
+  expect(pvpScreenCss).toContain(".anc-pm-dock-wrap");
+  expect(pvpScreenCss).toContain("background: transparent;");
+  expect(pvpScreenCss).toContain("backdrop-filter: blur(6px);");
+  expect(pvpScreenCss).toContain(".anc-pm-inspector .anc-skill-card--mystery .anc-skill-card__desc");
+  expect(pvpScreenCss).toContain("white-space: nowrap;");
+
+  // Clicking a fighter either fires a waiting target move on legal targets or toggles its floating Skill Inspector.
+  const awaitingLash = moveAwaitingTarget(view.turn, { creatureId: "a1", skillId: LASH.skillId });
+  expect(afterFighterPress("b1", awaitingLash, null)).toEqual({ play: { skillId: LASH.skillId, targetId: "b1" } });
+  expect(afterFighterPress("a2", awaitingLash, null)).toEqual({ inspect: "a2" });
+  expect(afterFighterPress("b1", null, null)).toEqual({ inspect: "b1" });
+  expect(afterFighterPress("b1", null, "b1")).toEqual({ inspect: null });
 });
