@@ -1281,9 +1281,13 @@ html, body {
 }
 
 /* ==========================================================================
-   Collectible 16-Bit Daylight Shrine Skill Cards (#39, #467)
+   Collectible 16-Bit Daylight Shrine Skill Cards (#39, #467, #481)
    ========================================================================== */
 .anc-skill-card {
+  --anc-tilt-x: 0deg;
+  --anc-tilt-y: 0deg;
+  --anc-glint-x: 50%;
+  --anc-glint-y: 50%;
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -1305,7 +1309,8 @@ html, body {
   overflow: visible;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease, filter 120ms ease;
+  transform-origin: center center;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 140ms ease;
 }
 .anc-skill-card *,
 .anc-skill-card *::before,
@@ -2145,6 +2150,56 @@ button.anc-skill-card {
   animation: anc-skill-card-shimmer 2.8s steps(10) infinite;
 }
 
+/* Dynamic Pointer-Tracking Specular Foil Glint (#481) */
+.anc-skill-card__foil-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle 120px at var(--anc-glint-x, 50%) var(--anc-glint-y, 50%),
+      rgba(255, 250, 232, 0.36) 0%,
+      rgba(255, 228, 168, 0.14) 38%,
+      transparent 74%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 24%,
+      rgba(255, 252, 240, 0.2) 47%,
+      rgba(255, 236, 180, 0.12) 53%,
+      transparent 74%
+    );
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, var(--anc-glint-x, 50%) var(--anc-glint-y, 50%);
+  mix-blend-mode: screen;
+  transition: opacity 180ms ease;
+}
+.anc-skill-card--rare .anc-skill-card__foil-glint,
+.anc-skill-card--ex .anc-skill-card__foil-glint {
+  background:
+    radial-gradient(
+      circle 132px at var(--anc-glint-x, 50%) var(--anc-glint-y, 50%),
+      rgba(255, 249, 214, 0.48) 0%,
+      rgba(255, 216, 77, 0.26) 32%,
+      rgba(182, 130, 255, 0.18) 56%,
+      transparent 78%
+    ),
+    linear-gradient(
+      118deg,
+      transparent 16%,
+      rgba(255, 216, 77, 0.3) 34%,
+      rgba(255, 252, 238, 0.36) 46%,
+      rgba(176, 122, 255, 0.32) 58%,
+      rgba(125, 224, 255, 0.2) 68%,
+      transparent 84%
+    );
+  background-size: 100% 100%, 240% 240%;
+  background-position: center, var(--anc-glint-x, 50%) var(--anc-glint-y, 50%);
+  mix-blend-mode: screen;
+}
+
 /* Mystic Plum-Velvet Mystery Battle Card Mode */
 .anc-skill-card--mystery {
   border-color: var(--anc-color-sunlight);
@@ -2240,30 +2295,74 @@ button.anc-skill-card {
   animation: anc-skill-card-shimmer 3.2s steps(8) infinite;
 }
 
-/* Tactile Hover, Focus, Select, and Disabled States */
+/* Tactile 3D Hover Tilt, Foil Glint, Focus, Press-Squish, Select, Sibling Fan-Spread, and Disabled States (#481) */
 @media (hover: hover) {
   .anc-skill-card--interactive:not(:disabled):hover {
-    transform: translateY(-10px) scale(1.04);
+    transform: perspective(680px) translateY(-9px) scale(1.035) rotateX(var(--anc-tilt-x, 0deg)) rotateY(var(--anc-tilt-y, 0deg));
     z-index: 6;
+    will-change: transform;
+    transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 120ms ease;
     box-shadow:
       0 0 0 2px var(--anc-color-gold-bright),
-      0 12px 22px rgba(30, 23, 46, 0.34),
-      0 4px 0 ${ink};
+      0 14px 24px rgba(30, 23, 46, 0.38),
+      0 5px 0 ${ink};
+  }
+  .anc-skill-card--ex.anc-skill-card--interactive:not(:disabled):hover {
+    box-shadow:
+      inset 0 0 0 2px var(--anc-color-gold-bright),
+      0 0 0 2px var(--anc-color-ex-gleam),
+      0 0 22px rgba(255, 216, 77, 0.72),
+      0 14px 24px rgba(30, 23, 46, 0.38),
+      0 5px 0 ${ink};
+  }
+  .anc-skill-card--interactive:not(:disabled):hover .anc-skill-card__foil-glint {
+    opacity: 1;
+  }
+  .anc-skill-card--rare.anc-skill-card--interactive:not(:disabled):hover .anc-skill-card__foil-glint,
+  .anc-skill-card--ex.anc-skill-card--interactive:not(:disabled):hover .anc-skill-card__foil-glint {
+    opacity: 1;
+    filter: saturate(1.18) brightness(1.06);
+  }
+
+  /* Pure-CSS Sibling Deck Fan-Spread inside horizontal card hands (supports direct cards and slot wrappers) */
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card:not(.anc-skill-card--selected):has(+ .anc-skill-card--interactive:not(:disabled):hover),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card):has(+ * > .anc-skill-card--interactive:not(:disabled):hover) > .anc-skill-card:not(.anc-skill-card--selected) {
+    transform: translateX(-4px) rotate(-1.2deg);
+  }
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--interactive:not(:disabled):hover + .anc-skill-card:not(.anc-skill-card--selected),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--interactive:not(:disabled):hover) + * > .anc-skill-card:not(.anc-skill-card--selected) {
+    transform: translateX(4px) rotate(1.2deg);
+  }
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--selected:has(+ .anc-skill-card--interactive:not(:disabled):hover),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--selected):has(+ * > .anc-skill-card--interactive:not(:disabled):hover) > .anc-skill-card--selected {
+    transform: translateY(-8px) scale(1.03) translateX(-4px) rotate(-1.2deg);
+  }
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--interactive:not(:disabled):hover + .anc-skill-card--selected,
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--interactive:not(:disabled):hover) + * > .anc-skill-card--selected {
+    transform: translateY(-8px) scale(1.03) translateX(4px) rotate(1.2deg);
   }
 }
 .anc-skill-card--interactive:not(:disabled):focus-visible {
-  transform: translateY(-10px) scale(1.04);
+  transform: perspective(680px) translateY(-9px) scale(1.035) rotateX(var(--anc-tilt-x, 0deg)) rotateY(var(--anc-tilt-y, 0deg));
   z-index: 6;
   outline: 3px solid var(--anc-color-gold-bright);
   outline-offset: 2px;
   box-shadow:
     0 0 0 2px var(--anc-color-sunlight),
-    0 12px 22px rgba(30, 23, 46, 0.34),
-    0 4px 0 ${ink};
+    0 14px 24px rgba(30, 23, 46, 0.38),
+    0 5px 0 ${ink};
+}
+.anc-skill-card--interactive:not(:disabled):focus-visible .anc-skill-card__foil-glint {
+  opacity: 0.9;
 }
 .anc-skill-card--interactive:not(:disabled):active {
-  transform: translateY(-4px) scale(1.01);
+  transform: perspective(680px) translateY(-2px) scale(0.975);
   z-index: 6;
+  transition: transform 65ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 80ms ease;
+  box-shadow:
+    0 0 0 2px var(--anc-color-sunlight),
+    0 4px 10px rgba(30, 23, 46, 0.3),
+    0 2px 0 ${ink};
 }
 .anc-skill-card--selected {
   transform: translateY(-8px) scale(1.03);
@@ -2274,12 +2373,26 @@ button.anc-skill-card {
     0 0 18px rgba(255, 216, 77, 0.72),
     0 10px 18px rgba(30, 23, 46, 0.34);
 }
+@media (hover: hover) {
+  .anc-skill-card--selected.anc-skill-card--interactive:not(:disabled):hover {
+    transform: perspective(680px) translateY(-9px) scale(1.035) rotateX(var(--anc-tilt-x, 0deg)) rotateY(var(--anc-tilt-y, 0deg));
+    z-index: 7;
+  }
+  .anc-skill-card--selected.anc-skill-card--interactive:not(:disabled):active {
+    transform: perspective(680px) translateY(-2px) scale(0.975);
+    z-index: 7;
+  }
+}
 .anc-skill-card--disabled,
 .anc-skill-card:disabled {
   cursor: not-allowed;
   filter: saturate(0.45) brightness(0.88);
   opacity: 0.72;
   transform: none;
+}
+.anc-skill-card--disabled .anc-skill-card__foil-glint,
+.anc-skill-card:disabled .anc-skill-card__foil-glint {
+  opacity: 0;
 }
 
 @media (max-width: 767px) {
@@ -2367,8 +2480,30 @@ button.anc-skill-card {
   .anc-iconbtn,
   .anc-chip,
   .anc-stat__fill,
-  .anc-skill-card {
+  .anc-skill-card,
+  .anc-skill-card__foil-glint {
     transition: none;
+  }
+  .anc-skill-card__foil-glint {
+    display: none;
+    animation: none;
+  }
+  .anc-skill-card--interactive:not(:disabled):hover,
+  .anc-skill-card--interactive:not(:disabled):focus-visible,
+  .anc-skill-card--interactive:not(:disabled):active,
+  .anc-skill-card--selected,
+  .anc-skill-card--selected.anc-skill-card--interactive:not(:disabled):hover,
+  .anc-skill-card--selected.anc-skill-card--interactive:not(:disabled):active,
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card:not(.anc-skill-card--selected):has(+ .anc-skill-card--interactive:not(:disabled):hover),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card):has(+ * > .anc-skill-card--interactive:not(:disabled):hover) > .anc-skill-card:not(.anc-skill-card--selected),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--interactive:not(:disabled):hover + .anc-skill-card:not(.anc-skill-card--selected),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--interactive:not(:disabled):hover) + * > .anc-skill-card:not(.anc-skill-card--selected),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--selected:has(+ .anc-skill-card--interactive:not(:disabled):hover),
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--selected):has(+ * > .anc-skill-card--interactive:not(:disabled):hover) > .anc-skill-card--selected,
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > .anc-skill-card--interactive:not(:disabled):hover + .anc-skill-card--selected,
+  :is(.anc-b-card-hand, .anc-pvp-card-hand, [data-card-hand="true"]) > :has(> .anc-skill-card--interactive:not(:disabled):hover) + * > .anc-skill-card--selected {
+    transform: none;
+    will-change: auto;
   }
 }
 `;

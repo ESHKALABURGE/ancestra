@@ -1,22 +1,83 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   CREATURE_CLASS_IDS,
   CREATURE_PART_SLOTS,
   ClassEmblemIcon,
   MysteryBattleCard,
   PART_SLOT_META,
+  SKILL_CARD_MAX_TILT_DEG,
   SKILL_METRIC_KINDS,
   SKILL_VISUAL_LOOKUP,
   SkillCard,
   SkillMetricIcon,
+  getSkillCardAudioHooks,
+  registerSkillCardAudioHooks,
   skillCardArtSrc,
+  type SkillCardAudioInfo,
   type SkillCardMetric,
+  type SkillCardProps,
 } from "./index";
 import { kitCss } from "./styles";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
+
+interface FakeCardElement {
+  styles: Map<string, string>;
+  style: {
+    setProperty: (prop: string, value: string) => void;
+    getPropertyValue: (prop: string) => string;
+  };
+  getBoundingClientRect: () => { left: number; top: number; width: number; height: number };
+  parentElement?: {
+    children?: unknown[];
+    parentElement?: { children?: unknown[] } | null;
+  } | null;
+}
+
+function createFakeCardElement(
+  rect = { left: 100, top: 200, width: 200, height: 250 },
+): FakeCardElement {
+  const styles = new Map<string, string>();
+  return {
+    styles,
+    style: {
+      setProperty(prop: string, value: string) {
+        styles.set(prop, value);
+      },
+      getPropertyValue(prop: string) {
+        return styles.get(prop) ?? "";
+      },
+    },
+    getBoundingClientRect: () => rect,
+  };
+}
+
+interface InteractiveCardHandlers {
+  onClick?: (e: { currentTarget: FakeCardElement }) => void;
+  onPointerEnter?: (e: { currentTarget: FakeCardElement; pointerType?: string }) => void;
+  onPointerMove?: (e: {
+    currentTarget: FakeCardElement;
+    clientX: number;
+    clientY: number;
+    pointerType?: string;
+  }) => void;
+  onPointerLeave?: (e: { currentTarget: FakeCardElement }) => void;
+  onFocus?: (e: { currentTarget: FakeCardElement }) => void;
+  onBlur?: (e: { currentTarget: FakeCardElement }) => void;
+}
+
+function renderSkillCardElement(props: SkillCardProps): ReactElement<InteractiveCardHandlers> {
+  let captured: ReactElement | null = null;
+  function Probe() {
+    captured = SkillCard(props);
+    return captured;
+  }
+  renderToStaticMarkup(<Probe />);
+  if (!captured) throw new Error("Expected SkillCard to render an element");
+  return captured as ReactElement<InteractiveCardHandlers>;
+}
 
 describe("skillCardArtSrc", () => {
   test("resolves Sunfire Halo to its Emberoth skill card art path", () => {
@@ -333,7 +394,7 @@ describe("SkillCard", () => {
     expect(wrapperOut).not.toContain("\u2014");
   });
 
-  test("kit stylesheet defines full root-class skins, metric tray, emblem medallion, hover lift, and pixel rendering", () => {
+  test("kit stylesheet defines full root-class skins, metric tray, emblem medallion, 3D tilt, foil glint, fan spread, and pixel rendering", () => {
     expect(kitCss).toContain(".anc-skill-card");
     expect(kitCss).toContain(".anc-skill-card--dock");
     expect(kitCss).toContain(".anc-skill-card--inspector");
@@ -348,13 +409,300 @@ describe("SkillCard", () => {
     expect(kitCss).toContain(".anc-skill-card__emblem");
     expect(kitCss).toContain(".anc-skill-card__metrics");
     expect(kitCss).toContain(".anc-skill-card__target");
+    expect(kitCss).toContain(".anc-skill-card__foil-glint");
     expect(kitCss).toContain(".anc-skill-card--mystery");
     expect(kitCss).toContain(".anc-skill-card--rare");
     expect(kitCss).toContain(".anc-skill-card--ex");
     expect(kitCss).toContain(".anc-skill-card--selected");
-    expect(kitCss).toContain("translateY(-10px) scale(1.04)");
+    expect(kitCss).toContain(
+      "perspective(680px) translateY(-9px) scale(1.035) rotateX(var(--anc-tilt-x, 0deg)) rotateY(var(--anc-tilt-y, 0deg))",
+    );
+    expect(kitCss).toContain("translateY(-2px) scale(0.975)");
+    expect(kitCss).toContain(".anc-b-card-hand");
+    expect(kitCss).toContain(".anc-pvp-card-hand");
+    expect(kitCss).toContain('[data-card-hand="true"]');
+    expect(kitCss).toContain("translateX(-4px) rotate(-1.2deg)");
+    expect(kitCss).toContain("translateX(4px) rotate(1.2deg)");
     expect(kitCss).toContain("clamp(9.5px, 1.05vh, 11.5px)");
     expect(kitCss).toContain("line-clamp: 3");
     expect(kitCss).toContain("image-rendering: pixelated");
+  });
+});
+
+describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () => {
+  const originalWindow = (globalThis as { window?: unknown }).window;
+
+  afterEach(() => {
+    registerSkillCardAudioHooks(null);
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+  });
+
+  test("renders dynamic specular foil glint layer inside shimmer clip for standard, rare, and EX cards", () => {
+    const standardOut = html(<SkillCard skillId="flame-whip" name="Flame Whip" interactive />);
+    expect(standardOut).toContain("anc-skill-card__shimmer-clip");
+    expect(standardOut).toContain("anc-skill-card__foil-glint");
+    expect(standardOut).not.toContain("anc-skill-card__ex-shimmer");
+    expect(standardOut).not.toContain("\u2014");
+
+    const exOut = html(<SkillCard skillId="sunfire-halo" name="Sunfire Halo" ex rare interactive />);
+    expect(exOut).toContain("anc-skill-card__shimmer-clip");
+    expect(exOut).toContain("anc-skill-card__ex-shimmer");
+    expect(exOut).toContain("anc-skill-card__foil-glint");
+    expect(exOut).not.toContain("\u2014");
+  });
+
+  test("onPointerMove updates --anc-tilt-x, --anc-tilt-y, --anc-glint-x, and --anc-glint-y and onPointerLeave/onBlur reset them cleanly", () => {
+    expect(SKILL_CARD_MAX_TILT_DEG).toBe(4.5);
+    const el = renderSkillCardElement({
+      skillId: "sunfire-halo",
+      name: "Sunfire Halo",
+      interactive: true,
+    });
+    const target = createFakeCardElement({ left: 100, top: 200, width: 200, height: 250 });
+
+    // Top-right corner: nx = +1, ny = -1 -> tiltX = +4.50deg, tiltY = +4.50deg, glint = 100.0% / 0.0%
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 300, clientY: 200, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("4.50deg");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("4.50deg");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("100.0%");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("0.0%");
+
+    // Bottom-left corner: nx = -1, ny = +1 -> tiltX = -4.50deg, tiltY = -4.50deg, glint = 0.0% / 100.0%
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 100, clientY: 450, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("-4.50deg");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("-4.50deg");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("0.0%");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("100.0%");
+
+    // Exact center: normalized zero without signed "-0.00deg"
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 200, clientY: 325, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("0.00deg");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("0.00deg");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("50.0%");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("50.0%");
+
+    // Touch pointers do not overwrite tilt
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 300, clientY: 200, pointerType: "touch" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("0.00deg");
+
+    // Tilt again then verify onPointerLeave resets cleanly to 0deg / 50%
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 300, clientY: 200, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("4.50deg");
+    el.props.onPointerLeave?.({ currentTarget: target });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("0deg");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("0deg");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("50%");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("50%");
+
+    // Tilt again then verify onBlur also resets cleanly to 0deg / 50%
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 100, clientY: 450, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("-4.50deg");
+    el.props.onBlur?.({ currentTarget: target });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("0deg");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("0deg");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("50%");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("50%");
+  });
+
+  test("fires onCardHover, onCardPress, and global registerSkillCardAudioHooks with exact audio payload", () => {
+    const onCardHover = vi.fn();
+    const onCardPress = vi.fn();
+    const onClick = vi.fn();
+    const globalHover = vi.fn();
+    const globalPress = vi.fn();
+    const globalDisabledPress = vi.fn();
+
+    const unregister = registerSkillCardAudioHooks({
+      onHover: globalHover,
+      onPress: globalPress,
+      onDisabledPress: globalDisabledPress,
+    });
+    expect(getSkillCardAudioHooks()?.onHover).toBe(globalHover);
+
+    const el = renderSkillCardElement({
+      skillId: "eclipse-scythes",
+      name: "Eclipse Scythes",
+      ex: true,
+      hoverIndex: 2,
+      interactive: true,
+      onClick,
+      onCardHover,
+      onCardPress,
+    });
+    const target = createFakeCardElement();
+    const expectedInfo: SkillCardAudioInfo = {
+      index: 2,
+      rootClassId: "noctharn",
+      ex: true,
+      disabled: false,
+    };
+
+    // Pointer enter triggers hover audio once; subsequent focus while pointer is inside does not double-fire
+    el.props.onPointerEnter?.({ currentTarget: target });
+    el.props.onFocus?.({ currentTarget: target });
+    expect(onCardHover).toHaveBeenCalledTimes(1);
+    expect(onCardHover).toHaveBeenCalledWith(expectedInfo);
+    expect(globalHover).toHaveBeenCalledTimes(1);
+    expect(globalHover).toHaveBeenCalledWith(expectedInfo);
+
+    // Leaving and re-focusing via keyboard fires hover audio cleanly
+    el.props.onPointerLeave?.({ currentTarget: target });
+    el.props.onFocus?.({ currentTarget: target });
+    expect(onCardHover).toHaveBeenCalledTimes(2);
+    expect(globalHover).toHaveBeenCalledTimes(2);
+
+    // Click triggers press callbacks + screen onClick, never disabled press
+    el.props.onClick?.({ currentTarget: target });
+    expect(onCardPress).toHaveBeenCalledTimes(1);
+    expect(onCardPress).toHaveBeenCalledWith(expectedInfo);
+    expect(globalPress).toHaveBeenCalledTimes(1);
+    expect(globalPress).toHaveBeenCalledWith(expectedInfo);
+    expect(globalDisabledPress).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    // Unregistering stops global audio callbacks while local callbacks keep working
+    unregister();
+    expect(getSkillCardAudioHooks()).toBeNull();
+    el.props.onClick?.({ currentTarget: target });
+    expect(globalPress).toHaveBeenCalledTimes(1);
+    expect(onCardPress).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  test("infers hand index automatically for both direct card hands and slot-wrapped PvP hands when hoverIndex is omitted", () => {
+    const globalHover = vi.fn();
+    registerSkillCardAudioHooks({ onHover: globalHover });
+
+    const el = renderSkillCardElement({
+      skillId: "ocean-halo",
+      name: "Ocean Halo",
+      interactive: true,
+    });
+
+    // Slot-wrapped hand (matches .anc-pvp-card-hand > .anc-pvp-card-slot > SkillCard)
+    const slot0 = { children: [{}], parentElement: null as { children?: unknown[] } | null };
+    const slot1 = { children: [{}], parentElement: null as { children?: unknown[] } | null };
+    const slot2 = { children: [] as unknown[], parentElement: null as { children?: unknown[] } | null };
+    const hand = { children: [slot0, slot1, slot2] };
+    slot0.parentElement = hand;
+    slot1.parentElement = hand;
+    slot2.parentElement = hand;
+
+    const cardTarget = createFakeCardElement();
+    slot2.children.push(cardTarget);
+    cardTarget.parentElement = slot2;
+
+    el.props.onPointerEnter?.({ currentTarget: cardTarget });
+    expect(globalHover).toHaveBeenCalledWith({
+      index: 2,
+      rootClassId: "thalune",
+      ex: false,
+      disabled: false,
+    });
+
+    // Direct card hand (matches .anc-b-card-hand > SkillCard)
+    const directCard = createFakeCardElement();
+    directCard.parentElement = { children: [{}, directCard, {}], parentElement: null };
+    el.props.onPointerEnter?.({ currentTarget: directCard });
+    expect(globalHover).toHaveBeenLastCalledWith({
+      index: 1,
+      rootClassId: "thalune",
+      ex: false,
+      disabled: false,
+    });
+
+    // Throwing global audio hooks never block player move submission
+    const onClick = vi.fn();
+    registerSkillCardAudioHooks({
+      onPress: () => {
+        throw new Error("AudioContext blocked");
+      },
+    });
+    const clickEl = renderSkillCardElement({
+      skillId: "ocean-halo",
+      name: "Ocean Halo",
+      interactive: true,
+      onClick,
+    });
+    clickEl.props.onClick?.({ currentTarget: createFakeCardElement() });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test("disabled cards do not tilt on pointer move, do not trigger onClick, and fire onDisabledPress cleanly", () => {
+    const onClick = vi.fn();
+    const onCardPress = vi.fn();
+    const globalPress = vi.fn();
+    const globalDisabledPress = vi.fn();
+    const globalHover = vi.fn();
+
+    registerSkillCardAudioHooks({
+      onHover: globalHover,
+      onPress: globalPress,
+      onDisabledPress: globalDisabledPress,
+    });
+
+    const el = renderSkillCardElement({
+      skillId: "flame-whip",
+      name: "Flame Whip",
+      hoverIndex: 1,
+      ex: true,
+      interactive: true,
+      disabled: true,
+      onClick,
+      onCardPress,
+    });
+    const target = createFakeCardElement();
+
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 300, clientY: 200, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("");
+    expect(target.style.getPropertyValue("--anc-glint-x")).toBe("");
+    expect(target.style.getPropertyValue("--anc-glint-y")).toBe("");
+
+    el.props.onClick?.({ currentTarget: target });
+    const expectedDisabledInfo: SkillCardAudioInfo = {
+      index: 1,
+      rootClassId: "emberoth",
+      ex: true,
+      disabled: true,
+    };
+    expect(onClick).not.toHaveBeenCalled();
+    expect(globalPress).not.toHaveBeenCalled();
+    expect(onCardPress).toHaveBeenCalledWith(expectedDisabledInfo);
+    expect(globalDisabledPress).toHaveBeenCalledTimes(1);
+    expect(globalDisabledPress).toHaveBeenCalledWith(expectedDisabledInfo);
+  });
+
+  test("respects prefers-reduced-motion in both JS tilt guard and CSS stylesheet with zero em dashes", () => {
+    (globalThis as { window?: unknown }).window = {
+      matchMedia: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }),
+    };
+
+    const el = renderSkillCardElement({
+      skillId: "sunfire-halo",
+      name: "Sunfire Halo",
+      interactive: true,
+    });
+    const target = createFakeCardElement();
+    el.props.onPointerMove?.({ currentTarget: target, clientX: 300, clientY: 200, pointerType: "mouse" });
+    expect(target.style.getPropertyValue("--anc-tilt-x")).toBe("");
+    expect(target.style.getPropertyValue("--anc-tilt-y")).toBe("");
+
+    const reducedMotionIdx = kitCss.indexOf("@media (prefers-reduced-motion: reduce)");
+    expect(reducedMotionIdx).toBeGreaterThan(-1);
+    const reducedSection = kitCss.slice(reducedMotionIdx);
+    expect(reducedSection).toContain(".anc-skill-card__foil-glint");
+    expect(reducedSection).toContain("display: none");
+    expect(reducedSection).toContain(".anc-skill-card--interactive:not(:disabled):hover");
+    expect(reducedSection).toContain(".anc-skill-card--interactive:not(:disabled):active");
+    expect(reducedSection).toContain(".anc-b-card-hand");
+    expect(reducedSection).toContain(".anc-pvp-card-hand");
+    expect(reducedSection).toContain('[data-card-hand="true"]');
+    expect(reducedSection).toContain("transform: none");
+    expect(kitCss).not.toContain("\u2014");
   });
 });

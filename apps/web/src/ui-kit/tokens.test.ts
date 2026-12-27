@@ -58,6 +58,10 @@ describe("stylesheet", () => {
   test("every var() the stylesheet uses is defined", () => {
     const defined = new Set(Object.keys(cssVariables()));
     defined.add("--anc-stat-color");
+    defined.add("--anc-tilt-x");
+    defined.add("--anc-tilt-y");
+    defined.add("--anc-glint-x");
+    defined.add("--anc-glint-y");
     const used = [...kitCss.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(0);
     for (const name of used) expect(defined, name).toContain(name);
