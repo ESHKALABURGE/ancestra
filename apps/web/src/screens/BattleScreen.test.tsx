@@ -10,6 +10,7 @@ type Creature = Battle["creatures"][number];
 type Skill = Creature["skills"][number];
 type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
+type RunAway = NonNullable<Battle["runAway"]>;
 
 const page = (view: FightView, startWith?: WaitingMove) =>
   renderToStaticMarkup(<BattleScreen view={view} onLeave={() => {}} startWith={startWith} />);
@@ -60,6 +61,10 @@ const PLAIN: TurnMove = {
   effects: [{ effect: "strike", strength: 20 }],
   targets: ["wild-1", "wild-2"],
 };
+/** Running away as the server offers it: paid for by moves the player already has, by energy for more, or not at all. */
+const CAN_RUN: RunAway = { offered: true, moves: 2, energy: 0 };
+const CAN_RUN_FOR_ENERGY: RunAway = { offered: true, moves: 2, energy: 1 };
+const CANNOT_RUN: RunAway = { offered: false, moves: 2, energy: null };
 const asMove = ({ waitTurns: _waitTurns, ...rest }: Skill, targets: string[] | null): TurnMove => ({ ...rest, targets });
 
 /** A fight that is going: two of one class on each side, and it is the first of the player's creatures' turn. */
@@ -85,11 +90,18 @@ const going = (details: Partial<Battle> = {}): Battle => ({
   result: null,
   endedBy: null,
   exAwards: [],
+  runAway: CAN_RUN,
   ...details,
 });
 const over = (result: Battle["result"], endedBy: Battle["endedBy"], details: Partial<Battle> = {}): Battle =>
-  going({ status: "over", turn: null, upcomingTurns: [], result, endedBy, ...details });
-const notStarted = (canStart: boolean): FightView => ({ status: "notStarted", encounterId, kind: "wild", canStart });
+  going({ status: "over", turn: null, upcomingTurns: [], result, endedBy, runAway: null, ...details });
+const notStarted = (canStart: boolean, runAway: RunAway = CAN_RUN): FightView => ({
+  status: "notStarted",
+  encounterId,
+  kind: "wild",
+  canStart,
+  runAway,
+});
 
 test("a fight that can be fought and has not started offers Fight and Run away, and nothing else", () => {
   const text = words(notStarted(true));
@@ -99,6 +111,44 @@ test("a fight that can be fought and has not started offers Fight and Run away, 
     { label: "Fight", disabled: false },
     { label: "Run away", disabled: false },
   ]);
+});
+
+test("running away is offered with what it costs, in moves and in the energy that buys them", () => {
+  // Before the battle starts, on the player's turn, and while a target is being chosen.
+  const paid = "Run away Running away costs 2 of your paid moves.";
+  expect(words(notStarted(true))).toContain(`Fight ${paid}`);
+  expect(words(going())).toContain(paid);
+  expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain(`Choose another move ${paid}`);
+
+  const forEnergy = "Run away Running away costs 2 moves. You have too few paid moves left, so it also takes 1 energy to buy more.";
+  expect(words(notStarted(true, CAN_RUN_FOR_ENERGY))).toContain(forEnergy);
+  expect(words(going({ runAway: CAN_RUN_FOR_ENERGY }))).toContain(forEnergy);
+});
+
+test("a player who cannot pay to run away is not shown the button, and is told why and that they can fight on", () => {
+  const why =
+    "You cannot run away: it costs 2 moves, and you have too few paid moves left and not enough energy to buy more. You can still fight on.";
+  const hasRunAway = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).some((button) => button.label === "Run away");
+
+  const before = notStarted(true, CANNOT_RUN);
+  expect(words(before)).toContain(`Wild creatures appear! Fight them. Fight ${why}`);
+  expect(words(before)).not.toContain("or run away");
+  expect(buttons(before)).toEqual([{ label: "Fight", disabled: false }]);
+
+  const during = going({ runAway: CANNOT_RUN });
+  expect(words(during)).toContain(why);
+  expect(hasRunAway(during)).toBe(false);
+  // Every move can still be picked.
+  expect(buttons(during).filter((button) => !button.disabled).map((button) => button.label)).toEqual([
+    "Made-up Lash",
+    "Made-up Wave",
+    "Made-up Mend",
+    "Plain attack",
+  ]);
+
+  const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
+  expect(words(during, picked)).toContain(`Choose another move ${why}`);
+  expect(hasRunAway(during, picked)).toBe(false);
 });
 
 test("only a fight that can really be fought, is being fought or has ended takes the map's place", () => {
@@ -288,6 +338,8 @@ test.each(ENDINGS)("a fight that was %s says so, and offers only the way back to
   const text = words(view);
   expect(text).toContain(`The fight is over ${sentence} Back to the map`);
   expect(buttons(view)).toEqual([{ label: "Back to the map", disabled: false }]);
+  // Nothing is said about running away once the fight is over.
+  expect(text).not.toMatch(/run away|running away/i);
   // No move can be picked and there is no turn order once it is over. The two sides and what happened stay up.
   expect(text).not.toContain("Choose a move");
   expect(text).not.toContain("Turn order");

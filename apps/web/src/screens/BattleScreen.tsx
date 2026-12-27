@@ -3,7 +3,16 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
-import { battleNames, effectsOnCreature, eventSentence, exAwardSentence, resultWords, TARGET_WORDS, tidy } from "./battleWords";
+import {
+  battleNames,
+  effectsOnCreature,
+  eventSentence,
+  exAwardSentence,
+  resultWords,
+  runAwayWords,
+  TARGET_WORDS,
+  tidy,
+} from "./battleWords";
 import { CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
@@ -16,6 +25,10 @@ import { useAction } from "./useAction";
 // works nothing out. It sends only a skill and a target, and the answer that comes back is the new screen. That
 // is also why the turn order is always the live one (D-61, D-82), and why opening the app in the middle of a
 // fight shows the fight where it was.
+//
+// Running away (card #199, battle.md 4.1): the server says whether the player can pay to run away now and what
+// it costs. The button is shown only when it is offered, with its cost beside it. When it is not offered the
+// screen says why. The server refuses it either way if the player cannot pay.
 //
 // The only things kept in the browser are which move is waiting for its target, and which fight is on the
 // screen, so its result can still be shown after it has ended.
@@ -115,10 +128,18 @@ export function BattleScreen({
       }
     });
   };
-  const runAwayButton = (
-    <Button disabled={sending} onClick={() => send(() => runAway())}>
-      Run away
-    </Button>
+  /** The Run away button with its cost, or the reason there is none. Nothing once the fight is over. */
+  const runAwayChoice = view.runAway && (
+    <p>
+      {view.runAway.offered && (
+        <>
+          <Button disabled={sending} onClick={() => send(() => runAway())}>
+            Run away
+          </Button>{" "}
+        </>
+      )}
+      {runAwayWords(view.runAway)}
+    </p>
   );
 
   if (view.status === "notStarted") {
@@ -127,14 +148,14 @@ export function BattleScreen({
         <p role="status">{message}</p>
         <Card title="A wild fight">
           <p>
-            <strong>Wild creatures appear!</strong> Fight them, or run away.
+            <strong>Wild creatures appear!</strong> {view.runAway.offered ? "Fight them, or run away." : "Fight them."}
           </p>
           <p>
             <Button variant="primary" disabled={sending} onClick={() => send(() => startBattle())}>
               Fight
-            </Button>{" "}
-            {runAwayButton}
+            </Button>
           </p>
+          {runAwayChoice}
         </Card>
       </>
     );
@@ -226,7 +247,7 @@ export function BattleScreen({
               ))}
             </>
           )}
-          <p>{runAwayButton}</p>
+          {runAwayChoice}
         </Card>
       )}
       {view.upcomingTurns.length > 0 && (

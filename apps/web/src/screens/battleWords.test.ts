@@ -8,6 +8,7 @@ import {
   effectsOnCreature,
   eventSentence,
   resultWords,
+  runAwayWords,
   tidy,
   UNKNOWN_CREATURE,
 } from "./battleWords";
@@ -315,4 +316,23 @@ test("how a fight ended is told in plain words, with the daily reset named when 
     "This fight was still going at your daily reset, so it ended as a loss. You woke up at the entrance of this map.",
   );
   expect(resultWords(null, null)).toBe("The fight is over.");
+});
+
+test("running away says what it costs in moves, and the energy it takes when the paid moves have run out", () => {
+  expect(runAwayWords({ offered: true, moves: 2, energy: 0 })).toBe("Running away costs 2 of your paid moves.");
+  expect(runAwayWords({ offered: true, moves: 1, energy: 0 })).toBe("Running away costs 1 of your paid moves.");
+  expect(runAwayWords({ offered: true, moves: 2, energy: 1 })).toBe(
+    "Running away costs 2 moves. You have too few paid moves left, so it also takes 1 energy to buy more.",
+  );
+  expect(runAwayWords({ offered: true, moves: 1, energy: 1 })).toBe(
+    "Running away costs 1 move. You have too few paid moves left, so it also takes 1 energy to buy more.",
+  );
+  expect(runAwayWords({ offered: true, moves: 0, energy: 0 })).toBe("Running away costs nothing.");
+});
+
+test("when running away is not offered, the screen says why and that the player can fight on", () => {
+  expect(runAwayWords({ offered: false, moves: 2, energy: null })).toBe(
+    "You cannot run away: it costs 2 moves, and you have too few paid moves left and not enough energy to buy more. You can still fight on.",
+  );
+  expect(runAwayWords({ offered: false, moves: 1, energy: null })).toContain("it costs 1 move,");
 });

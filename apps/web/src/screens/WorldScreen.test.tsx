@@ -48,7 +48,8 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   boss: null,
 });
 const encounterId = "encounter-1" as NonNullable<Fight>["encounterId"];
-const notStarted = (canStart: boolean): Fight => ({ status: "notStarted", encounterId, kind: "wild", canStart });
+const runAway = { offered: true, moves: 2, energy: 0 };
+const notStarted = (canStart: boolean): Fight => ({ status: "notStarted", encounterId, kind: "wild", canStart, runAway });
 const going: Battle = {
   status: "going",
   encounterId,
@@ -71,6 +72,7 @@ const going: Battle = {
   result: null,
   endedBy: null,
   exAwards: [],
+  runAway,
 };
 
 test("with no fight, the world screen is the map", () => {

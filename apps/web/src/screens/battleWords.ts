@@ -259,6 +259,32 @@ export function resultWords(result: EncounterResult | null, endedBy: "played" | 
   return "The fight is over.";
 }
 
+/** What the server says about running away: whether the player can pay for it now, and what it costs. */
+export interface RunAwayToSay {
+  offered: boolean;
+  /** The cost in moves, and the energy it would take to buy the ones not already paid for. */
+  moves: number;
+  energy: number | null;
+}
+
+const movesWord = (moves: number) => `${tidy(moves)} ${moves === 1 ? "move" : "moves"}`;
+
+/**
+ * What running away costs, or why it is not offered, in the map's own terms: moves, which are paid for with
+ * energy (docs/design/world.md sections 2.1 and 5.2). The numbers are the server's: nothing is worked out here.
+ */
+export function runAwayWords({ offered, moves, energy }: RunAwayToSay): string {
+  if (!offered) {
+    return (
+      `You cannot run away: it costs ${movesWord(moves)}, and you have too few paid moves left and not enough energy to buy more. ` +
+      "You can still fight on."
+    );
+  }
+  if (moves <= 0) return "Running away costs nothing.";
+  if (!energy) return `Running away costs ${tidy(moves)} of your paid moves.`;
+  return `Running away costs ${movesWord(moves)}. You have too few paid moves left, so it also takes ${tidy(energy)} energy to buy more.`;
+}
+
 /** What one gene earned toward EX from a win, as the server reports it. */
 export interface ExAwardToSay {
   creatureId: string;

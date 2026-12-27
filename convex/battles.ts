@@ -25,6 +25,7 @@ import {
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
 import { rulesForWildFight } from "../packages/game-rules/src/battle/region-modifier.ts";
+import { runAwayOffer, type RunAwayOffer } from "../packages/game-rules/src/battle/running-away.ts";
 import { pickWildMove } from "../packages/game-rules/src/battle/wild-picker.ts";
 import {
   classAndStats,
@@ -47,7 +48,8 @@ import { WANDERYN_NAME } from "./creatures";
 import { ENCOUNTER_TABLES } from "./encounterTables";
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { finishFight, openFight } from "./fightEnd";
-import { findPlayer, playerForChange } from "./session";
+import { asOfToday, findPlayer, playerForChange } from "./session";
+import { WALKING } from "./standIns";
 import { teamOf } from "./team";
 import { WORLD } from "./world";
 
@@ -72,9 +74,19 @@ import { WORLD } from "./world";
 // - EX progress (#59, docs/design/breeding-ex.md section 2): a battle the player wins gives the team's genes
 //   their EX points in the same step that ends the fight (`tellTheMapIfOver`), so it happens once and only for
 //   a win. The award itself is in convex/exProgress.ts.
+// - Running away (#199, battle.md 4.1, world.md 2.1): the player leaves through `fights.runAway`
+//   (convex/fights.ts, the map's), which ends the fight as `fled` through `finishFight`. That charges the running
+//   cost and refuses a player who cannot pay it. Between two calls it is always the player's turn (see above),
+//   so running away is always in place of a move and never in the middle of a wild creature's turn. Before the
+//   battle has started there is no wild turn to interrupt, so a player may also turn back then, for the same cost.
+//   A fled fight gives nothing: only a win reaches the EX award, and the capture step (#54) must read the
+//   fight's `outcome.result` and offer a roll only when it is `win`. The view says whether running away is
+//   offered and what it costs (`runAway`), by the same rule that charges it.
+// - The daily reset (battle.md 4.2): a fight still open when the player's own day ends is ended as a loss by
+//   `moveToToday` (convex/session.ts, the map's), with `endedBy: "reset"`. Its battle stops being playable with
+//   it and gives no EX, because only a battle that is played to a win does.
 //
-// Not built here: capture (#54), boss fights (#115), running away as a choice on the battle screen (#199), and
-// hiding skills a player has not discovered (#197). `fights.runAway` still works as it did.
+// Not built here: capture (#54), boss fights (#115) and hiding skills a player has not discovered (#197).
 
 /** The two sides of a battle on the map. */
 export const PLAYER_SIDE = "player";
@@ -145,6 +157,14 @@ export async function mustBePlayed(ctx: QueryCtx, fight: Fight): Promise<boolean
 export function rulesForFight(fight: Pick<Fight, "position">): BattleRules {
   return rulesForWildFight(STARTING_BATTLE_RULES, findRegion(WORLD, fight.position.region)?.modifier);
 }
+
+/**
+ * Whether this player can run away from a fight right now, and what it costs (battle.md 4.1, world.md 2.1).
+ * It asks the rule `finishFight` charges and refuses by (convex/fightEnd.ts), with the same settings, so the
+ * screen is never offered what the server would refuse. A day that has just ended is counted as ended.
+ */
+const runAwayOfferFor = (player: Doc<"players">): RunAwayOffer =>
+  runAwayOffer(asOfToday(player, Date.now()), { world: WORLD, settings: WALKING });
 
 /** The battle saved for a fight, if it has started. It is kept after the fight ends. */
 export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
@@ -465,8 +485,11 @@ export interface BattleCreatureView {
 
 /** Everything the battle screen is told. */
 export type BattleView =
-  /** The fight is open and its battle has not started. `canStart` is false while only the stand-in can end it. */
-  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean }
+  /**
+   * The fight is open and its battle has not started. `canStart` is false while only the stand-in can end it.
+   * `runAway` is whether the player can run away now, and what it costs.
+   */
+  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer }
   | {
       status: "going" | "over";
       encounterId: Id<"encounters">;
@@ -494,6 +517,11 @@ export type BattleView =
       endedBy: "played" | "reset" | null;
       /** What a win added to the team's genes, one entry for each creature that earned. Empty unless the fight was won. */
       exAwards: ExAwardView[];
+      /**
+       * Whether the player can run away now, in place of a move, and what it costs (battle.md 4.1). The screen
+       * shows the choice only when `offered` is true. Null once the fight is over.
+       */
+      runAway: RunAwayOffer | null;
     };
 
 const classNameOf = (classId: string) =>
@@ -563,7 +591,13 @@ export const view = query({
     if (!saved) {
       // A fight that ended with no battle (the stand-in won it, or the player ran) has nothing to show.
       if (fight.outcome) return null;
-      return { status: "notStarted", encounterId: fight._id, kind: fight.kind, canStart: realBattleCanBeMade(fight) };
+      return {
+        status: "notStarted",
+        encounterId: fight._id,
+        kind: fight.kind,
+        canStart: realBattleCanBeMade(fight),
+        runAway: runAwayOfferFor(player),
+      };
     }
 
     const battle = battleIn(saved);
@@ -600,6 +634,7 @@ export const view = query({
       result: fight.outcome?.result ?? null,
       endedBy: fight.outcome?.endedBy ?? null,
       exAwards: exAwardsOf(saved),
+      runAway: going ? runAwayOfferFor(player) : null,
     };
   },
 });

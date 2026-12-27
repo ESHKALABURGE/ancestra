@@ -213,6 +213,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     encounterId: fight.encounterId,
     kind: "wild",
     canStart: true,
+    runAway: { offered: true, moves: 2, energy: 0 },
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
