@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import lockedRegion from "../content/regions/locked-region.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
@@ -123,7 +124,7 @@ test("region 3 opens only once a player has the level and has beaten its boss, a
   await setTotalLevel(LEVEL);
   expect(await region3OnTheMap()).toMatchObject({ open: true });
   await walk("up", 1);
-  expect(await here()).toMatchObject({ regionLabel: "Region 3", position: { region: region3, map: { x: 1, y: 2 } } });
+  expect(await here()).toMatchObject({ regionLabel: lockedRegion.label, position: { region: region3, map: { x: 1, y: 2 } } });
 
   // A map there can now be travelled to, until the level is lost. The boss does not have to be beaten again.
   const inRegion3 = { region: region3, map: { x: 1, y: 2 } };
@@ -133,7 +134,7 @@ test("region 3 opens only once a player has the level and has beaten its boss, a
   await expect(tala.mutation(api.walk.travel, inRegion3)).rejects.toThrow("That region is locked.");
   await setTotalLevel(LEVEL);
   await tala.mutation(api.walk.travel, inRegion3);
-  expect((await here()).regionLabel).toBe("Region 3");
+  expect((await here()).regionLabel).toBe(lockedRegion.label);
 });
 
 test("starting the boss fight opens its sealed file on the server, and nothing sealed reaches the browser before it is used", async () => {
