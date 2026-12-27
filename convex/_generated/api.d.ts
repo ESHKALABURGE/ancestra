@@ -31,6 +31,8 @@ import type * as fights from "../fights.js";
 import type * as matchShape from "../matchShape.js";
 import type * as matches from "../matches.js";
 import type * as players from "../players.js";
+import type * as record from "../record.js";
+import type * as recordSettings from "../recordSettings.js";
 import type * as reset from "../reset.js";
 import type * as session from "../session.js";
 import type * as settings from "../settings.js";
@@ -71,6 +73,8 @@ declare const fullApi: ApiFromModules<{
   matchShape: typeof matchShape;
   matches: typeof matches;
   players: typeof players;
+  record: typeof record;
+  recordSettings: typeof recordSettings;
   reset: typeof reset;
   session: typeof session;
   settings: typeof settings;
