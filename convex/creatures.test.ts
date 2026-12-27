@@ -6,7 +6,7 @@ import { api } from "./_generated/api";
 import { TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayer } from "./test.setup";
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 

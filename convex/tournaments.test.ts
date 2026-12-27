@@ -17,7 +17,7 @@ import type { FixtureView, PastTournament, TournamentView } from "./tournaments"
 import { TOURNAMENT_SETTINGS } from "./tournamentSettings";
 import { tournamentSchema } from "./tournamentShape";
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
