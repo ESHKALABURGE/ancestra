@@ -1,0 +1,389 @@
+{
+  "id": "emberoth",
+  "name": "Emberoth",
+  "element": "fire",
+  "parts": {
+    "crown": [
+      {
+        "id": "spark-tuft",
+        "name": "Spark Tuft",
+        "rarity": "common",
+        "description": "One enemy takes more damage for a short time.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "ember-circlet",
+        "name": "Ember Circlet",
+        "rarity": "common",
+        "description": "Every enemy takes a bit more damage.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          }
+        ]
+      },
+      {
+        "id": "flame-crest",
+        "name": "Flame Crest",
+        "rarity": "uncommon",
+        "description": "The whole team deals more damage.",
+        "effects": [
+          {
+            "effect": "empower",
+            "target": "all-allies"
+          }
+        ]
+      },
+      {
+        "id": "furnace-horns",
+        "name": "Furnace Horns",
+        "rarity": "uncommon",
+        "description": "One enemy burns and misses its next turn.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 2
+          },
+          {
+            "effect": "stun",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "sunfire-halo",
+        "name": "Sunfire Halo",
+        "rarity": "rare",
+        "description": "Burns every enemy, and they take more damage.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 2
+          },
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          }
+        ]
+      }
+    ],
+    "eyes": [
+      {
+        "id": "spark-glance",
+        "name": "Spark Glance",
+        "rarity": "common",
+        "description": "A small hit, then this creature deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ember-gaze",
+        "name": "Ember Gaze",
+        "rarity": "common",
+        "description": "A small hit, then this creature heals a little every turn.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "burning-stare",
+        "name": "Burning Stare",
+        "rarity": "uncommon",
+        "description": "Burns one enemy, and this creature deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 2
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "furnace-glare",
+        "name": "Furnace Glare",
+        "rarity": "uncommon",
+        "description": "Hits one enemy and heals the most hurt friend.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "heal",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "eyes-of-the-sun",
+        "name": "Eyes of the Sun",
+        "rarity": "rare",
+        "description": "The whole team heals every turn and deals more damage.",
+        "effects": [
+          {
+            "effect": "recovery",
+            "target": "all-allies"
+          },
+          {
+            "effect": "empower",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "arms": [
+      {
+        "id": "fiery-fists",
+        "name": "Fiery Fists",
+        "rarity": "common",
+        "description": "One strong hit on one enemy.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "ember-claws",
+        "name": "Ember Claws",
+        "rarity": "common",
+        "description": "A smaller hit on one enemy that also burns it.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 2
+          }
+        ]
+      },
+      {
+        "id": "flame-whip",
+        "name": "Flame Whip",
+        "rarity": "uncommon",
+        "description": "Hits every enemy.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          }
+        ]
+      },
+      {
+        "id": "furnace-hammers",
+        "name": "Furnace Hammers",
+        "rarity": "uncommon",
+        "description": "Hits one enemy, who then takes more damage for a short time.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "sunforged-blades",
+        "name": "Sunforged Blades",
+        "rarity": "rare",
+        "description": "Hits and burns every enemy.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 2
+          }
+        ]
+      }
+    ],
+    "mantle": [
+      {
+        "id": "smoke-cloak",
+        "name": "Smoke Cloak",
+        "rarity": "common",
+        "description": "A small hit, then this creature hides so enemies can't target it for a moment.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ash-coat",
+        "name": "Ash Coat",
+        "rarity": "common",
+        "description": "A small hit, then this creature shields itself.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "flame-cape",
+        "name": "Flame Cape",
+        "rarity": "uncommon",
+        "description": "Hits one enemy and shields the most hurt friend.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "shield",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "furnace-shell",
+        "name": "Furnace Shell",
+        "rarity": "uncommon",
+        "description": "Shields itself and burns one enemy.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 2
+          }
+        ]
+      },
+      {
+        "id": "sunrise-wings",
+        "name": "Sunrise Wings",
+        "rarity": "rare",
+        "description": "Shields the whole team, which also deals more damage.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          },
+          {
+            "effect": "empower",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "tail": [
+      {
+        "id": "spark-trail",
+        "name": "Spark Trail",
+        "rarity": "common",
+        "description": "Makes itself faster for a few turns.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ember-lash",
+        "name": "Ember Lash",
+        "rarity": "common",
+        "description": "Burns one enemy.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "one-enemy",
+            "turns": 2
+          }
+        ]
+      },
+      {
+        "id": "comet-tail",
+        "name": "Comet Tail",
+        "rarity": "uncommon",
+        "description": "Makes a friend faster for a few turns.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "furnace-flail",
+        "name": "Furnace Flail",
+        "rarity": "uncommon",
+        "description": "Burns every enemy.",
+        "effects": [
+          {
+            "effect": "damage-over-time",
+            "target": "all-enemies",
+            "turns": 2
+          }
+        ]
+      },
+      {
+        "id": "sunstreak",
+        "name": "Sunstreak",
+        "rarity": "rare",
+        "description": "Hits every enemy and makes the whole team faster.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ]
+  }
+}
