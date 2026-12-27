@@ -40,207 +40,209 @@ export interface IslandTerritory {
   bounds: { x: number; y: number; width: number; height: number };
   center: { x: number; y: number };
   centerPct: { left: number; top: number };
+  /** Lower-edge pin position leaving 85%+ of unlocked painted region art unobstructed. */
+  pinPct: { left: number; top: number };
   driftVariant: "a" | "b" | "c";
 }
 
 type Pt = readonly [number, number];
 
-// 4x4 grid of organic junction nodes spanning the 960x540 sea-and-island stage.
-// Every territory shares exact boundary nodes with its neighbors so all 9 regions interlock seamlessly
-// into one unified fantasy island at equal regional scale.
+// Massive unified continent 4x4 organic grid (~85% land, ~15% scenic turquoise coastal rim).
+// Every territory shares exact boundary nodes with its neighbors at equal regional scale, while
+// interior seams are NEVER drawn with hard lines so unlocked biomes blend seamlessly.
 const GRID_NODES: readonly (readonly Pt[])[] = [
   [
-    [152, 74],
-    [362, 56],
-    [598, 58],
-    [804, 78],
+    [62, 48],
+    [334, 26],
+    [628, 28],
+    [896, 52],
   ],
   [
-    [126, 200],
-    [366, 198],
-    [596, 200],
-    [832, 202],
+    [36, 188],
+    [336, 186],
+    [626, 190],
+    [924, 190],
   ],
   [
-    [132, 344],
-    [358, 344],
-    [604, 340],
-    [828, 342],
+    [40, 354],
+    [330, 354],
+    [632, 350],
+    [920, 352],
   ],
   [
-    [164, 466],
-    [366, 482],
-    [596, 480],
-    [796, 462],
+    [76, 488],
+    [338, 512],
+    [626, 510],
+    [854, 482],
   ],
 ];
 
 // Sculpted interior waypoints along each horizontal edge (4 rows x 3 columns, West -> East).
 const HORIZ_MIDS: readonly (readonly (readonly Pt[])[])[] = [
-  // Row 0: Northern outer fantasy coastline
+  // Row 0: Northern jagged fantasy coastline
   [
     [
-      [184, 58],
-      [224, 68],
-      [268, 50],
-      [316, 64],
+      [110, 30],
+      [164, 42],
+      [220, 22],
+      [280, 36],
     ],
     [
-      [406, 44],
-      [454, 58],
-      [502, 42],
-      [552, 56],
+      [392, 18],
+      [454, 34],
+      [514, 18],
+      [574, 32],
     ],
     [
-      [644, 48],
-      [692, 66],
-      [736, 54],
-      [774, 66],
+      [684, 22],
+      [744, 38],
+      [804, 26],
+      [856, 38],
     ],
   ],
-  // Row 1: Organic northern interior ridge border (separating row 0 from row 1)
+  // Row 1: Organic northern interior contour (used for clip/feather masks only, never stroked)
   [
     [
-      [174, 192],
-      [224, 206],
-      [276, 194],
-      [324, 204],
+      [104, 180],
+      [172, 194],
+      [242, 182],
+      [294, 192],
     ],
     [
-      [412, 190],
-      [464, 204],
-      [514, 192],
-      [558, 204],
+      [398, 178],
+      [468, 194],
+      [536, 180],
+      [584, 194],
     ],
     [
-      [644, 192],
-      [694, 206],
-      [744, 194],
-      [790, 206],
+      [688, 182],
+      [758, 196],
+      [826, 182],
+      [880, 194],
     ],
   ],
-  // Row 2: Organic southern interior valley border (separating row 1 from row 2)
+  // Row 2: Organic southern interior contour (used for clip/feather masks only, never stroked)
   [
     [
-      [180, 336],
-      [230, 350],
-      [278, 338],
-      [320, 348],
+      [108, 346],
+      [174, 360],
+      [242, 348],
+      [290, 358],
     ],
     [
-      [408, 352],
-      [460, 338],
-      [512, 350],
-      [560, 336],
+      [394, 362],
+      [464, 346],
+      [536, 360],
+      [588, 346],
     ],
     [
-      [652, 348],
-      [702, 334],
-      [750, 346],
-      [792, 338],
+      [692, 358],
+      [760, 344],
+      [828, 358],
+      [878, 346],
     ],
   ],
-  // Row 3: Southern outer fantasy coastline
+  // Row 3: Southern jagged fantasy coastline (SE gently tucked to frame the bottom-right compass rose)
   [
     [
-      [202, 482],
-      [248, 470],
-      [292, 488],
-      [332, 476],
+      [126, 508],
+      [184, 494],
+      [244, 514],
+      [294, 502],
     ],
     [
-      [414, 494],
-      [462, 478],
-      [512, 494],
-      [558, 482],
+      [400, 520],
+      [462, 504],
+      [526, 520],
+      [580, 506],
     ],
     [
-      [642, 488],
-      [688, 472],
-      [734, 484],
-      [768, 472],
+      [682, 514],
+      [738, 498],
+      [794, 504],
+      [830, 492],
     ],
   ],
 ];
 
 // Sculpted interior waypoints along each vertical edge (4 columns x 3 rows, North -> South).
 const VERT_MIDS: readonly (readonly (readonly Pt[])[])[] = [
-  // Col 0: Western outer fantasy coastline
+  // Col 0: Western jagged fantasy coastline
   [
     [
-      [130, 98],
-      [142, 126],
-      [118, 154],
-      [134, 178],
+      [42, 78],
+      [54, 110],
+      [28, 142],
+      [44, 166],
     ],
     [
-      [108, 232],
-      [128, 262],
-      [106, 294],
-      [124, 320],
+      [20, 224],
+      [40, 260],
+      [20, 296],
+      [38, 326],
     ],
     [
-      [118, 374],
-      [142, 402],
-      [130, 432],
-      [148, 452],
+      [28, 388],
+      [50, 420],
+      [42, 452],
+      [58, 474],
     ],
   ],
-  // Col 1: Organic western interior mountain/coast border
+  // Col 1: Organic western interior contour (Cinderback <-> Wakeshore feathered transition zone)
   [
     [
-      [356, 92],
-      [372, 126],
-      [358, 162],
+      [326, 68],
+      [344, 108],
+      [328, 148],
     ],
     [
-      [374, 234],
-      [356, 270],
-      [370, 308],
+      [346, 228],
+      [326, 270],
+      [342, 314],
     ],
     [
-      [352, 378],
-      [368, 414],
-      [356, 448],
+      [324, 394],
+      [342, 436],
+      [328, 476],
     ],
   ],
-  // Col 2: Organic eastern interior border
+  // Col 2: Organic eastern interior contour
   [
     [
-      [604, 92],
-      [590, 128],
-      [604, 164],
+      [636, 70],
+      [620, 110],
+      [636, 150],
     ],
     [
-      [588, 236],
-      [606, 272],
-      [592, 308],
+      [618, 232],
+      [638, 272],
+      [622, 312],
     ],
     [
-      [610, 376],
-      [592, 412],
-      [604, 446],
+      [638, 392],
+      [620, 434],
+      [634, 474],
     ],
   ],
-  // Col 3: Eastern outer fantasy coastline
+  // Col 3: Eastern jagged fantasy coastline
   [
     [
-      [826, 104],
-      [814, 132],
-      [838, 158],
-      [822, 182],
+      [918, 82],
+      [906, 114],
+      [932, 146],
+      [916, 170],
     ],
     [
-      [850, 234],
-      [830, 266],
-      [848, 296],
-      [832, 322],
+      [940, 226],
+      [920, 262],
+      [938, 298],
+      [922, 328],
     ],
     [
-      [842, 374],
-      [818, 402],
-      [830, 430],
-      [812, 450],
+      [930, 384],
+      [904, 416],
+      [896, 446],
+      [874, 468],
     ],
   ],
 ];
@@ -278,6 +280,8 @@ function buildTerritory(x: number, y: number): IslandTerritory {
   const maxY = Math.max(...ys);
   const cx = Math.round((minX + maxX) / 2);
   const cy = Math.round((minY + maxY) / 2);
+  // Pin floats near the bottom third of each unlocked region, leaving 85%+ of painted terrain open.
+  const pinY = Math.min(OVERMAP_VIEWBOX.height - 28, Math.round(cy + (maxY - minY) * 0.28));
   const variants: readonly ("a" | "b" | "c")[] = ["a", "b", "c"];
 
   return {
@@ -291,17 +295,21 @@ function buildTerritory(x: number, y: number): IslandTerritory {
       left: Number(((cx / OVERMAP_VIEWBOX.width) * 100).toFixed(2)),
       top: Number(((cy / OVERMAP_VIEWBOX.height) * 100).toFixed(2)),
     },
+    pinPct: {
+      left: Number(((cx / OVERMAP_VIEWBOX.width) * 100).toFixed(2)),
+      top: Number(((pinY / OVERMAP_VIEWBOX.height) * 100).toFixed(2)),
+    },
     driftVariant: variants[(x + y * 2) % variants.length]!,
   };
 }
 
-/** All 9 equally-scaled interlocking island territories in exact N-S-E-W 3x3 compass order. */
+/** All 9 equally-scaled interlocking continent territories in exact N-S-E-W 3x3 compass order. */
 export const ISLAND_TERRITORIES: readonly IslandTerritory[] = Array.from(
   { length: WORLD_SIZE.regions ** 2 },
   (_, index) => buildTerritory(index % WORLD_SIZE.regions, Math.floor(index / WORLD_SIZE.regions)),
 );
 
-/** Unified outer coastline path wrapping all 9 interlocking territories as one fantasy island. */
+/** Continuous unified outer coastline path wrapping the entire 9-region continent. */
 const ISLAND_OUTER_PATH = pointsToSvgPath([
   ...horizEdge(0, 0),
   ...horizEdge(1, 0).slice(1),
@@ -349,172 +357,329 @@ function PixelLockIcon({ size = 14 }: { size?: number }) {
   );
 }
 
+interface CloudPuffSpec {
+  dx: number;
+  dy: number;
+  rx: number;
+  ry: number;
+  tier: "under" | "mid" | "crest";
+}
+
+// Bespoke, irregular, asymmetrical cloud-sea cluster shapes per 3x3 territory so hidden zones unite
+// into ONE sweeping, organic fantasy cloud-sea (never stamped identical clouds!) and billow naturally
+// across the perimeter of unlocked clearings so zero hard boundary edges ever appear.
+const CLOUD_FORMATIONS_BY_CELL: Record<string, readonly CloudPuffSpec[]> = {
+  // NW (0,0): Swirling caldera storm vortex blanketing the NW headland & northern rim of Cinderback
+  "0,0": [
+    { dx: -102, dy: 44, rx: 94, ry: 52, tier: "under" },
+    { dx: 12, dy: 52, rx: 108, ry: 48, tier: "under" },
+    { dx: 112, dy: 34, rx: 92, ry: 54, tier: "under" },
+    { dx: -92, dy: -26, rx: 86, ry: 48, tier: "mid" },
+    { dx: 82, dy: -32, rx: 96, ry: 48, tier: "mid" },
+    { dx: -14, dy: -24, rx: 98, ry: 52, tier: "mid" },
+    { dx: -36, dy: 18, rx: 84, ry: 40, tier: "crest" },
+    { dx: 54, dy: 12, rx: 74, ry: 36, tier: "crest" },
+  ],
+  // N (1,0): Towering sunlit cumulus bank billowing gently along Wakeshore's northern hills
+  "1,0": [
+    { dx: -116, dy: 44, rx: 96, ry: 54, tier: "under" },
+    { dx: -18, dy: 52, rx: 112, ry: 48, tier: "under" },
+    { dx: 104, dy: 46, rx: 102, ry: 54, tier: "under" },
+    { dx: -68, dy: -22, rx: 96, ry: 52, tier: "mid" },
+    { dx: 58, dy: -18, rx: 98, ry: 50, tier: "mid" },
+    { dx: 10, dy: 12, rx: 88, ry: 40, tier: "crest" },
+    { dx: -82, dy: 16, rx: 66, ry: 34, tier: "crest" },
+  ],
+  // NE (2,0): Sweeping diagonal wind-sheared cloud front stretching toward the NE cape
+  "2,0": [
+    { dx: -112, dy: 34, rx: 104, ry: 56, tier: "under" },
+    { dx: 18, dy: 48, rx: 112, ry: 50, tier: "under" },
+    { dx: 106, dy: 28, rx: 88, ry: 50, tier: "under" },
+    { dx: -52, dy: -26, rx: 94, ry: 48, tier: "mid" },
+    { dx: 68, dy: -22, rx: 88, ry: 46, tier: "mid" },
+    { dx: 6, dy: 8, rx: 90, ry: 40, tier: "crest" },
+    { dx: -74, dy: 18, rx: 66, ry: 32, tier: "crest" },
+  ],
+  // W (0,1): Coastal fog bank (only rendered if cell 0,1 is hidden)
+  "0,1": [
+    { dx: -92, dy: 36, rx: 96, ry: 54, tier: "under" },
+    { dx: 96, dy: 32, rx: 98, ry: 54, tier: "under" },
+    { dx: -12, dy: -38, rx: 116, ry: 56, tier: "mid" },
+    { dx: 76, dy: -26, rx: 92, ry: 48, tier: "mid" },
+    { dx: 8, dy: 20, rx: 92, ry: 42, tier: "crest" },
+  ],
+  // Center (1,1): Central cloud shelf (only rendered if cell 1,1 is hidden)
+  "1,1": [
+    { dx: -102, dy: 34, rx: 104, ry: 54, tier: "under" },
+    { dx: 102, dy: 36, rx: 104, ry: 54, tier: "under" },
+    { dx: 0, dy: -36, rx: 122, ry: 56, tier: "mid" },
+    { dx: -32, dy: 14, rx: 88, ry: 40, tier: "crest" },
+    { dx: 52, dy: 12, rx: 78, ry: 38, tier: "crest" },
+  ],
+  // E (2,1): Billowing eastern highland cloud-sea hugging Wakeshore's eastern foothill edge
+  "2,1": [
+    { dx: -114, dy: -42, rx: 94, ry: 56, tier: "under" },
+    { dx: -116, dy: 24, rx: 92, ry: 58, tier: "under" },
+    { dx: -86, dy: 58, rx: 98, ry: 48, tier: "under" },
+    { dx: 72, dy: 28, rx: 102, ry: 56, tier: "under" },
+    { dx: 24, dy: -40, rx: 104, ry: 52, tier: "mid" },
+    { dx: -34, dy: 8, rx: 94, ry: 46, tier: "mid" },
+    { dx: 48, dy: -4, rx: 82, ry: 38, tier: "crest" },
+    { dx: -24, dy: 34, rx: 74, ry: 34, tier: "crest" },
+  ],
+  // SW (0,2): Sweeping southern sea-mist billowing gently against Cinderback's lower lava coast
+  "0,2": [
+    { dx: -106, dy: -46, rx: 96, ry: 52, tier: "under" },
+    { dx: 6, dy: -50, rx: 112, ry: 48, tier: "under" },
+    { dx: 114, dy: -40, rx: 96, ry: 54, tier: "under" },
+    { dx: -24, dy: 34, rx: 116, ry: 50, tier: "under" },
+    { dx: -80, dy: 10, rx: 84, ry: 44, tier: "mid" },
+    { dx: 48, dy: 18, rx: 96, ry: 44, tier: "mid" },
+    { dx: -12, dy: -8, rx: 86, ry: 38, tier: "crest" },
+    { dx: 68, dy: -6, rx: 64, ry: 32, tier: "crest" },
+  ],
+  // S (1,2): Broad undulating cloud bank rolling along Wakeshore's southern shoreline
+  "1,2": [
+    { dx: -118, dy: -46, rx: 98, ry: 52, tier: "under" },
+    { dx: -10, dy: -52, rx: 114, ry: 48, tier: "under" },
+    { dx: 112, dy: -44, rx: 102, ry: 52, tier: "under" },
+    { dx: -6, dy: 32, rx: 124, ry: 50, tier: "under" },
+    { dx: -56, dy: -14, rx: 92, ry: 46, tier: "mid" },
+    { dx: 62, dy: -12, rx: 94, ry: 46, tier: "mid" },
+    { dx: -4, dy: 8, rx: 88, ry: 38, tier: "crest" },
+    { dx: 78, dy: 18, rx: 66, ry: 30, tier: "crest" },
+  ],
+  // SE (2,2): Swirling cloud tail tapering naturally near the SE bay & compass corner
+  "2,2": [
+    { dx: -114, dy: -42, rx: 102, ry: 54, tier: "under" },
+    { dx: 16, dy: -44, rx: 104, ry: 50, tier: "under" },
+    { dx: -32, dy: 28, rx: 108, ry: 48, tier: "under" },
+    { dx: -68, dy: 4, rx: 88, ry: 42, tier: "mid" },
+    { dx: 46, dy: 6, rx: 82, ry: 40, tier: "mid" },
+    { dx: -8, dy: -12, rx: 80, ry: 36, tier: "crest" },
+  ],
+};
+
 /**
- * 100% opaque layered 16-bit cloud bank rendered in SVG directly above shrouded locked or uncharted
- * territories so zero underlying terrain ever peeks through.
+ * 100% opaque varied, organic 16-bit cloud cluster for one hidden territory.
+ * Uses nested <g> (outer translates to territory center, inner drifts gently via CSS) so SVG coordinates
+ * and CSS animations never collide. Zero translucency ensures hidden land never leaks through.
  */
-function OpaqueSvgCloudBank({
-  cx,
-  cy,
+function OrganicCloudSeaCluster({
+  territory,
   variant,
-  driftVariant,
 }: {
-  cx: number;
-  cy: number;
+  territory: IslandTerritory;
   variant: "locked" | "uncharted";
-  driftVariant: "a" | "b" | "c";
 }) {
+  const puffs = CLOUD_FORMATIONS_BY_CELL[territory.key] ?? CLOUD_FORMATIONS_BY_CELL["1,1"]!;
   const palette =
     variant === "locked"
       ? {
-          outline: "#161124",
-          shadow: "#271F3C",
-          mid: "#3E3258",
-          top: "#5B4C78",
-          rim: "#7A699C",
+          outline: "#151024",
+          under: "#261E3B",
+          mid: "#3D3158",
+          crest: "#574876",
+          highlight: "#756599",
         }
       : {
-          outline: "#222938",
-          shadow: "#98A3B5",
-          mid: "#D5DAE2",
-          top: "#F3EEE1",
-          rim: "#FFFDF6",
+          outline: "#232B3C",
+          under: "#92A0B5",
+          mid: "#CFD6E1",
+          crest: "#F2EDE0",
+          highlight: "#FFFDF6",
         };
 
   return (
-    <g transform={`translate(${cx}, ${cy})`} opacity="1">
-      <g className={`anc-svg-cloud-drift anc-svg-cloud-drift--${driftVariant}`} opacity="1">
-        {/* Back-left opaque cloud shelf */}
-        <g opacity="1">
-          <rect
-            x="-82"
-            y="-32"
-            width="88"
-            height="40"
-            rx="14"
-            fill={palette.shadow}
-            stroke={palette.outline}
-            strokeWidth="2.5"
-          />
-          <rect x="-76" y="-36" width="70" height="28" rx="11" fill={palette.mid} />
-          <rect x="-66" y="-33" width="44" height="10" rx="5" fill={palette.top} />
-        </g>
-
-        {/* Back-right opaque cloud shelf */}
-        <g opacity="1">
-          <rect
-            x="-4"
-            y="-26"
-            width="88"
-            height="42"
-            rx="14"
-            fill={palette.shadow}
-            stroke={palette.outline}
-            strokeWidth="2.5"
-          />
-          <rect x="4" y="-32" width="72" height="30" rx="11" fill={palette.mid} />
-          <rect x="14" y="-29" width="46" height="10" rx="5" fill={palette.top} />
-        </g>
-
-        {/* Central foreground opaque 16-bit cloud dome */}
-        <g opacity="1">
-          <rect
-            x="-62"
-            y="-16"
-            width="124"
-            height="46"
-            rx="16"
-            fill={palette.shadow}
-            stroke={palette.outline}
-            strokeWidth="2.5"
-          />
-          <rect x="-54" y="-22" width="108" height="36" rx="13" fill={palette.mid} />
-          <rect
-            x="-38"
-            y="-34"
-            width="76"
-            height="30"
-            rx="12"
-            fill={palette.top}
-            stroke={palette.outline}
-            strokeWidth="2"
-          />
-          <rect x="-28" y="-30" width="52" height="10" rx="5" fill={palette.rim} />
-          <rect x="-46" y="-12" width="92" height="14" rx="6" fill={palette.top} />
-        </g>
+    <g transform={`translate(${territory.center.x}, ${territory.center.y})`} opacity="1">
+      <g className={`anc-svg-cloud-drift anc-svg-cloud-drift--${territory.driftVariant}`} opacity="1">
+        {puffs.map((puff, index) => {
+          const fill =
+            puff.tier === "under" ? palette.under : puff.tier === "mid" ? palette.mid : palette.crest;
+          const showHighlight = puff.tier !== "under";
+          return (
+            <g key={index} opacity="1">
+              {/* Cool slate-blue / dark underside shadow */}
+              <ellipse
+                cx={puff.dx}
+                cy={puff.dy + 5}
+                rx={puff.rx}
+                ry={puff.ry}
+                fill={palette.under}
+                stroke={palette.outline}
+                strokeWidth="2.2"
+                opacity="1"
+              />
+              {/* Main 100% opaque cloud body */}
+              <ellipse
+                cx={puff.dx}
+                cy={puff.dy}
+                rx={puff.rx - 2}
+                ry={puff.ry - 2}
+                fill={fill}
+                opacity="1"
+              />
+              {/* Warm sunlit ivory-mist top crest */}
+              {showHighlight && (
+                <ellipse
+                  cx={puff.dx - puff.rx * 0.08}
+                  cy={puff.dy - puff.ry * 0.28}
+                  rx={puff.rx * 0.64}
+                  ry={puff.ry * 0.4}
+                  fill={puff.tier === "crest" ? palette.highlight : palette.crest}
+                  opacity="1"
+                />
+              )}
+            </g>
+          );
+        })}
       </g>
     </g>
   );
 }
 
-/** Decorative 16-bit turquoise sea waves, tiny offshore sea rocks, antique brass filigree, and N/E/S/W Compass Rose. */
+/**
+ * Subtle hand-painted foothill rocks, mossy boulders, and dotted golden traveler trails nestled organically
+ * across the feathered border between orthogonally adjacent unlocked regions.
+ */
+function UnlockedTerrainBridge({
+  a,
+  b,
+  isHorizontal,
+}: {
+  a: IslandTerritory;
+  b: IslandTerritory;
+  isHorizontal: boolean;
+}) {
+  const midX = Math.round((a.center.x + b.center.x) / 2);
+  const midY = Math.round((a.center.y + b.center.y) / 2);
+  const ctrlX = isHorizontal ? midX : midX - 12;
+  const ctrlY = isHorizontal ? midY - 12 : midY;
+  const trailPath = `M${a.center.x} ${a.center.y} Q${ctrlX} ${ctrlY} ${b.center.x} ${b.center.y}`;
+
+  // Scattered organic mossy volcanic boulders / warm earthen stones softening the biome transition.
+  const stones = isHorizontal
+    ? [
+        { x: midX - 14, y: midY - 46, rx: 10, ry: 6, mossy: true },
+        { x: midX + 8, y: midY - 26, rx: 7, ry: 4.5, mossy: false },
+        { x: midX - 6, y: midY + 26, rx: 11, ry: 6, mossy: true },
+        { x: midX + 12, y: midY + 48, rx: 8, ry: 5, mossy: false },
+      ]
+    : [
+        { x: midX - 48, y: midY - 8, rx: 10, ry: 6, mossy: false },
+        { x: midX - 22, y: midY + 8, rx: 8, ry: 4.5, mossy: true },
+        { x: midX + 26, y: midY - 6, rx: 11, ry: 6, mossy: false },
+        { x: midX + 52, y: midY + 6, rx: 8, ry: 5, mossy: true },
+      ];
+
+  return (
+    <g data-travel-trail={`${a.key}->${b.key}`} pointerEvents="none" aria-hidden="true">
+      {/* Subtle scattered mossy foothill boulders along the feathered biome boundary */}
+      {stones.map((stone, idx) => (
+        <g key={idx}>
+          <ellipse
+            cx={stone.x}
+            cy={stone.y + 2}
+            rx={stone.rx}
+            ry={stone.ry}
+            fill="#1E172E"
+            opacity="0.38"
+          />
+          <ellipse
+            cx={stone.x}
+            cy={stone.y}
+            rx={stone.rx}
+            ry={stone.ry}
+            fill={stone.mossy ? "#5D7A4E" : "#6D5B53"}
+            stroke="#1E172E"
+            strokeWidth="1.5"
+          />
+          <ellipse
+            cx={stone.x - 2}
+            cy={stone.y - 1.5}
+            rx={stone.rx * 0.52}
+            ry={stone.ry * 0.42}
+            fill={stone.mossy ? "#8BB06B" : "#9A8476"}
+          />
+        </g>
+      ))}
+
+      {/* Subtle dotted warm-gold traveler trail linking adjacent unlocked regions */}
+      <path
+        d={trailPath}
+        fill="none"
+        stroke="#1E172E"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeDasharray="1 14"
+        opacity="0.72"
+      />
+      <path
+        d={trailPath}
+        fill="none"
+        stroke="#FFE17D"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeDasharray="1 14"
+        opacity="0.92"
+      />
+    </g>
+  );
+}
+
+/** Scenic turquoise rim sea, tiny wave glints, antique brass corners, and compact N/E/S/W Compass Rose. */
 function OceanBackdropAndCompass() {
   return (
     <>
       <rect width={OVERMAP_VIEWBOX.width} height={OVERMAP_VIEWBOX.height} fill="url(#anc-ocean-grad)" />
 
-      {/* Subtle cartographer rhumb lines across the surrounding sea */}
-      <g stroke="#FFF4D4" strokeOpacity="0.1" strokeWidth="1" strokeDasharray="6 8">
-        <line x1="0" y1="135" x2="960" y2="135" />
-        <line x1="0" y1="270" x2="960" y2="270" />
-        <line x1="0" y1="405" x2="960" y2="405" />
-        <line x1="240" y1="0" x2="240" y2="540" />
-        <line x1="480" y1="0" x2="480" y2="540" />
-        <line x1="720" y1="0" x2="720" y2="540" />
+      {/* Sparkling 16-bit ocean wave crests tucked around the tight scenic coastal rim */}
+      <g className="anc-ocean-waves" fill="none" stroke="#DCF6F4" strokeLinecap="round" strokeWidth="2.2">
+        <path d="M10 92 Q18 87 26 92" opacity="0.65" />
+        <path d="M6 276 Q14 271 22 276" opacity="0.58" />
+        <path d="M12 456 Q20 451 28 456" opacity="0.62" />
+        <path d="M934 94 Q942 89 950 94" opacity="0.62" />
+        <path d="M936 272 Q944 267 952 272" opacity="0.58" />
+        <path d="M236 11 Q246 7 256 11" opacity="0.54" />
+        <path d="M698 12 Q708 8 718 12" opacity="0.54" />
+        <path d="M220 529 Q230 525 240 529" opacity="0.54" />
+        <path d="M692 528 Q702 524 712 528" opacity="0.54" />
       </g>
 
-      {/* Sparkling 16-bit ocean wave crests */}
-      <g className="anc-ocean-waves" fill="none" stroke="#DCF6F4" strokeLinecap="round" strokeWidth="2.5">
-        <path d="M44 102 Q54 96 64 102 Q74 108 84 102" opacity="0.65" />
-        <path d="M58 264 Q68 258 78 264 Q88 270 98 264" opacity="0.58" />
-        <path d="M42 424 Q54 418 66 424 Q78 430 90 424" opacity="0.62" />
-        <path d="M862 118 Q874 112 886 118 Q898 124 910 118" opacity="0.64" />
-        <path d="M876 286 Q886 280 896 286 Q906 292 916 286" opacity="0.56" />
-        <path d="M312 24 Q324 18 336 24 Q348 30 360 24" opacity="0.54" />
-        <path d="M614 26 Q626 20 638 26 Q650 32 662 26" opacity="0.56" />
-        <path d="M268 514 Q280 508 292 514 Q304 520 316 514" opacity="0.55" />
-        <path d="M664 514 Q676 508 688 514 Q700 520 712 514" opacity="0.55" />
+      {/* Tiny offshore coastal sea rocks */}
+      <g fill="#6E5A4C" stroke="#1E172E" strokeWidth="1.6">
+        <ellipse cx="22" cy="176" rx="7" ry="4" />
+        <ellipse cx="940" cy="186" rx="7" ry="4" />
+        <ellipse cx="44" cy="512" rx="8" ry="4.5" />
       </g>
 
-      {/* Tiny decorative offshore shoal rocks */}
-      <g fill="#6E5A4C" stroke="#1E172E" strokeWidth="2">
-        <ellipse cx="78" cy="186" rx="11" ry="6" />
-        <ellipse cx="892" cy="212" rx="10" ry="6" />
-        <ellipse cx="94" cy="368" rx="9" ry="5" />
-        <ellipse cx="478" cy="516" rx="12" ry="5" />
+      {/* Subtle antique brass cartographer corner flourishes */}
+      <g fill="none" stroke="#F2B33D" strokeWidth="2.2" opacity="0.86">
+        <path d="M10 42 L10 10 L42 10 M15 30 L15 15 L30 15" />
+        <path d="M918 10 L950 10 L950 42 M930 15 L945 15 L945 30" />
+        <path d="M10 498 L10 530 L42 530 M15 510 L15 525 L30 525" />
       </g>
 
-      {/* Antique brass cartographer corner flourishes */}
-      <g fill="none" stroke="#F2B33D" strokeWidth="2.5" opacity="0.88">
-        <path d="M12 54 L12 12 L54 12 M18 38 L18 18 L38 18" />
-        <path d="M906 12 L948 12 L948 54 M922 18 L942 18 L942 38" />
-        <path d="M12 486 L12 528 L54 528 M18 502 L18 522 L38 522" />
-        <path d="M906 528 L948 528 L948 486 M922 522 L942 522 L942 502" />
-      </g>
-
-      {/* Crisp N / E / S / W Compass Rose in the bottom-right sea corner */}
-      <g className="anc-overmap-compass-rose" transform="translate(894, 464)" aria-hidden="true">
-        <circle cx="0" cy="0" r="36" fill="#17445C" fillOpacity="0.92" stroke="#1E172E" strokeWidth="3" />
-        <circle cx="0" cy="0" r="31" fill="none" stroke="#F2B33D" strokeWidth="2" />
-        <circle cx="0" cy="0" r="24" fill="none" stroke="#FFF4D4" strokeOpacity="0.35" strokeWidth="1" />
-        {/* Diagonal brass points */}
-        <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="#B58938" stroke="#1E172E" strokeWidth="1.2" />
-        {/* Cardinal compass star (North highlighted in crimson-gold) */}
-        <polygon points="0,-24 5,-4 0,-1 -5,-4" fill="#D94B38" stroke="#1E172E" strokeWidth="1.4" />
-        <polygon points="0,24 5,4 0,1 -5,4" fill="#FBF3DE" stroke="#1E172E" strokeWidth="1.4" />
-        <polygon points="24,0 4,5 1,0 4,-5" fill="#F2B33D" stroke="#1E172E" strokeWidth="1.4" />
-        <polygon points="-24,0 -4,5 -1,0 -4,-5" fill="#FBF3DE" stroke="#1E172E" strokeWidth="1.4" />
-        <circle cx="0" cy="0" r="4" fill="#FFE17D" stroke="#1E172E" strokeWidth="1.5" />
-        <text x="0" y="-39" textAnchor="middle" className="anc-compass-rose__cardinal anc-compass-rose__cardinal--n">
+      {/* Compact N / E / S / W Compass Rose tucked cleanly in the bottom-right sea corner */}
+      <g className="anc-overmap-compass-rose" transform="translate(912, 492)" aria-hidden="true">
+        <circle cx="0" cy="0" r="24" fill="#17445C" fillOpacity="0.94" stroke="#1E172E" strokeWidth="2.5" />
+        <circle cx="0" cy="0" r="20" fill="none" stroke="#F2B33D" strokeWidth="1.6" />
+        <polygon points="0,-11 3,-3 11,0 3,3 0,11 -3,3 -11,0 -3,-3" fill="#B58938" stroke="#1E172E" strokeWidth="1" />
+        <polygon points="0,-17 3.8,-3 0,-0.5 -3.8,-3" fill="#D94B38" stroke="#1E172E" strokeWidth="1.2" />
+        <polygon points="0,17 3.8,3 0,0.5 -3.8,3" fill="#FBF3DE" stroke="#1E172E" strokeWidth="1.2" />
+        <polygon points="17,0 3,3.8 0.5,0 3,-3.8" fill="#F2B33D" stroke="#1E172E" strokeWidth="1.2" />
+        <polygon points="-17,0 -3,3.8 -0.5,0 -3,-3.8" fill="#FBF3DE" stroke="#1E172E" strokeWidth="1.2" />
+        <circle cx="0" cy="0" r="3" fill="#FFE17D" stroke="#1E172E" strokeWidth="1.2" />
+        <text x="0" y="-27" textAnchor="middle" className="anc-compass-rose__cardinal anc-compass-rose__cardinal--n">
           N
         </text>
-        <text x="0" y="49" textAnchor="middle" className="anc-compass-rose__cardinal">
+        <text x="0" y="36" textAnchor="middle" className="anc-compass-rose__cardinal">
           S
         </text>
-        <text x="43" y="4" textAnchor="middle" className="anc-compass-rose__cardinal">
+        <text x="31" y="3.5" textAnchor="middle" className="anc-compass-rose__cardinal">
           E
         </text>
-        <text x="-43" y="4" textAnchor="middle" className="anc-compass-rose__cardinal">
+        <text x="-31" y="3.5" textAnchor="middle" className="anc-compass-rose__cardinal">
           W
         </text>
       </g>
@@ -539,10 +704,10 @@ export interface WorldAtlasViewProps {
 
 /**
  * Pure presentation view for the Island Cartographer's Atlas:
- * - Macro View (default): 100% accurate N-S-E-W 3x3 interlocking fantasy island composed of 9 equally-scaled
- *   sculpted territories. Unlocked regions reveal their painted 16-bit terrain artwork; locked and uncharted
- *   regions render 100% opaque shrouded silhouettes and thick drifting 16-bit clouds with zero hidden terrain.
- * - Region Zoom View: replaces the entire Atlas interior with the chosen region's biome-styled 3x3 map chart.
+ * - Macro View (default): Massive unified N-S-E-W 3x3 fantasy continent (~85% land) with zero interior cut
+ *   lines, feathered seamless biome blending for unlocked regions, one sweeping 100% opaque cloud-sea over
+ *   locked and uncharted territories, and sleek floating map pins leaving 85%+ of terrain unobstructed.
+ * - Region Zoom View: Replaces the entire Atlas interior with the chosen region's biome-styled 3x3 map chart.
  */
 export function WorldAtlasView({
   world,
@@ -806,7 +971,7 @@ export function WorldAtlasView({
     );
   }
 
-  // Macro View: 100% accurate N-S-E-W 3x3 interlocking fantasy island overmap.
+  // Macro View: Massive cohesive N-S-E-W 3x3 fantasy continent with seamless feathered biome blending.
   const territoryEntries = ISLAND_TERRITORIES.map((territory) => {
     const region = world.regions.find((r) => sameCell(r.cell, territory.cell)) ?? null;
     const biome = region
@@ -816,25 +981,20 @@ export function WorldAtlasView({
     return { territory, region, biome, state };
   });
 
-  // Compute dotted golden travel trails connecting orthogonally adjacent UNLOCKED territories.
-  const travelTrails: Array<{ id: string; d: string; midX: number; midY: number }> = [];
-  for (const a of territoryEntries) {
-    if (a.state !== "open") continue;
-    for (const b of territoryEntries) {
-      if (b.state !== "open") continue;
+  const openEntries = territoryEntries.filter(
+    (entry): entry is typeof entry & { region: WorldRegionData; biome: BiomeId } =>
+      entry.state === "open" && entry.region !== null && entry.biome !== null,
+  );
+  const hiddenEntries = territoryEntries.filter((entry) => entry.state !== "open");
+
+  // Compute organic terrain bridges & dotted trails between orthogonally adjacent unlocked regions.
+  const unlockedPairs: Array<{ a: IslandTerritory; b: IslandTerritory; isHorizontal: boolean }> = [];
+  for (const a of openEntries) {
+    for (const b of openEntries) {
       const dx = b.territory.cell.x - a.territory.cell.x;
       const dy = b.territory.cell.y - a.territory.cell.y;
       if ((dx === 1 && dy === 0) || (dx === 0 && dy === 1)) {
-        const midX = Math.round((a.territory.center.x + b.territory.center.x) / 2);
-        const midY = Math.round((a.territory.center.y + b.territory.center.y) / 2);
-        const ctrlX = dx === 1 ? midX : midX - 10;
-        const ctrlY = dy === 1 ? midY : midY - 10;
-        travelTrails.push({
-          id: `${a.territory.key}->${b.territory.key}`,
-          d: `M${a.territory.center.x} ${a.territory.center.y} Q${ctrlX} ${ctrlY} ${b.territory.center.x} ${b.territory.center.y}`,
-          midX: ctrlX,
-          midY: ctrlY,
-        });
+        unlockedPairs.push({ a: a.territory, b: b.territory, isHorizontal: dx === 1 });
       }
     }
   }
@@ -852,274 +1012,259 @@ export function WorldAtlasView({
             viewBox={`0 0 ${OVERMAP_VIEWBOX.width} ${OVERMAP_VIEWBOX.height}`}
             className="anc-overmap-svg"
             role="img"
-            aria-label="Illustrated 3 by 3 fantasy island map showing open regions and shrouded uncharted lands"
+            aria-label="Illustrated 3 by 3 fantasy continent map with seamless biomes and shrouded uncharted lands"
           >
             <defs>
-              <radialGradient id="anc-ocean-grad" cx="50%" cy="48%" r="62%">
-                <stop offset="0%" stopColor="#3DA4B8" />
+              <radialGradient id="anc-ocean-grad" cx="50%" cy="48%" r="64%">
+                <stop offset="0%" stopColor="#3DA6BA" />
                 <stop offset="56%" stopColor="#2A7E9D" />
-                <stop offset="100%" stopColor="#1B5572" />
+                <stop offset="100%" stopColor="#19516D" />
               </radialGradient>
 
-              {/* 100% opaque shrouded silhouettes for locked and uncharted territories */}
+              {/* ONE unified twilight-mist shadowed landmass fill across all hidden areas (zero grid seams!) */}
+              <linearGradient id="anc-continent-shroud-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#2A3142" stopOpacity="1" />
+                <stop offset="50%" stopColor="#232A3A" stopOpacity="1" />
+                <stop offset="100%" stopColor="#1B2130" stopOpacity="1" />
+              </linearGradient>
+
               <linearGradient id="anc-shroud-locked-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#352B4A" stopOpacity="1" />
-                <stop offset="55%" stopColor="#261E39" stopOpacity="1" />
-                <stop offset="100%" stopColor="#191328" stopOpacity="1" />
+                <stop offset="0%" stopColor="#312746" stopOpacity="1" />
+                <stop offset="55%" stopColor="#241C37" stopOpacity="1" />
+                <stop offset="100%" stopColor="#1A1429" stopOpacity="1" />
               </linearGradient>
 
-              <linearGradient id="anc-shroud-uncharted-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#3B4555" stopOpacity="1" />
-                <stop offset="55%" stopColor="#2C3544" stopOpacity="1" />
-                <stop offset="100%" stopColor="#202734" stopOpacity="1" />
-              </linearGradient>
+              {/* Soft Gaussian feather filter for seamless hand-painted biome blending */}
+              <filter
+                id="anc-biome-feather"
+                filterUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width={OVERMAP_VIEWBOX.width}
+                height={OVERMAP_VIEWBOX.height}
+              >
+                <feGaussianBlur stdDeviation="14" />
+              </filter>
 
-              <linearGradient id="anc-open-rim-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#FFE694" stopOpacity="0.18" />
-                <stop offset="45%" stopColor="#000000" stopOpacity="0" />
-                <stop offset="100%" stopColor="#1E172E" stopOpacity="0.28" />
-              </linearGradient>
+              {/* ONE continuous unified continent outer silhouette clipPath */}
+              <clipPath id="anc-continent-clip">
+                <path d={ISLAND_OUTER_PATH} />
+              </clipPath>
 
-              {/* Organic interlocking clipPath per territory */}
-              {territoryEntries.map(({ territory }) => (
-                <clipPath key={territory.key} id={`anc-territory-clip-${territory.cell.x}-${territory.cell.y}`}>
+              {/* Individual territory clipPaths (Pass 1 solid base) & feathered masks (Pass 2 seamless blend) */}
+              {openEntries.map(({ territory }) => (
+                <clipPath key={`clip-${territory.key}`} id={`anc-territory-clip-${territory.cell.x}-${territory.cell.y}`}>
                   <path d={territory.path} />
                 </clipPath>
               ))}
+              {openEntries.map(({ territory }) => (
+                <mask
+                  key={`mask-${territory.key}`}
+                  id={`anc-biome-mask-${territory.cell.x}-${territory.cell.y}`}
+                  maskUnits="userSpaceOnUse"
+                  x="0"
+                  y="0"
+                  width={OVERMAP_VIEWBOX.width}
+                  height={OVERMAP_VIEWBOX.height}
+                >
+                  <path
+                    d={territory.path}
+                    fill="#FFFFFF"
+                    stroke="#FFFFFF"
+                    strokeWidth="24"
+                    strokeLinejoin="round"
+                    filter="url(#anc-biome-feather)"
+                  />
+                </mask>
+              ))}
             </defs>
 
-            {/* Layer 1: Sparkling 16-bit turquoise sea, waves, brass flourishes, and N/E/S/W Compass Rose */}
+            {/* Layer 1: Scenic turquoise rim sea, wave crests, brass corners, and compact N/E/S/W Compass Rose */}
             <OceanBackdropAndCompass />
 
-            {/* Layer 2: Unified island coastal shallows, seafoam surf, and southern cliff shadow */}
+            {/* Layer 2: Unified continent outer coastline surf & cliff drop-shadow (outer ocean rim ONLY!) */}
             <g className="anc-island-coast-aura" aria-hidden="true">
               <path
                 d={ISLAND_OUTER_PATH}
                 fill="none"
-                stroke="#53C1D1"
-                strokeWidth="26"
+                stroke="#57C6D6"
+                strokeWidth="22"
                 strokeLinejoin="round"
-                opacity="0.48"
+                opacity="0.52"
               />
               <path
                 d={ISLAND_OUTER_PATH}
                 fill="none"
-                stroke="#E4FBF8"
-                strokeWidth="10"
+                stroke="#E6FCF9"
+                strokeWidth="8.5"
                 strokeLinejoin="round"
-                strokeDasharray="18 7"
+                strokeDasharray="16 7"
                 className="anc-island-seafoam"
               />
-              <path d={ISLAND_OUTER_PATH} transform="translate(0, 7)" fill="#163547" opacity="0.62" />
+              <path d={ISLAND_OUTER_PATH} transform="translate(0, 6)" fill="#143243" opacity="0.65" />
             </g>
 
-            {/* Layer 3: All 9 equally-scaled interlocking territories in exact N-S-E-W positions */}
-            <g className="anc-island-territories">
-              {territoryEntries.map(({ territory, region, biome, state }) => {
-                const clipId = `anc-territory-clip-${territory.cell.x}-${territory.cell.y}`;
-                const isCurrent = Boolean(region && region === current);
+            {/* Layer 3: ONE Continuous Cohesive Continent clipped to the single outer shoreline */}
+            <g clipPath="url(#anc-continent-clip)">
+              {/* 3A. Seamless 100% opaque shadowed landmass base covering the entire continent (zero grid lines!) */}
+              <path d={ISLAND_OUTER_PATH} fill="url(#anc-continent-shroud-grad)" opacity="1" />
 
-                if (state === "open" && region && biome) {
-                  const terrainSrc = regionTerrainImageSrc(biome);
-                  const fallbackFill =
-                    biome === "region-1" ? "#4F8F4F" : biome === "region-2" ? "#5A322C" : "#3E2656";
+              {/* Subtle abstract topographic hill contour sweeps across the shadowed continent */}
+              <g fill="none" stroke="#3E4960" strokeOpacity="0.28" strokeWidth="2" pointerEvents="none">
+                <path d="M84 150 Q260 88 470 132 T870 124" />
+                <path d="M74 398 Q290 356 502 414 T862 406" />
+                <path d="M126 472 Q350 424 584 466 T826 458" />
+              </g>
 
-                  return (
-                    <g
-                      key={territory.key}
-                      className={
-                        isCurrent
-                          ? "anc-territory anc-territory--open anc-territory--current"
-                          : "anc-territory anc-territory--open"
-                      }
-                      data-territory-cell={territory.key}
-                      data-region-state="open"
-                      data-region-id={region.id}
-                      onClick={() => onSelectRegion(region.id)}
-                    >
-                      <g clipPath={`url(#${clipId})`}>
-                        <rect
-                          x={territory.bounds.x}
-                          y={territory.bounds.y}
-                          width={territory.bounds.width}
-                          height={territory.bounds.height}
-                          fill={fallbackFill}
-                        />
-                        <image
-                          href={terrainSrc}
-                          x={territory.bounds.x - 4}
-                          y={territory.bounds.y - 4}
-                          width={territory.bounds.width + 8}
-                          height={territory.bounds.height + 8}
-                          preserveAspectRatio="xMidYMid slice"
-                          className="anc-overmap-terrain-img"
-                        />
-                        <rect
-                          x={territory.bounds.x}
-                          y={territory.bounds.y}
-                          width={territory.bounds.width}
-                          height={territory.bounds.height}
-                          fill="url(#anc-open-rim-sheen)"
-                          pointerEvents="none"
-                        />
-                      </g>
-
-                      {/* Warm gilded cliff/coastline border */}
-                      <path
-                        d={territory.path}
-                        fill="none"
-                        stroke={isCurrent ? "#FFE17D" : "#F2B33D"}
-                        strokeWidth={isCurrent ? "5" : "3.5"}
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d={territory.path}
-                        fill="none"
-                        stroke="#1E172E"
-                        strokeWidth="2.2"
-                        strokeLinejoin="round"
-                      />
-                    </g>
-                  );
-                }
-
-                if (state === "locked" && region) {
-                  return (
-                    <g
-                      key={territory.key}
-                      className="anc-territory anc-territory--locked"
-                      data-territory-cell={territory.key}
-                      data-region-state="locked"
-                      data-region-id={region.id}
-                      onClick={() => onInspectLocked(region.id)}
-                    >
-                      {/* 100% OPAQUE shrouded dark twilight silhouette with zero terrain art */}
-                      <path
-                        d={territory.path}
-                        fill="url(#anc-shroud-locked-grad)"
-                        opacity="1"
-                        stroke="#161124"
-                        strokeWidth="2.6"
-                        strokeLinejoin="round"
-                      />
-                      {/* Abstract shadowed cliff contour lines (no terrain spoilers) */}
-                      <g clipPath={`url(#${clipId})`} pointerEvents="none">
-                        <path
-                          d={`M${territory.bounds.x + 28} ${territory.center.y + 34} Q${territory.center.x} ${territory.center.y - 44} ${territory.bounds.x + territory.bounds.width - 26} ${territory.center.y + 30}`}
-                          fill="none"
-                          stroke="#4D3F68"
-                          strokeOpacity="0.45"
-                          strokeWidth="2"
-                        />
-                        <path
-                          d={`M${territory.bounds.x + 54} ${territory.center.y + 42} Q${territory.center.x + 6} ${territory.center.y - 14} ${territory.bounds.x + territory.bounds.width - 52} ${territory.center.y + 38}`}
-                          fill="none"
-                          stroke="#140F22"
-                          strokeOpacity="0.7"
-                          strokeWidth="2"
-                        />
-                      </g>
-                      <path
-                        d={territory.path}
-                        fill="none"
-                        stroke="#8B6E3A"
-                        strokeOpacity="0.55"
-                        strokeWidth="2"
-                        strokeLinejoin="round"
-                      />
-                      {/* 100% opaque layered storm cloud banks concealing the locked territory */}
-                      <g clipPath={`url(#${clipId})`} pointerEvents="none">
-                        <OpaqueSvgCloudBank
-                          cx={territory.center.x}
-                          cy={territory.center.y}
-                          variant="locked"
-                          driftVariant={territory.driftVariant}
-                        />
-                      </g>
-                    </g>
-                  );
-                }
-
-                // Uncharted future territory: 100% opaque shrouded silhouette + opaque drifting clouds.
+              {/* 3B. Pass 1: Solid edge-to-edge painted terrain base for unlocked regions (prevents dark seam dip) */}
+              {openEntries.map(({ territory, biome }) => {
+                const terrainSrc = regionTerrainImageSrc(biome);
+                const fallbackFill =
+                  biome === "region-1" ? "#4F8F4F" : biome === "region-2" ? "#5A322C" : "#3E2656";
                 return (
                   <g
-                    key={territory.key}
-                    className="anc-territory anc-territory--uncharted"
-                    data-territory-cell={territory.key}
-                    data-region-state="uncharted"
+                    key={`base-${territory.key}`}
+                    clipPath={`url(#anc-territory-clip-${territory.cell.x}-${territory.cell.y})`}
+                    pointerEvents="none"
                   >
-                    <path
-                      d={territory.path}
-                      fill="url(#anc-shroud-uncharted-grad)"
-                      opacity="1"
-                      stroke="#1B212E"
-                      strokeWidth="2.4"
-                      strokeLinejoin="round"
+                    <rect
+                      x={territory.bounds.x - 4}
+                      y={territory.bounds.y - 4}
+                      width={territory.bounds.width + 8}
+                      height={territory.bounds.height + 8}
+                      fill={fallbackFill}
                     />
-                    <g clipPath={`url(#${clipId})`} pointerEvents="none">
-                      <path
-                        d={`M${territory.bounds.x + 24} ${territory.center.y + 28} Q${territory.center.x} ${territory.center.y - 34} ${territory.bounds.x + territory.bounds.width - 24} ${territory.center.y + 24}`}
-                        fill="none"
-                        stroke="#525E73"
-                        strokeOpacity="0.42"
-                        strokeWidth="2"
-                      />
-                      <OpaqueSvgCloudBank
-                        cx={territory.center.x}
-                        cy={territory.center.y}
-                        variant="uncharted"
-                        driftVariant={territory.driftVariant}
-                      />
-                    </g>
+                    <image
+                      href={terrainSrc}
+                      x={territory.bounds.x - 16}
+                      y={territory.bounds.y - 16}
+                      width={territory.bounds.width + 32}
+                      height={territory.bounds.height + 32}
+                      preserveAspectRatio="xMidYMid slice"
+                      className="anc-overmap-terrain-img"
+                    />
                   </g>
                 );
               })}
+
+              {/* 3C. Pass 2: Feathered organic biome blending across neighboring unlocked territories (ZERO cut lines!) */}
+              {openEntries.map(({ territory, biome }) => {
+                const terrainSrc = regionTerrainImageSrc(biome);
+                return (
+                  <g
+                    key={`blend-${territory.key}`}
+                    mask={`url(#anc-biome-mask-${territory.cell.x}-${territory.cell.y})`}
+                    pointerEvents="none"
+                  >
+                    <image
+                      href={terrainSrc}
+                      x={territory.bounds.x - 24}
+                      y={territory.bounds.y - 24}
+                      width={territory.bounds.width + 48}
+                      height={territory.bounds.height + 48}
+                      preserveAspectRatio="xMidYMid slice"
+                      className="anc-overmap-terrain-img"
+                    />
+                  </g>
+                );
+              })}
+
+              {/* 3D. Subtle hand-painted foothill boulder bridges & dotted trails between adjacent unlocked biomes */}
+              {unlockedPairs.map(({ a, b, isHorizontal }) => (
+                <UnlockedTerrainBridge key={`${a.key}->${b.key}`} a={a} b={b} isHorizontal={isHorizontal} />
+              ))}
+
+              {/* 3E. 100% opaque dark shroud over locked territories (covers any feather spillover, zero cut lines) */}
+              {hiddenEntries.map(({ territory, state }) => (
+                <path
+                  key={`shroud-${territory.key}`}
+                  d={territory.path}
+                  fill={state === "locked" ? "url(#anc-shroud-locked-grad)" : "url(#anc-continent-shroud-grad)"}
+                  opacity="1"
+                  pointerEvents="none"
+                />
+              ))}
+
+              {/* 3F. ONE sweeping, organic, 100% opaque cloud-sea covering all hidden lands and billowing naturally */}
+              <g className="anc-cloud-sea" pointerEvents="none">
+                {hiddenEntries.map(({ territory, state }) => (
+                  <OrganicCloudSeaCluster
+                    key={`clouds-${territory.key}`}
+                    territory={territory}
+                    variant={state === "locked" ? "locked" : "uncharted"}
+                  />
+                ))}
+              </g>
+
+              {/* 3G. Clean invisible interactive hit-areas for all 9 territories (hover warmth, click zoom, exact state attrs) */}
+              <g className="anc-island-territories">
+                {territoryEntries.map(({ territory, region, state }) => {
+                  if (state === "open" && region) {
+                    const isCurrent = region === current;
+                    return (
+                      <g
+                        key={territory.key}
+                        className={
+                          isCurrent
+                            ? "anc-territory anc-territory--open anc-territory--current"
+                            : "anc-territory anc-territory--open"
+                        }
+                        data-territory-cell={territory.key}
+                        data-region-state="open"
+                        data-region-id={region.id}
+                        onClick={() => onSelectRegion(region.id)}
+                      >
+                        <path d={territory.path} className="anc-territory__hit" />
+                      </g>
+                    );
+                  }
+
+                  if (state === "locked" && region) {
+                    return (
+                      <g
+                        key={territory.key}
+                        className="anc-territory anc-territory--locked"
+                        data-territory-cell={territory.key}
+                        data-region-state="locked"
+                        data-region-id={region.id}
+                        onClick={() => onInspectLocked(region.id)}
+                      >
+                        <path d={territory.path} className="anc-territory__hit" />
+                      </g>
+                    );
+                  }
+
+                  return (
+                    <g
+                      key={territory.key}
+                      className="anc-territory anc-territory--uncharted"
+                      data-territory-cell={territory.key}
+                      data-region-state="uncharted"
+                    >
+                      <path d={territory.path} className="anc-territory__hit" />
+                    </g>
+                  );
+                })}
+              </g>
             </g>
 
-            {/* Unified dark-ink outer coastline crisp edge */}
+            {/* Crisp outer dark-ink coastline rim wrapping ONLY the outer ocean shore (zero interior cut lines!) */}
             <path
               d={ISLAND_OUTER_PATH}
               fill="none"
               stroke="#1E172E"
-              strokeWidth="3.5"
+              strokeWidth="3.2"
               strokeLinejoin="round"
               pointerEvents="none"
             />
-
-            {/* Layer 4: Dotted golden travel trails linking adjacent unlocked regions */}
-            {travelTrails.length > 0 && (
-              <g className="anc-overmap-trails" pointerEvents="none" aria-hidden="true">
-                {travelTrails.map((trail) => (
-                  <g key={trail.id} data-travel-trail={trail.id}>
-                    <path
-                      d={trail.d}
-                      fill="none"
-                      stroke="#1E172E"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                      strokeDasharray="1 13"
-                    />
-                    <path
-                      d={trail.d}
-                      fill="none"
-                      stroke="#FFE17D"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray="1 13"
-                    />
-                    <circle cx={trail.midX} cy={trail.midY} r="4.5" fill="#F2B33D" stroke="#1E172E" strokeWidth="2" />
-                  </g>
-                ))}
-              </g>
-            )}
           </svg>
 
-          {/* Subtle top-left Cartographer's Atlas ribbon */}
+          {/* Compact top-left Cartographer's Atlas ribbon */}
           <div className="anc-overmap-hud" aria-hidden="true">
             <span className="anc-overmap-hud__caption">Island Cartographer&apos;s Atlas</span>
           </div>
 
-          {/* Layer 5: Interactive region beacons & subtle Uncharted hover markers positioned at exact 3x3 centers */}
+          {/* Layer 4: Sleek floating map pins (leaving 85%+ of unlocked terrain completely unobstructed!) */}
           {territoryEntries.map(({ territory, region, biome, state }) => {
             if (state === "open" && region && biome) {
               const visitedCount = region.maps.filter((m) => m.visited).length;
@@ -1132,42 +1277,35 @@ export function WorldAtlasView({
                   key={region.id}
                   type="button"
                   className={[
-                    "anc-overmap-beacon",
-                    `anc-overmap-beacon--${biome}`,
-                    isCurrent ? "anc-overmap-beacon--current" : "",
+                    "anc-map-pin",
+                    `anc-map-pin--${biome}`,
+                    isCurrent ? "anc-map-pin--current" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
-                  style={{ left: `${territory.centerPct.left}%`, top: `${territory.centerPct.top}%` }}
+                  style={{ left: `${territory.pinPct.left}%`, top: `${territory.pinPct.top}%` }}
                   aria-label={`${region.label} (${territory.compassLabel}, ${meta.islandTitle}, ${visitedCount} of ${region.maps.length} maps visited${isCurrent ? ", You are here" : ""})`}
                   data-region-beacon={region.id}
                   data-region-cell={territory.key}
                   onClick={() => onSelectRegion(region.id)}
                 >
                   {isCurrent && (
-                    <span className="anc-overmap-beacon__here">
-                      <span className="anc-overmap-beacon__here-dot" aria-hidden="true" />
+                    <span className="anc-map-pin__here">
+                      <span className="anc-map-pin__here-dot" aria-hidden="true" />
                       <span>You are here</span>
                     </span>
                   )}
-                  <span className="anc-overmap-beacon__head">
-                    <span
-                      className={`anc-overmap-beacon__gem anc-overmap-beacon__gem--${biome}`}
-                      aria-hidden="true"
-                    />
-                    <span className="anc-overmap-beacon__name">{region.label}</span>
+                  <span className={`anc-map-pin__gem anc-map-pin__gem--${biome}`} aria-hidden="true" />
+                  <span className="anc-map-pin__name">{region.label}</span>
+                  <span className="anc-map-pin__count">
+                    {visitedCount}/{region.maps.length}
                   </span>
-                  <span className="anc-overmap-beacon__pills">
-                    <span className="anc-overmap-pill">
-                      {visitedCount}/{region.maps.length} maps
+                  {hasBoss && (
+                    <span className="anc-map-pin__boss" title="Boss">
+                      <PixelIcon name="crown" scale={1} />
+                      <span className="anc-sr-only">Boss</span>
                     </span>
-                    {hasBoss && (
-                      <span className="anc-overmap-pill anc-overmap-pill--boss">
-                        <PixelIcon name="crown" scale={1} />
-                        <span>Boss</span>
-                      </span>
-                    )}
-                  </span>
+                  )}
                 </button>
               );
             }
@@ -1182,8 +1320,8 @@ export function WorldAtlasView({
                   type="button"
                   className={
                     isInspected
-                      ? "anc-overmap-beacon anc-overmap-beacon--locked anc-overmap-beacon--inspected"
-                      : "anc-overmap-beacon anc-overmap-beacon--locked"
+                      ? "anc-map-pin-locked anc-map-pin-locked--inspected"
+                      : "anc-map-pin-locked"
                   }
                   style={{ left: `${territory.centerPct.left}%`, top: `${territory.centerPct.top}%` }}
                   aria-label={`${region.label} (${territory.compassLabel}, Locked). ${gateSummary}`}
@@ -1193,15 +1331,10 @@ export function WorldAtlasView({
                   data-region-cell={territory.key}
                   onClick={() => onInspectLocked(region.id)}
                 >
-                  <span className="anc-overmap-beacon__head">
-                    <span className="anc-overmap-beacon__lock-crest" aria-hidden="true">
-                      <PixelLockIcon size={12} />
-                    </span>
-                    <span className="anc-overmap-beacon__name">{region.label}</span>
+                  <span className="anc-map-pin-locked__medallion" aria-hidden="true">
+                    <PixelLockIcon size={14} />
                   </span>
-                  <span className="anc-overmap-beacon__pills">
-                    <span className="anc-overmap-pill anc-overmap-pill--locked">Locked</span>
-                  </span>
+                  <span className="anc-map-pin-locked__tag">{region.label}</span>
                   <span className="anc-overmap-beacon__tooltip" role="tooltip">
                     {gateSummary}
                   </span>
@@ -1320,7 +1453,7 @@ export interface WorldMapCardProps {
   initialZoomedRegionId?: string | null;
 }
 
-/** Accurate N-S-E-W 3x3 Interlocking Fantasy Island Overmap with opaque shrouded fog-of-war and region zoom (#95, #294). */
+/** Cohesive N-S-E-W 3x3 Fantasy Continent Overmap with feathered biome blending, opaque cloud-sea, and region zoom (#95, #294). */
 export function WorldMapCard({
   embedded = false,
   onTraveled,

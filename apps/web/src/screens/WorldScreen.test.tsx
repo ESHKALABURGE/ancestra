@@ -485,9 +485,12 @@ test("default World Map macro view renders the 9-territory N-S-E-W interlocking 
   serverSays({ here: here(false), fight: null, world: sampleWorldMap });
   const html = renderToStaticMarkup(<WorldScreen initialOverlay="atlas" />);
 
-  // Panoramic 16:9 sea-and-island SVG stage is active with N/E/S/W Compass Rose and zero nested region view or double card chrome.
+  // Panoramic 16:9 massive continent SVG stage with unified continent clip, feathered biome blending, and N/E/S/W Compass Rose.
   expect(html).toContain('data-atlas-view="overmap"');
   expect(html).toContain(`viewBox="0 0 ${OVERMAP_VIEWBOX.width} ${OVERMAP_VIEWBOX.height}"`);
+  expect(html).toContain('id="anc-continent-clip"');
+  expect(html).toContain('id="anc-biome-feather"');
+  expect(html).toContain('stdDeviation="14"');
   expect(html).toContain("anc-overmap-compass-rose");
   expect(html).not.toContain('data-atlas-view="region"');
   expect(html).not.toContain("The world");
@@ -522,11 +525,13 @@ test("default World Map macro view renders the 9-territory N-S-E-W interlocking 
   expect(unchartedMatches).toHaveLength(6);
   expect(html).toContain("Uncharted");
 
-  // Unlocked beacons show You are here, visited/9 maps, and Boss badge.
+  // Sleek floating map pins show You are here, compact 2/9 visited counter, Boss crown, and locked brass medallion.
   expect(html).toContain('data-region-beacon="wakeshore"');
   expect(html).toContain('data-region-beacon="cinderback"');
+  expect(html).toContain("anc-map-pin");
+  expect(html).toContain("anc-map-pin-locked__medallion");
   expect(html).toContain("You are here");
-  expect(html).toContain("2/9 maps");
+  expect(html).toContain(">2/9<");
   expect(html).toContain("Boss");
   expect(html).not.toContain("—");
 });
@@ -731,13 +736,24 @@ test("N-S-E-W territory geometry enforces accurate compass relationships, equal 
   expect(underglow.center.y).toBeLessThan(cinderback.center.y);
   expect(Math.abs(underglow.center.x - cinderback.center.x)).toBeLessThanOrEqual(15);
 
-  // All 9 territories share consistent equal regional scale.
+  // Massive continent footprint (~85% land, ~15% scenic coastal rim) with equal scale across all 9 territories.
   expect(ISLAND_TERRITORIES).toHaveLength(9);
+  const minX = Math.min(...ISLAND_TERRITORIES.map((t) => t.bounds.x));
+  const maxX = Math.max(...ISLAND_TERRITORIES.map((t) => t.bounds.x + t.bounds.width));
+  const minY = Math.min(...ISLAND_TERRITORIES.map((t) => t.bounds.y));
+  const maxY = Math.max(...ISLAND_TERRITORIES.map((t) => t.bounds.y + t.bounds.height));
+  expect(minX).toBeLessThanOrEqual(40);
+  expect(maxX).toBeGreaterThanOrEqual(920);
+  expect(minY).toBeLessThanOrEqual(30);
+  expect(maxY).toBeGreaterThanOrEqual(510);
+
   for (const territory of ISLAND_TERRITORIES) {
-    expect(territory.bounds.width).toBeGreaterThanOrEqual(240);
-    expect(territory.bounds.width).toBeLessThanOrEqual(275);
-    expect(territory.bounds.height).toBeGreaterThanOrEqual(148);
-    expect(territory.bounds.height).toBeLessThanOrEqual(168);
+    expect(territory.bounds.width).toBeGreaterThanOrEqual(295);
+    expect(territory.bounds.width).toBeLessThanOrEqual(335);
+    expect(territory.bounds.height).toBeGreaterThanOrEqual(165);
+    expect(territory.bounds.height).toBeLessThanOrEqual(192);
+    // Compact unlocked pins sit toward the lower edge so 85%+ of painted terrain stays unobstructed.
+    expect(territory.pinPct.top).toBeGreaterThan(territory.centerPct.top);
   }
 
   expect(regionTerrainImageSrc("region-1")).toBe("/assets/world/region-wakeshore.png");

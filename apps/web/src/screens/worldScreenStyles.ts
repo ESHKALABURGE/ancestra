@@ -1375,20 +1375,23 @@ export const worldScreenCss = `
   image-rendering: crisp-edges;
 }
 
+.anc-territory__hit {
+  fill: transparent;
+  stroke: none;
+  transition: fill 130ms ease;
+}
 .anc-territory--open {
   cursor: pointer;
-  transition: filter 120ms ease;
 }
 .anc-territory--locked {
   cursor: pointer;
-  transition: filter 120ms ease;
 }
 @media (hover: hover) {
-  .anc-territory--open:hover {
-    filter: brightness(1.09);
+  .anc-territory--open:hover .anc-territory__hit {
+    fill: rgba(255, 232, 148, 0.16);
   }
-  .anc-territory--locked:hover {
-    filter: brightness(1.08);
+  .anc-territory--locked:hover .anc-territory__hit {
+    fill: rgba(255, 216, 77, 0.08);
   }
 }
 
@@ -1401,16 +1404,16 @@ export const worldScreenCss = `
 
 .anc-compass-rose__cardinal {
   font-family: var(--anc-font-pixel);
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
   fill: var(--anc-color-parchment-light);
   stroke: ${ink};
-  stroke-width: 3px;
+  stroke-width: 2.5px;
   paint-order: stroke;
 }
 .anc-compass-rose__cardinal--n {
   fill: var(--anc-color-gold-bright);
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .anc-overmap-hud {
@@ -1517,119 +1520,96 @@ export const worldScreenCss = `
 }
 
 /* ==========================================================================
-   Glowing Daylight Shrine Region Beacons on the Painted Overmap
+   Sleek Floating RPG Map Pins (Leaving 85%+ of Painted Terrain Unobstructed)
    ========================================================================== */
-.anc-overmap-beacon {
+.anc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.anc-map-pin {
   position: absolute;
   transform: translate(-50%, -50%);
   z-index: 7;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 6px 10px;
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, rgba(255, 250, 236, 0.96) 0%, rgba(244, 228, 190, 0.95) 100%);
-  color: ${ink};
+  gap: 5px;
+  padding: 3px 9px;
+  border: 2px solid var(--anc-color-sunlight);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(48, 34, 28, 0.94) 0%, rgba(28, 20, 26, 0.96) 100%);
+  color: var(--anc-color-parchment-light);
   cursor: pointer;
-  text-align: center;
+  white-space: nowrap;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -2px 0 var(--anc-color-parchment-deep),
+    inset 0 1px 0 rgba(255, 225, 125, 0.35),
+    0 0 0 1px ${ink},
     0 3px 0 ${ink},
-    0 6px 16px rgba(15, 10, 26, 0.46),
-    0 0 14px rgba(255, 216, 77, 0.34);
-  transition: transform 110ms ease, box-shadow 120ms ease, filter 120ms ease;
+    0 5px 14px rgba(15, 10, 26, 0.56);
+  transition: transform 110ms ease, box-shadow 120ms ease, border-color 120ms ease;
 }
-.anc-overmap-beacon:hover,
-.anc-overmap-beacon:focus-visible {
+.anc-map-pin:hover,
+.anc-map-pin:focus-visible {
   z-index: 10;
 }
-
-.anc-overmap-beacon--region-1 {
-  border-top: 4px solid var(--anc-color-moss);
-}
-.anc-overmap-beacon--region-2 {
-  border-top: 4px solid var(--anc-color-ember);
-}
-.anc-overmap-beacon--locked-region {
-  border-top: 4px solid var(--anc-color-plum);
-}
-
-.anc-overmap-beacon--current {
+.anc-map-pin--current {
+  border-color: var(--anc-color-gold-bright);
   box-shadow:
-    inset 0 0 0 2px var(--anc-color-gold-bright),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px ${ink},
     0 3px 0 ${ink},
-    0 0 0 2px rgba(255, 216, 77, 0.85),
-    0 0 22px rgba(255, 216, 77, 0.72);
-}
-
-.anc-overmap-beacon--locked {
-  background: linear-gradient(180deg, rgba(58, 44, 82, 0.97) 0%, rgba(30, 22, 46, 0.98) 100%);
-  border-color: ${ink};
-  border-top: 3px solid var(--anc-color-gold-border);
-  color: var(--anc-color-parchment-light);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 216, 77, 0.34),
-    0 3px 0 ${ink},
-    0 6px 16px rgba(15, 10, 26, 0.58);
-}
-.anc-overmap-beacon--inspected {
-  box-shadow:
-    inset 0 0 0 2px var(--anc-color-gold-bright),
-    0 3px 0 ${ink},
-    0 0 18px rgba(255, 216, 77, 0.65);
+    0 0 16px rgba(255, 216, 77, 0.72);
 }
 
 @media (hover: hover) {
-  .anc-overmap-beacon:not(.anc-overmap-beacon--locked):hover {
-    transform: translate(-50%, calc(-50% - 3px)) scale(1.04);
+  .anc-map-pin:hover {
+    transform: translate(-50%, calc(-50% - 2px)) scale(1.04);
+    border-color: var(--anc-color-gold-bright);
     box-shadow:
-      inset 0 0 0 2px var(--anc-color-gold-bright),
-      0 5px 0 ${ink},
-      0 10px 22px rgba(15, 10, 26, 0.52),
-      0 0 24px rgba(255, 216, 77, 0.72);
-  }
-  .anc-overmap-beacon--locked:hover {
-    transform: translate(-50%, calc(-50% - 2px)) scale(1.03);
-    box-shadow:
-      inset 0 0 0 2px var(--anc-color-gold-bright),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 0 0 1px ${ink},
       0 4px 0 ${ink},
-      0 8px 18px rgba(15, 10, 26, 0.62);
+      0 0 20px rgba(255, 216, 77, 0.76);
   }
 }
-
-.anc-overmap-beacon:focus-visible {
+.anc-map-pin:focus-visible {
   outline: 3px solid var(--anc-color-gold-bright);
   outline-offset: 2px;
 }
 
-.anc-overmap-beacon__here {
+.anc-map-pin__here {
   position: absolute;
-  bottom: calc(100% + 5px);
+  bottom: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border: 2px solid ${ink};
+  padding: 1px 6px;
+  border: 1.5px solid ${ink};
   border-radius: 999px;
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-sunlight) 100%);
   color: ${ink};
   font-family: var(--anc-font-pixel);
-  font-size: 0.54rem;
+  font-size: 0.48rem;
   font-weight: 700;
+  line-height: 1.3;
   white-space: nowrap;
   box-shadow:
     0 2px 0 ${ink},
-    0 0 12px rgba(255, 216, 77, 0.85);
+    0 0 10px rgba(255, 216, 77, 0.85);
   animation: anc-beacon-here-pulse 1.8s steps(2) infinite;
 }
-.anc-overmap-beacon__here-dot {
-  width: 6px;
-  height: 6px;
+.anc-map-pin__here-dot {
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background: var(--anc-color-ember);
   border: 1px solid ${ink};
@@ -1640,50 +1620,124 @@ export const worldScreenCss = `
   50% { transform: translateX(-50%) translateY(-2px); }
 }
 
-.anc-overmap-beacon__head {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.anc-overmap-beacon__gem {
-  width: 9px;
-  height: 9px;
+.anc-map-pin__gem {
+  width: 7px;
+  height: 7px;
   flex: none;
-  border: 2px solid ${ink};
-  border-radius: 2px;
+  border: 1.5px solid ${ink};
+  border-radius: 1px;
   transform: rotate(45deg);
 }
-.anc-overmap-beacon__gem--region-1 {
-  background: var(--anc-color-moss);
+.anc-map-pin__gem--region-1 {
+  background: #67C46A;
 }
-.anc-overmap-beacon__gem--region-2 {
-  background: var(--anc-color-ember);
+.anc-map-pin__gem--region-2 {
+  background: #F26B3A;
 }
-.anc-overmap-beacon__gem--locked-region {
-  background: var(--anc-color-plum);
+.anc-map-pin__gem--locked-region {
+  background: #B983FF;
 }
-.anc-overmap-beacon__lock-crest {
+
+.anc-map-pin__name {
+  font-family: var(--anc-font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--anc-color-parchment-light);
+  text-shadow: 0 1px 0 ${ink};
+}
+
+.anc-map-pin__count {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 243, 222, 0.14);
+  color: var(--anc-color-gold-bright);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.52rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.anc-map-pin__boss {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid ${ink};
+  border-radius: 999px;
+  background: var(--anc-color-ember);
   color: var(--anc-color-gold-bright);
   flex: none;
 }
 
-.anc-overmap-beacon__name {
-  font-family: var(--anc-font-heading);
-  font-size: 0.86rem;
-  font-weight: 800;
-  line-height: 1.15;
-  white-space: nowrap;
+/* Compact Antique-Brass Padlock Medallion + Tiny Label for Locked Regions */
+.anc-map-pin-locked {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 110ms ease;
 }
-.anc-overmap-beacon__pills {
+.anc-map-pin-locked:hover,
+.anc-map-pin-locked:focus-visible {
+  z-index: 10;
+}
+@media (hover: hover) {
+  .anc-map-pin-locked:hover {
+    transform: translate(-50%, calc(-50% - 2px)) scale(1.05);
+  }
+}
+.anc-map-pin-locked:focus-visible {
+  outline: 3px solid var(--anc-color-gold-bright);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.anc-map-pin-locked__medallion {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  width: 30px;
+  height: 30px;
+  border: 2px solid ${ink};
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #FFE48F 0%, #D89A34 55%, #8A5A1B 100%);
+  color: ${ink};
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 0 ${ink},
+    0 4px 12px rgba(15, 10, 26, 0.62);
 }
+.anc-map-pin-locked--inspected .anc-map-pin-locked__medallion {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 2px var(--anc-color-gold-bright),
+    0 4px 16px rgba(255, 216, 77, 0.65);
+}
+
+.anc-map-pin-locked__tag {
+  padding: 2px 8px;
+  border: 1.5px solid var(--anc-color-gold-border);
+  border-radius: 999px;
+  background: rgba(28, 21, 44, 0.94);
+  color: var(--anc-color-parchment-light);
+  font-family: var(--anc-font-heading);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 ${ink}, 0 3px 8px rgba(15, 10, 26, 0.55);
+}
+
 .anc-overmap-pill {
   display: inline-flex;
   align-items: center;
@@ -1703,13 +1757,8 @@ export const worldScreenCss = `
   background: var(--anc-color-ember);
   color: var(--anc-color-gold-bright);
 }
-.anc-overmap-pill--locked {
-  background: rgba(30, 23, 46, 0.85);
-  color: var(--anc-color-gold-bright);
-  border-color: var(--anc-color-gold-border);
-}
 
-/* Hover/focus unlock-requirement tooltip on locked region cloud beacon */
+/* Hover/focus unlock-requirement tooltip on locked region medallion */
 .anc-overmap-beacon__tooltip {
   position: absolute;
   top: calc(100% + 6px);
@@ -1722,7 +1771,7 @@ export const worldScreenCss = `
   background: rgba(24, 18, 38, 0.96);
   color: var(--anc-color-parchment-light);
   font-family: var(--anc-font-pixel);
-  font-size: 0.56rem;
+  font-size: 0.54rem;
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
@@ -1730,8 +1779,8 @@ export const worldScreenCss = `
   transition: opacity 130ms ease, transform 130ms ease;
   box-shadow: 0 4px 12px rgba(15, 10, 26, 0.65);
 }
-.anc-overmap-beacon--locked:hover .anc-overmap-beacon__tooltip,
-.anc-overmap-beacon--locked:focus-visible .anc-overmap-beacon__tooltip {
+.anc-map-pin-locked:hover .anc-overmap-beacon__tooltip,
+.anc-map-pin-locked:focus-visible .anc-overmap-beacon__tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
@@ -1819,53 +1868,65 @@ export const worldScreenCss = `
   color: ${ink};
 }
 
-/* Mobile responsiveness for the 16:9 Interlocking Fantasy Overmap (390px zero overflow) */
+/* Mobile responsiveness for the 16:9 Cohesive Continent Overmap (390px zero overflow) */
 @media (max-width: 620px) {
   .anc-overmap-frame {
     padding: 4px;
   }
   .anc-overmap-hud {
-    top: 5px;
+    top: 4px;
     left: 6px;
     right: 6px;
   }
   .anc-overmap-hud__caption {
-    font-size: 0.6rem;
+    font-size: 0.56rem;
     padding: 2px 6px;
   }
-  .anc-overmap-beacon {
-    max-width: 82px;
-    padding: 3px 5px;
-    gap: 2px;
+  .anc-map-pin {
+    padding: 2px 6px;
+    gap: 3px;
+    border-width: 1.5px;
   }
-  .anc-overmap-beacon__name {
-    font-size: 0.62rem;
-  }
-  .anc-overmap-beacon__gem {
-    width: 6px;
-    height: 6px;
+  .anc-map-pin__gem {
+    width: 5px;
+    height: 5px;
     border-width: 1px;
   }
-  .anc-overmap-pill {
-    font-size: 0.44rem;
+  .anc-map-pin__name {
+    font-size: 0.58rem;
+  }
+  .anc-map-pin__count {
+    font-size: 0.42rem;
     padding: 1px 3px;
   }
-  .anc-overmap-beacon__here {
-    font-size: 0.44rem;
-    padding: 1px 5px;
+  .anc-map-pin__boss {
+    width: 13px;
+    height: 13px;
+  }
+  .anc-map-pin__here {
+    font-size: 0.4rem;
+    padding: 1px 4px;
     bottom: calc(100% + 2px);
   }
-  .anc-overmap-beacon__here-dot {
+  .anc-map-pin__here-dot {
     width: 4px;
     height: 4px;
   }
+  .anc-map-pin-locked__medallion {
+    width: 22px;
+    height: 22px;
+  }
+  .anc-map-pin-locked__tag {
+    font-size: 0.54rem;
+    padding: 1px 5px;
+  }
   .anc-overmap-uncharted-hotspot__label {
-    font-size: 0.46rem;
+    font-size: 0.44rem;
     padding: 1px 5px;
   }
   .anc-overmap-beacon__tooltip {
-    font-size: 0.46rem;
-    padding: 3px 6px;
+    font-size: 0.44rem;
+    padding: 2px 5px;
   }
 }
 
@@ -2311,7 +2372,7 @@ button.anc-region-tile--travel:focus-visible {
   .anc-svg-cloud-drift--a,
   .anc-svg-cloud-drift--b,
   .anc-svg-cloud-drift--c,
-  .anc-overmap-beacon__here,
+  .anc-map-pin__here,
   .anc-region-tile__sprite,
   .anc-mist-puff {
     animation: none;
