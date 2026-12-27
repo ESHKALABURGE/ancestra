@@ -12,7 +12,7 @@ import { wageredTodayBy } from "./wagerCaps";
 // Card #128: the winner receives the wager, the per-match and per-day caps hold, and winnings disappear at
 // the daily reset like all energy. The design is docs/design/pvp.md sections 2.2, 2.4, 2.6 and 2.7.
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 
 // The real amounts are Jasper's and will change. These tests use made-up ones: at most 30 a match and 50 a

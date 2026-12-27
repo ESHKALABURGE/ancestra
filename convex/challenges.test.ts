@@ -8,7 +8,7 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
 import { emptyGame, newPlayer } from "./test.setup";
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 // A challenge counts only creatures that can fight, and with no classes no creature can.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 // These tests are about challenges, not about how tight the wager caps are, so they run with roomy made-up caps.

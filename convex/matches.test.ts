@@ -26,7 +26,7 @@ import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayer } from "./test.setup";
 import { asIfStillWaiting } from "./test.waitingMatch";
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 // No real region has a modifier yet. Here Region 2 makes the made-up red class deal twice the damage.
 const RED_IN_REGION_2 = vi.hoisted(() => ({ classId: "placeholder-red", damagePercent: 100 }));

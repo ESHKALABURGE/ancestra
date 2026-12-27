@@ -23,7 +23,7 @@
 ## Already decided
 D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll), D-25 (EX), D-27 (breeding), D-29 (full heal, no items), D-33 to D-36 (live PvP, timer, wagers, tournament), D-44, D-45, D-46 (roles), D-47 (costs go in Jasper's economy file), D-48 (plain screens), D-49 (systems adapt to Jason's skills), D-52 (daily-only energy), D-53 (Convex handles live updates + server timers), D-54 (you have final domain sign-off in your area), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
-**Build against placeholder classes and made-up skills. Do not wait for Jason's content.**
+**The game loads Jason's real classes** from `content/classes/`, through `convex/classes.ts` (#109). The placeholder classes stay only in tests.
 
 ## Ask them
 1. **Battle damage formula (with Jason):** How do creature stats and a skill turn into damage?

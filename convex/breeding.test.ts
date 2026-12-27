@@ -14,7 +14,7 @@ import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./bree
 import { TEST_CLASSES } from "./test.classes";
 import { emptyGame, newPlayer, signUp } from "./test.setup";
 
-// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 
 const HOUR = 60 * 60 * 1000;
