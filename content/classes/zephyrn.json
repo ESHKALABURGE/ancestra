@@ -1,0 +1,409 @@
+{
+  "id": "zephyrn",
+  "name": "Zephyrn",
+  "element": "wind",
+  "parts": {
+    "crown": [
+      {
+        "id": "breath-plume",
+        "name": "Breath Plume",
+        "rarity": "common",
+        "description": "Slows one enemy and speeds itself up.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "breeze-feathers",
+        "name": "Breeze Feathers",
+        "rarity": "common",
+        "description": "One enemy takes more damage, and this creature speeds up.",
+        "effects": [
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gust-crest",
+        "name": "Gust Crest",
+        "rarity": "uncommon",
+        "description": "A friend speeds up and deals more damage.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          },
+          {
+            "effect": "empower",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "gale-horns",
+        "name": "Gale Horns",
+        "rarity": "uncommon",
+        "description": "Slows every enemy and speeds itself up.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "storm-crown",
+        "name": "Storm Crown",
+        "rarity": "rare",
+        "description": "The whole team speeds up and deals more damage.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          },
+          {
+            "effect": "empower",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "eyes": [
+      {
+        "id": "breath-gaze",
+        "name": "Breath Gaze",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then deals more damage for a short time.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "breeze-eyes",
+        "name": "Breeze Eyes",
+        "rarity": "common",
+        "description": "Speeds itself up and heals itself every turn.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "self"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gust-glare",
+        "name": "Gust Glare",
+        "rarity": "uncommon",
+        "description": "Speeds itself up and deals more damage.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "self"
+          },
+          {
+            "effect": "empower",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gale-stare",
+        "name": "Gale Stare",
+        "rarity": "uncommon",
+        "description": "Speeds up the whole team.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          }
+        ]
+      },
+      {
+        "id": "storm-gaze",
+        "name": "Storm Gaze",
+        "rarity": "rare",
+        "description": "The whole team speeds up and heals every turn.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          },
+          {
+            "effect": "recovery",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "arms": [
+      {
+        "id": "breath-fins",
+        "name": "Breath Fins",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "breeze-blades",
+        "name": "Breeze Blades",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then speeds itself up.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gust-slicers",
+        "name": "Gust Slicers",
+        "rarity": "uncommon",
+        "description": "Several quick hits that slow one enemy.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "gale-scythes",
+        "name": "Gale Scythes",
+        "rarity": "uncommon",
+        "description": "Several quick hits on every enemy, then speeds itself up.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "storm-talons",
+        "name": "Storm Talons",
+        "rarity": "rare",
+        "description": "Several quick hits on one enemy, who then takes more damage.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "expose",
+            "target": "one-enemy"
+          }
+        ]
+      }
+    ],
+    "mantle": [
+      {
+        "id": "breath-wisps",
+        "name": "Breath Wisps",
+        "rarity": "common",
+        "description": "Hides for a moment and shields itself.",
+        "effects": [
+          {
+            "effect": "invisible",
+            "target": "self"
+          },
+          {
+            "effect": "shield",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "breeze-scarf",
+        "name": "Breeze Scarf",
+        "rarity": "common",
+        "description": "Shields a friend and speeds it up.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "one-ally"
+          },
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "gust-wings",
+        "name": "Gust Wings",
+        "rarity": "uncommon",
+        "description": "Hides for a moment and speeds itself up.",
+        "effects": [
+          {
+            "effect": "invisible",
+            "target": "self"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gale-cloak",
+        "name": "Gale Cloak",
+        "rarity": "uncommon",
+        "description": "Shields itself and speeds itself up.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "storm-wings",
+        "name": "Storm Wings",
+        "rarity": "rare",
+        "description": "Shields the whole team and speeds it up.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "tail": [
+      {
+        "id": "breath-ribbon",
+        "name": "Breath Ribbon",
+        "rarity": "common",
+        "description": "A friend speeds up and heals every turn.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          },
+          {
+            "effect": "recovery",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "breeze-streamer",
+        "name": "Breeze Streamer",
+        "rarity": "common",
+        "description": "Slows one enemy, then hides for a moment.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "invisible",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gust-tail",
+        "name": "Gust Tail",
+        "rarity": "uncommon",
+        "description": "Hits one enemy and speeds itself up.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "gale-whirl",
+        "name": "Gale Whirl",
+        "rarity": "uncommon",
+        "description": "Several quick hits on every enemy, and they take a bit more damage.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "expose",
+            "target": "all-enemies"
+          }
+        ]
+      },
+      {
+        "id": "storm-spiral",
+        "name": "Storm Spiral",
+        "rarity": "rare",
+        "description": "Hits every enemy and speeds itself up.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "speed-up",
+            "target": "self"
+          }
+        ]
+      }
+    ]
+  }
+}
