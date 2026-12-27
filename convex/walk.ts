@@ -1,11 +1,12 @@
 import { ConvexError, v } from "convex/values";
+import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { WALKING, WILD_ENCOUNTER_REF } from "./standIns";
+import { TRAVEL_ENERGY_PER_MAP, WALKING, WILD_ENCOUNTER_REF } from "./standIns";
 import { isOpen, WORLD } from "./world";
 
 /** The map the signed-in player stands on. */
@@ -35,6 +36,7 @@ export const worldMap = query({
   handler: async (ctx) => {
     const player = await findPlayer(ctx);
     if (!player) return null;
+    const away = mapsAway(player.position, WORLD, isOpen);
     return {
       at: { region: player.position.region, map: player.position.map },
       regions: WORLD.map((region) => ({
@@ -42,11 +44,18 @@ export const worldMap = query({
         label: region.label,
         cell: region.cell,
         open: isOpen(region),
-        maps: region.maps.map(({ map, boss }) => ({
-          map,
-          boss: boss !== undefined,
-          visited: player.visitedMaps.includes(mapKey({ region: region.cell, map })),
-        })),
+        maps: region.maps.map(({ map, boss }) => {
+          const key = mapKey({ region: region.cell, map });
+          const visited = player.visitedMaps.includes(key);
+          const distance = away.get(key);
+          return {
+            map,
+            boss: boss !== undefined,
+            visited,
+            /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
+            travelCost: visited && distance ? distance * TRAVEL_ENERGY_PER_MAP : null,
+          };
+        }),
       })),
     };
   },
@@ -85,5 +94,28 @@ export const move = mutation({
         startedAt: Date.now(),
       });
     }
+  },
+});
+
+const cell = v.object({ x: v.number(), y: v.number() });
+
+/** Fast travel to the entrance of a map you have been to (D-69). */
+export const travel = mutation({
+  args: { region: cell, map: cell },
+  handler: async (ctx, to) => {
+    const player = await playerForChange(ctx);
+    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    const key = mapKey(to);
+    if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
+    const distance = mapsAway(player.position, WORLD, isOpen).get(key);
+    if (distance === undefined) throw new ConvexError("That region is locked.");
+    if (distance === 0) throw new ConvexError("You are already on that map.");
+    const cost = distance * TRAVEL_ENERGY_PER_MAP;
+    if (player.energy < cost) throw new ConvexError(`That costs ${cost} energy, and you have ${player.energy}.`);
+    await ctx.db.patch(player._id, {
+      energy: player.energy - cost,
+      position: { ...to, tile: findMap(WORLD, to).entrance },
+    });
+    await recordEnergy(ctx, player, { spent: cost });
   },
 });

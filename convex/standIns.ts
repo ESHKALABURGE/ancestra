@@ -44,6 +44,9 @@ export const WALKING: WalkSettings = {
   runAwayMoves: 2,
 };
 
+// Until Jasper sets it (#37, D-69): fast travel costs this much energy for each map of distance.
+export const TRAVEL_ENERGY_PER_MAP = 1;
+
 // Until the encounter tables exist (content/encounters/).
 export const WILD_ENCOUNTER_REF = "stand-in";
 
