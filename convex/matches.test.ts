@@ -24,6 +24,7 @@ import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema } from "./matchShape";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 import { asIfStillWaiting } from "./test.waitingMatch";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
@@ -1041,6 +1042,29 @@ describe("the turn timer (pvp.md section 1)", () => {
     for (let turns = 0; turns < 12 && !(await saved(t)).result; turns += 1) await pass(t, TURN);
     expect((await saved(t)).result).toMatchObject({ how: "forfeited", forfeitedBy: [{ reason: "timedOut" }] });
     expect(await allChallenges(t)).toEqual([]);
+  });
+
+  const endings: [string, (t: Game, game: InPlay) => Promise<unknown>][] = [
+    ["one side is beaten", (_, game) => play(game)],
+    ["a player gives up", (_, game) => game.luis.person.mutation(api.matches.forfeit, {})],
+    [
+      "both players close the game and the server's timer ends it",
+      async (t) => {
+        for (let turns = 0; turns < 12 && !(await saved(t)).result; turns += 1) await outwait(t);
+      },
+    ],
+  ];
+  test.each(endings)("neither player can walk or travel during a match, and both can as soon as %s (#377)", async (_, end) => {
+    const t = emptyGame();
+    const game = await started(t, { size: 1 });
+    const both = [game.tala, game.luis];
+    for (const player of both) expect(await tryToWalk(t, player)).toEqual(stoppedBy("match"));
+    // Somebody else's match stops nobody.
+    expect(await tryToWalk(t, game.mira)).toEqual(WALKS);
+
+    await end(t, game);
+    expect((await saved(t)).result).toBeDefined();
+    for (const player of both) expect(await tryToWalk(t, player)).toEqual(WALKS);
   });
 
   test("each player is told when the turn ends, how long a turn is, and both counts of timed-out turns", async () => {

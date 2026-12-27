@@ -664,7 +664,11 @@ test("after a win the player cannot walk on until every creature is tried or lef
   const { t, person, name } = first;
   const waiting = () => person.query(api.capture.waiting, {});
   const canMove = async () => (await person.query(api.walk.here, {}))!.canMove;
-  const step = () => person.mutation(api.walk.move, { direction: "up" });
+  // A step with the dice at their highest, so it never starts a new fight.
+  const step = () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    return person.mutation(api.walk.move, { direction: "up" }).finally(() => vi.restoreAllMocks());
+  };
 
   // Won, and nothing decided: the map holds them, and says so to a browser that asks to move all the same.
   expect(await waiting()).toBe(first.encounterId);
