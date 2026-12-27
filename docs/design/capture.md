@@ -51,7 +51,7 @@ This was chosen for simplicity: nothing extra is saved per player, and the gambl
 
 ## 6. A new player's first captures
 
-There is no special rule for a new player. Captures are easier on the starting maps because of their capture modifier (section 2), and that is the same for every player there.
+Whether a new player gets special treatment is the first-day decision (#52), and it lives in `docs/design/battle.md`. This note adds nothing for new players. The only tool it offers is the capture modifier in section 2, which is the same for every player on a map.
 
 ## 7. What costs energy
 
