@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
 import {
@@ -20,6 +20,7 @@ import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
+import { watchedEndings } from "./keptIds";
 
 // The plain battle screen (card #51). The designs are docs/design/screens.md (screen 6) and docs/design/battle.md.
 //
@@ -131,6 +132,11 @@ export function BattleScreen({
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(startWith);
+  const endedId = view.status === "over" && view.endedBy === "reset" ? view.encounterId : null;
+  // The player is looking at how it ended, so it is not told again (EndedFights.tsx).
+  useLayoutEffect(() => {
+    if (endedId) watchedEndings.add(endedId);
+  }, [endedId]);
 
   /** Sends one choice to the server. Nothing else can be pressed until it has answered. */
   const send = (choice: () => Promise<unknown>) => {

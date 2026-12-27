@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AppShell, Card, DEFAULT_DESTINATION, PageFrame } from "../ui-kit";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
@@ -35,6 +36,7 @@ export function Game() {
 
   return (
     <AppShell activeId={screen} onNavigate={setScreen} status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}>
+      <EndedFights />
       {SCREENS[screen] ?? <Card>This screen is not built yet.</Card>}
     </AppShell>
   );
