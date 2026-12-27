@@ -176,6 +176,25 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
 
+## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
+
+**The more rare parts a wild creature has, the harder it is to capture.** Count how many of its five parts have a rare skill:
+
+| Rare parts | Capture level |
+|---|---|
+| 0 | **Easy** |
+| 1 | **Normal** |
+| 2 | **Hard** |
+| 3, 4 or 5 | **Very hard** |
+
+**Example:** a wild creature with a rare Crown and a rare Tail has 2 rare parts, so it is Hard. Its other three parts make no difference.
+
+- **Nothing else changes the level.** Class, purity and EX do not count, and neither does the region. A Wanderyn is counted the same way as any other creature.
+- **Boss escorts use the same rule.** A boss itself can never be captured (`D-63`).
+- **Players never see the level.** They see one word for their chance (`docs/design/capture.md`).
+- **Which skills are rare** is in section 8.
+- **Not decided here:** the chance for each level, which Justin sets (`docs/design/capture.md` section 2).
+
 ## 7. The starter creature (`docs/decisions/2026-12-27-starter-creature.md`, settles #48)
 
 **A new player picks one of the six classes and gets one random creature of that class.** They catch or breed every other creature (`D-30`).
