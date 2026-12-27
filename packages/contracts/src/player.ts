@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { positionSchema } from "./world";
+
+/** One saved player. */
+export const playerSchema = z.object({
+  displayName: z.string().min(1).max(24),
+  /** When this player's day ends, and where they live (D-78). Chosen once. */
+  resetTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  timeZone: z.string().min(1),
+  /** The player's own day that `energy` and `movesLeft` belong to, as YYYY-MM-DD. */
+  day: z.string(),
+  /** Can be below zero: that is energy owed (D-68). A new day clears what is left but not what is owed. */
+  energy: z.number(),
+  /** Moves already paid for, and moves left before a fight can start again. */
+  movesLeft: z.number().int().min(0),
+  quietMovesLeft: z.number().int().min(0),
+  position: positionSchema,
+  /** Maps already visited, for fast travel (D-69). Written as "regionX,regionY/mapX,mapY". */
+  visitedMaps: z.array(z.string()),
+  bossesBeaten: z.array(z.string()),
+  /** Battle skills this player has discovered; anything else shows as "?" (D-75). */
+  discovered: z.array(z.object({ skillId: z.string(), ex: z.boolean() })),
+  /** The creatures in the team, one to three once the player has any (D-45). */
+  teamIds: z.array(z.string()).max(3),
+  createdAt: z.number(),
+});
+export type Player = z.infer<typeof playerSchema>;
+
+/** What one player earned and spent on one of their days. Needed to work out owed energy (D-68). */
+export const playerDaySchema = z.object({
+  playerId: z.string(),
+  day: z.string(),
+  energyEarned: z.number(),
+  energySpent: z.number(),
+});
+export type PlayerDay = z.infer<typeof playerDaySchema>;
