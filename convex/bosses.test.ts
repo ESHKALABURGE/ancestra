@@ -3,7 +3,7 @@ import { openBoss } from "./bosses";
 import { newKey, seal, unseal } from "./sealedFile.ts";
 
 /** A plain stand-in, so nobody meets the real boss early. */
-const standIn = { name: "Stand-in boss", escorts: ["Left stand-in", "Right stand-in"], note: "Not a real boss — só a test" };
+const standIn = { name: "Stand-in boss", escorts: ["Left stand-in", "Right stand-in"], note: "Not a real boss — with an accent: é" };
 afterEach(() => vi.unstubAllEnvs());
 
 test("a sealed boss cannot be read by opening the file, and comes back exactly with the key", async () => {
