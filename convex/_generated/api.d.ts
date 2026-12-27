@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as feed from "../feed.js";
 import type * as players from "../players.js";
 import type * as reset from "../reset.js";
 import type * as session from "../session.js";
@@ -28,6 +29,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
+  feed: typeof feed;
   players: typeof players;
   reset: typeof reset;
   session: typeof session;

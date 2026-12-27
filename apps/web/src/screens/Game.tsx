@@ -1,11 +1,14 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, DEFAULT_DESTINATION, NavBar, PageFrame, PRIMARY_DESTINATIONS } from "../ui-kit";
 import { CreatePlayerScreen } from "./CreatePlayerScreen";
+import { FeedScreen } from "./FeedScreen";
 import { SignInScreen } from "./SignInScreen";
 import { TasksScreen } from "./TasksScreen";
+
+const SCREENS: Record<string, ReactNode> = { tasks: <TasksScreen />, feed: <FeedScreen /> };
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game() {
@@ -31,7 +34,7 @@ export function Game() {
       }
       nav={<NavBar activeId={screen} onSelect={setScreen} />}
     >
-      {screen === "tasks" ? <TasksScreen /> : <Card>This screen is not built yet.</Card>}
+      {SCREENS[screen] ?? <Card>This screen is not built yet.</Card>}
     </PageFrame>
   );
 }
