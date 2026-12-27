@@ -21,7 +21,13 @@ export const skillEffectSchema = z.discriminatedUnion("effect", [
   z.object({ effect: z.literal("heal"), strength }),
   z.object({ effect: z.literal("shield"), strength, turns }),
   z.object({ effect: z.literal("recovery"), strength, turns }),
-  z.object({ effect: z.literal("damageOverTime"), strength, turns }),
+  z.object({
+    effect: z.literal("damageOverTime"),
+    strength,
+    turns,
+    /** Burn or poison, so the two can sit side by side (#374). Optional until Jason has labelled every skill that has one. */
+    kind: z.enum(["burn", "poison"]).optional(),
+  }),
   z.object({ effect: z.literal("stun") }),
   z.object({ effect: z.literal("provoke"), turns }),
   z.object({ effect: z.literal("speed"), direction: z.enum(["up", "down"]), strength, turns }),
