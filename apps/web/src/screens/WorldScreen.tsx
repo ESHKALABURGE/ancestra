@@ -53,11 +53,14 @@ export type WorldKeyIntent =
   | { type: "move"; direction: Direction }
   | { type: "toggleOverlay"; overlay: WorldOverlayKind }
   | { type: "closeOverlay" }
+  | { type: "atlasBack" }
   | null;
 
 export interface WorldScreenProps {
   /** Optional initial floating overlay panel ("none", "atlas", or "key"). Defaults to "none". */
   initialOverlay?: WorldOverlay;
+  /** Optional initial zoomed region id inside the Island Atlas overlay. Defaults to null (World Overmap). */
+  initialAtlasRegionId?: string | null;
   /** Whether the floating in-world Compass Rose D-pad starts visible. Defaults to true. */
   initialShowControls?: boolean;
 }
@@ -75,16 +78,22 @@ export function isTypingTarget(target: EventTarget | null | undefined): boolean 
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(element.isContentEditable);
 }
 
-/** Maps a keyboard event on the overworld to walking, toggling Map (M) / Terrain Key (K), or closing via Escape. */
+/** Maps a keyboard event on the overworld to walking, toggling Map (M) / Terrain Key (K), stepping back, or closing via Escape. */
 export function resolveWorldKeyIntent(
   event: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; target?: EventTarget | null },
-  state: { inFight: boolean; inContest?: boolean; overlay: WorldOverlay },
+  state: { inFight: boolean; inContest?: boolean; overlay: WorldOverlay; atlasZoomed?: boolean },
 ): WorldKeyIntent {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   if (isTypingTarget(event.target)) return null;
 
   if (event.key === "Escape") {
+    if (state.overlay === "atlas" && state.atlasZoomed) {
+      return { type: "atlasBack" };
+    }
     return state.overlay === "none" ? null : { type: "closeOverlay" };
+  }
+  if (event.key === "Backspace" && state.overlay === "atlas" && state.atlasZoomed) {
+    return { type: "atlasBack" };
   }
   if (event.key === "m" || event.key === "M") {
     return { type: "toggleOverlay", overlay: "atlas" };
@@ -100,13 +109,18 @@ export function resolveWorldKeyIntent(
 }
 
 /** Full-screen 16-bit RPG overworld with floating HUD, D-pad, Terrain Key, and Island Atlas overlay. */
-export function WorldScreen({ initialOverlay = "none", initialShowControls = true }: WorldScreenProps = {}) {
+export function WorldScreen({
+  initialOverlay = "none",
+  initialAtlasRegionId = null,
+  initialShowControls = true,
+}: WorldScreenProps = {}) {
   const { view, leave, show } = useFightToShow();
   if (view) return <BattleScreen view={view} onLeave={leave} />;
   return (
     <MapCard
       onBossFight={show}
       initialOverlay={initialOverlay}
+      initialAtlasRegionId={initialAtlasRegionId}
       initialShowControls={initialShowControls}
     />
   );
@@ -145,6 +159,7 @@ export interface OverworldViewportProps {
   inContest: boolean;
   message: string | null;
   overlay: WorldOverlay;
+  atlasRegionId?: string | null;
   showControls: boolean;
   onMove: (direction: Direction) => void;
   onFight: () => void;
@@ -152,6 +167,7 @@ export interface OverworldViewportProps {
   onBossFight: () => void;
   onToggleOverlay: (target: WorldOverlayKind) => void;
   onCloseOverlay: () => void;
+  onAtlasRegionChange?: (regionId: string | null) => void;
   onToggleControls: () => void;
 }
 
@@ -164,6 +180,7 @@ export function OverworldViewport({
   inContest,
   message,
   overlay,
+  atlasRegionId = null,
   showControls,
   onMove,
   onFight,
@@ -171,6 +188,7 @@ export function OverworldViewport({
   onBossFight,
   onToggleOverlay,
   onCloseOverlay,
+  onAtlasRegionChange,
   onToggleControls,
 }: OverworldViewportProps) {
   const { map, tile } = here.position;
@@ -532,7 +550,7 @@ export function OverworldViewport({
               </h2>
               <div className="anc-world-atlas-panel__actions">
                 <span className="anc-world-atlas-panel__shortcut" aria-hidden="true">
-                  M or Esc
+                  {atlasRegionId ? "Esc back · M close" : "M or Esc"}
                 </span>
                 <button
                   type="button"
@@ -545,7 +563,12 @@ export function OverworldViewport({
               </div>
             </header>
             <div className="anc-world-atlas-panel__body">
-              <WorldMapCard embedded onTraveled={onCloseOverlay} />
+              <WorldMapCard
+                embedded
+                onTraveled={onCloseOverlay}
+                zoomedRegionId={onAtlasRegionChange ? atlasRegionId : undefined}
+                onZoomRegionChange={onAtlasRegionChange}
+              />
             </div>
           </div>
         </div>
@@ -558,6 +581,7 @@ export function OverworldViewport({
 function MapCard({
   onBossFight,
   initialOverlay,
+  initialAtlasRegionId,
   initialShowControls,
 }: Required<WorldScreenProps> & { onBossFight: (encounterId: FightView["encounterId"]) => void }) {
   const here = useQuery(api.walk.here);
@@ -578,6 +602,7 @@ function MapCard({
   const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
   const [overlay, setOverlay] = useState<WorldOverlay>(initialOverlay);
+  const [atlasRegionId, setAtlasRegionId] = useState<string | null>(initialAtlasRegionId);
   const [showControls, setShowControls] = useState<boolean>(initialShowControls);
   const inFight = Boolean(here?.fight);
   const inContest = Boolean(here?.contest);
@@ -590,11 +615,16 @@ function MapCard({
   );
 
   const handleToggleOverlay = useCallback((target: WorldOverlayKind) => {
-    setOverlay((current) => toggleWorldOverlay(current, target));
+    setOverlay((current) => {
+      const next = toggleWorldOverlay(current, target);
+      if (next !== "atlas") setAtlasRegionId(null);
+      return next;
+    });
   }, []);
 
   const handleCloseOverlay = useCallback(() => {
     setOverlay("none");
+    setAtlasRegionId(null);
   }, []);
 
   const handleToggleControls = useCallback(() => {
@@ -603,22 +633,31 @@ function MapCard({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const intent = resolveWorldKeyIntent(event, { inFight, inContest, overlay });
+      const intent = resolveWorldKeyIntent(event, {
+        inFight,
+        inContest,
+        overlay,
+        atlasZoomed: overlay === "atlas" && atlasRegionId !== null,
+      });
       if (!intent) return;
       event.preventDefault();
+      if (intent.type === "atlasBack") {
+        setAtlasRegionId(null);
+        return;
+      }
       if (intent.type === "closeOverlay") {
-        setOverlay("none");
+        handleCloseOverlay();
         return;
       }
       if (intent.type === "toggleOverlay") {
-        setOverlay((current) => toggleWorldOverlay(current, intent.overlay));
+        handleToggleOverlay(intent.overlay);
         return;
       }
       handleMove(intent.direction);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, inContest, overlay, handleMove]);
+  }, [inFight, inContest, overlay, atlasRegionId, handleCloseOverlay, handleToggleOverlay, handleMove]);
 
   if (!here) {
     return (
@@ -649,6 +688,7 @@ function MapCard({
       inContest={inContest}
       message={message}
       overlay={overlay}
+      atlasRegionId={atlasRegionId}
       showControls={showControls}
       onMove={handleMove}
       onFight={() => void run(async () => RESULTS[await fight()])}
@@ -656,6 +696,7 @@ function MapCard({
       onBossFight={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
       onToggleOverlay={handleToggleOverlay}
       onCloseOverlay={handleCloseOverlay}
+      onAtlasRegionChange={setAtlasRegionId}
       onToggleControls={handleToggleControls}
     />
   );
