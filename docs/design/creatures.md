@@ -110,3 +110,61 @@ An effect can never push a creature below **half of its own normal Speed**. Its 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether each class also has its own effect (#195).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
+
+## 8. Rarity levels (`docs/decisions/2026-12-27-rarity-levels.md`, settles #136)
+
+**Every skill has one of three levels: Common, Uncommon or Rare.** Only the 30 skills of the Rare level carry the rare mark (`D-28`).
+
+| Level | Number in the files | For one part of one class | In all | Rare mark | Can appear by mutation |
+|---|---|---|---|---|---|
+| **Common** | 1 | 2 | 60 | No | Yes |
+| **Uncommon** | 2 | 2 | 60 | No | Yes |
+| **Rare** | 3 | 1 | 30 | **Yes** | Never (`D-64`) |
+
+- **The level is also the rare mark.** A skill is rare exactly when its level is Rare, so the two can never disagree.
+- **"Ultra-rare" is not a fourth level.** Wherever a note says ultra-rare, such as the rare sightings in #36 and #67, it means these 30 skills.
+- **A boss's escorts take their rare genes from this list** (`D-63`). The escorts never carry a rare gene that is not on it.
+- **An EX skill keeps the level of its normal version.**
+- **A skill belongs to one body part**, and its level is the level of that gene. Capture difficulty (#47), waiting times (#24) and the hatch timer (`docs/design/breeding-ex.md` section 3.4) all read it.
+
+### 8.1 The level of every skill
+
+| Class | Part | Common | Uncommon | Rare |
+|---|---|---|---|---|
+| **Emberoth** | Crown | Spark Tuft, Ember Circlet | Flame Crest, Furnace Horns | **Sunfire Halo** |
+| **Emberoth** | Eyes | Spark Glance, Ember Gaze | Burning Stare, Furnace Glare | **Eyes of the Sun** |
+| **Emberoth** | Arms | Fiery Fists, Ember Claws | Flame Whip, Furnace Hammers | **Sunforged Blades** |
+| **Emberoth** | Mantle | Smoke Cloak, Ash Coat | Flame Cape, Furnace Shell | **Sunrise Wings** |
+| **Emberoth** | Tail | Spark Trail, Ember Lash | Comet Tail, Furnace Flail | **Sunstreak** |
+| **Thalune** | Crown | Dew Drops, Stream Fins | River Crest, Tide Crown | **Ocean Halo** |
+| **Thalune** | Eyes | Dew Eyes, Stream Gaze | River Stare, Tide Gaze | **Ocean Eyes** |
+| **Thalune** | Arms | Dew Ribbons, Stream Darts | River Lash, Tide Crushers | **Ocean Hands** |
+| **Thalune** | Mantle | Dew Veil, Stream Cloak | River Robe, Tide Shell | **Ocean Mantle** |
+| **Thalune** | Tail | Dew Trail, Stream Tail | River Bend, Tide Tail | **Ocean Swell** |
+| **Gravorn** | Crown | Pebble Ring, Slate Visor | Boulder Brow, Cliff Horns | **Mountain Crown** |
+| **Gravorn** | Eyes | Pebble Gaze, Slate Stare | Boulder Stare, Cliff Glare | **Mountain Gaze** |
+| **Gravorn** | Arms | Pebble Knuckles, Slate Blades | Boulder Fists, Cliff Breakers | **Mountain Hammers** |
+| **Gravorn** | Mantle | Pebble Coat, Slate Plates | Boulder Shell, Cliff Wall | **Mountain Back** |
+| **Gravorn** | Tail | Pebble Rattle, Slate Tail | Boulder Flail, Cliff Sweeper | **Mountain Quake** |
+| **Zephyrn** | Crown | Breath Plume, Breeze Feathers | Gust Crest, Gale Horns | **Storm Crown** |
+| **Zephyrn** | Eyes | Breath Gaze, Breeze Eyes | Gust Glare, Gale Stare | **Storm Gaze** |
+| **Zephyrn** | Arms | Breath Fins, Breeze Blades | Gust Slicers, Gale Scythes | **Storm Talons** |
+| **Zephyrn** | Mantle | Breath Wisps, Breeze Scarf | Gust Wings, Gale Cloak | **Storm Wings** |
+| **Zephyrn** | Tail | Breath Ribbon, Breeze Streamer | Gust Tail, Gale Whirl | **Storm Spiral** |
+| **Noctharn** | Crown | Dusk Ears, Shadow Horns | Midnight Plume, Venom Crest | **Eclipse Crown** |
+| **Noctharn** | Eyes | Dusk Gaze, Shadow Stare | Midnight Gaze, Venom Glare | **Eclipse Eyes** |
+| **Noctharn** | Arms | Dusk Claws, Shadow Needles | Midnight Blades, Venom Claws | **Eclipse Scythes** |
+| **Noctharn** | Mantle | Dusk Cloak, Shadow Shroud | Midnight Cape, Venom Shawl | **Eclipse Veil** |
+| **Noctharn** | Tail | Dusk Tail, Shadow Trail | Midnight Lash, Venom Barb | **Eclipse Tail** |
+| **Briaroth** | Crown | Seed Cap, Sprout Leaves | Vine Crown, Bramble Horns | **Elderwood Antlers** |
+| **Briaroth** | Eyes | Seed Eyes, Sprout Gaze | Vine Stare, Bramble Glare | **Elderwood Gaze** |
+| **Briaroth** | Arms | Seed Slingers, Sprout Fists | Vine Snares, Bramble Grips | **Elderwood Roots** |
+| **Briaroth** | Mantle | Seed Husk, Sprout Cloak | Vine Drape, Bramble Coat | **Elderwood Bark** |
+| **Briaroth** | Tail | Seed Rattle, Sprout Tail | Vine Tail, Bramble Tail | **Elderwood Tail** |
+
+What each skill does is in `content/classes/` (#46, #49).
+
+### 8.2 Not decided here
+
+- **Where each level appears**, and how often. That is a setting on each map's encounter table (#67).
+- The total level a player needs before a rare skill can show up in a sighting (#36).
