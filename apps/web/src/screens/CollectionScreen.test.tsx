@@ -3,7 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { ALL_LOCKED, CollectionScreen, EMPTY_TEAM, teamAfterPress } from "./CollectionScreen";
+import { ALL_LOCKED, CLASS_LORE, CollectionScreen, EMPTY_TEAM, lookupClassLore, teamAfterPress } from "./CollectionScreen";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -240,4 +240,67 @@ test("a locked creature says so with the level it needs, and cannot be added to 
   expect(words()).not.toContain("Locked");
   expect(button()).not.toMatch(/ disabled/);
   expect(words()).toContain(EMPTY_TEAM);
+});
+
+test("every real Ancestra class has official lineage lore without em dashes, and CreatureCard displays lore, stat chips, and full-text SkillCards", () => {
+  for (const [classId, lore] of Object.entries(CLASS_LORE)) {
+    expect(lookupClassLore(classId)).toBe(lore);
+    expect(lore).not.toContain("\u2014");
+  }
+  expect(lookupClassLore("made-up-class")).toBeNull();
+
+  const emberoth: Creature = {
+    ...madeUp,
+    classId: "emberoth",
+    className: "Emberoth",
+    parts: parts({
+      crown: {
+        skillId: "sunfire-halo",
+        skill: {
+          name: "Sunfire Halo",
+          effects: [{ effect: "sweep", strength: 22 }],
+          description: "Scorches all wild foes in a ring of sunlit flame.",
+        },
+      },
+      arms: {
+        skillId: "flame-whip",
+        ex: true,
+        exPoints: 100,
+        skill: {
+          name: "Flame Whip",
+          effects: [{ effect: "strike", strength: 30 }],
+          description: "Lashes one enemy with fire.",
+          exDescription: "Leaves a hotter burn.",
+        },
+      },
+    }),
+  };
+
+  serverSays([emberoth]);
+  const html = page();
+  const text = words();
+
+  // Official Fire lineage lore blurb rendered cleanly inside the card
+  expect(html).toContain('data-class-lore="emberoth"');
+  expect(text).toContain(CLASS_LORE.emberoth);
+
+  // Compact visual RPG stat chips (HP, ATK, DEF, SPD, LCK) rendered cleanly alongside accessible summary
+  expect(html).toContain('data-stat-chips="true"');
+  expect(html).toContain("anc-col-stat-chip--hp");
+  expect(html).toContain("anc-col-stat-chip--atk");
+  expect(html).toContain("anc-col-stat-chip--def");
+  expect(html).toContain("anc-col-stat-chip--spd");
+  expect(html).toContain("anc-col-stat-chip--luck");
+
+  // All 5 body parts render collectible root-class SkillCards with full readable plain-English text (not icons-only metrics)
+  expect(html).toContain('data-collection-skill-cards="true"');
+  expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
+  expect(html).toContain("anc-skill-card--inspector");
+  expect(html).toContain("anc-skill-card--emberoth");
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).not.toContain('data-has-metrics="true"');
+  expect(html).toContain("Scorches all wild foes in a ring of sunlit flame.");
+  expect(html).toContain("Lashes one enemy with fire. EX: Leaves a hotter burn.");
+  expect(text).not.toContain("\u2014");
 });

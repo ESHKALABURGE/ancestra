@@ -12,10 +12,10 @@ import {
   CreatureSprite,
   isCreatureClassId,
   lookupSkillVisual,
-  PART_SLOT_META,
   PixelIcon,
   SkillCard,
   StatBar,
+  type CreatureClassId,
 } from "../ui-kit";
 import {
   classColorKey,
@@ -44,6 +44,30 @@ export const ORIGIN_NAMES: Record<CollectionCreature["origin"], string> = {
   bred: "Bred",
 };
 
+/** Official canon class lineage lore from content/classes/*.json plus Wanderyn. */
+export const CLASS_LORE: Readonly<Record<CreatureClassId, string>> = {
+  emberoth:
+    "Fire lineage. Descended from the traveler who kept a fire burning so nobody froze. Hits hard and burns its enemies.",
+  gravorn:
+    "Stone lineage. Descended from the traveler who stacked stones into shelter. Protects friends by drawing attacks to itself.",
+  thalune:
+    "Water lineage. Descended from the traveler who carried water to others. Keeps its team standing with steady healing.",
+  zephyrn:
+    "Wind lineage. Descended from the traveler who ran messages between the others. Strikes fast with quick flurries.",
+  noctharn:
+    "Night lineage. Descended from the traveler who kept watch in the dark. Hides in shadow, poisons, and lands lucky hits.",
+  briaroth:
+    "Seed lineage. Descended from the traveler who planted seeds. Traps enemies by slowing them or costing them a turn.",
+  wanderyn:
+    "Adaptable lineage. A wanderer shaped by every road it walks, drawing strength from mixed ancestral traits.",
+};
+
+/** Resolves the canon class lore blurb for a creature's class id, or null for unknown/test classes. */
+export function lookupClassLore(classId: string): string | null {
+  const key = classId.trim().toLowerCase();
+  return isCreatureClassId(key) ? CLASS_LORE[key] : null;
+}
+
 const PURITY_SLOTS = [1, 2, 3, 4, 5] as const;
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
@@ -58,23 +82,48 @@ const barPct = (value: number, ceiling: number) => `${Math.min(100, Math.max(12,
 function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClassId: string }) {
   const name = PART_NAMES[part.part];
   const visual = lookupSkillVisual(part.skillId);
-  const slotIcon = PART_SLOT_META[part.part].icon;
-  const isCrossClass = Boolean(visual && visual.classId !== creatureClassId.trim().toLowerCase());
+  const cardRootClassId =
+    visual?.classId ?? (isCreatureClassId(creatureClassId) ? creatureClassId : undefined);
+  const effectText = part.skill
+    ? skillPhrase(part.skill.effects)
+    : "This skill is missing from the game right now.";
+  const extraWords = part.skill ? descriptionPhrase(part.skill) : "";
+  const fullCardDescription = extraWords ? `${effectText}. ${extraWords}` : effectText;
 
   return (
-    <div className={cx("anc-col-part", visual && `anc-col-part--${visual.classId}`, part.ex && "anc-col-part--ex")}>
-      <p className="anc-col-part__text">
-        <PixelIcon name={slotIcon} scale={1} className="anc-col-part__icon" />
-        <strong>{name}:</strong> {part.skill ? part.skill.name : "Unknown skill"}{" "}
-        {isCrossClass && visual && <ClassBadge classId={visual.classId} size="sm" />}{" "}
-        {part.ex && <Badge tone="ex">EX</Badge>}
-        <br />
-        {part.skill ? skillPhrase(part.skill.effects) : "This skill is missing from the game right now."}
-        {part.skill && descriptionPhrase(part.skill) && <br />}
-        {part.skill && descriptionPhrase(part.skill)}
-      </p>
+    <div
+      className={cx("anc-col-part", visual && `anc-col-part--${visual.classId}`, part.ex && "anc-col-part--ex")}
+      data-collection-part={part.part}
+    >
+      {/* Collectible 16-bit SkillCard with full readable plain-English text (no icons-only metrics outside battle) */}
+      <SkillCard
+        skillId={part.skill ? part.skillId : undefined}
+        name={part.skill ? part.skill.name : "Unknown skill"}
+        description={fullCardDescription}
+        rootClassId={cardRootClassId}
+        partSlot={part.part}
+        rare={visual?.rare}
+        ex={part.ex}
+        interactive={false}
+        size="inspector"
+        className="anc-col-part__card"
+      />
+      {/* Accessible full gene line preserving exact body-part label and EX badge semantics */}
+      <span className="anc-sr-only">
+        {name}: {part.skill ? part.skill.name : "Unknown skill"}{" "}
+        {part.ex && <Badge tone="ex">EX</Badge>} {effectText}
+        {extraWords ? ` ${extraWords}` : ""}
+      </span>
       {!part.ex && (
-        <StatBar label="EX progress" ariaLabel={`${name} EX progress`} value={part.exPoints} max={part.exPointsNeeded} tone="xp" />
+        <div className="anc-col-part__ex-bar">
+          <StatBar
+            label="EX progress"
+            ariaLabel={`${name} EX progress`}
+            value={part.exPoints}
+            max={part.exPointsNeeded}
+            tone="xp"
+          />
+        </div>
       )}
     </div>
   );
@@ -101,6 +150,7 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
   const classId = creature.readable ? creature.classId : "wanderyn";
   const colorKey = classColorKey(classId);
   const spriteParts = resolveCollectionCreatureParts(classId, creature.parts);
+  const classLore = creature.readable ? lookupClassLore(creature.classId) : null;
 
   return (
     <Card title={creatureName(creature)} className={cx("anc-col-card", `anc-col-card--${colorKey}`)}>
@@ -116,66 +166,103 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
             label={creatureName(creature)}
             className="anc-col-card__sprite"
           />
+          <span className="anc-col-card__pedestal-ring" aria-hidden="true" />
         </div>
         <div className="anc-col-card__meta">
-          {creature.readable && isCreatureClassId(creature.classId) && (
-            <div>
-              <ClassBadge classId={creature.classId} size="sm" showElement />
+          <div className="anc-col-card__badges">
+            <p className="anc-col-card__purity-row">
+              <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
+              {creature.readable
+                ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
+                : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
+            </p>
+            {creature.readable && isCreatureClassId(creature.classId) && (
+              <div className="anc-col-card__class-pill">
+                <ClassBadge classId={creature.classId} size="sm" showElement />
+              </div>
+            )}
+          </div>
+
+          {creature.readable && (
+            <div className="anc-col-purity-meter" aria-hidden="true">
+              <div className="anc-col-purity-track">
+                <div className="anc-col-purity-track__fill" style={{ width: percent(creature.purity) }} />
+              </div>
+              <div className="anc-col-purity-pips">
+                {PURITY_SLOTS.map((slot) => (
+                  <span
+                    key={slot}
+                    className={cx("anc-col-purity-pip", slot <= creature.matchingParts && "anc-col-purity-pip--lit")}
+                  />
+                ))}
+              </div>
             </div>
           )}
-          <p className="anc-col-card__purity-row">
-            <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
-            {creature.readable
-              ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
-              : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
-          </p>
+
+          {classLore && (
+            <p className="anc-col-lore" data-class-lore={colorKey}>
+              {classLore}
+            </p>
+          )}
+
           {creature.locked && <p className="anc-col-card__locked">{creature.locked}</p>}
+
           {creature.readable && (
-            <div className="anc-col-purity-pips" aria-hidden="true">
-              {PURITY_SLOTS.map((slot) => (
-                <span
-                  key={slot}
-                  className={cx("anc-col-purity-pip", slot <= creature.matchingParts && "anc-col-purity-pip--lit")}
-                />
-              ))}
+            <div className="anc-col-stats-box" data-stat-chips="true">
+              <div className="anc-col-stat-chips" aria-hidden="true">
+                <div className="anc-col-stat-chip anc-col-stat-chip--hp">
+                  <span className="anc-col-stat-chip__label">HP</span>
+                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.health)}</strong>
+                  <span className="anc-col-stat-bar anc-col-stat-bar--hp">
+                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.health, 160) }} />
+                  </span>
+                </div>
+                <div className="anc-col-stat-chip anc-col-stat-chip--atk">
+                  <span className="anc-col-stat-chip__label">ATK</span>
+                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.attack)}</strong>
+                  <span className="anc-col-stat-bar anc-col-stat-bar--atk">
+                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.attack, 30) }} />
+                  </span>
+                </div>
+                <div className="anc-col-stat-chip anc-col-stat-chip--def">
+                  <span className="anc-col-stat-chip__label">DEF</span>
+                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.defense)}</strong>
+                  <span className="anc-col-stat-bar anc-col-stat-bar--def">
+                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.defense, 30) }} />
+                  </span>
+                </div>
+                <div className="anc-col-stat-chip anc-col-stat-chip--spd">
+                  <span className="anc-col-stat-chip__label">SPD</span>
+                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.speed)}</strong>
+                  <span className="anc-col-stat-bar anc-col-stat-bar--spd">
+                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.speed, 35) }} />
+                  </span>
+                </div>
+                <div className="anc-col-stat-chip anc-col-stat-chip--luck">
+                  <span className="anc-col-stat-chip__label">LCK</span>
+                  <strong className="anc-col-stat-chip__val">{percent(creature.stats.luck)}</strong>
+                  <span className="anc-col-stat-bar anc-col-stat-bar--luck">
+                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.luck, 0.4) }} />
+                  </span>
+                </div>
+              </div>
+              <p className="anc-sr-only">
+                Health {tidy(creature.stats.health)}, Attack {tidy(creature.stats.attack)}, Defense {tidy(creature.stats.defense)},
+                Speed {tidy(creature.stats.speed)}, Luck {percent(creature.stats.luck)}
+              </p>
             </div>
+          )}
+
+          {creature.readable && creature.teamHealingShare > 0 && (
+            <p className="anc-col-healer">
+              <PixelIcon name="thalune" scale={1} />
+              <span>Heals its team for {percent(creature.teamHealingShare)} of the damage it deals.</span>
+            </p>
           )}
         </div>
       </div>
-      {creature.readable && (
-        <div className="anc-col-stats-box">
-          <div className="anc-col-stat-bars" aria-hidden="true">
-            <div className="anc-col-stat-bar anc-col-stat-bar--hp">
-              <div className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.health, 160) }} />
-            </div>
-            <div className="anc-col-stat-bar anc-col-stat-bar--atk">
-              <div className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.attack, 30) }} />
-            </div>
-            <div className="anc-col-stat-bar anc-col-stat-bar--def">
-              <div className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.defense, 30) }} />
-            </div>
-            <div className="anc-col-stat-bar anc-col-stat-bar--spd">
-              <div className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.speed, 35) }} />
-            </div>
-            <div className="anc-col-stat-bar anc-col-stat-bar--luck">
-              <div className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.luck, 0.4) }} />
-            </div>
-          </div>
-          <p className="anc-col-stats-text">
-            Health {tidy(creature.stats.health)}, Attack {tidy(creature.stats.attack)}, Defense {tidy(creature.stats.defense)},
-            Speed {tidy(creature.stats.speed)}, Luck {percent(creature.stats.luck)}
-          </p>
-        </div>
-      )}
 
-      {creature.readable && creature.teamHealingShare > 0 && (
-        <p className="anc-col-healer">
-          <PixelIcon name="thalune" scale={1} />
-          <span>Heals its team for {percent(creature.teamHealingShare)} of the damage it deals.</span>
-        </p>
-      )}
-
-      <div className="anc-col-parts">
+      <div className="anc-col-parts" data-collection-skill-cards="true">
         {creature.parts.map((part) => (
           <PartRow key={part.part} part={part} creatureClassId={classId} />
         ))}

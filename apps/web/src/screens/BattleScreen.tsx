@@ -590,505 +590,519 @@ export function BattleScreen({
           </div>
         )}
 
-        {/* Row 2: Full-Bleed Painted Region 3v3 Faceoff Arena Stage */}
+        {/* Row 2: Unified Full-Bleed Painted Biome Stage (fighters in upper-to-mid ground + translucent floating card deck at bottom) */}
         <div
           className={cx(
-            "anc-b-area-arena anc-b-arena",
-            `anc-b-arena--${backdrop.id}`,
-            view.kind === "boss" && "anc-b-arena--boss",
-            awaiting && "anc-b-arena--targeting",
+            "anc-b-area-stage anc-b-stage",
+            `anc-b-stage--${backdrop.id}`,
+            view.kind === "boss" && "anc-b-stage--boss",
+            isEnded && "anc-b-stage--ended",
           )}
           style={{ backgroundImage: arenaBackdropImage(backdrop.src) }}
-          data-arena="3v3-faceoff"
+          data-seamless-stage="true"
           data-backdrop-id={backdrop.id}
           data-backdrop-src={backdrop.src}
         >
-          <div className="anc-b-arena__field">
-            {SIDES.map(([side, title]) => {
-              const team = view.creatures.filter((creature) => creature.side === side);
-              return (
-                <div
-                  key={side}
-                  className={cx("anc-b-formation", `anc-b-formation--${side}`)}
-                  data-formation-side={side}
-                  data-team-size={team.length}
-                >
-                  <h3 className="anc-b-formation__label">{title}</h3>
-                  <div className={cx("anc-b-formation__slots", `anc-b-formation__slots--n${Math.min(3, Math.max(1, team.length))}`)}>
-                    {team.map((creature, slotIndex) => {
-                      const facing = side === "wild" ? "left" : "right";
-                      const spriteParts = partsById.get(creature.id) ?? [];
-                      const isBoss = creature.id === view.bossId;
-                      const isActing = view.status === "going" && turn?.creatureId === creature.id;
-                      const isTargetable = Boolean(awaiting?.targets.includes(creature.id));
-                      const isInspected = inspectedCreature?.id === creature.id;
-                      const lowHp = !creature.defeated && creature.fullHealth > 0 && creature.health / creature.fullHealth <= 0.25;
-                      const fighterName = names.creature(creature.id);
-
-                      let animation: CreatureAnimation = creature.defeated ? "none" : "idle";
-                      if (activeFx?.attackerId === creature.id) animation = "attack";
-                      else if (activeFx?.targetIds.includes(creature.id)) animation = "hit";
-
-                      const hitLabel =
-                        isTargetable && awaiting
-                          ? `Target ${fighterName} with ${awaiting.name}`
-                          : side === "wild"
-                            ? `Inspect ${fighterName} skills`
-                            : `Inspect ${fighterName} loadout`;
-
-                      return (
-                        <div
-                          key={creature.id}
-                          className={cx(
-                            "anc-b-figure",
-                            `anc-b-figure--${side}`,
-                            `anc-b-figure--slot-${slotIndex}`,
-                            isActing && "anc-b-figure--acting",
-                            isBoss && "anc-b-figure--boss",
-                            isTargetable && "anc-b-figure--targetable",
-                            isTargetable && side === "player" && "anc-b-figure--target-ally",
-                            isInspected && "anc-b-figure--inspected",
-                            creature.defeated && "anc-b-figure--defeated",
-                          )}
-                          data-fighter-id={creature.id}
-                          data-fighter-side={side}
-                          data-targetable={isTargetable ? "true" : undefined}
-                          data-inspected={isInspected ? "true" : undefined}
-                        >
-                          {/* Ultra-compact overhead RPG nameplate directly above the Ancestral figure */}
-                          <div className="anc-b-figure__plate" onClick={() => handleFighterPress(creature.id)}>
-                            <p className="anc-b-figure__head">
-                              {isBoss && <PixelIcon name="crown" scale={1} className="anc-b-boss-icon" />}
-                              <strong>{fighterName}</strong> {isBoss && <Badge tone="info">{BOSS_WORD}</Badge>}{" "}
-                              {creature.defeated && <Badge tone="danger">Defeated</Badge>}{" "}
-                              {isCreatureClassId(creature.classId) && <ClassBadge classId={creature.classId} size="sm" />}
-                            </p>
-                            <StatBar
-                              label="Health"
-                              ariaLabel={`${fighterName} Health`}
-                              value={tidy(creature.health)}
-                              max={tidy(creature.fullHealth)}
-                              tone={lowHp ? "danger" : "health"}
-                              className="anc-b-figure__hp"
-                            />
-                            {creature.effects.length === 0 ? (
-                              <p className="anc-sr-only">{effectsOnCreature(creature.effects)}</p>
-                            ) : (
-                              <div className="anc-b-effects anc-b-effects--active">
-                                <span className="anc-sr-only">On it:</span>{" "}
-                                {creature.effects.map((effect, index) => {
-                                  const phrase = effectOnCreature(effect);
-                                  return (
-                                    <span
-                                      key={`${effect.kind}-${index}`}
-                                      title={phrase}
-                                      className={cx("anc-b-effect-chip", `anc-b-effect-chip--${effectChipTone(effect.kind)}`)}
-                                    >
-                                      {phrase}
-                                      {index < creature.effects.length - 1 ? ";" : "."}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            )}
-                            {/* Accessible wild skill summary so screen readers see discovered & "?" slots without cluttering the stage */}
-                            {side !== "player" && creature.skills.length > 0 && (
-                              <div className="anc-sr-only" data-wild-skills-summary={creature.id}>
-                                {creature.skills.map((card, idx) => (
-                                  <span key={card.hidden ? card.key : card.skillId}>
-                                    {skillCardWords(card, PART_NAMES)}
-                                    {idx < creature.skills.length - 1 ? " " : ""}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Direct-click interactive bigger 16-bit figure standing on the painted arena floor */}
-                          <button
-                            type="button"
-                            className={cx("anc-b-figure__hit", `anc-b-figure__hit--${classColorKey(creature.classId)}`)}
-                            disabled={sending && isTargetable}
-                            aria-label={hitLabel}
-                            aria-pressed={isInspected}
-                            data-fighter-btn={creature.id}
-                            data-targetable={isTargetable ? "true" : undefined}
-                            onClick={() => handleFighterPress(creature.id)}
-                          >
-                            {isActing && <span className="anc-b-figure__turn-caret" aria-hidden="true" />}
-                            {isTargetable && (
-                              <span className="anc-b-figure__reticle" aria-hidden="true">
-                                <span className="anc-b-figure__reticle-tag">TARGET</span>
-                              </span>
-                            )}
-                            <span className="anc-b-figure__sprite-wrap">
-                              <CreatureSprite
-                                classId={creature.classId}
-                                parts={spriteParts}
-                                facing={facing}
-                                scale={1}
-                                animate={animation}
-                                showShadow={false}
-                                label={fighterName}
-                                className="anc-b-figure__sprite"
-                              />
-                            </span>
-                            <span className="anc-b-figure__ring" aria-hidden="true" />
-                            {side !== "player" && creature.skills.length > 0 && (
-                              <span className="anc-b-figure__pips" aria-hidden="true">
-                                {creature.skills.map((card) => {
-                                  if (card.hidden) {
-                                    return <span key={card.key} className="anc-b-figure__pip anc-b-figure__pip--mystery" />;
-                                  }
-                                  const visual = lookupSkillVisual(card.skillId);
-                                  return (
-                                    <span
-                                      key={card.skillId}
-                                      className={cx(
-                                        "anc-b-figure__pip anc-b-figure__pip--known",
-                                        visual && `anc-b-figure__pip--${visual.classId}`,
-                                        card.ex && "anc-b-figure__pip--ex",
-                                      )}
-                                    />
-                                  );
-                                })}
-                              </span>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="anc-b-arena__cue">
-            {awaiting ? (
-              <span className="anc-b-arena__cue-pill anc-b-arena__cue-pill--target">
-                <PixelIcon name="pvp" scale={1} />
-                <span>Pick a glowing target above or below for {awaiting.name}</span>
-              </span>
-            ) : (
-              <span className="anc-b-arena__cue-pill">
-                <PixelIcon name="eyes" scale={1} />
-                <span>Click any fighter on the arena to inspect its skill cards</span>
-              </span>
-            )}
-          </div>
-
-          <div className="anc-b-arena__vfx">
-            <SkillVfx
-              key={activeFx?.key ?? 0}
-              rootClassId={activeFx?.rootClassId ?? "emberoth"}
-              active={activeFx !== null}
-              direction={activeFx?.direction ?? "to-right"}
-              skillName={activeFx?.skillName}
-              rare={activeFx?.rare ?? false}
-              ex={activeFx?.ex ?? false}
-              onComplete={handleFxComplete}
-            />
-          </div>
-        </div>
-
-        {/* Floating Enemy / Ally Collectible Skill Card Inspector Overlay (Centered over arena, zero page scroll) */}
-        {inspectedCreature && (
+          {/* Upper-to-Mid 3v3 Faceoff Arena Ground */}
           <div
-            className="anc-b-inspector-backdrop"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) setInspectedId(null);
-            }}
+            className={cx(
+              "anc-b-arena",
+              `anc-b-arena--${backdrop.id}`,
+              view.kind === "boss" && "anc-b-arena--boss",
+              awaiting && "anc-b-arena--targeting",
+            )}
+            data-arena="3v3-faceoff"
           >
-            <section
-              className={cx(
-                "anc-b-inspector",
-                `anc-b-inspector--${inspectedCreature.side}`,
-                inspectedCreature.id === view.bossId && "anc-b-inspector--boss",
-              )}
-              aria-label={`${names.creature(inspectedCreature.id)} skill inspector`}
-              data-inspector={inspectedCreature.side === "wild" ? "enemy" : "ally"}
-              data-inspected-id={inspectedCreature.id}
-            >
-              <div className="anc-b-inspector__header">
-                <div className="anc-b-inspector__identity">
-                  <CreatureAvatar
-                    classId={inspectedCreature.classId}
-                    parts={partsById.get(inspectedCreature.id)}
-                    facing={inspectedCreature.side === "wild" ? "left" : "right"}
-                    size="sm"
-                    active={view.status === "going" && turn?.creatureId === inspectedCreature.id}
-                    defeated={inspectedCreature.defeated}
-                    label={names.creature(inspectedCreature.id)}
-                  />
-                  <div className="anc-b-inspector__meta">
-                    <div className="anc-b-inspector__title-row">
-                      <h3 className="anc-b-inspector__name">{names.creature(inspectedCreature.id)}</h3>
-                      {inspectedCreature.side === "wild" ? (
-                        <Badge tone={inspectedCreature.id === view.bossId ? "danger" : "info"}>
-                          {inspectedCreature.id === view.bossId ? "Boss intel" : "Enemy skills"}
-                        </Badge>
-                      ) : view.status === "going" && turn?.creatureId === inspectedCreature.id ? (
-                        <Badge tone="energy">Active turn</Badge>
-                      ) : (
-                        <Badge tone="info">Inspecting</Badge>
-                      )}
-                      {isCreatureClassId(inspectedCreature.classId) && (
-                        <ClassBadge classId={inspectedCreature.classId} size="sm" />
-                      )}
-                      {inspectedCreature.defeated && <Badge tone="danger">Defeated</Badge>}
-                    </div>
-                    <div className="anc-b-inspector__stats">
-                      <span className="anc-b-inspector__hp-pill">
-                        HP {tidy(inspectedCreature.health)} / {tidy(inspectedCreature.fullHealth)}
-                      </span>
-                      {inspectedCreature.effects.length > 0 && (
-                        <span className="anc-b-inspector__effects">
-                          {inspectedCreature.effects.map((effect, index) => (
-                            <span
-                              key={`${effect.kind}-${index}`}
-                              className={cx("anc-b-effect-chip", `anc-b-effect-chip--${effectChipTone(effect.kind)}`)}
+            <div className="anc-b-arena__field">
+              {SIDES.map(([side, title]) => {
+                const team = view.creatures.filter((creature) => creature.side === side);
+                return (
+                  <div
+                    key={side}
+                    className={cx("anc-b-formation", `anc-b-formation--${side}`)}
+                    data-formation-side={side}
+                    data-team-size={team.length}
+                  >
+                    <h3 className="anc-b-formation__label">{title}</h3>
+                    <div className={cx("anc-b-formation__slots", `anc-b-formation__slots--n${Math.min(3, Math.max(1, team.length))}`)}>
+                      {team.map((creature, slotIndex) => {
+                        const facing = side === "wild" ? "left" : "right";
+                        const spriteParts = partsById.get(creature.id) ?? [];
+                        const isBoss = creature.id === view.bossId;
+                        const isActing = view.status === "going" && turn?.creatureId === creature.id;
+                        const isTargetable = Boolean(awaiting?.targets.includes(creature.id));
+                        const isInspected = inspectedCreature?.id === creature.id;
+                        const lowHp = !creature.defeated && creature.fullHealth > 0 && creature.health / creature.fullHealth <= 0.25;
+                        const fighterName = names.creature(creature.id);
+
+                        let animation: CreatureAnimation = creature.defeated ? "none" : "idle";
+                        if (activeFx?.attackerId === creature.id) animation = "attack";
+                        else if (activeFx?.targetIds.includes(creature.id)) animation = "hit";
+
+                        const hitLabel =
+                          isTargetable && awaiting
+                            ? `Target ${fighterName} with ${awaiting.name}`
+                            : side === "wild"
+                              ? `Inspect ${fighterName} skills`
+                              : `Inspect ${fighterName} loadout`;
+
+                        return (
+                          <div
+                            key={creature.id}
+                            className={cx(
+                              "anc-b-figure",
+                              `anc-b-figure--${side}`,
+                              `anc-b-figure--slot-${slotIndex}`,
+                              isActing && "anc-b-figure--acting",
+                              isBoss && "anc-b-figure--boss",
+                              isTargetable && "anc-b-figure--targetable",
+                              isTargetable && side === "player" && "anc-b-figure--target-ally",
+                              isInspected && "anc-b-figure--inspected",
+                              creature.defeated && "anc-b-figure--defeated",
+                            )}
+                            data-fighter-id={creature.id}
+                            data-fighter-side={side}
+                            data-targetable={isTargetable ? "true" : undefined}
+                            data-inspected={isInspected ? "true" : undefined}
+                          >
+                            {/* Ultra-compact overhead RPG nameplate directly above the Ancestral figure */}
+                            <div className="anc-b-figure__plate" onClick={() => handleFighterPress(creature.id)}>
+                              <p className="anc-b-figure__head">
+                                {isBoss && <PixelIcon name="crown" scale={1} className="anc-b-boss-icon" />}
+                                <strong>{fighterName}</strong> {isBoss && <Badge tone="info">{BOSS_WORD}</Badge>}{" "}
+                                {creature.defeated && <Badge tone="danger">Defeated</Badge>}{" "}
+                                {isCreatureClassId(creature.classId) && <ClassBadge classId={creature.classId} size="sm" />}
+                              </p>
+                              <StatBar
+                                label="Health"
+                                ariaLabel={`${fighterName} Health`}
+                                value={tidy(creature.health)}
+                                max={tidy(creature.fullHealth)}
+                                tone={lowHp ? "danger" : "health"}
+                                className="anc-b-figure__hp"
+                              />
+                              {creature.effects.length === 0 ? (
+                                <p className="anc-sr-only">{effectsOnCreature(creature.effects)}</p>
+                              ) : (
+                                <div className="anc-b-effects anc-b-effects--active">
+                                  <span className="anc-sr-only">On it:</span>{" "}
+                                  {creature.effects.map((effect, index) => {
+                                    const phrase = effectOnCreature(effect);
+                                    return (
+                                      <span
+                                        key={`${effect.kind}-${index}`}
+                                        title={phrase}
+                                        className={cx("anc-b-effect-chip", `anc-b-effect-chip--${effectChipTone(effect.kind)}`)}
+                                      >
+                                        {phrase}
+                                        {index < creature.effects.length - 1 ? ";" : "."}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                              {/* Accessible wild skill summary so screen readers see discovered & "?" slots without cluttering the stage */}
+                              {side !== "player" && creature.skills.length > 0 && (
+                                <div className="anc-sr-only" data-wild-skills-summary={creature.id}>
+                                  {creature.skills.map((card, idx) => (
+                                    <span key={card.hidden ? card.key : card.skillId}>
+                                      {skillCardWords(card, PART_NAMES)}
+                                      {idx < creature.skills.length - 1 ? " " : ""}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Direct-click interactive bigger 16-bit figure standing on the painted arena floor */}
+                            <button
+                              type="button"
+                              className={cx("anc-b-figure__hit", `anc-b-figure__hit--${classColorKey(creature.classId)}`)}
+                              disabled={sending && isTargetable}
+                              aria-label={hitLabel}
+                              aria-pressed={isInspected}
+                              data-fighter-btn={creature.id}
+                              data-targetable={isTargetable ? "true" : undefined}
+                              onClick={() => handleFighterPress(creature.id)}
                             >
-                              {effectOnCreature(effect)}
-                            </span>
-                          ))}
-                        </span>
-                      )}
+                              {isActing && <span className="anc-b-figure__turn-caret" aria-hidden="true" />}
+                              {isTargetable && (
+                                <span className="anc-b-figure__reticle" aria-hidden="true">
+                                  <span className="anc-b-figure__reticle-tag">TARGET</span>
+                                </span>
+                              )}
+                              <span className="anc-b-figure__sprite-wrap">
+                                <CreatureSprite
+                                  classId={creature.classId}
+                                  parts={spriteParts}
+                                  facing={facing}
+                                  scale={1}
+                                  animate={animation}
+                                  showShadow={false}
+                                  label={fighterName}
+                                  className="anc-b-figure__sprite"
+                                />
+                              </span>
+                              <span className="anc-b-figure__ring" aria-hidden="true" />
+                              {side !== "player" && creature.skills.length > 0 && (
+                                <span className="anc-b-figure__pips" aria-hidden="true">
+                                  {creature.skills.map((card) => {
+                                    if (card.hidden) {
+                                      return <span key={card.key} className="anc-b-figure__pip anc-b-figure__pip--mystery" />;
+                                    }
+                                    const visual = lookupSkillVisual(card.skillId);
+                                    return (
+                                      <span
+                                        key={card.skillId}
+                                        className={cx(
+                                          "anc-b-figure__pip anc-b-figure__pip--known",
+                                          visual && `anc-b-figure__pip--${visual.classId}`,
+                                          card.ex && "anc-b-figure__pip--ex",
+                                        )}
+                                      />
+                                    );
+                                  })}
+                                </span>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                </div>
-                <div className="anc-b-inspector__actions">
-                  {turn && actor && inspectedCreature.side === "player" && inspectedCreature.id !== actor.id && (
+                );
+              })}
+            </div>
+
+            <div className="anc-b-arena__cue">
+              {awaiting ? (
+                <span className="anc-b-arena__cue-pill anc-b-arena__cue-pill--target">
+                  <PixelIcon name="pvp" scale={1} />
+                  <span>Pick a glowing target above or below for {awaiting.name}</span>
+                </span>
+              ) : (
+                <span className="anc-b-arena__cue-pill">
+                  <PixelIcon name="eyes" scale={1} />
+                  <span>Click any fighter on the arena to inspect its skill cards</span>
+                </span>
+              )}
+            </div>
+
+            <div className="anc-b-arena__vfx">
+              <SkillVfx
+                key={activeFx?.key ?? 0}
+                rootClassId={activeFx?.rootClassId ?? "emberoth"}
+                active={activeFx !== null}
+                direction={activeFx?.direction ?? "to-right"}
+                skillName={activeFx?.skillName}
+                rare={activeFx?.rare ?? false}
+                ex={activeFx?.ex ?? false}
+                onComplete={handleFxComplete}
+              />
+            </div>
+          </div>
+
+          {/* Floating Enemy / Ally Collectible Skill Card Inspector Overlay (Centered over arena, zero page scroll) */}
+          {inspectedCreature && (
+            <div
+              className="anc-b-inspector-backdrop"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setInspectedId(null);
+              }}
+            >
+              <section
+                className={cx(
+                  "anc-b-inspector",
+                  `anc-b-inspector--${inspectedCreature.side}`,
+                  inspectedCreature.id === view.bossId && "anc-b-inspector--boss",
+                )}
+                aria-label={`${names.creature(inspectedCreature.id)} skill inspector`}
+                data-inspector={inspectedCreature.side === "wild" ? "enemy" : "ally"}
+                data-inspected-id={inspectedCreature.id}
+              >
+                <div className="anc-b-inspector__header">
+                  <div className="anc-b-inspector__identity">
+                    <CreatureAvatar
+                      classId={inspectedCreature.classId}
+                      parts={partsById.get(inspectedCreature.id)}
+                      facing={inspectedCreature.side === "wild" ? "left" : "right"}
+                      size="sm"
+                      active={view.status === "going" && turn?.creatureId === inspectedCreature.id}
+                      defeated={inspectedCreature.defeated}
+                      label={names.creature(inspectedCreature.id)}
+                    />
+                    <div className="anc-b-inspector__meta">
+                      <div className="anc-b-inspector__title-row">
+                        <h3 className="anc-b-inspector__name">{names.creature(inspectedCreature.id)}</h3>
+                        {inspectedCreature.side === "wild" ? (
+                          <Badge tone={inspectedCreature.id === view.bossId ? "danger" : "info"}>
+                            {inspectedCreature.id === view.bossId ? "Boss intel" : "Enemy skills"}
+                          </Badge>
+                        ) : view.status === "going" && turn?.creatureId === inspectedCreature.id ? (
+                          <Badge tone="energy">Active turn</Badge>
+                        ) : (
+                          <Badge tone="info">Inspecting</Badge>
+                        )}
+                        {isCreatureClassId(inspectedCreature.classId) && (
+                          <ClassBadge classId={inspectedCreature.classId} size="sm" />
+                        )}
+                        {inspectedCreature.defeated && <Badge tone="danger">Defeated</Badge>}
+                      </div>
+                      <div className="anc-b-inspector__stats">
+                        <span className="anc-b-inspector__hp-pill">
+                          HP {tidy(inspectedCreature.health)} / {tidy(inspectedCreature.fullHealth)}
+                        </span>
+                        {inspectedCreature.effects.length > 0 && (
+                          <span className="anc-b-inspector__effects">
+                            {inspectedCreature.effects.map((effect, index) => (
+                              <span
+                                key={`${effect.kind}-${index}`}
+                                className={cx("anc-b-effect-chip", `anc-b-effect-chip--${effectChipTone(effect.kind)}`)}
+                              >
+                                {effectOnCreature(effect)}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="anc-b-inspector__actions">
+                    {turn && actor && inspectedCreature.side === "player" && inspectedCreature.id !== actor.id && (
+                      <Button
+                        size="small"
+                        variant="primary"
+                        onClick={() => setInspectedId(null)}
+                        className="anc-b-inspector__back"
+                      >
+                        <PixelIcon name="pvp" scale={1} />
+                        <span>Back to active attacker</span>
+                      </Button>
+                    )}
                     <Button
                       size="small"
-                      variant="primary"
+                      variant="secondary"
+                      aria-label="Close skill inspector"
                       onClick={() => setInspectedId(null)}
-                      className="anc-b-inspector__back"
+                      className="anc-b-inspector__close"
                     >
-                      <PixelIcon name="pvp" scale={1} />
-                      <span>Back to active attacker</span>
+                      <PixelIcon name="close" scale={1} />
+                      <span>Close</span>
                     </Button>
-                  )}
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    aria-label="Close skill inspector"
-                    onClick={() => setInspectedId(null)}
-                    className="anc-b-inspector__close"
-                  >
-                    <PixelIcon name="close" scale={1} />
-                    <span>Close</span>
-                  </Button>
+                  </div>
                 </div>
-              </div>
 
-              {inspectedCreature.skills.length === 0 ? (
-                <p className="anc-b-inspector__empty">No skill cards are listed for this fighter yet.</p>
-              ) : (
-                <div className="anc-b-inspector__grid">
-                  {inspectedCreature.skills.map((card) => {
-                    if (card.hidden) {
+                {inspectedCreature.skills.length === 0 ? (
+                  <p className="anc-b-inspector__empty">No skill cards are listed for this fighter yet.</p>
+                ) : (
+                  <div className="anc-b-inspector__grid">
+                    {inspectedCreature.skills.map((card) => {
+                      if (card.hidden) {
+                        return (
+                          <div key={card.key} className="anc-b-inspector__slot">
+                            <MysteryBattleCard
+                              partSlot={card.part}
+                              size="inspector"
+                              className="anc-b-inspector__card"
+                            />
+                          </div>
+                        );
+                      }
+                      const visual = lookupSkillVisual(card.skillId);
+                      const cardRootClassId =
+                        visual?.classId ?? (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined);
+                      const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
+                      const extraWords = descriptionPhrase(card);
+                      const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
+                      const cardMetrics = skillEffectsToMetrics(card.effects, cardRootClassId);
+                      const cardTargetLabel = targetShortLabel(card.target);
+                      const waitBadge =
+                        typeof card.waitTurns === "number" && card.waitTurns > 0
+                          ? `Wait ${card.waitTurns}t`
+                          : undefined;
                       return (
-                        <div key={card.key} className="anc-b-inspector__slot">
-                          <MysteryBattleCard
-                            partSlot={card.part}
+                        <div key={card.skillId} className="anc-b-inspector__slot" data-inspect-skill={card.skillId}>
+                          <SkillCard
+                            skillId={card.skillId}
+                            name={card.name}
+                            description={cardDesc}
+                            metrics={cardMetrics}
+                            targetLabel={cardTargetLabel}
+                            rootClassId={cardRootClassId}
+                            partSlot={card.part ?? undefined}
+                            rare={visual?.rare}
+                            ex={card.ex}
+                            badgeText={waitBadge}
+                            interactive={false}
                             size="inspector"
                             className="anc-b-inspector__card"
                           />
                         </div>
                       );
-                    }
-                    const visual = lookupSkillVisual(card.skillId);
-                    const cardRootClassId =
-                      visual?.classId ?? (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined);
-                    const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
-                    const extraWords = descriptionPhrase(card);
-                    const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
-                    const cardMetrics = skillEffectsToMetrics(card.effects, cardRootClassId);
-                    const cardTargetLabel = targetShortLabel(card.target);
-                    const waitBadge =
-                      typeof card.waitTurns === "number" && card.waitTurns > 0
-                        ? `Wait ${card.waitTurns}t`
-                        : undefined;
-                    return (
-                      <div key={card.skillId} className="anc-b-inspector__slot" data-inspect-skill={card.skillId}>
-                        <SkillCard
-                          skillId={card.skillId}
-                          name={card.name}
-                          description={cardDesc}
-                          metrics={cardMetrics}
-                          targetLabel={cardTargetLabel}
-                          rootClassId={cardRootClassId}
-                          partSlot={card.part ?? undefined}
-                          rare={visual?.rare}
-                          ex={card.ex}
-                          badgeText={waitBadge}
-                          interactive={false}
-                          size="inspector"
-                          className="anc-b-inspector__card"
-                        />
-                      </div>
-                    );
-                  })}
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* Translucent Grounded Overlay Command Dock: Active Attacker's Collectible Cards Floating Over Terrain */}
+          {turn && actor && (
+            <section
+              className={cx("anc-b-deck anc-b-deck--overlay", awaiting && "anc-b-deck--targeting")}
+              aria-label={`${names.creature(actor.id)}'s turn`}
+              data-command-dock={actor.id}
+              data-overlay-dock="true"
+            >
+              {awaiting ? (
+                <div className="anc-b-target-panel">
+                  <div className="anc-b-dock__head">
+                    <CreatureAvatar
+                      classId={actor.classId}
+                      parts={partsById.get(actor.id)}
+                      facing="right"
+                      size="sm"
+                      active
+                      label={names.creature(actor.id)}
+                      className="anc-b-dock__avatar"
+                    />
+                    <div className="anc-b-dock__heading">
+                      <h2 className="anc-b-dock__title">{names.creature(actor.id)}&apos;s turn</h2>
+                      <p className="anc-b-dock__subtitle">Choose a target for {awaiting.name}.</p>
+                    </div>
+                  </div>
+                  <p className="anc-b-target-grid">
+                    {awaiting.targets.map((targetId) => {
+                      const targetCreature = creatureById.get(targetId);
+                      return (
+                        <span key={targetId} className="anc-b-target-chip">
+                          {targetCreature && (
+                            <CreatureAvatar
+                              classId={targetCreature.classId}
+                              parts={partsById.get(targetId)}
+                              facing={targetCreature.side === "wild" ? "left" : "right"}
+                              size="sm"
+                              label={names.creature(targetId)}
+                              className="anc-b-dock__avatar"
+                            />
+                          )}
+                          <Button size="small" variant="primary" disabled={sending} onClick={() => play(awaiting.skillId, targetId)}>
+                            {names.creature(targetId)}
+                          </Button>{" "}
+                        </span>
+                      );
+                    })}
+                    <Button size="small" disabled={sending} onClick={() => setWaiting(null)}>
+                      Choose another move
+                    </Button>
+                  </p>
+                  {runAwayChoice}
+                </div>
+              ) : (
+                <div className="anc-b-dock">
+                  {/* Unified semi-transparent dark-timber glass turn-header pill backing Row 1 */}
+                  <div className="anc-b-dock__bar-bg" aria-hidden="true" />
+                  <div className="anc-b-dock__actor">
+                    <CreatureAvatar
+                      classId={actor.classId}
+                      parts={partsById.get(actor.id)}
+                      facing="right"
+                      size="sm"
+                      active
+                      label={names.creature(actor.id)}
+                      className="anc-b-dock__avatar"
+                    />
+                    <div className="anc-b-dock__heading">
+                      <h2 className="anc-b-dock__title">{names.creature(actor.id)}&apos;s turn</h2>
+                      <p className="anc-b-dock__subtitle">Choose a move.</p>
+                    </div>
+                    <div className="anc-b-dock__pills">
+                      <Badge tone="energy">YOUR TURN</Badge>
+                      {isCreatureClassId(actor.classId) && <ClassBadge classId={actor.classId} size="sm" />}
+                      <span className="anc-b-dock__hp-pill">
+                        HP {tidy(actor.health)} / {tidy(actor.fullHealth)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Horizontal Axie-Style Collectible 16-Bit Skill Card Hand Floating Directly Over Painted Terrain */}
+                  <div className="anc-b-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
+                    {choices.map(({ skill, move, waitTurns }) => {
+                      const visual = lookupSkillVisual(skill.skillId);
+                      const cardRootClassId =
+                        visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
+                      const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
+                      const extraWords = descriptionPhrase(skill);
+                      const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
+                      const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
+                      const cardTargetLabel = targetShortLabel(skill.target);
+                      const badgeText = !move
+                        ? waitTurns > 0
+                          ? `Wait ${waitTurns}t`
+                          : "Locked"
+                        : skill.skillId === "plain-attack"
+                          ? "Plain"
+                          : undefined;
+                      return (
+                        <div
+                          key={skill.skillId}
+                          className={cx("anc-b-card-slot", !move && "anc-b-card-slot--waiting")}
+                          data-dock-skill={skill.skillId}
+                        >
+                          <SkillCard
+                            skillId={skill.skillId}
+                            name={skill.name}
+                            description={cardDesc}
+                            metrics={cardMetrics}
+                            targetLabel={cardTargetLabel}
+                            rootClassId={cardRootClassId}
+                            partSlot={skill.part ?? undefined}
+                            rare={visual?.rare}
+                            ex={skill.ex}
+                            badgeText={badgeText}
+                            disabled={sending || !move}
+                            interactive
+                            size="dock"
+                            onClick={() => move && press(move)}
+                            ariaLabel={`${skill.name}${skill.ex ? " EX" : ""}: ${cardDesc}`}
+                            className="anc-b-dock-skill-card"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Accessible flat move list preserving exact plain-language move summary and EX badge semantics */}
+                  <div className="anc-sr-only" data-dock-accessible-moves="true">
+                    {choices.map(({ skill, move, waitTurns }) => {
+                      const extraWords = descriptionPhrase(skill);
+                      return (
+                        <p key={skill.skillId}>
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            disabled={sending || !move}
+                            onClick={() => move && press(move)}
+                          >
+                            {skill.name}
+                          </button>{" "}
+                          {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
+                          {!move &&
+                            (waitTurns > 0
+                              ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
+                              : " It cannot be used right now.")}
+                          {extraWords ? ` ${extraWords}` : ""}
+                        </p>
+                      );
+                    })}
+                  </div>
+
+                  {runAwayChoice}
                 </div>
               )}
             </section>
-          </div>
-        )}
-
-        {/* Row 3: Axie-Style Collectible Skill Card Bottom Command Dock (Active Attacker ONLY) */}
-        {turn && actor && (
-          <section
-            className={cx("anc-b-area-deck anc-b-deck", awaiting && "anc-b-deck--targeting")}
-            aria-label={`${names.creature(actor.id)}'s turn`}
-            data-command-dock={actor.id}
-          >
-            {awaiting ? (
-              <div className="anc-b-target-panel">
-                <div className="anc-b-dock__head">
-                  <CreatureAvatar
-                    classId={actor.classId}
-                    parts={partsById.get(actor.id)}
-                    facing="right"
-                    size="sm"
-                    active
-                    label={names.creature(actor.id)}
-                    className="anc-b-dock__avatar"
-                  />
-                  <div className="anc-b-dock__heading">
-                    <h2 className="anc-b-dock__title">{names.creature(actor.id)}&apos;s turn</h2>
-                    <p className="anc-b-dock__subtitle">Choose a target for {awaiting.name}.</p>
-                  </div>
-                </div>
-                <p className="anc-b-target-grid">
-                  {awaiting.targets.map((targetId) => {
-                    const targetCreature = creatureById.get(targetId);
-                    return (
-                      <span key={targetId} className="anc-b-target-chip">
-                        {targetCreature && (
-                          <CreatureAvatar
-                            classId={targetCreature.classId}
-                            parts={partsById.get(targetId)}
-                            facing={targetCreature.side === "wild" ? "left" : "right"}
-                            size="sm"
-                            label={names.creature(targetId)}
-                            className="anc-b-dock__avatar"
-                          />
-                        )}
-                        <Button size="small" variant="primary" disabled={sending} onClick={() => play(awaiting.skillId, targetId)}>
-                          {names.creature(targetId)}
-                        </Button>{" "}
-                      </span>
-                    );
-                  })}
-                  <Button size="small" disabled={sending} onClick={() => setWaiting(null)}>
-                    Choose another move
-                  </Button>
-                </p>
-                {runAwayChoice}
-              </div>
-            ) : (
-              <div className="anc-b-dock">
-                <div className="anc-b-dock__actor">
-                  <CreatureAvatar
-                    classId={actor.classId}
-                    parts={partsById.get(actor.id)}
-                    facing="right"
-                    size="sm"
-                    active
-                    label={names.creature(actor.id)}
-                    className="anc-b-dock__avatar"
-                  />
-                  <div className="anc-b-dock__heading">
-                    <h2 className="anc-b-dock__title">{names.creature(actor.id)}&apos;s turn</h2>
-                    <p className="anc-b-dock__subtitle">Choose a move.</p>
-                  </div>
-                  <div className="anc-b-dock__pills">
-                    <Badge tone="energy">YOUR TURN</Badge>
-                    {isCreatureClassId(actor.classId) && <ClassBadge classId={actor.classId} size="sm" />}
-                    <span className="anc-b-dock__hp-pill">
-                      HP {tidy(actor.health)} / {tidy(actor.fullHealth)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Horizontal Axie-Style Collectible 16-Bit Skill Card Hand */}
-                <div className="anc-b-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
-                  {choices.map(({ skill, move, waitTurns }) => {
-                    const visual = lookupSkillVisual(skill.skillId);
-                    const cardRootClassId =
-                      visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
-                    const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
-                    const extraWords = descriptionPhrase(skill);
-                    const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
-                    const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
-                    const cardTargetLabel = targetShortLabel(skill.target);
-                    const badgeText = !move
-                      ? waitTurns > 0
-                        ? `Wait ${waitTurns}t`
-                        : "Locked"
-                      : skill.skillId === "plain-attack"
-                        ? "Plain"
-                        : undefined;
-                    return (
-                      <div
-                        key={skill.skillId}
-                        className={cx("anc-b-card-slot", !move && "anc-b-card-slot--waiting")}
-                        data-dock-skill={skill.skillId}
-                      >
-                        <SkillCard
-                          skillId={skill.skillId}
-                          name={skill.name}
-                          description={cardDesc}
-                          metrics={cardMetrics}
-                          targetLabel={cardTargetLabel}
-                          rootClassId={cardRootClassId}
-                          partSlot={skill.part ?? undefined}
-                          rare={visual?.rare}
-                          ex={skill.ex}
-                          badgeText={badgeText}
-                          disabled={sending || !move}
-                          interactive
-                          size="dock"
-                          onClick={() => move && press(move)}
-                          ariaLabel={`${skill.name}${skill.ex ? " EX" : ""}: ${cardDesc}`}
-                          className="anc-b-dock-skill-card"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Accessible flat move list preserving exact plain-language move summary and EX badge semantics */}
-                <div className="anc-sr-only" data-dock-accessible-moves="true">
-                  {choices.map(({ skill, move, waitTurns }) => {
-                    const extraWords = descriptionPhrase(skill);
-                    return (
-                      <p key={skill.skillId}>
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          disabled={sending || !move}
-                          onClick={() => move && press(move)}
-                        >
-                          {skill.name}
-                        </button>{" "}
-                        {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
-                        {!move &&
-                          (waitTurns > 0
-                            ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
-                            : " It cannot be used right now.")}
-                        {extraWords ? ` ${extraWords}` : ""}
-                      </p>
-                    );
-                  })}
-                </div>
-
-                {runAwayChoice}
-              </div>
-            )}
-          </section>
-        )}
+          )}
+        </div>
 
         {/* Floating Top-Right Log (N) Toggle Button & Popover Drawer (Out of vertical flow -> zero scroll) */}
         <div

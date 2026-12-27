@@ -933,7 +933,14 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(html).toContain("3x");
   expect(html).toContain('data-mystery="true"');
 
-  // Foreground slot-2 raised cleanly above the bottom grass edge on 1280x800
-  expect(battleScreenCss).toContain("transform: translateY(-14px)");
+  // Seamless full-bleed stage wraps both 3v3 arena and translucent overlay dock (no opaque beige bottom panel)
+  expect(html).toContain('data-seamless-stage="true"');
+  expect(html).toContain('data-overlay-dock="true"');
+  expect(html).toContain("anc-b-dock__bar-bg");
+  expect(battleScreenCss).toContain("rgba(26, 18, 12, 0.78)");
+  expect(battleScreenCss).toContain("backdrop-filter: blur(6px)");
+  // Foreground slot-2 and n2/n3 fighters sit comfortably in upper-to-mid battle ground above the floating card hand
+  expect(battleScreenCss).toContain("transform: translateY(-16px)");
+  expect(battleScreenCss).toContain("transform: translateY(-42px)");
   expect(read(html)).not.toContain("\u2014");
 });
