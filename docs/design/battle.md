@@ -433,7 +433,7 @@ One hit is worked out in this order:
 2. Every change that applies is **added together**, and the total is applied once. The changes are not multiplied one on top of another.
 3. It moves by up to 10% up or down, at random.
 4. A lucky hit multiplies the result, which is then rounded to a whole number. A hit always does at least 1.
-4. A shield absorbs what it can, last of all.
+5. A shield absorbs what it can, last of all.
 
 **Example:** a 15% class advantage and a 20% Empower on the same hit give 35% more damage, not 38%.
 
