@@ -73,7 +73,7 @@ const put = (battle: Battle, targetId: string, ...effects: NewEffect[]) =>
   effects.reduce((current, next) => applyEffect(current, targetId, next, rules).battle, battle);
 
 describe("Heal", () => {
-  test("restores a percent of the target's full Health at once", () => {
+  test("restores points of Health at once, whatever the target's full Health is", () => {
     let battle = duel({ health: 200 });
     battle = rest(battle).battle;
     battle = play(battle, STRIKE, "me").battle;
@@ -81,11 +81,11 @@ describe("Heal", () => {
     battle = play(battle, STRIKE, "me").battle;
     expect(of(battle, "me").health).toBe(140);
     const { battle: after, events } = play(battle, HEAL, "me");
-    // 20 percent of 200.
+    // A strength of 20 is 20 points.
     expect(eventsOf(events, "heal")).toEqual([
-      { type: "heal", byId: "me", skillId: HEAL, targetId: "me", amount: 40, healthLeft: 180 },
+      { type: "heal", byId: "me", skillId: HEAL, targetId: "me", amount: 20, healthLeft: 160 },
     ]);
-    expect(of(after, "me").health).toBe(180);
+    expect(of(after, "me").health).toBe(160);
   });
 
   test("never restores past full Health", () => {
@@ -157,7 +157,7 @@ describe("Recovery", () => {
     battle = rest(battle).battle;
     battle = play(battle, STRIKE, "me").battle;
     const cast = play(battle, RECOVERY, "me");
-    // 8 percent of 100 Health, for 3 turns.
+    // 24 points in all, shared over 3 turns.
     expect(eventsOf(cast.events, "effectApplied")[0]).toMatchObject({ effect: "recovery", size: 8, turns: 3 });
     battle = cast.battle;
     const healthAtEachTurn: number[] = [];
@@ -229,11 +229,11 @@ describe("Damage over time", () => {
     expect(after.movesPlayed).toBe(1);
   });
 
-  test("is worked out when it lands, with no lucky hit and no damage adjustment", () => {
-    // Every hit by "me" is lucky, and the foe is exposed. A Strike shows both. The poison shows neither.
+  test("is worked out when it lands, with every damage adjustment and no lucky hit (creatures.md 6.4)", () => {
+    // Every hit by "me" is lucky, and the foe is exposed. A Strike shows both. The poison shows only the second.
     const battle = put(duel({ luck: 1 }), "foe", effect("expose", 50, 5, "me"));
     expect(eventsOf(play(battle, STRIKE, "foe").events, "damage")[0]).toMatchObject({ amount: 68, lucky: true });
-    expect(eventsOf(play(battle, POISON, "foe").events, "damageOverTime")[0]).toMatchObject({ amount: 8 });
+    expect(eventsOf(play(battle, POISON, "foe").events, "damageOverTime")[0]).toMatchObject({ amount: 12 });
   });
 });
 

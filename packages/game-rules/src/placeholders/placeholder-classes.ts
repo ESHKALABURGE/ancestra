@@ -69,7 +69,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
         tier: 3,
         rare: true,
         target: "oneEnemy",
-        effects: [{ effect: "flurry", strength: 18, hits: 3 }],
+        effects: [{ effect: "flurry", strength: 54, hits: 3 }],
       }),
       placeholderSkill("Red", "mantle", 1, { tier: 1, target: "self", effects: [shield(25, 2)] }),
       placeholderSkill("Red", "mantle", 2, { tier: 2, target: "allAllies", effects: [shield(15, 2)] }),
@@ -106,7 +106,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
       placeholderSkill("Blue", "mantle", 1, {
         tier: 1,
         target: "oneAlly",
-        effects: [{ effect: "recovery", strength: 8, turns: 3 }],
+        effects: [{ effect: "recovery", strength: 24, turns: 3 }],
       }),
       placeholderSkill("Blue", "mantle", 2, { tier: 2, target: "oneAlly", effects: [shield(30, 2)] }),
       placeholderSkill("Blue", "tail", 1, { tier: 1, target: "self", effects: [{ effect: "invisible" }] }),
@@ -130,23 +130,23 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
       placeholderSkill("Green", "eyes", 2, {
         tier: 2,
         target: "allAllies",
-        effects: [{ effect: "recovery", strength: 5, turns: 3 }],
+        effects: [{ effect: "recovery", strength: 15, turns: 3 }],
       }),
       placeholderSkill("Green", "arms", 1, {
         tier: 1,
         target: "oneEnemy",
-        effects: [{ effect: "damageOverTime", strength: 8, turns: 3 }],
+        effects: [{ effect: "damageOverTime", strength: 24, turns: 3 }],
       }),
       placeholderSkill("Green", "arms", 2, {
         tier: 2,
         target: "oneEnemy",
-        effects: [{ effect: "flurry", strength: 12, hits: 3 }],
+        effects: [{ effect: "flurry", strength: 36, hits: 3 }],
       }),
       placeholderSkill("Green", "mantle", 1, { tier: 1, target: "self", effects: [shield(20, 2)] }),
       placeholderSkill("Green", "mantle", 2, {
         tier: 2,
         target: "self",
-        effects: [shield(15, 2), { effect: "recovery", strength: 5, turns: 2 }],
+        effects: [shield(15, 2), { effect: "recovery", strength: 10, turns: 2 }],
       }),
       placeholderSkill("Green", "tail", 1, {
         tier: 1,
@@ -160,7 +160,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
         target: "allEnemies",
         effects: [
           { effect: "sweep", strength: 12 },
-          { effect: "damageOverTime", strength: 6, turns: 2 },
+          { effect: "damageOverTime", strength: 12, turns: 2 },
         ],
       }),
     ],

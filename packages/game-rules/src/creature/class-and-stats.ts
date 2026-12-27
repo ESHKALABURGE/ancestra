@@ -38,8 +38,10 @@ export interface CreatureStatSettings {
    * It must be more than half of the parts, so two classes can never tie.
    */
   partsNeededForClass: number;
-  /** STAND-IN for card #28 (Jason): what every creature starts from, before its class bonus (3.4). */
+  /** What a Wanderyn starts from, and any class with no numbers of its own (6.1). */
   plainStats: Omit<Stats, "luck">;
+  /** What each class starts from in place of the plain Health and Attack, by class id, before its bonus (6.1). */
+  classStarts: Record<string, Pick<Stats, "health" | "attack">>;
   /** The chance of a lucky hit for a creature with no Luck bonus, from 0 to 1 (3.1). */
   plainLuckyHitChance: number;
   /** The bonus of each class, by class id (3.2). A class that is not listed gets no bonus. */
@@ -47,14 +49,17 @@ export interface CreatureStatSettings {
 }
 
 /**
- * STAND-IN for card #28 (Jason), not real numbers. The plain stats are not decided yet.
- * These are the made-up numbers the placeholder creatures already fight with.
+ * Jason's starting numbers (creatures.md 6.1, #28), built to his open pull request 271 (#348). They are to be
+ * tuned after playing (#138). Only Health and Attack differ between classes: tough classes hit softer.
  */
-export const STAND_IN_PLAIN_STATS: CreatureStatSettings["plainStats"] = {
-  health: 100,
-  attack: 10,
-  defense: 10,
-  speed: 20,
+export const STARTING_PLAIN_STATS: CreatureStatSettings["plainStats"] = { health: 80, attack: 100, defense: 100, speed: 100 };
+export const STARTING_CLASS_STARTS: CreatureStatSettings["classStarts"] = {
+  emberoth: { health: 75, attack: 105 },
+  gravorn: { health: 90, attack: 90 },
+  thalune: { health: 80, attack: 105 },
+  zephyrn: { health: 70, attack: 105 },
+  noctharn: { health: 75, attack: 110 },
+  briaroth: { health: 90, attack: 95 },
 };
 
 /** The bonus table from creatures.md 3.2. Starting numbers, to be tuned after playing. */
@@ -67,10 +72,11 @@ export const STARTING_CLASS_BONUSES: Record<string, ClassBonus> = {
   briaroth: { kind: "raiseStat", stat: "health", percent: { 3: 10, 4: 20, 5: 30 } },
 };
 
-/** Starting settings. Only `plainStats` is a stand-in; the rest is decided (creatures.md 1.3, 3.1 and 3.2). */
+/** Starting settings, all Jason's (creatures.md 1.3, 3.1, 3.2 and 6.1). */
 export const STARTING_CREATURE_STAT_SETTINGS: CreatureStatSettings = {
   partsNeededForClass: 3,
-  plainStats: STAND_IN_PLAIN_STATS,
+  plainStats: STARTING_PLAIN_STATS,
+  classStarts: STARTING_CLASS_STARTS,
   plainLuckyHitChance: 0.1,
   classBonuses: STARTING_CLASS_BONUSES,
 };
@@ -139,13 +145,14 @@ export function classAndPurity(
 /**
  * Works out the stats of a creature of one class with that many matching parts (creatures.md 3.2 and 3.4).
  *
- * Every creature starts from the same plain stats and gets only its class bonus. Parts that do not
+ * Every creature starts from its class's own numbers and gets only its class bonus. Parts that do not
  * match add nothing and nothing is random, so the same class and matching parts always give the same stats.
- * A Wanderyn, or any class with no bonus in the settings, keeps the plain stats.
+ * A Wanderyn starts from the plain stats and has no bonus.
  */
 export function statsFor(classId: string, matchingParts: number, settings: CreatureStatSettings): StatsAndHealing {
   checkSettings(settings);
-  const stats: Stats = { ...settings.plainStats, luck: settings.plainLuckyHitChance };
+  const start = Object.hasOwn(settings.classStarts, classId) ? settings.classStarts[classId] : {};
+  const stats: Stats = { ...settings.plainStats, ...start, luck: settings.plainLuckyHitChance };
   const plain: StatsAndHealing = { stats, teamHealingShare: 0 };
 
   if (classId === WANDERYN_CLASS_ID || !Object.hasOwn(settings.classBonuses, classId)) return plain;

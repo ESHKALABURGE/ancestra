@@ -12,7 +12,7 @@ import {
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
 import { skipTurn } from "../packages/game-rules/src/battle/skipped-turn.ts";
-import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
+import { classAndStats, STARTING_CREATURE_STAT_SETTINGS, STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { orderFor, type DraftSide } from "../packages/game-rules/src/pvp/draft.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api, internal } from "./_generated/api";
@@ -253,7 +253,7 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
     { id: game.teams.tala[0], side: "A", yours: true, className: "Placeholder Red" },
     { id: game.teams.luis[0], side: "B", yours: false, className: "Placeholder Blue" },
   ]);
-  expect(first.creatures[0]).toMatchObject({ health: 100, fullHealth: 100, defeated: false, effects: [] });
+  expect(first.creatures[0]).toMatchObject({ health: STARTING_PLAIN_STATS.health, fullHealth: STARTING_PLAIN_STATS.health, defeated: false, effects: [] });
   expect(first.upcomingTurns).toHaveLength(UPCOMING_TURNS_SENT);
   expect(first.upcomingTurns[0]).toBe(first.turn!.creatureId);
   expect([...first.tieBreakOrder].sort()).toEqual([game.teams.tala[0], game.teams.luis[0]].sort());

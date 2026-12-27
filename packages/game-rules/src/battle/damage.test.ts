@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { seededRandom } from "../random";
-import { applyEffect, empowerAdjustment, exposeAdjustment, type Battle, type BattleRules } from "./battle";
+import { applyEffect, empowerAdjustment, exposeAdjustment, STARTING_BATTLE_RULES, type Battle, type BattleRules } from "./battle";
 import { combineAdjustments, type DamageAdjustment, type HitToAdjust } from "./damage";
 import { creature, eventsOf, noSuddenDeath, of, play, rest, rules, rulesWith, start, testSkill } from "./test-kit";
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
-const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy
+const FLURRY = "placeholder-red-arms-4"; // Flurry 54, shared over 3 hits, one enemy
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25, itself
 const STRIKE_40 = testSkill("test-strike-40", { target: "oneEnemy", effects: [{ effect: "strike", strength: 40 }] });
 
@@ -15,8 +15,8 @@ const duel = (luck = 0, more = {}) =>
     creature("me", "left", [STRIKE, FLURRY, STRIKE_40], { speed: 21, luck }, more),
     creature("foe", "right", [STRIKE, SHIELD], { speed: 20, health: 100000 }),
   );
-const damageOf = (battle: Battle, skillId: string, withRules: BattleRules = rules) =>
-  eventsOf(play(battle, skillId, "foe", withRules).events, "damage")[0];
+const damageOf = (battle: Battle, skillId: string, withRules: BattleRules = rules, random = seededRandom(1)) =>
+  eventsOf(play(battle, skillId, "foe", withRules, random).events, "damage")[0];
 /** The duel, with "me" empowered by 20 percent and the foe exposed by 15 percent. */
 const empoweredAndExposed = (luck = 0) => {
   const empowered = applyEffect(duel(luck), "me", { kind: "empower", size: 20, turns: 3, byId: "me", skillId: null }, rules);
@@ -110,7 +110,8 @@ describe("damage adjustments in a battle", () => {
     const weaker: BattleRules = { ...rules, damageAdjustments: [() => -0.5] };
     expect(damageOf(duel(), STRIKE, weaker).amount).toBe(15);
     const none: BattleRules = { ...rules, damageAdjustments: [() => -3] };
-    expect(damageOf(duel(), STRIKE, none)).toMatchObject({ amount: 0, healthLost: 0 });
+    // A hit always does at least 1 (creatures.md 6.2).
+    expect(damageOf(duel(), STRIKE, none)).toMatchObject({ amount: 1, healthLost: 1 });
   });
 
   test("the base formula is still one function that can be swapped", () => {
@@ -180,6 +181,40 @@ describe("lucky hits", () => {
   test("a creature's Luck must be a chance from 0 to 1", () => {
     expect(() => duel(10)).toThrow("Luck from 0 to 1");
     expect(() => duel(-0.1)).toThrow("Luck from 0 to 1");
+  });
+});
+
+describe("a little chance", () => {
+  const withSpread = rulesWith({ damageSpread: 0.1 });
+
+  test("it is up to 10% either way in every fight", () => {
+    expect(STARTING_BATTLE_RULES.settings.damageSpread).toBe(0.1);
+  });
+
+  test("a hit moves up and down within that, evenly, and never past it", () => {
+    const random = seededRandom(5);
+    // 100 points of strength between equal creatures, so the amount is the percent.
+    const big: BattleRules = { ...withSpread, damage: () => 100 };
+    const amounts = Array.from({ length: 2000 }, () => damageOf(duel(), STRIKE, big, random).amount);
+    expect(Math.min(...amounts)).toBe(90);
+    expect(Math.max(...amounts)).toBe(110);
+    expect(amounts.reduce((total, amount) => total + amount, 0) / amounts.length).toBeCloseTo(100, 0);
+  });
+
+  test("the same seed gives the same hit", () => {
+    expect(damageOf(duel(), STRIKE, withSpread, seededRandom(9))).toEqual(damageOf(duel(), STRIKE, withSpread, seededRandom(9)));
+  });
+
+  test("Jason's worked example: 39 to 48 as Emberoth with 4 parts hits a Briaroth with a strength of 30", () => {
+    // 126 Attack against 100 Defense, and 15% for the class circle.
+    const hits = Array.from({ length: 2000 }, (_, seed) => {
+      const battle = start(
+        creature("me", "left", [STRIKE], { attack: 126, defense: 100, speed: 101 }, { classId: "emberoth" }),
+        creature("foe", "right", [STRIKE], { attack: 95, defense: 100, speed: 100 }, { classId: "briaroth" }),
+      );
+      return damageOf(battle, STRIKE, withSpread, seededRandom(seed)).amount;
+    });
+    expect([Math.min(...hits), Math.max(...hits)]).toEqual([39, 48]);
   });
 });
 

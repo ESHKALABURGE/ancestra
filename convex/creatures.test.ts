@@ -1,7 +1,7 @@
 // @vitest-environment edge-runtime
 import { expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
-import { STAND_IN_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
+import { STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { api } from "./_generated/api";
 import { TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayer } from "./test.setup";
@@ -52,7 +52,7 @@ test("a player sees their creature with its class, purity, stats and five skills
     matchingParts: 4,
     purity: 0.8,
     // The made-up classes have no bonus, so these are the plain stats and the plain chance of a lucky hit.
-    stats: { ...STAND_IN_PLAIN_STATS, luck: 0.1 },
+    stats: { ...STARTING_PLAIN_STATS, luck: 0.1 },
     teamHealingShare: 0,
   });
   expect(creature.parts.map((part) => part.part)).toEqual(["crown", "eyes", "arms", "mantle", "tail"]);
@@ -105,7 +105,7 @@ test("a creature with no three parts from one class is a Wanderyn", async () => 
     className: "Wanderyn",
     matchingParts: 0,
     purity: 0,
-    stats: { ...STAND_IN_PLAIN_STATS, luck: 0.1 },
+    stats: { ...STARTING_PLAIN_STATS, luck: 0.1 },
   });
 });
 

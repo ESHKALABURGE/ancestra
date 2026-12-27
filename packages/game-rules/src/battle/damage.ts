@@ -2,13 +2,14 @@
 //
 // One hit is worked out in this order:
 //   1. The damage formula gives the base damage.
-//   2. The damage adjustments make it bigger or smaller.
-//   3. A lucky hit multiplies it.
-//   4. It is rounded to a whole number.
+//   2. The damage adjustments are added up and make it bigger or smaller, once.
+//   3. It moves a little up or down at random.
+//   4. A lucky hit multiplies it.
+//   5. It is rounded to a whole number, and is never less than 1.
 // A shield then absorbs what it can. That last step is in `effects.ts`, with the shield.
 //
-// The base formula is a STAND-IN for card #28 (the damage formula, Jason) and card #18 (the stat
-// list, Jason). It is one function, so the real one can be swapped in without touching the battle rules.
+// The steps and the formula are Jason's (docs/design/creatures.md section 6.2, #28), built to his open
+// pull request 271 (#348). The formula is one function, so it can change without touching the battle rules.
 import type { Random } from "../random";
 import type { CombineAdjustments } from "./settings";
 import { fighterOf, workingCopy, type Battle, type BattleRules, type Fighter } from "./state";
@@ -34,18 +35,17 @@ export interface Hit {
 }
 
 /**
- * Turns one hit into a whole amount of damage, before any adjustment or lucky hit.
+ * Turns one hit into an amount of damage, before any adjustment, chance or lucky hit.
  * It is given the battle's random source, so a formula with a random part needs nothing else.
  */
 export type DamageFormula = (hit: Hit, random: Random) => number;
 
 /**
- * STAND-IN, not the real formula. The skill's strength, scaled by the attacker's Attack over
- * the defender's Defense, rounded, and never less than 1. It ignores Luck: lucky hits are
- * applied by the battle rules, after the adjustments.
+ * Jason's formula (creatures.md 6.2, step 1): the skill's strength times the attacker's Attack, divided by
+ * the defender's Defense. It is not rounded here: a hit is rounded once, at the end. It ignores Luck, which
+ * the battle rules apply after the adjustments.
  */
-export const STAND_IN_DAMAGE_FORMULA: DamageFormula = (hit) =>
-  Math.max(1, Math.round((hit.strength * hit.attacker.attack) / hit.defender.defense));
+export const DAMAGE_FORMULA: DamageFormula = (hit) => (hit.strength * hit.attacker.attack) / hit.defender.defense;
 
 /**
  * One hit, as a damage adjustment sees it: a picture of the battle just before the hit lands.
@@ -68,7 +68,8 @@ export interface HitToAdjust {
  * effect (#269) and the region modifier (#198) are added as more entries in
  * `BattleRules.damageAdjustments`, each in its own file.
  *
- * Adjustments apply to hits only. They never apply to damage over time or to sudden death.
+ * Adjustments apply to hits, and once to damage over time as it lands (creatures.md 6.4). They never apply
+ * to sudden death.
  */
 export type DamageAdjustment = (hit: HitToAdjust) => number;
 
@@ -94,11 +95,10 @@ export interface HitDamage {
 }
 
 /**
- * Works out one hit: the formula, then the adjustments, then a lucky hit, then rounding.
- * It always draws one number for luck, whatever the attacker's chance, so the same seed
- * gives the same battle.
+ * Steps 1 and 2 of a hit: the formula (`base`), then every adjustment, added up and applied once (`adjusted`). Neither is rounded.
+ * Damage over time is worked out with this alone, once, as it lands (6.4).
  */
-export function hitDamage(hit: HitToAdjust & { strength: number }, rules: BattleRules, random: Random): HitDamage {
+export function adjustedDamage(hit: HitToAdjust & { strength: number }, rules: BattleRules, random: Random): { base: number; adjusted: number } {
   const base = rules.damage(
     { attacker: hit.attacker.stats, defender: hit.target.stats, strength: hit.strength },
     random,
@@ -112,7 +112,19 @@ export function hitDamage(hit: HitToAdjust & { strength: number }, rules: Battle
     skillId: hit.skillId,
   };
   const shares = rules.damageAdjustments.map((adjustment) => adjustment(picture));
-  const adjusted = base * combineAdjustments(shares, rules.settings.combineAdjustments);
+  return { base, adjusted: base * combineAdjustments(shares, rules.settings.combineAdjustments) };
+}
+
+/**
+ * Works out one hit: the formula and the adjustments, then a little chance, then a lucky hit, then rounding.
+ * It always draws the same numbers, whatever the attacker's Luck, so the same seed gives the same battle.
+ */
+export function hitDamage(hit: HitToAdjust & { strength: number }, rules: BattleRules, random: Random): HitDamage {
+  const { base, adjusted } = adjustedDamage(hit, rules, random);
+  const { damageSpread, luckyHitMultiplier } = rules.settings;
   const lucky = random() < hit.attacker.stats.luck;
-  return { amount: Math.round(lucky ? adjusted * rules.settings.luckyHitMultiplier : adjusted), lucky };
+  const moved = damageSpread === 0 ? adjusted : adjusted * (1 + damageSpread * (2 * random() - 1));
+  const amount = Math.round(lucky ? moved * luckyHitMultiplier : moved);
+  // A hit always does at least 1, however small. Only a formula that gives nothing at all does nothing.
+  return { amount: base > 0 ? Math.max(1, amount) : 0, lucky };
 }
