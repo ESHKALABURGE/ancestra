@@ -13,7 +13,7 @@ A creature's stats come only from its class and how many of its parts match that
 
 Parts that do not match add no stats, and nothing about a creature's stats is random. Two creatures of the same class and purity have the same stats. They differ by their five parts and the skills those parts bring.
 
-The full rule and examples are in `docs/design/creatures.md` section 3.4.
+The full rule and examples are in `docs/design/creatures.md` section 3.5.
 
 ## Why
 
