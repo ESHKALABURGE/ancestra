@@ -9,7 +9,7 @@ summary: A tournament has two to four entrants. Each plays every other once, the
 
 ## Decision
 
-A tournament has two to four entrants. Each entrant plays every other entrant once, and the top two then play one final for the title. The player who opens it names one team size for every match. Matches are ordinary live matches (the same timers, draft and forfeits), with no energy wager, no deadline and no prize; the champion is recorded. Ties are broken by the match between the two tied players, then knockout difference, then a coin flip by the server. Only one tournament runs at a time, and a majority of its entrants can cancel it.
+Builds on `D-36` (a tournament is started by hand, never scheduled). A tournament has two to four entrants. Each entrant plays every other entrant once, and the top two then play one final for the title. The player who opens it names one team size for every match. Matches are ordinary live matches (the same timers, draft and forfeits), with no energy wager, no deadline and no prize; the champion is recorded. Ties are broken by the match between the two tied players, then knockout difference, then a coin flip by the server. Only one tournament runs at a time, and a majority of its entrants can cancel it (with two entrants, either one can).
 
 Full rules: `docs/design/pvp.md` section 3.
 

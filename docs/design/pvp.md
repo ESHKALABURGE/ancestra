@@ -132,10 +132,10 @@ Already fixed by the group: version 1 has a tournament that is started by hand w
 
 ### 3.2 Starting one
 
-- Any player can open a tournament. They name the **size** (1v1, 2v2 or 3v3), which is used for every match. A size can only be chosen if every entrant owns enough creatures.
-- The other players join. The player who opened it starts it once at least one other player has joined.
+- Any player can open a tournament. They name the **size** (1v1, 2v2 or 3v3), which is used for every match.
+- The other players join. A player can only join if they own enough creatures for that size. The player who opened it starts it once at least one other player has joined.
 - Only one tournament runs at a time.
-- A tournament can be cancelled when more than half of its entrants agree. A cancelled tournament has no champion.
+- A tournament can be cancelled when more than half of its entrants agree. With only two entrants, either one can cancel it. A cancelled tournament has no champion.
 
 ### 3.3 Playing the matches
 
@@ -143,6 +143,7 @@ Already fixed by the group: version 1 has a tournament that is started by hand w
 - **There is no energy wager.** Energy resets every day and a tournament runs over several, so a prize pool could not be held.
 - There is no deadline for a match. A player may concede a match that has not been played; it counts as a forfeit.
 - Teams are drafted fresh for every match (section 2), from whatever each player owns at that moment. Players can go on capturing and breeding while a tournament runs.
+- A player who cannot field a full team when a match starts, for example after releasing creatures, forfeits that match.
 - A tournament match also counts on both players' ordinary win and loss record.
 
 ### 3.4 Standings and ties
@@ -161,9 +162,9 @@ Players are ranked by points. Ties are broken in this order:
 ### 3.6 Checked for abuse
 
 - **Losing on purpose to choose a final opponent.** Possible. Accepted among four relatives.
-- **One player never plays, and the tournament hangs.** The others can cancel it by majority, or the missing player's opponents wait. There is no clock (`D-36`).
+- **One player never plays, and the tournament hangs.** The other entrants can cancel it (section 3.2), or wait. There is no clock (`D-36`).
 - **Padding a record.** A tournament match has no wager and gives no EX (`D-25`).
-- **Padding, double counting, judgement calls:** none. The server works out the standings.
+- **Double counting and judgement calls:** none. The server works out the standings.
 - **Is it more than version 1 needs.** It reuses live matches as they are. The new parts are a list of entrants, a table of results and a tie ladder.
 
 ### 3.7 Left out of version 1
