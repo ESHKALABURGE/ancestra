@@ -75,4 +75,18 @@ export default defineSchema({
     // Set when the player lets it go. The row is kept, so its offspring still know their parent.
     releasedAt: v.optional(v.number()),
   }).index("by_owner", ["ownerId"]),
+
+  // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
+  // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.
+  eggs: defineTable({
+    ownerId: v.id("players"),
+    nest: v.number(),
+    // Always both parents. The database cannot say "exactly two", so whatever saves an egg checks it against
+    // eggSchema first.
+    parentIds: v.array(v.id("creatures")),
+    // The skill the offspring will carry on each part, worked out when breeding starts and never changed.
+    genes: v.object({ crown: v.string(), eyes: v.string(), arms: v.string(), mantle: v.string(), tail: v.string() }),
+    seed: v.number(),
+    hatchesAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
 });

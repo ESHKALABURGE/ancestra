@@ -2,6 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
 import type { ActivityLog, Creature, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
+import type { Egg } from "./eggShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
 // True only when a saved row fits the agreed shape and has exactly the same fields.
@@ -19,7 +20,10 @@ const inStep: {
   // The database cannot say "no parents or two", so the parents are compared one id at a time.
   creatures: Matches<Omit<Saved<"creatures">, "parentIds">, Omit<Creature, "parentIds">>;
   creatureParents: Matches<{ id: Saved<"creatures">["parentIds"][number] }, { id: Creature["parentIds"][number] }>;
-} = { players: true, playerDays: true, activityLogs: true, creatures: true, creatureParents: true };
+  // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
+  eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
+  eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
+} = { players: true, playerDays: true, activityLogs: true, creatures: true, creatureParents: true, eggs: true, eggParents: true };
 
 test("every saved table matches its agreed shape", () => {
   expect(Object.values(inStep)).not.toContain(false);

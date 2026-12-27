@@ -9,9 +9,12 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as breeding from "../breeding.js";
+import type * as breedingSettings from "../breedingSettings.js";
 import type * as classes from "../classes.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
+import type * as eggShape from "../eggShape.js";
 import type * as players from "../players.js";
 import type * as reset from "../reset.js";
 import type * as session from "../session.js";
@@ -30,9 +33,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  breeding: typeof breeding;
+  breedingSettings: typeof breedingSettings;
   classes: typeof classes;
   creatures: typeof creatures;
   crons: typeof crons;
+  eggShape: typeof eggShape;
   players: typeof players;
   reset: typeof reset;
   session: typeof session;

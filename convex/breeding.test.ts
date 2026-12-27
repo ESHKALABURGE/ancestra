@@ -1,0 +1,570 @@
+// @vitest-environment edge-runtime
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
+import {
+  breedOffspring,
+  STARTING_INHERITANCE_SETTINGS,
+  type Genes,
+  type Parent,
+} from "../packages/game-rules/src/breeding/inheritance.ts";
+import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
+import { TEST_CLASSES } from "./test.classes";
+import { emptyGame, newPlayer, signUp } from "./test.setup";
+
+// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+
+const HOUR = 60 * 60 * 1000;
+const NOON = Date.parse("2026-12-27T12:00:00+08:00");
+// Every egg takes this long until the rarity levels exist (breeding-ex.md 3.4).
+const HATCH = BREEDING_SETTINGS.hatchHoursCommonest * HOUR;
+// A minute after an egg started at noon has hatched.
+const HATCHED = NOON + HATCH + 60 * 1000;
+const SKILLS = TEST_CLASSES.flatMap((creatureClass) => creatureClass.skills);
+
+beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+type Game = ReturnType<typeof emptyGame>;
+type Colour = "red" | "blue" | "green";
+
+/** Five genes: skill number 1 of one made-up class for each part, in the order crown, eyes, arms, mantle, tail. */
+function genes(colours: Colour[]): Creature["genes"] {
+  const entries = BODY_PARTS.map((part, i) => [part, { skillId: `placeholder-${colours[i]}-${part}-1`, ex: false, exPoints: 0 }]);
+  return Object.fromEntries(entries) as Creature["genes"];
+}
+const allRed = genes(["red", "red", "red", "red", "red"]);
+const allBlue = genes(["blue", "blue", "blue", "blue", "blue"]);
+const skillIds = (from: Creature["genes"]) => Object.fromEntries(BODY_PARTS.map((part) => [part, from[part].skillId])) as Genes;
+
+async function playerId(t: Game, displayName: string) {
+  const players = await t.run((ctx) => ctx.db.query("players").collect());
+  return players.find((player) => player.displayName === displayName)!._id;
+}
+
+/** Puts a creature straight into the database for a player. Nothing in the game gives creatures out yet. */
+async function give(t: Game, displayName: string, creature: Partial<Omit<Creature, "ownerId" | "parentIds">> = {}) {
+  const ownerId = await playerId(t, displayName);
+  return t.run((ctx) =>
+    ctx.db.insert("creatures", { ownerId, genes: allRed, origin: "captured", parentIds: [], breedCount: 0, createdAt: 1, ...creature }),
+  );
+}
+
+/** Sets a player's energy straight in the database. */
+async function setEnergy(t: Game, displayName: string, energy: number) {
+  const id = await playerId(t, displayName);
+  await t.run((ctx) => ctx.db.patch(id, { energy }));
+}
+
+/** A new player with enough energy for `eggs` eggs, one all-red creature and one all-blue one. */
+async function breeder(t: Game, name: string, eggs = 1) {
+  const person = await newPlayer(t, name);
+  await setEnergy(t, name, COST * eggs);
+  const red = await give(t, name, { genes: allRed });
+  const blue = await give(t, name, { genes: allBlue });
+  return { person, red, blue, pair: { firstId: red, secondId: blue } };
+}
+
+const creature = (t: Game, id: Id<"creatures">) => t.run(async (ctx) => (await ctx.db.get(id))!);
+const allEggs = (t: Game) => t.run((ctx) => ctx.db.query("eggs").collect());
+const allCreatures = (t: Game) => t.run((ctx) => ctx.db.query("creatures").collect());
+/** The test database's own clock can run a moment ahead of the test's clock, so times are compared to the second. */
+const expectAt = (time: number, expected: number) => expect(Math.abs(time - expected)).toBeLessThan(1000);
+
+test("a full breed: pay, wait a day, collect a creature with both parents, no EX and its class worked out", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala");
+  await setEnergy(t, "tala", 100);
+
+  // Before paying, the screen is told the cost, the exact time and one word for the mutation chance (3.2, 3.4).
+  expect(await tala.query(api.breeding.pair, pair)).toEqual({
+    mayBreed: true,
+    reason: null,
+    energyCost: COST,
+    hatchHours: 24,
+    mutationChance: "Low",
+  });
+
+  const started = await tala.mutation(api.breeding.start, pair);
+  expect(started.nest).toBe(1);
+  expectAt(started.hatchesAt, NOON + HATCH);
+
+  // The energy is taken and written down as spent, and each parent has used one breed (3.1, 3.5).
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 100 - COST });
+  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: 0, energySpent: COST }]);
+  expect((await creature(t, red)).breedCount).toBe(1);
+  expect((await creature(t, blue)).breedCount).toBe(1);
+
+  const waiting = (await tala.query(api.breeding.nests, {}))!;
+  expect(waiting.freeNests).toBe(4);
+  expect(waiting.energyCost).toBe(COST);
+  expect(waiting.breedsPerCreature).toBe(5);
+  expect(waiting.nests.map((nest) => nest.nest)).toEqual([1, 2, 3, 4, 5]);
+  expect(waiting.nests[0].egg).toEqual({
+    id: started.eggId,
+    parents: [
+      { id: red, released: false, className: "Placeholder Red" },
+      { id: blue, released: false, className: "Placeholder Blue" },
+    ],
+    hatchesAt: started.hatchesAt,
+  });
+  expect(waiting.nests.slice(1).map((nest) => nest.egg)).toEqual([null, null, null, null]);
+  expect(waiting.creatures).toEqual([
+    { id: red, breedsLeft: 4 },
+    { id: blue, breedsLeft: 4 },
+  ]);
+  // Nothing has joined the collection yet.
+  expect(await tala.query(api.creatures.list, {})).toHaveLength(2);
+
+  vi.setSystemTime(HATCHED);
+  const [egg] = await allEggs(t);
+  const hatched = await tala.mutation(api.breeding.collect, { eggId: started.eggId });
+
+  const saved = await creature(t, hatched.creatureId);
+  expect(saved).toMatchObject({ origin: "bred", parentIds: [red, blue], breedCount: 0 });
+  expectAt(saved.createdAt, HATCHED);
+  expect(saved.releasedAt).toBeUndefined();
+  for (const part of BODY_PARTS) expect(saved.genes[part]).toEqual({ skillId: egg.genes[part], ex: false, exPoints: 0 });
+
+  // Its class and purity are worked out, and the collection agrees with what collecting said (D-22).
+  const [newest, ...parents] = (await tala.query(api.creatures.list, {}))!;
+  expect(parents).toHaveLength(2);
+  expect(newest).toMatchObject({ id: hatched.creatureId, origin: "bred", readable: true });
+  if (!hatched.readable || !newest.readable) throw new Error("the new creature should be readable");
+  const { classId, className, matchingParts, purity } = newest;
+  expect(hatched).toEqual({ creatureId: hatched.creatureId, readable: true, classId, className, matchingParts, purity });
+
+  // The nest is free again, and the new creature can breed five times itself.
+  const after = (await tala.query(api.breeding.nests, {}))!;
+  expect(after.freeNests).toBe(5);
+  expect(after.creatures).toContainEqual({ id: hatched.creatureId, breedsLeft: 5 });
+  expect(await allEggs(t)).toEqual([]);
+});
+
+test("every gene comes from a parent or a mutation, and matches the rule for the seed kept with the egg", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await setEnergy(t, "tala", COST * 4);
+  // A red creature with one blue part and a creature of no class, so the two parents differ on most parts.
+  const firstGenes = genes(["red", "red", "red", "blue", "red"]);
+  const secondGenes = genes(["blue", "green", "red", "green", "blue"]);
+  const firstId = await give(t, "tala", { genes: firstGenes, breedCount: 1 });
+  const secondId = await give(t, "tala", { genes: secondGenes });
+
+  // The same pair fills four nests, which uses the first parent's last four breeds.
+  // Each egg is rolled with the breed counts the parents had just before it.
+  for (let past = 0; past < 4; past += 1) {
+    const { eggId } = await tala.mutation(api.breeding.start, { firstId, secondId });
+    const egg = (await allEggs(t)).find((row) => row._id === eggId)!;
+    const first: Parent = { genes: skillIds(firstGenes), purity: 4, breedCount: 1 + past };
+    const second: Parent = { genes: skillIds(secondGenes), purity: 0, breedCount: past };
+    const replay = breedOffspring(first, second, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(egg.seed));
+
+    expect(egg.genes).toEqual(replay.genes);
+    for (const part of BODY_PARTS) {
+      const fromParent = egg.genes[part] === first.genes[part] || egg.genes[part] === second.genes[part];
+      expect(fromParent || replay.mutatedParts.includes(part)).toBe(true);
+    }
+  }
+
+  // What hatches is exactly what was saved with each egg.
+  vi.setSystemTime(HATCHED);
+  for (const egg of await allEggs(t)) {
+    const { creatureId } = await tala.mutation(api.breeding.collect, { eggId: egg._id });
+    expect(skillIds((await creature(t, creatureId)).genes)).toEqual(egg.genes);
+  }
+});
+
+test("a mutation the seed rolls is saved with the egg and hatches", async () => {
+  const red: Parent = { genes: skillIds(allRed), purity: 5, breedCount: 0 };
+  const blue: Parent = { genes: skillIds(allBlue), purity: 5, breedCount: 0 };
+  const roll = (seed: number) => breedOffspring(red, blue, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(seed));
+  let seed = 0;
+  while (roll(seed).mutatedParts.length === 0) seed += 1;
+  const expected = roll(seed);
+  const [mutated] = expected.mutatedParts;
+
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+  // The server makes its own seed. Here the dice are fixed so that it makes this one.
+  vi.spyOn(Math, "random").mockReturnValue(seed / 2 ** 32);
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  vi.restoreAllMocks();
+
+  const [egg] = await allEggs(t);
+  expect(egg.seed).toBe(seed);
+  expect(egg.genes).toEqual(expected.genes);
+  expect([red.genes[mutated], blue.genes[mutated]]).not.toContain(egg.genes[mutated]);
+
+  vi.setSystemTime(HATCHED);
+  const { creatureId } = await tala.mutation(api.breeding.collect, { eggId });
+  expect((await creature(t, creatureId)).genes[mutated]).toEqual({ skillId: expected.genes[mutated], ex: false, exPoints: 0 });
+});
+
+test("an offspring starts with no EX, whatever its parents had (1.3)", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await setEnergy(t, "tala", COST);
+  const ex = (from: Creature["genes"]) =>
+    Object.fromEntries(BODY_PARTS.map((part) => [part, { ...from[part], ex: true, exPoints: 100 }])) as Creature["genes"];
+  const firstId = await give(t, "tala", { genes: ex(allRed) });
+  const secondId = await give(t, "tala", { genes: ex(allBlue) });
+
+  const { eggId } = await tala.mutation(api.breeding.start, { firstId, secondId });
+  vi.setSystemTime(HATCHED);
+  const { creatureId } = await tala.mutation(api.breeding.collect, { eggId });
+  for (const gene of Object.values((await creature(t, creatureId)).genes)) expect(gene).toMatchObject({ ex: false, exPoints: 0 });
+});
+
+test("someone else's creature, or one that does not exist, is refused and nothing changes", async () => {
+  const t = emptyGame();
+  const { person: tala, red } = await breeder(t, "tala");
+  const luis = await breeder(t, "luis");
+  const gone = await give(t, "tala");
+  await t.run((ctx) => ctx.db.delete(gone));
+
+  const refused = "You can only breed creatures you own.";
+  for (const pair of [
+    { firstId: red, secondId: luis.red },
+    { firstId: luis.red, secondId: red },
+    { firstId: luis.red, secondId: luis.blue },
+    { firstId: red, secondId: gone },
+  ]) {
+    await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
+    expect(await tala.query(api.breeding.pair, pair)).toEqual({
+      mayBreed: false,
+      reason: refused,
+      energyCost: COST,
+      hatchHours: null,
+      mutationChance: null,
+    });
+  }
+  expect(await allEggs(t)).toEqual([]);
+  expect((await allCreatures(t)).map((row) => row.breedCount)).toEqual([0, 0, 0, 0]);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST });
+  expect(await luis.person.query(api.players.me, {})).toMatchObject({ energy: COST });
+});
+
+test("a released creature cannot breed (3.6)", async () => {
+  const t = emptyGame();
+  const { person: tala, red } = await breeder(t, "tala");
+  const released = await give(t, "tala", { releasedAt: 5 });
+
+  const refused = "A creature you have released cannot breed.";
+  await expect(tala.mutation(api.breeding.start, { firstId: red, secondId: released })).rejects.toThrow(refused);
+  await expect(tala.mutation(api.breeding.start, { firstId: released, secondId: red })).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, { firstId: red, secondId: released })).toMatchObject({ mayBreed: false, reason: refused });
+  expect(await allEggs(t)).toEqual([]);
+});
+
+test("a creature cannot breed with itself", async () => {
+  const t = emptyGame();
+  const { person: tala, red } = await breeder(t, "tala");
+
+  const refused = "Choose two different creatures.";
+  await expect(tala.mutation(api.breeding.start, { firstId: red, secondId: red })).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, { firstId: red, secondId: red })).toEqual({
+    mayBreed: false,
+    reason: refused,
+    energyCost: COST,
+    hatchHours: null,
+    mutationChance: null,
+  });
+  expect(await allEggs(t)).toEqual([]);
+  expect((await creature(t, red)).breedCount).toBe(0);
+});
+
+test("a creature breeds a fifth time and never a sixth (3.1)", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala", 2);
+  await t.run((ctx) => ctx.db.patch(red, { breedCount: 4 }));
+  expect((await tala.query(api.breeding.nests, {}))!.creatures).toContainEqual({ id: red, breedsLeft: 1 });
+
+  await tala.mutation(api.breeding.start, pair);
+  expect((await creature(t, red)).breedCount).toBe(5);
+  expect((await creature(t, blue)).breedCount).toBe(1);
+  expect((await tala.query(api.breeding.nests, {}))!.creatures).toContainEqual({ id: red, breedsLeft: 0 });
+
+  const refused = "A creature can breed 5 times, and one of these has no breeds left.";
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
+  await expect(tala.mutation(api.breeding.start, { firstId: blue, secondId: red })).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: refused });
+  // The refused tries cost nothing and used no breed from the other parent.
+  expect(await allEggs(t)).toHaveLength(1);
+  expect((await creature(t, blue)).breedCount).toBe(1);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST });
+});
+
+test("the fifth nest can be filled, the sixth egg is refused, and collecting frees that nest (3.3)", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala", 7);
+  const other = { firstId: await give(t, "tala"), secondId: await give(t, "tala", { genes: allBlue }) };
+
+  // One creature can be a parent of several eggs at once.
+  const eggs = [];
+  for (let nest = 1; nest <= 5; nest += 1) {
+    const started = await tala.mutation(api.breeding.start, pair);
+    expect(started.nest).toBe(nest);
+    eggs.push(started.eggId);
+  }
+  expect((await tala.query(api.breeding.nests, {}))!.freeNests).toBe(0);
+
+  const refused = "All 5 of your nests are full. Collect a hatched egg to free one.";
+  await expect(tala.mutation(api.breeding.start, other)).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, other)).toMatchObject({ mayBreed: false, reason: refused, hatchHours: 24 });
+  expect(await allEggs(t)).toHaveLength(5);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST * 2 });
+
+  // A hatched egg stays in its nest, and the nest stays full, until it is collected.
+  vi.setSystemTime(HATCHED);
+  expect((await tala.query(api.breeding.nests, {}))!.freeNests).toBe(0);
+  await expect(tala.mutation(api.breeding.start, other)).rejects.toThrow(refused);
+
+  await tala.mutation(api.breeding.collect, { eggId: eggs[2] });
+  const view = (await tala.query(api.breeding.nests, {}))!;
+  expect(view.freeNests).toBe(1);
+  expect(view.nests.map((nest) => nest.egg?.id ?? null)).toEqual([eggs[0], eggs[1], null, eggs[3], eggs[4]]);
+
+  // The other eggs keep their nests, and the next egg goes in the free one. A new day has begun, so it needs new energy.
+  await setEnergy(t, "tala", COST);
+  expect((await tala.mutation(api.breeding.start, other)).nest).toBe(3);
+});
+
+test("a player who cannot pay is refused, and energy never goes below zero for an egg (3.5)", async () => {
+  const t = emptyGame();
+  const { person: tala, red, pair } = await breeder(t, "tala");
+  await setEnergy(t, "tala", COST - 1);
+
+  const refused = `Breeding costs ${COST} energy and you have ${COST - 1}.`;
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: refused, hatchHours: 24 });
+  expect(await allEggs(t)).toEqual([]);
+  expect((await creature(t, red)).breedCount).toBe(0);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST - 1 });
+  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toEqual([]);
+
+  // With exactly the price the egg is paid for, and the player is left with nothing.
+  await setEnergy(t, "tala", COST);
+  await tala.mutation(api.breeding.start, pair);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
+});
+
+test("two quick presses with energy for one egg make one egg", async () => {
+  const t = emptyGame();
+  const { person: tala, red, pair } = await breeder(t, "tala");
+
+  const tries = await Promise.allSettled([tala.mutation(api.breeding.start, pair), tala.mutation(api.breeding.start, pair)]);
+  expect(tries.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect(await allEggs(t)).toHaveLength(1);
+  expect((await creature(t, red)).breedCount).toBe(1);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
+});
+
+test("energy from a day that has ended cannot pay for an egg", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+
+  vi.setSystemTime(NOON + 24 * HOUR);
+  const refused = `Breeding costs ${COST} energy and you have 0.`;
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: refused });
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
+});
+
+test("an egg cannot be collected before its time, and can from the moment it hatches", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+  const { eggId, hatchesAt } = await tala.mutation(api.breeding.start, pair);
+
+  const refused = "This egg has not hatched yet.";
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+  vi.setSystemTime(hatchesAt - 1);
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+  expect(await allEggs(t)).toHaveLength(1);
+  expect(await allCreatures(t)).toHaveLength(2);
+
+  vi.setSystemTime(hatchesAt);
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await allCreatures(t)).toHaveLength(3);
+});
+
+test("collecting again, or twice at once, never makes a second creature or a different one", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala", 2);
+  const first = await tala.mutation(api.breeding.start, pair);
+  const second = await tala.mutation(api.breeding.start, pair);
+  const saved = await allEggs(t);
+  vi.setSystemTime(HATCHED);
+
+  const { creatureId } = await tala.mutation(api.breeding.collect, { eggId: first.eggId });
+  const refused = "That egg is not in your nests. You may have collected it already.";
+  await expect(tala.mutation(api.breeding.collect, { eggId: first.eggId })).rejects.toThrow(refused);
+  expect(await allCreatures(t)).toHaveLength(3);
+  expect(skillIds((await creature(t, creatureId)).genes)).toEqual(saved[0].genes);
+
+  const tries = await Promise.allSettled([
+    tala.mutation(api.breeding.collect, { eggId: second.eggId }),
+    tala.mutation(api.breeding.collect, { eggId: second.eggId }),
+  ]);
+  expect(tries.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect(await allCreatures(t)).toHaveLength(4);
+  expect(await allEggs(t)).toEqual([]);
+});
+
+test("starting again does not roll an egg again: the first egg keeps its seed and its genes", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala", 3);
+  await tala.mutation(api.breeding.start, pair);
+  const [before] = await allEggs(t);
+
+  // Each new start is a new egg that is paid for and uses a breed. None of them touches the first.
+  await tala.mutation(api.breeding.start, pair);
+  await tala.mutation(api.breeding.start, pair);
+  vi.setSystemTime(NOON + 10 * HOUR);
+  await tala.query(api.breeding.nests, {});
+  const [after, ...others] = await allEggs(t);
+  expect(after).toEqual(before);
+  expect(others).toHaveLength(2);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
+});
+
+test("two players never see or touch each other's nests", async () => {
+  const t = emptyGame();
+  const tala = await breeder(t, "tala");
+  const luis = await breeder(t, "luis");
+  const { eggId } = await tala.person.mutation(api.breeding.start, tala.pair);
+  const extra = { firstId: await give(t, "tala"), secondId: await give(t, "tala") };
+  await setEnergy(t, "tala", COST * 4);
+  for (let nest = 2; nest <= 5; nest += 1) await tala.person.mutation(api.breeding.start, extra);
+
+  const talas = (await tala.person.query(api.breeding.nests, {}))!;
+  const luiss = (await luis.person.query(api.breeding.nests, {}))!;
+  expect(talas.freeNests).toBe(0);
+  expect(talas.creatures.map((row) => row.id)).toEqual([tala.red, tala.blue, extra.firstId, extra.secondId]);
+  expect(luiss.freeNests).toBe(5);
+  expect(luiss.nests.map((nest) => nest.egg)).toEqual([null, null, null, null, null]);
+  expect(luiss.creatures.map((row) => row.id)).toEqual([luis.red, luis.blue]);
+
+  // Tala's full nests do not stop Luis, whose first egg goes in his own first nest.
+  expect((await luis.person.mutation(api.breeding.start, luis.pair)).nest).toBe(1);
+  expect((await luis.person.query(api.breeding.nests, {}))!.freeNests).toBe(4);
+  expect((await tala.person.query(api.breeding.nests, {}))!.freeNests).toBe(0);
+
+  // Luis cannot collect Tala's egg, hatched or not, and is told no more than if it did not exist.
+  const refused = "That egg is not in your nests. You may have collected it already.";
+  await expect(luis.person.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+  vi.setSystemTime(HATCHED);
+  await expect(luis.person.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+  expect(await luis.person.query(api.creatures.list, {})).toHaveLength(2);
+  expect(await allEggs(t)).toHaveLength(6);
+
+  // The egg is still Tala's to collect.
+  await tala.person.mutation(api.breeding.collect, { eggId });
+  expect(await tala.person.query(api.creatures.list, {})).toHaveLength(5);
+});
+
+test("someone signed out, or with no player yet, is refused and told nothing", async () => {
+  const t = emptyGame();
+  const { pair, person: tala } = await breeder(t, "tala");
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  vi.setSystemTime(HATCHED);
+
+  await expect(t.mutation(api.breeding.start, pair)).rejects.toThrow("Please sign in again.");
+  await expect(t.mutation(api.breeding.collect, { eggId })).rejects.toThrow("Please sign in again.");
+  expect(await t.query(api.breeding.nests, {})).toBeNull();
+  expect(await t.query(api.breeding.pair, pair)).toBeNull();
+
+  const noPlayer = await signUp(t, "luis");
+  await expect(noPlayer.mutation(api.breeding.start, pair)).rejects.toThrow("Please sign in again.");
+  await expect(noPlayer.mutation(api.breeding.collect, { eggId })).rejects.toThrow("Please sign in again.");
+  expect(await noPlayer.query(api.breeding.nests, {})).toBeNull();
+  expect(await noPlayer.query(api.breeding.pair, pair)).toBeNull();
+  expect(await allEggs(t)).toHaveLength(1);
+  expect(await allCreatures(t)).toHaveLength(2);
+});
+
+test("the mutation word rises for mixed parents and for parents that have bred before (3.2)", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const noClass = genes(["red", "red", "blue", "blue", "green"]);
+  const pure = { firstId: await give(t, "tala"), secondId: await give(t, "tala", { genes: allBlue }) };
+  const bred = {
+    firstId: await give(t, "tala", { breedCount: 4 }),
+    secondId: await give(t, "tala", { genes: allBlue, breedCount: 4 }),
+  };
+  const mixed = { firstId: await give(t, "tala", { genes: noClass }), secondId: await give(t, "tala", { genes: noClass }) };
+
+  const word = async (pair: typeof pure) => (await tala.query(api.breeding.pair, pair))!.mutationChance;
+  expect(await word(pure)).toBe("Low");
+  expect(await word(bred)).toBe("Medium");
+  expect(await word(mixed)).toBe("High");
+  // The number itself is never sent.
+  expect(Object.keys((await tala.query(api.breeding.pair, pure))!).sort()).toEqual(
+    ["energyCost", "hatchHours", "mayBreed", "mutationChance", "reason"].sort(),
+  );
+});
+
+test("a creature with a skill the class list does not have cannot breed, and says so", async () => {
+  const t = emptyGame();
+  const { person: tala, red } = await breeder(t, "tala");
+  const broken = await give(t, "tala", {
+    genes: { ...allRed, tail: { skillId: "a-skill-taken-out-of-the-game", ex: false, exPoints: 0 } },
+  });
+
+  const refused = "One of these creatures has a skill the game does not know, so it cannot breed for now.";
+  const pair = { firstId: red, secondId: broken };
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);
+  expect(await tala.query(api.breeding.pair, pair)).toEqual({
+    mayBreed: false,
+    reason: refused,
+    energyCost: COST,
+    hatchHours: null,
+    mutationChance: null,
+  });
+  expect(await allEggs(t)).toEqual([]);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST });
+});
+
+test("releasing a parent does not affect an egg already in a nest (3.6)", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala");
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  await t.run((ctx) => ctx.db.patch(red, { releasedAt: NOON + HOUR }));
+
+  const view = (await tala.query(api.breeding.nests, {}))!;
+  expect(view.nests[0].egg?.parents).toEqual([
+    { id: red, released: true, className: "Placeholder Red" },
+    { id: blue, released: false, className: "Placeholder Blue" },
+  ]);
+  expect(view.creatures).toEqual([{ id: blue, breedsLeft: 4 }]);
+
+  vi.setSystemTime(HATCHED);
+  const { creatureId } = await tala.mutation(api.breeding.collect, { eggId });
+  expect((await creature(t, creatureId)).parentIds).toEqual([red, blue]);
+});
+
+test("an egg whose skill left the game while it waited can still be collected", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue } = await breeder(t, "tala");
+  const ownerId = await playerId(t, "tala");
+  const eggId = await t.run((ctx) =>
+    ctx.db.insert("eggs", {
+      ownerId,
+      nest: 1,
+      parentIds: [red, blue],
+      genes: { ...skillIds(allRed), tail: "a-skill-taken-out-of-the-game" },
+      seed: 1,
+      hatchesAt: NOON,
+    }),
+  );
+
+  const hatched = await tala.mutation(api.breeding.collect, { eggId });
+  expect(hatched).toEqual({ creatureId: hatched.creatureId, readable: false });
+  expect((await creature(t, hatched.creatureId)).genes.tail.skillId).toBe("a-skill-taken-out-of-the-game");
+  expect((await tala.query(api.breeding.nests, {}))!.freeNests).toBe(5);
+});
