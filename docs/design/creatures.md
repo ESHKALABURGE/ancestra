@@ -98,7 +98,7 @@ The bonus is on top of what a plain creature has. It grows by the same amount wi
 
 - **The sizes differ on purpose.** A little Defense or Speed is worth more than the same amount of Attack or Health.
 - **Thalune's healing** goes to the most hurt creature on its team, itself included: the one with the smallest share of its health left. It is part of the class, not a skill. It counts health actually taken by a hit, so damage soaked up by a shield, damage beyond what defeats the target, and damage over time do not heal.
-- **Emberoth's burn comes from its skills, not from the class.** Its bonus stays Attack. When the skills are redesigned, more of Emberoth's should burn.
+- **Emberoth's burn comes from its skills, not from the class.** Its bonus stays Attack. When the skills are redesigned, more of Emberoth's should burn. **Burn is hot and fast:** big damage over 2 turns. **Noctharn's poison is small and long:** less damage each turn, for more turns. The exact numbers come with the skills.
 - **These are starting numbers**, to be tuned once the skills are final and people have played.
 
 ### 3.3 The lowest Speed
