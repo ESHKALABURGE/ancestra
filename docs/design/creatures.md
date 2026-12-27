@@ -33,13 +33,19 @@ Each name belongs to both the ancestor and the class.
 
 A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
 
-A creature that belongs to none of the six classes is a **Wanderyn**.
+A creature that belongs to none of the six classes is a **Wanderyn**. Its five parts decide (`docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`, settles #25):
+
+| Most parts from one class | What the creature is | Example |
+|---|---|---|
+| 3, 4 or 5 | That class | 3 Emberoth, 1 Thalune, 1 Gravorn is an **Emberoth** |
+| 2 or fewer | A **Wanderyn** | 2 Emberoth, 2 Thalune, 1 Gravorn is a **Wanderyn** |
+
+Two classes can never both have three of five parts, so there are no ties to break.
 
 - **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
 - **No specialty.** It has no class effect.
 - **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
 - **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
-- **When a creature counts as a Wanderyn** is agreed with Justin in #25.
 
 ### 1.4 Why these classes
 
