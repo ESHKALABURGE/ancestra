@@ -11,11 +11,6 @@
     "newAccountOneTimeWelcomeEnergy": 0,
     "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills. IMPORTANT: Kristian's server task rewards (convex/standIns.ts) and step cost (1 move = 1 Energy) must switch to this 5x scale simultaneously when PR #255 merges."
   },
-  "worldMovement": {
-    "movesPerEnergy": 1,
-    "runAwayMoves": 2,
-    "notes": "Round #359 locked rules: 1 move = 1 Energy, Run away = 2 moves (2 Energy), zero quiet steps after a fight. On a 500-Energy benchmark day, Open ground/Shallow water (10%) yields ~50 fights (10 Energy/fight), Wild growth (20%) yields ~100 fights (5 Energy/fight), and mixed exploring (~7.5 Energy/fight) yields ~67 fights."
-  },
   "energyCosts": {
     "walkStep": 1,
     "runAway": 2,
@@ -30,13 +25,14 @@
     "breedingEgg": 50,
     "bossAttempt": 75,
     "pvpWagerCapPerMatch": 100,
-    "pvpWagerCapPerDay": 250
+    "pvpWagerCapPerDay": 250,
+    "notes": "Single source of truth for movement and action prices: walkStep = 1 Energy/step, runAway = 2 Energy (2x step cost, D-67), wildBattle = 0 (D-44). With zero quiet steps (settled in Kristian's #365 / PR #383), a 500-Energy benchmark day yields ~50 fights on Open ground/Shallow water (10%, 10 Energy/fight), ~100 fights in Wild growth (20%, 5 Energy/fight), or ~67 mixed fights (~7.5 Energy/fight). Fast travel (5 Energy/map via 8-direction mapsAway() from Start 1,1/1,1): Start to Region 2 Boss map (0,1/0,1, 4 maps) = 20 Energy; Start to Region 3 (locked-region 0,0/*, 3-5 maps) = 15-25 Energy (15 to entrance map 1,2; 20 to mid maps; 25 to far row)."
   },
   "bossCadence": {
     "attemptsPerDayBeforeFirstWin": null,
     "attemptsPerDayAfterFirstWin": 1,
     "targetGoodTeamWinRate": "1 in 3",
-    "notes": "Paid on entry win or lose (D-63, D-81). Before first kill, repeatable grindable (3 tries for a 1-in-3 team = 225 Energy + 20 fast travel = 245 Energy, fitting inside a typical 275-Energy 3-skill day; confirm Justin's Round #359 section 6 Q1). After first win, 1 attempt/day (75 Energy + 20 travel = 95 Energy = 19% of 500 benchmark)."
+    "notes": "Paid on entry win or lose (D-63, D-81); unlimited paid tries before first win and 1 attempt/day after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start (1,1/1,1) to Boss map (region-2 0,1/0,1, main entrance 7,7 to boss tile 7,5 = 2 steps): 3 pre-kill tries = 20 fast travel (4 maps x 5) + 225 entry (3 x 75) + 6 minimum approach steps (3 x 2 from main entrance 7,7) = 251 Energy (up to 265 if random loss wake-ups land on side entrances 7-9 steps away), fitting comfortably inside a 345-Energy 3-skill day (3 x 115). Post-kill 1/day visit = 20 fast travel + 2 approach steps + 75 entry = 97 Energy (~19% of 500 benchmark)."
   },
   "totalLevelUnlocks": {
     "standInNote": "Synced with Jasper's Round #359 Season 1 calibration in #36 (PR #253); tunable in one place once #36 merges.",
