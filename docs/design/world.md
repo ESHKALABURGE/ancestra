@@ -151,7 +151,7 @@ If removing a task drops a player below an unlock, nothing already made is undon
 
 | Unlock lost | Switched off | Still works |
 |---|---|---|
-| A region | Entering it or travelling to it; fighting or breeding with creatures found only there (section 3.6) | Every other open region; the boss win still counts |
+| A region | Entering it or travelling to it; fighting or breeding with creatures caught there (section 3.6) | Every other open region; the boss win still counts |
 | Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
 
 Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
@@ -193,18 +193,18 @@ What happens to creatures caught in a region the player has lost is in section 3
 - **Walking out of the region before removing the task:** avoids the closure. The vote covers only the region a player is standing in, so this is left open and watched when playing.
 - **Leaving a false tick up to avoid the closure:** possible, and the reason the penalty is not harsher. The others can still object to the tick.
 
-### 3.6 Creatures found only in a region you lost (#379)
+### 3.6 Creatures caught in a region you lost (#379)
 
 Decided by Kristian on 28 December. It also covers what a player gained through a false task.
 
-- A creature found only in a region stays in the collection, but **cannot fight or breed** while the player is below that region's level. When they reach the level again, it works again by itself.
+- **Every creature caught in a region** stays in the collection, but **cannot fight or breed** while the player is below that region's level. This is so even if the same kind of creature lives in a region they can still enter. When they reach the level again, it works again by itself.
 - **Nothing is ever deleted.** The creature keeps its parts, its EX and its breed count.
 - **Children it already had are kept.**
 - **A player always keeps at least one creature that can fight.**
 
 The lock looks only at the level the player has now. The game does not have to know which task was false, and a removal by mistake is treated the same way.
 
-**Still open:** exactly which creatures count as found only in a region, and what happens in the awkward cases, such as a locked creature in the team, an egg in a nest, or a match already going. A proposal for each is on card #379, for Kristian to confirm.
+**Still open:** what happens in the awkward cases, such as a locked creature in the team, an egg in a nest, or a match already going. A proposal for each is on card #379, for Kristian to confirm.
 
 **Checked for abuse:**
 
