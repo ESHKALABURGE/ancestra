@@ -199,4 +199,16 @@ describe("StarterScreen (#387)", () => {
     }
     expect(words).toContain("Start playing");
   });
+
+  test("contains zero em dashes across all three onboarding screens", () => {
+    vi.mocked(useQuery).mockReturnValue(SIX_CLASSES);
+    const rendered = [
+      renderToStaticMarkup(<SignInScreen />),
+      renderToStaticMarkup(<CreatePlayerScreen onMade={() => {}} />),
+      renderToStaticMarkup(<StarterScreen starter={SAMPLE_STARTER} onContinue={() => {}} />),
+    ];
+    for (const html of rendered) {
+      expect(textOf(html)).not.toContain("\u2014");
+    }
+  });
 });

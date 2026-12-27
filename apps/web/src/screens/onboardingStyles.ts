@@ -69,7 +69,7 @@ export const onboardingCss = `
 }
 
 /* ==========================================================================
-   1. SignInScreen — Daylight Shrine Portal & Hero Showcase
+   1. SignInScreen: Daylight Shrine Portal & Hero Showcase
    ========================================================================== */
 .anc-ob-portal {
   display: grid;
@@ -434,7 +434,7 @@ export const onboardingCss = `
 }
 
 /* ==========================================================================
-   2. CreatePlayerScreen — Two-Stage Visual Quest Scroll & First-Six Grid
+   2. CreatePlayerScreen: Two-Stage Visual Quest Scroll & First-Six Grid
    ========================================================================== */
 .anc-ob-quest-banner {
   display: flex;
@@ -982,7 +982,7 @@ export const onboardingCss = `
 }
 
 /* ==========================================================================
-   3. StarterScreen — Ceremonial Sunlit Shrine Pedestal & 5 Skill Relics
+   3. StarterScreen: Ceremonial Sunlit Shrine Pedestal & 5 Skill Relics
    ========================================================================== */
 .anc-ob-ceremony-head {
   display: flex;

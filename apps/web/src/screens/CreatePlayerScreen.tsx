@@ -58,24 +58,24 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
           <div className="anc-ob-quest-banner__copy">
             <span className="anc-ob-quest-banner__kicker">
               <PixelIcon name="sparkle" scale={1} />
-              SHRINEMASTER CHARTER · ONE-TIME RITE
+              ONE-TIME SETUP
             </span>
             <p className="anc-ob-quest-banner__text">
-              Inscribe your traveler name, set your daily shrine clock, and call one of the First Six.
+              Pick your name, daily reset hour, and first creature.
             </p>
           </div>
           <div className="anc-ob-steps" aria-label="Setup steps">
             <span className={`anc-ob-step${identityReady ? " anc-ob-step--done" : " anc-ob-step--active"}`}>
-              I · Identity
+              1 · Name
             </span>
             <span
               className={`anc-ob-step${
                 ancestorReady ? " anc-ob-step--done" : identityReady ? " anc-ob-step--active" : ""
               }`}
             >
-              II · Ancestor
+              2 · Starter
             </span>
-            <span className={`anc-ob-step${asking ? " anc-ob-step--active" : ""}`}>III · Seal</span>
+            <span className={`anc-ob-step${asking ? " anc-ob-step--active" : ""}`}>3 · Confirm</span>
           </div>
         </div>
 
@@ -109,7 +109,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                       <span className="anc-ob-traveler-crest" aria-hidden="true">
                         {initialOf(displayName || "A")}
                       </span>
-                      <span className="anc-ob-traveler-name">{displayName.trim() || "Your traveler crest"}</span>
+                      <span className="anc-ob-traveler-name">{displayName.trim() || "Your crest"}</span>
                     </span>
                     <Badge tone="neutral">{displayName.length} / 24</Badge>
                   </div>
@@ -129,12 +129,12 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                     </div>
                     <span className="anc-ob-tz-plaque">
                       <PixelIcon name="world" scale={1} />
-                      <span>in the time zone {timeZone}</span>
+                      <span>{timeZone}</span>
                     </span>
                   </div>
                   <p className="anc-ob-clock-note">
-                    At this time every day your energy goes back to zero and your daily tasks open again. Pick an hour
-                    when you are normally asleep. <strong>You cannot change it later.</strong>
+                    Energy resets and daily tasks reopen at this hour (pick while asleep).{" "}
+                    <strong>You cannot change it later.</strong>
                   </p>
                 </div>
               </div>
@@ -149,10 +149,9 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
 
               <div className="anc-ob-ancestor-intro">
                 <p>
-                  Pick a class. You get one creature of it, and its five skills are a surprise.{" "}
-                  <strong>You can only pick once.</strong>
+                  Pick a class; its five skills are a surprise. <strong>You can only pick once.</strong>
                 </p>
-                <Badge tone="energy">6 Ancestral Lineages</Badge>
+                <Badge tone="energy">First Six</Badge>
               </div>
 
               {classes === undefined && (
@@ -270,11 +269,11 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                     <div className="anc-ob-confirm-copy">
                       <span className="anc-ob-confirm-kicker">
                         <PixelIcon name="sparkle" scale={1} />
-                        IRREVERSIBLE SHRINE SEAL
+                        FINAL SEAL
                       </span>
                       <p role="alert" className="anc-ob-confirm-alert">
                         <strong>
-                          {className}, for good? You cannot pick again, and your day will always reset at {resetTime}.
+                          {className} for good? Starter and {resetTime} reset are permanent.
                         </strong>
                       </p>
                       <div className="anc-ob-confirm-facts">
@@ -308,11 +307,11 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                 <div className="anc-ob-submit-summary">
                   {classId ? (
                     <>
-                      <span>Selected ancestor:</span>
+                      <span>Chosen:</span>
                       <ClassBadge classId={classId} showElement />
                     </>
                   ) : (
-                    <span>Choose your name, daily reset hour, and one of the First Six to continue.</span>
+                    <span>Pick your name, reset hour, and starter to continue.</span>
                   )}
                 </div>
                 <Button type="submit" variant="primary">

@@ -20,14 +20,14 @@ import {
 import { OnboardingStyles } from "./onboardingStyles";
 
 const PROBLEMS: Record<string, string> = {
-  USERNAME_TAKEN: "That username is taken. Try another, or sign in instead.",
-  USER_NOT_FOUND: "There is no account with that username.",
-  INVALID_CREDENTIALS: "That password is not right.",
-  RATE_LIMITED: "Too many tries. Wait a little and try again.",
-  PASSWORD_TOO_SHORT: "Use a password of at least 10 characters.",
-  PASSWORD_TOO_COMMON: "That password is too easy to guess. Use another.",
-  PASSWORD_HAS_SURROUNDING_WHITESPACE: "The password cannot start or end with a space.",
-  USERNAME_HAS_SURROUNDING_WHITESPACE: "The username cannot start or end with a space.",
+  USERNAME_TAKEN: "Username taken. Try another or sign in.",
+  USER_NOT_FOUND: "No account with that username.",
+  INVALID_CREDENTIALS: "Wrong password.",
+  RATE_LIMITED: "Too many tries. Wait a moment and retry.",
+  PASSWORD_TOO_SHORT: "Use at least 10 characters.",
+  PASSWORD_TOO_COMMON: "Password is too common. Pick another.",
+  PASSWORD_HAS_SURROUNDING_WHITESPACE: "Password cannot start or end with a space.",
+  USERNAME_HAS_SURROUNDING_WHITESPACE: "Username cannot start or end with a space.",
 };
 
 const SHOWCASE_COMPANIONS: readonly { classId: RootClassId; facing: "right" | "left" }[] = [
@@ -57,7 +57,7 @@ export function SignInScreen() {
     setProblem(null);
     const result = await (isNew ? signUp : signIn)({ username, password });
     if (result.status === "error") {
-      setProblem(PROBLEMS[result.userError.error] ?? "Something went wrong. Please try again.");
+      setProblem(PROBLEMS[result.userError.error] ?? "Something went wrong. Try again.");
     }
   };
 
@@ -85,14 +85,14 @@ export function SignInScreen() {
                 <img
                   className="anc-ob-hero-img"
                   src="/assets/ui/hero-shrine.png"
-                  alt="Sunlit 16-bit pixel-art island vista with an ancient mossy stone shrine, turquoise coast, and smoking volcano"
+                  alt="Sunlit 16-bit island shrine, coast, and volcano"
                   width={960}
                   height={540}
                 />
                 <div className="anc-ob-hero-vignette" aria-hidden="true" />
                 <div className="anc-ob-hero-ribbon">
                   <PixelIcon name="sparkle" scale={1} />
-                  SUNLIT ISLAND · SIX ANCIENT LINEAGES
+                  SIX ANCIENT LINEAGES
                 </div>
                 <div className="anc-ob-hero-crest">
                   <div className="anc-ob-hero-title-row">
@@ -111,9 +111,9 @@ export function SignInScreen() {
               <div className="anc-ob-parade-head">
                 <span className="anc-ob-parade-label">
                   <PixelIcon name="team" scale={1} />
-                  FIRST-SIX GUARDIANS
+                  THE FIRST SIX
                 </span>
-                <span className="anc-ob-parade-sub">5 modular genes · 150 distinct parts</span>
+                <span className="anc-ob-parade-sub">5 genes · 150 parts</span>
               </div>
 
               <div className="anc-ob-parade-grid">
@@ -143,19 +143,19 @@ export function SignInScreen() {
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
                     <PixelIcon name="tasks" scale={1} />
                   </span>
-                  <span>Tick real habits for daily Energy</span>
+                  <span>Real tasks earn Energy</span>
                 </div>
                 <div className="anc-ob-pillar">
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
                     <PixelIcon name="world" scale={1} />
                   </span>
-                  <span>Explore a 9×9 pixel island world</span>
+                  <span>Explore a 9×9 island</span>
                 </div>
                 <div className="anc-ob-pillar">
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
                     <PixelIcon name="pvp" scale={1} />
                   </span>
-                  <span>3v3 tactical fights &amp; breeding</span>
+                  <span>3v3 battles &amp; breeding</span>
                 </div>
               </div>
             </div>
@@ -185,8 +185,8 @@ export function SignInScreen() {
             <Card title={isNew ? "Create an account" : "Sign in"} tone="highlight">
               <p className="anc-ob-auth-intro">
                 {isNew
-                  ? "Claim your traveler's seal to step onto the island and awaken your first creature."
-                  : "Step through the sunlit stone arch and pick up today's adventure."}
+                  ? "Claim your seal and awaken your first creature."
+                  : "Return to the shrine and pick up today's run."}
               </p>
 
               <form className="anc-ob-auth-form" onSubmit={(event) => void submit(event)}>
@@ -195,7 +195,7 @@ export function SignInScreen() {
                   label="Username"
                   autoComplete="username"
                   autoCapitalize="none"
-                  placeholder="Traveler username"
+                  placeholder="Your username"
                   required
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
@@ -206,7 +206,7 @@ export function SignInScreen() {
                   label="Password"
                   type="password"
                   autoComplete={isNew ? "new-password" : "current-password"}
-                  placeholder={isNew ? "At least 10 characters" : "Enter your password"}
+                  placeholder={isNew ? "10+ characters" : "Your password"}
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -215,14 +215,12 @@ export function SignInScreen() {
                 {isNew && (
                   <div className="anc-ob-password-guide">
                     <div className="anc-ob-password-meter">
-                      <strong>Shrine Seal Guidance</strong>
+                      <strong>Password rule</strong>
                       <Badge tone={passwordReady ? "success" : "neutral"}>
-                        {passwordReady ? "10+ chars ready" : `${password.length} / 10 chars`}
+                        {passwordReady ? "Ready" : `${password.length}/10`}
                       </Badge>
                     </div>
-                    <p>
-                      Use at least 10 characters. A forgotten password cannot be reset by email yet, so keep it safe.
-                    </p>
+                    <p>10+ characters. No email reset yet, so save it safely.</p>
                   </div>
                 )}
 

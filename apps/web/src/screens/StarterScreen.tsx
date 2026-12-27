@@ -87,9 +87,9 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
           <div className="anc-ob-ceremony-head">
             <span className="anc-ob-ceremony-kicker">
               <PixelIcon name="sparkle" scale={1} />
-              AWAKENED AT THE DAYLIGHT SHRINE
+              AWAKENED AT THE SHRINE
             </span>
-            <Badge tone="success">Active in Team</Badge>
+            <Badge tone="success">In Your Team</Badge>
           </div>
 
           {/* Ceremonial Sunlit Shrine Pedestal */}
@@ -132,9 +132,9 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
           <div className="anc-ob-skills-heading">
             <span className="anc-ob-skills-heading__label">
               <PixelIcon name="crown" scale={1} />
-              Five Awakened Genes
+              Five Skills
             </span>
-            <Badge tone="neutral">100% Pure · 5 of 5</Badge>
+            <Badge tone="neutral">5 / 5 Genes</Badge>
           </div>
 
           <ul className="anc-ob-skill-grid">
@@ -162,7 +162,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
           {/* Ceremonial Hero CTA */}
           <div className="anc-ob-ceremony-footer">
             <p className="anc-ob-ceremony-footer__note">
-              Tick off today&apos;s real-life tasks to earn Energy, step onto the island, and battle wild creatures.
+              Tick tasks for Energy, explore the island, and battle wild creatures.
             </p>
             <Button variant="primary" onClick={onContinue} className="anc-ob-hero-cta">
               <PixelIcon name="sparkle" scale={1} />
