@@ -23,7 +23,10 @@ export const levelToUse = ({ regionIds = [] }: FromRegions): number =>
   );
 
 /** Says why this player may not use a creature now, in plain words. Null for one they may use. */
-export async function creatureLocks(ctx: QueryCtx, player: Doc<"players">): Promise<(creature: FromRegions) => string | null> {
+export async function creatureLocks(
+  ctx: Pick<QueryCtx, "db">,
+  player: Doc<"players">,
+): Promise<(creature: FromRegions) => string | null> {
   const total = await totalLevelOf(ctx, player);
   return (creature) => {
     const level = levelToUse(creature);

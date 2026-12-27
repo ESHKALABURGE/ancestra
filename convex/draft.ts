@@ -35,6 +35,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
+import { creatureLocks } from "./creatureLock";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
 import { knownTo, skillCardsFromGenes, skillWords, type HiddenSkillCard, type Known } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
@@ -137,7 +138,7 @@ export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promi
 
 /** One player's creatures as the draft rules read them. */
 interface Team {
-  /** Their creatures that can still be picked, newest first: theirs, not released, readable, not picked yet. */
+  /** Their creatures that can still be picked, newest first: theirs, not released, readable, not locked, not picked yet. */
   canPick: Doc<"creatures">[];
   standing: TeamStanding;
 }
@@ -150,8 +151,11 @@ async function teamOfSide(ctx: Reader, draft: Draft, side: DraftSide): Promise<T
   const owned = rows.filter((row) => row.releasedAt === undefined);
   const ownedIds = new Set<string>(owned.map((row) => row._id));
   const picked = picksOf(draft, side);
+  // A creature that locks after it was picked stays picked (docs/design/world.md section 3.6).
+  const player = await ctx.db.get(playerIdOf(draft, side));
+  const lockOf = player ? await creatureLocks(ctx, player) : () => null;
   const canPick = owned
-    .filter((row) => !picked.includes(row._id) && canBeRead(row.genes))
+    .filter((row) => !picked.includes(row._id) && canBeRead(row.genes) && lockOf(row) === null)
     .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime);
   return { canPick, standing: { picksStillTheirs: picked.every((id) => ownedIds.has(id)), leftToPick: canPick.length } };
 }
@@ -333,6 +337,8 @@ export const pick = mutation({
     };
     const refusal = pickRefusal(draft, side, creature, now, DRAFT_SETTINGS);
     if (refusal || !row) throw new ConvexError(pickSentence(refusal ?? "notYourCreature", draft, name));
+    const locked = (await creatureLocks(ctx, you))(row);
+    if (locked) throw new ConvexError(locked);
 
     const after = withPick(draft, side, row._id, now, DRAFT_SETTINGS);
     const { challengeId, playerAId, playerBId, size, wager, beganAt } = draft;
