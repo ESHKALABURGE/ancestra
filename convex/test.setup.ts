@@ -3,6 +3,8 @@ import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test";
 import { convexTest } from "convex-test";
+import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { api } from "./_generated/api";
 import schema from "./schema";
 
@@ -57,4 +59,19 @@ export async function newPlayerWithNothing(t: ReturnType<typeof emptyGame>, user
     await ctx.db.patch(player._id, { teamIds: [], discovered: [] });
   });
   return person;
+}
+
+/** Gives a player with no other XP enough running XP to have exactly this total level. */
+export async function setTotalLevel(t: ReturnType<typeof emptyGame>, username: string, total: number) {
+  let xp = 0;
+  while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
+  await t.run(async (ctx) => {
+    const { _id: playerId } = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
+    const row = await ctx.db
+      .query("playerLifeSkills")
+      .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", "running"))
+      .unique();
+    if (row) await ctx.db.patch(row._id, { xp });
+    else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+  });
 }
