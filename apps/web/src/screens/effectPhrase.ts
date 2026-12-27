@@ -2,6 +2,8 @@ import type { SkillEffect } from "../../../../packages/contracts/src/index.ts";
 
 const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
 const forTurns = (turns: number) => `for ${turnsWord(turns)}`;
+/** Damage over time is called burn or poison when the skill says which it is. */
+const DAMAGE_OVER_TIME_WORDS = { damageOverTime: "Damage over time", burn: "Burn", poison: "Poison" };
 
 /**
  * One skill effect as a short plain phrase, such as "Strike, strength 30" or "Shield 25 for 2 turns".
@@ -23,7 +25,7 @@ export function effectPhrase(effect: SkillEffect): string {
     case "recovery":
       return `Recovery ${effect.strength} shared over ${turnsWord(effect.turns)}`;
     case "damageOverTime":
-      return `Damage over time, strength ${effect.strength} shared over ${turnsWord(effect.turns)}`;
+      return `${DAMAGE_OVER_TIME_WORDS[effect.kind ?? "damageOverTime"]}, strength ${effect.strength} shared over ${turnsWord(effect.turns)}`;
     case "stun":
       return "Stun";
     case "provoke":

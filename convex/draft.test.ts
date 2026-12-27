@@ -421,6 +421,7 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   // no id, name or words of a skill anywhere in the answer.
   expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
+  for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
     expect(text).not.toContain(skillId);
     expect(text).not.toContain(skill!.name);

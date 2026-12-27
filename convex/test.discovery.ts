@@ -19,7 +19,7 @@ import { TEST_CLASSES } from "./test.classes";
 
 export const VEIL_CLASS_ID = "test-veil";
 
-type Details = Pick<CreatureSkill, "target" | "effects" | "exEffects">;
+type Details = Pick<CreatureSkill, "target" | "effects" | "exEffects" | "strongerIf">;
 /** Counts the skills below, so each has words of its own that do not repeat its name. */
 let made = 0;
 const veilSkill = (part: BodyPart, id: string, name: string, details: Details): CreatureSkill => ({
@@ -60,6 +60,8 @@ const VEIL_SKILLS: CreatureSkill[] = [
     target: "oneEnemy",
     effects: [{ effect: "strike", strength: 31.25 }],
     exEffects: [{ effect: "strike", strength: 32.75 }],
+    // A combo, so the tests can check that no browser is sent it.
+    strongerIf: { who: "target", has: "provoke", makes: "hit", byPercent: 37 },
   }),
   veilSkill("arms", "briar-clasp", "Briar Clasp", {
     target: "oneEnemy",

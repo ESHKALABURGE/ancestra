@@ -22,6 +22,11 @@ test.each(PHRASES)("%o reads as %s", (effect, phrase) => {
   expect(effectPhrase(effect)).toBe(phrase);
 });
 
+test("damage over time is called burn or poison when the skill says which", () => {
+  expect(effectPhrase({ effect: "damageOverTime", kind: "burn", strength: 20, turns: 2 })).toBe("Burn, strength 20 shared over 2 turns");
+  expect(effectPhrase({ effect: "damageOverTime", kind: "poison", strength: 12, turns: 4 })).toBe("Poison, strength 12 shared over 4 turns");
+});
+
 test("every effect on the menu has a phrase", () => {
   const menu = skillEffectSchema.options.map((option) => option.shape.effect.value);
   expect(menu).toHaveLength(13);

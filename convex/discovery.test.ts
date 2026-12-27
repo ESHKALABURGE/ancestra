@@ -190,6 +190,8 @@ function knownNow(fight: Fight, knownBefore: Discovered[], events: readonly Batt
  */
 function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], view: Going | null) {
   const text = JSON.stringify(sent);
+  // A combo is not on any card, hidden or shown.
+  expect(text).not.toContain("strongerIf");
   // Whoever holds a skill in a version the player may see: their own creatures, and wild creatures whose version is known.
   const mayBeSeen = holders.filter((held) => held.own || known.has(keyOf({ skillId: held.skill.id, ex: held.ex })));
   for (const skill of VEIL_SKILLS) {
@@ -641,7 +643,7 @@ test("a ? card carries the body part and a stand-in made of the creature and the
   expect(card).toEqual({ hidden: true, key: "hidden:wild-2:arms", part: "arms" });
   expect(hiddenSkillKey("wild-2", "arms")).toBe("hidden:wild-2:arms");
   const text = JSON.stringify(card);
-  for (const word of [rake.id, rake.name, rake.description, rake.exDescription, "words", "strength", "target", "effects", "oneEnemy", "strike", "ex"]) expect(text).not.toContain(word);
+  for (const word of [rake.id, rake.name, rake.description, rake.exDescription, "words", "strength", "target", "effects", "oneEnemy", "strike", "ex", "strongerIf", "provoke"]) expect(text).not.toContain(word);
   // The same hidden skill on another creature, or on another part, has another stand-in.
   expect(skillCard(knowing(), { creatureId: "wild-3", own: false }, rake, true)).toMatchObject({ key: "hidden:wild-3:arms" });
   expect(skillCard(knowing(), { creatureId: "wild-2", own: false }, skillOf("reed-snap"), false)).toMatchObject({ key: "hidden:wild-2:tail" });

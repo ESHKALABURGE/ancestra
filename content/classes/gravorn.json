@@ -90,15 +90,17 @@
       "tier": 3,
       "rare": true,
       "target": "self",
-      "description": "Rises like a mountain. This creature heals each turn, and enemies must choose it when they attack one target.",
-      "exDescription": "Both last one more turn.",
+      "description": "Rises like a mountain. This creature is shielded and heals each turn, and enemies must choose it when they attack one target.",
+      "exDescription": "It stands firm for one more turn and heals more.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "recovery", "strength": 90, "turns": 3 }
+        { "effect": "recovery", "strength": 74, "turns": 3 },
+        { "effect": "shield", "strength": 32, "turns": 2 }
       ],
       "exEffects": [
         { "effect": "provoke", "turns": 3 },
-        { "effect": "recovery", "strength": 128, "turns": 4 }
+        { "effect": "recovery", "strength": 84, "turns": 3 },
+        { "effect": "shield", "strength": 32, "turns": 2 }
       ]
     },
     {
@@ -145,16 +147,17 @@
       "tier": 2,
       "rare": false,
       "target": "self",
-      "description": "Refuses to move. This creature is shielded and heals each turn.",
+      "description": "Refuses to move. This creature is shielded and heals each turn. It heals much more if it was already shielded.",
       "exDescription": "The shield is bigger.",
       "effects": [
-        { "effect": "shield", "strength": 32, "turns": 2 },
-        { "effect": "recovery", "strength": 37, "turns": 3 }
+        { "effect": "shield", "strength": 30, "turns": 2 },
+        { "effect": "recovery", "strength": 34, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 45, "turns": 2 },
-        { "effect": "recovery", "strength": 37, "turns": 3 }
-      ]
+        { "effect": "shield", "strength": 42, "turns": 2 },
+        { "effect": "recovery", "strength": 34, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "shield", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "cliff-glare",
@@ -183,15 +186,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "Watches over the whole team, which is shielded and heals each turn.",
-      "exDescription": "The team heals more.",
+      "description": "Watches over the whole team, which heals at once, heals more each turn, and is shielded.",
+      "exDescription": "The team heals more each turn.",
       "effects": [
-        { "effect": "shield", "strength": 14, "turns": 2 },
-        { "effect": "recovery", "strength": 16, "turns": 3 }
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "heal", "strength": 7 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 14, "turns": 2 },
-        { "effect": "recovery", "strength": 20, "turns": 3 }
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "recovery", "strength": 22, "turns": 3 },
+        { "effect": "heal", "strength": 7 }
       ]
     },
     {
@@ -221,16 +226,17 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Quick cuts from thin stone blades hit one enemy, and the blades fold into a shield.",
+      "description": "Quick cuts from thin stone blades hit one enemy, and the blades fold into a shield. The cuts are much deeper if this creature is already shielded.",
       "exDescription": "One more blade joins in for an extra hit.",
       "effects": [
-        { "effect": "flurry", "strength": 19, "hits": 3 },
-        { "effect": "shield", "strength": 25, "turns": 2 }
+        { "effect": "flurry", "strength": 16, "hits": 3 },
+        { "effect": "shield", "strength": 21, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 21, "hits": 4 },
-        { "effect": "shield", "strength": 25, "turns": 2 }
-      ]
+        { "effect": "flurry", "strength": 18, "hits": 4 },
+        { "effect": "shield", "strength": 21, "turns": 2 }
+      ],
+      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "boulder-fists",
@@ -278,16 +284,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Great stone hammers hit every enemy, and the fallen rock shields this creature.",
+      "description": "Great stone hammers hit every enemy, and the fallen rock shields this creature. They land much harder if it was already shielded.",
       "exDescription": "More rock falls, so the shield is bigger.",
       "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "shield", "strength": 35, "turns": 2 }
+        { "effect": "sweep", "strength": 16 },
+        { "effect": "shield", "strength": 30, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "shield", "strength": 52, "turns": 2 }
-      ]
+        { "effect": "sweep", "strength": 16 },
+        { "effect": "shield", "strength": 44, "turns": 2 }
+      ],
+      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "pebble-coat",
@@ -462,15 +469,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Shakes the ground under every enemy, which hits them and leaves them open to more damage.",
+      "description": "Shakes the ground under every enemy, which hits them, leaves them open to more damage and makes them turn on this creature.",
       "exDescription": "The ground shakes harder, so they take even more damage.",
       "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 16, "turns": 2 }
+        { "effect": "sweep", "strength": 13 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 14, "turns": 2 },
+        { "effect": "provoke", "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 22, "turns": 2 }
+        { "effect": "sweep", "strength": 13 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 22, "turns": 2 },
+        { "effect": "provoke", "turns": 2 }
       ]
     }
   ]

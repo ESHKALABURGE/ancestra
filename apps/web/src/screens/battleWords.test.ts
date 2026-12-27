@@ -66,6 +66,8 @@ const ON_A_CREATURE: [EffectKind, number, number | null, string][] = [
   ["shield", 20, 2, "Shield 20, 2 turns left"],
   ["recovery", 8, 3, "Recovery 8 each turn, 3 turns left"],
   ["damageOverTime", 6, 1, "Damage over time 6 each turn, 1 turn left"],
+  ["burn", 6, 1, "Burn 6 each turn, 1 turn left"],
+  ["poison", 3, 4, "Poison 3 each turn, 4 turns left"],
   ["stun", 0, null, "Stunned"],
   ["provoke", 0, 2, "Provoke, 2 turns left"],
   ["speedUp", 15, 3, "Speed up 15%, 3 turns left"],
@@ -245,6 +247,16 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "damage over time",
     { type: "damageOverTime", ...from, targetId: "wild-1", amount: 6, absorbed: 0, healthLost: 6, healthLeft: 60, defeated: false },
     "Wild Cedar 1 took 6 damage over time. It has 60 Health left.",
+  ],
+  [
+    "burn",
+    { type: "damageOverTime", kind: "burn", ...from, targetId: "wild-1", amount: 6, absorbed: 0, healthLost: 6, healthLeft: 60, defeated: false },
+    "Wild Cedar 1 took 6 burn damage. It has 60 Health left.",
+  ],
+  [
+    "poison",
+    { type: "damageOverTime", kind: "poison", ...from, targetId: "wild-1", amount: 3, absorbed: 0, healthLost: 3, healthLeft: 57, defeated: false },
+    "Wild Cedar 1 took 3 poison damage. It has 57 Health left.",
   ],
   [
     "damage over time into a shield",
