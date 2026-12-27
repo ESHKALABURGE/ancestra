@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "autoMergeGreenLane": false,
-  "autoMergeStatusNote": "OFF until all four approve Issue #145 (amending D-38), the repo is Public with GitHub Rulesets locking develop/main, and app tests exist.",
+  "autoMergeGreenLane": true,
+  "autoMergeStatusNote": "ON per unanimous Group Vote #145 (docs/decisions/2026-12-27-safe-build-code-may-merge-by-itself.md) and Public repo. Strictly limited to pure type: build PRs inside the author's own code drawer targeting develop with passing CI, Sentinel SAFE + Done-when YES, and neverSelfMerge.",
   "neverSelfMerge": true,
   "requireLinkedIssueForGreenLane": true,
   "requireDoneWhenForGreenLane": true,
