@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { TRAVEL_ENERGY_PER_MAP, WALKING } from "../../../convex/standIns.ts";
-import { regionSchema, type Position } from "../../contracts/src/index.ts";
+import { regionSchema, TILE_TYPES, type Position, type TileSymbol } from "../../contracts/src/index.ts";
 import { mapsAway } from "./travel.ts";
 import { takeStep, type Direction } from "./walking.ts";
 import { mapKey } from "./worldMap.ts";
@@ -51,5 +51,7 @@ test("with the stand-in amounts, travelling is cheaper than walking from every t
       }
     }
   }
-  expect(checked).toBe(18 * 17 * 225);
+  // From every tile a player can stand on in the open regions, to the other 17 maps.
+  const canStand = world.filter(isOpen).flatMap((r) => r.maps.flatMap((m) => [...m.tiles.join("")])).filter((c) => TILE_TYPES[c as TileSymbol].walk);
+  expect(checked).toBe(canStand.length * 17);
 });

@@ -1,4 +1,4 @@
-import { WORLD_SIZE, type Cell, type EncounterResult, type Position, type Region } from "../../contracts/src/index.ts";
+import { tileAt, WORLD_SIZE, type Cell, type EncounterResult, type Position, type Region } from "../../contracts/src/index.ts";
 import { findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
 
 export type Direction = "up" | "down" | "left" | "right";
@@ -62,7 +62,7 @@ export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
   };
 }
 
-export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "no-energy";
+export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "blocked" | "no-energy";
 export type StepResult<T> = { ok: false; reason: Refusal } | { ok: true; walker: T; energySpent: number; encounter: boolean };
 
 export interface WorldRules {
@@ -72,7 +72,7 @@ export interface WorldRules {
   settings: WalkSettings;
 }
 
-/** One move (docs/design/world.md sections 1 and 5). `roll` gives a random number from 0 up to 1. */
+/** One move (docs/design/world.md sections 1, 5 and 6). `roll` gives a random number from 0 up to 1. */
 export function takeStep<T extends Walker>(
   walker: T,
   direction: Direction,
@@ -87,6 +87,9 @@ export function takeStep<T extends Walker>(
     if (!isCrossing(walker.position, position)) return { ok: false, reason: "no-crossing" };
     if (!rules.isOpen(region)) return { ok: false, reason: "locked" };
   }
+  const canStand = (at: Position) => tileAt(findMap(rules.world, at), at.tile).walk;
+  // Someone already on a blocked tile may walk off over others. It only happens when a map is redrawn under them.
+  if (!canStand(position) && canStand(walker.position)) return { ok: false, reason: "blocked" };
   const paid = payMoves(walker, 1, rules.settings);
   if (!paid) return { ok: false, reason: "no-energy" };
 

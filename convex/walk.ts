@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { tileAt } from "../packages/contracts/src/index.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
@@ -18,7 +19,7 @@ export const here = query({
     if (!saved) return null;
     const { position, energy, movesLeft } = asOfToday(saved, Date.now());
     const fight = await openFight(ctx, saved._id);
-    const { entrance, boss } = findMap(WORLD, position);
+    const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
@@ -27,6 +28,7 @@ export const here = query({
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      tiles,
     };
   },
 });
@@ -64,7 +66,7 @@ export const worldMap = query({
   },
 });
 
-const REFUSALS: Record<Exclude<Refusal, "locked">, string> = {
+const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",
   "no-crossing": "There is no way through here. Regions join in the middle of the side they share.",
@@ -80,8 +82,13 @@ export const move = mutation({
     const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
-      if (step.reason !== "locked") throw new ConvexError(REFUSALS[step.reason]);
-      const region = findRegion(WORLD, neighbour(player.position, direction)!.region)!;
+      if (step.reason !== "locked" && step.reason !== "blocked") throw new ConvexError(REFUSALS[step.reason]);
+      const refused = neighbour(player.position, direction)!;
+      if (step.reason === "blocked") {
+        const { label } = tileAt(findMap(WORLD, refused), refused.tile);
+        throw new ConvexError(`You cannot walk onto ${label.toLowerCase()}.`);
+      }
+      const region = findRegion(WORLD, refused.region)!;
       const { level, bossBeaten } = gateOf(region, player)!;
       const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
       throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);

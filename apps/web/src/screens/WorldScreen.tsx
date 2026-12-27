@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useEffect } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
@@ -46,7 +46,7 @@ function MapCard() {
     const shown = store.getQuery(api.walk.here, {});
     const position = shown?.canMove && neighbour(shown.position, direction);
     const sameMap = position && mapKey(position) === mapKey(shown.position);
-    if (sameMap) store.setQuery(api.walk.here, {}, { ...shown, position });
+    if (sameMap && tileAt(shown, position.tile).walk) store.setQuery(api.walk.here, {}, { ...shown, position });
   });
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
@@ -106,10 +106,21 @@ function MapCard() {
         tile="minmax(0, 28px)"
         label={`Map of ${WORLD_SIZE.tiles} by ${WORLD_SIZE.tiles} tiles. You are on tile ${tile.x + 1}, ${tile.y + 1}.`}
         cell={(at) =>
-          sameCell(at, tile) ? "●" : sameCell(at, here.entrance) ? "E" : here.boss && sameCell(at, here.boss) ? "B" : ""
+          sameCell(at, tile)
+            ? "●"
+            : sameCell(at, here.entrance)
+              ? "E"
+              : here.boss && sameCell(at, here.boss)
+                ? "B"
+                : here.tiles[at.y][at.x]
         }
       />
       <p>● you, E entrance{here.boss ? ", B boss" : ""}. Arrow keys work too.</p>
+      <p>
+        {Object.entries(TILE_TYPES)
+          .map(([symbol, { label, walk }]) => `${symbol} ${label.toLowerCase()}${walk ? "" : " (blocked)"}`)
+          .join(", ")}
+      </p>
     </Card>
   );
 }

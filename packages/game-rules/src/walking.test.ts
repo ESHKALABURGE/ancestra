@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { regionSchema, type Position } from "../../contracts/src/index.ts";
+import { regionSchema, type Position, type Region } from "../../contracts/src/index.ts";
 import { afterFight, neighbour, takeStep, type Direction, type Walker, type WorldRules } from "./walking.ts";
 
+/** The launch world with open ground everywhere, so redrawing a real map never changes these tests. */
+const flat = (region: Region): Region => ({ ...region, maps: region.maps.map((m) => ({ ...m, tiles: Array(15).fill(".".repeat(15)) })) });
 const rules: WorldRules = {
   world: ["region-1", "region-2", "locked-region"].map((id) =>
-    regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8"))),
+    flat(regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8")))),
   ),
   isOpen: (region) => region.access.kind === "open",
   settings: { movesPerEnergy: 5, encounterChance: 0.1, quietMovesAfterFight: 5, runAwayMoves: 2 },
@@ -105,4 +107,39 @@ test("winning keeps your place, losing sends you to the entrance, running away c
     walker: { position: from.position, energy: 9, movesLeft: 4 },
   });
   expect(afterFight({ ...from, energy: 0 }, "fled", rules)).toBeNull();
+});
+
+/** The same world with some rows of the start map drawn over. */
+const drawn = (rows: Record<number, string>): Region[] =>
+  rules.world.map((region) =>
+    region.id !== "region-1"
+      ? region
+      : { ...region, maps: region.maps.map((m) => (m.map.x === 1 && m.map.y === 1 ? { ...m, tiles: m.tiles.map((row, y) => rows[y] ?? row) } : m)) },
+  );
+
+test("deep water, rock and trees refuse a move and take no energy, and shallow water does not", () => {
+  const world = drawn({ 6: ".....=.#.T.~..." });
+  const up = (x: number) => takeStep(walker(at(1, 1, x, 7)), "up", { ...rules, world }, () => 0.99);
+  expect([5, 7, 9].map(up)).toEqual(Array(3).fill({ ok: false, reason: "blocked" }));
+  expect(up(11)).toMatchObject({ ok: true, energySpent: 1 });
+  // The way is blocked whether or not you can pay, so that is what the player is told.
+  const broke = walker(at(1, 1, 7, 7), { energy: 0 });
+  expect(takeStep(broke, "up", { ...rules, world }, () => 0.99)).toEqual({ ok: false, reason: "blocked" });
+});
+
+test("you cross to the next map only where the tile on the other side can be walked on", () => {
+  const world = drawn({ 8: "#.............." });
+  const cross = (y: number) => takeStep(walker(at(0, 1, 14, y)), "right", { ...rules, world }, () => 0.99);
+  expect(cross(7)).toMatchObject({ ok: true, walker: { position: at(1, 1, 0, 7) } });
+  expect(cross(8)).toEqual({ ok: false, reason: "blocked" });
+});
+
+test("a player left on a blocked tile by a redrawn map can walk off it, but not back on", () => {
+  const world = drawn({ 8: "..===..........", 9: "..===.........." });
+  const on = (from: Walker, direction: Direction) => takeStep(from, direction, { ...rules, world }, () => 0.99);
+  const first = on(walker(at(1, 1, 3, 9)), "up");
+  expect(first).toMatchObject({ ok: true });
+  const second = first.ok ? on(first.walker, "up") : first;
+  expect(second).toMatchObject({ ok: true, walker: { position: at(1, 1, 3, 7) } });
+  expect(second.ok && on(second.walker, "down")).toEqual({ ok: false, reason: "blocked" });
 });

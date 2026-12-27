@@ -73,4 +73,4 @@ export type WorldMap = z.infer<typeof worldMapSchema>;
 export type Region = z.infer<typeof regionSchema>;
 
 /** What one tile of a map is. */
-export const tileAt = (map: WorldMap, { x, y }: Cell): TileType => TILE_TYPES[map.tiles[y][x] as TileSymbol];
+export const tileAt = (map: Pick<WorldMap, "tiles">, { x, y }: Cell): TileType => TILE_TYPES[map.tiles[y][x] as TileSymbol];
