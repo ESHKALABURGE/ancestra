@@ -5,6 +5,7 @@ import { Card } from "../ui-kit";
 import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
+import { PvpPages, type PvpPage } from "./PvpPages";
 import type { Challenges, DraftView, MatchView } from "./pvpWords";
 import { useClock } from "./useSending";
 
@@ -60,6 +61,7 @@ export function PvpScreen() {
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
   const [closed, setClosed] = useState<string | null>(null);
+  const [page, setPage] = useState<PvpPage>("challenges");
   const now = useClock();
 
   const at = pvpStep({ challenges, draft, match }, closed);
@@ -72,5 +74,9 @@ export function PvpScreen() {
     const { closes } = at;
     return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => setClosed(closes)} />;
   }
-  return <PvpLobby challenges={at.challenges} now={now} />;
+  return (
+    <PvpPages page={page} onPage={setPage} now={now}>
+      <PvpLobby challenges={at.challenges} now={now} />
+    </PvpPages>
+  );
 }
