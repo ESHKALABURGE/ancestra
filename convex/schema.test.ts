@@ -4,6 +4,7 @@ import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../pac
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
 import type { Challenge } from "./challengeShape";
+import type { Draft } from "./draftShape";
 import type { Egg } from "./eggShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -27,6 +28,8 @@ const inStep: {
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
   // The agreed shapes have no challenge yet, so the table is compared with its stand-in in convex/challengeShape.ts.
   challenges: Matches<Saved<"challenges">, Challenge>;
+  // The agreed shapes have no draft yet, so the table is compared with its stand-in in convex/draftShape.ts.
+  drafts: Matches<Saved<"drafts">, Draft>;
   encounters: Matches<Saved<"encounters">, Encounter>;
   // The agreed shapes have no battle in progress yet, so the table is compared with its stand-in in convex/battleShape.ts.
   battles: Matches<Saved<"battles">, SavedBattle>;
@@ -39,6 +42,7 @@ const inStep: {
   eggs: true,
   eggParents: true,
   challenges: true,
+  drafts: true,
   encounters: true,
   battles: true,
 };

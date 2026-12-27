@@ -131,6 +131,44 @@ export default defineSchema({
     .index("by_challenger", ["challengerId"])
     .index("by_challenged", ["challengedId"]),
 
+  // The team draft of one accepted challenge (docs/design/pvp.md section 2.5). It is kept after it ends: a
+  // complete one is what the match starts from, a forfeited one records who forfeited. Its shape is the
+  // stand-in in convex/draftShape.ts.
+  drafts: defineTable({
+    challengeId: v.id("challenges"),
+    // The coin flip, made once when the draft begins.
+    playerAId: v.id("players"),
+    playerBId: v.id("players"),
+    size: v.number(),
+    // Held from each player.
+    wager: v.number(),
+    // Every pick so far, in the order they were made.
+    picks: v.array(
+      v.object({ side: v.union(v.literal("A"), v.literal("B")), creatureId: v.id("creatures"), pickedAt: v.number() }),
+    ),
+    state: v.union(v.literal("going"), v.literal("complete"), v.literal("forfeited")),
+    beganAt: v.number(),
+    // Going only: the moment the pick being waited for must be made by.
+    pickBy: v.optional(v.number()),
+    // Complete only.
+    completedAt: v.optional(v.number()),
+    // Forfeited only: who forfeited and why. Both players when they forfeited at the same moment.
+    forfeit: v.optional(
+      v.object({
+        by: v.array(
+          v.object({
+            side: v.union(v.literal("A"), v.literal("B")),
+            reason: v.union(v.literal("missedPick"), v.literal("left"), v.literal("cannotField")),
+          }),
+        ),
+        at: v.number(),
+      }),
+    ),
+  })
+    .index("by_challenge", ["challengeId"])
+    .index("by_player_a", ["playerAId"])
+    .index("by_player_b", ["playerBId"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),
