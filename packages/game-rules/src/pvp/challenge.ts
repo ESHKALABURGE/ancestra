@@ -34,7 +34,7 @@ export interface Contender {
   inMatch: boolean;
   /** True while they are part of a challenge nobody has accepted yet, whoever sent it (2.1). */
   inChallenge: boolean;
-  /** How many creatures they own and have not released (2.2). */
+  /** How many creatures they own, have not released, and that can fight (2.2). */
   creatures: number;
   /** The energy they have right now. Below zero is energy owed. */
   energy: number;

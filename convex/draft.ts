@@ -32,6 +32,7 @@ import {
 } from "../packages/game-rules/src/pvp/draft.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
@@ -107,10 +108,8 @@ function forfeitSentence(forfeits: Forfeit[], you: DraftSide, name: string): str
 const sideOf = (draft: Draft, playerId: Id<"players">): DraftSide => (draft.playerAId === playerId ? "A" : "B");
 const playerIdOf = (draft: Draft, side: DraftSide) => (side === "A" ? draft.playerAId : draft.playerBId);
 
-// The same test the battle uses (`canBeRead` in convex/battles.ts), which that file does not share.
+
 const SKILL_BY_ID = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
-/** True when every gene's skill is in the class list for its part, so the creature can fight. */
-const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => SKILL_BY_ID.get(genes[part].skillId)?.part === part);
 
 /** The draft of an accepted challenge, if it has begun. A challenge never has two. */
 const draftOfChallenge = (ctx: Reader, challengeId: Id<"challenges">) =>

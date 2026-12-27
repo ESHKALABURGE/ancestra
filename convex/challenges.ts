@@ -49,8 +49,8 @@ import { asOfToday, findPlayer, moveToToday, playerForChange } from "./session";
 // - Energy moves at one moment only: when a challenge is accepted, the wager is taken from both players and
 //   held (2.4). It then sits with the accepted challenge, not with either player, so it cannot be spent elsewhere.
 // - This card ends there. The draft (#200), the match (#63), its timer and the payout are other cards.
-//   They start from `acceptedChallengeOf`, at the bottom of this file. Until they are built, nothing ends an
-//   accepted challenge or gives the held wagers to anyone.
+//   They start from `acceptedChallengeOf`, at the bottom of this file. A forfeited draft or a finished match
+//   ends the accepted challenge and pays out the held wagers (`settleHeldWagers` in convex/draft.ts).
 
 type Reader = Pick<QueryCtx, "db">;
 type Saved = WithoutSystemFields<Doc<"challenges">>;
