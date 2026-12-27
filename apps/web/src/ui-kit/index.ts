@@ -63,6 +63,20 @@ export {
 } from "./SkillLevels";
 export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
 export {
+  ProfilePanel,
+  DisputedPanel,
+  formatDisputedPercent,
+  formatResetTime,
+  taskWords,
+  windowWords,
+  type DisputedView,
+  type DisputedPanelProps,
+  type ProfileCount,
+  type ProfilePanelProps,
+  type ProfileView,
+} from "./ProfilePanel";
+export { DEMO_PROFILE } from "./profile.demo";
+export {
   CreatureLayers,
   snapScale,
   toPixel,

@@ -49,6 +49,7 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `ClassBadge` | Elemental pill badges for the First Six (`emberoth`, `gravorn`, `thalune`, `zephyrn`, `noctharn`, `briaroth`) + `wanderyn`, with matching 12×12 pixel emblems & WCAG AA lore colors. |
 | `StatBar` | Pixel-notched XP, Energy, HP progress bars. Display-only. |
 | `SkillLevelsPanel` | Total Level plus each real-life skill's level and XP bar (`TotalLevelBadge`, `SkillLevelRow`, `DEMO_SKILL_LEVELS`). |
+| `ProfilePanel` / `DisputedPanel` | Profile screen body (`#123`, screens.md §4 screen 11): timber name plaque, cosmetic Disputed % with its count and "for show" note (`D-12`, honesty.md §2; no percentage, never 0%, when nothing is counted), lifetime wins / losses / captures, read-only daily reset time, skill levels, and Sign out on your own profile only. `DEMO_PROFILE` is preview-only stand-in data. |
 | `CreatureLayers` | Low-level compositor stacking layers at whole-pixel positions with `animate` (`"idle" \| "hit" \| "attack" \| "none"`), `facing`, and EX gleam + pixel sparkle overlay (`D-26`). |
 | `CreatureSprite` | High-level 96×96 layered creature sprite resolving `/assets/creatures/...` via `CREATURE_SOCKETS` (arms strictly over mantleFront) with a crisp 16-bit pixel SVG fallback while loading (`#39`, `#207`). |
 | `CreatureAvatar` | Compact framed shrine portrait badge wrapping `CreatureSprite` (`sm`, `md`, `lg`, `active`, `defeated`, `hasEx`). |
