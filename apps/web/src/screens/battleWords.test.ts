@@ -340,6 +340,12 @@ test("a boss's entry cost is said in plain words, whether or not the player can 
     "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
+  // Once today's fight is used, when the next one opens matters and the cost does not.
+  for (const canPay of [true, false]) {
+    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
+      "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.",
+    );
+  }
 });
 
 test("when running away is not offered, the screen says why and that the player can fight on", () => {

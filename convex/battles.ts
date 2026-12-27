@@ -412,7 +412,7 @@ export const start = mutation({
       const team = await teamForFight(ctx, player, fight);
       // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
       // last thing that can refuse, so nobody pays for a battle that did not start.
-      const paid = await payBossEntry(ctx, player);
+      const paid = await payBossEntry(ctx, player, fight);
       await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
       return { encounterId: fight._id };
     }
@@ -538,8 +538,9 @@ export type BattleView =
   /**
    * The fight is open and its battle has not started. `canStart` is false while only the stand-in can end it.
    * `runAway` is whether the player can run away now, and what it costs.
-   * `entryCost` is what starting the battle of a boss fight costs, and whether the player can pay it now
-   * (battle.md 3.3). It is taken when the battle starts. Left out for a wild fight, which costs nothing.
+   * `entryCost` is what starting the battle of a boss fight costs, whether the player can pay it now, and when
+   * the boss opens again if they have had today's fight with it (battle.md 3.3). It is taken when the battle
+   * starts. Left out for a wild fight, which costs nothing.
    */
   | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost }
   | {
@@ -635,7 +636,7 @@ export const view = query({
         kind: fight.kind,
         canStart: realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
-        ...(fight.kind === "boss" ? { entryCost: bossEntryCostFor(player) } : {}),
+        ...(fight.kind === "boss" ? { entryCost: await bossEntryCostFor(ctx, player, fight) } : {}),
       };
     }
 

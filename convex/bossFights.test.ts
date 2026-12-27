@@ -55,6 +55,7 @@ type Started = Exclude<BattleView, NotStarted>;
 const NO_BOSS_FIGHTS = "Boss fights cannot be fought yet.";
 const MUST_BE_PLAYED = "This fight has to be played. Start the battle to fight it.";
 const cannotPay = (energy: number) => `Fighting this boss costs ${ENTRY_COST} energy and you have ${energy}. Earn more energy, or run away.`;
+const FOUGHT_TODAY = "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.";
 const BOSS_NOT_CAPTURED = "The boss cannot be captured. Only its escorts can.";
 const NOT_WON = "You can only capture after a fight you won.";
 const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
@@ -164,6 +165,18 @@ type AFight = Awaited<ReturnType<typeof meet>>;
 /** A new player standing in a boss fight that has not started. */
 const atTheBoss = async (bossId: string = TEST_BOSS_IDS.bossAndTwoEscorts, setUp: SetUp & FightSetUp = {}, t?: Game) =>
   meet(await aPlayer(setUp, t), bossId, setUp);
+
+/** Stops the clock at this moment, in the players' own time zone. Their day turns over at 03:00. */
+function setClock(moment: string) {
+  if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.parse(`${moment}:00+08:00`));
+}
+
+/** Ends every day that is over, as the timer does, and gives this player something to pay with again. */
+async function wakeUp(who: APlayer, purse = PURSE) {
+  await who.t.mutation(internal.reset.endFinishedDays, {});
+  await who.t.run((ctx) => ctx.db.patch(who.playerId, purse));
+}
 
 /** Uses the creature's attack on the first enemy it may choose, or the plain attack. */
 function attack(view: Started): Move {
@@ -413,16 +426,20 @@ test("a boss fight played to a win: the first win is recorded once, and it gives
   }
 });
 
-test("a second win is not recorded twice, and fighting again costs the same and gives the same", async () => {
+test("a second win is not recorded twice, and fighting again the next day costs the same and gives the same", async () => {
+  setClock("2026-12-27T20:00");
   const bossId = TEST_BOSS_IDS.bossAndTwoEscorts;
   const entry = entryOf(bossId);
-  const first = await atTheBoss(bossId, { purse: { energy: 3 * ENTRY_COST, movesLeft: 4 } });
+  const first = await atTheBoss(bossId, { purse: { energy: 2 * ENTRY_COST, movesLeft: 4 } });
   expect((await playToTheEnd(first)).result).toBe("win");
   expect((await first.player()).bossesBeaten).toEqual([bossId]);
   const firstAwards = (await first.started()).exAwards;
   const firstOffer = await first.captureView();
+  expect((await first.attempt("wild-2")).wildId).toBe("wild-2");
 
-  // The boss is still on its tile. The same player walks onto it again: a new fight against the same boss.
+  // The boss is still on its tile. The next day the same player walks onto it again: a new fight against the same boss.
+  setClock("2026-12-28T20:00");
+  await wakeUp(first, { energy: 2 * ENTRY_COST, movesLeft: 4 });
   const second = await meet(first, bossId);
   expect((await second.view()) as NotStarted).toMatchObject({ canStart: true, entryCost: { energy: ENTRY_COST, canPay: true } });
   expect((await playToTheEnd(second)).result).toBe("win");
@@ -444,9 +461,88 @@ test("a second win is not recorded twice, and fighting again costs the same and 
   expect(secondOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint, choice.energy]))).toEqual(
     firstOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint, choice.energy])),
   );
-  // The first fight's escorts can still be tried too: each fight has its own rolls.
-  expect((await first.attempt("wild-2")).wildId).toBe("wild-2");
+  // Each fight has its own rolls: trying an escort in the first fight used up nothing here.
   expect((await second.attempt("wild-2")).wildId).toBe("wild-2");
+});
+
+test("until a player has beaten the boss they can try it again the same day, as often as they can pay", async () => {
+  setClock("2026-12-27T20:00");
+  const who = await aPlayer({ team: [genes("red")], purse: { energy: 3 * ENTRY_COST, movesLeft: 4 } });
+  for (const left of [2, 1, 0]) {
+    const fight = await meet(who, TEST_BOSS_IDS.bossAndTwoEscorts);
+    expect(((await fight.view()) as NotStarted).entryCost).toEqual({ energy: ENTRY_COST, canPay: true });
+    expect((await playToTheEnd(fight)).result).toBe("loss");
+    expect(await who.player()).toMatchObject({ energy: left * ENTRY_COST, bossesBeaten: [] });
+  }
+  // What stops them is the energy, not a daily limit.
+  const broke = await meet(who, TEST_BOSS_IDS.bossAndTwoEscorts);
+  await expect(broke.start()).rejects.toThrow(cannotPay(0));
+});
+
+test("the day of the first win counts as that day's fight, and the next opens at the player's own reset", async () => {
+  setClock("2026-12-27T20:00");
+  const bossId = TEST_BOSS_IDS.bossAndTwoEscorts;
+  const first = await atTheBoss(bossId);
+  expect((await playToTheEnd(first)).result).toBe("win");
+  const spent = await first.energySpent();
+
+  // Straight after the win, and after midnight but before their reset: refused, and nothing is taken or started.
+  const again = await meet(first, bossId);
+  for (const moment of ["2026-12-27T20:00", "2026-12-28T02:59"]) {
+    setClock(moment);
+    const before = await again.player();
+    expect(((await again.view()) as NotStarted).entryCost).toEqual({ energy: ENTRY_COST, canPay: true, opensAgainAt: "03:00" });
+    await expect(again.start()).rejects.toThrow(FOUGHT_TODAY);
+    expect(await again.player()).toEqual(before);
+    expect(await again.energySpent()).toBe(spent);
+    expect(await again.battles()).toEqual([]);
+  }
+
+  setClock("2026-12-28T03:00");
+  await wakeUp(first);
+  const nextDay = await meet(first, bossId);
+  expect(((await nextDay.view()) as NotStarted).entryCost).toEqual({ energy: ENTRY_COST, canPay: true });
+  await nextDay.start();
+  expect(await nextDay.energySpent()).toBe(spent + ENTRY_COST);
+});
+
+test("once the boss is beaten, a fight that is lost or run from is that day's fight, and turning back is not", async () => {
+  setClock("2026-12-27T20:00");
+  const bossId = TEST_BOSS_IDS.bossAndTwoEscorts;
+  const purse = { energy: 5 * ENTRY_COST, movesLeft: 10 };
+  const who = await aPlayer({ team: [genes("red")], purse });
+  await who.t.run((ctx) => ctx.db.patch(who.playerId, { bossesBeaten: [bossId] }));
+
+  // Turning back before pressing Fight is not entering, so the day's fight is still there.
+  await meet(who, bossId);
+  await who.person.mutation(api.fights.runAway, {});
+  const lost = await meet(who, bossId);
+  expect((await playToTheEnd(lost)).result).toBe("loss");
+  const afterLoss = await meet(who, bossId);
+  await expect(afterLoss.start()).rejects.toThrow(FOUGHT_TODAY);
+  await who.person.mutation(api.fights.runAway, {});
+
+  // The limit is for that boss only. A wild fight, or a boss they have not beaten, is as open as ever.
+  const wild = await meet(who, TEST_TABLE_IDS.threeHunters, { kind: "wild" });
+  await wild.start();
+  if (!(await wild.fight()).outcome) await who.person.mutation(api.fights.runAway, {});
+  const other = await meet(who, TEST_BOSS_IDS.bossAndOneEscort);
+  await other.start();
+  if (!(await other.fight()).outcome) await who.person.mutation(api.fights.runAway, {});
+  // Those later battles do not hide the one they had with the beaten boss.
+  const stillClosed = await meet(who, bossId);
+  await expect(stillClosed.start()).rejects.toThrow(FOUGHT_TODAY);
+
+  // The next day, running away from the battle uses the day's fight too. Coming back to it first does not.
+  setClock("2026-12-28T20:00");
+  await wakeUp(who, purse);
+  const left = await meet(who, bossId);
+  await left.start();
+  await left.start();
+  expect(await left.battles()).toHaveLength(1);
+  await who.person.mutation(api.fights.runAway, {});
+  const afterRunning = await meet(who, bossId);
+  await expect(afterRunning.start()).rejects.toThrow(FOUGHT_TODAY);
 });
 
 test("a boss fight played to a loss records nothing, gives nothing, and keeps the entry cost", async () => {

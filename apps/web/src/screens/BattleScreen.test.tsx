@@ -191,6 +191,15 @@ test("a player who cannot pay a boss's entry cost is told so, cannot press Fight
   ]);
 });
 
+test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
+  const boss: Waiting = { ...bossNotStarted(true), entryCost: { energy: 20, canPay: true, opensAgainAt: "03:00" } };
+  expect(words(boss)).toContain("You have already fought this boss today. You can fight it again from 03:00, when your next day starts.");
+  expect(buttons(boss)).toEqual([
+    { label: "Fight", disabled: true },
+    { label: "Run away", disabled: false },
+  ]);
+});
+
 test("in a boss fight the boss is marked among the wild creatures, and nobody is marked in a wild fight", () => {
   const marks = (view: FightView) => [...page(view).matchAll(/<strong>([^<]*)<\/strong>\s*<span[^>]*>Boss<\/span>/g)].map(([, name]) => name);
   expect(marks(going({ kind: "boss", bossId: "wild-2" }))).toEqual(["Wild Cedar 2"]);

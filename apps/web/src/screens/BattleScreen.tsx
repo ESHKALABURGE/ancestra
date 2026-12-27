@@ -159,6 +159,7 @@ export function BattleScreen({
 
   if (view.status === "notStarted") {
     const boss = view.kind === "boss";
+    const closed = view.entryCost?.canPay === false || view.entryCost?.opensAgainAt !== undefined;
     return (
       <>
         <p role="status">{message}</p>
@@ -169,7 +170,7 @@ export function BattleScreen({
           </p>
           {view.entryCost && <p>{entryCostWords(view.entryCost)}</p>}
           <p>
-            <Button variant="primary" disabled={sending || view.entryCost?.canPay === false} onClick={() => send(() => startBattle())}>
+            <Button variant="primary" disabled={sending || closed} onClick={() => send(() => startBattle())}>
               Fight
             </Button>
           </p>
