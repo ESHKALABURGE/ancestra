@@ -56,13 +56,43 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*Note on Total Level:* Across 3–4 active skills, a player climbs from **Total Level 5** to **Total Level 20** within ~1–2 weeks and **Total Level 50** within ~1 month, giving smooth early pacing for breeding and region unlocks (`#36`).
+*Note on Total Level:* Across 3 active skills at 60%–100% of a steady ~100 XP/day baseline (~60–100 XP/day per active skill), a player reaches **Total Level 20** in ~3–5 days, **Total Level 30** in ~7–12 days, and **Total Level 40** in ~12–19 days (or ~6 days when logging all 5 skills), powering the compressed unlock ladder in section 3 (`#36`).
 
 ---
 
-## 3. Upcoming Economy Sections (Tracked on GitHub Issues)
+## 3. Total-Level Unlocks (Settles `#36`)
+
+Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the provisional placeholder `50` in `D-66`). Exact numbers are stored as tunable settings in `content/economy.json` (`D-47`, `#37`).
+
+### 3.1 Always Open on Day 1 (Total Level 5)
+Per Justin's battle & social rules, **wild battles, capture, live PvP, wagers, tournaments, Region 1 and Region 2** are open from minute one and are never gated behind Total Level so family members can always play together.
+
+### 3.2 Unlock Ladder (Total Level 5 → 495 across 5 skills × Lv 1–99)
+
+*Estimated pace uses a ~100 XP/day steady baseline per active skill (60% = ~60 XP/day, 80% = ~80 XP/day, 100% = ~100 XP/day; 5-skill = ~85 XP/day each). All thresholds are tunable after playtests (`#137`).*
+
+| Milestone | Requirement | Typical Pace (3 Skills @ 60% / 80% / 100%) | 5-Skill Uncapped Pace (85%) | What Opens |
+| :--- | :---: | :---: | :---: | :--- |
+| **Breeding** | **Total Level 20** | Day 5 / **Day 4** / Day 3 | Day 2 | Breeding nests & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level 30** | Day 12 / **Day 9** / Day 7 | Day 4 | Wild creatures carrying rare genes (`D-28`, `#136`) can appear in maps Justin marks for them outside Region 1 (boss escorts remain governed by `D-63`). |
+| **First Locked Region (Region 3)** | **Total Level 40 + Boss Win** | Day 19 / **Day 14** / Day 12 | Day 6 | Unlocks the gate into Region 3. Any level can challenge Region 2's fixed visible Boss (`D-66`), but Region 3 requires **both** the Boss win and Total Level 40. |
+
+*Note:* Later regions (Regions 4–9) follow the same Boss + Total Level pattern when those regions are built.
+
+### 3.3 Dropping Below an Unlock Level (`D-14`, `D-68`)
+- If removing a disputed or mistaken task drops a player's Total Level below an unlock threshold, that unlock **pauses** cleanly until Total Level climbs back up.
+- Nothing is deleted: existing creatures stay, eggs stay in nests with hatch timers paused, and a player standing inside a newly locked region is moved free of charge **to the entrance of the closest map they are still allowed on** (`D-68`, plus any group-agreed penalty tracked under `#161`).
+
+### 3.4 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
+- **Padding:** False ticks are already policed by the shared activity feed, objections, and self-removal soft lock (`D-11`, `D-14`, `D-68`).
+- **Double counting:** Locked regions check two independent numbers (Boss win AND Total Level); neither feeds the other.
+- **Judgement calls:** None — the server compares two plain numbers.
+- **More than V1 needs:** No — sets exact thresholds for three systems already in V1 scope.
+
+---
+
+## 4. Upcoming Economy Sections (Tracked on GitHub Issues)
 - **Running (Pattern Skill):** `#13`
 - **Tennis, Golf, Survival, Cooking:** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
-- **Total-Level Unlock Table (with Kristian & Justin):** `#36`
-- **PvP Wager Caps (with Justin):** `#62`
+- **Single Economy File & All Energy Prices (`#62`, `#151` folded in):** `#37`
