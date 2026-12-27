@@ -2,12 +2,14 @@ import { useMutation } from "convex/react";
 import { useEffect, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card } from "../ui-kit";
+import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
 import { draftPartWords, isHiddenCard } from "./matchWords";
 import {
   coinFlipWords,
   draftForfeitWords,
   forfeitWarning,
+  sureWords,
   hasPassed,
   heldWagerWords,
   hiddenPickWords,
@@ -88,9 +90,14 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
   const name = view.opponent.displayName;
   const leaveChoice = (
     <p>
-      <Button variant="danger" disabled={sending} onClick={() => send(() => leave())}>
-        Leave the draft
-      </Button>{" "}
+      <ConfirmButton
+        variant="danger"
+        label="Leave the draft"
+        question={sureWords("Leaving the draft")}
+        yes="Yes, leave the draft"
+        disabled={sending}
+        onConfirm={() => send(() => leave())}
+      />{" "}
       {forfeitWarning("Leaving the draft", view.wager, name)}
     </p>
   );

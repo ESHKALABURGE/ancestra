@@ -17,7 +17,7 @@ A PvP match uses the same battle rules as a wild fight (`docs/design/battle.md`)
 
 - **Three of a player's turns in a row timing out forfeits the match.** The count is per player, across all their creatures.
 - One real move sets the count back to zero.
-- A player may also forfeit on purpose at any time.
+- A player may also forfeit on purpose at any time. The screen asks "are you sure" first, as it does before leaving a draft or conceding a tournament match.
 - A forfeit is a loss. The other player wins and takes the wager.
 - If both players are away, whoever reaches three skips first forfeits.
 

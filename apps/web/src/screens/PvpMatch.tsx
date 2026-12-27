@@ -2,12 +2,14 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
+import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
 import { battleNames, effectsOnCreature, eventSentence, isHiddenCard, skillCardWords, TARGET_WORDS, tidy } from "./matchWords";
 import {
   AFTER_MATCH,
   forfeitWarning,
+  sureWords,
   heldWagerWords,
   matchResultWords,
   timedOutWords,
@@ -86,9 +88,14 @@ export function PvpMatch({
   const name = view.opponent.displayName;
   const giveUpChoice = (
     <p>
-      <Button variant="danger" disabled={sending} onClick={() => send(() => giveUp())}>
-        Give up
-      </Button>{" "}
+      <ConfirmButton
+        variant="danger"
+        label="Give up"
+        question={sureWords("Giving up")}
+        yes="Yes, give up"
+        disabled={sending}
+        onConfirm={() => send(() => giveUp())}
+      />{" "}
       {forfeitWarning("Giving up", view.wager, name)}
     </p>
   );

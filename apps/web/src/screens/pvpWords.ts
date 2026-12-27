@@ -153,6 +153,9 @@ export const forfeitWarning = (act: string, wager: number, name: string) =>
     ? `${act} forfeits the match: it counts as a loss for you and a win for ${name}. Nothing is wagered.`
     : `${act} forfeits the match: you lose, and ${name} takes both wagers, ${energy(wager)} from each player.`;
 
+/** Asked before a player leaves a draft, gives up a match or concedes one (#332). `act` is what it cannot undo. */
+export const sureWords = (act: string) => `Are you sure? ${act} cannot be undone.`;
+
 /** What happened to the two held wagers, from who the server says won (2.6). */
 export function wagerOutcomeWords(wager: number, winner: Winner, name: string): string {
   if (wager === 0) return "Nothing was wagered, so no energy moved.";

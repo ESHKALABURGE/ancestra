@@ -62,6 +62,11 @@ export const choiceLabel = (choice: Pick<CaptureChoice, "boosts" | "hint" | "ene
 export const choiceSpokenName = (creatureName: string, choice: Pick<CaptureChoice, "boosts" | "hint" | "energy">) =>
   `Try to capture ${creatureName}. ${choiceLabel(choice)}`;
 
+/** Asked before a boosted try is sent, which spends energy either way (3, #332). A plain try is free and just goes. */
+export const boostSureWords = (energy: number) => `Are you sure? ${costWord(energy)} is spent whether or not the capture works.`;
+/** What the button that goes ahead says. */
+export const boostYesWords = (energy: number) => `Yes, spend ${costWord(energy)}`;
+
 /** Why a choice cannot be pressed. `energy` is the player's energy, or null while it is not known. */
 export const cannotPayWords = (cost: number, energy: number | null) =>
   energy === null ? "You do not have enough energy." : `You do not have enough energy: it costs ${cost} and you have ${energy}.`;

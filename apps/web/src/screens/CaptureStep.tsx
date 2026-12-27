@@ -19,7 +19,10 @@ import {
   ROLLING,
   TRY_OR_LEAVE,
   type CaptureView,
+  boostSureWords,
+  boostYesWords,
 } from "./captureWords";
+import { ConfirmButton } from "./ConfirmButton";
 
 // The plain capture step (card #107). The design is docs/design/capture.md; the server is convex/capture.ts.
 //
@@ -58,6 +61,7 @@ export function CaptureStep({
   // The server takes the choices away once a creature has been tried or left behind.
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const open = view.creatures.some(canTry);
+  const tryIt = (wildId: string, boosts: number) => send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
 
   return (
     <>
@@ -108,14 +112,27 @@ export function CaptureStep({
             </p>
             {(creature.choices ?? []).map((choice) => (
               <p key={choice.boosts}>
-                <Button
-                  variant="primary"
-                  disabled={sending || !choice.canPay}
-                  aria-label={choiceSpokenName(name, choice)}
-                  onClick={() => send(() => attempt({ encounterId: view.encounterId, wildId: creature.id, boosts: choice.boosts }))}
-                >
-                  {choiceLabel(choice)}
-                </Button>
+                {/* A boost is spent whether or not it works, so it is asked about first. A plain try is free. */}
+                {choice.energy > 0 ? (
+                  <ConfirmButton
+                    variant="primary"
+                    label={choiceLabel(choice)}
+                    spokenName={choiceSpokenName(name, choice)}
+                    question={boostSureWords(choice.energy)}
+                    yes={boostYesWords(choice.energy)}
+                    disabled={sending || !choice.canPay}
+                    onConfirm={() => tryIt(creature.id, choice.boosts)}
+                  />
+                ) : (
+                  <Button
+                    variant="primary"
+                    disabled={sending || !choice.canPay}
+                    aria-label={choiceSpokenName(name, choice)}
+                    onClick={() => tryIt(creature.id, choice.boosts)}
+                  >
+                    {choiceLabel(choice)}
+                  </Button>
+                )}
                 {!choice.canPay && ` ${cannotPayWords(choice.energy, energy)}`}
               </p>
             ))}

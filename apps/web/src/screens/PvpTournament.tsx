@@ -2,7 +2,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, Card } from "../ui-kit";
-import { versus, type ChallengeablePlayer } from "./pvpWords";
+import { ConfirmButton } from "./ConfirmButton";
+import { sureWords, versus, type ChallengeablePlayer } from "./pvpWords";
 import {
   cancelWords,
   concedeWarning,
@@ -62,6 +63,7 @@ function Choice({
   onChoose,
   variant,
   note,
+  sure,
 }: {
   label: string;
   may: Allowed;
@@ -69,12 +71,19 @@ function Choice({
   onChoose: () => void;
   variant?: "primary" | "danger";
   note?: string;
+  /** For a choice that cannot be undone: what is asked first, and what going ahead says. */
+  sure?: { question: string; yes: string };
 }) {
+  const disabled = sending || !may.allowed;
   return (
     <p>
-      <Button variant={variant} disabled={sending || !may.allowed} onClick={onChoose}>
-        {label}
-      </Button>{" "}
+      {sure ? (
+        <ConfirmButton variant={variant} label={label} {...sure} disabled={disabled} onConfirm={onChoose} />
+      ) : (
+        <Button variant={variant} disabled={disabled} onClick={onChoose}>
+          {label}
+        </Button>
+      )}{" "}
       {may.reason ?? note}
     </p>
   );
@@ -202,6 +211,7 @@ function Match({
             sending={sending}
             onChoose={() => send(() => concede(which))}
             note={concedeWarning(other)}
+            sure={{ question: sureWords("Conceding"), yes: "Yes, concede" }}
           />
         </>
       )}

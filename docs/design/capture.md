@@ -30,7 +30,7 @@ Illustration only, since the levels are Jason's: easy 60%, normal 40%, hard 25%,
 - Before a roll, the player may add **up to three boosts** to that creature.
 - Each boost closes a set share of the gap between the current chance and a **ceiling**. The ceiling is below 100%, so no amount of energy makes a capture certain.
 - Each boost has its own price in energy, and each one costs more than the last.
-- The energy is spent whether or not the capture succeeds. That is the gamble.
+- The energy is spent whether or not the capture succeeds. That is the gamble. So the screen asks "are you sure" before a boosted try. A plain try is free and is not asked about.
 - Boosts are bought for one creature at a time. In a group of three the player decides where the energy goes.
 
 Illustration only: with a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 25% to 41%, then 53%, then 62%.
