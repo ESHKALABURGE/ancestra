@@ -2,7 +2,7 @@
 date: 2026-12-28
 owner: Justin
 status: accepted
-issues: [#366]
+issues: [#366, #455]
 title: Wild creatures carry rare skills only once the player has the level
 summary: Below the total level for rare creatures, a wild creature carries an ordinary skill of the same class and part where it would have carried a rare one. From that level on, rare skills appear as the encounter tables say. Boss fights are not affected.
 ---
