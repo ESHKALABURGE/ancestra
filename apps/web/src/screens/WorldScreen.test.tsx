@@ -1,0 +1,122 @@
+import { useMutation, useQuery } from "convex/react";
+import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { api } from "../../../../convex/_generated/api";
+import { WorldScreen } from "./WorldScreen";
+
+// The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
+vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
+type Here = FunctionReturnType<typeof api.walk.here>;
+type Fight = FunctionReturnType<typeof api.battles.view>;
+type Battle = Exclude<NonNullable<Fight>, { status: "notStarted" }>;
+
+/** What the screen asked about a fight, in order: the question's arguments, or "skip" when it did not ask. */
+let askedAboutFight: unknown[] = [];
+const serverSays = (answers: { here?: Here; fight?: Fight }) =>
+  vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
+    const name = getFunctionName(question);
+    if (name === "battles:view") askedAboutFight.push(args ?? {});
+    if (args === "skip") return undefined;
+    if (name === "walk:here") return answers.here;
+    if (name === "battles:view") return answers.fight;
+    if (name === "walk:worldMap") return undefined;
+    throw new Error(`The screen asked something this test does not answer: ${name}`);
+  }) as typeof useQuery);
+
+beforeEach(() => {
+  vi.mocked(useQuery).mockReset();
+  askedAboutFight = [];
+  // Walking is sent with a guess of the answer, so the stub has that too.
+  const send = Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() });
+  vi.mocked(useMutation).mockReturnValue(send as unknown as ReturnType<typeof useMutation>);
+});
+
+/** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
+const words = () =>
+  renderToStaticMarkup(<WorldScreen />).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+
+// MADE-UP TEST CONTENT, in the shape the server sends.
+const at = { x: 1, y: 1 };
+const here = (inFight: boolean): NonNullable<Here> => ({
+  position: { region: at, map: at, tile: { x: 4, y: 6 } },
+  fight: inFight ? { kind: "wild" } : null,
+  canMove: !inFight,
+  movesLeft: 12,
+  regionLabel: "Made-up Region",
+  entrance: { x: 7, y: 14 },
+  boss: null,
+});
+const encounterId = "encounter-1" as NonNullable<Fight>["encounterId"];
+const notStarted = (canStart: boolean): Fight => ({ status: "notStarted", encounterId, kind: "wild", canStart });
+const going: Battle = {
+  status: "going",
+  encounterId,
+  kind: "wild",
+  creatures: [
+    { id: "mine-a", side: "player", classId: "made-up-alder", className: "Alder", health: 110, fullHealth: 110, defeated: false, effects: [], skills: [] },
+    { id: "wild-1", side: "wild", classId: "made-up-cedar", className: "Cedar", health: 90, fullHealth: 100, defeated: false, effects: [], skills: [] },
+  ],
+  turn: {
+    creatureId: "mine-a",
+    moves: [
+      { skillId: "plain-attack", name: "Plain attack", part: null, ex: false, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], targets: ["wild-1"] },
+    ],
+  },
+  upcomingTurns: ["mine-a", "wild-1"],
+  tieBreakOrder: ["wild-1", "mine-a"],
+  eventsFrom: 0,
+  events: [],
+  eventCount: 0,
+  result: null,
+  endedBy: null,
+};
+
+test("with no fight, the world screen is the map", () => {
+  serverSays({ here: here(false), fight: null });
+  const text = words();
+  expect(text).toContain("Made-up Region");
+  expect(text).toContain("Arrow keys work too.");
+  expect(text).not.toContain("appear");
+});
+
+test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
+  serverSays({ here: here(true), fight: notStarted(false) });
+  const text = words();
+  expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
+  expect(text).toContain("Made-up Region");
+  expect(text).toContain("Arrow keys work too.");
+  expect(text).not.toContain("Wild creatures appear!");
+});
+
+test("a fight that can really be fought takes the map's place, and the old card is gone", () => {
+  serverSays({ here: here(true), fight: notStarted(true) });
+  const text = words();
+  expect(text).toContain("Wild creatures appear! Fight them, or run away. Fight Run away");
+  expect(text).not.toContain("fighting always wins");
+  expect(text).not.toContain("Made-up Region");
+});
+
+test("opening the world screen in the middle of a fight shows the fight where it was", () => {
+  serverSays({ here: here(true), fight: going });
+  const text = words();
+  expect(text).toContain("Your Alder 1's turn Choose a move.");
+  expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 1");
+  expect(text).toContain("Wild Cedar 1 Health 90 / 100");
+  expect(text).not.toContain("fighting always wins");
+  expect(text).not.toContain("Made-up Region");
+});
+
+test("the screen asks the server for the player's open fight, and for nothing it would have to remember", () => {
+  serverSays({ here: here(true), fight: going });
+  words();
+  // First it has no fight on the screen, so it asks for no fight by id and asks for the open one.
+  expect(askedAboutFight).toEqual(["skip", {}]);
+});
+
+test("while the server has not answered, the map says it is loading and no fight is shown", () => {
+  serverSays({});
+  const text = words();
+  expect(text).toContain("Loading…");
+  expect(text).not.toContain("appear");
+});

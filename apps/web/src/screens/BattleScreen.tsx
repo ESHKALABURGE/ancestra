@@ -1,0 +1,270 @@
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useEffect, useState } from "react";
+import { api } from "../../../../convex/_generated/api";
+import { Badge, Button, Card, StatBar } from "../ui-kit";
+import { battleNames, effectsOnCreature, eventSentence, resultWords, TARGET_WORDS, tidy } from "./battleWords";
+import { skillPhrase } from "./effectPhrase";
+import { useAction } from "./useAction";
+
+// The plain battle screen (card #51). The designs are docs/design/screens.md (screen 6) and docs/design/battle.md.
+//
+// Everything on it comes from the server's one answer, `api.battles.view`: the creatures, whose turn it is, the
+// moves and targets that are allowed, the upcoming turn order, what has happened and how it ended. The browser
+// works nothing out. It sends only a skill and a target, and the answer that comes back is the new screen. That
+// is also why the turn order is always the live one (D-61, D-82), and why opening the app in the middle of a
+// fight shows the fight where it was.
+//
+// The only things kept in the browser are which move is waiting for its target, and which fight is on the
+// screen, so its result can still be shown after it has ended.
+
+export type FightView = NonNullable<FunctionReturnType<typeof api.battles.view>>;
+type Battle = Exclude<FightView, { status: "notStarted" }>;
+type Turn = NonNullable<Battle["turn"]>;
+type TurnMove = Turn["moves"][number];
+
+/** The two sides, in the order they are shown, with what each is called. */
+const SIDES = [
+  ["player", "Your team"],
+  ["wild", "Wild creatures"],
+] as const;
+
+/**
+ * The fight to show in place of the map, if the server's answer is one: a fight that can really be fought, one
+ * that is being fought, or one that has ended. A fight that only the stand-in can end stays with the map.
+ */
+export const fightToShow = (view: FightView | null | undefined): FightView | null =>
+  view && (view.status !== "notStarted" || view.canStart) ? view : null;
+
+/** A move the player has picked that still needs its target, and the creature it was picked for. */
+export interface WaitingMove {
+  creatureId: string;
+  skillId: string;
+}
+
+/**
+ * What pressing a move does. A move that takes no chosen target is sent at once. A move that needs one waits
+ * for the player to choose it: the browser never chooses a target (D-16).
+ */
+export const afterMovePress = (
+  creatureId: string,
+  move: Pick<TurnMove, "skillId" | "targets">,
+): { send: { skillId: string } } | { wait: WaitingMove } =>
+  move.targets === null ? { send: { skillId: move.skillId } } : { wait: { creatureId, skillId: move.skillId } };
+
+/**
+ * The move that is waiting for its target, with the targets the server allows. Nothing when no move is waiting,
+ * or when the waiting one is no longer a move of the creature whose turn it is.
+ */
+export function moveAwaitingTarget(turn: Battle["turn"], waiting: WaitingMove | null): (TurnMove & { targets: string[] }) | null {
+  if (!turn || !waiting || waiting.creatureId !== turn.creatureId) return null;
+  const move = turn.moves.find((candidate) => candidate.skillId === waiting.skillId);
+  return move && move.targets !== null ? { ...move, targets: move.targets } : null;
+}
+
+/**
+ * The fight the world screen shows in place of the map, and how to leave it once it is over.
+ *
+ * The server's answer for "my open fight" stops the moment a fight ends. So once a fight is on the screen it is
+ * asked for by its own id, which the server still answers after it has ended, and the result stays up until the
+ * player goes back to the map.
+ */
+export function useFightToShow(): { view: FightView; leave: () => void } | null {
+  const [encounterId, setEncounterId] = useState<FightView["encounterId"] | null>(null);
+  const shown = useQuery(api.battles.view, encounterId ? { encounterId } : "skip");
+  const open = useQuery(api.battles.view, shown ? "skip" : {});
+  const openId = fightToShow(open)?.encounterId;
+  useEffect(() => {
+    if (openId) setEncounterId(openId);
+  }, [openId]);
+  const view = fightToShow(shown ?? open);
+  return view ? { view, leave: () => setEncounterId(null) } : null;
+}
+
+/**
+ * A plain battle screen. `view` is the server's answer, `onLeave` goes back to the map once the fight is over,
+ * and `startWith` is a move to open with as already picked and waiting for its target.
+ * Plain on purpose: the real battle screen is Jasper's to style (#111).
+ */
+export function BattleScreen({
+  view,
+  onLeave,
+  startWith = null,
+}: {
+  view: FightView;
+  onLeave: () => void;
+  startWith?: WaitingMove | null;
+}) {
+  const startBattle = useMutation(api.battles.start);
+  const playMove = useMutation(api.battles.move);
+  const runAway = useMutation(api.fights.runAway);
+  const { message, run } = useAction();
+  const [sending, setSending] = useState(false);
+  const [waiting, setWaiting] = useState(startWith);
+
+  /** Sends one choice to the server. Nothing else can be pressed until it has answered. */
+  const send = (choice: () => Promise<unknown>) => {
+    setSending(true);
+    void run(async () => {
+      try {
+        await choice();
+      } finally {
+        setSending(false);
+      }
+    });
+  };
+  const runAwayButton = (
+    <Button disabled={sending} onClick={() => send(() => runAway())}>
+      Run away
+    </Button>
+  );
+
+  if (view.status === "notStarted") {
+    return (
+      <>
+        <p role="status">{message}</p>
+        <Card title="A wild fight">
+          <p>
+            <strong>Wild creatures appear!</strong> Fight them, or run away.
+          </p>
+          <p>
+            <Button variant="primary" disabled={sending} onClick={() => send(() => startBattle())}>
+              Fight
+            </Button>{" "}
+            {runAwayButton}
+          </p>
+        </Card>
+      </>
+    );
+  }
+
+  const names = battleNames(view.creatures);
+  const { turn } = view;
+  const actor = turn && view.creatures.find((creature) => creature.id === turn.creatureId);
+  const awaiting = moveAwaitingTarget(turn, waiting);
+  const play = (skillId: string, targetId?: string) => {
+    setWaiting(null);
+    send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
+  };
+  const press = (move: TurnMove) => {
+    if (!turn) return;
+    const next = afterMovePress(turn.creatureId, move);
+    if ("send" in next) play(next.send.skillId);
+    else setWaiting(next.wait);
+  };
+  // The creature's own skills in their fixed order, ready or waiting, then any other move the server allows:
+  // the plain attack, which is not one of its five skills.
+  const choices = !turn || !actor
+    ? []
+    : [
+        ...actor.skills.map((skill) => ({
+          skill,
+          move: turn.moves.find((candidate) => candidate.skillId === skill.skillId),
+          waitTurns: skill.waitTurns ?? 0,
+        })),
+        ...turn.moves
+          .filter((move) => !actor.skills.some((skill) => skill.skillId === move.skillId))
+          .map((move) => ({ skill: move, move, waitTurns: 0 })),
+      ];
+
+  return (
+    <>
+      <p role="status">{message}</p>
+      {view.status === "over" && (
+        <Card title="The fight is over">
+          <p>
+            <strong>{resultWords(view.result, view.endedBy)}</strong>
+          </p>
+          {/* EX awards go here (#59). After a win, the capture roll goes here too (#54). Neither is built on this card. */}
+          <p>
+            <Button variant="primary" onClick={onLeave}>
+              Back to the map
+            </Button>
+          </p>
+        </Card>
+      )}
+      {turn && actor && (
+        <Card title={`${names.creature(actor.id)}'s turn`}>
+          {awaiting ? (
+            <>
+              <p>Choose a target for {awaiting.name}.</p>
+              <p>
+                {awaiting.targets.map((targetId) => (
+                  <span key={targetId}>
+                    <Button variant="primary" disabled={sending} onClick={() => play(awaiting.skillId, targetId)}>
+                      {names.creature(targetId)}
+                    </Button>{" "}
+                  </span>
+                ))}
+                <Button disabled={sending} onClick={() => setWaiting(null)}>
+                  Choose another move
+                </Button>
+              </p>
+            </>
+          ) : (
+            <>
+              <p>Choose a move.</p>
+              {choices.map(({ skill, move, waitTurns }) => (
+                <p key={skill.skillId}>
+                  <Button variant="primary" disabled={sending || !move} onClick={() => move && press(move)}>
+                    {skill.name}
+                  </Button>{" "}
+                  {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
+                  {!move &&
+                    (waitTurns > 0
+                      ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
+                      : " It cannot be used right now.")}
+                </p>
+              ))}
+            </>
+          )}
+          <p>{runAwayButton}</p>
+        </Card>
+      )}
+      {view.upcomingTurns.length > 0 && (
+        <Card title="Turn order">
+          <ol>
+            {view.upcomingTurns.map((creatureId, place) => (
+              // The same creature can be in the list more than once, so its place is its key.
+              <li key={place}>
+                {names.creature(creatureId)} {place === 0 && <Badge tone="info">Moving now</Badge>}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+      {SIDES.map(([side, title]) => (
+        <Card key={side} title={title}>
+          {view.creatures
+            .filter((creature) => creature.side === side)
+            .map((creature) => (
+              <div key={creature.id}>
+                <p>
+                  <strong>{names.creature(creature.id)}</strong> {creature.defeated && <Badge tone="danger">Defeated</Badge>}
+                </p>
+                <StatBar
+                  label="Health"
+                  ariaLabel={`${names.creature(creature.id)} Health`}
+                  value={tidy(creature.health)}
+                  max={tidy(creature.fullHealth)}
+                  tone="health"
+                />
+                <p>{effectsOnCreature(creature.effects)}</p>
+              </div>
+            ))}
+        </Card>
+      ))}
+      <Card title="What happened">
+        {view.events.length === 0 ? (
+          <p>Nothing yet.</p>
+        ) : (
+          <ol start={view.eventsFrom + 1}>
+            {view.events.map((event, place) => (
+              <li key={view.eventsFrom + place}>{eventSentence(event, names)}</li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </>
+  );
+}

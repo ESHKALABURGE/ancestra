@@ -5,6 +5,7 @@ import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
+import { BattleScreen, useFightToShow } from "./BattleScreen";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
 import { WorldMapCard } from "./WorldMapCard";
@@ -27,8 +28,10 @@ const RESULTS = {
   loss: "You lost, and woke up at the entrance of this map.",
 };
 
-/** The map the player is on, then the whole world. */
+/** The map the player is on, then the whole world. A fight that can really be fought is shown in their place. */
 export function WorldScreen() {
+  const fight = useFightToShow();
+  if (fight) return <BattleScreen view={fight.view} onLeave={fight.leave} />;
   return (
     <>
       <MapCard />
