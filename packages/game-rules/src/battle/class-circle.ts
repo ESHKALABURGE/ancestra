@@ -12,10 +12,13 @@
 // the class of the creature that is hit, and never the class of the skill. The battle rules have
 // one set of starting rules for every fight, so it is the same against wild creatures and
 // against other players.
+import { WANDERYN_CLASS_ID } from "../creature/class-and-stats";
 import type { DamageAdjustment } from "./damage";
 
-/** The class id of a Wanderyn, a creature of none of the six classes. It is never strong or weak. */
-export const WANDERYN_CLASS_ID = "wanderyn";
+// The class id of a Wanderyn, a creature of none of the six classes. It is never strong or weak.
+// The id has one home: creature/class-and-stats.ts, where a creature's class is worked out. It is
+// passed on here for the battle rules.
+export { WANDERYN_CLASS_ID };
 
 /** With fewer than three classes, a class would be strong and weak against the same class. */
 export const SMALLEST_CLASS_CIRCLE = 3;

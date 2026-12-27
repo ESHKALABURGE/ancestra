@@ -11,7 +11,10 @@
 import { BODY_PARTS, type Creature, type CreatureClass } from "../../../contracts/src/index.ts";
 import type { Stats } from "../battle/damage";
 
-/** The class id of a creature that belongs to none of the classes (creatures.md 1.3). */
+/**
+ * The class id of a creature that belongs to none of the classes (creatures.md 1.3).
+ * This is its one home. The battle rules read it from here (battle/class-circle.ts).
+ */
 export const WANDERYN_CLASS_ID = "wanderyn";
 
 /**

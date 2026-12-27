@@ -31,8 +31,9 @@ import {
 import { upcomingTurns } from "./turn-order";
 
 /**
- * The launch styles (2.3). The card for wild groups (#102, on its own branch) defines the same
- * list. The two are joined into one when the branches meet.
+ * The launch styles (2.3). A style says what a wild creature's smart choice is. This is the list's
+ * one home: encounter/wild-group.ts reads it from here for the styles an encounter table may name.
+ * STAND-IN: the list moves to the shared shapes together with the encounter table.
  */
 export const WILD_STYLES = ["hunter", "guardian", "disruptor", "erratic"] as const;
 export type WildStyle = (typeof WILD_STYLES)[number];

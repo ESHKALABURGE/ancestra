@@ -15,17 +15,15 @@
 // Everything random comes from the fight's own seeded source, so the same table and the same
 // seed always give the same group (battle.md 2.2).
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
+import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
 import { randomIndex, shuffled, type Random } from "../random";
 
 /** The most wild creatures in one group (D-17, D-45). */
 export const MOST_WILD_CREATURES = 3;
 
-/**
- * The launch styles (battle.md 2.3). A style says what a wild creature's smart choice is.
- * STAND-IN: this list moves to the shared shapes together with the encounter table.
- */
-export const WILD_STYLES = ["hunter", "guardian", "disruptor", "erratic"] as const;
-export type WildStyle = (typeof WILD_STYLES)[number];
+// The launch styles (battle.md 2.3) have one home: battle/wild-picker.ts, where each style's smart
+// choice is built. They are passed on here, so a table can be written and checked from this file alone.
+export { WILD_STYLES, type WildStyle };
 
 /** One kind of wild creature a table can send. */
 export interface EncounterTableCreature {

@@ -24,7 +24,7 @@ import type { BattleRules } from "./state";
  */
 export type RegionModifier = NonNullable<Region["modifier"]>;
 
-// The Wanderyn's id has one home in the battle rules: class-circle.ts.
+// The Wanderyn's id has one home, creature/class-and-stats.ts. The battle rules read it through class-circle.ts.
 export { WANDERYN_CLASS_ID };
 
 /** Every adjustment this file has built, so a region modifier can be told apart from the other adjustments. */
