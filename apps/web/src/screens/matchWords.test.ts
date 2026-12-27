@@ -171,6 +171,7 @@ test("every reason an effect did nothing has a sentence", () => {
     cannotBeStunnedYet: "Stun did nothing: Bea's Birch 1 cannot be stunned again until it has taken a turn.",
     lastTargetable: "Stun did nothing: Bea's Birch 1 is the last creature on its side that can be targeted.",
     mustBeSeenFirst: "Stun did nothing: Bea's Birch 1 must be seen for a full turn of its own before it can hide again.",
+    strongerAlreadyThere: "Stun did nothing: Bea's Birch 1 already has a stronger one.",
     nothingToRemove: "Stun did nothing: Bea's Birch 1 has nothing harmful on it.",
     fullHealth: "Stun did nothing: Bea's Birch 1 is at full Health.",
     targetDefeated: "Stun did nothing: Bea's Birch 1 was already defeated.",

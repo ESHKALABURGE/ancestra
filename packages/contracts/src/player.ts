@@ -21,7 +21,8 @@ export const playerSchema = z.object({
   bossesBeaten: z.array(z.string()),
   /**
    * Regions closed to this player for a while, because they removed a task that locked the one they stood in, and the
-   * moment each opens again (docs/design/world.md section 3.4). Missing means none. One whose time has passed is over.
+   * moment each opens again (docs/design/world.md section 3.4), in milliseconds by the server's clock. Missing means
+   * none. One whose time has passed is over.
    */
   closedRegions: z.array(z.object({ regionId: z.string().min(1), until: z.number() })).optional(),
   /** Battle skills this player has discovered; anything else shows as "?" (D-75). */
