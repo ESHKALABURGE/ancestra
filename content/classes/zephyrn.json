@@ -33,15 +33,15 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Feathers read the wind and find an opening. One enemy takes more damage, and this creature is faster.",
+      "description": "Feathers read the wind and find an opening. One enemy takes more damage, and this creature deals more.",
       "exDescription": "The opening is wider, so that enemy takes even more damage.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 50, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 45, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 72, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 43, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 61, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 45, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 90, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 43, "turns": 2 }
       ]
     },
     {
@@ -71,15 +71,15 @@
       "tier": 2,
       "rare": false,
       "target": "allEnemies",
-      "description": "A strong headwind slows every enemy, and this creature is faster for a few turns.",
+      "description": "A strong headwind slows every enemy and blows the harmful effects off this creature.",
       "exDescription": "The headwind is stronger and slows enemies more.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 44, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 29, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 44, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 16, "turns": 3 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -128,15 +128,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Drifts with the breeze. This creature is faster and heals each turn.",
-      "exDescription": "The breeze is fresher, so this creature is even faster and heals more, for one more turn.",
+      "description": "Drifts away on the breeze. This creature is faster, and enemies cannot choose it for a turn.",
+      "exDescription": "The breeze is fresher, so this creature is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 },
-        { "effect": "recovery", "strength": 22, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 41, "turns": 3 },
+        { "effect": "invisible" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 34, "turns": 3 },
-        { "effect": "recovery", "strength": 40, "turns": 4 }
+        { "effect": "speed", "direction": "up", "strength": 57, "turns": 3 },
+        { "effect": "invisible" }
       ]
     },
     {
@@ -351,16 +351,16 @@
       "name": "Gale Cloak",
       "tier": 2,
       "rare": false,
-      "target": "self",
-      "description": "Spins a cloak of wind that shields this creature and makes it faster.",
-      "exDescription": "The wind keeps spinning, so the shield is bigger and lasts one more turn.",
+      "target": "allEnemies",
+      "description": "Spins a cloak of wind that shields this creature and buffets every enemy with quick hits.",
+      "exDescription": "The cloak spins thicker, so the shield is bigger.",
       "effects": [
-        { "effect": "shield", "strength": 47, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 32, "turns": 3 }
+        { "effect": "flurry", "strength": 9, "hits": 3 },
+        { "effect": "shield", "strength": 29, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 59, "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 32, "turns": 3 }
+        { "effect": "flurry", "strength": 9, "hits": 3 },
+        { "effect": "shield", "strength": 42, "turns": 2 }
       ]
     },
     {

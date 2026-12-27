@@ -297,15 +297,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Curls up inside a husk. This creature heals at once, and a little more each turn.",
-      "exDescription": "The husk is thicker, so this creature heals more each turn, for one more turn.",
+      "description": "Curls up inside a husk and comes out fresh. This creature heals, and its harmful effects are gone.",
+      "exDescription": "The husk is thicker, so this creature heals more.",
       "effects": [
-        { "effect": "heal", "strength": 19 },
-        { "effect": "recovery", "strength": 23, "turns": 3 }
+        { "effect": "heal", "strength": 22 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 19 },
-        { "effect": "recovery", "strength": 43, "turns": 4 }
+        { "effect": "heal", "strength": 32 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -410,16 +410,16 @@
       "name": "Sprout Tail",
       "tier": 1,
       "rare": false,
-      "target": "allEnemies",
-      "description": "Sprouts spring up around the feet of every enemy and slow them, and this creature heals.",
-      "exDescription": "The sprouts are full of life, so this creature heals more.",
+      "target": "oneEnemy",
+      "description": "Sprouts wrap around the feet of one enemy, which misses its next turn, while this creature springs away faster.",
+      "exDescription": "The spring is stronger, so this creature is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
-        { "effect": "heal", "strength": 26 }
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "up", "strength": 17, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
-        { "effect": "heal", "strength": 36 }
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "up", "strength": 28, "turns": 3 }
       ]
     },
     {

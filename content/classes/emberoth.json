@@ -123,16 +123,16 @@
       "name": "Ember Gaze",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "A glowing stare hits one enemy, and its warmth heals this creature a little each turn.",
-      "exDescription": "The stare hits harder.",
+      "target": "oneAlly",
+      "description": "A glowing look warms one friend, who heals each turn and deals more damage for a short time.",
+      "exDescription": "The warmth is stronger, so the friend heals more.",
       "effects": [
-        { "effect": "strike", "strength": 18 },
-        { "effect": "recovery", "strength": 20, "turns": 2 }
+        { "effect": "recovery", "strength": 36, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 21 },
-        { "effect": "recovery", "strength": 20, "turns": 2 }
+        { "effect": "recovery", "strength": 47, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 39, "turns": 2 }
       ]
     },
     {

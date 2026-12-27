@@ -318,15 +318,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Wraps itself in shadow. This creature is shielded and deals more damage for a short time.",
+      "description": "Melts into shadow. The harmful effects slip off this creature, and it deals more damage for a short time.",
       "exDescription": "The shadow lends it more power, for a bigger boost to damage.",
       "effects": [
-        { "effect": "shield", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 36, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 26, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 55, "turns": 2 }
+        { "effect": "cleanse" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 48, "turns": 2 }
       ]
     },
     {
