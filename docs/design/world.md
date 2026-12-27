@@ -54,7 +54,7 @@ Walking costs energy, so long paths hurt. Starting in the middle keeps both regi
 ### 1.4 Themes and creatures are separate
 
 - A **region theme** sets the look and mood of its nine maps. Jasper decides how it looks.
-- A **creature class** has its own theme, set by Jason (`D-74`).
+- A **creature class** has its own theme, set by Jason (`docs/decisions/2026-12-27-creature-classes.md`).
 - A region theme never decides which classes live there, and the two do not have to match. A volcano region does not have to be full of fire creatures.
 - The only link is a **region modifier** (`D-76`), which may make one class stronger or weaker in that region. Its rules are Justin's, in `docs/design/battle.md`.
 
