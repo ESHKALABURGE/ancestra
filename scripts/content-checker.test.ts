@@ -43,3 +43,15 @@ test("a gated region must name a boss that stands on some map", () => {
 test("a file whose shape is not agreed yet is listed, not failed", () => {
   expect(checkContent([{ path: "economy.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["economy.json"] });
 });
+
+test("a class needs a common skill for every part, or no starter could be drawn from it", () => {
+  const hit = [{ effect: "strike", strength: 1 }];
+  const skills = ["crown", "eyes", "arms", "mantle", "tail"].map((part) => ({
+    id: `red-${part}`, classId: "red", part, name: part, tier: 1, rare: false, target: "oneEnemy", effects: hit, exEffects: hit,
+  }));
+  const red = (all: object[]) => ({ path: "classes/red.json", text: JSON.stringify({ id: "red", name: "Red", theme: "A", bonus: {}, skills: all }) });
+  expect(problems(red(skills))).toEqual([]);
+  expect(problems(red(skills.map((s) => (s.part === "eyes" ? { ...s, tier: 2 } : s))))).toEqual([
+    "classes/red.json: no common skill (tier 1) for the eyes, so a starter cannot be drawn",
+  ]);
+});

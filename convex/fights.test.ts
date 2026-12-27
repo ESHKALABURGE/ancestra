@@ -1,9 +1,10 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
+import { encounterSchema } from "../packages/contracts/src/index.ts";
 import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { finishFight, openFight } from "./fightEnd";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, playerWithStarter } from "./test.setup";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -14,7 +15,7 @@ const place = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 2, y: 2 
 /** A player two steps into a map with an open fight, started the real way: by walking with the dice at 0. */
 async function inAFight(change: Partial<Doc<"players">> = {}) {
   const t = emptyGame();
-  const tala = await newPlayer(t, "tala");
+  const tala = await playerWithStarter(t, "tala");
   const player = () => t.run(async (ctx) => (await ctx.db.query("players").first())!);
   const { _id } = await player();
   await t.run((ctx) => ctx.db.patch(_id, { energy: 20, position: { ...place, tile: { x: 1, y: 2 } } }));
@@ -27,9 +28,20 @@ async function inAFight(change: Partial<Doc<"players">> = {}) {
 
 test("a step can start a fight, which carries the agreed fields and stops you walking", async () => {
   const { tala, player, fights } = await inAFight();
-  expect(await fights()).toMatchObject([{ playerId: (await player())._id, kind: "wild", position: place, teamIds: [] }]);
+  const { _id: playerId, teamIds } = await player();
+  expect(await fights()).toMatchObject([{ playerId, kind: "wild", position: place, teamIds }]);
+  expect(encounterSchema.safeParse((await fights())[0]).success).toBe(true);
   expect(await tala.query(api.walk.here, {})).toMatchObject({ fight: { kind: "wild" }, canMove: false });
   await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow("Finish your fight");
+});
+
+test("a player without a team never meets a fight", async () => {
+  const { t, tala, player, fights } = await inAFight();
+  await tala.mutation(api.fights.fight, {});
+  await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("players").first())!._id, { teamIds: [], quietMovesLeft: 0 }));
+  await tala.mutation(api.walk.move, { direction: "right" });
+  expect((await player()).position.tile).toEqual({ x: 3, y: 2 });
+  expect(await fights()).toHaveLength(1);
 });
 
 test("the stand-in battle always wins: you stay put, and the fight cannot be finished twice", async () => {

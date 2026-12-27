@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { starterSkills } from "../packages/game-rules/src/starter.ts";
 
 export interface ContentFile {
   /** Where it is inside content/, for example "regions/region-1.json". */
@@ -35,6 +36,11 @@ export function checkContent(files: ContentFile[]): CheckResult {
       problems.push(`${path}: not valid JSON. ${(error as Error).message}`);
       continue;
     }
+    const report = (error: z.ZodError) => {
+      for (const issue of error.issues) {
+        problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
+      }
+    };
     const folder = path.split("/")[0];
     if (!Object.hasOwn(SHAPES, folder)) {
       unchecked.push(path);
@@ -42,9 +48,7 @@ export function checkContent(files: ContentFile[]): CheckResult {
     }
     const result = SHAPES[folder as Folder].safeParse(data);
     if (!result.success) {
-      for (const issue of result.error.issues) {
-        problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
-      }
+      report(result.error);
       continue;
     }
     if (path !== `${folder}/${result.data.id}.json`) {
@@ -76,6 +80,12 @@ export function checkContent(files: ContentFile[]): CheckResult {
   for (const { path, data } of parsed.skills) {
     for (const task of data.tasks) {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
+    }
+  }
+  // A new player's first creature is drawn from the common skills of the class they pick (#48).
+  for (const { path, data } of parsed.classes) {
+    for (const part of BODY_PARTS) {
+      if (!starterSkills(data, part).length) problems.push(`${path}: no common skill (tier 1) for the ${part}, so a starter cannot be drawn`);
     }
   }
   return { problems, unchecked };

@@ -27,7 +27,7 @@ Each name belongs to both the ancestor and the class.
 
 - **Look** is a starting point for Jasper, who designs all art (`D-48`).
 - **Role** is what most of a class's skills lean towards. A class may have a few skills that do something else.
-- Skills are not designed yet, and which effects they can use is still being agreed (#22).
+- Skills are designed one class at a time, in `content/classes/`. Emberoth is the first (#46), and the other five follow its pattern (#49).
 
 ### 1.3 The Wanderyn, for mixed creatures
 

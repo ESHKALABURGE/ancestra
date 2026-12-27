@@ -21,6 +21,7 @@ import type * as sealedFile from "../sealedFile.js";
 import type * as session from "../session.js";
 import type * as settings from "../settings.js";
 import type * as standIns from "../standIns.js";
+import type * as starter from "../starter.js";
 import type * as tasks from "../tasks.js";
 import type * as unlocks from "../unlocks.js";
 import type * as users from "../users.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   session: typeof session;
   settings: typeof settings;
   standIns: typeof standIns;
+  starter: typeof starter;
   tasks: typeof tasks;
   unlocks: typeof unlocks;
   users: typeof users;
