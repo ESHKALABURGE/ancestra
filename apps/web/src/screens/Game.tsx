@@ -20,6 +20,7 @@ import { SignInScreen } from "./SignInScreen";
 import { StarterScreen } from "./StarterScreen";
 import { TasksScreen } from "./TasksScreen";
 import { TeamScreen } from "./TeamScreen";
+import { useOnlineSignal } from "./useOnlineSignal";
 import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
@@ -78,6 +79,7 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
   const [screen, setScreen] = useState(initialScreen);
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
+  useOnlineSignal(isAuthenticated && Boolean(me));
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;

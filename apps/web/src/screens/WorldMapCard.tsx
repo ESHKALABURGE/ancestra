@@ -10,6 +10,8 @@ import { useAction } from "./useAction";
 /** The world of regions. Pressing one shows its maps. Plain on purpose; Jasper styles it later. */
 export function WorldMapCard() {
   const world = useQuery(api.walk.worldMap);
+  // In a draft or a match the map card says why nobody can walk, and no travel is offered here either.
+  const inContest = Boolean(useQuery(api.walk.here)?.contest);
   const [chosen, setChosen] = useState<string | null>(null);
   const travel = useMutation(api.walk.travel);
   const [going, setGoing] = useState<{ region: Cell; map: Cell; cost: number } | null>(null);
@@ -67,7 +69,7 @@ export function WorldMapCard() {
       <p>● you, ? not visited yet.</p>
       {shown !== current && shown.open && <p>Walk there through the middle row of maps, or travel to a map you have seen.</p>}
       <p role="status">{message}</p>
-      {going ? (
+      {inContest ? null : going ? (
         <p>
           Travel to map {going.map.x + 1}, {going.map.y + 1} of {shown.label} for {going.cost} energy?{" "}
           <Button
