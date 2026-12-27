@@ -275,3 +275,83 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - **Bringing a team of the favoured class.** Intended. It is the reason the rule exists.
 - **Farming EX where your class is favoured.** The EX value of each encounter is set by Justin (`D-65`) and takes the modifier into account.
 
+## 7. Skill effects (settles #22)
+
+Every skill is built from a short menu of effects that the battle rules know how to run. Jason combines them freely. If a skill needs something that is not on the menu, open an issue labelled `owner: justin` (`D-49`).
+
+### 7.1 The menu (13 effects)
+
+| Group | Effect | What it does |
+|---|---|---|
+| Damage | **Strike** | Damages one enemy. |
+| Damage | **Sweep** | Damages every enemy, each for less. |
+| Damage | **Flurry** | Several small hits in a row. |
+| Survival | **Heal** | Restores an ally's health at once. |
+| Survival | **Shield** | Absorbs damage for a few turns. |
+| Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
+| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns (poison, burn and the like). |
+| Control | **Stun** | The target loses its next turn. |
+| Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
+| Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
+| Evasion | **Invisible** | For a turn, the creature cannot be chosen as a target. |
+| Cleanup | **Cleanse** | Removes harmful effects from an ally. |
+| Offence support | **Empower or expose** | A creature deals more damage, or takes more damage, for a few turns. |
+
+How long "a few turns" is, and how strong each effect is, are Jason's numbers.
+
+### 7.2 The shape of a skill
+
+A skill has:
+
+- **One or two effects** from the menu.
+- **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
+- **How strong it is**, and how long it lasts where that applies.
+
+The battle rules support cooldowns on skills. Whether skills have them is Jason's decision (#24).
+
+### 7.3 Rules the battle system applies
+
+- **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
+- **Durations are counted in the affected creature's own turns.**
+- **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
+- **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
+- **Invisible:**
+  1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
+  3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
+  4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
+- **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
+
+### 7.4 Sudden death
+
+After a set number of turns in one battle, every creature takes damage at the start of each of its turns, and that damage keeps growing until one side falls.
+
+- It applies in wild battles and PvP.
+- The turn count where it starts and how fast it grows are settings, to be tuned after playing.
+- It exists because a team built on Heal, Shield and Recovery could otherwise undo damage for ever, and a PvP match with energy wagered must be able to end.
+
+### 7.5 The groups are also labels
+
+The wild creature styles (section 2.3) read the group of each effect: a Guardian looks for Survival effects, a Disruptor for Tempo and Control. Nobody labels skills by hand.
+
+### 7.6 Checked for abuse
+
+- **Stun-locking.** Closed by the no-repeat rule and the guardrail in section 1.2.
+- **Never being targetable.** Closed by Invisible rules 1 and 2.
+- **Free immunity from Invisible.** Closed by rule 3.
+- **Stacking one effect many times.** Closed by the no-stacking rule.
+- **Fights that never end.** Closed by sudden death.
+- **Defence outweighing offence.** Five effects help a team survive; Empower or expose is there so offence has a tool too. Worth watching in playtests.
+
+### 7.7 Left out of version 1
+
+| Left out | Why |
+|---|---|
+| Raising or lowering individual stats | Empower or expose covers the need without depending on the stat list. |
+| Filling or knocking back a turn bar, extra turns | The most abusable effects on a speed meter. Speed up or down already makes the meter matter. |
+| Removing an enemy's helpful effects, immunity to harmful effects | Cleanse and effect timers already answer control and shields; sudden death covers the rest. |
+| Revive, cannot-be-damaged, survive-at-one-health | They stall fights and complicate how a battle ends. |
+| Counter-attack, reflect | They act outside a creature's own turn, which is a new kind of rule. The most likely to be added later. |
+| Life-steal | A two-effect skill (Strike plus Heal) already does it. |
+
+Critical hits are not an effect. If Jason's stats include a crit chance, it is handled in the damage formula (#28).
