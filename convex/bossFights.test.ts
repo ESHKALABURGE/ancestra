@@ -8,6 +8,7 @@ import { bossEncounterProblems, type BossEncounter } from "../packages/game-rule
 import { checkBossEncounter } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { PLACEHOLDER_BOSS, PLACEHOLDER_BOSS_SKILL } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { battleIn, type BattleView } from "./battles";
@@ -19,6 +20,7 @@ import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { WORLD } from "./world";
 
 // Boss fights on the server (card #115). The design is docs/design/battle.md section 3 (D-63, D-18, D-19, D-81).
 //
@@ -68,7 +70,9 @@ const REGION_1 = { x: 1, y: 1 };
 const REGION_2 = { x: 0, y: 1 };
 /** The boss's own tile, on the far map of Region 2 (content/regions/region-2.json), and the same tile in Region 1. */
 const bossTile = (region: { x: number; y: number }) => ({ region, map: { x: 0, y: 1 }, tile: { x: 7, y: 5 } });
-const entranceOf = (region: { x: number; y: number }) => ({ ...bossTile(region), tile: { x: 7, y: 7 } });
+/** Where a loss leads when the dice are at their highest: the last of the map's entrances, which is a side one. */
+const entranceOf = (region: { x: number; y: number }) => ({ ...bossTile(region), tile: findMap(WORLD, bossTile(region)).sideEntrances.at(-1)! });
+const highestRoll = () => vi.spyOn(Math, "random").mockReturnValue(0.99);
 
 /** Five genes: one numbered skill of one made-up class on every part. */
 const genes = (colour: "red" | "blue" | "green", number = 1): Genes =>
@@ -129,7 +133,7 @@ interface FightSetUp {
 
 /**
  * Opens a fight for a player the way the map hands one over (docs/design/world.md section 2.2): one row in
- * `encounters`, with the team as it is now. The map does not open boss fights yet, so the row is written here.
+ * `encounters`, with the team as it is now. How the boss's tile opens one is tested in bossTile.test.ts.
  */
 async function meet(who: APlayer, encounterRef: string, setUp: FightSetUp = {}) {
   const { t, person, playerId } = who;
@@ -193,7 +197,7 @@ const seenUsed = (events: readonly BattleEvent[]) =>
 // Where a boss comes from
 // ---------------------------------------------------------------------------------------------------------------
 
-test("the live game has no boss yet: the real list is empty until Kristian's unsealing fills it", async () => {
+test("no boss is ever listed where it can be read: the real list is empty, and real bosses are sealed files", async () => {
   const real = await vi.importActual<typeof import("./bossEncounters")>("./bossEncounters");
   expect(real.BOSS_ENCOUNTERS).toEqual([]);
   // The made-up bosses are in this test's list and nowhere else.
@@ -452,10 +456,11 @@ test("a second win is not recorded twice, and fighting again costs the same and 
 test("a boss fight played to a loss records nothing, gives nothing, and keeps the entry cost", async () => {
   const fight = await atTheBoss(TEST_BOSS_IDS.bossAndTwoEscorts, { team: [genes("red")] });
   const teamBefore = await fight.team();
+  highestRoll();
   expect((await playToTheEnd(fight)).result).toBe("loss");
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "played" });
-  // A loss sends the player to the entrance of the map, and the entry cost is not given back (4.4).
+  // A loss sends the player to an entrance of the map, and the entry cost is not given back (4.4).
   expect(await fight.player()).toMatchObject({ bossesBeaten: [], position: entranceOf(REGION_1), energy: PURSE.energy - ENTRY_COST });
   expect(await fight.energySpent()).toBe(ENTRY_COST);
   expect(await fight.team()).toEqual(teamBefore);
@@ -467,6 +472,7 @@ test("a boss fight played to a loss records nothing, gives nothing, and keeps th
 test("a boss group that ends the fight before the player's first turn still costs the entry", async () => {
   // In Region 2 the made-up red class hits twice as hard here, and this group is all red and always smart.
   const fight = await atTheBoss(TEST_BOSS_IDS.hardHitters, { team: [genes("blue")], region: REGION_2 });
+  highestRoll();
   await fight.start();
   const over = await fight.started();
   expect(over).toMatchObject({ status: "over", result: "loss", endedBy: "played" });
@@ -485,6 +491,7 @@ test("a boss fight left open at the daily reset is a loss: nothing is recorded a
   const teamBefore = await fight.team();
 
   vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
+  highestRoll();
   await fight.t.mutation(internal.reset.endFinishedDays, {});
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset" });
   expect(await fight.player()).toMatchObject({ bossesBeaten: [], energy: 0, position: entranceOf(REGION_1) });
