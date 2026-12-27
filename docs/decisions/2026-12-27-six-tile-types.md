@@ -3,6 +3,7 @@ date: 2026-12-27
 owner: Kristian
 status: accepted
 issues: [#285]
+replaces: 2026-12-27-step-cost-and-encounter-rate.md (only the part that made the chance the same on every tile)
 title: Maps have six tile types, and the tile decides how often a fight starts and with which creatures
 summary: Open ground, wild growth and shallow water can be walked on; deep water, rock and trees cannot. Wild growth has the same creatures as open ground but more fights. Shallow water is home to Thalune, the water class. Changes one part of 2026-12-27-step-cost-and-encounter-rate.md - the chance of a fight now depends on the tile. Full rules in docs/design/world.md section 6.
 ---
@@ -17,7 +18,7 @@ Every tile of a map has one of six types. **Open ground**, **wild growth** and *
 
 This changes one part of `2026-12-27-step-cost-and-encounter-rate.md`: the chance is no longer the same on every tile. The rest of it stands, including the 5 quiet moves and that any tile a player can walk on can start a fight.
 
-The rules every map obeys are in `docs/design/world.md` section 6.3. This adds to version 1, so it is agreed by all four.
+The rules every map obeys are in `docs/design/world.md` section 6.3. This adds to version 1, so it merges only once all four have said yes on its pull request.
 
 ## Why
 

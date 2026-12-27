@@ -256,7 +256,7 @@ Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 
 - **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
 - **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
-The encounter chance of each tile type and the quiet moves are world settings. The chance is written once, in the list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+The encounter chance of each tile type and the quiet moves are world settings. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
 **Checked for abuse:**
 
@@ -297,7 +297,7 @@ This does not change section 1.4. A region's theme still never decides which cla
 1. Every one of the 225 tiles has a type.
 2. The entrance and the boss stand on tiles that can be walked on.
 3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
-4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every shared side.
+4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing on the middle row (section 1.1).
 
 A move onto a tile that cannot be walked on is refused and costs nothing.
 
