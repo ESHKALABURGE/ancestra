@@ -27,11 +27,11 @@ D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LL
 
 ## Ask them
 1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`):** **No daily energy cap** (uncapped daily earning; `100` Energy used only as a typical active day pricing benchmark for Kristian & Justin in `docs/design/economy.md`).
-2. **Activities per skill:** For each of the 5 skills (Tennis, Golf, Running, Survival, Cooking), what are the activities under it? At least two each.
+2. **Activities per skill:** **Running settled (`#13`, `docs/design/economy.md` §3)** as the pattern skill (Running Sessions + Mobility & Stretch). Remaining 4 skills (Tennis, Golf, Survival, Cooking) follow in `#14`, `#76`–`#78`:
    - Keep **Survival eating** vs. **Cooking** strictly separate so one meal never double-counts.
    - Include zero-equipment at-home micro-tasks for **Golf** and **Tennis** (e.g., putting drills, wall rallies) so players aren't blocked on days without course/court access.
-3. **Tasks per rhythm:** For each activity, what are the tick-box tasks (daily, weekly, monthly)?
-4. **XP and energy numbers:** How much XP (and daily energy for daily tasks) does each task give?
+3. **Tasks per rhythm:** **Running settled (`#13`)** (mutually exclusive daily effort tiers + 10m stretch + progressive Lv 1/10/25/50 XP-only weekly milestones + monthly milestones). Remaining 4 skills follow this template.
+4. **XP and energy numbers:** **Running settled (`#13`)** (`95 XP/day` daily max + `~43–68 XP/day` averaged from weekly/monthly; lean `23` Energy/skill daily cap at 1×, `115` at 5×). Remaining 4 skills match this per-skill Energy scale.
 5. ~~**Level curve pacing (Levels 1–99):** How fast should levelling feel?~~ **Settled (`D-60`, `#15`):** Two-phase MMORPG curve — fast early climb Lv 1–20 (`2,565` XP), progressive prestige climb Lv 21–99 (`101,665` XP) in `docs/design/economy.md`.
 6. **Total-level unlock table:** What does total level unlock, and at what levels? (Breeding and locked regions at least — align with Kristian and Justin.)
 7. **Quests & Perks:** What are the one-time quests, and are perks in V1 or left for later?

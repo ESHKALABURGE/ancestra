@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import {
   Badge,
@@ -34,6 +34,7 @@ import {
   type DraftBegun,
   type DraftView,
 } from "./pvpWords";
+import { useDraftCheck } from "./useDraftCheck";
 import { useSending } from "./useSending";
 
 // Tactical Head-to-Head Draft Board (cards #130, #131, docs/design/pvp.md 2.5, screen 9).
@@ -48,9 +49,6 @@ import { useSending } from "./useSending";
 // from its own clock. Whether a pick was in time is decided by the server alone.
 
 type DraftCreature = DraftBegun["yourPicks"][number];
-
-/** While a check is due and nothing has changed, the server is asked again this often, in milliseconds. */
-const CHECK_AGAIN = 5000;
 
 /**
  * True when the screen owes the server a `check`: the draft has not begun, a pick's time has passed by this
@@ -138,13 +136,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
   const leave = useMutation(api.draft.leave);
   const { message, sending, send } = useSending();
 
-  const due = checkIsDue(view, now);
-  // Changes every few seconds while a check is due, so the server is asked again if this clock ran ahead of its own.
-  const attempt = due ? Math.floor(now / CHECK_AGAIN) : null;
-  useEffect(() => {
-    // A check that finds nothing to do is not a mistake, so nothing is said about it.
-    if (due) void check().catch(() => undefined);
-  }, [due, attempt, check]);
+  useDraftCheck(checkIsDue(view, now), now);
 
   const name = view.opponent.displayName;
   const leaveChoice = (

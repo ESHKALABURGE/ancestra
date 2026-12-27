@@ -100,7 +100,7 @@ test("the world map tells open regions from locked ones and marks the maps you h
 const middle = { x: 1, y: 1 };
 const bossMap = { region: { x: 0, y: 1 }, map: { x: 0, y: 1 } };
 
-test("fast travel goes to the entrance of a visited map, for more energy the further it is", async () => {
+test("fast travel goes to the main entrance of a visited map, whatever the dice say, for more energy the further it is", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   await setPlayer(t, { energy: 20, visitedMaps: ["1,1/1,1", "1,1/0,1", "0,1/0,1"] });
