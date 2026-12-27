@@ -211,3 +211,11 @@ test("the end of the battle says whose team won, for either side", () => {
   expect(say({ type: "ended", winner: "A" })).toBe("The battle is over. Your team won.");
   expect(say({ type: "ended", winner: "B" })).toBe("The battle is over. Bea's team won.");
 });
+
+test("a creature with a name of its own is called by it, with its class, and two with the same name are still told apart", () => {
+  const twins = ["b1", "b2"].map((id) => ({ id, side: "B", name: "Mossy", className: "Birch", skills: [] }));
+  expect(creatureNames(twins, SIDES)).toEqual({ b1: "Bea's Mossy (Birch) 1", b2: "Bea's Mossy (Birch) 2" });
+  expect(eventSentence({ type: "turnLost", creatureId: "b2", reason: "timedOut" }, battleNames(twins, SIDES))).toBe(
+    "Time ran out, so Bea's Mossy (Birch) 2's turn was skipped.",
+  );
+});

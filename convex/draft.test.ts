@@ -936,3 +936,16 @@ test("a saved draft says when its next pick is due while going, has every pick o
   expect(fits({ ...going, wager: -1 })).toBe(false);
   expect(fits({ ...going, size: 0 })).toBe(false);
 });
+
+test("the other player sees the name of a picked creature beside its class, and in a secret draft not before both have picked", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 1 });
+  await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
+  expect((await view(tala.person)).canPick.map((creature) => creature.name)).toEqual([undefined, undefined, "Mossy"]);
+  await pick(tala.person, tala.creatures[0]);
+  expect(await sentTo(luis.person)).not.toContain("Mossy");
+
+  await pick(luis.person, luis.creatures[0]);
+  expect((await view(luis.person)).theirPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
+  expect((await view(tala.person)).yourPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
+});

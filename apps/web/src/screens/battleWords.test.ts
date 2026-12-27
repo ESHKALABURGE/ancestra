@@ -401,3 +401,17 @@ test("a ? card names no skill, and an event that points at one still reads as a 
   const sentence = eventSentence({ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:crown", ex: false, targetId: "mine-a" }, withHidden);
   expect(sentence).toBe("Wild Cedar 1 used a skill on Your Alder 1.");
 });
+
+test("a creature with a name of its own is called by it, with its class, and two with the same name are still told apart", () => {
+  const mossy = (id: string, className: string) => ({ ...creature(id, "player", className), name: "Mossy" });
+  const team = [mossy("a", "Alder"), mossy("b", "Alder"), creature("c", "player", "Alder"), creature("wild-1", "wild", "Alder")];
+  expect(creatureNames(team)).toEqual({
+    a: "Your Mossy (Alder) 1",
+    b: "Your Mossy (Alder) 2",
+    c: "Your Alder 3",
+    "wild-1": "Wild Alder 1",
+  });
+  expect(eventSentence({ type: "turnLost", creatureId: "b", reason: "stun" }, battleNames(team))).toBe(
+    "Your Mossy (Alder) 2 is stunned and lost its turn.",
+  );
+});

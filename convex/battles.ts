@@ -38,7 +38,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { savedBattleSchema } from "./battleShape";
 import { bossEncounterFor, bossEntryCostFor, bossSideOf, payBossEntry, type BossEntryCost, type BossSide } from "./bossFights";
 import { CLASSES } from "./classes";
-import { WANDERYN_NAME } from "./creatures";
+import { namesOf, WANDERYN_NAME } from "./creatures";
 import {
   discover,
   eventsFor,
@@ -526,6 +526,8 @@ export interface BattleCreatureView {
   /** Its id inside the battle. For the player's creature this is the creature's own id. */
   id: string;
   side: BattleSide;
+  /** The name the player gave it. Left out until they give one, and for every wild creature. */
+  name?: string;
   classId: string;
   className: string;
   /** Health left, and its full Health. */
@@ -593,8 +595,8 @@ export type BattleView =
 export const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
 
-/** One creature as this player may see it. `known` is everything the player has discovered. */
-function creatureView(fighter: Fighter, known: Known): BattleCreatureView {
+/** One creature as this player may see it. `known` is everything the player has discovered, and `name` is its own name, if it has one. */
+function creatureView(fighter: Fighter, known: Known, name: string | undefined): BattleCreatureView {
   const own = fighter.side === PLAYER_SIDE;
   // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so it
   // cannot be read out of the page, and how long a wild creature's skills still wait is never sent.
@@ -606,6 +608,7 @@ function creatureView(fighter: Fighter, known: Known): BattleCreatureView {
   return {
     id: fighter.id,
     side: fighter.side as BattleSide,
+    name,
     classId,
     className: classNameOf(classId),
     health: fighter.health,
@@ -654,6 +657,7 @@ export const view = query({
     const battle = battleIn(saved);
     const events = eventsIn(saved);
     const known = await knownTo(ctx, player);
+    const names = await namesOf(ctx, playerCreatureIds(saved));
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
     // over even though nobody won the battle.
     const going = fight.outcome === undefined && battle.winner === null && battle.actorId !== null;
@@ -665,7 +669,7 @@ export const view = query({
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      creatures: battle.fighters.map((fighter) => creatureView(fighter, known)),
+      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id))),
       turn: actor
         ? {
             creatureId: actor.id,

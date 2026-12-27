@@ -1,7 +1,7 @@
 // @vitest-environment edge-runtime
 import { makeFunctionReference } from "convex/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, LONGEST_CREATURE_NAME, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID } from "../packages/game-rules/src/battle/battle.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -51,6 +51,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "challenges.waitingForDraft": [],
   "challenges.withdraw": ["challengeId"],
   "creatures.list": [],
+  "creatures.rename": ["creatureId", "name"],
   "draft.check": [],
   "draft.leave": [],
   "draft.mine": [],
@@ -224,6 +225,7 @@ async function busyGame() {
     firstId: tala.creatures[0],
     fixture: 0,
     map: { x: 1, y: 1 },
+    name: "Mossy",
     matchId,
     newPassword: "a-password",
     objectionId,
@@ -432,6 +434,25 @@ describe("a faked capture or breeding result", () => {
       await expectRefused(t, () => tala.person.mutation(collect, { eggId, ...extra }), "Unexpected field", JSON.stringify(extra));
     }
     await expectRefused(t, () => tala.person.mutation(collect, { eggId: firstId }), "Expected ID for table");
+  });
+});
+
+describe("a name that fools somebody", () => {
+  test("only your own creature can be named, and never to look like a hidden card or another class", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const [creatureId] = tala.creatures;
+    await expectRefused(t, () => luis.person.mutation(api.creatures.rename, { creatureId, name: "Mine" }), "your own creatures");
+    // A "?" is a skill nobody has seen, and the class stands in brackets. A wide "?" and a line turned around count too.
+    for (const name of ["?", "\uFF1F", "Mossy (Emberoth)", "\uFF08x\uFF09", "\u202EMossy", "Mossy\nEmberoth", "a".repeat(LONGEST_CREATURE_NAME + 1)]) {
+      await expectRefused(t, () => tala.person.mutation(api.creatures.rename, { creatureId, name }), /A name|at most/, JSON.stringify(name));
+    }
+    // Nothing else about the creature can be changed along with the name.
+    const rename = makeFunctionReference<"mutation">("creatures:rename");
+    for (const extra of [{ genes: {} }, { ownerId: luis.id }, { breedCount: 0 }, { origin: "bred" }]) {
+      await expectRefused(t, () => tala.person.mutation(rename, { creatureId, name: "Mossy", ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
   });
 });
 
