@@ -82,7 +82,7 @@ export type WagerRefusal =
 export type ChallengeRefusal = WhoRefusal | SizeRefusal | WagerRefusal;
 
 /** Each reason an offer that was fine when it was made can no longer be accepted (2.2, 2.4). */
-export type ReadyRefusal = "youInFight" | "theyInFight" | SizeRefusal | WagerRefusal;
+export type ReadyRefusal = "youInFight" | "theyAreOffline" | "theyInFight" | SizeRefusal | WagerRefusal;
 
 /**
  * Why you may not challenge them right now, or null when you may (2.1).
@@ -168,12 +168,13 @@ export function challengeRefusal(
 /**
  * Why an offer can no longer be accepted although it was fine when it was made, or null when it still can.
  *
- * Up to a minute passes between an offer and its answer. In that time either player may have walked into
- * a fight (2.1), released a creature (2.2) or spent energy (2.2). Everything is checked again at the moment
- * of accepting, because that is when both wagers are held (2.4).
+ * Up to a minute passes between an offer and its answer. In that time the other player may have closed the
+ * game (2.1), and either player may have walked into a fight (2.1), released a creature (2.2) or spent energy
+ * (2.2). Everything is checked again at the moment of accepting, because that is when both wagers are held (2.4).
  */
 export function readyRefusal(you: Contender, they: Contender, offer: Offer, settings: ChallengeSettings): ReadyRefusal | null {
   if (you.inFight) return "youInFight";
+  if (!they.online) return "theyAreOffline";
   if (they.inFight) return "theyInFight";
   return sizeRefusal(offer.size, you, they, settings) ?? wagerRefusal(offer.wager, you, they, settings);
 }

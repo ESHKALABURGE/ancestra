@@ -88,14 +88,17 @@ test("a locked region, an empty part of the world and the edge of the world all 
   expect(step(walker(at(0, 1, 0, 7, 0)), "left")).toEqual({ ok: false, reason: "edge" });
 });
 
-test("a step starts a fight one time in ten, but never on an entrance or a boss's tile", () => {
+test("a step starts a fight one time in ten, on an entrance too, but never on a boss's tile", () => {
   expect(step(walker(at(1, 1, 7, 7)), "up", 0.09)).toMatchObject({ encounterRef: "region-1-land" });
   expect(step(walker(at(1, 1, 7, 7)), "up", 0.1)).toMatchObject({ encounterRef: null });
-  expect(step(walker(at(1, 1, 7, 6)), "down", 0)).toMatchObject({ encounterRef: null });
+  // Onto the main entrance, and onto a side one.
+  expect(step(walker(at(1, 1, 7, 6)), "down", 0.09)).toMatchObject({ encounterRef: "region-1-land" });
+  expect(step(walker(at(1, 1, 7, 6)), "down", 0.1)).toMatchObject({ encounterRef: null });
+  expect(step(walker(at(1, 1, 13, 7)), "right", 0.09)).toMatchObject({ walker: { position: at(1, 1, 14, 7) }, encounterRef: "region-1-land" });
   expect(step(walker(at(0, 1, 7, 6, 0)), "up", 0)).toMatchObject({ encounterRef: null });
 });
 
-test("the five moves after a fight are quiet, and the sixth is not", () => {
+test("quiet moves after a fight are a setting: with five, only the sixth move can start one", () => {
   let now = walker(at(1, 1, 0, 0), { quietMovesLeft: 5 });
   const fights = Array.from({ length: 6 }, () => {
     const result = step(now, "right", 0);
@@ -106,18 +109,37 @@ test("the five moves after a fight are quiet, and the sixth is not", () => {
   expect(fights).toEqual([false, false, false, false, false, true]);
 });
 
+test("with no quiet moves, the very next step after a fight can start another", () => {
+  const settings = { ...rules.settings, quietMovesAfterFight: 0 };
+  const after = afterFight(walker(at(1, 1, 7, 7)), "win", { ...rules, settings })!.walker;
+  expect(step(after, "up", 0)).toMatchObject({ encounterRef: "region-1-land" });
+});
+
 test("winning keeps your place, losing sends you to the entrance, running away costs two moves", () => {
   const from = walker(at(1, 1, 2, 2), { movesLeft: 1 });
   expect(afterFight(from, "win", rules)).toMatchObject({
     energySpent: 0,
     walker: { position: from.position, quietMovesLeft: 5 },
   });
-  expect(afterFight(from, "loss", rules)!.walker.position).toEqual(at(1, 1, 7, 7));
+  // The lowest roll picks the main entrance.
+  expect(afterFight(from, "loss", rules, () => 0)!.walker.position).toEqual(at(1, 1, 7, 7));
   expect(afterFight(from, "fled", rules)).toMatchObject({
     energySpent: 1,
     walker: { position: from.position, energy: 9, movesLeft: 4 },
   });
   expect(afterFight({ ...from, energy: 0 }, "fled", rules)).toBeNull();
+});
+
+test("a loss can wake you up on any entrance of the map, each as likely as the others, and nowhere else (#371)", () => {
+  const map = rules.world[0].maps.find((m) => m.map.x === 1 && m.map.y === 1)!;
+  expect(map.sideEntrances).toHaveLength(4);
+  const count = 1000;
+  const woke = Array.from({ length: count }, (_, i) => afterFight(walker(at(1, 1, 2, 2)), "loss", rules, () => i / count)!.walker.position);
+  for (const tile of [map.entrance, ...map.sideEntrances]) {
+    expect(woke.filter((position) => position.tile.x === tile.x && position.tile.y === tile.y)).toHaveLength(count / 5);
+  }
+  // Always on the map the fight was on.
+  expect(woke.every(({ region, map: { x, y } }) => region.x === 1 && region.y === 1 && x === 1 && y === 1)).toBe(true);
 });
 
 /** The same world with some rows of the start map drawn over. */
@@ -171,9 +193,21 @@ test("shallow water starts a fight as often as open ground, with the region's wa
   expect(up(0.1)).toMatchObject({ encounterRef: null });
 });
 
+test("a safe path can be walked on, costs the same, and never starts a fight, whatever the dice say (#367)", () => {
+  const world = drawn({ 6: ".....+++......." });
+  const up = (x: number) => takeStep(walker(at(1, 1, x, 7)), "up", { ...rules, world }, () => 0);
+  expect(up(5)).toMatchObject({ ok: true, energySpent: 1, encounterRef: null, walker: { position: at(1, 1, 5, 6) } });
+  // The open ground beside it still can.
+  expect(up(4)).toMatchObject({ ok: true, encounterRef: "region-1-land" });
+});
+
 test("a tile that starts no fights never starts one, whatever its type and whatever the dice say", () => {
-  // The entrance in wild growth, and a blocked tile a player was left on by a redrawn map.
-  const world = drawn({ 7: ".....*****.....", 8: "..===..........", 9: "..===.........." });
+  // A boss's tile in wild growth, and a blocked tile a player was left on by a redrawn map.
+  const boss = { tile: { x: 7, y: 7 }, bossRef: "made-up-boss" };
+  const world = drawn({ 7: ".....*****.....", 8: "..===..........", 9: "..===.........." }).map((region) => ({
+    ...region,
+    maps: region.maps.map((m) => ({ ...m, boss })),
+  }));
   const step = (from: Position, direction: Direction) => takeStep(walker(from), direction, { ...rules, world }, () => 0);
   expect(step(at(1, 1, 7, 6), "down")).toMatchObject({ ok: true, encounterRef: null });
   expect(step(at(1, 1, 3, 9), "up")).toMatchObject({ ok: true, encounterRef: null });

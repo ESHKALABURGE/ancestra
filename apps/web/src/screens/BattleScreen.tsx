@@ -214,9 +214,10 @@ export function afterFighterPress(
  *
  * The server's answer for "my open fight" stops the moment a fight ends. So once a fight is on the screen it is
  * asked for by its own id, which the server still answers after it has ended, and the result stays up until the
- * player goes back to the map.
+ * player goes back to the map. `show` puts a fight on the screen by its id: a boss fight can be over in the same
+ * step that starts it, and would otherwise never be shown.
  */
-export function useFightToShow(): { view: FightView; leave: () => void } | null {
+export function useFightToShow(): { view: FightView | null; leave: () => void; show: (encounterId: FightView["encounterId"]) => void } {
   const [encounterId, setEncounterId] = useState<FightView["encounterId"] | null>(null);
   const shown = useQuery(api.battles.view, encounterId ? { encounterId } : "skip");
   const open = useQuery(api.battles.view, shown ? "skip" : {});
@@ -227,8 +228,7 @@ export function useFightToShow(): { view: FightView; leave: () => void } | null 
   useEffect(() => {
     if (openId) setEncounterId(openId);
   }, [openId]);
-  const view = fightToShow(shown ?? open);
-  return view ? { view, leave: () => setEncounterId(null) } : null;
+  return { view: fightToShow(shown ?? open), leave: () => setEncounterId(null), show: setEncounterId };
 }
 
 /**

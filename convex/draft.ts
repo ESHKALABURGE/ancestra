@@ -168,6 +168,17 @@ async function standingOf(ctx: Reader, draft: Draft, now: number) {
 }
 
 /**
+ * The draft this player is in right now, or null: it has begun, picks are still being made, and nobody has
+ * forfeited it, saved or not. So a draft whose time has run out no longer counts, before `check` has saved that.
+ */
+export async function draftGoingFor(ctx: Reader, playerId: Id<"players">, now: number): Promise<Draft | null> {
+  const accepted = await acceptedChallengeOf(ctx, playerId);
+  const draft = accepted && (await draftOfChallenge(ctx, accepted._id));
+  if (draft?.state !== "going") return null;
+  return (await standingOf(ctx, draft, now)).forfeits.length > 0 ? null : draft;
+}
+
+/**
  * Begins the draft of an accepted challenge. The server flips the coin for who is player A here, once, and
  * keeps the result (2.5). The first pick's time starts now.
  */
