@@ -134,32 +134,31 @@ export async function finishedContestOfDraft(ctx: Reader, draftId: Id<"drafts">)
   return match && contestOfMatch(match, draft);
 }
 
-/**
- * Every tournament match this player conceded, or was given because the other player conceded it (3.3). There
- * are only ever a handful of tournaments, so all of them are read.
- */
+/** Every match of one tournament this player conceded, or was given because the other player conceded it (3.3). */
+export const concededContestsIn = (tournament: Pick<Doc<"tournaments">, "fixtures" | "size">, playerId: PlayerId): SavedContest[] =>
+  tournament.fixtures.flatMap(({ playerOneId, playerTwoId, conceded }): SavedContest[] => {
+    if (!conceded || (playerOneId !== playerId && playerTwoId !== playerId)) return [];
+    return [
+      {
+        draftId: null,
+        matchId: null,
+        playerAId: playerOneId,
+        playerBId: playerTwoId,
+        how: "conceded",
+        winnerId: conceded.byId === playerOneId ? playerTwoId : playerOneId,
+        loserId: conceded.byId,
+        forfeitedBy: [{ playerId: conceded.byId, reason: "conceded" }],
+        endedAt: conceded.at,
+        size: tournament.size,
+        wager: 0,
+      },
+    ];
+  });
+
+/** The same in every tournament. There are only ever a handful of tournaments, so all of them are read. */
 async function concededContestsOf(ctx: Reader, playerId: PlayerId): Promise<SavedContest[]> {
   const tournaments = await ctx.db.query("tournaments").collect();
-  return tournaments.flatMap((tournament) =>
-    tournament.fixtures.flatMap(({ playerOneId, playerTwoId, conceded }): SavedContest[] => {
-      if (!conceded || (playerOneId !== playerId && playerTwoId !== playerId)) return [];
-      return [
-        {
-          draftId: null,
-          matchId: null,
-          playerAId: playerOneId,
-          playerBId: playerTwoId,
-          how: "conceded",
-          winnerId: conceded.byId === playerOneId ? playerTwoId : playerOneId,
-          loserId: conceded.byId,
-          forfeitedBy: [{ playerId: conceded.byId, reason: "conceded" }],
-          endedAt: conceded.at,
-          size: tournament.size,
-          wager: 0,
-        },
-      ];
-    }),
-  );
+  return tournaments.flatMap((tournament) => concededContestsIn(tournament, playerId));
 }
 
 /**
@@ -241,6 +240,19 @@ export interface RecordView {
   recent: RecordContest[];
 }
 
+/** A finished contest as one of its two players is told it. Each field is named, so nothing else about it can ever be sent by accident. */
+export const contestFor = (contest: SavedContest, playerId: PlayerId, opponent: RecordPlayer): RecordContest => ({
+  draftId: contest.draftId,
+  matchId: contest.matchId,
+  opponent,
+  result: resultFor(contest, playerId, RECORD_SETTINGS),
+  how: contest.how,
+  forfeitedBy: contest.forfeitedBy,
+  size: contest.size,
+  wager: contest.wager,
+  endedAt: contest.endedAt,
+});
+
 async function recordViewOf(ctx: Reader, player: Doc<"players">, viewerId: PlayerId): Promise<RecordView> {
   const everyone = await ctx.db.query("players").collect();
   const nameOf = new Map(everyone.map((each) => [each._id, each.displayName]));
@@ -257,18 +269,9 @@ async function recordViewOf(ctx: Reader, player: Doc<"players">, viewerId: Playe
     yours: player._id === viewerId,
     total: record.total,
     against: record.against.map(({ opponentId, wins, losses }) => ({ ...shown(opponentId), wins, losses })),
-    // Each field is named, so nothing else about a contest can ever be sent by accident.
-    recent: mostRecent(contests, RECENT_CONTESTS_SENT).map((contest) => ({
-      draftId: contest.draftId,
-      matchId: contest.matchId,
-      opponent: shown(opponentIn(contest, player._id)),
-      result: resultFor(contest, player._id, RECORD_SETTINGS),
-      how: contest.how,
-      forfeitedBy: contest.forfeitedBy,
-      size: contest.size,
-      wager: contest.wager,
-      endedAt: contest.endedAt,
-    })),
+    recent: mostRecent(contests, RECENT_CONTESTS_SENT).map((contest) =>
+      contestFor(contest, player._id, shown(opponentIn(contest, player._id))),
+    ),
   };
 }
 

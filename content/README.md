@@ -8,4 +8,5 @@ Each owner works ONLY inside their own drawer so four people and four AIs never 
 - `content/quests/` — **Jasper** (one-time quests)
 - `content/classes/` — **Jason** (one JSON file per creature class + its skills & EX versions)
 - `content/regions/` — **Kristian** (themed regions of 3x3 maps, each map 15x15 tiles, & gates)
+- `content/lore.json` — **Kristian** (the background of the island, to read; no screen shows it yet — `docs/design/world.md` 1.5)
 - `content/encounters/` — **Justin** (wild encounter tables & bosses, added once Jason's classes exist)

@@ -15,15 +15,16 @@ import {
 import { pickWildMove, WILD_STYLES } from "../packages/game-rules/src/battle/wild-picker.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
-import { xpToNext } from "../packages/game-rules/src/levels.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
 import { UNLOCKS } from "./standIns";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
+import { WORLD } from "./world";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -78,17 +79,6 @@ async function give(t: Game, displayName: string, creatureGenes: Genes, change: 
       ...change,
     }),
   );
-}
-
-/** Gives a player exactly this total level, all of it from running. The other four life skills stay at level 1. */
-async function setTotalLevel(t: Game, displayName: string, total: number) {
-  let xp = 0;
-  for (let level = 1; level < total - 4; level += 1) xp += xpToNext(level);
-  const { _id: playerId } = await playerOf(t, displayName);
-  await t.run(async (ctx) => {
-    for (const row of await ctx.db.query("playerLifeSkills").collect()) if (row.playerId === playerId) await ctx.db.delete(row._id);
-    await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
-  });
 }
 
 interface FightSetUp {
@@ -250,12 +240,15 @@ test("a whole fight, from the step that starts it to a win: the map is told once
   expect(result).toBe("win");
   // The map was told once: the fight is closed as a win, and the player stays where they were (world.md 2.1).
   expect((await fight.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 5 });
+  expect(await fight.player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   // The player decides on the creatures they beat (#344), and then walks on.
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: false });
   await fight.person.mutation(api.capture.leaveRest, { encounterId: fight.encounterId });
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: true });
+  // The dice are at their highest, so this step never starts a new fight.
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
   await fight.person.mutation(api.walk.move, { direction: "up" });
+  vi.restoreAllMocks();
 
   // The finished battle is kept for the capture and EX steps: who was fought, in which fight, and that it was won.
   const kept = await fight.saved();
@@ -271,13 +264,16 @@ test("a whole fight, from the step that starts it to a win: the map is told once
   expect(await fight.person.query(api.battles.view, {})).toBeNull();
 });
 
-test("a whole fight to a loss: the map is told once and sends the player to the entrance", async () => {
+test("a whole fight to a loss: the map is told once and sends the player to an entrance picked at random", async () => {
   const fight = await inAFight({ team: ["red"], table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});
+  // The highest roll picks the last of the map's entrances, which is a side one.
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
   const { result } = await play(fight, plainAttackOnly);
   expect(result).toBe("loss");
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: { ...place, tile: { x: 7, y: 7 } }, energy: 19 });
+  const tile = findMap(WORLD, place).sideEntrances.at(-1)!;
+  expect(await fight.player()).toMatchObject({ position: { ...place, tile }, energy: 19 });
   expect(await fight.view()).toMatchObject({ status: "over", result: "loss", endedBy: "played", turn: null });
   expect((await fight.saved()).battle.winner).toBe("wild");
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null });
@@ -682,6 +678,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
   expect(first.skills.find((skill) => skill.part === "arms")).toEqual({
     skillId: "placeholder-blue-arms-1",
     name: "Placeholder Blue Arms 1",
+    description: "Made-up words of Placeholder Blue Arms 1.",
+    exDescription: "Made-up EX words of Placeholder Blue Arms 1.",
     part: "arms",
     ex: true,
     target: "oneEnemy",
@@ -707,6 +705,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     effects: [{ effect: "strike", strength: STARTING_BATTLE_RULES.settings.plainAttackStrength }],
     targets: ["wild-1"],
   });
+  // Each of its skills says what it does in its own words. The plain attack has none.
+  for (const move of moves.slice(0, -1)) expect(move.description).toBe(`Made-up words of ${move.name}.`);
   const targetsOf = (part: string) => moves.find((move) => move.part === part)!.targets;
   expect(targetsOf("arms")).toEqual(["wild-1"]);
   expect(targetsOf("eyes")).toEqual(fight.creatureIds);

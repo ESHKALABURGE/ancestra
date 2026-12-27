@@ -140,7 +140,7 @@ describe("the settings (creatures.md 3.4)", () => {
         kind: "chanceOnHit",
         id: "venom-touch",
         chance: 0.4,
-        effect: { effect: "damageOverTime", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
+        effect: { effect: "damageOverTime", kind: "poison", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
         landsOn: "anEnemyItHit",
       },
       briaroth: {
@@ -343,7 +343,7 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
       { type: "skillUsed", byId: "me", skillId: STRIKE, ex: false, targetId: "foe" },
       expect.objectContaining({ type: "damage", targetId: "foe", amount: 30 }),
       { type: "builtInEffect", byId: "me", effectId: "venom-touch" },
-      { type: "effectApplied", byId: "me", skillId: null, targetId: "foe", effect: "damageOverTime", size: 3, turns: 4 },
+      { type: "effectApplied", byId: "me", skillId: null, targetId: "foe", effect: "poison", size: 3, turns: 4 },
     ]);
     // The poison hurts at the start of each of the enemy's next four turns. The first of those
     // turns has already started here. Six of the enemy's turns later it has still hurt four times.
@@ -351,7 +351,7 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
     expect(eventsOf(all, "damageOverTime").map((event) => [event.targetId, event.byId, event.amount])).toEqual(
       Array.from({ length: 4 }, () => ["foe", "me", 3]),
     );
-    expect(eventsOf(all, "effectExpired")).toEqual([{ type: "effectExpired", targetId: "foe", effect: "damageOverTime" }]);
+    expect(eventsOf(all, "effectExpired")).toEqual([{ type: "effectExpired", targetId: "foe", effect: "poison" }]);
   });
 
   test("when it does not go off, the turn is an ordinary one", () => {
@@ -365,12 +365,12 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
   });
 
   test("the same effect does not stack: a stronger poison already there stays", () => {
-    const poisoned = withEffect(duel("noctharn"), "foe", { kind: "damageOverTime", size: 9, turns: 2 });
+    const poisoned = withEffect(duel("noctharn"), "foe", { kind: "poison", size: 9, turns: 2 });
     const { battle, events } = playWhere(poisoned, STRIKE, "foe", "venom-touch", true);
     expect(eventsOf(events, "effectRefreshed")).toEqual([
-      { type: "effectRefreshed", byId: "me", skillId: null, targetId: "foe", effect: "damageOverTime", size: 9, turns: 2 },
+      { type: "effectRefreshed", byId: "me", skillId: null, targetId: "foe", effect: "poison", size: 9, turns: 2 },
     ]);
-    expect(of(battle, "foe").effects.filter((effect) => effect.kind === "damageOverTime")).toHaveLength(1);
+    expect(of(battle, "foe").effects.filter((effect) => effect.kind === "poison")).toHaveLength(1);
   });
 });
 
@@ -503,7 +503,7 @@ describe("a chance is rolled once per turn, on a turn in which the creature hits
 
   test("the plain attack can set it off", () => {
     const { events } = playWhere(duel("noctharn"), PLAIN_ATTACK_ID, "foe", "venom-touch", true);
-    expect(eventsOf(events, "effectApplied")).toMatchObject([{ targetId: "foe", effect: "damageOverTime", skillId: null }]);
+    expect(eventsOf(events, "effectApplied")).toMatchObject([{ targetId: "foe", effect: "poison", skillId: null }]);
     expect(shareThatWentOff(duel("briaroth"), PLAIN_ATTACK_ID, "foe", "snagging-vines")).toBeCloseTo(0.5, 1);
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { applyEffect, legalMoves, PLAIN_ATTACK_ID, type Battle, type NewEffect } from "./battle";
 import type { Stats } from "./damage";
+import { effectOn } from "./state";
 import {
   creature,
   effectsOn,
@@ -459,6 +460,44 @@ describe("Invisible", () => {
     expect(eventsOf(events, "damageOverTime")[0]).toMatchObject({ targetId: "a", amount: 8 });
   });
 
+  describe("rule 5: a skill that hides the whole team leaves its user in sight", () => {
+    const VEIL = testSkill("veil", {
+      target: "allAllies",
+      effects: [{ effect: "invisible" }, { effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 }],
+    });
+    const team = (...speeds: number[]) =>
+      start(
+        ...speeds.map((speed, index) => creature("abc"[index], "left", [VEIL, STRIKE], { speed })),
+        creature("foe", "right", [STRIKE], { speed: 20 }),
+      );
+
+    test("its friends hide, and the rest of the skill still reaches everyone", () => {
+      const { battle, events } = play(team(23, 22, 21), "veil");
+      expect(eventsOf(events, "effectApplied").map(({ targetId, effect }) => `${targetId} ${effect}`)).toEqual([
+        "b invisible",
+        "c invisible",
+        "a empower",
+        "b empower",
+        "c empower",
+      ]);
+      expect(eventsOf(events, "effectDidNothing")).toEqual([]);
+      expect(battle.fighters.filter((fighter) => effectOn(fighter, "invisible")).map((fighter) => fighter.id)).toEqual(["b", "c"]);
+    });
+
+    test("even when a friend cannot hide yet", () => {
+      const battle = team(23, 22, 21);
+      const seen = { ...battle, fighters: battle.fighters.map((one) => (one.id === "b" ? { ...one, turnsUntilItCanHide: 1 } : one)) };
+      const after = play(seen, "veil").battle;
+      expect(["a", "b", "c"].filter((id) => effectsOn(after, id).includes("invisible"))).toEqual(["c"]);
+    });
+
+    test("alone, nobody hides, and the battle says so", () => {
+      const { battle, events } = play(team(23), "veil");
+      expect(eventsOf(events, "effectDidNothing")).toMatchObject([{ targetId: "a", effect: "invisible", reason: "lastTargetable" }]);
+      expect(effectsOn(battle, "a")).toEqual(["empower"]);
+    });
+  });
+
   test("rule 4: Invisible removes Provoke from the creature it lands on", () => {
     let battle = play(twoOnOne(), PROVOKE, undefined, noWaits).battle;
     battle = restUntil(battle, "a", noWaits).battle;
@@ -613,6 +652,99 @@ describe("the same effect does not stack", () => {
   test("different effects sit side by side", () => {
     const battle = put(duel(), "foe", shield(25, 2), effect("recovery", 8, 3), effect("empower", 20, 2), effect("expose", 15, 2));
     expect(effectsOn(battle, "foe")).toEqual(["shield", "recovery", "empower", "expose"]);
+  });
+});
+
+describe("burn and poison (#374)", () => {
+  const burn = (size: number, turns: number) => effect("burn", size, turns, "me");
+  const poison = (size: number, turns: number) => effect("poison", size, turns, "me");
+  const noLabel = (size: number, turns: number) => effect("damageOverTime", size, turns, "me");
+  const onFoe = (battle: Battle) => of(battle, "foe").effects.map((active) => [active.kind, active.size, active.turnsLeft]);
+  const lasting = (kind: "burn" | "poison", strength: number, turns: number) =>
+    testSkill(`test-${kind}`, { target: "oneEnemy", effects: [{ effect: "damageOverTime", strength, turns, kind }] });
+
+  test("a creature carries one of each, and each hurts it on its own timer", () => {
+    let battle = start(
+      creature("me", "left", [lasting("burn", 20, 2), lasting("poison", 9, 3)], { speed: 21 }),
+      creature("foe", "right", EVERY_SKILL, { speed: 20 }),
+    );
+    const events = [];
+    for (const move of ["test-burn", "test-poison", null, null, null]) {
+      const mine = move ? play(battle, move, "foe") : rest(battle); // me, and then the start of the foe's turn
+      events.push(...mine.events);
+      const theirs = rest(mine.battle); // foe
+      events.push(...theirs.events);
+      battle = theirs.battle;
+    }
+    expect(eventsOf(events, "effectApplied").map((event) => [event.effect, event.size, event.turns])).toEqual([
+      ["burn", 10, 2],
+      ["poison", 3, 3],
+    ]);
+    expect(eventsOf(events, "damageOverTime").map((event) => [event.kind, event.skillId, event.amount, event.healthLeft])).toEqual([
+      ["burn", "test-burn", 10, 90],
+      ["burn", "test-burn", 10, 80],
+      ["poison", "test-poison", 3, 77],
+      ["poison", "test-poison", 3, 74],
+      ["poison", "test-poison", 3, 71],
+    ]);
+    expect(eventsOf(events, "effectExpired").map((event) => event.effect)).toEqual(["burn", "poison"]);
+  });
+
+  test("a second burn meets the burn only, and a second poison the poison only", () => {
+    const both = restUntil(rest(put(duel(), "foe", burn(10, 3), poison(4, 3))).battle, "me").battle; // the foe has had a turn
+    expect(onFoe(both)).toEqual([["burn", 10, 2], ["poison", 4, 2]]);
+    // A weaker burn restarts the burn, as any weaker effect does today. A stronger poison takes the poison's place.
+    expect(onFoe(put(both, "foe", burn(6, 5)))).toEqual([["burn", 10, 3], ["poison", 4, 2]]);
+    expect(onFoe(put(both, "foe", poison(8, 5)))).toEqual([["burn", 10, 2], ["poison", 8, 5]]);
+  });
+
+  test("one with no label counts as the same as either, whichever lands first", () => {
+    expect(onFoe(put(duel(), "foe", noLabel(8, 3), burn(5, 2)))).toEqual([["damageOverTime", 8, 3]]);
+    expect(onFoe(put(duel(), "foe", noLabel(8, 3), poison(9, 2)))).toEqual([["poison", 9, 2]]);
+    expect(onFoe(put(duel(), "foe", burn(5, 2), noLabel(8, 3)))).toEqual([["damageOverTime", 8, 3]]);
+    expect(onFoe(put(duel(), "foe", poison(9, 2), noLabel(8, 3)))).toEqual([["poison", 9, 2]]);
+  });
+
+  test("one with no label meets the stronger one on a creature that has both, so there are never three", () => {
+    for (const both of [[burn(10, 3), poison(4, 3)], [poison(4, 3), burn(10, 3)]]) {
+      const battle = put(duel(), "foe", ...both);
+      expect(onFoe(put(battle, "foe", noLabel(6, 5))).sort()).toEqual([["burn", 10, 3], ["poison", 4, 3]]);
+      expect(onFoe(put(battle, "foe", noLabel(12, 5))).sort()).toEqual([["damageOverTime", 12, 5], ["poison", 4, 3]]);
+    }
+  });
+
+  test("a creature defeated by the first is not hurt by the second", () => {
+    const { battle, events } = rest(put(duel({}, { health: 10 }), "foe", burn(10, 3), poison(4, 3)));
+    expect(eventsOf(events, "damageOverTime")).toMatchObject([{ kind: "burn", defeated: true }]);
+    expect(battle.winner).toBe("left");
+  });
+
+  test("a shield absorbs them one after the other", () => {
+    const { events } = rest(put(duel(), "foe", burn(10, 3), poison(4, 3), effect("shield", 12, 2)));
+    expect(eventsOf(events, "damageOverTime").map((event) => [event.kind, event.absorbed, event.healthLost])).toEqual([
+      ["burn", 10, 0],
+      ["poison", 2, 2],
+    ]);
+  });
+
+  test("a Cleanse removes both, and says so for each", () => {
+    const { battle, events } = play(put(duel(), "me", burn(10, 3), poison(4, 3)), CLEANSE, "me");
+    expect(eventsOf(events, "effectRemoved").map((event) => event.effect)).toEqual(["burn", "poison"]);
+    expect(effectsOn(battle, "me")).toEqual([]);
+  });
+
+  test("one that did nothing is named too", () => {
+    const strikeAndBurn = testSkill("test-strike-and-burn", {
+      target: "oneEnemy",
+      effects: [{ effect: "strike", strength: 30 }, { effect: "damageOverTime", strength: 20, turns: 2, kind: "burn" }],
+    });
+    const battle = start(
+      creature("me", "left", [strikeAndBurn], { speed: 22 }),
+      creature("foe", "right", EVERY_SKILL, { speed: 21, health: 10 }),
+      creature("other", "right", EVERY_SKILL, { speed: 20 }),
+    );
+    const { events } = play(battle, "test-strike-and-burn", "foe");
+    expect(eventsOf(events, "effectDidNothing")).toMatchObject([{ effect: "burn", reason: "targetDefeated" }]);
   });
 });
 

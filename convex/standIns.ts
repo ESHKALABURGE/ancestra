@@ -35,11 +35,11 @@ export const rewardFor = (task: Task): Reward => REWARDS[task.rhythm];
 // Until Jasper sets when weekly and monthly tasks reopen: Mondays, and the 1st of the month.
 export const ROLLOVER: RolloverSettings = { weekStartsOn: 1, monthStartsOn: 1 };
 
-// Until pull request 208 (#35) merges and Jasper writes content/economy.json (#37). movesPerEnergy and runAwayMoves are
-// Kristian's proposals to Jasper (D-69, D-67). The other one is Kristian's decision on #35.
+// Until Jasper writes content/economy.json (#37). movesPerEnergy and runAwayMoves are Kristian's proposals to Jasper
+// (D-69, D-67). The other one is Kristian's decision (#365): no quiet moves, so a fight can start right after another.
 export const WALKING: WalkSettings = {
   movesPerEnergy: 5,
-  quietMovesAfterFight: 5,
+  quietMovesAfterFight: 0,
   runAwayMoves: 2,
 };
 
@@ -54,6 +54,6 @@ export const UNLOCKS = {
   breeding: { name: "Breeding", level: 8 },
   // Aim for about 2 to 3 weeks in, after breeding and before region 3 (merge review of round #359).
   "rare-creatures": { name: "Rare creatures", level: 9 },
-  "locked-region": { name: "Region 3", level: 10 },
+  "locked-region": { name: "Underglow", level: 10 },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;

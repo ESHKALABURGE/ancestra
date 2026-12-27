@@ -76,7 +76,7 @@ test("crossing into the next region saves the new map and remembers it as visite
   await tala.mutation(api.walk.move, { direction: "left" });
   await tala.mutation(api.walk.move, { direction: "left" });
   expect(await tala.query(api.walk.here, {})).toMatchObject({
-    regionLabel: "Region 2",
+    regionLabel: "Cinderback",
     position: { region: { x: 0, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 13, y: 7 } },
   });
   const saved = await t.run((ctx) => ctx.db.query("players").first());
@@ -89,26 +89,26 @@ test("the world map tells open regions from locked ones and marks the maps you h
   const { at, regions } = (await tala.query(api.walk.worldMap, {}))!;
   expect(at).toEqual({ region: { x: 1, y: 1 }, map: { x: 1, y: 1 } });
   expect(regions.map((r) => [r.label, r.open])).toEqual([
-    ["Region 1", true],
-    ["Region 2", true],
-    ["Region 3", false],
+    ["Wakeshore", true],
+    ["Cinderback", true],
+    ["Underglow", false],
   ]);
   const visited = regions.flatMap((r) => r.maps.filter((m) => m.visited).map((m) => [r.label, m.map]));
-  expect(visited).toEqual([["Region 1", { x: 1, y: 1 }]]);
+  expect(visited).toEqual([["Wakeshore", { x: 1, y: 1 }]]);
 });
 
 const middle = { x: 1, y: 1 };
 const bossMap = { region: { x: 0, y: 1 }, map: { x: 0, y: 1 } };
 
-test("fast travel goes to the entrance of a visited map, for more energy the further it is", async () => {
+test("fast travel goes to the main entrance of a visited map, whatever the dice say, for more energy the further it is", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   await setPlayer(t, { energy: 20, visitedMaps: ["1,1/1,1", "1,1/0,1", "0,1/0,1"] });
   const { regions } = (await tala.query(api.walk.worldMap, {}))!;
   const costs = regions.flatMap((r) => r.maps.filter((m) => m.travelCost !== null).map((m) => [r.label, m.map, m.travelCost]));
   expect(costs).toEqual([
-    ["Region 1", { x: 0, y: 1 }, 1],
-    ["Region 2", { x: 0, y: 1 }, 4],
+    ["Wakeshore", { x: 0, y: 1 }, 1],
+    ["Cinderback", { x: 0, y: 1 }, 4],
   ]);
   await tala.mutation(api.walk.travel, bossMap);
   expect(await tala.query(api.walk.here, {})).toMatchObject({ position: { ...bossMap, tile: { x: 7, y: 7 } } });

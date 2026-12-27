@@ -9,6 +9,7 @@ import { draftedMatchOf, type DraftView } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -415,13 +416,16 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
+  expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
   // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
-  // no id or name of a skill anywhere in the answer.
+  // no id, name or words of a skill anywhere in the answer.
   expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
+  for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
     expect(text).not.toContain(skillId);
     expect(text).not.toContain(skill!.name);
+    expect(text).not.toContain(skill!.description);
   }
 
   // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is
@@ -797,6 +801,57 @@ test("a player whose creatures the game cannot read cannot bring a team, and for
   const back = { energy: 50, earned: 40, spent: 20 };
   expect(await energyBook(u)).toMatchObject({ tala: back, luis: back });
   expect(await allChallenges(u)).toEqual([]);
+});
+
+test("neither player can walk or travel while a draft is going, and both can before it begins (#377)", async () => {
+  const t = emptyGame();
+  const { tala, luis, mira } = await accepted(t, { size: 2, playerA: "tala" });
+  // Accepted, but nobody has opened the draft: that is not a draft yet.
+  for (const player of [tala, luis, mira]) expect(await tryToWalk(t, player)).toEqual(WALKS);
+
+  await luis.person.mutation(api.draft.check, {});
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(stoppedBy("draft"));
+  // The screen is told when the draft may run out, so it can ask the server to look.
+  expect((await tala.person.query(api.walk.here, {}))!.contest).toMatchObject({ kind: "draft", pickBy: (await allDrafts(t))[0].pickBy });
+  await pick(tala.person, tala.creatures[0]);
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(stoppedBy("draft"));
+  // Somebody else's draft stops nobody.
+  expect(await tryToWalk(t, mira)).toEqual(WALKS);
+});
+
+test("an offer nobody has accepted does not stop either player from walking (#377)", async () => {
+  const t = emptyGame();
+  const tala = await contender(t, "tala", "red");
+  const luis = await contender(t, "luis", "blue");
+  await tala.person.mutation(api.challenges.send, { playerId: luis.id, size: 1, wager: 0 });
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(WALKS);
+});
+
+test("both players can walk as soon as somebody leaves the draft (#377)", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2 });
+  await tala.person.mutation(api.draft.leave, {});
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(WALKS);
+});
+
+test("both players can walk once a pick has run out of time, even if no screen has saved the forfeit (#377)", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  vi.setSystemTime(TOO_LATE);
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(WALKS);
+  expect(await allDrafts(t)).toMatchObject([{ state: "going" }]);
+  // Walking away does not dodge the forfeit: it is still saved the next time a screen asks.
+  await luis.person.mutation(api.draft.check, {});
+  expect(await allDrafts(t)).toMatchObject([{ state: "forfeited", forfeit: { by: [{ side: "A", reason: "missedPick" }] } }]);
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(WALKS);
+});
+
+test("both players can walk once one of them can no longer bring a full team (#377)", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  await pick(tala.person, tala.creatures[0]);
+  await release(t, tala.creatures[0]);
+  for (const player of [tala, luis]) expect(await tryToWalk(t, player)).toEqual(WALKS);
 });
 
 test("two picks sent at once give one pick", async () => {

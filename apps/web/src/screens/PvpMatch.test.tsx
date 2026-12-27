@@ -205,6 +205,19 @@ test("a result with no way back has no button at all", () => {
   expect(buttonsIn(page(matchOver()))).toEqual([]);
 });
 
+test("each move, and each skill of both sides that may be read, says what it does in its own words, and an EX one what EX adds", () => {
+  const drizzle = { ...LASH, description: "It rains." };
+  const pour = { ...HUSH, ex: true, description: "It pours.", exDescription: "It floods." };
+  const view = matchGoing({
+    creatures: [matchCreature("a1", "A", "Alder", { skills: [drizzle] }), matchCreature("b1", "B", "Birch", { skills: [pour] })],
+    turn: { ...matchGoing().turn!, moves: [asMove(drizzle, ["b1"]), PLAIN] },
+  });
+  const said = words(view);
+  expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy. It rains. Plain attack");
+  expect(said).toContain("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
+  expect(said).toContain("Eyes: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
+});
+
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
   const view = matchOnTheirTurn({

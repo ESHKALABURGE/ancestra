@@ -16,6 +16,7 @@
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import { randomIndex, type Random } from "../random";
 import { EFFECT_GROUPS, type EffectGroup, type EffectName } from "../skills";
+import { comboShare } from "./combos";
 import { effectSide, legalMoves, legalTargets, skillInForce, type BattleSkill } from "./moves";
 import {
   effectOn,
@@ -278,7 +279,12 @@ function reachesEnemy(option: Option, enemyId: string): boolean {
 function attackOn(seen: Seen, enemyId: string): Move | null {
   const attacks = seen.options
     .filter((option) => reachesEnemy(option, enemyId))
-    .map((option) => ({ option, power: seen.settings.attackPower(option.skill.effects) }))
+    .map(({ skill, targets }) => {
+      // A combo that would work on this enemy counts. Both creatures' effects are on the screen for everyone.
+      const onEnemy = { actorId: seen.actor.id, skill, landsOnId: enemyId, chosenId: enemyId };
+      const share = Math.max(...skill.effects.map((effect) => (EFFECT_GROUPS[effect.effect] === "damage" ? comboShare(seen.battle, { ...onEnemy, effect }) : 0)));
+      return { option: { skill, targets }, power: seen.settings.attackPower(skill.effects) * (1 + share) };
+    })
     .filter((attack) => attack.power > 0);
   if (attacks.length === 0) return null;
   return moveWith(lowest(attacks, (attack) => -attack.power).option, enemyId);

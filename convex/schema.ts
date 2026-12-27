@@ -46,9 +46,13 @@ export default defineSchema({
   // A creature's class, purity and stats are worked out from its genes and never saved.
   creatures: defineTable({
     ownerId: v.id("players"),
+    // The name its owner gave it. Left out until they give one.
+    name: v.optional(v.string()),
     genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
+    // The regions it comes from (#429). Left out only until `creatureRegions:fillIn` has run on an older creature.
+    regionIds: v.optional(v.array(v.string())),
     breedCount: v.number(),
     createdAt: v.number(),
     releasedAt: v.optional(v.number()),
@@ -128,6 +132,11 @@ export default defineSchema({
   })
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
+
+  // Who is online (card #376). `presence` changes only when a player comes or goes. `heartbeats` changes at every
+  // signal from a browser, so no screen may read it. Their shapes are the stand-ins in convex/presenceShape.ts.
+  presence: defineTable({ playerId: v.id("players"), online: v.boolean() }).index("by_player", ["playerId"]),
+  heartbeats: defineTable({ playerId: v.id("players"), seenAt: v.number() }).index("by_player", ["playerId"]),
 
   // One challenge between two players (docs/design/pvp.md section 2). A declined, withdrawn or lapsed one is
   // removed. An accepted one stays for the draft and the match. Its shape is the stand-in in convex/challengeShape.ts.

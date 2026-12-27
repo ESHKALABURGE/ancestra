@@ -94,11 +94,21 @@ export interface HitDamage {
   lucky: boolean;
 }
 
+/** One hit, with what is needed to work it out. */
+export interface HitToWorkOut extends HitToAdjust {
+  strength: number;
+  /**
+   * What the skill's combo adds to this hit (`combos.ts`), added up with the adjustments. It is not one of
+   * `BattleRules.damageAdjustments`, because those also change damage over time on the same skill.
+   */
+  comboShare?: number;
+}
+
 /**
  * Steps 1 and 2 of a hit: the formula (`base`), then every adjustment, added up and applied once (`adjusted`). Neither is rounded.
  * Damage over time is worked out with this alone, once, as it lands (6.4).
  */
-export function adjustedDamage(hit: HitToAdjust & { strength: number }, rules: BattleRules, random: Random): { base: number; adjusted: number } {
+export function adjustedDamage(hit: HitToWorkOut, rules: BattleRules, random: Random): { base: number; adjusted: number } {
   const base = rules.damage(
     { attacker: hit.attacker.stats, defender: hit.target.stats, strength: hit.strength },
     random,
@@ -111,7 +121,7 @@ export function adjustedDamage(hit: HitToAdjust & { strength: number }, rules: B
     battle,
     skillId: hit.skillId,
   };
-  const shares = rules.damageAdjustments.map((adjustment) => adjustment(picture));
+  const shares = [...rules.damageAdjustments.map((adjustment) => adjustment(picture)), hit.comboShare ?? 0];
   return { base, adjusted: base * combineAdjustments(shares, rules.settings.combineAdjustments) };
 }
 
@@ -119,7 +129,7 @@ export function adjustedDamage(hit: HitToAdjust & { strength: number }, rules: B
  * Works out one hit: the formula and the adjustments, then a little chance, then a lucky hit, then rounding.
  * It always draws the same numbers, whatever the attacker's Luck, so the same seed gives the same battle.
  */
-export function hitDamage(hit: HitToAdjust & { strength: number }, rules: BattleRules, random: Random): HitDamage {
+export function hitDamage(hit: HitToWorkOut, rules: BattleRules, random: Random): HitDamage {
   const { base, adjusted } = adjustedDamage(hit, rules, random);
   const { damageSpread, luckyHitMultiplier } = rules.settings;
   const lucky = random() < hit.attacker.stats.luck;

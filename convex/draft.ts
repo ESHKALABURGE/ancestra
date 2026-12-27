@@ -36,7 +36,7 @@ import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
-import { knownTo, skillCardsFromGenes, type HiddenSkillCard, type Known } from "./discovery";
+import { knownTo, skillCardsFromGenes, skillWords, type HiddenSkillCard, type Known } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
@@ -120,7 +120,7 @@ const draftOfChallenge = (ctx: Reader, challengeId: Id<"challenges">) =>
     .unique();
 
 /** The newest draft this player has been part of, whatever its state. Null when they have never drafted. */
-async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
+export async function latestDraftOf(ctx: Reader, playerId: Id<"players">): Promise<Draft | null> {
   const asA = await ctx.db
     .query("drafts")
     .withIndex("by_player_a", (q) => q.eq("playerAId", playerId))
@@ -165,6 +165,17 @@ async function standingOf(ctx: Reader, draft: Draft, now: number) {
   const teams = { A: await teamOfSide(ctx, draft, "A"), B: await teamOfSide(ctx, draft, "B") };
   const forfeits = forfeitsNow(draft, { A: teams.A.standing, B: teams.B.standing }, now, DRAFT_SETTINGS);
   return { teams, forfeits };
+}
+
+/**
+ * The draft this player is in right now, or null: it has begun, picks are still being made, and nobody has
+ * forfeited it, saved or not. So a draft whose time has run out no longer counts, before `check` has saved that.
+ */
+export async function draftGoingFor(ctx: Reader, playerId: Id<"players">, now: number): Promise<Draft | null> {
+  const accepted = await acceptedChallengeOf(ctx, playerId);
+  const draft = accepted && (await draftOfChallenge(ctx, accepted._id));
+  if (draft?.state !== "going") return null;
+  return (await standingOf(ctx, draft, now)).forfeits.length > 0 ? null : draft;
 }
 
 /**
@@ -403,7 +414,7 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
       ex: gene.ex,
     };
   });
