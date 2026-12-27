@@ -215,3 +215,12 @@ test("once a pick's time has passed by this clock the screen says the time is up
   const late = read(renderToStaticMarkup(<PvpDraft view={draftGoing()} now={NOW + 50 * SECOND} />));
   expect(late).toContain("This pick ends at 14:03:42. The time is up.");
 });
+
+test("a creature with a name of its own is shown by it, with its class, on both teams and on its button", () => {
+  const named = (id: string, className: string, name: string) => ({ ...draftCreature(id, className), name });
+  const html = page(draftGoing({ canPick: [named("a1", "Alder", "Mossy")], theirPicks: [named("b1", "Birch", "<b>Bo</b>")] }));
+  expect(read(html)).toContain("Mossy (Alder)");
+  expect(buttonsIn(html)).toContainEqual({ label: "Pick", name: "Pick Mossy (Alder)", disabled: false });
+  // A name is only ever text.
+  expect(html).toContain("&lt;b&gt;Bo&lt;/b&gt; (Birch)");
+});

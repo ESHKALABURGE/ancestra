@@ -337,3 +337,13 @@ test("the Team page opens on the roster, with a switch to breeding", () => {
   expect(read(breeding)).toContain("Your nests");
   expect(read(breeding)).not.toContain("Your team");
 });
+
+test("creatures with names of their own are shown by them, with their class, as parents and in the pair", () => {
+  const waiting = egg(1, NOW + HOUR);
+  waiting.egg!.parents[0].name = "Mossy";
+  serverSays({ nests: view([waiting], twoCounts), creatures: [called("Alder", { name: "Mossy" }), called("Birch")], me, pair: mayBreed });
+  const text = words([id("Alder"), id("Birch")]);
+  expect(text).toContain("Egg from Mossy (Alder) and Birch.");
+  expect(text).toContain("Parents: Mossy (Alder) and Birch.");
+  expect(text).toContain("Mossy (Alder) Captured");
+});
