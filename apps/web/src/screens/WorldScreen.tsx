@@ -5,6 +5,7 @@ import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/s
 import { neighbour, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
+import { ArrowPad } from "./ArrowPad";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
 import { WorldMapCard } from "./WorldMapCard";
@@ -15,12 +16,6 @@ const KEYS: Record<string, Direction> = {
   ArrowLeft: "left",
   ArrowRight: "right",
 };
-const DIRECTIONS: [Direction, string][] = [
-  ["left", "Left"],
-  ["up", "Up"],
-  ["down", "Down"],
-  ["right", "Right"],
-];
 
 const RESULTS = {
   win: "You won. You stay where you are.",
@@ -92,15 +87,7 @@ function MapCard() {
           </p>
         </>
       )}
-      <p>
-        {DIRECTIONS.map(([direction, label]) => (
-          <span key={direction}>
-            <Button disabled={inFight} onClick={() => void run(async () => void (await move({ direction })))}>
-              {label}
-            </Button>{" "}
-          </span>
-        ))}
-      </p>
+      <ArrowPad disabled={inFight} onMove={(direction) => void run(async () => void (await move({ direction })))} />
       <Grid
         size={WORLD_SIZE.tiles}
         tile="minmax(0, 28px)"
