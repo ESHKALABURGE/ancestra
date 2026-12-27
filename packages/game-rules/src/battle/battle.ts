@@ -1,77 +1,73 @@
 // The core battle rules: two teams of one to three, turns in Speed order, a chosen move and
-// target on each turn, damage, and how a battle ends.
+// target on each turn, damage, the skill effects, and how a battle ends.
+// The rules are in docs/design/battle.md. Section numbers below point there.
 //
-// Built here: the three damage effects (Strike, Sweep, Flurry). The other effects on the menu,
-// and sudden death, are card #99. The wild side's choices are card #100. Running away is card #199.
-import type { CreatureSkill } from "../../../contracts/src/index.ts";
+// Built here and in the files beside this one: all thirteen skill effects on the menu (7.1) with
+// their rules (7.3), EX versions, waiting times and the plain attack (#24), lucky hits, damage
+// adjustments, and sudden death (7.4).
+//   state.ts     the shapes: a creature in a battle, a move, an event
+//   settings.ts  every number that might change
+//   damage.ts    how a hit becomes damage
+//   effects.ts   the effects that sit on a creature, and `applyEffect`
+//   moves.ts     which moves are legal: waits, the plain attack, Provoke and Invisible
+//   turns.ts     the start and the end of a turn, and sudden death
+//
+// Not built: the wild side's choices are card #100. Running away is card #199. A class's own
+// effect is card #269. Class strengths are card #268. Region modifiers are card #198.
+import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
-import { EFFECT_GROUPS, type EffectName } from "../skills";
-import type { DamageFormula, Stats } from "./damage";
+import { hitDamage, STAND_IN_DAMAGE_FORMULA } from "./damage";
+import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
+import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
+import { STAND_IN_STRENGTH_MEANINGS, STARTING_BATTLE_SETTINGS } from "./settings";
 import {
-  defeat,
-  startTurnOrder,
-  takeNextTurn,
-  upcomingTurns,
-  type TurnOrder,
-  type TurnOrderSettings,
-} from "./turn-order";
+  fighterOf,
+  LARGEST_TEAM,
+  living,
+  otherSide,
+  PLAIN_ATTACK_ID,
+  sideThatIsOut,
+  SMALLEST_TEAM,
+  workingCopy,
+  type Battle,
+  type BattleCreature,
+  type BattleEvent,
+  type BattleRules,
+  type Move,
+  type MoveResult,
+  type WorkingBattle,
+  type WorkingFighter,
+} from "./state";
+import { endOfTurn, moveOn } from "./turns";
+import { startTurnOrder, STARTING_TURN_ORDER_SETTINGS, upcomingTurns } from "./turn-order";
 
-/** A team has from one to three creatures (docs/briefs/justin.md, "Finished looks like"). */
-export const SMALLEST_TEAM = 1;
-export const LARGEST_TEAM = 3;
+// Everything another file needs from the battle rules can be imported from this one.
+export * from "./state";
+export * from "./settings";
+export * from "./damage";
+export { legalMoves, legalTargets, plainAttack, rarityOf, waitFor, type BattleSkill, type Rarity } from "./moves";
+export {
+  applyEffect,
+  EFFECT_DAMAGE_ADJUSTMENTS,
+  empowerAdjustment,
+  exposeAdjustment,
+  newEffectFrom,
+  type NewEffect,
+} from "./effects";
+export { suddenDeathShare } from "./turns";
 
-/** A creature as it enters a battle. */
-export interface BattleCreature {
-  id: string;
-  /** The team it fights for. A battle has exactly two. */
-  side: string;
-  stats: Stats;
-  skills: readonly CreatureSkill[];
-}
+/**
+ * The rules a battle starts from: the starting settings, the stand-in damage formula, and the
+ * damage adjustments built so far. A later card adds its own adjustment to the end of the list.
+ */
+export const STARTING_BATTLE_RULES: BattleRules = {
+  turnOrder: STARTING_TURN_ORDER_SETTINGS,
+  damage: STAND_IN_DAMAGE_FORMULA,
+  damageAdjustments: EFFECT_DAMAGE_ADJUSTMENTS,
+  settings: STARTING_BATTLE_SETTINGS,
+};
 
-/** A creature during a battle. */
-export interface Fighter extends BattleCreature {
-  /** Health left. It starts at the creature's Health stat. */
-  health: number;
-  defeated: boolean;
-}
-
-export interface BattleRules {
-  turnOrder: TurnOrderSettings;
-  /** The damage formula. A stand-in until card #28 is decided. */
-  damage: DamageFormula;
-}
-
-export interface Battle {
-  fighters: readonly Fighter[];
-  sides: readonly [string, string];
-  turnOrder: TurnOrder;
-  /** The creature that must move now. Nobody, once the battle is over. */
-  actorId: string | null;
-  /** How many moves have been played. */
-  movesPlayed: number;
-  /** The side that won. Nobody, while the battle is still going. */
-  winner: string | null;
-}
-
-/** What the creature whose turn it is does: one of its skills, and a target if the skill needs one chosen. */
-export interface Move {
-  skillId: string;
-  targetId?: string;
-}
-
-export type BattleEvent =
-  | { type: "damage"; byId: string; targetId: string; amount: number; healthLeft: number; defeated: boolean }
-  /** An effect on the skill that the battle rules cannot run yet. It did nothing. Card #99 builds these. */
-  | { type: "notBuiltYet"; effect: EffectName }
-  | { type: "ended"; winner: string };
-
-export interface MoveResult {
-  battle: Battle;
-  events: BattleEvent[];
-}
-
-/** Starts a battle and works out who moves first. */
+/** Starts a battle and works out who moves first. Every skill is ready, and nothing is on any creature. */
 export function startBattle(creatures: readonly BattleCreature[], rules: BattleRules, random: Random): Battle {
   const sides = [...new Set(creatures.map((creature) => creature.side))];
   if (sides.length !== 2) throw new Error("A battle needs exactly two sides.");
@@ -84,134 +80,181 @@ export function startBattle(creatures: readonly BattleCreature[], rules: BattleR
   for (const creature of creatures) {
     if (creature.skills.length === 0) throw new Error(`Creature ${creature.id} has no skills.`);
     if (!(creature.stats.health > 0)) throw new Error(`Creature ${creature.id} needs Health above zero.`);
+    if (!(creature.stats.luck >= 0 && creature.stats.luck <= 1)) {
+      throw new Error(`Creature ${creature.id} needs a Luck from 0 to 1.`);
+    }
+    const skillIds = creature.skills.map((skill) => skill.id);
+    if (skillIds.includes(PLAIN_ATTACK_ID)) {
+      throw new Error(`Creature ${creature.id} has a skill with the id of the plain attack.`);
+    }
+    for (const exId of creature.exSkillIds ?? []) {
+      if (!skillIds.includes(exId)) throw new Error(`Creature ${creature.id} does not have the EX skill ${exId}.`);
+    }
   }
-  const turnOrder = startTurnOrder(
-    creatures.map((creature) => ({ id: creature.id, speed: creature.stats.speed })),
-    random,
-  );
-  const first = takeNextTurn(turnOrder, rules.turnOrder);
-  return {
-    fighters: creatures.map((creature) => ({ ...creature, health: creature.stats.health, defeated: false })),
+  const working: WorkingBattle = {
+    fighters: creatures.map((creature) => ({
+      ...creature,
+      health: creature.stats.health,
+      defeated: false,
+      effects: [],
+      waits: {},
+      cannotBeStunned: false,
+      turnsUntilItCanHide: 0,
+    })),
     sides: [sides[0], sides[1]],
-    turnOrder: first.order,
-    actorId: first.actorId,
+    turnOrder: startTurnOrder(
+      creatures.map((creature) => ({ id: creature.id, speed: creature.stats.speed })),
+      random,
+    ),
+    actorId: null,
     movesPlayed: 0,
+    turnsStarted: 0,
     winner: null,
   };
+  // The first turn starts like any other. Nothing is on any creature yet and sudden death is far
+  // off, so with the starting settings nothing happens here that a player could see.
+  moveOn(working, rules, []);
+  return working;
 }
 
 /**
- * The targets the creature whose turn it is may choose for one of its skills.
- * Returns nothing when the skill does not take a chosen target: it hits a whole team, or the creature itself.
- */
-export function legalTargets(battle: Battle, skillId: string): string[] | null {
-  const actor = currentActor(battle);
-  const skill = skillOf(actor, skillId);
-  if (skill.target === "oneEnemy") return living(battle, otherSide(battle, actor.side)).map((fighter) => fighter.id);
-  // "One ally" includes the creature itself, so a one-creature team can still use the skill.
-  if (skill.target === "oneAlly") return living(battle, actor.side).map((fighter) => fighter.id);
-  return null;
-}
-
-/**
- * Plays the move of the creature whose turn it is, then moves the battle on to the next turn,
- * or ends it if one side has nobody left.
+ * Plays the move of the creature whose turn it is, then moves the battle on to the next creature
+ * that can choose a move, or ends it. The events tell everything that happened on the way,
+ * including the start of the turns that follow and any turn that passed by itself.
+ *
+ * A move that `legalMoves` does not list is refused. The battle passed in is not changed.
  */
 export function playMove(battle: Battle, move: Move, rules: BattleRules, random: Random): MoveResult {
-  const actor = currentActor(battle);
-  const skill = skillOf(actor, move.skillId);
-  const choices = legalTargets(battle, move.skillId);
-  if (choices === null && move.targetId !== undefined) {
+  if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");
+  const working = workingCopy(battle);
+  const actor = fighterOf(working, battle.actorId);
+  const skill = skillInForce(actor, move.skillId, rules);
+  const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === skill.id);
+  if (legal === undefined) throw new Error(`The skill ${skill.id} is not ready yet.`);
+  if (legal.targets === null && move.targetId !== undefined) {
     throw new Error(`The skill ${skill.id} does not take a chosen target.`);
   }
-  if (choices !== null && (move.targetId === undefined || !choices.includes(move.targetId))) {
+  if (legal.targets !== null && (move.targetId === undefined || !legal.targets.includes(move.targetId))) {
     throw new Error(`The skill ${skill.id} needs a legal target.`);
   }
 
-  const targetIds =
-    choices !== null
-      ? [move.targetId as string]
-      : skill.target === "self"
-        ? [actor.id]
-        : living(battle, skill.target === "allEnemies" ? otherSide(battle, actor.side) : actor.side).map(
-            (fighter) => fighter.id,
-          );
-
-  let fighters = battle.fighters.map((fighter) => ({ ...fighter }));
-  let turnOrder = battle.turnOrder;
-  const events: BattleEvent[] = [];
-  const sideIsOut = (side: string) => fighters.every((fighter) => fighter.side !== side || fighter.defeated);
-  const someoneIsOut = () => battle.sides.some(sideIsOut);
-
+  const chosenId = move.targetId ?? null;
+  const events: BattleEvent[] = [
+    { type: "skillUsed", byId: actor.id, skillId: skill.id, ex: isEx(actor, skill.id), targetId: chosenId },
+  ];
   for (const effect of skill.effects) {
-    if (someoneIsOut()) break;
-    if (EFFECT_GROUPS[effect.effect] !== "damage" || !("strength" in effect)) {
-      events.push({ type: "notBuiltYet", effect: effect.effect });
+    // Once a side has nobody left, the rest of the skill does not run.
+    if (sideThatIsOut(working) !== undefined) break;
+    const targetIds = targetsOfEffect(working, actor, skill, effect, chosenId);
+    if (targetIds === null) {
+      events.push({
+        type: "effectDidNothing",
+        byId: actor.id,
+        skillId: skill.id,
+        targetId: null,
+        effect: effect.effect,
+        reason: "noEnemyChosen",
+      });
       continue;
     }
-    // Strike and Sweep hit each target once. Flurry hits it several times in a row.
-    const hits = effect.effect === "flurry" ? effect.hits : 1;
-    for (const targetId of targetIds) {
-      const target = fighters.find((fighter) => fighter.id === targetId)!;
-      for (let hit = 0; hit < hits && !target.defeated; hit += 1) {
-        const amount = rules.damage({ attacker: actor.stats, defender: target.stats, strength: effect.strength }, random);
-        if (!Number.isFinite(amount) || amount < 0) throw new Error("The damage formula gave an amount that makes no sense.");
-        target.health = Math.max(0, target.health - amount);
-        if (target.health === 0) {
-          target.defeated = true;
-          // A defeated creature leaves the turn order at once (battle.md 1.1, step 7).
-          turnOrder = defeat(turnOrder, target.id);
-        }
-        events.push({
-          type: "damage",
-          byId: actor.id,
-          targetId: target.id,
-          amount,
-          healthLeft: target.health,
-          defeated: target.defeated,
-        });
-      }
-    }
+    for (const targetId of targetIds) runEffect(working, actor, skill, effect, targetId, rules, random, events);
   }
 
-  const movesPlayed = battle.movesPlayed + 1;
-  const lost = battle.sides.find(sideIsOut);
-  if (lost !== undefined) {
-    const winner = otherSide(battle, lost);
-    events.push({ type: "ended", winner });
-    return { battle: { ...battle, fighters, turnOrder, actorId: null, movesPlayed, winner }, events };
-  }
-  const next = takeNextTurn(turnOrder, rules.turnOrder);
-  return {
-    battle: { ...battle, fighters, turnOrder: next.order, actorId: next.actorId, movesPlayed, winner: null },
-    events,
-  };
+  const own = actor.skills.find((candidate) => candidate.id === skill.id);
+  const wait = own ? waitFor(own, rules.settings) : 0;
+  endOfTurn(working, actor.id, { skillId: skill.id, wait }, rules, events);
+  working.movesPlayed += 1;
+  moveOn(working, rules, events);
+  return { battle: working, events };
 }
 
 /**
  * The creature moving now, followed by the turns after it if nothing else changes.
  * This is what the battle screen shows as the upcoming order (battle.md 1.5).
+ * A stunned creature still appears: its lost turn is a turn.
  */
 export function turnQueue(battle: Battle, rules: BattleRules, count: number): string[] {
   if (battle.actorId === null || count <= 0) return [];
   return [battle.actorId, ...upcomingTurns(battle.turnOrder, rules.turnOrder, count - 1)];
 }
 
-function currentActor(battle: Battle): Fighter {
-  if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");
-  return battle.fighters.find((fighter) => fighter.id === battle.actorId)!;
+/**
+ * The creatures one effect of a skill lands on. A skill has one target, and its effects follow it.
+ * When a skill aimed at enemies carries an effect meant for an ally (a Strike with a Heal, say),
+ * that effect lands on the creature using the skill. When a skill aimed at allies carries an
+ * effect meant for an enemy, no enemy was chosen, and this returns nothing.
+ */
+function targetsOfEffect(
+  working: WorkingBattle,
+  actor: WorkingFighter,
+  skill: BattleSkill,
+  effect: SkillEffect,
+  chosenId: string | null,
+): string[] | null {
+  const aimedAtEnemies = skill.target === "oneEnemy" || skill.target === "allEnemies";
+  if (effectSide(effect) === "ally" && aimedAtEnemies) return [actor.id];
+  if (effectSide(effect) === "enemy" && !aimedAtEnemies) return null;
+  if (skill.target === "self") return [actor.id];
+  if (chosenId !== null) return [chosenId];
+  const side = skill.target === "allEnemies" ? otherSide(working, actor.side) : actor.side;
+  return living(working, side).map((fighter) => fighter.id);
 }
 
-function skillOf(fighter: Fighter, skillId: string): CreatureSkill {
-  const skill = fighter.skills.find((candidate) => candidate.id === skillId);
-  if (!skill) throw new Error(`Creature ${fighter.id} does not have the skill ${skillId}.`);
-  return skill;
-}
-
-function living(battle: Battle, side: string): Fighter[] {
-  return battle.fighters.filter((fighter) => fighter.side === side && !fighter.defeated);
-}
-
-function otherSide(battle: Battle, side: string): string {
-  return battle.sides[0] === side ? battle.sides[1] : battle.sides[0];
+/** Runs one effect of a skill on one target. */
+function runEffect(
+  working: WorkingBattle,
+  actor: WorkingFighter,
+  skill: BattleSkill,
+  effect: SkillEffect,
+  targetId: string,
+  rules: BattleRules,
+  random: Random,
+  events: BattleEvent[],
+): void {
+  const target = fighterOf(working, targetId);
+  const from = { byId: actor.id, skillId: skill.id };
+  const nothing = (reason: "targetDefeated" | "fullHealth" | "nothingToRemove") =>
+    events.push({ type: "effectDidNothing", ...from, targetId, effect: effect.effect, reason });
+  if (target.defeated) {
+    nothing("targetDefeated");
+    return;
+  }
+  switch (effect.effect) {
+    case "strike":
+    case "sweep":
+    case "flurry": {
+      // Strike and Sweep hit each target once. Flurry hits it several times in a row.
+      const hits = effect.effect === "flurry" ? effect.hits : 1;
+      for (let hit = 0; hit < hits && !target.defeated; hit += 1) {
+        const { amount, lucky } = hitDamage(
+          { attacker: actor, target, battle: working, skillId: skill.id, strength: effect.strength },
+          rules,
+          random,
+        );
+        harm(working, target, amount, { shieldsAbsorb: true }, rules, events, (result) => ({
+          type: "damage",
+          ...from,
+          targetId,
+          amount,
+          lucky,
+          ...result,
+        }));
+      }
+      return;
+    }
+    case "heal": {
+      const amount = restore(target, STAND_IN_STRENGTH_MEANINGS.healthFor(effect.strength, target.stats.health));
+      if (amount === 0) nothing("fullHealth");
+      else events.push({ type: "heal", ...from, targetId, amount, healthLeft: target.health });
+      return;
+    }
+    case "cleanse": {
+      if (cleanse(working, targetId, from, rules, events) === 0) nothing("nothingToRemove");
+      return;
+    }
+    default: {
+      const lingering = newEffectFrom(effect, actor, target, skill.id, rules, random);
+      if (lingering) landEffect(working, targetId, lingering, rules, events);
+    }
+  }
 }

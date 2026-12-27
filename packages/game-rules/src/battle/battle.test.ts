@@ -6,24 +6,24 @@ import {
   legalTargets,
   playMove,
   startBattle,
+  STARTING_BATTLE_RULES,
   turnQueue,
   type Battle,
   type BattleCreature,
   type BattleRules,
   type Move,
 } from "./battle";
-import { STAND_IN_DAMAGE_FORMULA, type Stats } from "./damage";
-import { STARTING_TURN_ORDER_SETTINGS } from "./turn-order";
+import type { Stats } from "./damage";
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
-const rules: BattleRules = { turnOrder: STARTING_TURN_ORDER_SETTINGS, damage: STAND_IN_DAMAGE_FORMULA };
-const STRIKE = "placeholder-red-arms-1"; // Strike, strength 30, one enemy
-const STUN = "placeholder-red-crown-1"; // not built yet, one enemy
-const HEAL = "placeholder-red-eyes-1"; // not built yet, one ally
-const SHIELD = "placeholder-red-mantle-1"; // not built yet, itself
+// The effects, waits, lucky hits, adjustments and sudden death have their own test files beside this one.
+const rules: BattleRules = STARTING_BATTLE_RULES;
+const STRIKE = "placeholder-red-arms-1"; // Strike, strength 30, one enemy. It never waits.
+const HEAL = "placeholder-red-eyes-1"; // Heal, one ally
+const SHIELD = "placeholder-red-mantle-1"; // Shield, itself
 const SWEEP = "placeholder-blue-arms-2"; // Sweep, strength 15, all enemies
 const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of strength 18, one enemy
-const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // Strike 40, then an effect not built yet
+const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // Strike 40, then Expose
 
 const red = (id: string, side: string, stats: Partial<Stats> = {}) => placeholderCreature(id, side, "red", stats);
 /** A red placeholder creature that also carries some extra placeholder skills. */
@@ -34,6 +34,15 @@ function redWith(id: string, side: string, extraSkillIds: string[], stats: Parti
 }
 const start = (...creatures: BattleCreature[]) => startBattle(creatures, rules, seededRandom(1));
 const play = (battle: Battle, move: Move) => playMove(battle, move, rules, seededRandom(1));
+/** The creature whose turn it is shields itself, which hurts nobody. No skill waits here, so it can do so every turn. */
+const noWaits: BattleRules = {
+  ...rules,
+  settings: {
+    ...rules.settings,
+    waits: { commonSingleAttack: 0, common: 0, uncommon: 0, rare: 0, stun: 0, cleanseWholeTeam: 0, invisible: 0, invisibleOnRare: 0 },
+  },
+};
+const pass = (battle: Battle) => playMove(battle, { skillId: SHIELD }, noWaits, seededRandom(1)).battle;
 const of = (battle: Battle, id: string) => battle.fighters.find((fighter) => fighter.id === id)!;
 
 /** Each creature in turn strikes the first enemy still standing, until the battle ends. */
@@ -101,7 +110,7 @@ describe("it uses the turn order", () => {
     let battle = start(red("a", "left", { speed: 50 }), red("b", "right", { speed: 35 }));
     const actors = [battle.actorId];
     for (let i = 0; i < 4; i += 1) {
-      battle = play(battle, { skillId: STUN, targetId: legalTargets(battle, STUN)![0] }).battle;
+      battle = pass(battle);
       actors.push(battle.actorId);
     }
     // The same order the turn order tests expect for Speeds of 50 and 35.
@@ -112,7 +121,7 @@ describe("it uses the turn order", () => {
     let battle = start(red("fast", "left", { speed: 100 }), red("slow", "right", { speed: 10 }));
     const actors = [battle.actorId];
     for (let i = 0; i < 5; i += 1) {
-      battle = play(battle, { skillId: SHIELD }).battle;
+      battle = pass(battle);
       actors.push(battle.actorId);
     }
     // Two turns for the fast creature, then the slow one, in every cycle (battle.md 1.2).
@@ -154,7 +163,7 @@ describe("it uses the turn order", () => {
     expect(queue[0]).toBe(battle.actorId);
     const actors = [battle.actorId];
     for (let i = 0; i < 7; i += 1) {
-      battle = play(battle, { skillId: SHIELD }).battle;
+      battle = pass(battle);
       actors.push(battle.actorId);
     }
     expect(queue).toEqual(actors);
@@ -171,7 +180,7 @@ describe("it uses the turn order", () => {
     expect(of(battle, "weak").defeated).toBe(true);
     for (let i = 0; i < 12; i += 1) {
       expect(battle.actorId).not.toBe("weak");
-      battle = play(battle, { skillId: SHIELD }).battle;
+      battle = pass(battle);
     }
     expect(turnQueue(battle, rules, 10)).not.toContain("weak");
   });
@@ -236,7 +245,21 @@ describe("damage", () => {
   test("a Strike takes its damage from the target's Health", () => {
     const { battle, events } = play(duel(), { skillId: STRIKE, targetId: "foe" });
     expect(of(battle, "foe").health).toBe(70);
-    expect(events).toEqual([{ type: "damage", byId: "me", targetId: "foe", amount: 30, healthLeft: 70, defeated: false }]);
+    expect(events).toEqual([
+      { type: "skillUsed", byId: "me", skillId: STRIKE, ex: false, targetId: "foe" },
+      {
+        type: "damage",
+        byId: "me",
+        skillId: STRIKE,
+        targetId: "foe",
+        amount: 30,
+        lucky: false,
+        absorbed: 0,
+        healthLost: 30,
+        healthLeft: 70,
+        defeated: false,
+      },
+    ]);
   });
 
   test("the attacker's and the defender's stats change the damage (stand-in formula)", () => {
@@ -251,7 +274,7 @@ describe("damage", () => {
   test("Health never goes below zero", () => {
     const { battle, events } = play(duel({ attack: 1000 }), { skillId: STRIKE, targetId: "foe" });
     expect(of(battle, "foe").health).toBe(0);
-    expect(events[0]).toMatchObject({ amount: 3000, healthLeft: 0, defeated: true });
+    expect(events[1]).toMatchObject({ amount: 3000, healthLost: 100, healthLeft: 0, defeated: true });
   });
 
   test("a Sweep hits every enemy still standing, and no ally", () => {
@@ -264,7 +287,11 @@ describe("damage", () => {
     );
     battle = play(battle, { skillId: STRIKE, targetId: "weak" }).battle;
     const { battle: after, events } = play(battle, { skillId: SWEEP });
-    expect(events.map((event) => (event.type === "damage" ? event.targetId : event.type))).toEqual(["foe2", "foe3"]);
+    expect(events.map((event) => (event.type === "damage" ? event.targetId : event.type))).toEqual([
+      "skillUsed",
+      "foe2",
+      "foe3",
+    ]);
     expect(of(after, "foe2").health).toBe(85);
     expect(of(after, "foe3").health).toBe(85);
     expect(of(after, "friend").health).toBe(100);
@@ -273,8 +300,9 @@ describe("damage", () => {
 
   test("a Flurry lands several hits in a row on one target", () => {
     const { battle, events } = play(duel({}, {}, [FLURRY]), { skillId: FLURRY, targetId: "foe" });
-    expect(events).toHaveLength(3);
-    expect(events.every((event) => event.type === "damage" && event.amount === 18)).toBe(true);
+    const hits = events.filter((event) => event.type === "damage");
+    expect(hits).toHaveLength(3);
+    expect(hits.every((event) => event.amount === 18)).toBe(true);
     expect(of(battle, "foe").health).toBe(46);
   });
 
@@ -310,18 +338,21 @@ describe("damage", () => {
     }
   });
 
-  test("an effect that is not built yet does nothing, says so, and the turn still passes", () => {
+  test("an effect that does nothing says so and why, and the turn still passes", () => {
     const battle = duel();
     const { battle: after, events } = play(battle, { skillId: HEAL, targetId: "me" });
-    expect(events).toEqual([{ type: "notBuiltYet", effect: "heal" }]);
+    expect(events).toEqual([
+      { type: "skillUsed", byId: "me", skillId: HEAL, ex: false, targetId: "me" },
+      { type: "effectDidNothing", byId: "me", skillId: HEAL, targetId: "me", effect: "heal", reason: "fullHealth" },
+    ]);
     expect(after.fighters.map((fighter) => fighter.health)).toEqual([100, 100]);
     expect(after.movesPlayed).toBe(1);
   });
 
-  test("on a skill with two effects, the damage lands and the other effect is marked as not built yet", () => {
+  test("on a skill with two effects, both run, in the order they are written", () => {
     const { battle, events } = play(duel({}, {}, [STRIKE_AND_EXPOSE]), { skillId: STRIKE_AND_EXPOSE, targetId: "foe" });
     expect(of(battle, "foe").health).toBe(60);
-    expect(events.map((event) => event.type)).toEqual(["damage", "notBuiltYet"]);
+    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "effectApplied"]);
   });
 });
 
@@ -366,7 +397,7 @@ describe("how a battle ends", () => {
   test("once it has ended, a skill's second effect does not run", () => {
     const battle = start(redWith("me", "left", [STRIKE_AND_EXPOSE], { speed: 100 }), red("foe", "right", { health: 40 }));
     const { events } = play(battle, { skillId: STRIKE_AND_EXPOSE, targetId: "foe" });
-    expect(events.map((event) => event.type)).toEqual(["damage", "ended"]);
+    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "ended"]);
   });
 
   test("once it has ended, no more moves can be played", () => {
