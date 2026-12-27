@@ -63,3 +63,48 @@ Every creature has the same five body parts, whatever its class. Each part is on
 - **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all five parts.
 - **The leanings are a guide, not a limit.** They give each part its own job. A class may have a few skills that do something else, and which effects skills can use is still being agreed (#22).
 - **Not decided here:** where each part attaches and the canvas size (#26), and how many skills each class has for each part (#45).
+
+## 3. Stats and class bonuses (`docs/decisions/2026-12-27-creature-stats.md`, settles #18)
+
+### 3.1 The five stats
+
+Every creature has the same five stats.
+
+| Stat | What it does |
+|---|---|
+| **Health** | How much damage a creature can take before it is defeated |
+| **Attack** | How hard its hits land |
+| **Defense** | Makes every hit it takes smaller |
+| **Speed** | How fast its turn bar fills (`docs/design/battle.md` section 1) |
+| **Luck** | How often its hits are lucky |
+
+**A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
+
+Creatures have no levels (`D-25`), so stats never grow. They come from a creature's class and purity.
+
+### 3.2 Each class has one bonus
+
+The bonus is on top of what a plain creature has. It grows by the same amount with each matching part.
+
+| Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
+|---|---|---|---|---|
+| **Emberoth** | Attack | +10% | +20% | +30% |
+| **Gravorn** | Defense | +3.5% | +7% | +10.5% |
+| **Thalune** | Heals its team when it deals damage | 6% of the damage | 12% of the damage | 18% of the damage |
+| **Zephyrn** | Speed | +4% | +8% | +12% |
+| **Noctharn** | Luck: its chance of a lucky hit | 25% | 40% | 55% |
+| **Briaroth** | Health | +10% | +20% | +30% |
+| **Wanderyn** | None | - | - | - |
+
+- **The sizes differ on purpose.** A little Defense or Speed is worth more than the same amount of Attack or Health.
+- **Thalune's healing** goes to the most hurt creature on its team, itself included: the one with the smallest share of its health left. It is part of the class, not a skill. It counts health actually taken by a hit, so damage soaked up by a shield, damage beyond what defeats the target, and damage over time do not heal.
+- **These are starting numbers**, to be tuned once the skills are final and people have played.
+
+### 3.3 The lowest Speed
+
+An effect can never push a creature below **half of its own normal Speed**. Its normal Speed includes its class bonus.
+
+### 3.4 Not decided here
+
+- The actual number each stat starts from, and how stats and a skill become damage (#28).
+- Whether each class also has its own effect (#195).
