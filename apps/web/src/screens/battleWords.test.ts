@@ -208,6 +208,11 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Invisible did nothing: Your Alder 1 must be seen for a full turn of its own before it can hide again.",
   ],
   [
+    "a burn on a creature that already has a stronger one",
+    { type: "effectDidNothing", ...from, targetId: "wild-1", effect: "burn", reason: "strongerAlreadyThere" },
+    "Burn did nothing: Wild Cedar 1 already has a stronger one.",
+  ],
+  [
     "a Cleanse with nothing to remove",
     { type: "effectDidNothing", ...from, targetId: "mine-b", effect: "cleanse", reason: "nothingToRemove" },
     "Cleanse did nothing: Your Birch 2 has nothing harmful on it.",
@@ -298,6 +303,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     cannotBeStunnedYet: true,
     lastTargetable: true,
     mustBeSeenFirst: true,
+    strongerAlreadyThere: true,
     nothingToRemove: true,
     fullHealth: true,
     targetDefeated: true,

@@ -208,6 +208,8 @@ export type DidNothingReason =
   | "lastTargetable"
   /** Invisible: the target is already invisible, or has not been targetable for a full turn of its own since it last was. */
   | "mustBeSeenFirst"
+  /** The target already has a stronger one of the same effect, which stays exactly as it was (7.3). */
+  | "strongerAlreadyThere"
   /** Cleanse: the target has no harmful effect. */
   | "nothingToRemove"
   /** Heal: the target is at full Health. */
