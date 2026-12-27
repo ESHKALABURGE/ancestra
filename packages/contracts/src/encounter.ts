@@ -12,7 +12,8 @@ export const encounterSchema = z.object({
   /** Which encounter table or boss to use, in content/encounters/. */
   encounterRef: z.string(),
   position: positionSchema,
-  teamIds: z.array(z.string()).max(3),
+  /** One to three creatures (D-45). A fight cannot start without any. */
+  teamIds: z.array(z.string()).min(1).max(3),
   /** Fixes every dice roll, so an interrupted fight continues exactly as it was. */
   seed: z.number(),
   startedAt: z.number(),

@@ -35,6 +35,9 @@ describe("player", () => {
     expect(ok(playerSchema, { ...player, energy: -5 })).toBe(true);
     expect(ok(playerSchema, { ...player, movesLeft: -1 })).toBe(false);
   });
+  test("is on a day that exists", () => {
+    expect(ok(playerSchema, { ...player, day: "2026-02-30" })).toBe(false);
+  });
   test("has a real reset time and at most three creatures in the team", () => {
     expect(ok(playerSchema, { ...player, resetTime: "25:00" })).toBe(false);
     expect(ok(playerSchema, { ...player, teamIds: ["a", "b", "c", "d"] })).toBe(false);
@@ -66,6 +69,9 @@ describe("tasks and ticks", () => {
     };
     expect(ok(activityLogSchema, log)).toBe(true);
     expect(ok(activityLogSchema, { ...log, removedAt: 1 })).toBe(true);
+    expect(ok(activityLogSchema, { ...log, xp: -5 })).toBe(false);
+    expect(ok(activityLogSchema, { ...log, energy: 0.5 })).toBe(false);
+    expect(ok(activityLogSchema, { ...log, day: "yesterday" })).toBe(false);
   });
 });
 
@@ -85,6 +91,12 @@ describe("creatures", () => {
     expect(ok(creatureSchema, { ...creature, parentIds: ["x"] })).toBe(false);
     const { tail: _tail, ...four } = creature.genes;
     expect(ok(creatureSchema, { ...creature, genes: four })).toBe(false);
+  });
+  test("have parents only when they were bred", () => {
+    expect(ok(creatureSchema, { ...creature, parentIds: [] })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "captured" })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "starter" })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "starter", parentIds: [] })).toBe(true);
   });
 
   const skill = {
@@ -130,4 +142,11 @@ test("an unfinished fight has no outcome yet, and a finished one says how it end
   expect(ok(encounterSchema, fight)).toBe(true);
   expect(ok(encounterSchema, { ...fight, outcome: { result: "fled", endedBy: "played", endedAt: 1 } })).toBe(true);
   expect(ok(encounterSchema, { ...fight, outcome: { result: "draw", endedBy: "played", endedAt: 1 } })).toBe(false);
+});
+
+test("a fight needs one to three creatures", () => {
+  const fight = { playerId: "p", kind: "wild", encounterRef: "e", position, seed: 1, startedAt: 0 };
+  expect(ok(encounterSchema, { ...fight, teamIds: [] })).toBe(false);
+  expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c"] })).toBe(true);
+  expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c", "d"] })).toBe(false);
 });

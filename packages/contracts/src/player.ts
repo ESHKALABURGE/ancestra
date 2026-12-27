@@ -8,7 +8,7 @@ export const playerSchema = z.object({
   resetTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   timeZone: z.string().min(1),
   /** The player's own day that `energy` and `movesLeft` belong to, as YYYY-MM-DD. */
-  day: z.string(),
+  day: z.iso.date(),
   /** Can be below zero: that is energy owed (D-68). A new day clears what is left but not what is owed. */
   energy: z.number(),
   /** Moves already paid for, and moves left before a fight can start again. */
@@ -29,7 +29,7 @@ export type Player = z.infer<typeof playerSchema>;
 /** What one player earned and spent on one of their days. Needed to work out owed energy (D-68). */
 export const playerDaySchema = z.object({
   playerId: z.string(),
-  day: z.string(),
+  day: z.iso.date(),
   energyEarned: z.number(),
   energySpent: z.number(),
 });
