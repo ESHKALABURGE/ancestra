@@ -6,6 +6,7 @@ import { realBattleCanBeMade, startBattleOf } from "./battles";
 import { bossEntryCostFor, foughtToday, type BossEntryCost } from "./bossFights";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
+import { usableTeamOf } from "./creatureLock";
 import { openFight } from "./fightEnd";
 import { playerForChange } from "./session";
 import { WORLD } from "./world";
@@ -41,7 +42,8 @@ export const fight = mutation({
     if (await captureWaiting(ctx, player)) throw new ConvexError("Try or leave the wild creatures you beat first.");
     const bossRef = await bossHere(player);
     if (!bossRef) throw new ConvexError("There is no boss to fight here.");
-    if (player.teamIds.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
+    const team = await usableTeamOf(ctx, player);
+    if (team.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
     const { energy, canPay, opensAgainAt } = await bossEntryCostFor(ctx, player, bossRef);
     if (opensAgainAt !== undefined) throw new ConvexError(foughtToday(opensAgainAt));
     if (!canPay) {
@@ -52,7 +54,7 @@ export const fight = mutation({
       kind: "boss",
       encounterRef: bossRef,
       position: player.position,
-      teamIds: player.teamIds,
+      teamIds: team.map((creature) => creature._id),
       seed: Math.floor(Math.random() * 2 ** 32),
       startedAt: Date.now(),
     });

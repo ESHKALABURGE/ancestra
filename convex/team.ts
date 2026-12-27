@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { LARGEST_TEAM, SMALLEST_TEAM } from "../packages/game-rules/src/battle/battle.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx } from "./_generated/server";
+import { creatureLocks } from "./creatureLock";
 import { playerForChange } from "./session";
 
 /** "1 creature", "3 creatures". */
@@ -18,6 +19,9 @@ const canBeInTeam = (creature: Doc<"creatures">, player: Doc<"players">) =>
  * `player.teamIds` themselves. A creature that has been released, is no longer theirs or no longer exists is
  * left out, so a team can come back shorter than it was saved, or empty. Nothing is changed in the database;
  * the saved list is put right the next time the player chooses a team.
+ *
+ * A creature that is locked is still in the list, because a fight that is going keeps it. `usableTeamOf` in
+ * convex/creatureLock.ts leaves it out, and is what a new fight starts with.
  */
 export async function teamOf(ctx: Pick<QueryCtx, "db">, player: Doc<"players">): Promise<Doc<"creatures">[]> {
   const rows = await Promise.all(
@@ -41,6 +45,7 @@ export const choose = mutation({
     if (creatureIds.length < SMALLEST_TEAM) throw new ConvexError(`A team needs at least ${creatures(SMALLEST_TEAM)}.`);
     if (creatureIds.length > LARGEST_TEAM) throw new ConvexError(`A team can have at most ${creatures(LARGEST_TEAM)}.`);
 
+    const lockOf = await creatureLocks(ctx, player);
     const teamIds: Id<"creatures">[] = [];
     for (const id of creatureIds) {
       const creatureId = ctx.db.normalizeId("creatures", id);
@@ -50,6 +55,8 @@ export const choose = mutation({
       if (creature.releasedAt !== undefined) {
         throw new ConvexError("You have released that creature, so it cannot be in your team.");
       }
+      const locked = lockOf(creature);
+      if (locked) throw new ConvexError(locked);
       if (teamIds.includes(creature._id)) throw new ConvexError("A creature can only be in your team once.");
       teamIds.push(creature._id);
     }

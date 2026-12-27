@@ -5,6 +5,7 @@ import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { dropLockedFromTeam } from "./creatureLock";
 import { recordEnergy, takeBackEnergy } from "./energy";
 import { leaveLockedRegion } from "./lockedRegion";
 import { asOfToday, findPlayer, playerForChange } from "./session";
@@ -88,7 +89,8 @@ export const tick = mutation({
 /**
  * Removes the player's own entry, however old it is (docs/design/honesty.md section 3). It takes back all the XP and
  * energy the entry gave. The row stays, so the feed can show it was removed and a dispute cannot be hidden.
- * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out.
+ * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out,
+ * and creatures from that region leave the team.
  */
 export const remove = mutation({
   args: { entryId: v.id("activityLogs") },
@@ -108,5 +110,6 @@ export const remove = mutation({
     await ctx.db.patch(skill._id, { xp: skill.xp - log.xp });
     await takeBackEnergy(ctx, player, log);
     await leaveLockedRegion(ctx, player._id);
+    await dropLockedFromTeam(ctx, player._id);
   },
 });

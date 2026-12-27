@@ -149,7 +149,7 @@ test("while breeding is locked, the level it needs is shown instead of Start, an
   const picks = [id("Alder"), id("Birch")];
   const text = words(picks);
   expect(text).toContain(`Your pair ${locked} Your total level is 5. An egg costs 30 energy`);
-  expect(text).toContain("Nest 1: Egg from Alder and Birch. Paused while breeding is locked, with 14 hours left. Nest 2:");
+  expect(text).toContain("Nest 1: Egg from Alder and Birch. Paused until you have the level for it again, with 14 hours left. Nest 2:");
   expect(text).toContain("Nest 2: Egg from Alder and Birch. Hatched and ready to collect. Collect");
   expect(buttons(picks)).toEqual([
     { label: "Collect", name: "Collect the egg in nest 2", disabled: false },

@@ -28,8 +28,8 @@ export const hasHatched = (hatchesAt: number, now: number) => now >= hatchesAt;
 
 export const HATCHED = "Hatched and ready to collect";
 
-/** What a nest says about an egg that is paused because breeding is locked. */
-export const pausedWords = (left: number) => `Paused while breeding is locked, with ${durationWords(left)} left`;
+/** What a nest says about an egg that is paused because its player has lost a total level it needs. */
+export const pausedWords = (left: number) => `Paused until you have the level for it again, with ${durationWords(left)} left`;
 
 /** What a nest says about its egg: "Hatches in 5 hours 20 minutes", or that it has hatched. */
 export const hatchWords = (hatchesAt: number, now: number) =>

@@ -26,7 +26,8 @@ export async function requireUnlock(ctx: QueryCtx, player: Doc<"players">, id: U
   if (!(await hasUnlock(ctx, player, id))) throw new ConvexError(`${name} opens at total level ${level}.`);
 }
 
-const levelFor = (unlockId: string): number => {
+/** The total level behind an unlock a region file names. */
+export const levelFor = (unlockId: string): number => {
   if (!Object.hasOwn(UNLOCKS, unlockId)) throw new Error(`No unlock level is set for "${unlockId}"`);
   return UNLOCKS[unlockId as UnlockId].level;
 };
@@ -64,19 +65,18 @@ export async function lockedReason(ctx: QueryCtx, player: Doc<"players">, id: Un
   return (await totalLevelOf(ctx, player)) < level ? `${name} opens at total level ${level}.` : null;
 }
 
-/** A stretch of time an unlock was lost for. `until` is null while it is still lost. */
+/** A stretch of time a total level was lost for. `until` is null while it is still lost. */
 export interface LockedTime {
   from: number;
   until: number | null;
 }
 
 /**
- * Every time this player lost an unlock by removing a task, oldest first (D-68). Nothing extra is saved for this:
+ * Every time this player fell below a total level by removing a task, oldest first (D-68). Nothing extra is saved for this:
  * a tick keeps when it was made, when it was removed and the XP it gave, so the total level is replayed from those.
  * It relies on whatever removes a tick setting `removedAt` and taking its XP back in the same step.
  */
-export async function timesLocked(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<LockedTime[]> {
-  const { level } = UNLOCKS[id];
+export async function timesBelow(ctx: QueryCtx, player: Doc<"players">, level: number): Promise<LockedTime[]> {
   const rows = await ctx.db
     .query("playerLifeSkills")
     .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))

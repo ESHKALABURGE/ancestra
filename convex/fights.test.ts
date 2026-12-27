@@ -43,10 +43,13 @@ test("a step can start a fight, which carries the agreed fields and stops you wa
   await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow("Finish your fight");
 });
 
-test("a player without a team never meets a fight", async () => {
+test("a player who owns no creature can still walk, and never meets a fight", async () => {
   const { t, tala, player, fights } = await inAFight();
   await tala.mutation(api.fights.fight, {});
-  await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("players").first())!._id, { teamIds: [], quietMovesLeft: 0 }));
+  await t.run(async (ctx) => {
+    await ctx.db.patch((await ctx.db.query("players").first())!._id, { teamIds: [], quietMovesLeft: 0 });
+    await ctx.db.delete((await ctx.db.query("creatures").first())!._id);
+  });
   await tala.mutation(api.walk.move, { direction: "right" });
   expect((await player()).position.tile).toEqual({ x: 3, y: 2 });
   expect(await fights()).toHaveLength(1);

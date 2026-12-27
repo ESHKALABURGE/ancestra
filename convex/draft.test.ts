@@ -84,6 +84,8 @@ async function contender(t: Game, name: string, colour: Colour, creatureGenes: G
   await t.run((ctx) => ctx.db.patch(id, { energy }));
   const creatures: Id<"creatures">[] = [];
   for (let count = 0; count < 3; count += 1) creatures.push(await give(t, name, creatureGenes, count + 1));
+  // A player needs a team to walk on the map.
+  await t.run((ctx) => ctx.db.patch(id, { teamIds: creatures }));
   return { person, id, creatures };
 }
 

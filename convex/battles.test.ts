@@ -94,12 +94,13 @@ interface FightSetUp {
 async function stepIntoAFight(t: Game, person: Person, name: string, setUp: FightSetUp = {}) {
   const { _id, teamIds } = await playerOf(t, name);
   // The map starts no fight for a player with no team, so one is lent for the step and taken back after it.
-  const lent = teamIds.length === 0 ? ["lent-for-the-step"] : teamIds;
+  const lent = teamIds.length === 0 ? [await give(t, name, genes("red"))] : teamIds;
   await t.run((ctx) => ctx.db.patch(_id, { teamIds: lent, energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
   vi.spyOn(Math, "random").mockReturnValue(0);
   await person.mutation(api.walk.move, { direction: "right" });
   vi.restoreAllMocks();
   await t.run((ctx) => ctx.db.patch(_id, { teamIds }));
+  if (teamIds.length === 0) await t.run((ctx) => ctx.db.delete(lent[0] as Id<"creatures">));
   return t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;

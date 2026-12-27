@@ -100,6 +100,8 @@ async function contender(t: Game, name: string, team: (Colour | Genes)[]) {
       ),
     );
   }
+  // A player needs a team to walk on the map.
+  await t.run((ctx) => ctx.db.patch(id, { teamIds: creatures }));
   return { person, id, creatures, team: team.map((member) => (typeof member === "string" ? genes(member) : member)) };
 }
 
