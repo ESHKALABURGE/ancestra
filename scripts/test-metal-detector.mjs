@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * 22-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
+ * 27-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
  * Covers all Opus P0/P1 findings PLUS the Pure-Code-Only Team Pitch & Human-Judgment Gate (v3).
  * Run via: node scripts/test-metal-detector.mjs
  */
 
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -47,7 +48,7 @@ function test(name, fn) {
 console.log("Running Project Ancestra Metal Detector & Risk-Tier Adversarial Suite...");
 
 // --- Risk-Tier Tests ---
-test("1. Justin editing his own packages/game-rules/ linked to type: build -> GREEN_LANE", () => {
+test("1. Justin editing his own packages/game-rules/ linked to type: build -> GREEN_LANE (auto-merge ON per #145, kill-switchable)", () => {
   const res = classifyPR(policy, {
     baseBranch: "develop",
     headBranch: "feature/battle-damage",
@@ -58,7 +59,21 @@ test("1. Justin editing his own packages/game-rules/ linked to type: build -> GR
   });
   assert.equal(res.tier, "GREEN_LANE");
   assert.equal(res.requiresTeamPitch, false);
-  assert.equal(res.autoMergeAllowedNow, false);
+  assert.equal(res.autoMergeAllowedNow, true);
+
+  const disabled = classifyPR(
+    { ...policy, autoMergeGreenLane: false },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/battle-damage",
+      authorId: JUSTIN_ID,
+      authorLogin: "justincimafranca10",
+      changedFiles: ["packages/game-rules/battle.ts", "packages/game-rules/battle.test.ts"],
+      linkedIssues: BUILD_ISSUE,
+    }
+  );
+  assert.equal(disabled.tier, "GREEN_LANE");
+  assert.equal(disabled.autoMergeAllowedNow, false);
 });
 
 test("2. Jasper editing his pure-code UI kit linked to type: build -> GREEN_LANE (flips allowedNow when enabled)", () => {
@@ -543,6 +558,47 @@ test("26. Explicit settled-issue link parser matches Settles/Part of/Closes/Fixe
   // Parity check: GitHub Actions workflow uses the exact same explicit link clause regex
   const workflowText = fs.readFileSync(path.resolve(".github/workflows/pr-checks.yml"), "utf8");
   assert.match(workflowText, /settles\?\|part\\s\+of\|closes\?\|fixes\?\|resolves\?/);
+});
+
+test("27. Stale-branch decision files check: newer file on develop does not false-fail, real deletion still blocked", () => {
+  const staleTmp = fs.mkdtempSync(path.join(os.tmpdir(), "ancestra-stale-adr-"));
+  const git = (cmd) => execSync(`git ${cmd}`, { cwd: staleTmp, stdio: "pipe" });
+  try {
+    git("init -b develop");
+    git('config user.email "test@example.com"');
+    git('config user.name "Test"');
+    fs.mkdirSync(path.join(staleTmp, "docs/decisions"), { recursive: true });
+    fs.writeFileSync(
+      path.join(staleTmp, "docs/decisions/2026-12-26-initial.md"),
+      "---\ndate: 2026-12-26\nowner: Jasper\nstatus: accepted\ntitle: Initial\nsummary: Initial rule.\n---\n\n## Decision\nKeep.\n\n## Why\nNeeded.\n"
+    );
+    git("add .");
+    git('commit -m "base"');
+    git("checkout -b feature/stale-code");
+    fs.writeFileSync(path.join(staleTmp, "code.ts"), "export const x = 1;\n");
+    git("add code.ts");
+    git('commit -m "feature work"');
+
+    // Meanwhile develop adds a newer decision file after the feature branched.
+    git("checkout develop");
+    fs.writeFileSync(
+      path.join(staleTmp, "docs/decisions/2026-12-27-newer.md"),
+      "---\ndate: 2026-12-27\nowner: Justin\nstatus: accepted\ntitle: Newer\nsummary: Added later.\n---\n\n## Decision\nNewer.\n\n## Why\nLater.\n"
+    );
+    git("add .");
+    git('commit -m "develop moved ahead"');
+    git("checkout feature/stale-code");
+
+    const okRes = checkDecisionFiles(staleTmp, "develop");
+    assert.equal(okRes.passed, true, `Stale branch should not false-fail: ${okRes.details}`);
+
+    // Now genuinely delete the historical file that existed at merge-base -> MUST FAIL.
+    fs.unlinkSync(path.join(staleTmp, "docs/decisions/2026-12-26-initial.md"));
+    const delRes = checkDecisionFiles(staleTmp, "develop");
+    assert.equal(delRes.passed, false, "Real historical deletion MUST still fail!");
+  } finally {
+    fs.rmSync(staleTmp, { recursive: true, force: true });
+  }
 });
 
 if (process.exitCode) {
