@@ -67,4 +67,7 @@ How we keep 100+ modular creature parts looking like one artist drew every singl
 ## 4. Programmatic EX Shiny & Battle Idle Effects (`D-26`)
 
 - **EX Gene Visual Effect (Zero Extra Drawn Assets):** Per `D-26`, EX versions of skills are rendered **programmatically in the browser** on the specific EX part layer (pixel sparkle particles + gold/prismatic outline highlight or palette-cycle gleam) so every EX gene is visibly distinct without multiplying drawing work by 2×.
-- **Lightweight Battle Idle Animation (Agreed in Pitch Huddle 01):** Rather than full per-skill attack animations for V1, battles stay lively using a lightweight **2–4 frame pixel breathing/bobbing idle cycle** (or vertical `1px` stepped bob on the body + anchored parts) rendered in battle screens only.
+- **Simple Battle Animation (`#207`, `docs/decisions/2026-12-27-simple-battle-animation.md`):**
+  - **Idle Bob:** Living creatures in battle run a stepped vertical **`1px` native-grid bob** (`~600–800 ms` cycle) moving the base body and all 5 attached part layers together cleanly with zero sub-pixel blur.
+  - **Hit Reaction (Flash + Shake):** Taking damage triggers a brief **white silhouette flash** (`~120 ms`) and horizontal **`2–3px` native-grid recoil shake** (`~200 ms`).
+  - **Art Cost per Class:** **`0` extra drawn frames per class** — 100% browser-driven in code across all six classes + Wanderyn. Multi-frame hand-drawn breathing loops and custom attack animations stay post-V1.
