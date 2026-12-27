@@ -16,7 +16,7 @@ export {
   SkillLevelsPanel,
   SkillLevelRow,
   TotalLevelBadge,
-  formatCount,
+  formatXpCount,
   formatLevel,
   type SkillLevelView,
   type SkillLevelsView,

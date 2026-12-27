@@ -6,7 +6,7 @@ import {
   SkillLevelRow,
   SkillLevelsPanel,
   TotalLevelBadge,
-  formatCount,
+  formatXpCount,
   formatLevel,
   type SkillLevelView,
 } from "./index";
@@ -17,7 +17,7 @@ const html = (el: ReactElement) => renderToStaticMarkup(el);
 const running: SkillLevelView = { id: "running", name: "Running", level: 12, xpIntoLevel: 1234, xpForNextLevel: 5000 };
 const maxed: SkillLevelView = { id: "golf", name: "Golf", level: 99, xpIntoLevel: 0, xpForNextLevel: null };
 
-describe("formatCount", () => {
+describe("formatXpCount", () => {
   test.each([
     [0, "0"],
     [101665, "101,665"],
@@ -26,7 +26,7 @@ describe("formatCount", () => {
     [Number.NaN, "–"],
     [Number.POSITIVE_INFINITY, "–"],
   ])("%s -> %s", (input, expected) => {
-    expect(formatCount(input)).toBe(expected);
+    expect(formatXpCount(input)).toBe(expected);
   });
 });
 

@@ -28,8 +28,8 @@ export interface SkillLevelsView {
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
-/** Whole, non-negative number with thousands separators. Unknown values show as "–". */
-export function formatCount(value: number): string {
+/** Whole, non-negative XP count with thousands separators. Unknown values show as "–". */
+export function formatXpCount(value: number): string {
   if (!Number.isFinite(value)) return "–";
   return numberFormat.format(Math.max(0, Math.round(value)));
 }
@@ -46,7 +46,7 @@ export interface TotalLevelBadgeProps {
   className?: string;
 }
 
-/** Header pill showing Total Level (screens.md §3). */
+/** Standalone Total Level pill for layouts without StatusBar (StatusBar already renders the header pill). */
 export function TotalLevelBadge({ totalLevel, className }: TotalLevelBadgeProps) {
   const loading = totalLevel === undefined;
   const shown = loading ? "…" : formatLevel(totalLevel);
@@ -95,7 +95,7 @@ export function SkillLevelRow({ skill, className }: SkillLevelRowProps) {
         <StatBar
           label={
             <span className="anc-stat__numbers">
-              {formatCount(skill.xpIntoLevel)} / {formatCount(skill.xpForNextLevel)} XP
+              {formatXpCount(skill.xpIntoLevel)} / {formatXpCount(skill.xpForNextLevel)} XP
             </span>
           }
           ariaLabel={`${skill.name} level progress`}
