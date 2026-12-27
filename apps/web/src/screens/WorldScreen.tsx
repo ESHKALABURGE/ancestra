@@ -6,9 +6,13 @@ import { neighbour, tilesBeside, type Direction } from "../../../../packages/gam
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
-import { BattleScreen, useFightToShow } from "./BattleScreen";
+import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
+import { entryCostWords } from "./battleWords";
 import { Grid } from "./Grid";
+import { hasPassed } from "./pvpWords";
 import { useAction } from "./useAction";
+import { useDraftCheck } from "./useDraftCheck";
+import { useClock } from "./useSending";
 import { WorldMapCard } from "./WorldMapCard";
 
 const KEYS: Record<string, Direction> = {
@@ -25,18 +29,32 @@ const RESULTS = {
 
 /** The map the player is on, then the whole world. A fight that can really be fought is shown in their place. */
 export function WorldScreen() {
-  const fight = useFightToShow();
-  if (fight) return <BattleScreen view={fight.view} onLeave={fight.leave} />;
+  const { view, leave, show } = useFightToShow();
+  if (view) return <BattleScreen view={view} onLeave={leave} />;
   return (
     <>
-      <MapCard />
+      <MapCard onBossFight={show} />
       <WorldMapCard />
     </>
   );
 }
 
+/**
+ * Why the player cannot walk while they are in a draft or a match. A draft ends when a pick's time runs out, but
+ * nothing tells the screen, so it asks the server to look then. The arrows come back by themselves when it is over.
+ */
+function InContest({ reason, pickBy }: { reason: string; pickBy: number | null }) {
+  const now = useClock();
+  useDraftCheck(pickBy !== null && hasPassed(pickBy, now), now);
+  return (
+    <p>
+      <strong>{reason}</strong>
+    </p>
+  );
+}
+
 /** Walking, with arrow buttons and arrow keys (D-69). Plain on purpose. */
-function MapCard() {
+function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encounterId"]) => void }) {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
@@ -46,15 +64,17 @@ function MapCard() {
     if (!position || mapKey(position) !== mapKey(shown.position)) return;
     const canStand = ({ tile }: typeof position) => tileAt(shown, tile).walk;
     const beside = tilesBeside(shown.position, direction);
-    if (canStand(position) && (beside.length === 0 || beside.some(canStand))) store.setQuery(api.walk.here, {}, { ...shown, position });
+    if (canStand(position) && (beside.length === 0 || beside.some(canStand))) store.setQuery(api.walk.here, {}, { ...shown, position, bossOffer: null });
   });
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
+  const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
   const inFight = Boolean(here?.fight);
+  const inContest = Boolean(here?.contest);
 
   useEffect(() => {
-    if (inFight) return;
+    if (inFight || inContest) return;
     const onKey = (event: KeyboardEvent) => {
       const direction = KEYS[event.key];
       if (!direction) return;
@@ -63,7 +83,7 @@ function MapCard() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, move, run]);
+  }, [inFight, inContest, move, run]);
 
   if (!here) return <Card>Loading…</Card>;
   const { map, tile } = here.position;
@@ -92,7 +112,28 @@ function MapCard() {
           </p>
         </>
       )}
-      <ArrowPad disabled={inFight} onMove={(direction) => void run(async () => void (await move({ direction })))} />
+      {here.bossOffer && (
+        <>
+          <p>
+            <strong>A boss and its escorts are here!</strong> Fight them, or walk on.
+          </p>
+          <p>{entryCostWords(here.bossOffer)}</p>
+          <p>
+            <Button
+              variant="primary"
+              disabled={!here.bossOffer.canPay}
+              onClick={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
+            >
+              Fight
+            </Button>
+          </p>
+        </>
+      )}
+      {here.contest ? (
+        <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />
+      ) : (
+        <ArrowPad disabled={inFight} onMove={(direction) => void run(async () => void (await move({ direction })))} />
+      )}
       <Grid
         size={WORLD_SIZE.tiles}
         tile="minmax(0, 28px)"
@@ -107,7 +148,7 @@ function MapCard() {
                 : here.tiles[at.y][at.x]
         }
       />
-      <p>● you, E entrance{here.boss ? ", B boss" : ""}. Arrow keys work too, except for the corners.</p>
+      <p>● you, E entrance{here.boss ? ", B boss" : ""}.{!here.contest && " Arrow keys work too, except for the corners."}</p>
       <p>
         {Object.entries(TILE_TYPES)
           .map(([symbol, { label, walk }]) => `${symbol} ${label.toLowerCase()}${walk ? "" : " (blocked)"}`)

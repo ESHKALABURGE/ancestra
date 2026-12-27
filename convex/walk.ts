@@ -3,8 +3,11 @@ import { tileAt } from "../packages/contracts/src/index.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
-import { mutation, query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
+import { contestOf } from "./contest";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
@@ -23,15 +26,20 @@ export const here = query({
     const fight = await openFight(ctx, saved._id);
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
+    const contest = await contestOf(ctx, saved._id, Date.now());
     const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
-      canMove: !fight && !deciding && (movesLeft > 0 || energy > 0),
+      /** The PvP draft or match to finish before walking on, or null (docs/design/world.md 5.1). */
+      contest,
+      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0),
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
+      bossOffer: fight || contest || deciding ? null : await bossOfferFor(player),
       tiles,
     };
   },
@@ -81,13 +89,20 @@ const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
 /** Said to a player who has won a fight and not yet tried or left each wild creature (docs/design/capture.md 1). */
 const DECIDE_FIRST = "Try or leave the wild creatures you beat first.";
 
+/** Refuses a player who has something to finish before they may walk or travel. */
+async function mustBeFree(ctx: MutationCtx, player: Doc<"players">) {
+  if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+  const contest = await contestOf(ctx, player._id, Date.now());
+  if (contest) throw new ConvexError(contest.reason);
+  if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
+}
+
 /** One step. The browser only sends a direction. */
 export const move = mutation({
   args: { direction: v.union(...DIRECTIONS.map((direction) => v.literal(direction))) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
-    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
-    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
+    await mustBeFree(ctx, player);
     const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
@@ -130,8 +145,7 @@ export const travel = mutation({
   args: { region: cell, map: cell },
   handler: async (ctx, to) => {
     const player = await playerForChange(ctx);
-    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
-    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
+    await mustBeFree(ctx, player);
     const key = mapKey(to);
     if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
     const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
