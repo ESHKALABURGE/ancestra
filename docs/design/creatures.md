@@ -62,7 +62,22 @@ Every creature has the same five body parts, whatever its class. Each part is on
 - **Eyes are never just the eyes.** `docs/design/art-rig.md` rules out tiny parts such as small eyes, so this part always includes bold face markings big enough to recognise on a phone.
 - **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all five parts.
 - **The leanings are a guide, not a limit.** They give each part its own job. A class may have a few skills that do something else, and which effects skills can use is still being agreed (#22).
-- **Not decided here:** where each part attaches and the canvas size (#26), and how many skills each class has for each part (#45).
+- **Not decided here:** where each part attaches and the canvas size (#26).
+
+### 2.1 How many skills each class has (`docs/decisions/2026-12-27-skills-per-class.md`, settles #45)
+
+**Each class launches with 5 skills for each body part, which is 25 skills per class.** It is the same for all six classes and all five parts. A Wanderyn has none of its own (see 1.3).
+
+| | For one part | For one class | For all six classes |
+|---|---|---|---|
+| **Skills** | 5 | 25 | 150 |
+| **Part drawings**, one for each skill | 5 | 25 | 150 |
+| **EX versions**, one for each skill | 5 | 25 | 150 |
+
+- **EX versions need no extra drawings.** The glow is added by the app (`D-26`, `docs/design/art-rig.md`).
+- **The class bodies are extra:** one for each class and one for the Wanderyn (`D-83`).
+- **Any part can come from any class.** That is 30 choices for each part and about 24 million possible creatures, before EX.
+- **Not decided here:** which skills are common and which are rare (#136).
 
 ## 3. Stats and class bonuses (`docs/decisions/2026-12-27-creature-stats.md`, settles #18)
 
