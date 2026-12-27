@@ -56,7 +56,7 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*Note on Total Level & Season 1:* Under the `D-60` curve plus realistic daily, weekly, and monthly task XP (`~130–180 XP/day` per active skill for 80%–100% play across 3–5 skills), Season 1's entire 2–3 month arc plays out cleanly across **Total Level 5 → 100+** (unlocks at `40 / 60 / 100` in Section 3), while Levels `50 → 99` (`Total Level 101 → 495`) remain the long-term multi-region prestige climb after Season 1's Final Tournament.
+*Note on Total Level & Season 1:* Under the `D-60` curve plus realistic daily, weekly, and monthly task XP (`~130-180 XP/day` per active skill for 80%-100% play across 3-5 skills), Season 1's entire 2-3 month arc plays out cleanly across **Total Level 5 -> 100+** (unlocks at `40 / 60 / 100` in Section 4), while `Total Level 101 -> 495` remains the long-term multi-region prestige climb after Season 1's Final Tournament.
 
 ---
 
@@ -140,11 +140,11 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 
 *Note on post-Season-1 runway:* After the Month 3 Final Tournament, nothing resets (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Later regions (Regions 4–9) follow the same Boss + Total Level pattern across `TL 140 → 400+` as future content patches ship.
 
-### 3.4 Dropping Below an Unlock Level (`D-14`, `D-68`)
+### 4.4 Dropping Below an Unlock Level (`D-14`, `D-68`)
 - If removing a disputed or mistaken task drops a player's Total Level below an unlock threshold, that unlock **pauses** cleanly until Total Level climbs back up.
 - Nothing is deleted: existing creatures stay, eggs stay in nests with hatch timers paused, and a player standing inside a newly locked region is moved free of charge **to the entrance of the closest map they are still allowed on** (`D-68`), with that region staying closed for **1 day** (`docs/decisions/2026-12-27-region-penalty-is-a-1-day-closure.md`).
 
-### 3.5 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
+### 4.5 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
 - **Padding:** False ticks are policed by the shared activity feed, 1-day objections, 30-day disputed percentage, self-removal soft lock, and 1-day region closure penalty (`D-11`, `D-14`, `D-68`).
 - **Double counting:** Locked regions check two independent conditions (Region 2 Boss win AND Total Level `100`); neither feeds the other.
 - **Judgement calls:** None — the server compares plain numbers.
