@@ -57,3 +57,55 @@ export const list = query({
     };
   },
 });
+
+/** Why this player may not use something yet, naming the level it needs. Null when it is open to them. */
+export async function lockedReason(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<string | null> {
+  const { name, level } = UNLOCKS[id];
+  return (await totalLevelOf(ctx, player)) < level ? `${name} opens at total level ${level}.` : null;
+}
+
+/** A stretch of time an unlock was lost for. `until` is null while it is still lost. */
+export interface LockedTime {
+  from: number;
+  until: number | null;
+}
+
+/**
+ * Every time this player lost an unlock by removing a task, oldest first (D-68). Nothing extra is saved for this:
+ * a tick keeps when it was made, when it was removed and the XP it gave, so the total level is replayed from those.
+ * It relies on whatever removes a tick setting `removedAt` and taking its XP back in the same step.
+ */
+export async function timesLocked(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<LockedTime[]> {
+  const { level } = UNLOCKS[id];
+  const rows = await ctx.db
+    .query("playerLifeSkills")
+    .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
+    .collect();
+  const logs = await ctx.db
+    .query("activityLogs")
+    .withIndex("by_player_task_period", (q) => q.eq("playerId", player._id))
+    .collect();
+
+  // Start from the XP that no tick accounts for, so the replay always ends on the XP the player has now.
+  const xp = new Map(rows.map((row) => [row.lifeSkillId, row.xp]));
+  const add = (skill: Doc<"activityLogs">["lifeSkillId"], amount: number) => xp.set(skill, (xp.get(skill) ?? 0) + amount);
+  for (const log of logs) if (log.removedAt === undefined) add(log.lifeSkillId, -log.xp);
+  const isOpen = () => totalLevel([...xp.values()], LIFE_SKILL_IDS.length) >= level;
+
+  const changes = logs
+    .flatMap((log) => [
+      { at: log.loggedAt, skill: log.lifeSkillId, amount: log.xp },
+      ...(log.removedAt === undefined ? [] : [{ at: log.removedAt, skill: log.lifeSkillId, amount: -log.xp }]),
+    ])
+    .sort((a, b) => a.at - b.at);
+  const locked: LockedTime[] = [];
+  let open = isOpen();
+  for (const { at, skill, amount } of changes) {
+    add(skill, amount);
+    const wasOpen = open;
+    open = isOpen();
+    if (wasOpen && !open) locked.push({ from: at, until: null });
+    if (!wasOpen && open && locked.length > 0) locked[locked.length - 1].until = at;
+  }
+  return locked;
+}
