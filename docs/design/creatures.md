@@ -1,0 +1,47 @@
+# Creature design (`docs/design/creatures.md`)
+
+**Owner:** Jason. This note holds the locked design of the creatures. Each section names the decision and the card that settled it. Sections are added as cards are settled; anything not here is not decided yet.
+
+## 1. The classes (`docs/decisions/2026-12-27-creature-classes.md`, settles #17)
+
+### 1.1 The idea that ties them together: the First Six
+
+Long ago the world was empty and grey. Six ordinary travelers each did **one small thing every day**, and over many years that brought the world to life. Almost every creature descends from one of them, and each of their classes carries on its ancestor's habit.
+
+It is the same idea as the game itself: small things done every day add up. The story is background for names and looks only. It adds no story mode, which stays out of version 1.
+
+The story and names are original (`D-42`). They are not based on the folklore of any real place.
+
+### 1.2 The six classes
+
+Each name belongs to both the ancestor and the class.
+
+| Class | Element | What the ancestor did every day | Look | Role in a fight |
+|---|---|---|---|---|
+| **Emberoth** | Fire | Kept a fire burning so nobody froze | Dark, coal-like skin with glowing cracks that brighten when it is angry | Hits hard and burns its enemies |
+| **Gravorn** | Stone | Stacked stones into shelter | A body of balanced, stacked stones | Protects its friends by drawing attacks to itself |
+| **Thalune** | Water | Carried water to others | Smooth, clear and calm, with ripples | Heals |
+| **Zephyrn** | Wind | Ran messages between the travelers | Slim, with ribbon-like fins | Very fast, with many quick hits |
+| **Noctharn** | Night | Kept watch in the dark | Shadowy, with pale eyes and a hint of venom | Hides, poisons and lands lucky hits |
+| **Briaroth** | Seed | Planted seeds | Vines, bark and thorns | Traps enemies: slows them or costs them a turn |
+
+- **Look** is a starting point for Jasper, who designs all art (`D-48`).
+- **Role** is what most of a class's skills lean towards. A class may have a few skills that do something else.
+- Skills are not designed yet, and which effects they can use is still being agreed (#22).
+
+### 1.3 The Wanderyn, for mixed creatures
+
+A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
+
+A creature that belongs to none of the six classes is a **Wanderyn**.
+
+- **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
+- **No specialty.** It has no class effect.
+- **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
+- **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
+- **When a creature counts as a Wanderyn** is agreed with Justin in #25.
+
+### 1.4 Why these classes
+
+- Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
+- Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
