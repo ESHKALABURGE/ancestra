@@ -1357,31 +1357,60 @@ export const worldScreenCss = `
   overflow: hidden;
   border: 2px solid ${ink};
   border-radius: 4px;
-  background: #1B4E6B;
+  background: #1B5572;
   isolation: isolate;
 }
 
-.anc-overmap-art {
+.anc-overmap-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   user-select: none;
-  pointer-events: none;
 }
 
-.anc-overmap-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background:
-    radial-gradient(ellipse 84% 78% at 50% 50%, transparent 58%, rgba(20, 15, 34, 0.34) 100%),
-    linear-gradient(180deg, rgba(255, 236, 178, 0.08) 0%, transparent 24%, rgba(18, 13, 30, 0.16) 100%);
+.anc-overmap-terrain-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.anc-territory--open {
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+.anc-territory--locked {
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+@media (hover: hover) {
+  .anc-territory--open:hover {
+    filter: brightness(1.09);
+  }
+  .anc-territory--locked:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.anc-island-seafoam {
+  animation: anc-seafoam-drift 12s linear infinite;
+}
+.anc-ocean-waves {
+  animation: anc-ocean-sway 7.5s ease-in-out infinite;
+}
+
+.anc-compass-rose__cardinal {
+  font-family: var(--anc-font-pixel);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--anc-color-parchment-light);
+  stroke: ${ink};
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.anc-compass-rose__cardinal--n {
+  fill: var(--anc-color-gold-bright);
+  font-size: 12px;
 }
 
 .anc-overmap-hud {
@@ -1400,7 +1429,7 @@ export const worldScreenCss = `
   padding: 3px 9px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
-  background: rgba(251, 243, 222, 0.88);
+  background: rgba(251, 243, 222, 0.9);
   backdrop-filter: blur(4px);
   font-family: var(--anc-font-heading);
   font-size: 0.78rem;
@@ -1411,134 +1440,37 @@ export const worldScreenCss = `
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
     0 2px 0 ${ink};
 }
-.anc-overmap-hud__compass {
-  padding: 2px 7px;
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: rgba(251, 243, 222, 0.9);
-  font-family: var(--anc-font-pixel);
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--anc-color-timber-dark);
-  box-shadow: 0 2px 0 ${ink};
-}
 
 /* ==========================================================================
-   Animated 16-Bit Pixel Cloud Fog-of-War Clusters
+   Animated 100% Opaque 16-Bit SVG Cloud Banks & Uncharted Hotspots
    ========================================================================== */
-.anc-overmap-cloud {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  outline: none;
-}
-.anc-overmap-cloud--sm {
-  width: 15%;
-  height: 15%;
-}
-.anc-overmap-cloud--md {
-  width: 18%;
-  height: 18%;
-}
-.anc-overmap-cloud--lg {
-  width: 21%;
-  height: 20%;
-}
-.anc-overmap-cloud--locked {
-  width: 25%;
-  height: 24%;
-  z-index: 5;
-}
-.anc-overmap-cloud--locked:hover,
-.anc-overmap-cloud--locked:focus-within {
-  z-index: 10;
-}
-
-.anc-cloud-cluster {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.anc-overmap-cloud--drift-slow .anc-cloud-cluster {
+.anc-svg-cloud-drift--a {
   animation: anc-cloud-drift-slow 9.5s ease-in-out infinite;
 }
-.anc-overmap-cloud--drift-med .anc-cloud-cluster {
+.anc-svg-cloud-drift--b {
   animation: anc-cloud-drift-med 7.8s ease-in-out infinite;
 }
-.anc-overmap-cloud--drift-alt .anc-cloud-cluster {
+.anc-svg-cloud-drift--c {
   animation: anc-cloud-drift-alt 11s ease-in-out infinite;
 }
 
-.anc-cloud-puff {
+.anc-overmap-uncharted-hotspot {
   position: absolute;
-  display: block;
-  border: 2px solid rgba(30, 23, 46, 0.56);
-  border-radius: 10px 10px 6px 6px;
-  background: linear-gradient(180deg, #FFFDF6 0%, #EFE8D8 56%, #C5CCD9 100%);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -3px 0 rgba(120, 132, 158, 0.45),
-    0 5px 8px rgba(18, 22, 38, 0.28);
-}
-.anc-cloud-puff--back {
-  left: 4%;
-  top: 16%;
-  width: 58%;
-  height: 52%;
-  opacity: 0.9;
-}
-.anc-cloud-puff--main {
-  left: 22%;
-  top: 6%;
-  width: 62%;
-  height: 60%;
-  opacity: 0.96;
-}
-.anc-cloud-puff--front {
-  left: 14%;
-  bottom: 10%;
-  width: 74%;
-  height: 46%;
-  border-radius: 8px;
-  opacity: 0.94;
-}
-
-/* Dark volcanic storm-cloud bank shrouding locked regions */
-.anc-cloud-cluster--locked .anc-cloud-puff {
-  border-color: ${ink};
-  background: linear-gradient(180deg, #5A4B72 0%, #382C4E 55%, #221A34 100%);
-  box-shadow:
-    inset 0 3px 0 rgba(164, 142, 206, 0.34),
-    inset 0 -3px 0 rgba(15, 10, 26, 0.72),
-    0 6px 14px rgba(15, 10, 26, 0.56);
-}
-.anc-cloud-ember {
-  position: absolute;
-  inset: 14% 12% 8%;
-  border-radius: 999px;
-  background: radial-gradient(
-    circle at 50% 56%,
-    rgba(255, 166, 61, 0.58) 0%,
-    rgba(196, 64, 42, 0.34) 52%,
-    transparent 76%
-  );
-  animation: anc-cloud-ember-pulse 2.6s steps(3) infinite;
-  pointer-events: none;
-}
-
-.anc-overmap-cloud--unexplored {
+  transform: translate(-50%, -50%);
+  width: 19%;
+  height: 22%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: default;
+  outline: none;
 }
-.anc-overmap-cloud__label {
-  position: relative;
-  z-index: 2;
-  padding: 2px 7px;
+.anc-overmap-uncharted-hotspot__label {
+  padding: 2px 8px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
-  background: rgba(30, 23, 46, 0.84);
+  background: rgba(28, 33, 46, 0.92);
   color: var(--anc-color-parchment-light);
   font-family: var(--anc-font-pixel);
   font-size: 0.56rem;
@@ -1547,24 +1479,32 @@ export const worldScreenCss = `
   white-space: nowrap;
   opacity: 0;
   transform: translateY(3px);
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition: opacity 140ms ease, transform 140ms ease;
   pointer-events: none;
-  box-shadow: 0 2px 0 rgba(15, 10, 26, 0.5);
+  box-shadow: 0 2px 0 rgba(15, 10, 26, 0.55);
 }
-.anc-overmap-cloud--unexplored:hover .anc-overmap-cloud__label,
-.anc-overmap-cloud--unexplored:focus-visible .anc-overmap-cloud__label {
+.anc-overmap-uncharted-hotspot:hover .anc-overmap-uncharted-hotspot__label,
+.anc-overmap-uncharted-hotspot:focus-visible .anc-overmap-uncharted-hotspot__label {
   opacity: 1;
   transform: translateY(0);
 }
-.anc-overmap-cloud--unexplored:focus-visible {
+.anc-overmap-uncharted-hotspot:focus-visible {
   outline: 2px dashed var(--anc-color-gold-bright);
   outline-offset: 2px;
   border-radius: 10px;
 }
 
+@keyframes anc-seafoam-drift {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 50; }
+}
+@keyframes anc-ocean-sway {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
 @keyframes anc-cloud-drift-slow {
   0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(6px, -2px); }
+  50% { transform: translate(7px, -2px); }
 }
 @keyframes anc-cloud-drift-med {
   0%, 100% { transform: translate(0, 0); }
@@ -1573,11 +1513,7 @@ export const worldScreenCss = `
 @keyframes anc-cloud-drift-alt {
   0%, 100% { transform: translate(0, 0); }
   35% { transform: translate(5px, 2px); }
-  70% { transform: translate(-4px, -2px); }
-}
-@keyframes anc-cloud-ember-pulse {
-  0%, 100% { opacity: 0.52; transform: scale(0.96); }
-  50% { opacity: 0.95; transform: scale(1.06); }
+  70% { transform: translate(-5px, -2px); }
 }
 
 /* ==========================================================================
@@ -1630,19 +1566,14 @@ export const worldScreenCss = `
 }
 
 .anc-overmap-beacon--locked {
-  position: relative;
-  left: auto;
-  top: auto;
-  transform: none;
-  z-index: 4;
-  background: linear-gradient(180deg, rgba(58, 44, 82, 0.96) 0%, rgba(32, 24, 50, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(58, 44, 82, 0.97) 0%, rgba(30, 22, 46, 0.98) 100%);
   border-color: ${ink};
   border-top: 3px solid var(--anc-color-gold-border);
   color: var(--anc-color-parchment-light);
   box-shadow:
-    inset 0 1px 0 rgba(255, 216, 77, 0.3),
+    inset 0 1px 0 rgba(255, 216, 77, 0.34),
     0 3px 0 ${ink},
-    0 6px 16px rgba(15, 10, 26, 0.56);
+    0 6px 16px rgba(15, 10, 26, 0.58);
 }
 .anc-overmap-beacon--inspected {
   box-shadow:
@@ -1661,7 +1592,7 @@ export const worldScreenCss = `
       0 0 24px rgba(255, 216, 77, 0.72);
   }
   .anc-overmap-beacon--locked:hover {
-    transform: translateY(-2px) scale(1.03);
+    transform: translate(-50%, calc(-50% - 2px)) scale(1.03);
     box-shadow:
       inset 0 0 0 2px var(--anc-color-gold-bright),
       0 4px 0 ${ink},
@@ -1888,7 +1819,7 @@ export const worldScreenCss = `
   color: ${ink};
 }
 
-/* Mobile responsiveness for the 16:9 Painted Overmap (390px zero overflow) */
+/* Mobile responsiveness for the 16:9 Interlocking Fantasy Overmap (390px zero overflow) */
 @media (max-width: 620px) {
   .anc-overmap-frame {
     padding: 4px;
@@ -1899,44 +1830,41 @@ export const worldScreenCss = `
     right: 6px;
   }
   .anc-overmap-hud__caption {
-    font-size: 0.64rem;
+    font-size: 0.6rem;
     padding: 2px 6px;
   }
-  .anc-overmap-hud__compass {
-    font-size: 0.54rem;
-    padding: 2px 5px;
-  }
   .anc-overmap-beacon {
-    padding: 3px 6px;
+    max-width: 82px;
+    padding: 3px 5px;
     gap: 2px;
   }
   .anc-overmap-beacon__name {
-    font-size: 0.68rem;
+    font-size: 0.62rem;
   }
   .anc-overmap-beacon__gem {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-width: 1px;
   }
   .anc-overmap-pill {
-    font-size: 0.48rem;
-    padding: 1px 4px;
+    font-size: 0.44rem;
+    padding: 1px 3px;
   }
   .anc-overmap-beacon__here {
-    font-size: 0.46rem;
+    font-size: 0.44rem;
     padding: 1px 5px;
-    bottom: calc(100% + 3px);
+    bottom: calc(100% + 2px);
   }
   .anc-overmap-beacon__here-dot {
-    width: 5px;
-    height: 5px;
+    width: 4px;
+    height: 4px;
   }
-  .anc-overmap-cloud__label {
-    font-size: 0.48rem;
+  .anc-overmap-uncharted-hotspot__label {
+    font-size: 0.46rem;
     padding: 1px 5px;
   }
   .anc-overmap-beacon__tooltip {
-    font-size: 0.48rem;
+    font-size: 0.46rem;
     padding: 3px 6px;
   }
 }
@@ -2378,10 +2306,11 @@ button.anc-region-tile--travel:focus-visible {
   .anc-tile__player-sprite,
   .anc-atlas-macro,
   .anc-region-view,
-  .anc-overmap-cloud--drift-slow .anc-cloud-cluster,
-  .anc-overmap-cloud--drift-med .anc-cloud-cluster,
-  .anc-overmap-cloud--drift-alt .anc-cloud-cluster,
-  .anc-cloud-ember,
+  .anc-island-seafoam,
+  .anc-ocean-waves,
+  .anc-svg-cloud-drift--a,
+  .anc-svg-cloud-drift--b,
+  .anc-svg-cloud-drift--c,
   .anc-overmap-beacon__here,
   .anc-region-tile__sprite,
   .anc-mist-puff {

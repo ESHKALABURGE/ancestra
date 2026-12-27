@@ -6,9 +6,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import {
   formatLockedGateRequirement,
-  OVERMAP_IMAGE_SRC,
-  resolveRegionOvermapPin,
-  UNEXPLORED_OVERMAP_ZONES,
+  ISLAND_TERRITORIES,
+  OVERMAP_VIEWBOX,
+  REGION_TERRAIN_SRC,
+  regionTerrainImageSrc,
+  resolveTerritoryForCell,
   WorldAtlasView,
   WorldMapCard,
   type TravelSelection,
@@ -479,33 +481,53 @@ test("resolveBiomeId supports both Kristian's #400 names and develop names", () 
   expect(resolveBiomeId({ regionId: "locked-region" })).toBe("locked-region");
 });
 
-test("default World Map macro view renders the illustrated island overmap, region beacons, and animated cloud fog-of-war", () => {
+test("default World Map macro view renders the 9-territory N-S-E-W interlocking island, dedicated terrain paintings, and 100% opaque shrouded fog-of-war", () => {
   serverSays({ here: here(false), fight: null, world: sampleWorldMap });
   const html = renderToStaticMarkup(<WorldScreen initialOverlay="atlas" />);
 
-  // Full-bleed painted island overmap is active and no nested 3x3 region view or double card chrome appears.
+  // Panoramic 16:9 sea-and-island SVG stage is active with N/E/S/W Compass Rose and zero nested region view or double card chrome.
   expect(html).toContain('data-atlas-view="overmap"');
-  expect(html).toContain(`src="${OVERMAP_IMAGE_SRC}"`);
+  expect(html).toContain(`viewBox="0 0 ${OVERMAP_VIEWBOX.width} ${OVERMAP_VIEWBOX.height}"`);
+  expect(html).toContain("anc-overmap-compass-rose");
   expect(html).not.toContain('data-atlas-view="region"');
   expect(html).not.toContain("The world");
+  expect(html).not.toContain("island-overmap.png");
 
-  // Unlocked beacons pin over Wakeshore and Cinderback with You are here, visited/9 maps, and Boss badge.
+  // Exact N-S-E-W 3x3 placement: Wakeshore at (1,1) Center, Cinderback at (0,1) West, Underglow at (0,0) North-West.
+  expect(html).toContain('data-territory-cell="1,1" data-region-state="open" data-region-id="wakeshore"');
+  expect(html).toContain('data-territory-cell="0,1" data-region-state="open" data-region-id="cinderback"');
+  expect(html).toContain('data-territory-cell="0,0" data-region-state="locked" data-region-id="underglow"');
+
+  // Unlocked regions render their dedicated painted 16-bit terrain artwork + golden trail connecting Cinderback <-> Wakeshore.
+  expect(html).toContain(`href="${REGION_TERRAIN_SRC["region-1"]}"`);
+  expect(html).toContain(`href="${REGION_TERRAIN_SRC["region-2"]}"`);
+  expect(html).toContain('data-travel-trail="0,1-&gt;1,1"');
+  expect(html).not.toContain('data-travel-trail="0,0-&gt;0,1"');
+
+  // Locked Underglow renders a 100% opaque shrouded silhouette and NEVER leaks region-underglow.png while locked.
+  expect(html).not.toContain(REGION_TERRAIN_SRC["locked-region"]);
+  expect(html).toContain('fill="url(#anc-shroud-locked-grad)" opacity="1"');
+  expect(html).toContain('data-locked-region="underglow"');
+  expect(html).toContain("Needs Total Level 10 + Boss");
+
+  // All 6 uncharted future territories render 100% opaque shrouded silhouettes (total 9 equally-scaled territories).
+  const unchartedCells = ["1,0", "2,0", "2,1", "0,2", "1,2", "2,2"];
+  for (const key of unchartedCells) {
+    expect(html).toContain(`data-territory-cell="${key}" data-region-state="uncharted"`);
+    expect(html).toContain(`data-uncharted-cell="${key}"`);
+  }
+  const allTerritoryMatches = html.match(/data-territory-cell="/g) ?? [];
+  const unchartedMatches = html.match(/data-region-state="uncharted"/g) ?? [];
+  expect(allTerritoryMatches).toHaveLength(9);
+  expect(unchartedMatches).toHaveLength(6);
+  expect(html).toContain("Uncharted");
+
+  // Unlocked beacons show You are here, visited/9 maps, and Boss badge.
   expect(html).toContain('data-region-beacon="wakeshore"');
   expect(html).toContain('data-region-beacon="cinderback"');
   expect(html).toContain("You are here");
   expect(html).toContain("2/9 maps");
   expect(html).toContain("Boss");
-
-  // Locked Underglow sits under dark-rimmed storm clouds with its unlock requirement tooltip.
-  expect(html).toContain('data-locked-region="underglow"');
-  expect(html).toContain("anc-overmap-cloud--locked");
-  expect(html).toContain("Needs Total Level 10 + Boss");
-
-  // All 6 outer unexplored island zones are covered by cloud fog-of-war labeled Unexplored.
-  for (const zone of UNEXPLORED_OVERMAP_ZONES) {
-    expect(html).toContain(`data-cloud-zone="${zone.id}"`);
-  }
-  expect(html).toContain("Unexplored");
   expect(html).not.toContain("—");
 });
 
@@ -569,7 +591,7 @@ test("clicking an unlocked region zooms into its full-card biome 3x3 breakdown w
   expect(regionHtml).toContain('data-region-tile="current"');
   expect(regionHtml).toContain('data-region-tile="unvisited"');
   expect(regionHtml).toContain("anc-region-tile--mist");
-  expect(regionHtml).not.toContain(OVERMAP_IMAGE_SRC);
+  expect(regionHtml).not.toContain(REGION_TERRAIN_SRC["region-1"]);
   expect(regionHtml).not.toContain('data-atlas-view="overmap"');
   expect(regionHtml).not.toContain("—");
 
@@ -586,16 +608,16 @@ test("clicking an unlocked region zooms into its full-card biome 3x3 breakdown w
   expect(contestRegionHtml).not.toContain('data-region-tile="travel"');
   expect(contestRegionHtml).not.toContain("Travel (1 energy)");
 
-  // Clicking Back to World Map transitions smoothly back to the full painted Island Overmap.
+  // Clicking Back to World Map transitions smoothly back to the full interlocking Island Overmap.
   regionButtons["Back to World Map"]();
   expect(state.zoomedRegionId).toBeNull();
   const backHtml = renderToStaticMarkup(renderAtlas());
   expect(backHtml).toContain('data-atlas-view="overmap"');
-  expect(backHtml).toContain(OVERMAP_IMAGE_SRC);
+  expect(backHtml).toContain(REGION_TERRAIN_SRC["region-1"]);
   expect(backHtml).not.toContain('data-atlas-view="region"');
 });
 
-test("locked regions stay shrouded on click with unlock requirements, and clear clouds once unlocked", () => {
+test("locked Underglow conceals region-underglow.png until unlocked, then lifts shroud and connects to Cinderback", () => {
   let zoomedRegionId: string | null = null;
   let inspectedLockedId: string | null = null;
 
@@ -621,9 +643,11 @@ test("locked regions stay shrouded on click with unlock requirements, and clear 
       onCancelTravel: () => {},
     });
 
-  // Clicking locked Underglow shows the unlock gate banner without leaving the Island Overmap.
+  // Clicking locked Underglow shows the unlock gate banner without leaking terrain art or leaving Macro View.
   const buttons = findButtons(renderAtlas(sampleWorldMap));
-  const underglowKey = Object.keys(buttons).find((label) => label.startsWith("Underglow (Locked)"));
+  const underglowKey = Object.keys(buttons).find(
+    (label) => label.startsWith("Underglow") && label.includes("Locked"),
+  );
   expect(underglowKey).toBeDefined();
   buttons[underglowKey!]();
   expect(zoomedRegionId).toBeNull();
@@ -632,9 +656,10 @@ test("locked regions stay shrouded on click with unlock requirements, and clear 
   const gateHtml = renderToStaticMarkup(renderAtlas(sampleWorldMap));
   expect(gateHtml).toContain("Needs Total Level 10 + Boss");
   expect(gateHtml).toContain("Opens at total level 10, after you beat the boss that guards it.");
+  expect(gateHtml).not.toContain(REGION_TERRAIN_SRC["locked-region"]);
   expect(gateHtml).not.toContain("—");
 
-  // Once Underglow is open, its storm clouds clear and clicking it zooms into Magma Caldera.
+  // Once Underglow is open, the opaque silhouette lifts to reveal region-underglow.png and its trail to Cinderback.
   const unlockedWorld: NonNullable<World> = {
     ...sampleWorldMap,
     regions: sampleWorldMap.regions.map((region) =>
@@ -643,10 +668,14 @@ test("locked regions stay shrouded on click with unlock requirements, and clear 
   };
   const unlockedMacroHtml = renderToStaticMarkup(renderAtlas(unlockedWorld));
   expect(unlockedMacroHtml).not.toContain('data-locked-region="underglow"');
-  expect(unlockedMacroHtml).toContain('data-region-beacon="underglow"');
+  expect(unlockedMacroHtml).toContain('data-territory-cell="0,0" data-region-state="open" data-region-id="underglow"');
+  expect(unlockedMacroHtml).toContain(`href="${REGION_TERRAIN_SRC["locked-region"]}"`);
+  expect(unlockedMacroHtml).toContain('data-travel-trail="0,0-&gt;0,1"');
 
   const unlockedButtons = findButtons(renderAtlas(unlockedWorld));
-  const openUnderglowKey = Object.keys(unlockedButtons).find((label) => label.startsWith("Underglow (Magma Caldera"));
+  const openUnderglowKey = Object.keys(unlockedButtons).find(
+    (label) => label.startsWith("Underglow") && label.includes("Magma Caldera"),
+  );
   expect(openUnderglowKey).toBeDefined();
   unlockedButtons[openUnderglowKey!]();
   expect(zoomedRegionId).toBe("underglow");
@@ -681,33 +710,39 @@ test("Escape and Backspace step back from zoomed Region View to World Map before
   ).toBeNull();
 });
 
-test("standalone WorldMapCard wraps cleanly in a Card and resolveRegionOvermapPin maps launch and future regions", () => {
+test("N-S-E-W territory geometry enforces accurate compass relationships, equal regional scale, and standalone Card chrome", () => {
   serverSays({ here: here(false), fight: null, world: sampleWorldMap });
   const standaloneHtml = renderToStaticMarkup(<WorldMapCard />);
   expect(standaloneHtml).toContain("The world");
-  expect(standaloneHtml).toContain(OVERMAP_IMAGE_SRC);
+  expect(standaloneHtml).toContain(REGION_TERRAIN_SRC["region-1"]);
   expect(standaloneHtml).not.toContain("—");
 
-  expect(resolveRegionOvermapPin({ id: "wakeshore", label: "Wakeshore", cell: { x: 0, y: 1 } })).toEqual({
-    left: 24,
-    top: 62,
-    biome: "region-1",
-  });
-  expect(resolveRegionOvermapPin({ id: "cinderback", label: "Cinderback", cell: { x: 1, y: 1 } })).toEqual({
-    left: 55,
-    top: 58,
-    biome: "region-2",
-  });
-  expect(resolveRegionOvermapPin({ id: "underglow", label: "Underglow", cell: { x: 1, y: 0 } })).toEqual({
-    left: 49,
-    top: 24,
-    biome: "locked-region",
-  });
-  expect(resolveRegionOvermapPin({ id: "twin-falls", label: "Twin Waterfalls", cell: { x: 2, y: 0 } })).toEqual({
-    left: 74,
-    top: 22,
-    biome: "region-1",
-  });
+  // Exact N-S-E-W geography: Cinderback (0,1) directly West of Wakeshore (1,1); Underglow (0,0) directly North of Cinderback (0,1).
+  const underglow = resolveTerritoryForCell({ x: 0, y: 0 });
+  const cinderback = resolveTerritoryForCell({ x: 0, y: 1 });
+  const wakeshore = resolveTerritoryForCell({ x: 1, y: 1 });
+
+  expect(wakeshore.compassLabel).toBe("Center");
+  expect(cinderback.compassLabel).toBe("West");
+  expect(underglow.compassLabel).toBe("North-West");
+
+  expect(cinderback.center.x).toBeLessThan(wakeshore.center.x);
+  expect(Math.abs(cinderback.center.y - wakeshore.center.y)).toBeLessThanOrEqual(5);
+  expect(underglow.center.y).toBeLessThan(cinderback.center.y);
+  expect(Math.abs(underglow.center.x - cinderback.center.x)).toBeLessThanOrEqual(15);
+
+  // All 9 territories share consistent equal regional scale.
+  expect(ISLAND_TERRITORIES).toHaveLength(9);
+  for (const territory of ISLAND_TERRITORIES) {
+    expect(territory.bounds.width).toBeGreaterThanOrEqual(240);
+    expect(territory.bounds.width).toBeLessThanOrEqual(275);
+    expect(territory.bounds.height).toBeGreaterThanOrEqual(148);
+    expect(territory.bounds.height).toBeLessThanOrEqual(168);
+  }
+
+  expect(regionTerrainImageSrc("region-1")).toBe("/assets/world/region-wakeshore.png");
+  expect(regionTerrainImageSrc("region-2")).toBe("/assets/world/region-cinderback.png");
+  expect(regionTerrainImageSrc("locked-region")).toBe("/assets/world/region-underglow.png");
   expect(formatLockedGateRequirement({ level: 100, bossBeaten: false })).toBe("Needs Total Level 100 + Boss");
   expect(formatLockedGateRequirement({ level: 100, bossBeaten: true })).toBe("Needs Total Level 100");
 });
