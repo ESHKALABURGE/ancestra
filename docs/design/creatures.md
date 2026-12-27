@@ -84,7 +84,7 @@ Creatures have no levels (`D-25`), so stats never grow. They come only from a cr
 
 ### 3.2 Each class has one bonus
 
-The bonus is on top of what a plain creature has. It grows by the same amount with each matching part.
+The bonus is on top of the stats its class starts from. It grows by the same amount with each matching part.
 
 | Class | Bonus | 3 of 5 parts | 4 of 5 parts | 5 of 5 parts |
 |---|---|---|---|---|
@@ -109,16 +109,16 @@ An effect can never push a creature below **half of its own normal Speed**. Its 
 
 **A creature's stats come only from its class and how many of its parts match that class.** Nothing else changes them.
 
-- **Every creature starts from the same plain stats**, then gets its class bonus from 3.2. A Wanderyn gets no bonus, so every Wanderyn has the same stats.
+- **Each class has its own starting Health and Attack**, and every creature of that class starts from them. The numbers are part of the damage formula (#28). The class bonus from 3.2 goes on top. A Wanderyn has starting numbers too but gets no bonus, so every Wanderyn has the same stats.
 - **Parts that do not match add no stats.** They still bring their own skill.
 - **Nothing is random.** Being caught or bred never makes a creature's stats a little higher or lower.
 - **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their five parts and the skills those parts bring.
 
 | Example | Attack |
 |---|---|
-| Emberoth with 3 Emberoth parts and 2 Gravorn parts | Plain Attack +10% |
-| Emberoth with 3 Emberoth parts and 2 Zephyrn parts | Plain Attack +10%, the same |
-| Emberoth with 4 Emberoth parts and 1 Gravorn part | Plain Attack +20% |
+| Emberoth with 3 Emberoth parts and 2 Gravorn parts | Emberoth's starting Attack +10% |
+| Emberoth with 3 Emberoth parts and 2 Zephyrn parts | Emberoth's starting Attack +10%, the same |
+| Emberoth with 4 Emberoth parts and 1 Gravorn part | Emberoth's starting Attack +20% |
 
 The Gravorn parts above add no Defense. Skills can still raise or lower a stat for a while during a battle.
 
