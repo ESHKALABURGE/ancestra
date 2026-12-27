@@ -44,3 +44,17 @@ export async function newPlayer(t: ReturnType<typeof emptyGame>, username: strin
   });
   return person;
 }
+
+/**
+ * The same, with the starter creature taken away again: a player who owns nothing and has no team. For tests that
+ * give a player exactly the creatures they are about.
+ */
+export async function newPlayerWithNothing(t: ReturnType<typeof emptyGame>, username: string, resetTime = "03:00") {
+  const person = await newPlayer(t, username, resetTime);
+  await t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
+    for (const row of await ctx.db.query("creatures").collect()) if (row.ownerId === player._id) await ctx.db.delete(row._id);
+    await ctx.db.patch(player._id, { teamIds: [], discovered: [] });
+  });
+  return person;
+}

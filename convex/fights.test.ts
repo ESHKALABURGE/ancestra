@@ -6,6 +6,9 @@ import { api, internal } from "./_generated/api";
 import { finishFight, openFight } from "./fightEnd";
 import { emptyGame, playerWithStarter } from "./test.setup";
 
+// These tests are about the stand-in battle, which only wins a fight that has no real encounter table.
+vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { PLACEHOLDER_SKILLS as skills } from "../placeholders/placeholder-classes";
 import { seededRandom } from "../random";
-import { BODY_PARTS, type BodyPart } from "../skills";
+import { BODY_PARTS, type BodyPart } from "../../../contracts/src/index.ts";
 import {
   breedOffspring,
   mutationChance,

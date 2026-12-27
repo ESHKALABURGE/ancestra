@@ -11,6 +11,7 @@ const lifeSkillId = v.union(
   v.literal("survival"),
   v.literal("cooking"),
 );
+// One gene: which skill it is, and how far it is towards EX (D-65).
 const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });
 
 export default defineSchema({
@@ -72,6 +73,238 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+
+  // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
+  // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.
+  eggs: defineTable({
+    ownerId: v.id("players"),
+    nest: v.number(),
+    // Always both parents. The database cannot say "exactly two", so whatever saves an egg checks it against
+    // eggSchema first.
+    parentIds: v.array(v.id("creatures")),
+    // The skill the offspring will carry on each part, worked out when breeding starts and never changed.
+    genes: v.object({ crown: v.string(), eyes: v.string(), arms: v.string(), mantle: v.string(), tail: v.string() }),
+    seed: v.number(),
+    hatchesAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
+
+  // One battle the server holds for one fight (card #103). It is kept after the fight ends, for the capture and
+  // EX steps. How the fight ended is on the fight's own row in `encounters`, never here. Its shape is the
+  // stand-in in convex/battleShape.ts.
+  battles: defineTable({
+    encounterId: v.id("encounters"),
+    playerId: v.id("players"),
+    wild: v.array(
+      v.object({
+        id: v.string(),
+        genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+        style: v.union(v.literal("hunter"), v.literal("guardian"), v.literal("disruptor"), v.literal("erratic")),
+      }),
+    ),
+    sharpness: v.number(),
+    // In a boss fight (card #115), the id of the one creature in `wild` that is the boss. Left out for a wild fight.
+    bossId: v.optional(v.string()),
+    // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
+    // packages/game-rules/src/battle/state.ts, so the database keeps them whole.
+    battle: v.any(),
+    events: v.array(v.any()),
+    randomDraws: v.number(),
+    // When the player chose to leave the wild creatures they had not tried to capture (card #344). Left out until then.
+    leftTheRestAt: v.optional(v.number()),
+    // What a won fight gave the team's genes toward EX (card #59). Left out until the fight is won.
+    exAwards: v.optional(
+      v.array(
+        v.object({
+          creatureId: v.id("creatures"),
+          part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+          skillId: v.string(),
+          points: v.number(),
+          exPoints: v.number(),
+          exPointsNeeded: v.number(),
+          becameEx: v.boolean(),
+        }),
+      ),
+    ),
+  })
+    .index("by_encounter", ["encounterId"])
+    .index("by_player", ["playerId"]),
+
+  // One challenge between two players (docs/design/pvp.md section 2). A declined, withdrawn or lapsed one is
+  // removed. An accepted one stays for the draft and the match. Its shape is the stand-in in convex/challengeShape.ts.
+  challenges: defineTable({
+    challengerId: v.id("players"),
+    challengedId: v.id("players"),
+    size: v.number(),
+    // The offer on the table while open. Once accepted, the agreed wager, held from each player.
+    wager: v.number(),
+    state: v.union(v.literal("open"), v.literal("accepted")),
+    // Open only: who must answer the offer on the table, and the moment it lapses.
+    awaitingId: v.optional(v.id("players")),
+    answerBy: v.optional(v.number()),
+    // Accepted only.
+    acceptedAt: v.optional(v.number()),
+  })
+    .index("by_challenger", ["challengerId"])
+    .index("by_challenged", ["challengedId"]),
+
+  // The team draft of one accepted challenge (docs/design/pvp.md section 2.5). It is kept after it ends: a
+  // complete one is what the match starts from, a forfeited one records who forfeited. Its shape is the
+  // stand-in in convex/draftShape.ts.
+  drafts: defineTable({
+    challengeId: v.id("challenges"),
+    // The coin flip, made once when the draft begins.
+    playerAId: v.id("players"),
+    playerBId: v.id("players"),
+    size: v.number(),
+    // Held from each player.
+    wager: v.number(),
+    // Every pick so far, in the order they were made.
+    picks: v.array(
+      v.object({ side: v.union(v.literal("A"), v.literal("B")), creatureId: v.id("creatures"), pickedAt: v.number() }),
+    ),
+    state: v.union(v.literal("going"), v.literal("complete"), v.literal("forfeited")),
+    beganAt: v.number(),
+    // Going only: the moment the pick being waited for must be made by.
+    pickBy: v.optional(v.number()),
+    // Complete only.
+    completedAt: v.optional(v.number()),
+    // Forfeited only: who forfeited and why. Both players when they forfeited at the same moment.
+    forfeit: v.optional(
+      v.object({
+        by: v.array(
+          v.object({
+            side: v.union(v.literal("A"), v.literal("B")),
+            reason: v.union(v.literal("missedPick"), v.literal("left"), v.literal("cannotField")),
+          }),
+        ),
+        at: v.number(),
+      }),
+    ),
+  })
+    .index("by_challenge", ["challengeId"])
+    .index("by_player_a", ["playerAId"])
+    .index("by_player_b", ["playerBId"]),
+
+  // One live match between two players (card #63, docs/design/pvp.md sections 1 and 2). It starts from a
+  // complete draft and is kept after it ends, as the record of who won and how. It is going until it has a
+  // result. Its shape is the stand-in in convex/matchShape.ts.
+  matches: defineTable({
+    draftId: v.id("drafts"),
+    // The two players, as the draft's coin flip named them.
+    playerAId: v.id("players"),
+    playerBId: v.id("players"),
+    // Made on the server when the match starts. Never sent to a browser.
+    seed: v.number(),
+    startedAt: v.number(),
+    // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
+    // packages/game-rules/src/battle/state.ts, so the database keeps them whole. There is no battle only when
+    // the match was forfeited before its first turn.
+    battle: v.optional(v.any()),
+    events: v.array(v.any()),
+    randomDraws: v.number(),
+    // Going only: whose creature is to move, and when that turn began (the turn timer counts from it).
+    turnPlayerId: v.optional(v.id("players")),
+    turnBeganAt: v.optional(v.number()),
+    // Going only: how many turns in a row each player has let time out. Enough of them forfeits the match.
+    timedOutInARow: v.optional(v.object({ A: v.number(), B: v.number() })),
+    // How it ended. Missing while it is going.
+    result: v.optional(
+      v.object({
+        how: v.union(v.literal("played"), v.literal("forfeited")),
+        // Both null only when both players forfeited at the same moment.
+        winnerId: v.union(v.id("players"), v.null()),
+        loserId: v.union(v.id("players"), v.null()),
+        forfeitedBy: v.array(
+          v.object({
+            playerId: v.id("players"),
+            reason: v.union(v.literal("gaveUp"), v.literal("timedOut"), v.literal("cannotField")),
+          }),
+        ),
+        endedAt: v.number(),
+      }),
+    ),
+  })
+    .index("by_draft", ["draftId"])
+    .index("by_player_a", ["playerAId"])
+    .index("by_player_b", ["playerBId"]),
+
+  // One tournament (docs/design/pvp.md section 3, card #65). It is saved when a player opens it and kept for
+  // good. How each of its matches ended is NOT here: a tournament match is an ordinary accepted challenge, so
+  // its result is on that challenge's draft or match. Its shape is the stand-in in convex/tournamentShape.ts.
+  tournaments: defineTable({
+    openedById: v.id("players"),
+    // Used for every match: 1 for 1v1, up to 3 for 3v3.
+    size: v.number(),
+    // In the order they joined. The player who opened it is first.
+    entrantIds: v.array(v.id("players")),
+    state: v.union(v.literal("open"), v.literal("running"), v.literal("finished"), v.literal("cancelled")),
+    // Its matches. A match's place in this list names it: one is never removed or moved.
+    fixtures: v.array(
+      v.object({
+        stage: v.union(v.literal("group"), v.literal("final")),
+        playerOneId: v.id("players"),
+        playerTwoId: v.id("players"),
+        // Once started: the accepted challenge, with no wager, that the tournament made for it. Its draft is
+        // found by this id, and its match by the draft.
+        challengeId: v.optional(v.id("challenges")),
+        startedAt: v.optional(v.number()),
+        // The player who has said they are ready, and when. It lapses if the other does not say so in time.
+        ready: v.optional(v.object({ byId: v.id("players"), at: v.number() })),
+        // Set when a player conceded it before it was started.
+        conceded: v.optional(v.object({ byId: v.id("players"), at: v.number() })),
+      }),
+    ),
+    // The numbers the server drew to settle ties nothing else could. The higher number is placed first.
+    coinFlips: v.array(v.object({ playerId: v.id("players"), number: v.number(), at: v.number() })),
+    // The entrants who agree to cancel it right now.
+    cancelVotes: v.array(v.object({ playerId: v.id("players"), at: v.number() })),
+    openedAt: v.number(),
+    startedAt: v.optional(v.number()),
+    // Finished only: when, the champion, and the final standings, top first.
+    finishedAt: v.optional(v.number()),
+    championId: v.optional(v.id("players")),
+    finalStandings: v.optional(
+      v.array(
+        v.object({
+          playerId: v.id("players"),
+          position: v.number(),
+          played: v.number(),
+          wins: v.number(),
+          losses: v.number(),
+          points: v.number(),
+          knockedOut: v.number(),
+          lost: v.number(),
+          knockoutDifference: v.number(),
+          tiedWith: v.array(v.id("players")),
+          tieBreak: v.union(
+            v.literal("headToHead"),
+            v.literal("knockoutDifference"),
+            v.literal("coinFlip"),
+            v.literal("stillTied"),
+            v.null(),
+          ),
+          coinFlip: v.union(v.number(), v.null()),
+        }),
+      ),
+    ),
+    // Cancelled only.
+    cancelledAt: v.optional(v.number()),
+  }).index("by_state", ["state"]),
+
+  // One try at capturing one wild creature of a won fight (card #54). A wild creature with a row here has had
+  // its one roll. Its shape is the stand-in in convex/captureShape.ts.
+  captureAttempts: defineTable({
+    encounterId: v.id("encounters"),
+    playerId: v.id("players"),
+    // The wild creature's id inside the battle, as `wild` on the saved battle names it.
+    wildId: v.string(),
+    boosts: v.number(),
+    energySpent: v.number(),
+    caught: v.boolean(),
+    // The creature it became. Set when the capture succeeded, and only then.
+    creatureId: v.optional(v.id("creatures")),
+    triedAt: v.number(),
+  }).index("by_encounter_wild", ["encounterId", "wildId"]),
 
   encounters: defineTable({
     playerId: v.id("players"),

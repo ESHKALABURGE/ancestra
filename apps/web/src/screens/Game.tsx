@@ -5,15 +5,19 @@ import { AppShell, Card, DEFAULT_DESTINATION, PageFrame } from "../ui-kit";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { FeedScreen } from "./FeedScreen";
 import { ProfileScreen } from "./ProfileScreen";
+import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
 import { StarterScreen } from "./StarterScreen";
 import { TasksScreen } from "./TasksScreen";
+import { TeamScreen } from "./TeamScreen";
 import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
   tasks: <TasksScreen />,
   feed: <FeedScreen />,
   world: <WorldScreen />,
+  team: <TeamScreen />,
+  pvp: <PvpScreen />,
   profile: <ProfileScreen />,
 };
 

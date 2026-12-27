@@ -1,7 +1,7 @@
 // Inheritance and mutation: the five genes an offspring gets from its two parents.
 // The rules are in docs/design/breeding-ex.md sections 1 and 3.2 (D-64). Section numbers below point there.
 import { randomIndex, type Random } from "../random";
-import { BODY_PARTS, type BodyPart, type Skill } from "../skills";
+import { BODY_PARTS, type BodyPart, type CreatureSkill } from "../../../contracts/src/index.ts";
 
 export interface InheritanceSettings {
   /** The chance that one part mutates when both parents are pure (1.2). */
@@ -70,13 +70,13 @@ export function mutationChance(first: Parent, second: Parent, settings: Inherita
 export function breedOffspring(
   first: Parent,
   second: Parent,
-  skills: readonly Skill[],
+  skills: readonly CreatureSkill[],
   settings: InheritanceSettings,
   random: Random,
 ): Offspring {
   const chance = mutationChance(first, second, settings);
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
-  const geneOf = (parent: Parent, part: BodyPart): Skill => {
+  const geneOf = (parent: Parent, part: BodyPart): CreatureSkill => {
     const skill = byId.get(parent.genes[part]);
     if (!skill) throw new Error(`No skill has the id ${parent.genes[part]}.`);
     if (skill.part !== part) throw new Error(`The skill ${skill.id} does not belong on the ${part}.`);

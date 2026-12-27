@@ -4,6 +4,7 @@ import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
+import { captureWaiting } from "./capture";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
@@ -17,13 +18,16 @@ export const here = query({
   handler: async (ctx) => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const { position, energy, movesLeft } = asOfToday(saved, Date.now());
+    const player = asOfToday(saved, Date.now());
+    const { position, energy, movesLeft } = player;
     const fight = await openFight(ctx, saved._id);
+    // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
+    const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
     const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
-      canMove: !fight && (movesLeft > 0 || energy > 0),
+      canMove: !fight && !deciding && (movesLeft > 0 || energy > 0),
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
@@ -74,12 +78,16 @@ const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
 
+/** Said to a player who has won a fight and not yet tried or left each wild creature (docs/design/capture.md 1). */
+const DECIDE_FIRST = "Try or leave the wild creatures you beat first.";
+
 /** One step. The browser only sends a direction. */
 export const move = mutation({
   args: { direction: v.union(...DIRECTIONS.map((direction) => v.literal(direction))) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
     const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
@@ -123,6 +131,7 @@ export const travel = mutation({
   handler: async (ctx, to) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
     const key = mapKey(to);
     if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
     const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
