@@ -1,4 +1,4 @@
-import type { CreatureSkill, EncounterResult } from "../../../../packages/contracts/src/index.ts";
+import type { BodyPart, CreatureSkill, EncounterResult, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
   type BattleEvent,
@@ -6,6 +6,7 @@ import {
   type EffectKind,
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
+import { skillPhrase } from "./effectPhrase";
 
 // Everything the battle screen says about a fight, in a player's words. Nothing here works anything out: each
 // function only puts what the server sent into a sentence. The effects are the menu in docs/design/battle.md
@@ -150,14 +151,40 @@ export interface BattleNames {
 }
 
 /**
- * The names for a fight, from what the server sent: every creature, and every skill it listed for one.
+ * A skill card as the server sends it, as far as naming it goes: one the player may read, or a "?" card for a
+ * skill they have not discovered, which has no id and no name (battle.md 5.2).
  */
-export function battleNames(
-  creatures: readonly (NamedCreature & { skills: readonly { skillId: string; name: string }[] })[],
-): BattleNames {
+export type NamedSkill = { hidden?: false; skillId: string; name: string } | { hidden: true };
+
+/**
+ * The names for a fight, from what the server sent: every creature, and every skill it listed for one that
+ * the player may read. A "?" card names nothing.
+ */
+export function battleNames(creatures: readonly (NamedCreature & { skills: readonly NamedSkill[] })[]): BattleNames {
   const names = creatureNames(creatures);
-  const skills = new Map(creatures.flatMap((creature) => creature.skills.map((skill) => [skill.skillId, skill.name] as const)));
+  const skills = new Map(
+    creatures.flatMap((creature) => creature.skills.flatMap((skill) => (skill.hidden ? [] : [[skill.skillId, skill.name] as const]))),
+  );
   return { creature: (id) => names[id] ?? UNKNOWN_CREATURE, skill: (skillId) => skills.get(skillId) ?? null };
+}
+
+/** What stands in for the name of a skill the player has not discovered, and for what it does (battle.md 5.2). */
+export const UNDISCOVERED = "?";
+
+/** One of a creature's skill cards as the server sends it: one the player may read, or a "?" card. */
+export type SkillCardToSay =
+  | { hidden?: false; name: string; part: BodyPart | null; ex: boolean; target: CreatureSkill["target"]; effects: readonly SkillEffect[] }
+  | { hidden: true; part: BodyPart };
+
+/**
+ * One skill card of a creature as a line, starting with its body part. A card the player may read says what the
+ * skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy." A skill they
+ * have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in a player's words.
+ */
+export function skillCardWords(card: SkillCardToSay, partNames: Record<BodyPart, string>): string {
+  const part = card.part === null ? "" : `${partNames[card.part]}: `;
+  if (card.hidden) return `${part}${UNDISCOVERED}`;
+  return `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
 }
 
 /** A class's own effect is sent as a name in lower case with dashes, such as "venom-touch". This reads "Venom Touch". */

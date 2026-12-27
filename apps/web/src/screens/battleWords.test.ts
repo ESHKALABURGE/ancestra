@@ -9,6 +9,7 @@ import {
   eventSentence,
   resultWords,
   runAwayWords,
+  skillCardWords,
   tidy,
   UNKNOWN_CREATURE,
 } from "./battleWords";
@@ -335,4 +336,32 @@ test("when running away is not offered, the screen says why and that the player 
     "You cannot run away: it costs 2 moves, and you have too few paid moves left and not enough energy to buy more. You can still fight on.",
   );
   expect(runAwayWords({ offered: false, moves: 1, energy: null })).toContain("it costs 1 move,");
+});
+
+const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
+
+test("a skill card the player may read says its part, its name, what it does and who it is aimed at", () => {
+  const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };
+  expect(skillCardWords(lash, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy.");
+  expect(skillCardWords({ ...lash, ex: true, part: "tail" }, PARTS)).toBe("Tail: Made-up Lash (EX). Strike, strength 30. Target: one enemy.");
+  // The plain attack is not a part, so it has none to name.
+  expect(skillCardWords({ ...lash, name: "Plain attack", part: null }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
+});
+
+test("a skill the player has not discovered shows only its body part and a ?", () => {
+  expect(skillCardWords({ hidden: true, part: "crown" }, PARTS)).toBe("Crown: ?");
+  // Whatever else arrived with a "?" card is never put into words.
+  const withMore = { hidden: true as const, part: "tail" as const, key: "hidden:wild-1:tail", waitTurns: null };
+  expect(skillCardWords(withMore, PARTS)).toBe("Tail: ?");
+});
+
+test("a ? card names no skill, and an event that points at one still reads as a sentence", () => {
+  const withHidden = battleNames([
+    { id: "mine-a", side: "player", className: "Alder", skills: [{ skillId: "made-up-lash", name: "Made-up Lash" }] },
+    { id: "wild-1", side: "wild", className: "Cedar", skills: [{ hidden: true }, { skillId: "made-up-bite", name: "Made-up Bite" }] },
+  ]);
+  expect(withHidden.skill("made-up-bite")).toBe("Made-up Bite");
+  expect(withHidden.skill("hidden:wild-1:crown")).toBeNull();
+  const sentence = eventSentence({ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:crown", ex: false, targetId: "mine-a" }, withHidden);
+  expect(sentence).toBe("Wild Cedar 1 used a skill on Your Alder 1.");
 });

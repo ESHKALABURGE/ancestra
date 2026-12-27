@@ -242,6 +242,8 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
   // rolls a number that a plain try misses and three boosts catch.
   await won.withRolls(([one, two, three]) => one >= chanceOf(0, 1) && two < chanceOf(0) && three >= chanceOf(0) && three < chanceOf(0, 3));
   const wild = (await won.saved()).wild;
+  // What the fight itself left discovered: the team's own parts and every move that was used (battle.md 5.1).
+  const discoveredBefore = (await won.player()).discovered;
 
   // A miss with a boost: the energy is gone, and nothing is saved.
   expect(await won.attempt("wild-1", 1)).toEqual({
@@ -254,6 +256,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
   });
   expect(await won.caught()).toEqual([]);
   expect((await won.player()).energy).toBe(40);
+  expect((await won.player()).discovered).toEqual(discoveredBefore);
   expect(await won.spentToday()).toBe(spentBefore + 5);
 
   // A plain try is free, and this one is caught.
@@ -289,9 +292,14 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     });
   }
   expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]);
-  // Their parts count as discovered from now on, each listed once (capture.md 1).
+  // Their parts count as discovered from now on, each listed once (capture.md 1). The two captures added the
+  // parts that were not discovered yet to the end of the list, and nothing else.
   const caughtSkills = [...new Set([wild[1], wild[2]].flatMap((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId)))];
-  expect(discovered.map((entry) => entry.skillId).sort()).toEqual(caughtSkills.sort());
+  const alreadyKnown = new Set(discoveredBefore.map((entry) => entry.skillId));
+  const added = caughtSkills.filter((skillId) => !alreadyKnown.has(skillId));
+  expect(added.length).toBeGreaterThan(0);
+  expect(discovered).toEqual([...discoveredBefore, ...added.map((skillId) => ({ skillId, ex: false }))]);
+  expect(new Set(discovered.map((entry) => entry.skillId)).size).toBe(discovered.length);
   expect(discovered.every((entry) => entry.ex === false)).toBe(true);
 
   // One saved try for each creature, and the screen is told what happened to each.
@@ -320,6 +328,7 @@ test("a caught creature arrives with no EX, whatever it had in the wild", async 
   // EX does not change the capture level: it is Easy, like any creature with no rare part.
   expect((await won.view())!.creatures[0].choices!.map((choice) => choice.hint)).toEqual(hintsOf(0));
   await won.withRolls(([roll]) => roll < chanceOf(0));
+  const discoveredBefore = (await won.player()).discovered;
   const { caught, creatureId } = await won.attempt("wild-1");
   expect(caught).toBe(true);
 
@@ -328,8 +337,12 @@ test("a caught creature arrives with no EX, whatever it had in the wild", async 
   for (const part of BODY_PARTS) {
     expect(kept.genes[part]).toEqual({ skillId: wildGenes[part].skillId, ex: false, exPoints: 0 });
   }
-  // Only the plain versions are discovered: the player owns no EX version.
-  expect((await won.player()).discovered).toEqual(BODY_PARTS.map((part) => ({ skillId: wildGenes[part].skillId, ex: false })));
+  // Only the plain versions are discovered by catching it: the player owns no EX version. The only EX versions
+  // in the list are the ones the player saw this creature use in the fight (battle.md 5.1).
+  const plainBefore = new Set(discoveredBefore.filter((entry) => !entry.ex).map((entry) => entry.skillId));
+  const added = BODY_PARTS.map((part) => wildGenes[part].skillId).filter((skillId) => !plainBefore.has(skillId));
+  expect(added.length).toBeGreaterThan(0);
+  expect((await won.player()).discovered).toEqual([...discoveredBefore, ...added.map((skillId) => ({ skillId, ex: false }))]);
 });
 
 test("a try is refused in plain words, and a refused try changes nothing", async () => {

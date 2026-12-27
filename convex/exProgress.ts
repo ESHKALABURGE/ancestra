@@ -3,6 +3,7 @@ import { awardExForWin, STARTING_EX_SETTINGS } from "../packages/game-rules/src/
 import type { Random } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
+import { discover } from "./discovery";
 
 // EX progress on the server (card #59): what a win against wild creatures adds to the winning team's genes.
 // The design is docs/design/breeding-ex.md section 2 (D-65); section numbers below point there.
@@ -85,6 +86,8 @@ export async function awardExForFight(
       becameEx,
     });
   }
+  // A gene that became EX is an EX version the player now owns, so it is discovered (docs/design/battle.md 5.1, D-75).
+  if (told.some((award) => award.becameEx)) await discover(ctx, player);
   return told;
 }
 

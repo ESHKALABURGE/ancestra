@@ -27,6 +27,7 @@ import { energyForBoosts, STAND_IN_BOOST_ENERGY_COSTS } from "./captureSettings"
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
+import { discover } from "./discovery";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 
@@ -334,7 +335,6 @@ export const attempt = mutation({
 
     const now = Date.now();
     let creatureId: Id<"creatures"> | undefined;
-    let discovered = player.discovered;
     if (caught) {
       // A captured creature arrives with no EX on any gene, whatever it had in the wild (1, D-65).
       const genes = Object.fromEntries(
@@ -351,15 +351,11 @@ export const attempt = mutation({
       creatureSchema.parse(made);
       creatureId = await ctx.db.insert("creatures", made);
       // Its parts count as discovered from now on (1, D-75). It has no EX, so no EX version is discovered.
-      const known = new Set(discovered.filter((entry) => !entry.ex).map((entry) => entry.skillId));
-      const added = BODY_PARTS.map((part) => genes[part].skillId).filter((skillId) => !known.has(skillId));
-      discovered = [...discovered, ...[...new Set(added)].map((skillId) => ({ skillId, ex: false }))];
+      await discover(ctx, player);
     }
 
     // The energy is spent whether or not the capture succeeded. That is the gamble (3).
-    if (energySpent > 0 || discovered !== player.discovered) {
-      await ctx.db.patch(player._id, { energy: player.energy - energySpent, discovered });
-    }
+    if (energySpent > 0) await ctx.db.patch(player._id, { energy: player.energy - energySpent });
     await recordEnergy(ctx, player, { spent: energySpent });
 
     const row: WithoutSystemFields<Doc<"captureAttempts">> = {

@@ -19,6 +19,7 @@ import type * as captureShape from "../captureShape.js";
 import type * as classes from "../classes.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
+import type * as discovery from "../discovery.js";
 import type * as eggShape from "../eggShape.js";
 import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   classes: typeof classes;
   creatures: typeof creatures;
   crons: typeof crons;
+  discovery: typeof discovery;
   eggShape: typeof eggShape;
   encounterTables: typeof encounterTables;
   energy: typeof energy;

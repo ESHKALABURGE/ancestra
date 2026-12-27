@@ -29,6 +29,7 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
+import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
@@ -355,6 +356,8 @@ export const collect = mutation({
     creatureSchema.parse(creature);
     const creatureId = await ctx.db.insert("creatures", creature);
     await ctx.db.delete(eggId);
+    // Its parts count as discovered from now on, a mutated part included (docs/design/battle.md 5.1, D-75).
+    await discover(ctx, player);
 
     const found = classOf(genes);
     if (!found) return { creatureId, readable: false };

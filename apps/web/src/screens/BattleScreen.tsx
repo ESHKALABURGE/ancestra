@@ -10,6 +10,7 @@ import {
   exAwardSentence,
   resultWords,
   runAwayWords,
+  skillCardWords,
   TARGET_WORDS,
   tidy,
 } from "./battleWords";
@@ -29,6 +30,11 @@ import { useAction } from "./useAction";
 // Running away (card #199, battle.md 4.1): the server says whether the player can pay to run away now and what
 // it costs. The button is shown only when it is offered, with its cost beside it. When it is not offered the
 // screen says why. The server refuses it either way if the player cannot pay.
+//
+// Undiscovered skills (card #197, battle.md 5): each wild creature lists its five body parts. A skill the player
+// has not discovered arrives from the server as a "?" card with no name and nothing about what it does, and is
+// shown as its body part and a "?". The browser is never sent what it hides. A player's own creatures never
+// have a "?" card, and their skills are listed where they always were: as the moves on their turn.
 //
 // The only things kept in the browser are which move is waiting for its target, and which fight is on the
 // screen, so its result can still be shown after it has ended.
@@ -176,17 +182,18 @@ export function BattleScreen({
     else setWaiting(next.wait);
   };
   // The creature's own skills in their fixed order, ready or waiting, then any other move the server allows:
-  // the plain attack, which is not one of its five skills.
+  // the plain attack, which is not one of its five skills. A player's own creature never has a "?" card. If one
+  // ever arrived, it would be left out here, and its move would still be offered with the other moves.
   const choices = !turn || !actor
     ? []
     : [
-        ...actor.skills.map((skill) => ({
-          skill,
-          move: turn.moves.find((candidate) => candidate.skillId === skill.skillId),
-          waitTurns: skill.waitTurns ?? 0,
-        })),
+        ...actor.skills.flatMap((skill) =>
+          skill.hidden
+            ? []
+            : [{ skill, move: turn.moves.find((candidate) => candidate.skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 }],
+        ),
         ...turn.moves
-          .filter((move) => !actor.skills.some((skill) => skill.skillId === move.skillId))
+          .filter((move) => !actor.skills.some((skill) => !skill.hidden && skill.skillId === move.skillId))
           .map((move) => ({ skill: move, move, waitTurns: 0 })),
       ];
 
@@ -279,6 +286,13 @@ export function BattleScreen({
                   tone="health"
                 />
                 <p>{effectsOnCreature(creature.effects)}</p>
+                {side !== "player" && creature.skills.length > 0 && (
+                  <ul>
+                    {creature.skills.map((card) => (
+                      <li key={card.hidden ? card.key : card.skillId}>{skillCardWords(card, PART_NAMES)}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
         </Card>

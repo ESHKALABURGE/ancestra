@@ -1,12 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import {
-  BODY_PARTS,
-  type BodyPart,
-  type Creature,
-  type CreatureSkill,
-  type EncounterResult,
-  type SkillEffect,
-} from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type Creature, type EncounterResult } from "../packages/contracts/src/index.ts";
 import {
   LARGEST_TEAM,
   legalMoves,
@@ -45,6 +38,17 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { savedBattleSchema } from "./battleShape";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
+import {
+  discover,
+  eventsFor,
+  knownTo,
+  revealedByEvents,
+  shownSkillCard,
+  skillCards,
+  type Known,
+  type ShownSkillCard,
+  type SkillCard,
+} from "./discovery";
 import { ENCOUNTER_TABLES } from "./encounterTables";
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { finishFight, openFight } from "./fightEnd";
@@ -86,8 +90,12 @@ import { WORLD } from "./world";
 //   `moveToToday` (convex/session.ts, the map's), with `endedBy: "reset"`. Its battle stops being playable with
 //   it and gives no EX, because only a battle that is played to a win does.
 //
-// Not built here: boss fights (#115) and hiding skills a player has not discovered (#197). Capture is
-// convex/capture.ts (#54).
+// - Undiscovered skills (#197, battle.md 5): a skill of a wild creature that the player has not discovered is
+//   sent as a "?" card, and never by its id, name or what it does. A move that is used is discovered in the same
+//   step that plays it (`beginBattle` and `move`), so the events and the view that follow already show it.
+//   What a player knows, and what a browser may be sent, has one home: convex/discovery.ts.
+//
+// Not built here: boss fights (#115). Capture is convex/capture.ts (#54).
 
 /** The two sides of a battle on the map. */
 export const PLAYER_SIDE = "player";
@@ -340,6 +348,8 @@ export async function beginBattle(
   };
   savedBattleSchema.parse(row);
   const battleId = await ctx.db.insert("battles", row);
+  // Every move used before the player's first turn is discovered now, with every skill on their own creatures (5.1).
+  await discover(ctx, player, revealedByEvents(played.events));
   const end = await tellTheMapIfOver(ctx, player, fight, { battleId, battle: played.battle, random });
   return end?.result ?? null;
 }
@@ -439,29 +449,21 @@ export const move = mutation({
     playWildTurns(played, saved.wild, saved.sharpness, rules, random.next);
 
     await ctx.db.patch(saved._id, { battle: played.battle, events: played.events, randomDraws: random.used() });
+    // A move that is used is discovered in the same step (5.3), so the events sent back already show it.
+    const known = await discover(ctx, player, revealedByEvents(played.events));
     const end = await tellTheMapIfOver(ctx, player, fight, { battleId: saved._id, battle: played.battle, random });
     return {
       encounterId: fight._id,
       eventsFrom: before.length,
-      events: played.events.slice(before.length),
+      events: eventsFor(known, played.battle.fighters, PLAYER_SIDE, played.events.slice(before.length)),
       result: end?.result ?? null,
       exAwards: end?.exAwards ?? [],
     };
   },
 });
 
-/** One skill as the battle screen shows it. */
-export interface BattleSkillView {
-  skillId: string;
-  name: string;
-  /** The body part it sits on. Null for the plain attack, which is not a gene. */
-  part: BodyPart | null;
-  /** True when it is the EX version. `effects` are then the EX version's. */
-  ex: boolean;
-  target: CreatureSkill["target"];
-  /** What it does for this creature. */
-  effects: SkillEffect[];
-}
+/** One skill as the battle screen shows it, when the player may read it. Its shape has one home: convex/discovery.ts. */
+export type BattleSkillView = ShownSkillCard;
 
 /** One creature as the battle screen shows it. */
 export interface BattleCreatureView {
@@ -477,11 +479,13 @@ export interface BattleCreatureView {
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * The player's own creature: its five skills, each with how many of its own turns until it is ready (0 when
-   * it is ready). A wild creature: only the skills it has been seen to use in this fight, in the order they
-   * were first seen, and `waitTurns` is always null.
+   * Its five skills, in body-part order: crown, eyes, arms, mantle, tail.
+   *
+   * The player's own creature: every card can be read, each with how many of its own turns until it is ready
+   * (0 when it is ready). A wild creature: a skill the player has discovered can be read, and any other is a
+   * "?" card that says only which body part it is (battle.md 5.2). `waitTurns` is always null.
    */
-  skills: (BattleSkillView & { waitTurns: number | null })[];
+  skills: (SkillCard & { waitTurns: number | null })[];
 }
 
 /** Everything the battle screen is told. */
@@ -528,32 +532,15 @@ export type BattleView =
 const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
 
-/** One of a creature's own skills as the screen shows it: the EX version's effects when it runs as EX. */
-const skillView = (skill: CreatureSkill, ex: boolean): BattleSkillView => ({
-  skillId: skill.id,
-  name: skill.name,
-  part: skill.part,
-  ex,
-  target: skill.target,
-  effects: ex ? skill.exEffects : skill.effects,
-});
-
-function creatureView(fighter: Fighter, events: readonly BattleEvent[]): BattleCreatureView {
-  const isEx = (skillId: string) => fighter.exSkillIds?.includes(skillId) ?? false;
-  let skills: BattleCreatureView["skills"];
-  if (fighter.side === PLAYER_SIDE) {
-    skills = fighter.skills.map((skill) => ({ ...skillView(skill, isEx(skill.id)), waitTurns: fighter.waits[skill.id] ?? 0 }));
-  } else {
-    // A wild creature's skills are sent only once the player has seen them used in this fight. The rest stay on
-    // the server, so they cannot be read out of the page. (Card #197 does the full job across fights.)
-    const seen = new Set(
-      events.flatMap((event) => (event.type === "skillUsed" && event.byId === fighter.id ? [event.skillId] : [])),
-    );
-    skills = [...seen].flatMap((skillId) => {
-      const skill = fighter.skills.find((candidate) => candidate.id === skillId);
-      return skill ? [{ ...skillView(skill, isEx(skillId)), waitTurns: null }] : [];
-    });
-  }
+/** One creature as this player may see it. `known` is everything the player has discovered. */
+function creatureView(fighter: Fighter, known: Known): BattleCreatureView {
+  const own = fighter.side === PLAYER_SIDE;
+  // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so it
+  // cannot be read out of the page, and how long a wild creature's skills still wait is never sent.
+  const skills = skillCards(known, fighter, own).map((card) => ({
+    ...card,
+    waitTurns: own && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
+  }));
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -577,9 +564,10 @@ function creatureView(fighter: Fighter, events: readonly BattleEvent[]): BattleC
  *
  * Closing and reopening the app is only asking this again.
  *
- * Never sent: the seed, a wild creature's style, the table's sharpness, a wild creature's genes, stats or
- * unused skills, any creature's turn bar, or anything else that would let a player work out what the wild side
- * will do or what is about to be rolled.
+ * Never sent: the seed, a wild creature's style, the table's sharpness, a wild creature's genes or stats, a wild
+ * creature's skill the player has not discovered (battle.md 5: it is sent as a "?" card), how long a wild
+ * creature's skills still wait, any creature's turn bar, or anything else that would let a player work out what
+ * the wild side will do or what is about to be rolled.
  */
 export const view = query({
   args: { encounterId: v.optional(v.id("encounters")), sinceEvent: v.optional(v.number()) },
@@ -603,6 +591,7 @@ export const view = query({
 
     const battle = battleIn(saved);
     const events = eventsIn(saved);
+    const known = await knownTo(ctx, player);
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
     // over even though nobody won the battle.
     const going = fight.outcome === undefined && battle.winner === null && battle.actorId !== null;
@@ -613,15 +602,15 @@ export const view = query({
       status: going ? "going" : "over",
       encounterId: fight._id,
       kind: fight.kind,
-      creatures: battle.fighters.map((fighter) => creatureView(fighter, events)),
+      creatures: battle.fighters.map((fighter) => creatureView(fighter, known)),
       turn: actor
         ? {
             creatureId: actor.id,
             moves: legalMoves(battle, rules).map(({ skillId, targets }) => {
               const own = actor.skills.find((skill) => skill.id === skillId);
               const { target, effects } = plainAttack(rules.settings);
-              const skill = own
-                ? skillView(own, actor.exSkillIds?.includes(skillId) ?? false)
+              const skill: BattleSkillView = own
+                ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false)
                 : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
               return { ...skill, targets };
             }),
@@ -630,7 +619,7 @@ export const view = query({
       upcomingTurns: going ? turnQueue(battle, rules, UPCOMING_TURNS_SENT) : [],
       tieBreakOrder: [...battle.turnOrder.tieBreakOrder],
       eventsFrom: from,
-      events: events.slice(from),
+      events: eventsFor(known, battle.fighters, PLAYER_SIDE, events.slice(from)),
       eventCount: events.length,
       result: fight.outcome?.result ?? null,
       endedBy: fight.outcome?.endedBy ?? null,

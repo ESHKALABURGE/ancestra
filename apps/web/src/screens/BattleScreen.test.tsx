@@ -7,7 +7,9 @@ vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 type Battle = Exclude<FightView, { status: "notStarted" }>;
 type Creature = Battle["creatures"][number];
-type Skill = Creature["skills"][number];
+type Card = Creature["skills"][number];
+/** A skill card the player may read. A "?" card is `HIDDEN` below. */
+type Skill = Extract<Card, { hidden?: false }>;
 type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
 type RunAway = NonNullable<Battle["runAway"]>;
@@ -52,6 +54,13 @@ const WAVE = skill("Wave", { target: "allEnemies", effects: [{ effect: "sweep", 
 const MEND = skill("Mend", { target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "heal", strength: 15 }] });
 const SHELL = skill("Shell", { target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], waitTurns: 2 });
 const HUSH = skill("Hush", { effects: [{ effect: "stun" }], waitTurns: 1 });
+/** A "?" card, as the server sends a skill the player has not discovered: its body part and nothing about the skill. */
+const hidden = (creatureId: string, part: Card["part"] & string): Card => ({
+  hidden: true,
+  key: `hidden:${creatureId}:${part}`,
+  part,
+  waitTurns: null,
+});
 const PLAIN: TurnMove = {
   skillId: "plain-attack",
   name: "Plain attack",
@@ -363,4 +372,68 @@ test("after a win, the result says what each gene earned toward EX", () => {
   const text = words(view);
   expect(text).toContain(`Your Alder 1's Crown skill, ${LASH.name}, earned 5 EX points. It has 45 of 100.`);
   expect(text).toContain("Your Alder 1's Tail skill earned 10 EX points and is now EX.");
+});
+
+test("a wild creature lists its five body parts: a skill the player has not discovered is its part and a ?", () => {
+  const bite = skill("Bite", { waitTurns: null });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Alder", { skills: [LASH, WAVE, MEND, SHELL, HUSH] }),
+      creature("wild-1", "wild", "Cedar", {
+        skills: [hidden("wild-1", "crown"), hidden("wild-1", "eyes"), bite, hidden("wild-1", "mantle"), gust],
+      }),
+      creature("wild-2", "wild", "Cedar", { skills: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => hidden("wild-2", part)) }),
+    ],
+  });
+  const text = words(view);
+  expect(text).toContain(
+    "Wild Cedar 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: Made-up Bite. Strike, strength 30. Target: one enemy. " +
+      "Mantle: ? Tail: Made-up Gust (EX). Sweep, strength 18. Target: all enemies.",
+  );
+  expect(text).toContain("Wild Cedar 2 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: ? Mantle: ? Tail: ? ");
+  // A "?" card has no name to show and nothing to press, and nothing about it is on the page but its part.
+  expect(text).not.toMatch(/undefined|null|NaN|hidden:/);
+  expect(page(view)).not.toContain("hidden:");
+});
+
+test("a player's own creatures never show a ?: their skills are the moves on their turn, each by name", () => {
+  const text = words(going());
+  expect(text).not.toContain("?");
+  expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Your Alder 2 Health");
+});
+
+test("a ? card among the creature's own skills, which the server never sends, breaks nothing: every move is still offered", () => {
+  const view = going({
+    creatures: [creature("mine-a", "player", "Alder", { skills: [hidden("mine-a", "arms"), WAVE] }), creature("wild-1", "wild", "Cedar")],
+    turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
+  });
+  expect(buttons(view).map((button) => button.label)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Run away"]);
+  expect(words(view)).not.toMatch(/undefined|null|NaN/);
+});
+
+test("a move that has just been discovered reads by its name in what happened, and its card is shown", () => {
+  const bite = skill("Bite", { waitTurns: null });
+  const used: Battle["events"] = [
+    { type: "skillUsed", byId: "wild-1", skillId: bite.skillId, ex: false, targetId: "mine-a" },
+    { type: "damage", byId: "wild-1", skillId: bite.skillId, targetId: "mine-a", amount: 30, lucky: false, absorbed: 0, healthLost: 30, healthLeft: 80, defeated: false },
+  ];
+  const before = going({ creatures: [creature("mine-a", "player", "Alder", { skills: [LASH] }), creature("wild-1", "wild", "Cedar", { skills: [hidden("wild-1", "arms")] })] });
+  expect(words(before)).toContain("Arms: ?");
+  expect(words(before)).not.toContain("Made-up Bite");
+  const after = going({
+    creatures: [creature("mine-a", "player", "Alder", { skills: [LASH] }), creature("wild-1", "wild", "Cedar", { skills: [bite] })],
+    events: used,
+    eventCount: 2,
+  });
+  expect(words(after)).toContain("Arms: Made-up Bite. Strike, strength 30. Target: one enemy.");
+  expect(words(after)).toContain("What happened Wild Cedar 1 used Made-up Bite on Your Alder 1. Your Alder 1 was hit for 30 damage. It has 80 Health left.");
+  // If an event ever pointed at a "?" card, it would name no skill and show no id.
+  const pointing = going({
+    creatures: before.creatures,
+    events: [{ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:arms", ex: false, targetId: "mine-a" }],
+    eventCount: 1,
+  });
+  expect(words(pointing)).toContain("What happened Wild Cedar 1 used a skill on Your Alder 1.");
+  expect(page(pointing)).not.toContain("hidden:");
 });
