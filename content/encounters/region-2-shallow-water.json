@@ -1,0 +1,23 @@
+{
+  "id": "region-2-shallow-water",
+  "regionId": "region-2",
+  "sharpness": 0.5,
+  "captureModifier": 0,
+  "exValue": 8,
+  "exGenes": 0,
+  "favouredClassId": "emberoth",
+  "skillTiers": [1, 2],
+  "mixedPartChance": 0.25,
+  "groupSizes": [
+    { "size": 1, "weight": 1 },
+    { "size": 2, "weight": 2 },
+    { "size": 3, "weight": 1 }
+  ],
+  "creatures": [
+    { "classId": "thalune", "style": "guardian", "weight": 1 }
+  ],
+  "rareSkillIds": [
+    "ocean-mantle",
+    "ocean-swell"
+  ]
+}

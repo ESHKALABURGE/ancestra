@@ -25,7 +25,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 **World (Kristian)**
 - A universe of 9 by 9 maps, in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`). Some maps open at launch. At least one area locked behind total level plus a boss.
-- Tiles are empty or an encounter. Each step costs energy.
+- Six tile types: some block the way, and any tile a player can walk on can start an encounter ([docs/design/world.md](design/world.md) section 6). Each step costs energy.
 
 **Creatures (Jason)**
 - Five to seven classes with stat bonuses. Speed is a stat.

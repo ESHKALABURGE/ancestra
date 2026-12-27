@@ -1,0 +1,85 @@
+import { ConvexError, v } from "convex/values";
+import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { levelFromXp } from "../packages/game-rules/src/levels.ts";
+import { periodOf } from "../packages/game-rules/src/period.ts";
+import { dayToTick } from "../packages/game-rules/src/ticking.ts";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { recordEnergy } from "./energy";
+import { asOfToday, findPlayer, playerForChange } from "./session";
+import { SAME_DAY_ONLY } from "./settings";
+import { rewardFor, ROLLOVER, TASKS } from "./standIns";
+
+/** The tick that already fills this period, if there is one. */
+async function tickFor(ctx: QueryCtx, playerId: Id<"players">, taskId: string, period: string) {
+  const logs = await ctx.db
+    .query("activityLogs")
+    .withIndex("by_player_task_period", (q) => q.eq("playerId", playerId).eq("taskId", taskId).eq("period", period))
+    .collect();
+  return logs.find((log) => log.removedAt === undefined);
+}
+
+/** The signed-in player's XP in each life skill, and every task with whether it is done. */
+export const list = query({
+  args: {},
+  handler: async (ctx) => {
+    const saved = await findPlayer(ctx);
+    if (!saved) return null;
+    const player = asOfToday(saved, Date.now());
+    const xpRows = await ctx.db
+      .query("playerLifeSkills")
+      .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
+      .collect();
+    return {
+      lifeSkills: LIFE_SKILL_IDS.map((id) => {
+        const xp = xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0;
+        return { id, xp, ...levelFromXp(xp) };
+      }),
+      tasks: await Promise.all(
+        TASKS.map(async (task) => ({
+          ...task,
+          ...rewardFor(task),
+          done: (await tickFor(ctx, player._id, task.id, periodOf(player.day, task.rhythm, ROLLOVER))) !== undefined,
+        })),
+      ),
+    };
+  },
+});
+
+/** Ticks a task. The browser only says which one; what it pays is decided here. */
+export const tick = mutation({
+  args: { taskId: v.string(), day: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const player = await playerForChange(ctx);
+    const task = TASKS.find((t) => t.id === args.taskId);
+    if (!task) throw new ConvexError("That task does not exist.");
+    const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
+    if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
+    const period = periodOf(day, task.rhythm, ROLLOVER);
+    if (await tickFor(ctx, player._id, task.id, period)) {
+      throw new ConvexError("You already ticked this. It opens again after it resets.");
+    }
+
+    const { xp, energy } = rewardFor(task);
+    const { lifeSkillId, rhythm } = task;
+    await ctx.db.insert("activityLogs", {
+      playerId: player._id,
+      taskId: task.id,
+      lifeSkillId,
+      rhythm,
+      day,
+      period,
+      xp,
+      energy,
+      loggedAt: Date.now(),
+    });
+    const skill = await ctx.db
+      .query("playerLifeSkills")
+      .withIndex("by_player_skill", (q) => q.eq("playerId", player._id).eq("lifeSkillId", lifeSkillId))
+      .unique();
+    if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + xp });
+    else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp });
+    await ctx.db.patch(player._id, { energy: player.energy + energy });
+    await recordEnergy(ctx, player, { earned: energy });
+  },
+});

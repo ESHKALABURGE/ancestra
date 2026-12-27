@@ -1,0 +1,193 @@
+import { describe, expect, test } from "vitest";
+import {
+  activityLogSchema,
+  creatureClassSchema,
+  creatureSchema,
+  encounterSchema,
+  playerSchema,
+  regionSchema,
+  TILE_TYPES,
+  tileAt,
+  worldMapSchema,
+  taskSchema,
+  WORLD_SIZE,
+} from "./index.ts";
+
+const ok = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) =>
+  schema.safeParse(value).success;
+const position = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 7, y: 7 } };
+
+describe("player", () => {
+  const player = {
+    displayName: "Test",
+    resetTime: "03:00",
+    timeZone: "Asia/Manila",
+    day: "2026-12-27",
+    energy: 20,
+    movesLeft: 0,
+    quietMovesLeft: 0,
+    position,
+    visitedMaps: ["1,1/1,1"],
+    bossesBeaten: [],
+    discovered: [{ skillId: "a", ex: false }],
+    teamIds: [],
+    createdAt: 0,
+  };
+  test("can owe energy, but not moves", () => {
+    expect(ok(playerSchema, player)).toBe(true);
+    expect(ok(playerSchema, { ...player, energy: -5 })).toBe(true);
+    expect(ok(playerSchema, { ...player, movesLeft: -1 })).toBe(false);
+  });
+  test("is on a day that exists", () => {
+    expect(ok(playerSchema, { ...player, day: "2026-02-30" })).toBe(false);
+  });
+  test("has a real reset time and at most three creatures in the team", () => {
+    expect(ok(playerSchema, { ...player, resetTime: "25:00" })).toBe(false);
+    expect(ok(playerSchema, { ...player, teamIds: ["a", "b", "c", "d"] })).toBe(false);
+  });
+  test("must stand on a tile that exists", () => {
+    const off = { ...position, tile: { x: WORLD_SIZE.tiles, y: 0 } };
+    expect(ok(playerSchema, { ...player, position: off })).toBe(false);
+  });
+});
+
+describe("tasks and ticks", () => {
+  test("a task belongs to one of the five life skills and has a rhythm", () => {
+    const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
+    expect(ok(taskSchema, task)).toBe(true);
+    expect(ok(taskSchema, { ...task, lifeSkillId: "chess" })).toBe(false);
+    expect(ok(taskSchema, { ...task, rhythm: "yearly" })).toBe(false);
+  });
+  test("a tick keeps what it paid, and stays on record when removed", () => {
+    const log = {
+      playerId: "p",
+      taskId: "run-1",
+      lifeSkillId: "running",
+      rhythm: "daily",
+      day: "2026-12-27",
+      period: "2026-12-27",
+      xp: 1,
+      energy: 1,
+      loggedAt: 0,
+    };
+    expect(ok(activityLogSchema, log)).toBe(true);
+    expect(ok(activityLogSchema, { ...log, removedAt: 1 })).toBe(true);
+    expect(ok(activityLogSchema, { ...log, xp: -5 })).toBe(false);
+    expect(ok(activityLogSchema, { ...log, energy: 0.5 })).toBe(false);
+    expect(ok(activityLogSchema, { ...log, day: "yesterday" })).toBe(false);
+  });
+});
+
+describe("creatures", () => {
+  const gene = { skillId: "a", ex: false, exPoints: 0 };
+  const creature = {
+    ownerId: "p",
+    genes: { crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene },
+    origin: "bred",
+    parentIds: ["x", "y"],
+    breedCount: 0,
+    createdAt: 0,
+  };
+  test("have all five genes, and either two parents or none", () => {
+    expect(ok(creatureSchema, creature)).toBe(true);
+    expect(ok(creatureSchema, { ...creature, origin: "captured", parentIds: [] })).toBe(true);
+    expect(ok(creatureSchema, { ...creature, parentIds: ["x"] })).toBe(false);
+    const { tail: _tail, ...four } = creature.genes;
+    expect(ok(creatureSchema, { ...creature, genes: four })).toBe(false);
+  });
+  test("have parents only when they were bred", () => {
+    expect(ok(creatureSchema, { ...creature, parentIds: [] })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "captured" })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "starter" })).toBe(false);
+    expect(ok(creatureSchema, { ...creature, origin: "starter", parentIds: [] })).toBe(true);
+  });
+
+  const skill = {
+    id: "red-arms-1",
+    classId: "red",
+    part: "arms",
+    name: "Test",
+    tier: 1,
+    rare: false,
+    target: "oneEnemy",
+    effects: [{ effect: "strike", strength: 30 }],
+    exEffects: [{ effect: "strike", strength: 33 }],
+  };
+  const creatureClass = { id: "red", name: "Red", theme: "Test", bonus: { attack: 10 }, skills: [skill] };
+  test("a skill has one or two effects from the menu", () => {
+    const withEffects = (effects: unknown[]) => ({ ...creatureClass, skills: [{ ...skill, effects }] });
+    expect(ok(creatureClassSchema, creatureClass)).toBe(true);
+    expect(ok(creatureClassSchema, withEffects([]))).toBe(false);
+    expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
+    expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
+  });
+  test("a skill may say in plain words what it and its EX version do", () => {
+    const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
+    expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
+    expect(ok(creatureClassSchema, withWords({ description: "" }))).toBe(false);
+  });
+  test("a class file holds only its own skills", () => {
+    expect(ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, classId: "blue" }] })).toBe(false);
+  });
+});
+
+describe("regions", () => {
+  const tiles = Array(15).fill(".".repeat(15));
+  const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
+  const region = { id: "region-1", label: "Region 1", cell: { x: 1, y: 1 }, access: { kind: "open" }, maps };
+  test("have nine maps, each in its own place", () => {
+    expect(ok(regionSchema, region)).toBe(true);
+    expect(ok(regionSchema, { ...region, maps: maps.slice(1) })).toBe(false);
+    expect(ok(regionSchema, { ...region, maps: [maps[1], ...maps.slice(1)] })).toBe(false);
+  });
+  test("a locked one names the boss and the unlock that open it", () => {
+    expect(ok(regionSchema, { ...region, access: { kind: "gated" } })).toBe(false);
+    expect(ok(regionSchema, { ...region, access: { kind: "gated", bossRef: "b", unlockId: "u" } })).toBe(true);
+  });
+});
+
+test("an unfinished fight has no outcome yet, and a finished one says how it ended", () => {
+  const fight = { playerId: "p", kind: "wild", encounterRef: "e", position, teamIds: ["a"], seed: 1, startedAt: 0 };
+  expect(ok(encounterSchema, fight)).toBe(true);
+  expect(ok(encounterSchema, { ...fight, outcome: { result: "fled", endedBy: "played", endedAt: 1 } })).toBe(true);
+  expect(ok(encounterSchema, { ...fight, outcome: { result: "draw", endedBy: "played", endedAt: 1 } })).toBe(false);
+});
+
+test("a fight needs one to three creatures", () => {
+  const fight = { playerId: "p", kind: "wild", encounterRef: "e", position, seed: 1, startedAt: 0 };
+  expect(ok(encounterSchema, { ...fight, teamIds: [] })).toBe(false);
+  expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c"] })).toBe(true);
+  expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c", "d"] })).toBe(false);
+});
+
+test("a map holds all 225 of its tiles, each one a known type", () => {
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~=#T..........", ...Array(14).fill(".".repeat(15))] };
+  expect(ok(worldMapSchema, map)).toBe(true);
+  expect(ok(worldMapSchema, { ...map, tiles: undefined })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: map.tiles.slice(1) })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: ["..............", ...map.tiles.slice(1)] })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: ["?..............", ...map.tiles.slice(1)] })).toBe(false);
+});
+
+test("a tile is found by its column and its row, and says what it does", () => {
+  const map = worldMapSchema.parse({
+    map: { x: 0, y: 0 },
+    entrance: { x: 7, y: 7 },
+    tiles: ["*~=#T..........", "..#............", ...Array(13).fill(".".repeat(15))],
+  });
+  expect([0, 1, 2, 3, 4, 5].map((x) => tileAt(map, { x, y: 0 }).label)).toEqual([
+    "Wild growth",
+    "Shallow water",
+    "Deep water",
+    "Rock",
+    "Trees",
+    "Open ground",
+  ]);
+  expect(tileAt(map, { x: 2, y: 1 })).toEqual({ label: "Rock", walk: false });
+});
+
+test("wild growth has the same creatures as open ground and more fights, and a blocked tile has neither", () => {
+  expect(TILE_TYPES["*"].creatures).toBe(TILE_TYPES["."].creatures);
+  expect(TILE_TYPES["*"].encounterChance).toBeGreaterThan(TILE_TYPES["."].encounterChance);
+  for (const type of Object.values(TILE_TYPES)) expect("encounterChance" in type).toBe(type.walk);
+});

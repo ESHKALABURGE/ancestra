@@ -1,0 +1,88 @@
+import { expect, test } from "vitest";
+import { checkContent } from "./content-checker.ts";
+
+const open = ".".repeat(15);
+/** Fifteen rows of open ground, with some rows drawn over. */
+const draw = (rows: Record<number, string> = {}) => Array.from({ length: 15 }, (_, y) => rows[y] ?? open);
+type Tiles = string[];
+/** A region whose maps are all open ground, except the ones drawn here by "x,y". */
+const region = (id: string, x: number, drawn: Record<string, Tiles> = {}, first: object = {}) => ({
+  path: `regions/${id}.json`,
+  text: JSON.stringify({
+    id,
+    label: id,
+    cell: { x, y: 1 },
+    access: { kind: "open" },
+    maps: Array.from({ length: 9 }, (_, i) => {
+      const map = { x: i % 3, y: Math.floor(i / 3) };
+      return { map, entrance: { x: 7, y: 7 }, tiles: drawn[`${map.x},${map.y}`] ?? draw(), ...(i ? {} : first) };
+    }),
+  }),
+});
+const problems = (...files: { path: string; text: string }[]) => checkContent(files).problems;
+
+test("open ground everywhere obeys every rule", () => {
+  expect(problems(region("a", 0), region("b", 1))).toEqual([]);
+});
+
+test("rule 1: every one of the 225 tiles is a known type", () => {
+  expect(problems(region("a", 0, { "1,2": draw({ 4: "...?..........." }) }))).toEqual([
+    'regions/a.json: map 1,2: tile 3,4 is "?", which is not a tile type',
+  ]);
+  expect(problems(region("a", 0, { "1,2": draw({ 4: "..." }) }))).toEqual(["regions/a.json: map 1,2: row 4 has 3 tiles, and needs 15"]);
+  expect(problems(region("a", 0, { "1,2": draw().slice(1) }))).toEqual([
+    "regions/a.json: map 1,2: it has 14 rows of tiles, and needs 15",
+  ]);
+  expect(problems(region("a", 0, {}, { tiles: undefined }))).toEqual(["regions/a.json: map 0,0: its tiles are missing"]);
+});
+
+test("rule 2: the entrance and the boss stand on tiles that can be walked on", () => {
+  const tiles = draw({ 5: ".......=.......", 7: ".......#......." });
+  expect(problems(region("a", 0, { "0,0": tiles }))).toEqual([
+    "regions/a.json: map 0,0: the entrance is on tile 7,7, which is rock and cannot be walked on",
+  ]);
+  const boss = { entrance: { x: 1, y: 1 }, boss: { tile: { x: 7, y: 5 }, bossRef: "big" } };
+  expect(problems(region("a", 0, { "0,0": tiles }, boss))).toEqual([
+    "regions/a.json: map 0,0: the boss is on tile 7,5, which is deep water and cannot be walked on",
+  ]);
+});
+
+test("rule 3: every tile that can be walked on can be reached from the entrance", () => {
+  const pocket = draw({ 1: "..T............", 2: ".T.T...........", 3: "..T............" });
+  expect(problems(region("a", 0, { "2,1": pocket }))).toEqual(["regions/a.json: map 2,1: tile 2,2 cannot be reached from the entrance"]);
+  const doorway = draw({ 1: "..~............", 2: ".T.T...........", 3: "..T............" });
+  expect(problems(region("a", 0, { "2,1": doorway }))).toEqual([]);
+});
+
+test("rule 4: the edges of two touching maps match", () => {
+  expect(problems(region("a", 0, { "0,0": draw({ 3: "..............#" }) }))).toEqual([
+    "regions/a.json: map 0,0: tile 14,3 and tile 0,3 of map 1,0 meet, but only one of them can be walked on",
+  ]);
+  expect(problems(region("a", 0, { "1,1": draw({ 14: ".....=........." }) }))).toEqual([
+    "regions/a.json: map 1,1: tile 5,14 and tile 5,0 of map 1,2 meet, but only one of them can be walked on",
+  ]);
+});
+
+test("rule 4: there is at least one way through between two touching maps", () => {
+  const wall = "T".repeat(15);
+  const wallOnTheRight = `${".".repeat(14)}T`;
+  const wallOnTheLeft = `T${".".repeat(14)}`;
+  // Trees between map 1,0 and map 1,1. The maps on both sides have a tree in the corner, so that every edge matches.
+  const drawn = {
+    "0,0": draw({ 14: wallOnTheRight }),
+    "1,0": draw({ 14: wall }),
+    "2,0": draw({ 14: wallOnTheLeft }),
+    "0,1": draw({ 0: wallOnTheRight }),
+    "1,1": draw({ 0: wall }),
+    "2,1": draw({ 0: wallOnTheLeft }),
+  };
+  expect(problems(region("a", 0, drawn))).toEqual(["regions/a.json: map 1,0: there is no way through to map 1,1"]);
+});
+
+test("rule 4: two regions only have to match on the map where they join", () => {
+  const edge = (row: number) => draw({ [row]: "..............#" });
+  expect(problems(region("a", 0, { "2,0": edge(5) }), region("b", 1))).toEqual([]);
+  expect(problems(region("a", 0, { "2,1": edge(5) }), region("b", 1))).toEqual([
+    "regions/a.json: map 2,1: tile 14,5 and tile 0,5 of map 0,1 of regions/b.json meet, but only one of them can be walked on",
+  ]);
+});

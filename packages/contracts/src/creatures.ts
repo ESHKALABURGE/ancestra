@@ -1,0 +1,96 @@
+import { z } from "zod";
+
+const id = z.string().regex(/^[a-z0-9-]+$/);
+
+/** The five body parts, one gene each (D-23). Names from Jason (pull request 190). */
+export const BODY_PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
+export const bodyPart = z.enum(BODY_PARTS);
+export type BodyPart = z.infer<typeof bodyPart>;
+
+/** Who a skill targets (docs/design/battle.md, the menu of skill effects). */
+export const TARGETS = ["oneEnemy", "allEnemies", "oneAlly", "allAllies", "self"] as const;
+
+const strength = z.number().positive();
+const turns = z.number().int().positive();
+
+/** The menu of skill effects, from Justin (docs/design/battle.md section 7). */
+export const skillEffectSchema = z.discriminatedUnion("effect", [
+  z.object({ effect: z.literal("strike"), strength }),
+  z.object({ effect: z.literal("sweep"), strength }),
+  z.object({ effect: z.literal("flurry"), strength, hits: z.number().int().min(2) }),
+  z.object({ effect: z.literal("heal"), strength }),
+  z.object({ effect: z.literal("shield"), strength, turns }),
+  z.object({ effect: z.literal("recovery"), strength, turns }),
+  z.object({ effect: z.literal("damageOverTime"), strength, turns }),
+  z.object({ effect: z.literal("stun") }),
+  z.object({ effect: z.literal("provoke"), turns }),
+  z.object({ effect: z.literal("speed"), direction: z.enum(["up", "down"]), strength, turns }),
+  z.object({ effect: z.literal("invisible") }),
+  z.object({ effect: z.literal("cleanse") }),
+  z.object({ effect: z.literal("empowerExpose"), kind: z.enum(["empower", "expose"]), strength, turns }),
+]);
+export type SkillEffect = z.infer<typeof skillEffectSchema>;
+const effects = z.union([z.tuple([skillEffectSchema]), z.tuple([skillEffectSchema, skillEffectSchema])]);
+
+/** One battle skill, which is also one visible body part (D-23). */
+export const creatureSkillSchema = z.object({
+  id,
+  classId: id,
+  part: bodyPart,
+  name: z.string().min(1),
+  /** What the skill does, in plain words for the player. Optional, so placeholder skills can leave it out. */
+  description: z.string().min(1).optional(),
+  /** What the EX version adds, in plain words. */
+  exDescription: z.string().min(1).optional(),
+  /** A whole number; 1 is the most common. The levels are Jason's (#136). */
+  tier: z.number().int().min(1),
+  /** A rare skill is found only in particular regions (D-28). */
+  rare: z.boolean(),
+  target: z.enum(TARGETS),
+  effects,
+  /** The slightly stronger EX version (D-25). */
+  exEffects: effects,
+});
+export type CreatureSkill = z.infer<typeof creatureSkillSchema>;
+
+/** One class file in content/classes/. */
+export const creatureClassSchema = z
+  .object({
+    id,
+    name: z.string().min(1),
+    theme: z.string().min(1),
+    /** STAND-IN for #18: a named list, so Jason can change the stats without changing this shape. */
+    bonus: z.record(z.string(), z.number()),
+    skills: z.array(creatureSkillSchema),
+  })
+  .refine((c) => c.skills.every((skill) => skill.classId === c.id), {
+    message: "Every skill in a class file must belong to that class",
+  });
+export type CreatureClass = z.infer<typeof creatureClassSchema>;
+
+/** One gene of one creature: which skill it is, and how far it is towards EX (D-65). */
+export const geneSchema = z.object({ skillId: z.string(), ex: z.boolean(), exPoints: z.number().min(0) });
+export type Gene = z.infer<typeof geneSchema>;
+
+/**
+ * One creature a player owns. Its class, purity and stats are worked out from its genes (D-22) and never saved,
+ * so they can never disagree with them.
+ */
+export const creatureSchema = z
+  .object({
+    ownerId: z.string(),
+    genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
+    origin: z.enum(["starter", "captured", "bred"]),
+    /** Both parents of a bred creature; empty for any other. */
+    parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),
+    /** How many times it has bred (pull request 214). */
+    breedCount: z.number().int().min(0),
+    createdAt: z.number(),
+    /** Set when the player lets it go. The row is kept, so its offspring still know their parent. */
+    releasedAt: z.number().optional(),
+  })
+  .refine((c) => (c.origin === "bred") === (c.parentIds.length === 2), {
+    message: "A bred creature has two parents, and any other has none",
+    path: ["parentIds"],
+  });
+export type Creature = z.infer<typeof creatureSchema>;

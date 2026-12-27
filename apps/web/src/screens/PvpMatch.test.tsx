@@ -1,0 +1,245 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test, vi } from "vitest";
+import { afterMovePress, moveAwaitingTarget, PvpMatch, type WaitingMove } from "./PvpMatch";
+import type { MatchView } from "./pvpWords";
+import {
+  ADA,
+  asMove,
+  BEA,
+  buttonsIn,
+  hiddenCard,
+  HUSH,
+  LASH,
+  MATCH_NOT_STARTED,
+  matchCreature,
+  matchGoing,
+  matchOnTheirTurn,
+  matchOver,
+  NOW,
+  PLAIN,
+  pressable,
+  read,
+  SECOND,
+  SHELL,
+  WAVE,
+  type MatchSkill,
+} from "./pvpTestKit";
+
+// The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
+vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
+
+const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) =>
+  renderToStaticMarkup(<PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} />);
+const words = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) => read(page(view, startWith, onLeave));
+const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
+
+test("a match that has not started shows the wager, a Start button, and Give up with what it costs", () => {
+  const said = words(MATCH_NOT_STARTED);
+  expect(said).toContain("Your match against Bea");
+  expect(said).toContain("2v2. Wager: 10 energy each, already held from both of you. The winner takes both.");
+  expect(said).toContain("The draft is finished and both teams are fixed. Either of you can start the match.");
+  expect(said).toContain(GIVE_UP_WARNING);
+  expect(pressable(page(MATCH_NOT_STARTED))).toEqual(["Start the match", "Give up"]);
+});
+
+test("on your turn the screen says whose turn it is, when it ends, and each player's timed-out turns", () => {
+  const said = words(matchGoing());
+  expect(said).toContain("It is your turn: Your Alder 1 is to move.");
+  expect(said).toContain("Each turn has 30 seconds. This turn ends at 14:03:12. 12 seconds left. A turn that runs out of time is skipped.");
+  expect(said).toContain("Turns in a row that ran out of time: you 1 of 3, Bea 2 of 3. A player who lets 3 turns in a row run out forfeits the match.");
+  expect(said).toContain(GIVE_UP_WARNING);
+});
+
+test("on your turn every skill is listed with what it does, and only the moves the server allows can be pressed", () => {
+  const html = page(matchGoing());
+  const said = read(html);
+  expect(said).toContain("Choose a move.");
+  expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy.");
+  expect(said).toContain("Made-up Wave EX Sweep, strength 15. Target: all enemies.");
+  expect(said).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
+  expect(said).toContain("Plain attack Strike, strength 20. Target: one enemy.");
+  expect(buttonsIn(html).map(({ label, disabled }) => [label, disabled])).toEqual([
+    ["Made-up Lash", false],
+    ["Made-up Wave", false],
+    ["Made-up Shell", true],
+    ["Plain attack", false],
+    ["Give up", false],
+  ]);
+});
+
+test("a skill that is ready but that the server does not allow says it cannot be used", () => {
+  const view = matchGoing({ turn: { ...matchGoing().turn!, moves: [PLAIN] } });
+  expect(words(view)).toContain("Made-up Lash Strike, strength 30. Target: one enemy. It cannot be used right now.");
+});
+
+test("a move that needs a target waits for one, and the targets are the ones the server allows", () => {
+  const html = page(matchGoing(), { creatureId: "a1", skillId: LASH.skillId });
+  expect(read(html)).toContain("Choose a target for Made-up Lash.");
+  expect(pressable(html)).toEqual(["Bea's Birch 1", "Bea's Birch 2", "Choose another move", "Give up"]);
+  expect(read(html)).not.toContain("Choose a move.");
+});
+
+test("pressing a move sends it at once when it takes no target, and waits for a target when it needs one", () => {
+  expect(afterMovePress("a1", asMove(WAVE, null))).toEqual({ send: { skillId: WAVE.skillId } });
+  expect(afterMovePress("a1", asMove(LASH, ["b1"]))).toEqual({ wait: { creatureId: "a1", skillId: LASH.skillId } });
+});
+
+test("a waiting move is dropped when the turn has moved on, the move is gone, or it is not your turn", () => {
+  const { turn } = matchGoing();
+  const waiting = { creatureId: "a1", skillId: LASH.skillId };
+  expect(moveAwaitingTarget(turn, waiting)?.targets).toEqual(["b1", "b2"]);
+  expect(moveAwaitingTarget(turn, null)).toBeNull();
+  expect(moveAwaitingTarget(turn, { creatureId: "a2", skillId: LASH.skillId })).toBeNull();
+  expect(moveAwaitingTarget(turn, { creatureId: "a1", skillId: SHELL.skillId })).toBeNull();
+  expect(moveAwaitingTarget(turn, { creatureId: "a1", skillId: WAVE.skillId })).toBeNull();
+  expect(moveAwaitingTarget(matchOnTheirTurn().turn, { creatureId: "b1", skillId: LASH.skillId })).toBeNull();
+  expect(moveAwaitingTarget(null, waiting)).toBeNull();
+});
+
+test("on the other player's turn the screen says whose it is by name and shows no moves", () => {
+  const html = page(matchOnTheirTurn(), { creatureId: "b1", skillId: HUSH.skillId });
+  const said = read(html);
+  expect(said).toContain("It is Bea's turn: Bea's Birch 1 is to move. You can move again when it is one of your creatures' turn.");
+  expect(said).toContain("This turn ends at 14:03:12.");
+  expect(said).not.toContain("Choose a move.");
+  expect(said).not.toContain("Choose a target");
+  expect(buttonsIn(html)).toEqual([{ label: "Give up", name: undefined, disabled: false }]);
+});
+
+test("both sides are shown with Health, what is on each creature, and their skills", () => {
+  const html = page(matchGoing());
+  const said = read(html);
+  expect(said).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it.");
+  expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 turns left.");
+  expect(said).toContain("Bea's team Bea's Birch 1 Health 110 / 110 Nothing on it.");
+  expect(said).toContain("Bea's Birch 2 Defeated Health 0 / 110");
+  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
+  expect(said).toContain("Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(html).toContain('aria-label="Bea&#x27;s Birch 1 Health"');
+});
+
+test("the upcoming turn order is the server's, with the creature moving now marked", () => {
+  expect(words(matchGoing())).toContain("Turn order Your Alder 1 Moving now Bea's Birch 1 Your Alder 2 Your Alder 1");
+});
+
+test("what happened is listed in words, a turn skipped because time ran out included", () => {
+  const view = matchGoing({
+    eventsFrom: 4,
+    events: [
+      { type: "skillUsed", byId: "b1", skillId: HUSH.skillId, ex: false, targetId: "a2" },
+      { type: "turnLost", creatureId: "a1", reason: "timedOut" },
+      { type: "skillUsed", byId: "b1", skillId: "plain-attack", ex: false, targetId: "a1" },
+    ],
+    eventCount: 7,
+  });
+  const html = page(view);
+  expect(read(html)).toContain(
+    "What happened Bea's Birch 1 used Made-up Hush on Your Alder 2. Time ran out, so Your Alder 1's turn was skipped. Bea's Birch 1 used its plain attack on Your Alder 1.",
+  );
+  expect(html).toContain('<ol start="5">');
+  expect(words(matchGoing())).toContain("What happened Nothing yet.");
+});
+
+test("a match you won by playing it out says so, what happened to the wagers, and what a match never gives", () => {
+  const html = page(matchOver(), undefined, () => {});
+  const said = read(html);
+  expect(said).toContain("Your match against Bea is over");
+  expect(said).toContain("You won. Every one of Bea's creatures was defeated.");
+  expect(said).toContain("You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.");
+  expect(said).toContain("Every creature is back at full Health. A PvP match gives no EX and no capture.");
+  expect(buttonsIn(html)).toEqual([{ label: "Back to the lobby", name: undefined, disabled: false }]);
+  expect(said).not.toContain("Choose a move.");
+  expect(said).not.toContain("Turn order");
+});
+
+test("a match you lost by playing it out says the other player took the wagers", () => {
+  const said = words(matchOver({ winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false }));
+  expect(said).toContain("Bea won. Every one of your creatures was defeated. Bea took both wagers, 10 energy from each player.");
+});
+
+test("a match that ended because a player gave up says who", () => {
+  const lost = { how: "forfeited", winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false } as const;
+  expect(words(matchOver({ ...lost, forfeitedBy: [{ playerId: ADA.playerId, reason: "gaveUp" }] }))).toContain(
+    "You gave up. That is a forfeit, so Bea won. Bea took both wagers, 10 energy from each player.",
+  );
+  expect(words(matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "gaveUp" }] }))).toContain(
+    "Bea gave up. That is a forfeit, so you won. You took both wagers, 10 energy from each player.",
+  );
+});
+
+test("a match that ended because a player's turns timed out says so with the server's number", () => {
+  const view = matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "timedOut" }] });
+  expect(words(view)).toContain("Bea let 3 turns in a row run out of time. That is a forfeit, so you won.");
+  expect(words({ ...view, timedOutTurnsToForfeit: 4 })).toContain("Bea let 4 turns in a row run out of time.");
+});
+
+test("a match that ended before its first turn, because a player could not field a team, has no board to show", () => {
+  const view = matchOver(
+    { how: "forfeited", winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false, forfeitedBy: [{ playerId: ADA.playerId, reason: "cannotField" }] },
+    { creatures: [], tieBreakOrder: [] },
+  );
+  const said = words(view);
+  expect(said).toContain("You could not field a full team when the match was to start. That is a forfeit, so Bea won.");
+  expect(said).toContain("What happened No turn was played.");
+  expect(said).not.toContain("Your team");
+});
+
+test("a match both players forfeited says nobody won and each got their own wager back", () => {
+  const view = matchOver(
+    {
+      how: "forfeited",
+      winnerId: null,
+      loserId: null,
+      youWon: null,
+      forfeitedBy: [{ playerId: ADA.playerId, reason: "cannotField" }, { playerId: BEA.playerId, reason: "cannotField" }],
+    },
+    { creatures: [] },
+  );
+  expect(words(view)).toContain(
+    "You could not field a full team when the match was to start. Bea could not field a full team when the match was to start. " +
+      "Both of you forfeited at the same moment, so nobody won. Each of you got your own 10 energy back.",
+  );
+});
+
+test("a result with no way back has no button at all", () => {
+  expect(buttonsIn(page(matchOver()))).toEqual([]);
+});
+
+test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
+  const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
+  const view = matchOnTheirTurn({
+    creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
+    events: [{ type: "skillUsed", byId: "b1", skillId: "hidden:b1:crown", ex: false, targetId: "a1" }],
+  });
+  const said = words(view);
+  expect(said).toContain("Bea's Birch 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(said).toContain("Bea's Birch 1 used a skill on Your Alder 1.");
+});
+
+test("a hidden card on the creature whose turn it is never becomes a move, and the server's moves are still offered", () => {
+  const hidden = hiddenCard("a1", "crown") as unknown as MatchSkill;
+  const view = matchGoing({ creatures: [matchCreature("a1", "A", "Alder", { skills: [hidden, LASH] }), matchCreature("b1", "B", "Birch")] });
+  expect(pressable(page(view))).toEqual(["Made-up Lash", "Made-up Wave", "Plain attack", "Give up"]);
+});
+
+test("every number on the match is the server's: the size, the wager, the seconds a turn has and the count that forfeits", () => {
+  const said = words(matchGoing({ size: 3, wager: 4, turnSeconds: 20, timedOutTurnsToForfeit: 5, timedOutTurnsInARow: { A: 0, B: 4 } }));
+  expect(said).toContain("3v3. Wager: 4 energy each");
+  expect(said).toContain("Each turn has 20 seconds.");
+  expect(said).toContain("you 0 of 5, Bea 4 of 5. A player who lets 5 turns in a row run out forfeits the match.");
+  expect(said).toContain("Bea takes both wagers, 4 energy from each player.");
+  expect(said).not.toContain("30 seconds");
+});
+
+test("when you are player B your creatures are still yours and come first", () => {
+  const view = matchGoing({ youAre: "B", playerA: BEA, playerB: ADA });
+  const said = words(view);
+  expect(said).toContain("Your team Your Birch 1");
+  expect(said).toContain("Bea's team Bea's Alder 1");
+  expect(said).toContain("you 2 of 3, Bea 1 of 3.");
+});
+
+test("once a turn's time has passed by this clock the screen says the server skips it", () => {
+  const late = read(renderToStaticMarkup(<PvpMatch view={matchGoing()} now={NOW + 13 * SECOND} />));
+  expect(late).toContain("This turn ends at 14:03:12. The time is up, so the server skips this turn.");
+});
