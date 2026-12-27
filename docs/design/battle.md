@@ -295,8 +295,8 @@ The battle rules support cooldowns on skills. Whether skills have them is Jason'
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
   2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
-  4. Invisible and Provoke cancel each other. A creature cannot have both.
-- **No launch effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
+  4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
+- **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
 
 ### 7.4 Sudden death
 
