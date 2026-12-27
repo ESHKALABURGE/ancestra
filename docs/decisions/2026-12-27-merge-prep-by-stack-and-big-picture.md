@@ -1,11 +1,11 @@
 ---
 date: 2026-12-27
-owner: All four (group vote), proposed by Justin
+owner: Justin
 status: accepted
 issues: [#318]
 replaces: the housekeeping and replies steps, and the "view on every pull request" step, in 2026-12-27-merge-prep-process.md
 title: Merge prep is one pass, works by stack, and opens the merge plan with the big picture
-summary: Group vote #318. Merge prep becomes one pass. A person is asked for a view only on pull requests the merging rule needs them for, stack by stack, and their AI posts their "ok" or "ask" once they have said it. The merge plan opens with what the round gives the game, chunk by chunk, and the meeting walks every chunk. Who approves, what counts as the safe lane, and that no AI merges do not change.
+summary: Merge prep becomes one pass. A person is asked for a view only on pull requests the merging rule needs them for, stack by stack, and their AI posts their "ok" or "ask" once they have said it. The merge plan opens with what the round gives the game, chunk by chunk, and the meeting walks every chunk. Who approves, what counts as the safe lane, and that no AI merges do not change, so this did not go to a group vote.
 ---
 
 ## Decision
