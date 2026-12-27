@@ -3,6 +3,7 @@ date: 2026-12-28
 owner: Justin
 status: accepted
 issues: [#352, #362, #373, #374]
+replaces: 2026-12-27-ex-extension-and-skill-waiting-times.md (only the 3-turn wait for rare skills) and 2026-12-27-menu-of-skill-effects.md (only the limit of two effects, for rare skills)
 title: Rare skills do more and wait 4 turns, and some skills are combos
 summary: A rare skill has up to four effects and waits 4 of its creature's turns, up from 3. Some skills are combos, which are stronger when something is already true, such as the enemy burning. A skill that hides the whole team leaves its user in sight.
 ---
