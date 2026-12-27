@@ -237,12 +237,15 @@ test("a whole fight, from the step that starts it to a win: the map is told once
   expect(result).toBe("win");
   // The map was told once: the fight is closed as a win, and the player stays where they were (world.md 2.1).
   expect((await fight.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 5 });
+  expect(await fight.player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   // The player decides on the creatures they beat (#344), and then walks on.
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: false });
   await fight.person.mutation(api.capture.leaveRest, { encounterId: fight.encounterId });
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: true });
+  // The dice are at their highest, so this step never starts a new fight.
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
   await fight.person.mutation(api.walk.move, { direction: "up" });
+  vi.restoreAllMocks();
 
   // The finished battle is kept for the capture and EX steps: who was fought, in which fight, and that it was won.
   const kept = await fight.saved();

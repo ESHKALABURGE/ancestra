@@ -258,33 +258,32 @@ Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 
 
 - **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
-- After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
+- **There are no quiet moves.** Every step is only its tile's chance, so a fight can start on the very next step after another one (#365).
 - These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
-- The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
+- The server rolls the chance once for each move. Refreshing the page does not change it.
 
-**What this gives, from a simulation, not from play.** It was run on open ground only, before maps had tile types; section 6.4 has the numbers for wild growth.
+**What this gives, worked out from the chance, not from play.** It counts open ground only; section 6.4 has the numbers for wild growth.
 
 | On a typical active day of 100 energy (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
-| Fights, if all of it goes on walking | About 33 |
-| Fights, if half of it does | About 17 |
-| Crossing one map, 15 moves | About 1 fight |
-| Walking from the start map to the boss | About 12 energy and 4 fights, usually between 2 and 6 |
+| Fights, if all of it goes on walking | About 50 |
+| Fights, if half of it does | About 25 |
+| Crossing one map, 15 moves | 1 or 2 fights |
+| Walking from the start map to the boss | About 12 energy and 6 fights, usually between 4 and 8 |
 
 **Watch in the first playtest:**
 
-- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
-- **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
+- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about two days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
+- **Travel.** Every walk now brings fights, about 6 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
-The encounter chance of each tile type and the quiet moves are world settings. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+The encounter chance of each tile type is a world setting. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
 **Checked for abuse:**
 
 - **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
-- **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
+- **Running from fights to search for a rare creature:** each new search costs the running cost and the walk to the next fight, about 2 to 3 energy on average.
 - **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
-- **Stepping on and off an entrance to use up the quiet moves:** gains nothing, because those moves cost the same.
 
 ## 6. Tile types (settles #285)
 
@@ -324,7 +323,7 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 ### 6.4 Checked for abuse
 
-- **Pacing in wild growth for more fights:** allowed, and every move is paid for. With the 5 quiet moves, a fight comes about every 10 moves instead of every 15. If a player spent a whole 100 energy this way, it would be about 50 fights instead of about 33. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 100 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
 - **Avoiding fights:** open ground still has them, so there is no free way across a map.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.

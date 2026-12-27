@@ -35,11 +35,11 @@ export const rewardFor = (task: Task): Reward => REWARDS[task.rhythm];
 // Until Jasper sets when weekly and monthly tasks reopen: Mondays, and the 1st of the month.
 export const ROLLOVER: RolloverSettings = { weekStartsOn: 1, monthStartsOn: 1 };
 
-// Until pull request 208 (#35) merges and Jasper writes content/economy.json (#37). movesPerEnergy and runAwayMoves are
-// Kristian's proposals to Jasper (D-69, D-67). The other one is Kristian's decision on #35.
+// Until Jasper writes content/economy.json (#37). movesPerEnergy and runAwayMoves are Kristian's proposals to Jasper
+// (D-69, D-67). The other one is Kristian's decision (#365): no quiet moves, so a fight can start right after another.
 export const WALKING: WalkSettings = {
   movesPerEnergy: 5,
-  quietMovesAfterFight: 5,
+  quietMovesAfterFight: 0,
   runAwayMoves: 2,
 };
 
