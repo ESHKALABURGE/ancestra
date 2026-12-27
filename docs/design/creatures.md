@@ -45,3 +45,21 @@ A creature that belongs to none of the six classes is a **Wanderyn**.
 
 - Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
+
+## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
+
+Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
+
+| Part | What it covers | What its skills lean towards |
+|---|---|---|
+| **Crown** | Horns, crests, ears or anything else on top of the head | Getting in the enemy's way |
+| **Eyes** | The eyes together with the markings around them, across the upper face | Healing and boosting |
+| **Arms** | Arms, claws or fists | Attacking |
+| **Mantle** | What sits on the back and shoulders: a cloak, shell or wings | Protecting |
+| **Tail** | The tail | Speed and tricks |
+
+- **They can all be seen from the side.** That is how creatures stand in battle. An earlier idea, a Heart on the chest, was dropped because the chest is hidden from that angle.
+- **Eyes are never just the eyes.** `docs/design/art-rig.md` rules out tiny parts such as small eyes, so this part always includes bold face markings big enough to recognise on a phone.
+- **A part belongs to its class but fits everyone.** Bred creatures mix parts, so a part keeps the same look and the same skill on any class's body. Every class therefore has all five parts.
+- **The leanings are a guide, not a limit.** They give each part its own job. A class may have a few skills that do something else, and which effects skills can use is still being agreed (#22).
+- **Not decided here:** where each part attaches and the canvas size (#26), and how many skills each class has for each part (#45).
