@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema, type Starter, starterSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { starterSkills } from "../packages/game-rules/src/starter.ts";
 
 export interface ContentFile {
   /** Where it is inside content/, for example "regions/region-1.json". */
@@ -26,7 +27,6 @@ export function checkContent(files: ContentFile[]): CheckResult {
   const problems: string[] = [];
   const unchecked: string[] = [];
   const parsed: Parsed = { regions: [], classes: [], skills: [] };
-  let starter: Starter | undefined;
 
   for (const { path, text } of files) {
     let data: unknown;
@@ -41,12 +41,6 @@ export function checkContent(files: ContentFile[]): CheckResult {
         problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
       }
     };
-    if (path === "starter.json") {
-      const result = starterSchema.safeParse(data);
-      if (result.success) starter = result.data;
-      else report(result.error);
-      continue;
-    }
     const folder = path.split("/")[0];
     if (!Object.hasOwn(SHAPES, folder)) {
       unchecked.push(path);
@@ -88,15 +82,10 @@ export function checkContent(files: ContentFile[]): CheckResult {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
     }
   }
-  if (starter) {
-    const skills = parsed.classes.flatMap(({ data }) => data.skills);
+  // A new player's first creature is drawn from the common skills of the class they pick (#48).
+  for (const { path, data } of parsed.classes) {
     for (const part of BODY_PARTS) {
-      const skillId = starter.genes[part];
-      // The made-up test skills are in no class file. Jason's real starter (#48) replaces them.
-      if (skillId.startsWith("placeholder-")) continue;
-      if (!skills.some((skill) => skill.id === skillId && skill.part === part)) {
-        problems.push(`starter.json: genes.${part}: no class has a skill called "${skillId}" for that body part`);
-      }
+      if (!starterSkills(data, part).length) problems.push(`${path}: no common skill (tier 1) for the ${part}, so a starter cannot be drawn`);
     }
   }
   return { problems, unchecked };

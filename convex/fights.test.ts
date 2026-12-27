@@ -4,7 +4,7 @@ import { encounterSchema } from "../packages/contracts/src/index.ts";
 import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { finishFight, openFight } from "./fightEnd";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, playerWithStarter } from "./test.setup";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -15,7 +15,7 @@ const place = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 2, y: 2 
 /** A player two steps into a map with an open fight, started the real way: by walking with the dice at 0. */
 async function inAFight(change: Partial<Doc<"players">> = {}) {
   const t = emptyGame();
-  const tala = await newPlayer(t, "tala");
+  const tala = await playerWithStarter(t, "tala");
   const player = () => t.run(async (ctx) => (await ctx.db.query("players").first())!);
   const { _id } = await player();
   await t.run((ctx) => ctx.db.patch(_id, { energy: 20, position: { ...place, tile: { x: 1, y: 2 } } }));

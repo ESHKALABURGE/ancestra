@@ -1,11 +1,16 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, Card, PageFrame } from "../ui-kit";
 import { useAction } from "./useAction";
 
-/** Shown once, to someone who has signed up but has no player yet. */
-export function CreatePlayerScreen() {
+export type Starter = FunctionReturnType<typeof api.players.create>;
+
+/** Shown once, to someone who has signed up but has no player yet. `onMade` gets the creature they were given. */
+export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => void }) {
+  const classes = useQuery(api.players.starterChoices);
+  const [classId, setClassId] = useState("");
   const create = useMutation(api.players.create);
   const [displayName, setDisplayName] = useState("");
   const [resetTime, setResetTime] = useState("");
@@ -17,7 +22,7 @@ export function CreatePlayerScreen() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void run(async () => void (await create({ displayName, resetTime, timeZone })));
+            void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId })));
           }}
         >
           <p>
@@ -45,9 +50,24 @@ export function CreatePlayerScreen() {
             At this time every day your energy goes back to zero and your daily tasks open again. Pick an hour when you are
             normally asleep. <strong>You cannot change it later.</strong>
           </p>
+          <fieldset>
+            <legend>Your first creature</legend>
+            <p>
+              Pick a class. You get one creature of it, and its five skills are a surprise. <strong>You can only pick once.</strong>
+            </p>
+            {classes === undefined && <p>Loading…</p>}
+            {classes?.map(({ id, name, theme }) => (
+              <p key={id}>
+                <label>
+                  <input type="radio" name="class" required value={id} checked={classId === id} onChange={() => setClassId(id)} />{" "}
+                  <strong>{name}</strong>: {theme}
+                </label>
+              </p>
+            ))}
+          </fieldset>
           <p role="alert">{message}</p>
           <Button type="submit" variant="primary">
-            Start playing
+            Make my player
           </Button>
         </form>
       </Card>

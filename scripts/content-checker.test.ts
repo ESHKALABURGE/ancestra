@@ -44,17 +44,14 @@ test("a file whose shape is not agreed yet is listed, not failed", () => {
   expect(checkContent([{ path: "economy.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["economy.json"] });
 });
 
-test("the starter needs all five parts, each a real skill for that part", () => {
-  const all = (skillId: string) => ({ crown: skillId, eyes: skillId, arms: skillId, mantle: skillId, tail: skillId });
-  const starter = (genes: object) => ({ path: "starter.json", text: JSON.stringify({ genes }) });
-  expect(problems(starter(all("placeholder-red-arms-1")))).toEqual([]);
-  expect(problems(starter({ ...all("placeholder-red-arms-1"), tail: undefined }))[0]).toMatch(/^starter\.json: genes\.tail: /);
-
+test("a class needs a common skill for every part, or no starter could be drawn from it", () => {
   const hit = [{ effect: "strike", strength: 1 }];
-  const arms = { id: "red-arms", classId: "red", part: "arms", name: "A", tier: 1, rare: false, target: "oneEnemy", effects: hit, exEffects: hit };
-  const red = { path: "classes/red.json", text: JSON.stringify({ id: "red", name: "Red", theme: "A", bonus: {}, skills: [arms] }) };
-  const real = { ...all("placeholder-red-arms-1"), arms: "red-arms" };
-  expect(problems(red, starter(real))).toEqual([]);
-  expect(problems(starter(real))[0]).toContain('no class has a skill called "red-arms"');
-  expect(problems(red, starter({ ...real, eyes: "red-arms" }))[0]).toContain("genes.eyes");
+  const skills = ["crown", "eyes", "arms", "mantle", "tail"].map((part) => ({
+    id: `red-${part}`, classId: "red", part, name: part, tier: 1, rare: false, target: "oneEnemy", effects: hit, exEffects: hit,
+  }));
+  const red = (all: object[]) => ({ path: "classes/red.json", text: JSON.stringify({ id: "red", name: "Red", theme: "A", bonus: {}, skills: all }) });
+  expect(problems(red(skills))).toEqual([]);
+  expect(problems(red(skills.map((s) => (s.part === "eyes" ? { ...s, tier: 2 } : s))))).toEqual([
+    "classes/red.json: no common skill (tier 1) for the eyes, so a starter cannot be drawn",
+  ]);
 });
