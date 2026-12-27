@@ -129,6 +129,11 @@ export default defineSchema({
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
 
+  // Who is online (card #376). `presence` changes only when a player comes or goes. `heartbeats` changes at every
+  // signal from a browser, so no screen may read it. Their shapes are the stand-ins in convex/presenceShape.ts.
+  presence: defineTable({ playerId: v.id("players"), online: v.boolean() }).index("by_player", ["playerId"]),
+  heartbeats: defineTable({ playerId: v.id("players"), seenAt: v.number() }).index("by_player", ["playerId"]),
+
   // One challenge between two players (docs/design/pvp.md section 2). A declined, withdrawn or lapsed one is
   // removed. An accepted one stays for the draft and the match. Its shape is the stand-in in convex/challengeShape.ts.
   challenges: defineTable({
