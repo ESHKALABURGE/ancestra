@@ -6,7 +6,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import type { MatchView } from "./matches";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { wageredTodayBy } from "./wagerCaps";
 
 // Card #128: the winner receives the wager, the per-match and per-day caps hold, and winnings disappear at

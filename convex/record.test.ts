@@ -11,7 +11,7 @@ import { contestOfDraft, contestOfMatch, finishedContestOfDraft, finishedContest
 import { RECENT_CONTESTS_SENT, RECORD_SETTINGS } from "./recordSettings";
 import schema from "./schema";
 import { asIfStillWaiting } from "./test.waitingMatch";
-import { emptyGame, newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));

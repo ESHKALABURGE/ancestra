@@ -4,7 +4,7 @@ import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { api } from "./_generated/api";
 import { TEST_EX_EXTRA_STRENGTH } from "./test.classes";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));

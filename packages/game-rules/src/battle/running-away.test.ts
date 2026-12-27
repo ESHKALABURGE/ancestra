@@ -3,7 +3,7 @@ import { afterFight, type Walker, type WalkSettings } from "../walking.ts";
 import { runAwayOffer } from "./running-away.ts";
 
 // MADE-UP NUMBERS, only for these tests. The real ones are settings the map owns.
-const settings: WalkSettings = { movesPerEnergy: 5, encounterChance: 0.1, quietMovesAfterFight: 5, runAwayMoves: 2 };
+const settings: WalkSettings = { movesPerEnergy: 5, quietMovesAfterFight: 5, runAwayMoves: 2 };
 // Running away never moves the player, so the rule never looks at the world.
 const rules = { world: [], settings };
 const at = { x: 1, y: 1 };

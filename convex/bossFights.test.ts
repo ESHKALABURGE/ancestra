@@ -18,7 +18,7 @@ import { WALKING } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // Boss fights on the server (card #115). The design is docs/design/battle.md section 3 (D-63, D-18, D-19, D-81).
 //

@@ -30,7 +30,7 @@ import {
 } from "./discovery";
 import schema from "./schema";
 import { DISCOVERY_TABLE_IDS, DISCOVERY_TEST_CLASSES, VEIL_CLASS } from "./test.discovery";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // Undiscovered skills on the server (card #197, docs/design/battle.md section 5, D-75). The rules themselves
 // have their own tests in packages/game-rules/src/discovery/. These play real fights on the server and read

@@ -40,7 +40,19 @@ export default defineSchema({
     day: v.string(),
     energyEarned: v.number(),
     energySpent: v.number(),
+    energyOwed: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
+
+  // A creature's class, purity and stats are worked out from its genes and never saved.
+  creatures: defineTable({
+    ownerId: v.id("players"),
+    genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+    origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
+    parentIds: v.array(v.id("creatures")),
+    breedCount: v.number(),
+    createdAt: v.number(),
+    releasedAt: v.optional(v.number()),
+  }).index("by_owner", ["ownerId"]),
 
   // XP per life skill. Levels are worked out from XP and never saved.
   playerLifeSkills: defineTable({
@@ -61,20 +73,6 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
-
-  // One creature a player owns. Its class, purity and stats are worked out from its genes and never saved (D-22).
-  creatures: defineTable({
-    ownerId: v.id("players"),
-    genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
-    origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
-    // Both parents of a bred creature, and empty for any other. The database cannot say "none or two",
-    // so whatever saves a creature checks it against creatureSchema first.
-    parentIds: v.array(v.id("creatures")),
-    breedCount: v.number(),
-    createdAt: v.number(),
-    // Set when the player lets it go. The row is kept, so its offspring still know their parent.
-    releasedAt: v.optional(v.number()),
-  }).index("by_owner", ["ownerId"]),
 
   // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
   // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.

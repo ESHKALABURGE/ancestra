@@ -6,7 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { acceptedChallengeOf } from "./challenges";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 // A challenge counts only creatures that can fight, and with no classes no creature can.

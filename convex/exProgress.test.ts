@@ -10,7 +10,7 @@ import type { BattleView } from "./battles";
 import { STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // EX progress on the server (card #59, docs/design/breeding-ex.md section 2). The rule itself has its own tests in
 // packages/game-rules/src/ex/. These play real fights on the server and look at what is saved and what is sent.

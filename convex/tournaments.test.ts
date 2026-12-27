@@ -11,7 +11,7 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import type { MatchView } from "./matches";
 import type { RecordView } from "./record";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { asIfStillWaiting } from "./test.waitingMatch";
 import type { FixtureView, PastTournament, TournamentView } from "./tournaments";
 import { TOURNAMENT_SETTINGS } from "./tournamentSettings";

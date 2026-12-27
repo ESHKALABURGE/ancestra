@@ -21,7 +21,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -90,15 +90,19 @@ interface FightSetUp {
 
 /** Walks a player into a fight the real way: one step with the dice at 0. Then points the fight at a table and a seed. */
 async function stepIntoAFight(t: Game, person: Person, name: string, setUp: FightSetUp = {}) {
-  const { _id } = await playerOf(t, name);
-  await t.run((ctx) => ctx.db.patch(_id, { energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
+  const { _id, teamIds } = await playerOf(t, name);
+  // The map starts no fight for a player with no team, so one is lent for the step and taken back after it.
+  const lent = teamIds.length === 0 ? ["lent-for-the-step"] : teamIds;
+  await t.run((ctx) => ctx.db.patch(_id, { teamIds: lent, energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
   vi.spyOn(Math, "random").mockReturnValue(0);
   await person.mutation(api.walk.move, { direction: "right" });
   vi.restoreAllMocks();
+  await t.run((ctx) => ctx.db.patch(_id, { teamIds }));
   return t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
     await ctx.db.patch(fight._id, {
+      teamIds,
       encounterRef: setUp.table ?? fight.encounterRef,
       seed: setUp.seed ?? fight.seed,
       position: { ...fight.position, region: setUp.region ?? fight.position.region },
@@ -578,7 +582,7 @@ test("the team that fights is the one the map sent with the fight, not a team ch
 });
 
 test("a player with no team is told so in plain words and is not left stuck", async () => {
-  // Today a player with no team can still walk into a fight.
+  // The map starts no fight without a team. A team can still be emptied after one has started.
   const fight = await inAFight({ team: [] });
   expect((await fight.fight()).teamIds).toEqual([]);
   const sentence = "You have no creature in your team. Choose your team and come back to this fight, or run away.";

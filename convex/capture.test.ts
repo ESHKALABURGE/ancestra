@@ -9,7 +9,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { BattleView } from "./battles";
 import type { CaptureView } from "./capture";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));

@@ -1,13 +1,16 @@
 import { ConvexError, v } from "convex/values";
-import { takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
+import { tileAt } from "../packages/contracts/src/index.ts";
+import { mapsAway } from "../packages/game-rules/src/travel.ts";
+import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
 import { captureWaiting } from "./capture";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { WALKING, WILD_ENCOUNTER_REF } from "./standIns";
-import { isOpen, WORLD } from "./world";
+import { TRAVEL_ENERGY_PER_MAP, WALKING } from "./standIns";
+import { gateOf, regionsOpenTo } from "./unlocks";
+import { WORLD } from "./world";
 
 /** The map the signed-in player stands on. */
 export const here = query({
@@ -20,7 +23,7 @@ export const here = query({
     const fight = await openFight(ctx, saved._id);
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
-    const { entrance, boss } = findMap(WORLD, position);
+    const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
@@ -29,6 +32,7 @@ export const here = query({
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      tiles,
     };
   },
 });
@@ -39,6 +43,8 @@ export const worldMap = query({
   handler: async (ctx) => {
     const player = await findPlayer(ctx);
     if (!player) return null;
+    const isOpen = await regionsOpenTo(ctx, player);
+    const away = mapsAway(player.position, WORLD, isOpen);
     return {
       at: { region: player.position.region, map: player.position.map },
       regions: WORLD.map((region) => ({
@@ -46,49 +52,97 @@ export const worldMap = query({
         label: region.label,
         cell: region.cell,
         open: isOpen(region),
-        maps: region.maps.map(({ map, boss }) => ({
-          map,
-          boss: boss !== undefined,
-          visited: player.visitedMaps.includes(mapKey({ region: region.cell, map })),
-        })),
+        gate: gateOf(region, player),
+        maps: region.maps.map(({ map, boss }) => {
+          const key = mapKey({ region: region.cell, map });
+          const visited = player.visitedMaps.includes(key);
+          const distance = away.get(key);
+          return {
+            map,
+            boss: boss !== undefined,
+            visited,
+            /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
+            travelCost: visited && distance ? distance * TRAVEL_ENERGY_PER_MAP : null,
+          };
+        }),
       })),
     };
   },
 });
 
-const REFUSALS: Record<Refusal, string> = {
+const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",
   "no-crossing": "There is no way through here. Regions join in the middle of the side they share.",
-  locked: "That region is locked.",
+  corner: "There is no room to squeeze through there.",
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
 
+/** Said to a player who has won a fight and not yet tried or left each wild creature (docs/design/capture.md 1). */
+const DECIDE_FIRST = "Try or leave the wild creatures you beat first.";
+
 /** One step. The browser only sends a direction. */
 export const move = mutation({
-  args: { direction: v.union(v.literal("up"), v.literal("down"), v.literal("left"), v.literal("right")) },
+  args: { direction: v.union(...DIRECTIONS.map((direction) => v.literal(direction))) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
-    if (await captureWaiting(ctx, player)) throw new ConvexError("Try or leave the wild creatures you beat first.");
+    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
+    const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
-    if (!step.ok) throw new ConvexError(REFUSALS[step.reason]);
+    if (!step.ok) {
+      if (step.reason !== "locked" && step.reason !== "blocked") throw new ConvexError(REFUSALS[step.reason]);
+      const refused = neighbour(player.position, direction)!;
+      if (step.reason === "blocked") {
+        const { label } = tileAt(findMap(WORLD, refused), refused.tile);
+        throw new ConvexError(`You cannot walk onto ${label.toLowerCase()}.`);
+      }
+      const region = findRegion(WORLD, refused.region)!;
+      const { level, bossBeaten } = gateOf(region, player)!;
+      const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
+      throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);
+    }
     const { position, energy, movesLeft, quietMovesLeft } = step.walker;
     const key = mapKey(position);
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
     await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
-    if (step.encounter) {
+    // A fight needs a team. Only a player made before the starter creature existed has none.
+    if (step.encounterRef && player.teamIds.length > 0) {
       // What the map hands to the battle (docs/design/world.md section 2.2). The encounter's own id is its row's id.
       await ctx.db.insert("encounters", {
         playerId: player._id,
         kind: "wild",
-        encounterRef: WILD_ENCOUNTER_REF,
+        encounterRef: step.encounterRef,
         position,
         teamIds: player.teamIds,
         seed: Math.floor(Math.random() * 2 ** 32),
         startedAt: Date.now(),
       });
     }
+  },
+});
+
+const cell = v.object({ x: v.number(), y: v.number() });
+
+/** Fast travel to the entrance of a map you have been to (D-69). */
+export const travel = mutation({
+  args: { region: cell, map: cell },
+  handler: async (ctx, to) => {
+    const player = await playerForChange(ctx);
+    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    if (await captureWaiting(ctx, player)) throw new ConvexError(DECIDE_FIRST);
+    const key = mapKey(to);
+    if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
+    const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
+    if (distance === undefined) throw new ConvexError("That region is locked.");
+    if (distance === 0) throw new ConvexError("You are already on that map.");
+    const cost = distance * TRAVEL_ENERGY_PER_MAP;
+    if (player.energy < cost) throw new ConvexError(`That costs ${cost} energy, and you have ${player.energy}.`);
+    await ctx.db.patch(player._id, {
+      energy: player.energy - cost,
+      position: { ...to, tile: findMap(WORLD, to).entrance },
+    });
+    await recordEnergy(ctx, player, { spent: cost });
   },
 });

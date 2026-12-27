@@ -47,6 +47,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
   boss: null,
+  tiles: Array.from({ length: 15 }, () => "grass".slice(0, 1).repeat(15)),
 });
 const encounterId = "encounter-1" as NonNullable<Fight>["encounterId"];
 const runAway = { offered: true, moves: 2, energy: 0 };
@@ -80,7 +81,7 @@ test("with no fight, the world screen is the map", () => {
   serverSays({ here: here(false), fight: null });
   const text = words();
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too.");
+  expect(text).toContain("Arrow keys work too");
   expect(text).not.toContain("appear");
 });
 
@@ -89,7 +90,7 @@ test("a fight that cannot be fought as a real battle yet keeps the old card, on 
   const text = words();
   expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too.");
+  expect(text).toContain("Arrow keys work too");
   expect(text).not.toContain("Wild creatures appear!");
 });
 

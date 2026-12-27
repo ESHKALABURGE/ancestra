@@ -7,7 +7,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, type BattleView } from "./battles";
 import { WALKING } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 
 // Leaving a fight (card #199): running away, and a fight left unfinished at the player's own daily reset.
 // The designs are docs/design/battle.md section 4 and docs/design/world.md section 2.

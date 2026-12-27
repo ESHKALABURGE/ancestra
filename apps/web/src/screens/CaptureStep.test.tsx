@@ -111,7 +111,7 @@ const capture = (creatures: CaptureCreature[], details: Partial<CaptureView> = {
   creatures,
   ...details,
 });
-const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy });
+const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy, totalLevel: 5 });
 
 const TWO_TO_TRY = capture([
   toTry("wild-1", "Cedar", ["Fair", "Good", "Good", "Strong"], 20),

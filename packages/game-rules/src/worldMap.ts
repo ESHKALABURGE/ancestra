@@ -21,3 +21,9 @@ export function isCrossing(from: MapPlace, to: MapPlace): boolean {
   const middle = Math.floor(WORLD_SIZE.maps / 2);
   return from.region.y === to.region.y ? to.map.y === middle : to.map.x === middle;
 }
+
+/**
+ * The name of the encounter table for one kind of creatures in one region: "region-1-land", for example.
+ * The tables themselves are Justin's, in content/encounters/ (docs/design/world.md section 6.2).
+ */
+export const encounterTableId = (region: Pick<Region, "id">, creatures: string) => `${region.id}-${creatures}`;

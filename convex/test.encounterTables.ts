@@ -1,6 +1,5 @@
 import type { EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { PLACEHOLDER_ENCOUNTER_TABLE } from "../packages/game-rules/src/placeholders/placeholder-encounter-table.ts";
-import { WILD_ENCOUNTER_REF } from "./standIns";
 
 // FOR TESTS ONLY. NOT REAL GAME CONTENT.
 //
@@ -22,8 +21,8 @@ const table = (id: string, change: Partial<EncounterTable>): EncounterTable => (
 
 /** The names a test gives a fight, as its `encounterRef`, to choose what it meets. */
 export const TEST_TABLE_IDS = {
-  /** The placeholder table as it is, under the name every step on the map asks for today. */
-  fromAStep: WILD_ENCOUNTER_REF,
+  /** The placeholder table as it is, under the name a step on land in region 1 asks for. */
+  fromAStep: "region-1-land",
   /** One wild creature that always makes the Hunter's smart choice. */
   oneHunter: "test-one-hunter",
   /** Three wild creatures that always make the Hunter's smart choice. */

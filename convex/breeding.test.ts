@@ -12,7 +12,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
-import { emptyGame, newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));

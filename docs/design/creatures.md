@@ -33,18 +33,52 @@ Each name belongs to both the ancestor and the class.
 
 A seventh traveler walked with the First Six. They helped every one of them, but did something different each day and never kept one habit. Their descendants can do a little of everything and master none of it. The six are still called the First Six, because the seventh was never counted.
 
-A creature that belongs to none of the six classes is a **Wanderyn**.
+A creature that belongs to none of the six classes is a **Wanderyn**. Its five parts decide (`docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`, settles #25):
+
+| Most parts from one class | What the creature is | Example |
+|---|---|---|
+| 3, 4 or 5 | That class | 3 Emberoth, 1 Thalune, 1 Gravorn is an **Emberoth** |
+| 2 or fewer | A **Wanderyn** | 2 Emberoth, 2 Thalune, 1 Gravorn is a **Wanderyn** |
+
+Two classes can never both have three of five parts, so there are no ties to break.
 
 - **Plain, not bad.** It has plain stats: no class bonus, and nothing taken away.
 - **No specialty.** It has no class effect.
 - **No parts of its own.** Its five parts all come from the six classes, so there are no Wanderyn skills to design.
 - **It needs its own body**, because every class has one (`D-83`). The look is open for Jasper.
-- **When a creature counts as a Wanderyn** is agreed with Justin in #25.
 
 ### 1.4 Why these classes
 
 - Six classes with skills, plus the Wanderyn, sits inside the agreed five to seven (`D-21`). Each of the six has its own job, and the Wanderyn adds a body to draw but no skills.
 - Each look can be recognised from a single body part, which matters because bred creatures mix parts from different classes (`D-23`).
+
+### 1.5 Which class beats which (`docs/decisions/2026-12-27-class-circle.md`, settles #181)
+
+Each class is strong against one class and weak against one other. Together the six make a circle:
+
+**Thalune → Emberoth → Briaroth → Gravorn → Zephyrn → Noctharn → back to Thalune**
+
+| Strong class | Weak class | Why |
+|---|---|---|
+| Thalune (water) | Emberoth (fire) | Water puts out flames |
+| Emberoth (fire) | Briaroth (seed) | Fire burns plants |
+| Briaroth (seed) | Gravorn (stone) | Roots crack rock |
+| Gravorn (stone) | Zephyrn (wind) | A wall stops wind |
+| Zephyrn (wind) | Noctharn (night) | Wind blows the poison away |
+| Noctharn (night) | Thalune (water) | Poison spoils water |
+
+**The advantage works both ways:**
+
+- The strong class deals **15% more** damage to the weak class.
+- The weak class deals **13% less** damage to the strong class.
+
+**Example:** a hit that normally does 100 damage does 115 when Thalune hits Emberoth, and 87 when Emberoth hits Thalune.
+
+- **It uses the class of the two creatures**, the one attacking and the one being hit. The class of the skill does not matter: a Thalune using an Emberoth skill still attacks as a Thalune.
+- **Any other pair of classes has no advantage**, and neither does a class against itself.
+- **A Wanderyn is never strong or weak** against anyone.
+- **It changes damage only**, and it is the same in wild fights and against other players.
+- **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
 
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
@@ -80,7 +114,7 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.4).
+Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.5).
 
 ### 3.2 Each class has one bonus
 
@@ -105,8 +139,39 @@ The bonus is on top of what a plain creature has. It grows by the same amount wi
 
 An effect can never push a creature below **half of its own normal Speed**. Its normal Speed includes its class bonus.
 
-### 3.4 Not decided here
+### 3.4 Each class also has one built-in effect (`docs/decisions/2026-12-27-class-effects.md`, settles #195)
+
+On top of its bonus, each of the six classes has one small effect that works by itself. The player never has to press anything.
+
+| Class | Effect | What it does | Kind |
+|---|---|---|---|
+| **Emberoth** | **Flare Up** | While it is below half of its Health, it deals 20% more damage | 1 |
+| **Gravorn** | **Standing Stones** | Starts each battle with a Shield worth 11% of its full Health, for 3 of its turns | 3 |
+| **Thalune** | **Clear Water** | When it hits, 20% chance to Cleanse one creature on its team, itself included | 2 |
+| **Zephyrn** | **Tailwind** | Starts each battle with 15% more Speed, for 3 of its turns | 3 |
+| **Noctharn** | **Venom Touch** | When it hits, 40% chance to add a small poison that lasts 4 turns. In total it is worth a little under half of an ordinary attack | 2 |
+| **Briaroth** | **Snagging Vines** | When it hits, 50% chance to slow the target by 20%, for 2 turns | 2 |
+| **Wanderyn** | None | Stays plain (section 1.3) | - |
+
+**Only three kinds are allowed.** A class effect must be one of these, and must use the effects menu (`docs/design/battle.md` section 7.1):
+
+1. **More damage while something is true of the creature itself**, such as low Health.
+2. **A chance to add one effect from the menu when it hits.**
+3. **Starting each battle with one effect from the menu on itself.**
+
+Nothing may happen outside the creature's own turn, apart from the start of the battle, and nothing may happen when it is knocked out.
+
+**The rules:**
+
+- **It belongs to the creature's class**, not to its skills or parts. A creature that counts as a class has that class's effect.
+- **It is the same size with 3, 4 or 5 matching parts.** Only the class bonus grows.
+- **A chance is rolled once per turn**, on a turn when the creature hits an enemy, including with the plain attack. Sweep and Flurry do not roll more often. After a Sweep, one of the enemies it hit is picked at random.
+- **Clear Water** goes to the most hurt creature on the team that has something to remove. If nobody does, nothing happens.
+- **Normal effect rules apply** (`docs/design/battle.md` section 7.3). The same effect does not stack: the stronger one stays.
+- **Damage over time is not a hit**, so it never sets off a chance.
+- **These are starting numbers**, to be tuned after playing (#138).
+
+### 3.5 Not decided here
 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
-- Whether each class also has its own effect (#195).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.

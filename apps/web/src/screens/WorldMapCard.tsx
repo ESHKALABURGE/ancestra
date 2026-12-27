@@ -1,15 +1,19 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { Grid } from "./Grid";
+import { useAction } from "./useAction";
 
 /** The world of regions. Pressing one shows its maps. Plain on purpose; Jasper styles it later. */
 export function WorldMapCard() {
   const world = useQuery(api.walk.worldMap);
   const [chosen, setChosen] = useState<string | null>(null);
+  const travel = useMutation(api.walk.travel);
+  const [going, setGoing] = useState<{ region: Cell; map: Cell; cost: number } | null>(null);
+  const { message, run } = useAction();
   if (!world) return <Card title="The world">Loading…</Card>;
 
   const current = world.regions.find((region) => sameCell(region.cell, world.at.region))!;
@@ -31,7 +35,10 @@ export function WorldMapCard() {
             );
           }
           return (
-            <Button key={region.id} aria-pressed={region === shown} onClick={() => setChosen(region.id)}>
+            <Button key={region.id} aria-pressed={region === shown} onClick={() => {
+                setChosen(region.id);
+                setGoing(null);
+              }}>
               {region.label}
               {region === current ? " ●" : ""} ({region.open ? "open" : "locked"})
             </Button>
@@ -41,6 +48,12 @@ export function WorldMapCard() {
       <h3>
         {shown.label} <Badge tone={shown.open ? "neutral" : "locked"}>{shown.open ? "Open" : "Locked"}</Badge>
       </h3>
+      {!shown.open && shown.gate && (
+        <p>
+          Opens at total level {shown.gate.level}
+          {shown.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
+        </p>
+      )}
       <Grid
         size={WORLD_SIZE.maps}
         tile="minmax(0, 80px)"
@@ -52,7 +65,35 @@ export function WorldMapCard() {
         }}
       />
       <p>● you, ? not visited yet.</p>
-      {shown !== current && shown.open && <p>Walk there through the middle row of maps.</p>}
+      {shown !== current && shown.open && <p>Walk there through the middle row of maps, or travel to a map you have seen.</p>}
+      <p role="status">{message}</p>
+      {going ? (
+        <p>
+          Travel to map {going.map.x + 1}, {going.map.y + 1} of {shown.label} for {going.cost} energy?{" "}
+          <Button
+            variant="primary"
+            onClick={() => {
+              const { region, map } = going;
+              setGoing(null);
+              void run(async () => void (await travel({ region, map })));
+            }}
+          >
+            Travel
+          </Button>{" "}
+          <Button onClick={() => setGoing(null)}>Stay here</Button>
+        </p>
+      ) : (
+        shown.maps.map(
+          ({ map, travelCost }) =>
+            travelCost !== null && (
+              <span key={`${map.x},${map.y}`}>
+                <Button size="small" onClick={() => setGoing({ region: shown.cell, map, cost: travelCost })}>
+                  Go to map {map.x + 1}, {map.y + 1} ({travelCost} energy)
+                </Button>{" "}
+              </span>
+            ),
+        )
+      )}
     </Card>
   );
 }

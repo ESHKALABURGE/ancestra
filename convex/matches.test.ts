@@ -23,7 +23,7 @@ import { MATCH_RULES, matchInPlay, type MatchView } from "./matches";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema } from "./matchShape";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { asIfStillWaiting } from "./test.waitingMatch";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
