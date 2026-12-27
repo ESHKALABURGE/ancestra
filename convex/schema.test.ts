@@ -7,6 +7,7 @@ import type { Challenge } from "./challengeShape";
 import type { Draft } from "./draftShape";
 import type { Egg } from "./eggShape";
 import type { Match } from "./matchShape";
+import type { Tournament } from "./tournamentShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
 // True only when a saved row fits the agreed shape and has exactly the same fields.
@@ -33,6 +34,8 @@ const inStep: {
   drafts: Matches<Saved<"drafts">, Draft>;
   // The agreed shapes have no live match yet, so the table is compared with its stand-in in convex/matchShape.ts.
   matches: Matches<Saved<"matches">, Match>;
+  // The agreed shapes have no tournament yet, so the table is compared with its stand-in in convex/tournamentShape.ts.
+  tournaments: Matches<Saved<"tournaments">, Tournament>;
   encounters: Matches<Saved<"encounters">, Encounter>;
   // The agreed shapes have no battle in progress yet, so the table is compared with its stand-in in convex/battleShape.ts.
   battles: Matches<Saved<"battles">, SavedBattle>;
@@ -47,6 +50,7 @@ const inStep: {
   challenges: true,
   drafts: true,
   matches: true,
+  tournaments: true,
   encounters: true,
   battles: true,
 };

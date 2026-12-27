@@ -212,6 +212,67 @@ export default defineSchema({
     .index("by_player_a", ["playerAId"])
     .index("by_player_b", ["playerBId"]),
 
+  // One tournament (docs/design/pvp.md section 3, card #65). It is saved when a player opens it and kept for
+  // good. How each of its matches ended is NOT here: a tournament match is an ordinary accepted challenge, so
+  // its result is on that challenge's draft or match. Its shape is the stand-in in convex/tournamentShape.ts.
+  tournaments: defineTable({
+    openedById: v.id("players"),
+    // Used for every match: 1 for 1v1, up to 3 for 3v3.
+    size: v.number(),
+    // In the order they joined. The player who opened it is first.
+    entrantIds: v.array(v.id("players")),
+    state: v.union(v.literal("open"), v.literal("running"), v.literal("finished"), v.literal("cancelled")),
+    // Its matches. A match's place in this list names it: one is never removed or moved.
+    fixtures: v.array(
+      v.object({
+        stage: v.union(v.literal("group"), v.literal("final")),
+        playerOneId: v.id("players"),
+        playerTwoId: v.id("players"),
+        // Once started: the accepted challenge, with no wager, that the tournament made for it. Its draft is
+        // found by this id, and its match by the draft.
+        challengeId: v.optional(v.id("challenges")),
+        startedAt: v.optional(v.number()),
+        // Set when a player conceded it before it was started.
+        conceded: v.optional(v.object({ byId: v.id("players"), at: v.number() })),
+      }),
+    ),
+    // The numbers the server drew to settle ties nothing else could. The higher number is placed first.
+    coinFlips: v.array(v.object({ playerId: v.id("players"), number: v.number(), at: v.number() })),
+    // The entrants who agree to cancel it right now.
+    cancelVotes: v.array(v.object({ playerId: v.id("players"), at: v.number() })),
+    openedAt: v.number(),
+    startedAt: v.optional(v.number()),
+    // Finished only: when, the champion, and the final standings, top first.
+    finishedAt: v.optional(v.number()),
+    championId: v.optional(v.id("players")),
+    finalStandings: v.optional(
+      v.array(
+        v.object({
+          playerId: v.id("players"),
+          position: v.number(),
+          played: v.number(),
+          wins: v.number(),
+          losses: v.number(),
+          points: v.number(),
+          knockedOut: v.number(),
+          lost: v.number(),
+          knockoutDifference: v.number(),
+          tiedWith: v.array(v.id("players")),
+          tieBreak: v.union(
+            v.literal("headToHead"),
+            v.literal("knockoutDifference"),
+            v.literal("coinFlip"),
+            v.literal("stillTied"),
+            v.null(),
+          ),
+          coinFlip: v.union(v.number(), v.null()),
+        }),
+      ),
+    ),
+    // Cancelled only.
+    cancelledAt: v.optional(v.number()),
+  }).index("by_state", ["state"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),

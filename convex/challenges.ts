@@ -538,3 +538,27 @@ export async function acceptedChallengeOf(ctx: Reader, playerId: Id<"players">):
   const found = (await challengesOf(ctx, playerId)).find((challenge) => challenge.state === "accepted");
   return (found as AcceptedChallenge | undefined) ?? null;
 }
+
+/**
+ * THE way a tournament match is reached (card #65, section 3.3). Joining the tournament was the agreement, so
+ * there is no offer and no answer: `accept` saves an accepted challenge between the two players at once, with
+ * no wager. Nothing is held, no energy moves, and neither wager cap is read or used up. From there it is an
+ * accepted challenge like any other, so the draft, the match, the forfeits and the record apply unchanged.
+ *
+ * Both players must be free in the same way, and are told so in the same words, as for any challenge (2.1).
+ * `refusal` is why `you` may not start a match with `they` right now, or null; `accept` refuses with it too.
+ * The size is not checked: a player who cannot field a full team forfeits in the draft (3.3).
+ * Both players must already be as they are today.
+ */
+export async function matchWithoutWager(ctx: QueryCtx, you: Doc<"players">, they: Doc<"players">, size: number, now: number) {
+  const yours = await contenderOf(ctx, you, now);
+  const stopped = whoRefusal(yours, await contenderOf(ctx, they, now));
+  const refusal = stopped && sentenceFor(stopped, { you: yours, name: they.displayName, offer: { size, wager: 0 } });
+  const accept = async ({ db }: Pick<MutationCtx, "db">): Promise<Id<"challenges">> => {
+    if (refusal) throw new ConvexError(refusal);
+    const accepted = { challengerId: you._id, challengedId: they._id, size, wager: 0, state: "accepted", acceptedAt: now } satisfies Saved;
+    challengeSchema.parse(accepted);
+    return db.insert("challenges", accepted);
+  };
+  return { refusal, accept };
+}
