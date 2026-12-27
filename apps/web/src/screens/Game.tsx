@@ -6,6 +6,7 @@ import { CreatePlayerScreen } from "./CreatePlayerScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { SignInScreen } from "./SignInScreen";
 import { TasksScreen } from "./TasksScreen";
+import { TeamScreen } from "./TeamScreen";
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game() {
@@ -23,6 +24,8 @@ export function Game() {
         <TasksScreen />
       ) : screen === "profile" ? (
         <ProfileScreen />
+      ) : screen === "team" ? (
+        <TeamScreen />
       ) : (
         <Card>This screen is not built yet.</Card>
       )}
