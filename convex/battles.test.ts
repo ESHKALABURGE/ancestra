@@ -15,10 +15,12 @@ import {
 import { pickWildMove, WILD_STYLES } from "../packages/game-rules/src/battle/wild-picker.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
+import { xpToNext } from "../packages/game-rules/src/levels.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
+import { UNLOCKS } from "./standIns";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
@@ -76,6 +78,17 @@ async function give(t: Game, displayName: string, creatureGenes: Genes, change: 
       ...change,
     }),
   );
+}
+
+/** Gives a player exactly this total level, all of it from running. The other four life skills stay at level 1. */
+async function setTotalLevel(t: Game, displayName: string, total: number) {
+  let xp = 0;
+  for (let level = 1; level < total - 4; level += 1) xp += xpToNext(level);
+  const { _id: playerId } = await playerOf(t, displayName);
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query("playerLifeSkills").collect()) if (row.playerId === playerId) await ctx.db.delete(row._id);
+    await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+  });
 }
 
 interface FightSetUp {
@@ -376,6 +389,36 @@ test("starting twice makes one battle and one wild group", async () => {
   const battles = await fight.battles();
   expect(battles).toHaveLength(1);
   expect(battles[0].wild).toEqual(first.wild);
+});
+
+test("a wild creature carries a rare skill only for a player with the level, read once when the battle starts", async () => {
+  const RARE = "placeholder-blue-eyes-3";
+  const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
+  const groupOf = (seed: number, rareSkillChance = STARTING_WILD_GROUP_SETTINGS.rareSkillChance) =>
+    makeWildGroup(table, TEST_CLASSES, { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance }, seededRandom(seed));
+  let seed = 1;
+  while (!groupOf(seed).some((creature) => creature.genes.eyes.skillId === RARE)) seed += 1;
+
+  const { level } = UNLOCKS["rare-creatures"];
+  const wildOf = async (fight: Awaited<ReturnType<typeof inAFight>>) =>
+    (await fight.saved()).wild.map((creature) => ({ genes: creature.genes, style: creature.style }));
+  for (const [before, after, expected] of [
+    [level - 1, level, groupOf(seed, 0)],
+    [level, level - 1, groupOf(seed)],
+  ] as const) {
+    const fight = await inAFight({ seed });
+    const reach = (total: number) => setTotalLevel(fight.t, fight.name, total);
+    await reach(before);
+    await fight.person.mutation(api.battles.start, {});
+    expect(await wildOf(fight)).toEqual(expected);
+
+    // XP gained or lost during the fight changes nothing in it.
+    await reach(after);
+    await fight.person.mutation(api.battles.start, {});
+    await fight.person.mutation(api.battles.move, attack(await fight.view()));
+    expect(await wildOf(fight)).toEqual(expected);
+  }
+  expect(JSON.stringify(groupOf(seed, 0))).not.toContain(RARE);
 });
 
 test("the same seed and the same choices give the same fight, and another seed gives another", async () => {

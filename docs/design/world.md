@@ -312,6 +312,13 @@ Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map
 
 Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
 
+**Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
+
+- The server checks the level once, when the battle starts and the wild creatures are drawn. XP gained or lost after that never changes the fight.
+- The player is not told that a skill was changed.
+- Every table must have an ordinary skill for each part of each of its classes. The server refuses a table that does not.
+- Boss fights are not affected. A boss's escorts carry their rare skills at any level (`D-63`).
+
 This does not change section 1.4. A region's theme still never decides which classes live there, and a region's favoured class stays with its modifier (`D-76`).
 
 ### 6.3 Rules every map obeys
