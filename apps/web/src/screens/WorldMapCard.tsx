@@ -39,7 +39,7 @@ export function WorldMapCard() {
         })}
       </div>
       <h3>
-        {shown.label} <Badge tone={shown.open ? "neutral" : "danger"}>{shown.open ? "Open" : "Locked"}</Badge>
+        {shown.label} <Badge tone={shown.open ? "neutral" : "locked"}>{shown.open ? "Open" : "Locked"}</Badge>
       </h3>
       <Grid
         size={WORLD_SIZE.maps}
