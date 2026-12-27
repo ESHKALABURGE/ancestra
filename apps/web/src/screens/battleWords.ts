@@ -258,3 +258,25 @@ export function resultWords(result: EncounterResult | null, endedBy: "played" | 
   }
   return "The fight is over.";
 }
+
+/** What one gene earned toward EX from a win, as the server reports it. */
+export interface ExAwardToSay {
+  creatureId: string;
+  skillId: string;
+  points: number;
+  exPoints: number;
+  exPointsNeeded: number;
+  becameEx: boolean;
+}
+
+/**
+ * One line of the result for a gene that earned EX points. `partName` is the body part in a player's words.
+ * The numbers are the server's: nothing is worked out here.
+ */
+export function exAwardSentence(award: ExAwardToSay, partName: string, names: BattleNames): string {
+  const skill = names.skill(award.skillId);
+  const gene = `${names.creature(award.creatureId)}'s ${partName} skill${skill ? `, ${skill},` : ""}`;
+  const points = `${tidy(award.points)} EX ${award.points === 1 ? "point" : "points"}`;
+  if (award.becameEx) return `${gene} earned ${points} and is now EX.`;
+  return `${gene} earned ${points}. It has ${tidy(award.exPoints)} of ${tidy(award.exPointsNeeded)}.`;
+}

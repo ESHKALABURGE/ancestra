@@ -109,6 +109,20 @@ export default defineSchema({
     battle: v.any(),
     events: v.array(v.any()),
     randomDraws: v.number(),
+    // What a won fight gave the team's genes toward EX (card #59). Left out until the fight is won.
+    exAwards: v.optional(
+      v.array(
+        v.object({
+          creatureId: v.id("creatures"),
+          part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+          skillId: v.string(),
+          points: v.number(),
+          exPoints: v.number(),
+          exPointsNeeded: v.number(),
+          becameEx: v.boolean(),
+        }),
+      ),
+    ),
   })
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),

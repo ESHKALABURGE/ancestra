@@ -429,8 +429,7 @@ test("closing and reopening mid-fight changes nothing: the fight carries on exac
   const oneGo = uninterrupted(setUp.seed, setUp.table, team, moves);
   const saved = await fight.saved();
   expect(saved.events).toEqual(oneGo.events);
-  // A won fight's EX award is kept beside the saved battle (convex/exProgress.ts). `battleIn` is the battle alone.
-  expect(battleIn(saved)).toEqual(oneGo.battle);
+  expect(saved.battle).toEqual(oneGo.battle);
   expect(saved.wild.map((creature) => creature.genes)).toEqual(oneGo.group.map((creature) => creature.genes));
   // The Guardians did what Guardians do: they helped a hurt ally at least once.
   const helped = oneGo.events.some(
@@ -471,7 +470,8 @@ test("after a fight the team starts the next one at full Health with nothing on 
   // The first fight left its mark: Health lost and skills waiting.
   expect(mine(after).some((creature) => creature.health < creature.fullHealth)).toBe(true);
   expect(mine(after).some((creature) => creature.skills.some((skill) => skill.waitTurns! > 0))).toBe(true);
-  // Nothing about a fight is ever written onto the player's creatures.
+  // Nothing about Health, effects or waits is ever written onto the player's creatures. (A win does add EX points
+  // to a gene, card #59; that is checked in convex/exProgress.test.ts.)
   const rows = await fight.t.run((ctx) => ctx.db.query("creatures").collect());
   expect(rows.map((row) => Object.keys(row).sort())).toEqual(
     rows.map(() => ["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]),

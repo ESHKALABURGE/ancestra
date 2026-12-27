@@ -42,5 +42,22 @@ export const savedBattleSchema = z.object({
    * carries on from the next number, so a fight that is closed and reopened plays out exactly as one that is not.
    */
   randomDraws: z.number().int().min(0),
+  /**
+   * What a won fight gave the team's genes toward EX, one entry for each creature that earned (card #59,
+   * docs/design/breeding-ex.md section 2). Left out until the fight is won, and for a win that gave nothing.
+   */
+  exAwards: z
+    .array(
+      z.object({
+        creatureId: z.string(),
+        part: bodyPart,
+        skillId: z.string(),
+        points: z.number().min(0),
+        exPoints: z.number().min(0),
+        exPointsNeeded: z.number().min(0),
+        becameEx: z.boolean(),
+      }),
+    )
+    .optional(),
 });
 export type SavedBattle = z.infer<typeof savedBattleSchema>;

@@ -3,7 +3,8 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
-import { battleNames, effectsOnCreature, eventSentence, resultWords, TARGET_WORDS, tidy } from "./battleWords";
+import { battleNames, effectsOnCreature, eventSentence, exAwardSentence, resultWords, TARGET_WORDS, tidy } from "./battleWords";
+import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
 
@@ -175,7 +176,10 @@ export function BattleScreen({
           <p>
             <strong>{resultWords(view.result, view.endedBy)}</strong>
           </p>
-          {/* EX awards go here (#59). After a win, the capture roll goes here too (#54). Neither is built on this card. */}
+          {view.exAwards.map((award) => (
+            <p key={`${award.creatureId}-${award.part}`}>{exAwardSentence(award, PART_NAMES[award.part], names)}</p>
+          ))}
+          {/* After a win, the capture roll goes here (#54, #107). It is not built on this card. */}
           <p>
             <Button variant="primary" onClick={onLeave}>
               Back to the map

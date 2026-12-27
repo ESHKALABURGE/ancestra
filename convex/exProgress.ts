@@ -1,5 +1,4 @@
 import type { BodyPart } from "../packages/contracts/src/index.ts";
-import type { Battle } from "../packages/game-rules/src/battle/battle.ts";
 import { awardExForWin, STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import type { Random } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -89,33 +88,5 @@ export async function awardExForFight(
   return told;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Where a fight's award is kept, so the battle screen can still be told after the fight is over
-// ---------------------------------------------------------------------------------------------------------------
-//
-// STAND-IN for a saved field (shared shapes, card #33, Kristian). A fight's award needs a home on the fight's
-// battle row, and that row has no field for it: the table is in convex/schema.ts and its stand-in shape in
-// convex/battleShape.ts, and a change to either is Kristian's to approve. Until then the award rides inside the
-// saved battle, which the database keeps whole, as `exAwards`. The battle rules never read it.
-//
-// When the field exists (`exAwards` on the `battles` table and on `savedBattleSchema`), `exAwardsOf` reads that
-// field, the end of a fight in convex/battles.ts writes it, and the other two functions here go.
-
-/** A saved battle with its fight's award kept on it. */
-type BattleWithAwards = Battle & { exAwards?: ExAwardView[] };
-
-/** The finished battle with its award kept on it. */
-export function withExAwards(battle: Battle, exAwards: ExAwardView[]): Battle {
-  const kept: BattleWithAwards = { ...battle, exAwards };
-  return kept;
-}
-
-/** The battle exactly as the battle rules handed it back, without the award kept on it. */
-export function withoutExAwards(battle: Battle): Battle {
-  const { exAwards: _kept, ...asTheRulesLeftIt } = battle as BattleWithAwards;
-  return asTheRulesLeftIt;
-}
-
 /** What the win of this battle's fight gave. Empty when it gave nothing, or the fight was not won. */
-export const exAwardsOf = (saved: Pick<Doc<"battles">, "battle">): ExAwardView[] =>
-  (saved.battle as BattleWithAwards).exAwards ?? [];
+export const exAwardsOf = (saved: Pick<Doc<"battles">, "exAwards">): ExAwardView[] => saved.exAwards ?? [];

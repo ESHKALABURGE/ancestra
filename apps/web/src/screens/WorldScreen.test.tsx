@@ -70,6 +70,7 @@ const going: Battle = {
   eventCount: 0,
   result: null,
   endedBy: null,
+  exAwards: [],
 };
 
 test("with no fight, the world screen is the map", () => {

@@ -84,6 +84,7 @@ const going = (details: Partial<Battle> = {}): Battle => ({
   eventCount: 0,
   result: null,
   endedBy: null,
+  exAwards: [],
   ...details,
 });
 const over = (result: Battle["result"], endedBy: Battle["endedBy"], details: Partial<Battle> = {}): Battle =>
@@ -297,4 +298,17 @@ test.each(ENDINGS)("a fight that was %s says so, and offers only the way back to
 test("the screen has a status line for the server's sentence", () => {
   expect(page(notStarted(true))).toContain('<p role="status"></p>');
   expect(page(going())).toContain('<p role="status"></p>');
+});
+
+test("after a win, the result says what each gene earned toward EX", () => {
+  const creatureId = "mine-a" as Battle extends { exAwards: (infer Award)[] } ? Award extends { creatureId: infer Id } ? Id : never : never;
+  const view = over("win", "played", {
+    exAwards: [
+      { creatureId, part: "crown", skillId: LASH.skillId, points: 5, exPoints: 45, exPointsNeeded: 100, becameEx: false },
+      { creatureId, part: "tail", skillId: "not-listed", points: 10, exPoints: 100, exPointsNeeded: 100, becameEx: true },
+    ],
+  });
+  const text = words(view);
+  expect(text).toContain(`Your Alder 1's Crown skill, ${LASH.name}, earned 5 EX points. It has 45 of 100.`);
+  expect(text).toContain("Your Alder 1's Tail skill earned 10 EX points and is now EX.");
 });

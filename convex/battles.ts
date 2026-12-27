@@ -45,7 +45,7 @@ import { savedBattleSchema } from "./battleShape";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
 import { ENCOUNTER_TABLES } from "./encounterTables";
-import { awardExForFight, exAwardsOf, withExAwards, withoutExAwards, type ExAwardView } from "./exProgress";
+import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { finishFight, openFight } from "./fightEnd";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
@@ -154,7 +154,7 @@ export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
     .unique();
 
 /** The battle as the battle rules read it. A won fight's EX award is kept beside it for now (convex/exProgress.ts) and is left out. */
-export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => withoutExAwards(saved.battle as Battle);
+export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => saved.battle as Battle;
 /** Everything that has happened in a saved battle, oldest first. */
 export const eventsIn = (saved: Doc<"battles">) => saved.events as BattleEvent[];
 
@@ -277,7 +277,7 @@ async function tellTheMapIfOver(
     random: random.next,
   });
   if (exAwards.length > 0) {
-    await ctx.db.patch(battleId, { battle: withExAwards(battle, exAwards), randomDraws: random.used() });
+    await ctx.db.patch(battleId, { exAwards, randomDraws: random.used() });
   }
   return { result, exAwards };
 }
