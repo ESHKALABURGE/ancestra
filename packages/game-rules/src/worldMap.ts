@@ -19,6 +19,9 @@ export function findMap(world: Region[], place: MapPlace): WorldMap {
   return map;
 }
 
+/** Every tile a map marks as an entrance, the main one first (docs/design/world.md section 1.1). */
+export const entrancesOf = ({ entrance, sideEntrances }: Pick<WorldMap, "entrance" | "sideEntrances">): Cell[] => [entrance, ...sideEntrances];
+
 /** Two regions join in one place only: the middle map of the side they share (D-66). */
 export function isCrossing(from: MapPlace, to: MapPlace): boolean {
   const middle = Math.floor(WORLD_SIZE.maps / 2);

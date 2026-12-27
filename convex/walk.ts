@@ -37,6 +37,7 @@ export const here = query({
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
+      sideEntrances: findMap(WORLD, position).sideEntrances,
       boss: boss?.tile ?? null,
       /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
       bossOffer: fight || contest || deciding ? null : await bossOfferFor(player),
@@ -140,7 +141,7 @@ export const move = mutation({
 
 const cell = v.object({ x: v.number(), y: v.number() });
 
-/** Fast travel to the entrance of a map you have been to (D-69). */
+/** Fast travel to the main entrance of a map you have been to (D-69). */
 export const travel = mutation({
   args: { region: cell, map: cell },
   handler: async (ctx, to) => {

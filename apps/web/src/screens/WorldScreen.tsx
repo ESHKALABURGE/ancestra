@@ -24,7 +24,7 @@ const KEYS: Record<string, Direction> = {
 
 const RESULTS = {
   win: "You won. You stay where you are.",
-  loss: "You lost, and woke up at the entrance of this map.",
+  loss: "You lost, and woke up at an entrance of this map.",
 };
 
 /** The map the player is on, then the whole world. A fight that can really be fought is shown in their place. */
@@ -145,7 +145,9 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
               ? "E"
               : here.boss && sameCell(at, here.boss)
                 ? "B"
-                : here.tiles[at.y][at.x]
+                : here.sideEntrances.some((side) => sameCell(at, side))
+                  ? "e"
+                  : here.tiles[at.y][at.x]
         }
       />
       <p>● you, E entrance{here.boss ? ", B boss" : ""}.{!here.contest && " Arrow keys work too, except for the corners."}</p>
@@ -154,6 +156,7 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
           .map(([symbol, { label, walk }]) => `${symbol} ${label.toLowerCase()}${walk ? "" : " (blocked)"}`)
           .join(", ")}
       </p>
+      <p>e is where you can also walk in from the next map. If you lose a fight, you wake up at one of these or at E.</p>
     </Card>
   );
 }

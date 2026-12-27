@@ -36,7 +36,7 @@ export function drawingProblems(data: unknown): string[] {
   });
 }
 
-/** Rules 2 and 3: you can stand on the entrance and the boss's tile, and walk from the entrance to everywhere else. */
+/** Rules 2 and 3: you can stand on every entrance and the boss's tile, and walk from the main entrance to everywhere else. */
 export function mapProblems(map: WorldMap): string[] {
   const problems: string[] = [];
   const mustStand = (what: string, cell: Cell) => {
@@ -44,6 +44,7 @@ export function mapProblems(map: WorldMap): string[] {
     if (!walk) problems.push(`${mapName(map)}: ${what} is on ${tileName(cell)}, which is ${label.toLowerCase()} and cannot be walked on`);
   };
   mustStand("the entrance", map.entrance);
+  for (const cell of map.sideEntrances) mustStand("a side entrance", cell);
   if (map.boss) mustStand("the boss", map.boss.tile);
   if (!canWalk(map, map.entrance)) return problems;
 

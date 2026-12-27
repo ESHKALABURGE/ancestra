@@ -51,6 +51,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   movesLeft: 12,
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
+  sideEntrances: [{ x: 0, y: 7 }, { x: 14, y: 7 }],
   boss: null,
   bossOffer: null,
   tiles: Array.from({ length: 15 }, () => "grass".slice(0, 1).repeat(15)),
@@ -182,4 +183,11 @@ test("while the server has not answered, the map says it is loading and no fight
   const text = words();
   expect(text).toContain("Loading…");
   expect(text).not.toContain("appear");
+});
+
+test("the map marks the main entrance and the side ones, and says what they are (#371)", () => {
+  serverSays({ here: here(false), fight: null });
+  const tiles = [...renderToStaticMarkup(<WorldScreen />).matchAll(/<span style="aspect-ratio[^>]*>([^<]*)</g)].map(([, tile]) => tile);
+  expect([tiles[14 * 15 + 7], tiles[7 * 15], tiles[7 * 15 + 14]]).toEqual(["E", "e", "e"]);
+  expect(words()).toContain("If you lose a fight, you wake up at one of these or at E.");
 });

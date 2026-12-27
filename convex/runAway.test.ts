@@ -2,12 +2,14 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID, type Move } from "../packages/game-rules/src/battle/battle.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, type BattleView } from "./battles";
 import { WALKING } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { WORLD } from "./world";
 
 // Leaving a fight (card #199): running away, and a fight left unfinished at the player's own daily reset.
 // The designs are docs/design/battle.md section 4 and docs/design/world.md section 2.
@@ -36,7 +38,9 @@ const genes = (colour: "red" | "blue" | "green"): Genes =>
   ) as Genes;
 
 const place = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 2, y: 2 } };
-const entrance = { ...place, tile: { x: 7, y: 7 } };
+/** Where a loss leads when the dice are at their highest: the last of the map's entrances, which is a side one. */
+const entrance = { ...place, tile: findMap(WORLD, place).sideEntrances.at(-1)! };
+const highestRoll = () => vi.spyOn(Math, "random").mockReturnValue(0.99);
 const NOT_ENOUGH_ENERGY = "You do not have enough energy to run away.";
 const NO_FIGHT = "There is no fight to finish.";
 const FIGHT_OVER = "That fight is over.";
@@ -426,6 +430,7 @@ test("a battle left unfinished at the player's own daily reset ends as a loss, w
 
   // One second before their reset the fight is still waiting for them, exactly as they left it.
   vi.setSystemTime(JUST_BEFORE_RESET);
+  highestRoll();
   await fight.t.mutation(internal.reset.endFinishedDays, {});
   expect((await fight.fight()).outcome).toBeUndefined();
   expect(await fight.view()).toMatchObject({ status: "going", result: null, runAway: { offered: true } });
@@ -433,10 +438,11 @@ test("a battle left unfinished at the player's own daily reset ends as a loss, w
 
   // At their reset the timer ends it as a loss. Nobody had the app open.
   vi.setSystemTime(AT_RESET);
+  highestRoll();
   await fight.t.mutation(internal.reset.endFinishedDays, {});
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset", endedAt: AT_RESET });
-  // A loss, not running away: the player is at the entrance of the map, and the new day's energy is untouched.
+  // A loss, not running away: the player is at an entrance of the map, and the new day's energy is untouched.
   expect(await fight.player()).toMatchObject({ day: "2026-12-28", position: entrance, energy: 0, movesLeft: 0, bossesBeaten: [] });
   await expectNoEx(fight, teamBefore);
   expect(await fight.saved()).toEqual(battleBefore);
@@ -467,6 +473,7 @@ test("a fight that had not started is a loss at the reset too", async () => {
   vi.useFakeTimers({ now: EVENING, toFake: ["Date"] });
   const fight = await inAFight();
   vi.setSystemTime(AT_RESET);
+  highestRoll();
   await fight.t.mutation(internal.reset.endFinishedDays, {});
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset" });
   expect(await fight.player()).toMatchObject({ position: entrance });
@@ -492,6 +499,7 @@ test("once the reset has passed, a move or running away cannot save the fight, e
   expect((await fight.fight()).outcome).toBeUndefined();
 
   // The timer runs every minute. It closes the day and ends the fight as a loss.
+  highestRoll();
   await fight.t.mutation(internal.reset.endFinishedDays, {});
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset" });
   expect(await fight.player()).toMatchObject({ position: entrance });

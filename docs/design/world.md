@@ -39,7 +39,20 @@ The nine regions          The maps of the island
 - **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
 - **Room to grow:** the start is in the middle, so later regions can open in any direction. Where one joins region 1, that stretch of coast is redrawn.
 
-Each map has one fixed **entrance** tile, set in its region file.
+**One big grid.** The whole world is one grid of tiles, shown one map at a time. Walking off the edge of a map leads onto the tile beside it on the next map.
+
+**Entrances (#369).** Each map marks these tiles in its region file:
+
+- one **main entrance**, its middle tile; and
+- one **side entrance** on each side where a player can walk in from the next map. A side nobody can walk in from has none. Between two regions, it is in the middle of the crossing.
+
+| What happens | Where the player lands |
+|---|---|
+| Fast travel (section 5.3) | The main entrance |
+| Moved out of a region that locked (section 3.2) | The main entrance |
+| Losing a fight (section 2.1) | Any of the map's entrances, the main one included, picked at random by the server |
+
+Marking an entrance does not limit anybody. A player may still cross an edge on any tile that can be walked on. A fight can start on an entrance too, the main one included, by the chance of its own tile (section 6.1).
 
 ### 1.2 The gate
 
@@ -50,7 +63,7 @@ The locked region opens when a player has **both**:
 
 **The level is provisional.** 50 is only a placeholder until Jasper has run the economy simulation. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`), so nothing should be built with 50 written into it.
 
-The boss tile stands close to that map's entrance, because a lost boss fight already costs the entry fee and the walk back.
+The boss tile stands close to that map's main entrance, because a lost boss fight already costs the entry fee and the walk back. A player who loses may also wake up at the edge of that map, which is a longer walk.
 
 ### 1.3 Why this shape
 
@@ -92,7 +105,7 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 | How the fight ends | Where the player is | What it costs |
 |---|---|---|
 | **Win** | Stays on the same tile | Nothing |
-| **Lose** | Entrance of the **map** they are on | The walk back |
+| **Lose** | One of the entrances of the **map** they are on, picked at random (section 1.1) | The walk back |
 | **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
 
 - **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
@@ -133,7 +146,7 @@ The battle side picks the actual wild creatures from the table, using its own se
 | `captured` | Creatures captured, after the capture step is finished |
 | `exProgress` | EX progress earned by each creature |
 
-The map uses `result` to place the player: `loss` moves them to the map entrance, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
+The map uses `result` to place the player: `loss` moves them to one of the map's entrances, picked at random by the server, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
 
 The server handles both messages. The browser never reports a result.
 
@@ -141,7 +154,8 @@ The server handles both messages. The browser never reports a result.
 
 - **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
 - **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
-- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward and only reaches the same map's entrance.
+- **Losing on purpose for a free trip to an entrance:** possible, and close to harmless because it gives no reward, stays on the same map and may lead the wrong way.
+- **Closing the app to wake up somewhere else:** closed, because the server picks once, when the fight ends, and saves it.
 - **Running from a boss and trying again:** the entry cost is charged again.
 
 ### 2.5 To watch when playing
@@ -164,7 +178,7 @@ Any other unlock added in #36 follows the same rule: it cannot be started or use
 
 ### 3.2 Standing in a region that locks
 
-The player is moved to the entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+The player is moved to the main entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
 
 Regions lock and unlock as a whole, so this is always a map in another region. Closest means the fewest maps away along open borders. If two are equally close, the easier one is used.
 
@@ -278,7 +292,7 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 
 ### 5.3 Fast travel
 
-- A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
+- A player can jump to the main entrance of any map that they have **already visited** and that is in a region open to them.
 - The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
@@ -342,7 +356,7 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 - **A safe path is a way through, not a way out.** It costs the same to walk on as any other tile. Region 1 has the most of it, as a road with gaps. Region 2 has only broken pieces, and region 3 has none.
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
-- A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
+- A boss's tile never starts a wild fight, whatever type it is. A map's entrance can, like any other tile of its type (section 1.1).
 
 ### 6.2 Which encounter table a tile uses
 
@@ -353,8 +367,8 @@ This does not change section 1.4. A region's theme still never decides which cla
 ### 6.3 Rules every map obeys
 
 1. Every one of the 225 tiles has a type.
-2. The entrance and the boss stand on tiles that can be walked on.
-3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
+2. Every entrance and the boss stand on tiles that can be walked on. Each side a player can walk in from has exactly one side entrance, on a tile where they really can walk in (section 1.1).
+3. Every tile that can be walked on can be reached from that map's main entrance without leaving the map, so nobody is ever trapped.
 4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
 5. No safe path leads all the way from the start to another region. Somewhere on every way there, at least one step can start a fight.
 
