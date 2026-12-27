@@ -169,6 +169,14 @@ test("a map holds all 225 of its tiles, each one a known type", () => {
   expect(ok(worldMapSchema, { ...map, tiles: ["?..............", ...map.tiles.slice(1)] })).toBe(false);
 });
 
+test("a map has a main entrance and any number of side ones (#370)", () => {
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: Array(15).fill(".".repeat(15)) };
+  expect(worldMapSchema.parse(map).sideEntrances).toEqual([]);
+  expect(ok(worldMapSchema, { ...map, sideEntrances: [{ x: 0, y: 7 }, { x: 7, y: 14 }] })).toBe(true);
+  expect(ok(worldMapSchema, { ...map, sideEntrances: [{ x: 15, y: 7 }] })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, entrance: undefined })).toBe(false);
+});
+
 test("a tile is found by its column and its row, and says what it does", () => {
   const map = worldMapSchema.parse({
     map: { x: 0, y: 0 },

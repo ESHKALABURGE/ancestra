@@ -329,8 +329,8 @@ This does not change section 1.4. A region's theme still never decides which cla
 ### 6.3 Rules every map obeys
 
 1. Every one of the 225 tiles has a type.
-2. The entrance and the boss stand on tiles that can be walked on.
-3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
+2. Every entrance and the boss stand on tiles that can be walked on. Each side a player can walk in from has exactly one side entrance, on a tile where they really can walk in (section 1.1).
+3. Every tile that can be walked on can be reached from that map's main entrance without leaving the map, so nobody is ever trapped.
 4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
 
 A move onto a tile that cannot be walked on is refused and costs nothing. So is a corner step between two such tiles (section 5.1).

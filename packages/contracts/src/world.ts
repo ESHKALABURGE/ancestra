@@ -44,10 +44,13 @@ const tileRow = z
   .length(WORLD_SIZE.tiles)
   .refine((row) => [...row].every(isTileSymbol), { message: `Use only these tiles: ${Object.keys(TILE_TYPES).join(" ")}` });
 
-/** One map: what every tile is, where you arrive, and the boss if it has one. */
+/** One map: what every tile is, its entrances, and the boss if it has one. */
 export const worldMapSchema = z.object({
   map: mapCell,
+  /** The main entrance. */
   entrance: tileCell,
+  /** One more on each side where a player can walk in from the next map (docs/design/world.md section 1.1). */
+  sideEntrances: z.array(tileCell).default([]),
   boss: z.object({ tile: tileCell, bossRef: z.string().min(1) }).optional(),
   /** The rows from top to bottom, so a map file looks like the map. */
   tiles: z.array(tileRow).length(WORLD_SIZE.tiles),

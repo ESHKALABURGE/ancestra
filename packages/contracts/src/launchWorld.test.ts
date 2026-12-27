@@ -23,6 +23,25 @@ test("the one boss stands on the far map of region 2, close to that map's entran
   expect(Math.abs(boss!.tile.x - entrance.x) + Math.abs(boss!.tile.y - entrance.y)).toBeLessThanOrEqual(3);
 });
 
+test("every map marks its middle tile, and across every border the two marked tiles face each other (#370)", () => {
+  /** Where a tile is on the grid of the whole world. */
+  const inWorld = (r: (typeof regions)[number], map: { x: number; y: number }, tile: { x: number; y: number }) => ({
+    x: (r.cell.x * 3 + map.x) * 15 + tile.x,
+    y: (r.cell.y * 3 + map.y) * 15 + tile.y,
+  });
+  const side = regions.flatMap((r) => r.maps.flatMap((m) => m.sideEntrances.map((tile) => inWorld(r, m.map, tile))));
+  const marked = new Set(side.map(({ x, y }) => `${x},${y}`));
+  for (const { entrance } of regions.flatMap((r) => r.maps)) expect(entrance).toEqual({ x: 7, y: 7 });
+  // 12 borders inside each region, and 2 between regions, each seen from both maps.
+  expect(marked.size).toBe(2 * (3 * 12 + 2));
+  const across = ({ x, y }: { x: number; y: number }) => {
+    if (x % 15 === 0) return `${x - 1},${y}`;
+    if (x % 15 === 14) return `${x + 1},${y}`;
+    return y % 15 === 0 ? `${x},${y - 1}` : `${x},${y + 1}`;
+  };
+  expect(side.filter((tile) => !marked.has(across(tile)))).toEqual([]);
+});
+
 test("the launch world is an island: the sea or a cliff on every side that leads nowhere", () => {
   const edge = (id: string, side: "top" | "bottom" | "left" | "right") =>
     region(id).maps
