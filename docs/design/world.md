@@ -333,3 +333,10 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
 - **Avoiding fights:** a safe path has gaps, and the content check refuses a map that breaks rule 5 (section 6.3). So nobody leaves the start region without risk.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.
+
+### 6.5 Where the safe paths are (#368)
+
+- **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
+- **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
+- **The road stops short of every map's edge and of every map's entrance.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

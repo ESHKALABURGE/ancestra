@@ -41,3 +41,61 @@ test("the launch world is an island: the sea or a cliff on every side that leads
   expect(shut).toHaveLength(8 * 45);
   expect(shut.filter((tile) => TILE_TYPES[tile as TileSymbol].walk)).toEqual([]);
 });
+
+/** Every piece of safe path in a region: tiles that touch, over a corner too, because a player can step that way. */
+function pathPieces(id: string) {
+  const left = new Map(
+    region(id).maps.flatMap(({ map, tiles }) =>
+      tiles.flatMap((row, y) =>
+        [...row].flatMap((tile, x) => {
+          const at = { x: map.x * 15 + x, y: map.y * 15 + y };
+          return tile === "+" ? [[`${at.x},${at.y}`, at] as const] : [];
+        }),
+      ),
+    ),
+  );
+  const pieces: { x: number; y: number }[][] = [];
+  for (const [key, first] of left) {
+    left.delete(key);
+    const piece = [first];
+    for (const { x, y } of piece) {
+      for (const [near, at] of left) {
+        if (Math.abs(at.x - x) > 1 || Math.abs(at.y - y) > 1) continue;
+        left.delete(near);
+        piece.push(at);
+      }
+    }
+    pieces.push(piece);
+  }
+  return pieces;
+}
+
+test("region 1 has a road with gaps, region 2 only broken pieces, and region 3 no safe path at all (#368)", () => {
+  const tiles = (id: string) => pathPieces(id).flat().length;
+  expect(tiles("region-1")).toBeGreaterThan(3 * tiles("region-2"));
+  expect(region("region-1").maps.filter((m) => !m.tiles.join("").includes("+"))).toEqual([]);
+  expect(pathPieces("region-2").length).toBeGreaterThan(0);
+  for (const piece of pathPieces("region-2")) expect(piece.length).toBeLessThanOrEqual(3);
+  expect(tiles("locked-region")).toBe(0);
+});
+
+test("the early maps have the most path: the start map first, then the ones beside it", () => {
+  const start = region("region-1").maps.map(({ map, tiles }) => ({
+    away: Math.abs(map.x - 1) + Math.abs(map.y - 1),
+    path: tiles.join("").split("+").length - 1,
+  }));
+  const least = (away: number) => Math.min(...start.filter((m) => m.away === away).map((m) => m.path));
+  const most = (away: number) => Math.max(...start.filter((m) => m.away === away).map((m) => m.path));
+  expect(least(0)).toBeGreaterThan(most(1));
+  expect(least(1)).toBeGreaterThan(most(2));
+});
+
+test("the road has a gap at every map's edge and on every entrance, so no map is crossed without risk", () => {
+  for (const { id, maps } of regions) {
+    for (const { map, entrance, tiles } of maps) {
+      const edge = tiles[0] + tiles[14] + tiles.map((row) => row[0] + row[14]).join("");
+      expect([id, map, tiles[entrance.y][entrance.x]]).not.toContain("+");
+      expect([id, map, edge.includes("+")]).toEqual([id, map, false]);
+    }
+  }
+});
