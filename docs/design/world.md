@@ -164,24 +164,25 @@ Regions lock and unlock as a whole, so this is always a map in another region. C
 - Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
 - Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
 
-### 3.4 The penalty: an energy fine
+### 3.4 The penalty: the region stays closed for 3 days
 
-All four voted for a penalty (#161), and Kristian chose an energy fine. It is paid when a player removes a task and that locks the region they are standing in. It comes on top of the rest of this section.
+All four voted for a penalty (#161), and Kristian chose this one. It applies when a player removes a task and that locks the region they are standing in. It comes on top of the rest of this section.
 
-- The fine is a **fixed amount of energy**. Jasper sets it, as one named setting in the economy file (`D-47`).
-- It is always **owed**, and comes off the energy the player earns next. It is never taken from unspent energy, because that is cleared at the daily reset anyway, so removing a task just before the reset would cost nothing.
-- It is added to any energy already owed (section 3.3), and stays until it is paid.
-- One removal costs one fine. Ticking the task again does not cancel it.
-- Before the player confirms the removal, the game says which region locks, where they will be moved, and how much energy they will owe.
-- Losing any other unlock costs no fine.
+- The region stays closed to that player for **3 days**, even if they earn the level back sooner. After that it opens as soon as they have the level.
+- The 3 days are 72 hours from the removal, not 3 daily resets. Otherwise removing a task just before a reset would save most of a day.
+- The length is one named setting, so it can change after playing.
+- Ticking the task again does not shorten it.
+- Only that region closes. Every other open region, the boss win and everything the player owns stay as they are.
+- Before the player confirms the removal, the game says which region closes, until when, and where they will be moved.
+- Losing any other unlock has no penalty.
 
 ### 3.5 Checked for abuse
 
 - **Tick, spend, then remove for free energy:** closed by owed energy.
 - **Staying in a locked region by never leaving:** closed by the move.
-- **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then the fine applies too, and the player is told before confirming.
-- **Walking out of the region before removing the task:** avoids the fine. The vote covers only the region a player is standing in, so this is left open and watched when playing.
-- **Leaving a false tick up to avoid the fine:** possible, and the reason the amount should stay small. The others can still object to the tick.
+- **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then that region also closes for 3 days, and the player is told before confirming.
+- **Walking out of the region before removing the task:** avoids the 3 days. The vote covers only the region a player is standing in, so this is left open and watched when playing.
+- **Leaving a false tick up to avoid the 3 days:** possible, and the reason the penalty is not harsher. The others can still object to the tick.
 
 ## 4. Each player's daily reset (`D-78`)
 
