@@ -114,7 +114,7 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.4).
+Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.5).
 
 ### 3.2 Each class has one bonus
 
@@ -139,8 +139,39 @@ The bonus is on top of what a plain creature has. It grows by the same amount wi
 
 An effect can never push a creature below **half of its own normal Speed**. Its normal Speed includes its class bonus.
 
-### 3.4 Not decided here
+### 3.4 Each class also has one built-in effect (`docs/decisions/2026-12-27-class-effects.md`, settles #195)
+
+On top of its bonus, each of the six classes has one small effect that works by itself. The player never has to press anything.
+
+| Class | Effect | What it does | Kind |
+|---|---|---|---|
+| **Emberoth** | **Flare Up** | While it is below half of its Health, it deals 20% more damage | 1 |
+| **Gravorn** | **Standing Stones** | Starts each battle with a Shield worth 11% of its full Health, for 3 of its turns | 3 |
+| **Thalune** | **Clear Water** | When it hits, 20% chance to Cleanse one creature on its team, itself included | 2 |
+| **Zephyrn** | **Tailwind** | Starts each battle with 15% more Speed, for 3 of its turns | 3 |
+| **Noctharn** | **Venom Touch** | When it hits, 40% chance to add a small poison that lasts 4 turns. In total it is worth a little under half of an ordinary attack | 2 |
+| **Briaroth** | **Snagging Vines** | When it hits, 50% chance to slow the target by 20%, for 2 turns | 2 |
+| **Wanderyn** | None | Stays plain (section 1.3) | - |
+
+**Only three kinds are allowed.** A class effect must be one of these, and must use the effects menu (`docs/design/battle.md` section 7.1):
+
+1. **More damage while something is true of the creature itself**, such as low Health.
+2. **A chance to add one effect from the menu when it hits.**
+3. **Starting each battle with one effect from the menu on itself.**
+
+Nothing may happen outside the creature's own turn, apart from the start of the battle, and nothing may happen when it is knocked out.
+
+**The rules:**
+
+- **It belongs to the creature's class**, not to its skills or parts. A creature that counts as a class has that class's effect.
+- **It is the same size with 3, 4 or 5 matching parts.** Only the class bonus grows.
+- **A chance is rolled once per turn**, on a turn when the creature hits an enemy, including with the plain attack. Sweep and Flurry do not roll more often. After a Sweep, one of the enemies it hit is picked at random.
+- **Clear Water** goes to the most hurt creature on the team that has something to remove. If nobody does, nothing happens.
+- **Normal effect rules apply** (`docs/design/battle.md` section 7.3). The same effect does not stack: the stronger one stays.
+- **Damage over time is not a hit**, so it never sets off a chance.
+- **These are starting numbers**, to be tuned after playing (#138).
+
+### 3.5 Not decided here
 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
-- Whether each class also has its own effect (#195).
 - Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
