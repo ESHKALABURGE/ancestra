@@ -834,7 +834,7 @@ test("locked creatures do not count for the size of a challenge or a tournament"
   expect(await opens()).toEqual([1, 2, 3]);
   await fromRegion3(t, tala.creatures[0], tala.creatures[1]);
   expect(await opens()).toEqual([1]);
-  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow();
+  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow("creature");
   await expect(send(2)).rejects.toThrow("creature");
   await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
   expect(await opens()).toEqual([1, 2, 3]);
@@ -989,4 +989,17 @@ test("a saved draft says when its next pick is due while going, has every pick o
   expect(fits({ ...going, size: 2, picks: [pickOf("A", "a1"), pickOf("B", "a1")] })).toBe(false);
   expect(fits({ ...going, wager: -1 })).toBe(false);
   expect(fits({ ...going, size: 0 })).toBe(false);
+});
+
+test("the other player sees the name of a picked creature beside its class, and in a secret draft not before both have picked", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 1 });
+  await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
+  expect((await view(tala.person)).canPick.map((creature) => creature.name)).toEqual([undefined, undefined, "Mossy"]);
+  await pick(tala.person, tala.creatures[0]);
+  expect(await sentTo(luis.person)).not.toContain("Mossy");
+
+  await pick(luis.person, luis.creatures[0]);
+  expect((await view(luis.person)).theirPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
+  expect((await view(tala.person)).yourPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);
 });

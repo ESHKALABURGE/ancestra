@@ -367,8 +367,8 @@ describe("Noctharn, Venom Touch: a chance to poison when it hits", () => {
   test("the same effect does not stack: a stronger poison already there stays", () => {
     const poisoned = withEffect(duel("noctharn"), "foe", { kind: "poison", size: 9, turns: 2 });
     const { battle, events } = playWhere(poisoned, STRIKE, "foe", "venom-touch", true);
-    expect(eventsOf(events, "effectRefreshed")).toEqual([
-      { type: "effectRefreshed", byId: "me", skillId: null, targetId: "foe", effect: "poison", size: 9, turns: 2 },
+    expect(eventsOf(events, "effectDidNothing")).toEqual([
+      { type: "effectDidNothing", byId: "me", skillId: null, targetId: "foe", effect: "poison", reason: "strongerAlreadyThere" },
     ]);
     expect(of(battle, "foe").effects.filter((effect) => effect.kind === "poison")).toHaveLength(1);
   });
