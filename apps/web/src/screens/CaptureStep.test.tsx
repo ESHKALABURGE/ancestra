@@ -75,6 +75,8 @@ const fight = (result: Battle["result"]): Battle => ({
 const page = (result: Battle["result"] = "win") => renderToStaticMarkup(<BattleScreen view={fight(result)} onLeave={() => {}} />);
 /** Only the result card, as a reader sees it. */
 const resultWords = (result?: Battle["result"]) => read(page(result).split("</section>")[0]);
+/** While something is undecided, going back means leaving the rest. */
+const LEAVE = { label: "Leave the rest and go back to the map", name: undefined, disabled: false };
 const BACK = { label: "Back to the map", name: undefined, disabled: false };
 
 /** The choices for one creature. `energy` is what the player has, so the server's `canPay` matches it. */
@@ -104,6 +106,7 @@ const leftBehind = (id: string, className: string): CaptureCreature => ({
 const capture = (creatures: CaptureCreature[], details: Partial<CaptureView> = {}): CaptureView => ({
   encounterId,
   leftBehind: false,
+  leftByYou: false,
   boostPrices: [5, 10, 20],
   creatures,
   ...details,
@@ -120,7 +123,7 @@ test("after a win the result says what can be done, what a boost is, and how muc
   const text = resultWords();
   expect(text).toContain(
     "The fight is over You won. You stay where you are. You can try to capture the wild creatures you beat. Each one gets one try. " +
-      "Choose how to try it, or leave it by not trying. Try the ones you want before you go back to the map.",
+      "Try the ones you want and leave the rest. You can walk on once you have.",
   );
   expect(text).toContain(
     "Trying with no boost is free. A boost costs energy and can raise the chance, but no number of boosts makes a capture certain. " +
@@ -144,7 +147,7 @@ test("each creature that can be tried has one choice for each number of boosts, 
     { label: "1 boost: Slim, 5 energy", name: "Try to capture Wild Cedar 2. 1 boost: Slim, 5 energy", disabled: false },
     { label: "2 boosts: Fair, 15 energy", name: "Try to capture Wild Cedar 2. 2 boosts: Fair, 15 energy", disabled: false },
     { label: "3 boosts: Fair, 35 energy", name: "Try to capture Wild Cedar 2. 3 boosts: Fair, 35 energy", disabled: true },
-    BACK,
+    LEAVE,
   ]);
 });
 
@@ -183,7 +186,7 @@ test("a creature that was caught says so, what went on it, and that it is now wi
     "Try to capture Wild Cedar 2. 1 boost: Slim, 5 energy",
     "Try to capture Wild Cedar 2. 2 boosts: Fair, 15 energy",
     "Try to capture Wild Cedar 2. 3 boosts: Fair, 35 energy",
-    "Back to the map",
+    LEAVE.label,
   ]);
   expect(text).toContain("You can try to capture the wild creatures you beat.");
 });
@@ -267,9 +270,9 @@ test("while a try is on its way the step says the roll is being made, and nothin
   ]);
   serverSays({ capture: affordable, me: me(40) });
   const step = (sending: boolean) =>
-    renderToStaticMarkup(<CaptureStep encounterId={encounterId} nameOf={(id) => `Named ${id}`} sending={sending} send={() => {}} />);
+    renderToStaticMarkup(<CaptureStep encounterId={encounterId} nameOf={(id) => `Named ${id}`} sending={sending} send={() => {}} onLeave={() => {}} />);
   expect(read(step(true))).toContain("Making the roll…");
-  expect(buttonsIn(step(true))).toHaveLength(8);
+  expect(buttonsIn(step(true))).toHaveLength(9);
   expect(buttonsIn(step(true)).every((button) => button.disabled)).toBe(true);
   expect(read(step(false))).not.toContain("Making the roll…");
   expect(buttonsIn(step(false)).every((button) => !button.disabled)).toBe(true);
@@ -286,4 +289,19 @@ test("the step never shows a number for the chance", () => {
     me: me(40),
   });
   expect(resultWords()).not.toMatch(/%|percent|chance of|rolled a/i);
+});
+
+test("while something is undecided the only way back is to leave the rest, and once it is decided the way back is plain", () => {
+  serverSays({ capture: capture([toTry("wild-1", "Cedar", ["Fair", "Good", "Good", "Strong"], 0)]), me: me(0) });
+  expect(buttonsIn(page()).at(-1)).toEqual(LEAVE);
+  expect(resultWords()).not.toContain("Back to the map");
+  serverSays({ capture: capture([tried("wild-1", "Cedar", { boosts: 0, energySpent: 0, caught: true })]), me: me(0) });
+  expect(buttonsIn(page())).toEqual([BACK]);
+});
+
+test("a creature the player chose to leave says so, not that their day ended", () => {
+  serverSays({ capture: capture([leftBehind("wild-1", "Cedar")], { leftByYou: true }), me: me(0) });
+  expect(resultWords()).toContain("Wild Cedar 1 Left You left Wild Cedar 1.");
+  expect(resultWords()).not.toContain("your day ended");
+  expect(buttonsIn(page())).toEqual([BACK]);
 });

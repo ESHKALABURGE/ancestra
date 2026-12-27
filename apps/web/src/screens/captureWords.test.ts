@@ -12,7 +12,9 @@ import {
   GOT_AWAY,
   HINT_RULE,
   LEFT_BEHIND,
+  leaveRestSureWords,
   leftBehindWords,
+  leftWords,
   NOTHING_LEFT,
   ROLLING,
   TRY_OR_LEAVE,
@@ -21,7 +23,7 @@ import {
 test("the step opens by saying what can be done: try each creature once, or leave it", () => {
   expect(CAPTURE_LEAD).toBe("You can try to capture the wild creatures you beat.");
   expect(TRY_OR_LEAVE).toBe(
-    "Each one gets one try. Choose how to try it, or leave it by not trying. Try the ones you want before you go back to the map.",
+    "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.",
   );
 });
 
@@ -107,4 +109,11 @@ test("no sentence has a number for the chance", () => {
     leftBehindWords("Wild Cedar"),
   ].join(" ");
   expect(said).not.toMatch(/\d|%|percent/);
+});
+
+test("leaving the rest asks first, and names what is being left", () => {
+  expect(leaveRestSureWords(["Wild Cedar 1"])).toBe("Are you sure? You cannot try Wild Cedar 1 later.");
+  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2"])).toBe("Are you sure? You cannot try Wild Cedar 1 or Wild Cedar 2 later.");
+  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2", "Wild Dune 1"])).toBe("Are you sure? You cannot try Wild Cedar 1, Wild Cedar 2 or Wild Dune 1 later.");
+  expect(leftWords("Wild Dune 1")).toBe("You left Wild Dune 1.");
 });

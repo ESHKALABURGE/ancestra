@@ -21,6 +21,7 @@ const serverSays = (answers: { here?: Here; fight?: Fight }) =>
     if (name === "walk:here") return answers.here;
     if (name === "battles:view") return answers.fight;
     if (name === "walk:worldMap") return undefined;
+    if (name === "capture:waiting") return null;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 

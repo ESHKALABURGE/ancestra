@@ -52,6 +52,11 @@ export const savedBattleSchema = z.object({
    */
   randomDraws: z.number().int().min(0),
   /**
+   * After a win: when the player chose to leave every wild creature they had not tried to capture (card #344,
+   * docs/design/capture.md section 1). Left out until they do, and when they tried them all.
+   */
+  leftTheRestAt: z.number().optional(),
+  /**
    * What a won fight gave the team's genes toward EX, one entry for each creature that earned (card #59,
    * docs/design/breeding-ex.md section 2). Left out until the fight is won, and for a win that gave nothing.
    */

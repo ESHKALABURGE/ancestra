@@ -111,6 +111,8 @@ export default defineSchema({
     battle: v.any(),
     events: v.array(v.any()),
     randomDraws: v.number(),
+    // When the player chose to leave the wild creatures they had not tried to capture (card #344). Left out until then.
+    leftTheRestAt: v.optional(v.number()),
     // What a won fight gave the team's genes toward EX (card #59). Left out until the fight is won.
     exAwards: v.optional(
       v.array(

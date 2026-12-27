@@ -18,9 +18,13 @@ type Hint = CaptureChoice["hint"];
 export const CAPTURE_LEAD = "You can try to capture the wild creatures you beat.";
 /** The step's opening line once every creature has been tried or left behind. */
 export const NOTHING_LEFT = "There is nothing left to capture from this fight.";
-/** Try, or leave it (1). On this screen the step is only reachable from the fight's result, so it says to try first. */
-export const TRY_OR_LEAVE =
-  "Each one gets one try. Choose how to try it, or leave it by not trying. Try the ones you want before you go back to the map.";
+/** Try, or leave it (1). The player cannot walk on until they have decided on each one. */
+export const TRY_OR_LEAVE = "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.";
+/** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */
+export const LEAVE_REST = "Leave the rest and go back to the map";
+export const leaveRestSureWords = (names: readonly string[]) =>
+  `Are you sure? You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
+export const LEAVE_REST_YES = "Yes, leave them";
 /** What must be said before the player pays (3 and 7). */
 export const GAMBLE_RULES =
   "Trying with no boost is free. A boost costs energy and can raise the chance, but no number of boosts makes a capture certain. The energy is spent whether or not the capture works.";
@@ -70,6 +74,10 @@ export const boostYesWords = (energy: number) => `Yes, spend ${costWord(energy)}
 /** Why a choice cannot be pressed. `energy` is the player's energy, or null while it is not known. */
 export const cannotPayWords = (cost: number, energy: number | null) =>
   energy === null ? "You do not have enough energy." : `You do not have enough energy: it costs ${cost} and you have ${energy}.`;
+
+/** A creature the player chose to leave (1). */
+export const leftWords = (creatureName: string) => `You left ${creatureName}.`;
+export const LEFT = "Left";
 
 /** What happened to a creature that was tried: the outcome, what went on it, and for a catch where it is now. */
 export function attemptWords(creatureName: string, attempt: Pick<CaptureResult, "boosts" | "energySpent" | "caught">): string {

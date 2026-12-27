@@ -231,6 +231,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
   expect(first).toEqual({
     encounterId: won.encounterId,
     leftBehind: false,
+    leftByYou: false,
     boostPrices: [5, 10, 20],
     creatures: ["wild-1", "wild-2", "wild-3"].map((id) => ({ id, ...untried })),
   });
@@ -616,7 +617,7 @@ test("nothing sent to the browser gives away the chance or the roll", async () =
   };
   walk(sent);
   expect([...fields].sort()).toEqual(
-    ["attempt", "boostPrices", "boosts", "canPay", "caught", "choices", "classId", "className", "creatureId", "creatures", "encounterId", "energy", "energySpent", "hint", "id", "leftBehind", "wildId"].sort(),
+    ["attempt", "boostPrices", "boosts", "canPay", "caught", "choices", "classId", "className", "creatureId", "creatures", "encounterId", "energy", "energySpent", "hint", "id", "leftBehind", "leftByYou", "wildId"].sort(),
   );
   // Every number sent is a count of boosts or a price in energy: 0 to 3 boosts, and 5, 10 and 20 with their sums.
   expect([...numbers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 5, 10, 15, 20, 35]);
@@ -657,33 +658,70 @@ test("another player sees nothing of someone's capture step and cannot try it", 
   expect(await won.attempts()).toEqual([]);
 });
 
-test("a capture step waits for the player through walking and other fights, and the last won fight is the one shown", async () => {
+test("after a win the player cannot walk on until every creature is tried or left (#344)", async () => {
+  const DECIDE = "Try or leave the wild creatures you beat first.";
   const first = await afterAWin();
   const { t, person, name } = first;
-  const shown = async () => (await person.query(api.capture.view, {}))?.encounterId ?? null;
-  expect(await shown()).toBe(first.encounterId);
+  const waiting = () => person.query(api.capture.waiting, {});
+  const canMove = async () => (await person.query(api.walk.here, {}))!.canMove;
+  const step = () => person.mutation(api.walk.move, { direction: "up" });
 
-  // Walking on does not end it.
-  await person.mutation(api.walk.move, { direction: "up" });
-  expect(await shown()).toBe(first.encounterId);
+  // Won, and nothing decided: the map holds them, and says so to a browser that asks to move all the same.
+  expect(await waiting()).toBe(first.encounterId);
+  expect(await canMove()).toBe(false);
+  const { position, energy } = await first.player();
+  await expect(step()).rejects.toThrow(DECIDE);
+  expect(await first.player()).toMatchObject({ position, energy });
 
-  // Nor does a new fight, while it is open or after it is lost: the first is still the last one won.
-  const secondId = await stepIntoAFight(t, person, name, { seed: LOSING_SEED });
-  expect(await shown()).toBe(first.encounterId);
-  expect(await person.query(api.capture.view, { encounterId: secondId })).toBeNull();
+  // One tried is not all of them.
   await first.attempt("wild-1");
-  expect(await playToTheEnd(person, secondId)).toBe("loss");
-  expect(await shown()).toBe(first.encounterId);
+  await expect(step()).rejects.toThrow(DECIDE);
 
-  // After another win, that fight is the one shown. The earlier one is still there when it is named.
-  const thirdId = await stepIntoAFight(t, person, name);
-  expect(await playToTheEnd(person, thirdId)).toBe("win");
-  expect(await shown()).toBe(thirdId);
-  await first.attempt("wild-2");
-  expect((await first.view())!.creatures.map((creature) => creature.attempt !== null)).toEqual([true, true, false]);
-  expect((await person.query(api.capture.view, { encounterId: thirdId }))!.creatures.map((creature) => creature.attempt)).toEqual([null, null, null]);
-  // With no fight named, a try is for the last fight won.
-  expect(await person.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).toMatchObject({ encounterId: thirdId });
+  // Leaving the rest lets them go. What was tried still shows, and the others cannot be tried any more.
+  expect(await person.mutation(api.capture.leaveRest, { encounterId: first.encounterId })).toBeNull();
+  expect(await waiting()).toBeNull();
+  expect(await canMove()).toBe(true);
+  const left = (await first.view())!;
+  expect(left).toMatchObject({ leftByYou: true, leftBehind: false });
+  expect(left.creatures.map((creature) => [creature.attempt !== null, creature.choices])).toEqual([[true, null], [false, null], [false, null]]);
+  await expect(first.attempt("wild-2")).rejects.toThrow("You left those creatures. They cannot be tried any more.");
+  expect(await first.attempts()).toHaveLength(1);
+  // Doing it twice changes nothing.
+  const before = await first.saved();
+  await person.mutation(api.capture.leaveRest, { encounterId: first.encounterId });
+  expect(await first.saved()).toEqual(before);
+  await step();
+
+  // A fight that is lost, or run from, offers nothing, so it holds nobody.
+  expect(await playToTheEnd(person, await stepIntoAFight(t, person, name, { seed: LOSING_SEED }))).toBe("loss");
+  expect(await waiting()).toBeNull();
+  await stepIntoAFight(t, person, name);
+  await person.mutation(api.fights.runAway, {});
+  expect(await canMove()).toBe(true);
+
+  // Trying every one is deciding too: there is nothing left to leave.
+  const nextId = await stepIntoAFight(t, person, name);
+  expect(await playToTheEnd(person, nextId)).toBe("win");
+  expect(await waiting()).toBe(nextId);
+  for (const wildId of ["wild-1", "wild-2", "wild-3"]) await person.mutation(api.capture.attempt, { encounterId: nextId, wildId, boosts: 0 });
+  expect(await waiting()).toBeNull();
+  expect(await canMove()).toBe(true);
+});
+
+test("only the player whose fight it is can leave its creatures, and a fight that offers nothing has none to leave (#344)", async () => {
+  const won = await afterAWin();
+  const other = await newPlayer(won.t, "luis");
+  await expect(other.mutation(api.capture.leaveRest, { encounterId: won.encounterId })).rejects.toThrow("That fight is not yours.");
+  await expect(won.t.mutation(api.capture.leaveRest, { encounterId: won.encounterId })).rejects.toThrow("Please sign in again.");
+  expect(await other.query(api.capture.waiting, {})).toBeNull();
+  expect(await won.t.query(api.capture.waiting, {})).toBeNull();
+  expect(await won.person.query(api.capture.waiting, {})).toBe(won.encounterId);
+  // One player deciding holds nobody else.
+  expect((await other.query(api.walk.here, {}))!.canMove).toBe((await other.query(api.players.me, {}))!.energy > 0);
+
+  const lost = await inAFight({ seed: LOSING_SEED, name: "mira" }, won.t);
+  expect(await playToTheEnd(lost.person, lost.encounterId)).toBe("loss");
+  await expect(lost.person.mutation(api.capture.leaveRest, { encounterId: lost.encounterId })).rejects.toThrow("You can only capture after a fight you won.");
 });
 
 test("at the player's daily reset any creature not yet tried is left behind, and the win stands", async () => {
@@ -703,7 +741,8 @@ test("at the player's daily reset any creature not yet tried is left behind, and
   expect(after.creatures.map((creature) => creature.choices)).toEqual([null, null, null]);
   expect(after.creatures[0].attempt).toEqual({ boosts: 0, energySpent: 0, caught: tried.caught, creatureId: tried.creatureId });
   expect(after.creatures.slice(1).map((creature) => creature.attempt)).toEqual([null, null]);
-  // It is no longer today's last won fight.
+  // It holds the player no longer (#344), and it is no longer today's last won fight.
+  expect(await won.person.query(api.capture.waiting, {})).toBeNull();
   expect(await won.person.query(api.capture.view, {})).toBeNull();
 
   await expect(won.attempt("wild-2")).rejects.toThrow(LEFT_BEHIND);

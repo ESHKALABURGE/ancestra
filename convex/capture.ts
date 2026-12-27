@@ -66,6 +66,7 @@ const NOT_WON = "You can only capture after a fight you won.";
 const BOSS_NOT_CAPTURED = "The boss cannot be captured. Only its escorts can.";
 const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
 const LEFT_BEHIND = "Those creatures were left behind when your day ended.";
+const YOU_LEFT_THEM = "You left those creatures. They cannot be tried any more.";
 const NOT_IN_THE_FIGHT = "That creature was not in this fight.";
 const ALREADY_TRIED = "You have already tried to capture that creature. Each one gets one try.";
 const WRONG_BOOSTS = `A capture takes from 0 to ${MOST_BOOSTS} boosts.`;
@@ -189,6 +190,19 @@ async function lastCaptureStep(ctx: QueryCtx, player: Doc<"players">) {
   return null;
 }
 
+/**
+ * The won fight whose capture step is waiting for this player, or null. It waits while the player's last won
+ * fight of today still has a wild creature they have neither tried nor left. Until they decide they cannot walk
+ * on (1, card #344): `move` in convex/walk.ts asks this. At their daily reset it stops waiting.
+ * `player` is the player as of today.
+ */
+export async function captureWaiting(ctx: QueryCtx, player: Doc<"players">): Promise<Id<"encounters"> | null> {
+  const last = await lastCaptureStep(ctx, player);
+  if (!last || !last.step.offers || last.step.saved.leftTheRestAt !== undefined) return null;
+  const { creatures, attempts } = last.step;
+  return creatures.some((creature) => !attempts.some((made) => made.wildId === creature.id)) ? last.fight._id : null;
+}
+
 /** The capture rule's own description of one try. For the server only. */
 const asAttempt = (creature: Capturable, modifier: number, boosts: number): CaptureAttempt => ({
   difficulty: creature.level,
@@ -230,7 +244,7 @@ export interface CaptureCreatureView {
   attempt: CaptureResult | null;
   /**
    * What the player may choose: one entry for each number of boosts, from none to the most allowed, in order.
-   * Null once it has been tried, or once it has been left behind.
+   * Null once it has been tried, left, or left behind.
    */
   choices: CaptureChoice[] | null;
 }
@@ -240,6 +254,8 @@ export interface CaptureView {
   encounterId: Id<"encounters">;
   /** True once the player's day has ended since the win. Creatures that were not tried can no longer be. */
   leftBehind: boolean;
+  /** True once the player chose to leave the creatures they had not tried (`leaveRest`). They cannot be tried now. */
+  leftByYou: boolean;
   /** What each boost costs in energy by itself: the first, then the second, then the third. */
   boostPrices: number[];
   /**
@@ -278,10 +294,12 @@ export const view = query({
     }
     if (!found || !found.step.offers) return null;
     const { fight, step } = found;
+    const leftByYou = step.saved.leftTheRestAt !== undefined;
 
     return {
       encounterId: fight._id,
       leftBehind: step.leftBehind,
+      leftByYou,
       boostPrices: [...STAND_IN_BOOST_ENERGY_COSTS],
       creatures: step.creatures.map((creature): CaptureCreatureView => {
         const tried = step.attempts.find((attempt) => attempt.wildId === creature.id);
@@ -303,7 +321,7 @@ export const view = query({
           attempt: tried
             ? { boosts: tried.boosts, energySpent: tried.energySpent, caught: tried.caught, creatureId: tried.creatureId ?? null }
             : null,
-          choices: tried || step.leftBehind ? null : choices,
+          choices: tried || step.leftBehind || leftByYou ? null : choices,
         };
       }),
     };
@@ -339,6 +357,7 @@ export const attempt = mutation({
     if (step.bossId !== undefined && wildId === step.bossId) throw new ConvexError(BOSS_NOT_CAPTURED);
     if (!step.offers) throw new ConvexError(step.reason);
     if (step.leftBehind) throw new ConvexError(LEFT_BEHIND);
+    if (step.saved.leftTheRestAt !== undefined) throw new ConvexError(YOU_LEFT_THEM);
 
     const creature = step.creatures.find((candidate) => candidate.id === wildId);
     if (!creature) throw new ConvexError(NOT_IN_THE_FIGHT);
@@ -393,5 +412,31 @@ export const attempt = mutation({
     await ctx.db.insert("captureAttempts", row);
 
     return { encounterId: fight._id, wildId, boosts, energySpent, caught, creatureId: creatureId ?? null };
+  },
+});
+
+/** The won fight whose capture step is waiting for the signed-in player, for the map to show in its place. Null when none is. */
+export const waiting = query({
+  args: {},
+  handler: async (ctx): Promise<Id<"encounters"> | null> => {
+    const saved = await findPlayer(ctx);
+    return saved && captureWaiting(ctx, asOfToday(saved, Date.now()));
+  },
+});
+
+/**
+ * Leaves every wild creature of a won fight that has not been tried ("leave it", 1), so the player can walk on.
+ * It cannot be undone, so the screen asks first. Doing it twice, or when all were tried, changes nothing.
+ */
+export const leaveRest = mutation({
+  args: { encounterId: v.id("encounters") },
+  handler: async (ctx, { encounterId }): Promise<null> => {
+    const player = await playerForChange(ctx);
+    const fight = await ctx.db.get(encounterId);
+    if (!fight || fight.playerId !== player._id) throw new ConvexError(NOT_YOUR_FIGHT);
+    const step = await captureStepOf(ctx, player, fight);
+    if (!step.offers) throw new ConvexError(step.reason);
+    if (step.saved.leftTheRestAt === undefined) await ctx.db.patch(step.saved._id, { leftTheRestAt: Date.now() });
+    return null;
   },
 });

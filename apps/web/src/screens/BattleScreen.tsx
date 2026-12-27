@@ -16,7 +16,7 @@ import {
   TARGET_WORDS,
   tidy,
 } from "./battleWords";
-import { CaptureStep } from "./CaptureStep";
+import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
@@ -100,7 +100,10 @@ export function useFightToShow(): { view: FightView; leave: () => void } | null 
   const [encounterId, setEncounterId] = useState<FightView["encounterId"] | null>(null);
   const shown = useQuery(api.battles.view, encounterId ? { encounterId } : "skip");
   const open = useQuery(api.battles.view, shown ? "skip" : {});
-  const openId = fightToShow(open)?.encounterId;
+  // A won fight whose creatures have not been tried or left yet. The player cannot walk on until they decide, so
+  // reopening the app brings them back to it.
+  const deciding = useQuery(api.capture.waiting, shown ? "skip" : {});
+  const openId = fightToShow(open)?.encounterId ?? deciding;
   useEffect(() => {
     if (openId) setEncounterId(openId);
   }, [openId]);
@@ -218,14 +221,11 @@ export function BattleScreen({
             <p key={`${award.creatureId}-${award.part}`}>{exAwardSentence(award, PART_NAMES[award.part], names)}</p>
           ))}
           {/* After a win, the capture step (#107). It shows nothing when the fight offers nothing to capture. */}
-          {view.result === "win" && (
-            <CaptureStep encounterId={view.encounterId} nameOf={names.creature} sending={sending} send={send} />
+          {view.result === "win" ? (
+            <CaptureStep encounterId={view.encounterId} nameOf={names.creature} sending={sending} send={send} onLeave={onLeave} />
+          ) : (
+            <BackToTheMap sending={sending} onLeave={onLeave} />
           )}
-          <p>
-            <Button variant="primary" disabled={sending} onClick={onLeave}>
-              Back to the map
-            </Button>
-          </p>
         </Card>
       )}
       {turn && actor && (

@@ -95,6 +95,9 @@ interface FightSetUp {
 
 /** Walks a player into a fight the real way: one step with the dice at 0. Then points the fight at a table and a seed. */
 async function stepIntoAFight(t: Game, person: Person, name: string, setUp: FightSetUp = {}) {
+  // After a win the player leaves the creatures they beat, so that they can walk on (#344).
+  const deciding = await person.query(api.capture.waiting, {});
+  if (deciding) await person.mutation(api.capture.leaveRest, { encounterId: deciding });
   const { _id } = await playerOf(t, name);
   await t.run((ctx) => ctx.db.patch(_id, { energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
   vi.spyOn(Math, "random").mockReturnValue(0);
@@ -390,7 +393,7 @@ test("a creature released or gone by the end of the fight earns nothing, and the
   expect(third).toBeNull();
   expect((await fight.row()).outcome).toMatchObject({ result: "win", endedBy: "played" });
   expect((await fight.view()).exAwards).toEqual(last.exAwards);
-  expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: true });
+  expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null });
 
   // With the whole team released the win gives nothing at all, and still ends the fight.
   const nobody = await inAFight({ name: "other" });
@@ -402,7 +405,7 @@ test("a creature released or gone by the end of the fight earns nothing, and the
   });
   expect(end.last).toMatchObject({ result: "win", exAwards: [] });
   for (const row of await nobody.team()) expect(row!.genes).toEqual(genes("red"));
-  expect(await nobody.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: true });
+  expect(await nobody.person.query(api.walk.here, {})).toMatchObject({ fight: null });
 });
 
 test("another player's creatures are never touched", async () => {

@@ -11,7 +11,7 @@ Already fixed by the group: after a win, each wild creature that can be captured
 - Each creature gets **one roll**. There is no second try on the same creature.
 - A captured creature joins the collection fully healed and with no EX. Its parts count as discovered from then on (`D-75`).
 - Every roll uses the battle's own seeded randomness (`docs/design/battle.md` section 2.2), so closing the app cannot change a result.
-- A capture step left unfinished waits for the player, like an interrupted fight. At the player's daily reset any creature not yet rolled for is left behind. The win and its EX progress stand.
+- A capture step left unfinished waits for the player, like an interrupted fight: **they cannot walk on until each creature has been tried or left** (Justin, #344). Leaving the rest asks "are you sure" first, and reopening the app brings them back to it. At the player's daily reset any creature not yet rolled for is left behind. The win and its EX progress stand.
 
 ## 2. From difficulty to a chance
 

@@ -21,6 +21,11 @@ import {
   type CaptureView,
   boostSureWords,
   boostYesWords,
+  LEAVE_REST,
+  LEAVE_REST_YES,
+  leaveRestSureWords,
+  LEFT,
+  leftWords,
 } from "./captureWords";
 import { ConfirmButton } from "./ConfirmButton";
 
@@ -33,7 +38,8 @@ import { ConfirmButton } from "./ConfirmButton";
 // rolled are never sent, so "the roll" here is the moment of trying and its outcome, in words.
 
 /**
- * The capture step of one won fight. Nothing at all when the server says the fight offers nothing to capture.
+ * The capture step of one won fight, and the way back to the map. Only the way back when the server says the
+ * fight offers nothing to capture. While something is undecided, going back means leaving the rest.
  *
  * `nameOf` is the battle screen's own name for a creature, so each one is called here what it was called in the
  * fight. `send` and `sending` are the battle screen's: a try is sent the way its other choices are, a refusal
@@ -45,22 +51,26 @@ export function CaptureStep({
   nameOf,
   sending,
   send,
+  onLeave,
 }: {
   encounterId: CaptureView["encounterId"];
   nameOf: (creatureId: string) => string;
   sending: boolean;
   send: (choice: () => Promise<unknown>) => void;
+  onLeave: () => void;
 }) {
   const view = useQuery(api.capture.view, { encounterId });
   const me = useQuery(api.players.me);
   const attempt = useMutation(api.capture.attempt);
-  if (!view) return null;
+  const leaveRest = useMutation(api.capture.leaveRest);
+  if (!view) return <BackToTheMap sending={sending} onLeave={onLeave} />;
 
   const energy = me?.energy ?? null;
   const prices = boostPricesWords(view.boostPrices);
   // The server takes the choices away once a creature has been tried or left behind.
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
-  const open = view.creatures.some(canTry);
+  const undecided = view.creatures.filter(canTry);
+  const open = undecided.length > 0;
   const tryIt = (wildId: string, boosts: number) => send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
 
   return (
@@ -99,9 +109,9 @@ export function CaptureStep({
           return (
             <div key={creature.id}>
               <p>
-                <strong>{name}</strong> <Badge>{LEFT_BEHIND}</Badge>
+                <strong>{name}</strong> <Badge>{view.leftByYou ? LEFT : LEFT_BEHIND}</Badge>
               </p>
-              <p>{leftBehindWords(name)}</p>
+              <p>{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
             </div>
           );
         }
@@ -139,6 +149,35 @@ export function CaptureStep({
           </div>
         );
       })}
+      {open ? (
+        <p>
+          <ConfirmButton
+            label={LEAVE_REST}
+            question={leaveRestSureWords(undecided.map((creature) => nameOf(creature.id)))}
+            yes={LEAVE_REST_YES}
+            disabled={sending}
+            onConfirm={() =>
+              send(async () => {
+                await leaveRest({ encounterId: view.encounterId });
+                onLeave();
+              })
+            }
+          />
+        </p>
+      ) : (
+        <BackToTheMap sending={sending} onLeave={onLeave} />
+      )}
     </>
+  );
+}
+
+/** The way back to the map once a fight is over and there is nothing left to decide. */
+export function BackToTheMap({ sending, onLeave }: { sending: boolean; onLeave: () => void }) {
+  return (
+    <p>
+      <Button variant="primary" disabled={sending} onClick={onLeave}>
+        Back to the map
+      </Button>
+    </p>
   );
 }
