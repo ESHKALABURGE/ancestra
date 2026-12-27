@@ -5,6 +5,7 @@ import { AppShell, Card, DEFAULT_DESTINATION, PageFrame } from "../ui-kit";
 import { CreatePlayerScreen } from "./CreatePlayerScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { SignInScreen } from "./SignInScreen";
+import { TasksScreen } from "./TasksScreen";
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game() {
@@ -17,8 +18,14 @@ export function Game() {
   if (!me) return <PageFrame title="Ancestra">Loading…</PageFrame>;
 
   return (
-    <AppShell activeId={screen} onNavigate={setScreen} status={{ displayName: me.displayName }}>
-      {screen === "profile" ? <ProfileScreen /> : <Card>This screen is not built yet.</Card>}
+    <AppShell activeId={screen} onNavigate={setScreen} status={{ energy: me.energy, displayName: me.displayName }}>
+      {screen === "tasks" ? (
+        <TasksScreen />
+      ) : screen === "profile" ? (
+        <ProfileScreen />
+      ) : (
+        <Card>This screen is not built yet.</Card>
+      )}
     </AppShell>
   );
 }

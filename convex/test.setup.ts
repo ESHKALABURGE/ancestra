@@ -22,3 +22,10 @@ export async function signUp(t: ReturnType<typeof emptyGame>, username: string) 
   return t.withIdentity(sessionIdentity(result.tokens));
 }
 export const PASSWORD = "only-for-automatic-tests";
+
+/** Signs someone up and makes their player. Their day resets at 03:00 in Manila unless you say otherwise. */
+export async function newPlayer(t: ReturnType<typeof emptyGame>, username: string, resetTime = "03:00") {
+  const person = await signUp(t, username);
+  await person.mutation(api.players.create, { displayName: username, resetTime, timeZone: "Asia/Manila" });
+  return person;
+}
