@@ -1,0 +1,51 @@
+import { ConvexError } from "convex/values";
+import { findMap, sameCell } from "../packages/game-rules/src/worldMap.ts";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation } from "./_generated/server";
+import { realBattleCanBeMade, startBattleOf } from "./battles";
+import { bossEntryCostFor, type BossEntryCost } from "./bossFights";
+import { captureWaiting } from "./capture";
+import { openFight } from "./fightEnd";
+import { playerForChange } from "./session";
+import { WORLD } from "./world";
+
+// The boss's tile on the map (card #381, docs/design/world.md section 2.2). Standing on it only offers the fight,
+// with its price. Nothing is saved or charged until the player chooses to fight, so they can always walk on.
+// While its boss is not ready, the tile is a tile like any other.
+
+/** The name of the boss that can be fought on the tile this player stands on. Null when there is none. */
+function bossHere({ position }: Doc<"players">): string | null {
+  const { boss } = findMap(WORLD, position);
+  if (!boss || !sameCell(boss.tile, position.tile)) return null;
+  return realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef }) ? boss.bossRef : null;
+}
+
+/** The boss fight on offer where this player stands: what it costs, and whether they can pay it now. */
+export const bossOfferFor = (player: Doc<"players">): BossEntryCost | null => (bossHere(player) ? bossEntryCostFor(player) : null);
+
+/** Takes the offer: opens the fight, charges its price and starts the battle, all at once or not at all. */
+export const fight = mutation({
+  args: {},
+  handler: async (ctx): Promise<{ encounterId: Id<"encounters"> }> => {
+    const player = await playerForChange(ctx);
+    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    if (await captureWaiting(ctx, player)) throw new ConvexError("Try or leave the wild creatures you beat first.");
+    const bossRef = bossHere(player);
+    if (!bossRef) throw new ConvexError("There is no boss to fight here.");
+    if (player.teamIds.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
+    const { energy, canPay } = bossEntryCostFor(player);
+    if (!canPay) {
+      throw new ConvexError(`Fighting this boss costs ${energy} energy and you have ${Math.max(0, player.energy)}. Earn more energy first.`);
+    }
+    const encounterId = await ctx.db.insert("encounters", {
+      playerId: player._id,
+      kind: "boss",
+      encounterRef: bossRef,
+      position: player.position,
+      teamIds: player.teamIds,
+      seed: Math.floor(Math.random() * 2 ** 32),
+      startedAt: Date.now(),
+    });
+    return startBattleOf(ctx, player, (await ctx.db.get(encounterId))!);
+  },
+});

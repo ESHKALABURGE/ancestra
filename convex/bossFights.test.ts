@@ -129,7 +129,7 @@ interface FightSetUp {
 
 /**
  * Opens a fight for a player the way the map hands one over (docs/design/world.md section 2.2): one row in
- * `encounters`, with the team as it is now. The map does not open boss fights yet, so the row is written here.
+ * `encounters`, with the team as it is now. How the boss's tile opens one is tested in bossTile.test.ts.
  */
 async function meet(who: APlayer, encounterRef: string, setUp: FightSetUp = {}) {
   const { t, person, playerId } = who;

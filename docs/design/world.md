@@ -116,7 +116,12 @@ The running cost is an exception to `D-44` (a wild battle costs no energy beyond
 
 The battle side picks the actual wild creatures from the table, using its own seeded randomness.
 
-**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`). The player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again, and running away does not give it back.
+**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
+
+- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there.
+- **Pressing Fight is the confirmation.** The server opens the fight, charges the cost once and starts the battle, all in one step. If any part is refused, nothing is saved or charged.
+- Resuming an interrupted fight never charges again, and running away does not give the cost back.
+- **While no boss is ready, the tile does nothing.** There is no offer and no error, and the player walks on as normal.
 
 ### 2.3 What the battle sends back
 

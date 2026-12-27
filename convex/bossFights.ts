@@ -26,13 +26,13 @@ import { asOfToday } from "./session";
 // - which wild creature is the boss, so it can never be captured (D-18, convex/capture.ts);
 // - the entry cost: every attempt costs energy, win or lose, including the first (3.3).
 //
-// When "entry" is. The map opens a boss fight when the player steps onto the boss's tile, and the battle starts
-// when they press Fight. docs/design/world.md section 2.2 says the player sees the cost and confirms first, and
-// that the server charges it once, before the fight starts. Pressing Fight is that confirmation, so the cost is
-// taken in the same step that starts the battle (`battles.start`). A fight never has two battles, so it is taken
-// once for a fight. Coming back to a fight that was interrupted starts nothing and so costs nothing. A player who
-// turns back before pressing Fight has not entered, and pays only the running cost. Once it is paid it is never
-// given back: not for running away (4.1), not for a loss, and not for a fight ended by the daily reset.
+// When "entry" is. The boss's tile offers the fight with its cost (convex/bossTile.ts), and pressing Fight opens
+// the fight, takes the cost and starts the battle in one step. docs/design/world.md section 2.2 says the player
+// sees the cost and confirms first, and that the server charges it once, before the fight starts. Pressing Fight
+// is that confirmation. A fight never has two battles, so it is taken once for a fight. Coming back to a fight
+// that was interrupted starts nothing and so costs nothing. A player who walks on without pressing Fight has not
+// entered, and pays nothing. Once it is paid it is never given back: not for running away (4.1), not for a loss,
+// and not for a fight ended by the daily reset.
 
 type Fight = Doc<"encounters">;
 

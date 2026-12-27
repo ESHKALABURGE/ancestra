@@ -6,7 +6,8 @@ import { neighbour, tilesBeside, type Direction } from "../../../../packages/gam
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
-import { BattleScreen, useFightToShow } from "./BattleScreen";
+import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
+import { entryCostWords } from "./battleWords";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
 import { WorldMapCard } from "./WorldMapCard";
@@ -25,18 +26,18 @@ const RESULTS = {
 
 /** The map the player is on, then the whole world. A fight that can really be fought is shown in their place. */
 export function WorldScreen() {
-  const fight = useFightToShow();
-  if (fight) return <BattleScreen view={fight.view} onLeave={fight.leave} />;
+  const { view, leave, show } = useFightToShow();
+  if (view) return <BattleScreen view={view} onLeave={leave} />;
   return (
     <>
-      <MapCard />
+      <MapCard onBossFight={show} />
       <WorldMapCard />
     </>
   );
 }
 
 /** Walking, with arrow buttons and arrow keys (D-69). Plain on purpose. */
-function MapCard() {
+function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encounterId"]) => void }) {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
@@ -46,10 +47,11 @@ function MapCard() {
     if (!position || mapKey(position) !== mapKey(shown.position)) return;
     const canStand = ({ tile }: typeof position) => tileAt(shown, tile).walk;
     const beside = tilesBeside(shown.position, direction);
-    if (canStand(position) && (beside.length === 0 || beside.some(canStand))) store.setQuery(api.walk.here, {}, { ...shown, position });
+    if (canStand(position) && (beside.length === 0 || beside.some(canStand))) store.setQuery(api.walk.here, {}, { ...shown, position, bossOffer: null });
   });
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
+  const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
   const inFight = Boolean(here?.fight);
 
@@ -89,6 +91,23 @@ function MapCard() {
               Fight
             </Button>{" "}
             <Button onClick={() => void run(async () => (await runAway(), "You ran away."))}>Run away</Button>
+          </p>
+        </>
+      )}
+      {here.bossOffer && (
+        <>
+          <p>
+            <strong>A boss and its escorts are here!</strong> Fight them, or walk on.
+          </p>
+          <p>{entryCostWords(here.bossOffer)}</p>
+          <p>
+            <Button
+              variant="primary"
+              disabled={!here.bossOffer.canPay}
+              onClick={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
+            >
+              Fight
+            </Button>
           </p>
         </>
       )}

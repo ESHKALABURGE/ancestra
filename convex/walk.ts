@@ -4,6 +4,7 @@ import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
+import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
@@ -32,6 +33,8 @@ export const here = query({
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
+      bossOffer: fight || deciding ? null : bossOfferFor(player),
       tiles,
     };
   },

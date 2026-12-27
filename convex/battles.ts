@@ -402,30 +402,35 @@ export const start = mutation({
     const player = await playerForChange(ctx);
     const fight = await openFight(ctx, player._id);
     if (!fight) throw new ConvexError(NOT_IN_A_FIGHT);
-    if (await battleOf(ctx, fight._id)) return { encounterId: fight._id };
-
-    if (fight.kind === "boss") {
-      // A boss fight (battle.md 3): the group is written out in the boss entry, so nothing about it is drawn.
-      // The fight's seed still gives everything random in the battle.
-      const boss = bossEncounterFor(fight);
-      if (!boss) throw new ConvexError(NO_BOSS_FIGHTS);
-      const team = await teamForFight(ctx, player, fight);
-      // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
-      // last thing that can refuse, so nobody pays for a battle that did not start.
-      const paid = await payBossEntry(ctx, player);
-      await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
-      return { encounterId: fight._id };
-    }
-    const table = encounterTableFor(fight);
-    if (!table) throw new ConvexError(NOTHING_TO_FIGHT);
-    const team = await teamForFight(ctx, player, fight);
-    // The wild group is the first thing drawn from the fight's seed (world.md 2.2).
-    const random = fightRandom(fight.seed);
-    const group = makeWildGroup(table, CLASSES, STARTING_WILD_GROUP_SETTINGS, random.next);
-    await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
-    return { encounterId: fight._id };
+    return startBattleOf(ctx, player, fight);
   },
 });
+
+/** Starts the battle of an open fight, once. A boss's tile starts its fight with this too (convex/bossTile.ts). */
+export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fight: Fight): Promise<{ encounterId: Id<"encounters"> }> {
+  if (await battleOf(ctx, fight._id)) return { encounterId: fight._id };
+
+  if (fight.kind === "boss") {
+    // A boss fight (battle.md 3): the group is written out in the boss entry, so nothing about it is drawn.
+    // The fight's seed still gives everything random in the battle.
+    const boss = bossEncounterFor(fight);
+    if (!boss) throw new ConvexError(NO_BOSS_FIGHTS);
+    const team = await teamForFight(ctx, player, fight);
+    // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
+    // last thing that can refuse, so nobody pays for a battle that did not start.
+    const paid = await payBossEntry(ctx, player);
+    await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
+    return { encounterId: fight._id };
+  }
+  const table = encounterTableFor(fight);
+  if (!table) throw new ConvexError(NOTHING_TO_FIGHT);
+  const team = await teamForFight(ctx, player, fight);
+  // The wild group is the first thing drawn from the fight's seed (world.md 2.2).
+  const random = fightRandom(fight.seed);
+  const group = makeWildGroup(table, CLASSES, STARTING_WILD_GROUP_SETTINGS, random.next);
+  await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
+  return { encounterId: fight._id };
+}
 
 /** Why the creature whose turn it is may not play this move, in plain words. Null when it may. */
 export function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, chosen: Move): string | null {
