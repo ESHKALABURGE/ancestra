@@ -396,6 +396,68 @@ html, body {
   font-weight: 800;
 }
 
+/* Daylight Shrine Procedural Web Audio Toggle (#480) */
+.anc-sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: var(--anc-tap);
+  padding: 6px 10px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-md);
+  font-family: var(--anc-font-body);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1), filter 80ms ease;
+}
+.anc-sound-toggle--compact {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 8px;
+  font-size: 0.75rem;
+}
+.anc-sound-toggle--on {
+  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
+  color: ${ink};
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -2px 0 var(--anc-color-sunlight), 0 2px 0 ${ink};
+}
+.anc-sound-toggle--muted {
+  background: var(--anc-color-stone);
+  color: var(--anc-color-ink-soft);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 2px 0 var(--anc-color-stone-shadow);
+}
+.anc-sound-toggle:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.anc-sound-toggle:focus-visible {
+  outline: 3px solid var(--anc-color-gold-bright);
+  outline-offset: 2px;
+}
+.anc-status__sound {
+  min-height: var(--anc-tap);
+  min-width: var(--anc-tap);
+  padding: 0 8px;
+  border-radius: var(--anc-radius-sm);
+}
+.anc-status__sound .anc-sound-toggle__label {
+  display: none;
+}
+@media (pointer: coarse) {
+  .anc-sound-toggle,
+  .anc-sound-toggle--compact {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+  }
+}
+
 @media (hover: hover) {
   .anc-nav__button:not([aria-current="page"]):hover {
     background: var(--anc-color-timber-light);
@@ -417,10 +479,20 @@ html, body {
     background: var(--anc-color-parchment-light);
     border-color: ${ink};
   }
+  .anc-sound-toggle--on:hover {
+    background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
+    border-color: ${ink};
+  }
+  .anc-sound-toggle--muted:hover {
+    background: var(--anc-color-parchment);
+    color: ${ink};
+  }
 }
 
 @media (min-width: ${breakpoints.tablet}px) {
   .anc-status__reset .anc-status__label, .anc-chip__name { display: inline; }
+  .anc-status__sound { padding: 0 10px; }
+  .anc-status__sound .anc-sound-toggle__label { display: inline; }
   .anc-chip { padding-right: var(--anc-space-md); }
 }
 
@@ -2361,6 +2433,7 @@ button.anc-skill-card {
     animation: none;
   }
   .anc-button,
+  .anc-sound-toggle,
   .anc-nav__button,
   .anc-sidebar-toggle,
   .anc-sidebar-expand,
