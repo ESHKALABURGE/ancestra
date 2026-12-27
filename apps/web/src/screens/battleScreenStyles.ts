@@ -303,7 +303,7 @@ export const battleScreenCss = `
 }
 
 /* ==========================================================================
-   2. LIVE 16-BIT BATTLE ARENA LAYOUT (Grid places Timeline -> Arena -> Deck -> Log)
+   2. LIVE 16-BIT SUMMONERS WAR 3V3 FACEOFF ARENA LAYOUT
    ========================================================================== */
 .anc-b-layout {
   display: grid;
@@ -311,9 +311,10 @@ export const battleScreenCss = `
   grid-template-areas:
     "timeline"
     "arena"
+    "inspector"
     "deck"
     "log";
-  gap: var(--anc-space-md);
+  gap: var(--anc-space-sm);
 }
 .anc-b-layout > * { min-width: 0; }
 
@@ -323,6 +324,7 @@ export const battleScreenCss = `
 
 .anc-b-area-timeline { grid-area: timeline; }
 .anc-b-area-arena { grid-area: arena; }
+.anc-b-area-inspector { grid-area: inspector; }
 .anc-b-area-deck { grid-area: deck; }
 .anc-b-area-log { grid-area: log; }
 
@@ -454,39 +456,108 @@ export const battleScreenCss = `
   transform: scale(0.34);
 }
 
-/* ---- Side-by-Side 16-Bit Battle Arena Stage ---- */
+/* ---- Panoramic 16-Bit Daylight Shrine 3v3 Faceoff Arena Stage ---- */
 .anc-b-arena {
   position: relative;
-  padding: var(--anc-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--anc-space-sm);
+  padding: var(--anc-space-sm) var(--anc-space-sm) var(--anc-space-sm);
   border: 3px solid ${ink};
   border-radius: var(--anc-radius-sm);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 240, 186, 0.72) 0%, transparent 58%),
-    linear-gradient(180deg, #FCEAC1 0%, #F2D79E 34%, #D9C9A5 34%, #D9C9A5 38%, transparent 38%),
-    repeating-linear-gradient(90deg, rgba(107, 98, 83, 0.16) 0 2px, transparent 2px 44px),
-    repeating-linear-gradient(180deg, rgba(107, 98, 83, 0.14) 0 2px, transparent 2px 32px),
-    linear-gradient(180deg, #E2D5B7 38%, #CFC09E 72%, #BBA986 100%);
+    linear-gradient(180deg, #FEF0C9 0%, #F7DFA5 26%, #E5CA90 36%, #CBB88E 36%, #CBB88E 39%, transparent 39%),
+    repeating-linear-gradient(90deg, rgba(107, 98, 83, 0.14) 0 2px, transparent 2px 48px),
+    repeating-linear-gradient(180deg, rgba(107, 98, 83, 0.13) 0 2px, transparent 2px 30px),
+    linear-gradient(180deg, #E6D8B8 39%, #D5C49D 72%, #BDA982 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -4px 0 rgba(75, 48, 29, 0.32),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -5px 0 rgba(75, 48, 29, 0.34),
     0 5px 0 ${ink};
   overflow: hidden;
+}
+
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-b-arena {
+    padding: var(--anc-space-md) var(--anc-space-md) var(--anc-space-sm);
+  }
 }
 
 .anc-b-arena--boss {
   border-color: var(--anc-color-ember);
   background:
-    radial-gradient(ellipse at 65% 8%, rgba(242, 179, 61, 0.45) 0%, transparent 55%),
-    linear-gradient(180deg, #F6C694 0%, #D9855B 34%, #7A5C56 34%, #7A5C56 38%, transparent 38%),
-    repeating-linear-gradient(90deg, rgba(30, 23, 46, 0.18) 0 2px, transparent 2px 44px),
-    repeating-linear-gradient(180deg, rgba(30, 23, 46, 0.16) 0 2px, transparent 2px 32px),
-    linear-gradient(180deg, #C7B299 38%, #A8927B 72%, #8C7564 100%);
+    linear-gradient(180deg, #F8C99A 0%, #DF8B5F 26%, #B45F47 36%, #6F514D 36%, #6F514D 39%, transparent 39%),
+    repeating-linear-gradient(90deg, rgba(30, 23, 46, 0.17) 0 2px, transparent 2px 48px),
+    repeating-linear-gradient(180deg, rgba(30, 23, 46, 0.15) 0 2px, transparent 2px 30px),
+    linear-gradient(180deg, #C9B199 39%, #AB917A 72%, #8C7362 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(242, 179, 61, 0.4),
+    inset 0 -5px 0 rgba(30, 23, 46, 0.42),
+    0 5px 0 ${ink};
+}
+
+.anc-b-arena__scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.anc-b-arena__sun {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  width: 240px;
+  height: 110px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 248, 209, 0.9) 0%, rgba(255, 225, 125, 0.35) 55%, transparent 75%);
+}
+
+.anc-b-arena--boss .anc-b-arena__sun {
+  background: radial-gradient(ellipse, rgba(255, 210, 118, 0.78) 0%, rgba(217, 84, 62, 0.35) 55%, transparent 75%);
+}
+
+.anc-b-arena__pillars {
+  position: absolute;
+  top: 26%;
+  left: 0;
+  right: 0;
+  height: 12%;
+  opacity: 0.42;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(107, 98, 83, 0.55) 0 12px,
+      transparent 12px 26px,
+      rgba(107, 98, 83, 0.35) 26px 42px,
+      transparent 42px 84px
+    );
+  border-bottom: 2px solid rgba(75, 48, 29, 0.25);
+}
+
+.anc-b-arena__crest {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 140px;
+  height: 54px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px dashed rgba(107, 98, 83, 0.38);
+  background: radial-gradient(ellipse, rgba(255, 240, 186, 0.38) 0%, rgba(189, 169, 130, 0.14) 65%, transparent 75%);
+}
+
+.anc-b-arena--boss .anc-b-arena__crest {
+  border-color: rgba(181, 64, 47, 0.42);
+  background: radial-gradient(ellipse, rgba(242, 179, 61, 0.26) 0%, rgba(181, 64, 47, 0.12) 65%, transparent 75%);
 }
 
 .anc-b-arena__vfx {
   position: absolute;
   inset: 0;
-  z-index: 14;
+  z-index: 16;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -495,154 +566,293 @@ export const battleScreenCss = `
 
 .anc-b-arena__vfx .anc-vfx {
   height: 100%;
-  min-height: 180px;
+  min-height: 200px;
 }
 
-.anc-b-arena__sides {
+/* Opposing Left (Player) vs Right (Wild) Staggered Formations */
+.anc-b-arena__field {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--anc-space-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+  min-height: 270px;
 }
-.anc-b-arena__sides > * { min-width: 0; }
-.anc-b-arena__sides > .anc-card + .anc-card { margin-top: 0; }
 
-@media (min-width: ${breakpoints.tablet}px) {
-  .anc-b-arena__sides {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--anc-space-md);
+@media (min-width: 680px) {
+  .anc-b-arena__field {
+    gap: 20px;
+    padding: 4px 6px 8px;
+    min-height: 310px;
   }
 }
 
-.anc-b-side {
-  background: rgba(251, 243, 222, 0.72);
-  border: 2px solid ${ink};
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 3px 0 rgba(30, 23, 46, 0.35);
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-b-arena__field {
+    gap: 48px;
+    padding: 8px 16px 12px;
+    min-height: 332px;
+  }
 }
 
-.anc-b-side + .anc-b-side {
-  margin-top: 0;
-}
-
-.anc-b-side--player {
-  border-top: 4px solid var(--anc-color-moss);
-}
-
-.anc-b-side--wild {
-  border-top: 4px solid var(--anc-color-ember);
-}
-
-.anc-b-side__list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--anc-space-sm);
-}
-
-/* ---- Individual Battle Fighter Pedestal & Card ---- */
-.anc-b-fighter {
-  position: relative;
+.anc-b-formation {
   min-width: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--anc-space-xs) var(--anc-space-sm);
-  align-items: center;
-  padding: var(--anc-space-xs) var(--anc-space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.anc-b-formation__label {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px 8px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-stone-shadow);
-  transition: transform 80ms steps(2), box-shadow 80ms steps(2);
+  background: rgba(251, 243, 222, 0.92);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: ${ink};
+  box-shadow: 0 2px 0 rgba(30, 23, 46, 0.28);
 }
 
-.anc-b-fighter--wild {
-  grid-template-columns: minmax(0, 1fr) auto;
+.anc-b-formation--player .anc-b-formation__label {
+  border-left: 5px solid var(--anc-color-moss);
 }
 
-.anc-b-fighter--wild .anc-b-fighter__stage {
-  order: 2;
+.anc-b-formation--wild .anc-b-formation__label {
+  align-self: flex-end;
+  border-right: 5px solid var(--anc-color-ember);
 }
 
-.anc-b-fighter--wild .anc-b-fighter__hud {
-  order: 1;
+.anc-b-formation__slots {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
 }
 
-.anc-b-wild-skills {
-  order: 3;
-  grid-column: 1 / -1;
+/* Mobile staggered depth nudges while preserving clean left-vs-right faceoff at 390px */
+@media (max-width: 679px) {
+  .anc-b-formation--player .anc-b-figure--slot-0 { align-self: flex-end; }
+  .anc-b-formation--player .anc-b-figure--slot-1 { align-self: flex-start; }
+  .anc-b-formation--player .anc-b-figure--slot-2 { align-self: flex-end; }
+
+  .anc-b-formation--wild .anc-b-figure--slot-0 { align-self: flex-start; }
+  .anc-b-formation--wild .anc-b-figure--slot-1 { align-self: flex-end; }
+  .anc-b-formation--wild .anc-b-figure--slot-2 { align-self: flex-start; }
 }
 
-.anc-b-fighter--acting {
-  border-color: var(--anc-color-gold-border);
-  background: linear-gradient(180deg, #FFFCE8 0%, #FCE8B2 100%);
-  box-shadow:
-    inset 0 0 0 2px var(--anc-color-sunlight),
-    0 0 0 2px var(--anc-color-gold-bright),
-    0 4px 0 ${ink};
+/* Tablet & Desktop staggered Summoners War 3-slot RPG triangle formation */
+@media (min-width: 680px) {
+  .anc-b-formation__slots--n1 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 260px;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .anc-b-formation__slots--n2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    min-height: 260px;
+    align-content: center;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-0 { justify-self: end; }
+  .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-1 { justify-self: start; }
+  .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-0 { justify-self: start; }
+  .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-1 { justify-self: end; }
+
+  .anc-b-formation__slots--n3 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 10px 6px;
+    align-items: center;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    justify-self: start;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
 }
 
-.anc-b-fighter--boss {
-  border-color: var(--anc-color-ember);
-  background: linear-gradient(180deg, #FFF2E6 0%, #F7D7BE 100%);
-  box-shadow: inset 0 0 0 2px rgba(181, 64, 47, 0.35), 0 4px 0 var(--anc-color-ember);
-}
-
-.anc-b-fighter--targetable {
-  border-color: var(--anc-color-sunlight-deep);
-  box-shadow: 0 0 0 3px var(--anc-color-gold-bright), 0 4px 0 ${ink};
-}
-
-.anc-b-fighter--defeated {
-  background: linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-stone) 100%);
-  opacity: 0.72;
-}
-
-.anc-b-fighter--defeated .anc-b-fighter__sprite {
-  filter: grayscale(0.92) contrast(0.9) opacity(0.65);
-}
-
-.anc-b-fighter__stage {
+/* ---- Individual 16-Bit Arena Combatant Figure & Floating Nameplate ---- */
+.anc-b-figure {
   position: relative;
+  min-width: 0;
+  width: min(100%, 186px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 112px;
-  min-height: 112px;
-  padding: 6px;
+  gap: 2px;
+  transition: opacity 120ms steps(2), transform 100ms steps(2);
+}
+
+.anc-b-arena--targeting .anc-b-figure:not(.anc-b-figure--targetable) {
+  opacity: 0.78;
+}
+
+.anc-b-figure__plate {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
-  background:
-    radial-gradient(ellipse at 50% 84%, rgba(30, 23, 46, 0.24) 0%, rgba(30, 23, 46, 0.14) 36%, transparent 56%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(234, 211, 160, 0.65) 100%);
-  overflow: visible;
+  background: rgba(251, 243, 222, 0.94);
+  box-shadow: inset 0 1px 0 var(--anc-color-white), 0 2px 0 rgba(30, 23, 46, 0.34);
+  display: grid;
+  gap: 3px;
+  cursor: pointer;
 }
 
-@media (max-width: 520px) {
-  .anc-b-fighter,
-  .anc-b-fighter--wild {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .anc-b-fighter--wild .anc-b-fighter__stage,
-  .anc-b-fighter--wild .anc-b-fighter__hud {
-    order: initial;
-  }
-  .anc-b-fighter__stage {
-    width: 104px;
-    min-height: 104px;
+.anc-b-figure--acting .anc-b-figure__plate {
+  border-color: var(--anc-color-gold-border);
+  background: linear-gradient(180deg, #FFFCE8 0%, #FCE8B2 100%);
+  box-shadow: inset 0 0 0 1px var(--anc-color-sunlight), 0 0 0 2px var(--anc-color-gold-bright), 0 2px 0 ${ink};
+}
+
+.anc-b-figure--boss .anc-b-figure__plate {
+  border-color: var(--anc-color-ember);
+  background: linear-gradient(180deg, #FFF2E6 0%, #F7D7BE 100%);
+}
+
+.anc-b-figure--targetable .anc-b-figure__plate {
+  border-color: var(--anc-color-ember);
+  box-shadow: 0 0 0 2px var(--anc-color-gold-bright), 0 2px 0 ${ink};
+}
+
+.anc-b-figure--target-ally .anc-b-figure__plate {
+  border-color: var(--anc-color-moss);
+  box-shadow: 0 0 0 2px var(--anc-color-gold-bright), 0 2px 0 ${ink};
+}
+
+.anc-b-figure--inspected .anc-b-figure__plate {
+  border-color: var(--anc-color-sky);
+  box-shadow: 0 0 0 2px rgba(59, 110, 168, 0.5), 0 2px 0 ${ink};
+}
+
+.anc-b-figure--defeated .anc-b-figure__plate {
+  background: rgba(207, 198, 180, 0.86);
+  opacity: 0.8;
+}
+
+.anc-b-figure__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-b-figure__head {
+    font-size: 0.8rem;
   }
 }
 
-.anc-b-fighter__stage--emberoth { background-color: var(--anc-color-class-emberoth-soft); border-color: var(--anc-color-class-emberoth); }
-.anc-b-fighter__stage--gravorn { background-color: var(--anc-color-class-gravorn-soft); border-color: var(--anc-color-class-gravorn); }
-.anc-b-fighter__stage--thalune { background-color: var(--anc-color-class-thalune-soft); border-color: var(--anc-color-class-thalune); }
-.anc-b-fighter__stage--zephyrn { background-color: var(--anc-color-class-zephyrn-soft); border-color: var(--anc-color-class-zephyrn); }
-.anc-b-fighter__stage--noctharn { background-color: var(--anc-color-class-noctharn-soft); border-color: var(--anc-color-class-noctharn); }
-.anc-b-fighter__stage--briaroth { background-color: var(--anc-color-class-briaroth-soft); border-color: var(--anc-color-class-briaroth); }
-.anc-b-fighter__stage--wanderyn { background-color: var(--anc-color-class-wanderyn-soft); border-color: var(--anc-color-class-wanderyn); }
+.anc-b-figure__head .anc-badge {
+  padding: 1px 4px;
+  font-size: 0.62rem;
+}
 
-.anc-b-fighter__sprite-wrap {
+.anc-b-figure__head .anc-class-badge--sm {
+  padding: 1px 4px;
+  font-size: 0.58rem;
+}
+
+.anc-b-figure__hp {
+  gap: 2px;
+}
+
+.anc-b-figure__hp .anc-stat__head {
+  font-size: 0.68rem;
+  gap: 4px;
+}
+
+.anc-b-figure__hp .anc-stat__track {
+  height: 10px;
+}
+
+.anc-b-boss-icon {
+  color: var(--anc-color-ember);
+}
+
+/* Interactive Clickable Sprite & Ground Pedestal */
+.anc-b-figure__hit {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 96px;
+  min-height: 104px;
+  padding: 4px 6px 2px;
+  border: 0;
+  border-radius: var(--anc-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  color: ${ink};
+  transition: transform 80ms steps(2), filter 80ms steps(2);
+}
+
+.anc-b-figure__hit:focus-visible {
+  outline: 3px solid var(--anc-color-gold-bright);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px ${ink};
+}
+
+@media (hover: hover) {
+  .anc-b-figure__hit:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+  .anc-b-figure__hit:hover:not(:disabled) .anc-b-figure__ring {
+    border-color: var(--anc-color-sunlight);
+    background: radial-gradient(ellipse, rgba(255, 225, 125, 0.55) 0%, rgba(30, 23, 46, 0.2) 62%, transparent 78%);
+  }
+}
+
+.anc-b-figure__hit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.anc-b-figure__sprite-wrap {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -650,48 +860,180 @@ export const battleScreenCss = `
   height: 96px;
 }
 
-.anc-b-fighter__sprite {
+.anc-b-figure__sprite {
   display: block;
 }
 
-.anc-b-fighter__ground {
-  width: 72px;
-  height: 8px;
-  margin-top: -8px;
+.anc-b-figure--defeated .anc-b-figure__sprite {
+  filter: grayscale(0.95) contrast(0.88) opacity(0.55);
+  transform: translateY(5px);
+}
+
+.anc-b-figure__ring {
+  position: relative;
+  z-index: 1;
+  width: 80px;
+  height: 18px;
+  margin-top: -13px;
   border-radius: 50%;
-  background: rgba(30, 23, 46, 0.24);
-  border: 1px solid rgba(30, 23, 46, 0.18);
+  background: radial-gradient(ellipse, rgba(30, 23, 46, 0.34) 0%, rgba(30, 23, 46, 0.14) 58%, transparent 76%);
+  border: 2px solid rgba(30, 23, 46, 0.22);
+  pointer-events: none;
+  transition: border-color 80ms steps(2), box-shadow 80ms steps(2);
+}
+
+.anc-b-figure--acting .anc-b-figure__ring {
+  background: radial-gradient(ellipse, rgba(255, 225, 125, 0.78) 0%, rgba(242, 179, 61, 0.42) 56%, transparent 78%);
+  border-color: var(--anc-color-gold-bright);
+  box-shadow:
+    0 0 0 3px rgba(242, 179, 61, 0.46),
+    0 0 12px rgba(255, 225, 125, 0.72);
+  animation: anc-b-aura-pulse 1.2s steps(3) infinite;
+}
+
+.anc-b-figure--inspected .anc-b-figure__ring {
+  border-color: var(--anc-color-sky);
+  box-shadow: 0 0 0 3px rgba(59, 110, 168, 0.46);
+}
+
+.anc-b-figure--targetable .anc-b-figure__ring {
+  background: radial-gradient(ellipse, rgba(242, 179, 61, 0.75) 0%, rgba(181, 64, 47, 0.48) 58%, transparent 80%);
+  border-color: var(--anc-color-ember);
+  box-shadow:
+    0 0 0 3px var(--anc-color-gold-bright),
+    0 0 14px rgba(181, 64, 47, 0.62);
+  animation: anc-b-target-pulse 0.85s steps(3) infinite;
+}
+
+.anc-b-figure--target-ally .anc-b-figure__ring {
+  background: radial-gradient(ellipse, rgba(255, 225, 125, 0.75) 0%, rgba(63, 122, 51, 0.48) 58%, transparent 80%);
+  border-color: var(--anc-color-moss);
+  box-shadow:
+    0 0 0 3px var(--anc-color-gold-bright),
+    0 0 14px rgba(63, 122, 51, 0.55);
+}
+
+/* Golden Turn Pointer Above Active Attacker */
+.anc-b-figure__turn-caret {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 9px solid var(--anc-color-sunlight);
+  filter: drop-shadow(0 2px 0 ${ink});
+  animation: anc-b-caret-bob 0.85s steps(2) infinite;
   pointer-events: none;
 }
 
-.anc-b-fighter--acting .anc-b-fighter__ground {
-  background: rgba(242, 179, 61, 0.45);
-  border-color: var(--anc-color-gold-border);
-  box-shadow: 0 0 0 2px rgba(255, 225, 125, 0.55);
-}
-
-.anc-b-fighter__hud {
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.anc-b-fighter__head {
+/* Target Mode Reticle Overlay */
+.anc-b-figure__reticle {
+  position: absolute;
+  inset: 2px 4px 8px;
+  z-index: 5;
+  border: 2px dashed var(--anc-color-ember);
+  border-radius: var(--anc-radius-sm);
+  box-shadow: inset 0 0 0 2px rgba(255, 225, 125, 0.72);
+  pointer-events: none;
   display: flex;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  animation: anc-b-target-pulse 0.85s steps(3) infinite;
+}
+
+.anc-b-figure--target-ally .anc-b-figure__reticle {
+  border-color: var(--anc-color-moss);
+}
+
+.anc-b-figure__reticle-tag {
+  margin-top: -9px;
+  padding: 1px 6px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, #E35D44 0%, var(--anc-color-ember) 100%);
+  color: var(--anc-color-white);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 ${ink};
+}
+
+.anc-b-figure--target-ally .anc-b-figure__reticle-tag {
+  background: linear-gradient(180deg, #5AA247 0%, var(--anc-color-moss) 100%);
+}
+
+/* 5-Pip Enemy Skill Discovery Gems Below Pedestal */
+.anc-b-figure__pips {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 2px 6px;
+  border: 1px solid rgba(30, 23, 46, 0.45);
+  border-radius: 999px;
+  background: rgba(251, 243, 222, 0.86);
+}
+
+.anc-b-figure__pip {
+  width: 7px;
+  height: 7px;
+  border: 1px solid ${ink};
+  border-radius: 1px;
+  background: var(--anc-color-parchment-deep);
+}
+
+.anc-b-figure__pip--mystery {
+  background: var(--anc-color-mystery-bg);
+  border-color: var(--anc-color-sunlight);
+}
+
+.anc-b-figure__pip--known { background: var(--anc-color-sunlight); }
+.anc-b-figure__pip--emberoth { background: var(--anc-color-class-emberoth); }
+.anc-b-figure__pip--gravorn { background: var(--anc-color-class-gravorn); }
+.anc-b-figure__pip--thalune { background: var(--anc-color-class-thalune); }
+.anc-b-figure__pip--zephyrn { background: var(--anc-color-class-zephyrn); }
+.anc-b-figure__pip--noctharn { background: var(--anc-color-class-noctharn); }
+.anc-b-figure__pip--briaroth { background: var(--anc-color-class-briaroth); }
+.anc-b-figure__pip--ex {
+  box-shadow: 0 0 0 1px var(--anc-color-ex-gleam);
+}
+
+/* Arena Bottom Interactive Cue Strip */
+.anc-b-arena__cue {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.anc-b-arena__cue-pill {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
-  font-family: var(--anc-font-heading);
-  font-size: 0.98rem;
-}
-
-.anc-b-boss-icon {
-  color: var(--anc-color-ember);
-}
-
-.anc-b-class-icon {
+  padding: 3px 10px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: rgba(251, 243, 222, 0.92);
   color: var(--anc-color-ink-soft);
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(30, 23, 46, 0.28);
+  text-align: center;
+}
+
+.anc-b-arena__cue-pill--target {
+  background: linear-gradient(180deg, #FFF7D6 0%, var(--anc-color-gold-bright) 100%);
+  border-color: var(--anc-color-ember);
+  color: ${ink};
+  box-shadow: 0 2px 0 ${ink};
 }
 
 /* ---- Active Status Effect Chips ---- */
@@ -700,30 +1042,19 @@ export const battleScreenCss = `
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  font-size: 0.78rem;
+  gap: 3px;
+  font-size: 0.68rem;
   font-weight: 700;
-}
-
-.anc-b-effects--none {
-  color: var(--anc-color-ink-soft);
-  font-weight: 600;
-}
-
-.anc-b-effects__lead {
-  font-family: var(--anc-font-pixel);
-  font-size: 0.65rem;
-  color: var(--anc-color-ink-soft);
 }
 
 .anc-b-effect-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
-  border: 2px solid ${ink};
+  padding: 1px 5px;
+  border: 1.5px solid ${ink};
   border-radius: var(--anc-radius-sm);
   background: var(--anc-color-parchment-light);
-  font-size: 0.75rem;
+  font-size: 0.66rem;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -746,68 +1077,305 @@ export const battleScreenCss = `
   color: #362259;
 }
 
-/* ---- Wild Creature Skills & Mystery "?" Cards (#196) ---- */
-.anc-b-wild-skills {
-  grid-column: 1 / -1;
+/* ==========================================================================
+   2B. INTERACTIVE ENEMY & ALLY SKILL INSPECTOR DRAWER
+   ========================================================================== */
+.anc-b-inspector {
+  border: 3px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
+  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 4px 0 ${ink};
+  overflow: hidden;
+  animation: anc-b-drawer-in 120ms steps(3) 1;
+}
+
+.anc-b-inspector--wild {
+  border-color: var(--anc-color-ember);
+}
+
+.anc-b-inspector--player {
+  border-color: var(--anc-color-moss);
+}
+
+.anc-b-inspector--boss {
+  box-shadow: inset 0 0 0 2px var(--anc-color-sunlight), 0 4px 0 ${ink};
+}
+
+.anc-b-inspector__header {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 2px dashed var(--anc-color-parchment-deep);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--anc-space-sm);
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 26%, var(--anc-color-timber-dark) 100%);
+  color: var(--anc-color-parchment-light);
+  border-bottom: 2px solid ${ink};
+  box-shadow: inset 0 -2px 0 var(--anc-color-sunlight);
 }
 
-.anc-b-wild-skill {
-  display: inline-flex;
+.anc-b-inspector--wild .anc-b-inspector__header {
+  background: linear-gradient(180deg, #8B3B2E 0%, #642620 40%, #441A18 100%);
+}
+
+.anc-b-inspector--player .anc-b-inspector__header {
+  background: linear-gradient(180deg, #3D6B36 0%, #2C5128 40%, #1E391D 100%);
+}
+
+.anc-b-inspector__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.anc-b-inspector__meta {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.anc-b-inspector__title-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border: 2px solid ${ink};
-  border-left-width: 5px;
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.3;
-  box-shadow: 0 2px 0 rgba(30, 23, 46, 0.25);
 }
 
-.anc-b-wild-skill--emberoth { border-left-color: var(--anc-color-class-emberoth); background: var(--anc-color-class-emberoth-soft); }
-.anc-b-wild-skill--gravorn { border-left-color: var(--anc-color-class-gravorn); background: var(--anc-color-class-gravorn-soft); }
-.anc-b-wild-skill--thalune { border-left-color: var(--anc-color-class-thalune); background: var(--anc-color-class-thalune-soft); }
-.anc-b-wild-skill--zephyrn { border-left-color: var(--anc-color-class-zephyrn); background: var(--anc-color-class-zephyrn-soft); }
-.anc-b-wild-skill--noctharn { border-left-color: var(--anc-color-class-noctharn); background: var(--anc-color-class-noctharn-soft); }
-.anc-b-wild-skill--briaroth { border-left-color: var(--anc-color-class-briaroth); background: var(--anc-color-class-briaroth-soft); }
-.anc-b-wild-skill--ex {
+.anc-b-inspector__name {
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--anc-color-gold-bright);
+  text-shadow: 0 2px 0 ${ink};
+}
+
+.anc-b-inspector__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.anc-b-inspector__hp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  color: ${ink};
+  font-family: var(--anc-font-numeric);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.anc-b-inspector__effects {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.anc-b-inspector__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--anc-space-xs);
+}
+
+.anc-b-inspector__empty {
+  margin: 0;
+  padding: var(--anc-space-md);
+  color: var(--anc-color-ink-soft);
+  font-weight: 700;
+}
+
+.anc-b-inspector__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--anc-space-sm);
+  padding: var(--anc-space-md);
+}
+
+@media (min-width: 640px) {
+  .anc-b-inspector__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-b-inspector__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.anc-b-inspector__mystery {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.anc-b-inspect-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--anc-space-sm);
+  border: 2px solid ${ink};
+  border-top-width: 5px;
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
+  box-shadow: inset 0 1px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-stone-shadow);
+}
+
+.anc-b-inspect-card--emberoth { border-top-color: var(--anc-color-class-emberoth); }
+.anc-b-inspect-card--gravorn { border-top-color: var(--anc-color-class-gravorn); }
+.anc-b-inspect-card--thalune { border-top-color: var(--anc-color-class-thalune); }
+.anc-b-inspect-card--zephyrn { border-top-color: var(--anc-color-class-zephyrn); }
+.anc-b-inspect-card--noctharn { border-top-color: var(--anc-color-class-noctharn); }
+.anc-b-inspect-card--briaroth { border-top-color: var(--anc-color-class-briaroth); }
+
+.anc-b-inspect-card--ex {
   border-color: var(--anc-color-gold-border);
-  box-shadow: inset 0 0 0 1px var(--anc-color-ex-gleam), 0 2px 0 var(--anc-color-gold-border);
+  background: linear-gradient(180deg, #FFFCE3 0%, #FDEBB5 100%);
+  box-shadow: inset 0 0 0 1px var(--anc-color-ex-gleam), 0 3px 0 var(--anc-color-gold-border);
+}
+
+.anc-b-inspect-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.anc-b-inspect-card__heading {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 1px;
+}
+
+.anc-b-inspect-card__slot {
+  font-family: var(--anc-font-pixel);
+  font-size: 0.62rem;
+  color: var(--anc-color-ink-soft);
+  text-transform: uppercase;
+}
+
+.anc-b-inspect-card__name {
+  font-family: var(--anc-font-heading);
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.anc-b-inspect-card__desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--anc-color-ink-soft);
+}
+
+.anc-b-inspect-card__wait {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--anc-color-ember);
 }
 
 /* ==========================================================================
-   3. TACTILE RPG MOVE DECK & TARGET PICKER
+   3. SUMMONERS WAR BOTTOM COMMAND DOCK & TARGET PICKER
    ========================================================================== */
 .anc-b-deck {
   border-width: 3px;
   box-shadow: inset 0 0 0 2px var(--anc-color-sunlight), 0 5px 0 ${ink};
 }
 
-.anc-b-deck__intro {
+.anc-b-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--anc-space-md);
+  margin-bottom: var(--anc-space-md);
+}
+
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-b-dock {
+    grid-template-columns: 204px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.anc-b-dock__actor {
   display: flex;
   align-items: center;
   gap: var(--anc-space-sm);
-  margin: 0 0 var(--anc-space-md);
+  padding: var(--anc-space-sm);
+  border: 2px solid var(--anc-color-gold-border);
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, #FFFCE6 0%, #FCE9B4 100%);
+  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-stone-shadow);
+}
+
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-b-dock__actor {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--anc-space-md) var(--anc-space-sm);
+  }
+}
+
+.anc-b-dock__actor-info {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.anc-b-dock__actor-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-b-dock__actor-pills {
+    justify-content: center;
+  }
+}
+
+.anc-b-dock__hp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  font-family: var(--anc-font-numeric);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.anc-b-dock__head {
+  display: flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  margin-bottom: var(--anc-space-sm);
+}
+
+.anc-b-deck__intro {
+  margin: 0;
   font-family: var(--anc-font-heading);
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.98rem;
 }
 
 .anc-b-move-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--anc-space-sm);
-  margin-bottom: var(--anc-space-md);
 }
 
-@media (min-width: ${breakpoints.tablet}px) {
+@media (min-width: 640px) {
   .anc-b-move-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -820,6 +1388,7 @@ export const battleScreenCss = `
 }
 
 .anc-b-move-card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -829,6 +1398,14 @@ export const battleScreenCss = `
   border-radius: var(--anc-radius-sm);
   background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
   box-shadow: inset 0 1px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-stone-shadow);
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+}
+
+@media (hover: hover) {
+  .anc-b-move-card:not(.anc-b-move-card--waiting):hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 var(--anc-color-white), 0 5px 0 var(--anc-color-stone-shadow);
+  }
 }
 
 .anc-b-move-card--emberoth { border-top-color: var(--anc-color-class-emberoth); }
@@ -866,6 +1443,7 @@ export const battleScreenCss = `
   border-radius: var(--anc-radius-sm);
   background: var(--anc-color-parchment);
   color: ${ink};
+  flex: none;
 }
 
 .anc-b-move-card__icons--emberoth { background: var(--anc-color-class-emberoth-soft); color: var(--anc-color-class-emberoth); }
@@ -877,11 +1455,13 @@ export const battleScreenCss = `
 
 .anc-b-move-card__btn {
   flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: var(--anc-space-sm);
 }
 
 .anc-b-move-card__desc {
   margin: 0;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--anc-color-ink-soft);
   line-height: 1.35;
 }
@@ -897,7 +1477,7 @@ export const battleScreenCss = `
 .anc-b-target-panel {
   padding: var(--anc-space-md);
   margin-bottom: var(--anc-space-md);
-  border: 2px solid var(--anc-color-gold-border);
+  border: 2px solid var(--anc-color-ember);
   border-radius: var(--anc-radius-sm);
   background: linear-gradient(180deg, #FFF9E2 0%, var(--anc-color-parchment) 100%);
   box-shadow: inset 0 0 0 2px var(--anc-color-sunlight), 0 3px 0 ${ink};
@@ -935,16 +1515,47 @@ export const battleScreenCss = `
 }
 
 /* ==========================================================================
-   4. SCROLLABLE BATTLE CHRONICLE ("What happened")
+   4. COMPACT COLLAPSIBLE BATTLE CHRONICLE ("What happened")
    ========================================================================== */
+.anc-b-log {
+  position: relative;
+}
+
+.anc-b-log .anc-card__title {
+  padding-right: 148px;
+}
+
+.anc-b-log__toggle {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+}
+
+@media (max-width: 420px) {
+  .anc-b-log .anc-card__title {
+    padding-right: 0;
+  }
+  .anc-b-log__toggle {
+    position: static;
+    margin-top: var(--anc-space-xs);
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
 .anc-b-log-scroll {
-  max-height: 220px;
+  max-height: 92px;
   overflow-y: auto;
   padding: var(--anc-space-sm);
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
   background: var(--anc-color-parchment-light);
   box-shadow: inset 0 2px 4px rgba(30, 23, 46, 0.14);
+  transition: max-height 140ms steps(3);
+}
+
+.anc-b-log--expanded .anc-b-log-scroll {
+  max-height: 280px;
 }
 
 .anc-b-log-scroll > p {
@@ -963,7 +1574,7 @@ export const battleScreenCss = `
 .anc-b-log-scroll > ol > li {
   padding: 4px 8px;
   border-radius: var(--anc-radius-sm);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   line-height: 1.38;
 }
 
@@ -1741,6 +2352,26 @@ export const battleScreenCss = `
 /* ==========================================================================
    Keyframes & Reduced Motion
    ========================================================================== */
+@keyframes anc-b-aura-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.06); filter: brightness(1.12); }
+}
+
+@keyframes anc-b-caret-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -3px); }
+}
+
+@keyframes anc-b-target-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.14); }
+}
+
+@keyframes anc-b-drawer-in {
+  0% { opacity: 0.35; transform: translateY(-4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes anc-cap-pulse {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.06); }
@@ -1758,6 +2389,11 @@ export const battleScreenCss = `
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .anc-b-figure--acting .anc-b-figure__ring,
+  .anc-b-figure__turn-caret,
+  .anc-b-figure--targetable .anc-b-figure__ring,
+  .anc-b-figure__reticle,
+  .anc-b-inspector,
   .anc-cap-rolling,
   .anc-brd-nest--incubating .anc-brd-nest__egg,
   .anc-brd-nest--hatched .anc-brd-nest__egg {

@@ -1,6 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { afterMovePress, BattleScreen, fightToShow, moveAwaitingTarget, type FightView, type WaitingMove } from "./BattleScreen";
+import {
+  afterFighterPress,
+  afterMovePress,
+  BattleScreen,
+  fightToShow,
+  moveAwaitingTarget,
+  type FightView,
+  type WaitingMove,
+} from "./BattleScreen";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -15,8 +23,10 @@ type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
 type RunAway = NonNullable<Battle["runAway"]>;
 
-const page = (view: FightView, startWith?: WaitingMove) =>
-  renderToStaticMarkup(<BattleScreen view={view} onLeave={() => {}} startWith={startWith} />);
+const page = (view: FightView, startWith?: WaitingMove, initialInspectedId?: string | null) =>
+  renderToStaticMarkup(
+    <BattleScreen view={view} onLeave={() => {}} startWith={startWith} initialInspectedId={initialInspectedId} />,
+  );
 /** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const words = (view: FightView, startWith?: WaitingMove) => read(page(view, startWith));
@@ -474,4 +484,133 @@ test("a move that has just been discovered reads by its name in what happened, a
   });
   expect(words(pointing)).toContain("What happened Wild Cedar 1 used a skill on Your Alder 1.");
   expect(page(pointing)).not.toContain("hidden:");
+});
+
+test("the bottom command dock shows only the active attacking creature's skills, not all six fighters' lists", () => {
+  const flare = skill("Flare", { part: "crown" });
+  const fang = skill("Fang", { part: "arms", waitTurns: null });
+  const threeVthree = going({
+    creatures: [
+      creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
+      creature("mine-b", "player", "Birch", { skills: [flare, MEND] }),
+      creature("mine-c", "player", "Elm", { skills: [SHELL] }),
+      creature("wild-1", "wild", "Cedar", { skills: [fang, hidden("wild-1", "crown")] }),
+      creature("wild-2", "wild", "Cedar", { skills: [hidden("wild-2", "eyes")] }),
+      creature("wild-3", "wild", "Dune", { skills: [hidden("wild-3", "tail")] }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(LASH, ["wild-1", "wild-2", "wild-3"]), asMove(WAVE, null), PLAIN],
+    },
+  });
+
+  const html = page(threeVthree);
+  // 3v3 faceoff arena renders left-facing wild figures and right-facing player figures with no visible enemy inspector open.
+  expect(html).toContain('data-arena="3v3-faceoff"');
+  expect(html).toContain('data-formation-side="player" data-team-size="3"');
+  expect(html).toContain('data-formation-side="wild" data-team-size="3"');
+  expect(html).not.toContain('data-inspector="');
+  expect(html).toContain('data-command-dock="mine-a"');
+
+  // Extract only the command dock markup to confirm only mine-a's skills are rendered there.
+  const dockMatch = /data-command-dock="mine-a"[\s\S]*?<\/section>/.exec(html);
+  expect(dockMatch).not.toBeNull();
+  const dockText = read(dockMatch![0]);
+  expect(dockText).toContain("Made-up Lash");
+  expect(dockText).toContain("Made-up Wave");
+  expect(dockText).toContain("Plain attack");
+  expect(dockText).not.toContain("Made-up Flare");
+  expect(dockText).not.toContain("Made-up Mend");
+  expect(dockText).not.toContain("Made-up Shell");
+  expect(dockText).not.toContain("Made-up Fang");
+});
+
+test("clicking an enemy figure opens the Enemy Skill Inspector with revealed skills and ? cards, and clicking another enemy switches it", () => {
+  const bite = skill("Bite", { part: "arms", waitTurns: null });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
+      creature("mine-b", "player", "Birch", { skills: [MEND, SHELL] }),
+      creature("wild-1", "wild", "Cedar", {
+        skills: [hidden("wild-1", "crown"), hidden("wild-1", "eyes"), bite, hidden("wild-1", "mantle"), gust],
+      }),
+      creature("wild-2", "wild", "Cedar", {
+        skills: [hidden("wild-2", "crown"), hidden("wild-2", "eyes"), hidden("wild-2", "arms"), hidden("wild-2", "mantle"), hidden("wild-2", "tail")],
+      }),
+    ],
+  });
+
+  // Pure figure-click state transitions when not awaiting target:
+  expect(afterFighterPress("wild-1", null, null)).toEqual({ inspect: "wild-1" });
+  expect(afterFighterPress("wild-2", null, "wild-1")).toEqual({ inspect: "wild-2" });
+  expect(afterFighterPress("wild-2", null, "wild-2")).toEqual({ inspect: null });
+
+  // Enemy 1 inspected: displays revealed Bite & Gust (EX) cards alongside 3 MysterySkillCard "?" cards.
+  const inspectWild1 = page(view, undefined, "wild-1");
+  expect(inspectWild1).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
+  expect(inspectWild1).toContain('data-inspect-skill="made-up-bite"');
+  expect(inspectWild1).toContain('data-inspect-skill="made-up-gust"');
+  expect(inspectWild1.match(/data-mystery="true"/g)).toHaveLength(3);
+  expect(read(inspectWild1)).toContain("Wild Cedar 1 Enemy skills");
+  expect(read(inspectWild1)).toContain("Close");
+  expect(inspectWild1).not.toContain("hidden:");
+
+  // Switching to Enemy 2 replaces the inspector with Enemy 2's 5 MysterySkillCard "?" cards.
+  const inspectWild2 = page(view, undefined, "wild-2");
+  expect(inspectWild2).toContain('data-inspector="enemy" data-inspected-id="wild-2"');
+  expect(inspectWild2).not.toContain('data-inspect-skill="made-up-bite"');
+  expect(inspectWild2.match(/data-mystery="true"/g)).toHaveLength(5);
+
+  // Clicking a non-active ally opens the Ally Inspector with Inspecting badge and Back to active attacker button.
+  const inspectAlly = page(view, undefined, "mine-b");
+  expect(inspectAlly).toContain('data-inspector="ally" data-inspected-id="mine-b"');
+  expect(inspectAlly).toContain('data-inspect-skill="made-up-mend"');
+  expect(inspectAlly).toContain('data-inspect-skill="made-up-shell"');
+  expect(read(inspectAlly)).toContain("Inspecting");
+  expect(read(inspectAlly)).toContain("Back to active attacker");
+});
+
+test("clicking a legal enemy figure while awaiting target sends the move with that enemy's targetId", () => {
+  const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
+  const view = going();
+  const awaiting = moveAwaitingTarget(view.turn, picked);
+  expect(awaiting).not.toBeNull();
+
+  // Clicking a legal target figure directly on the 3v3 stage dispatches play with its targetId.
+  expect(afterFighterPress("wild-2", awaiting, null)).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-2" },
+  });
+  expect(afterFighterPress("wild-1", awaiting, "wild-2")).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-1" },
+  });
+
+  // Clicking a figure that is NOT a legal target (e.g. Provoke narrowed targets to wild-2 only) never sends an illegal move.
+  const provoked = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  const provokedAwaiting = moveAwaitingTarget(provoked.turn, picked);
+  expect(afterFighterPress("wild-1", provokedAwaiting, null)).toEqual({ inspect: "wild-1" });
+  expect(afterFighterPress("wild-2", provokedAwaiting, null)).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-2" },
+  });
+
+  // Rendered arena highlights only legal targets with targetable attributes and accessible targeting labels.
+  const html = page(provoked, picked);
+  expect(html).toContain('aria-label="Target Wild Cedar 2 with Made-up Lash"');
+  expect(html).toContain('data-fighter-btn="wild-2" data-targetable="true"');
+  expect(html).not.toContain('data-fighter-btn="wild-1" data-targetable="true"');
+  expect(html).toContain("anc-b-figure__reticle");
+});
+
+test("battle screen user-facing copy contains zero em dashes", () => {
+  const samples = [
+    words(notStarted(true)),
+    words(bossNotStarted(true)),
+    words(going()),
+    words(going(), { creatureId: "mine-a", skillId: "made-up-lash" }),
+    read(page(going(), undefined, "wild-1")),
+    words(over("win", "played")),
+  ];
+  for (const sample of samples) {
+    expect(sample).not.toContain("\u2014");
+  }
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, CreatureAvatar, PixelIcon } from "../ui-kit";
+import { Badge, Button, CreatureAvatar, PixelIcon, type CreatureSpritePart } from "../ui-kit";
 import { resolveDefaultClassParts, useBattleScreenStyles } from "./battleScreenStyles";
 import {
   attemptWords,
@@ -49,12 +49,15 @@ export function CaptureStep({
   sending,
   send,
   onLeave,
+  wildPartsById,
 }: {
   encounterId: CaptureView["encounterId"];
   nameOf: (creatureId: string) => string;
   sending: boolean;
   send: (choice: () => Promise<unknown>) => void;
   onLeave: () => void;
+  /** Resolved battle sprite parts keyed by wild creature id so captured creatures match what the player just fought. */
+  wildPartsById?: Readonly<Record<string, readonly CreatureSpritePart[]>>;
 }) {
   useBattleScreenStyles();
 
@@ -104,7 +107,7 @@ export function CaptureStep({
       <div className="anc-cap-grid">
         {view.creatures.map((creature) => {
           const name = nameOf(creature.id);
-          const defaultParts = resolveDefaultClassParts(creature.classId);
+          const spriteParts = wildPartsById?.[creature.id] ?? resolveDefaultClassParts(creature.classId);
 
           if (creature.attempt) {
             return (
@@ -115,7 +118,7 @@ export function CaptureStep({
                 <div className="anc-cap-card__head">
                   <CreatureAvatar
                     classId={creature.classId}
-                    parts={defaultParts}
+                    parts={spriteParts}
                     facing="left"
                     size="md"
                     active={creature.attempt.caught}
@@ -138,7 +141,7 @@ export function CaptureStep({
                 <div className="anc-cap-card__head">
                   <CreatureAvatar
                     classId={creature.classId}
-                    parts={defaultParts}
+                    parts={spriteParts}
                     facing="left"
                     size="md"
                     defeated
@@ -158,7 +161,7 @@ export function CaptureStep({
               <div className="anc-cap-card__head">
                 <CreatureAvatar
                   classId={creature.classId}
-                  parts={defaultParts}
+                  parts={spriteParts}
                   facing="left"
                   size="md"
                   label={name}
