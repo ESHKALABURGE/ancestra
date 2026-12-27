@@ -18,7 +18,7 @@ import {
 } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
-import { skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
 
 // The plain battle screen (card #51). The designs are docs/design/screens.md (screen 6) and docs/design/battle.md.
@@ -259,6 +259,8 @@ export function BattleScreen({
                     (waitTurns > 0
                       ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
                       : " It cannot be used right now.")}
+                  {descriptionPhrase(skill) && <br />}
+                  {descriptionPhrase(skill)}
                 </p>
               ))}
             </>

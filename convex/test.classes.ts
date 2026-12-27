@@ -21,6 +21,11 @@ export const TEST_CLASSES: CreatureClass[] = PLACEHOLDER_CLASSES.map((placeholde
     ...placeholder,
     theme: "Made up for tests",
     bonus: {},
-    skills: placeholder.skills.map((skill) => ({ ...skill, exEffects: skill.effects.map(stronger) })),
+    skills: placeholder.skills.map((skill) => ({
+      ...skill,
+      description: `Made-up words of ${skill.name}.`,
+      exDescription: `Made-up EX words of ${skill.name}.`,
+      exEffects: skill.effects.map(stronger),
+    })),
   }),
 );

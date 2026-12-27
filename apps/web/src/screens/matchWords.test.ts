@@ -88,6 +88,7 @@ test("a skill card in a match says its part, name, version, what it does and who
   expect(skillCardWords({ ...card, ex: true, target: "allEnemies" }, PARTS)).toBe(
     "Arms: Made-up Lash (EX). Strike, strength 30. Target: all enemies.",
   );
+  expect(skillCardWords({ ...card, description: "It rains." }, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   expect(skillCardWords({ ...card, part: null, name: "Plain attack" }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
 });
 
@@ -95,6 +96,10 @@ test("a part in a draft says its skill and what it does, or that the skill is mi
   const skill = { name: "Made-up Shell", effects: [{ effect: "shield", strength: 25, turns: 2 }] } as const;
   expect(draftPartWords({ part: "mantle", skill, ex: false }, PARTS)).toBe("Mantle: Made-up Shell. Shield 25 for 2 turns.");
   expect(draftPartWords({ part: "mantle", skill, ex: true }, PARTS)).toBe("Mantle: Made-up Shell (EX). Shield 25 for 2 turns.");
+  const told = { ...skill, description: "It rains.", exDescription: "It pours." };
+  expect(draftPartWords({ part: "mantle", skill: told, ex: true }, PARTS)).toBe(
+    "Mantle: Made-up Shell (EX). Shield 25 for 2 turns. It rains. EX: It pours.",
+  );
   expect(draftPartWords({ part: "tail", skill: null, ex: false }, PARTS)).toBe(
     "Tail: Unknown skill. This skill is missing from the game right now.",
   );

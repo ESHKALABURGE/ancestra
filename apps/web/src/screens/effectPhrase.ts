@@ -48,3 +48,17 @@ export function effectPhrase(effect: SkillEffect): string {
 export function skillPhrase(effects: readonly SkillEffect[]): string {
   return effects.map(effectPhrase).join(" plus ");
 }
+
+/** A skill's own words as the server sends them. `exDescription` is there only when the skill runs as EX. */
+export interface SkillWordsToSay {
+  description?: string;
+  exDescription?: string;
+}
+
+/** What a skill does in its own words, then what its EX version adds. Empty when the server sent no words. */
+export function descriptionPhrase({ description, exDescription }: SkillWordsToSay): string {
+  return [description, exDescription && `EX: ${exDescription}`].filter(Boolean).join(" ");
+}
+
+/** A line about a skill with the skill's own words at the end, if it has any. */
+export const withDescription = (line: string, words: SkillWordsToSay) => [line, descriptionPhrase(words)].filter(Boolean).join(" ");

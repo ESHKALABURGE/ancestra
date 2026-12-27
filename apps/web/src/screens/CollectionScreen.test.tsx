@@ -77,6 +77,21 @@ test("each of the five parts shows its skill and what the skill does", () => {
   expect(text).toContain("Shield 25 for 2 turns plus Cleanse");
 });
 
+test("each skill says what it does in its own words, and an EX one what EX adds", () => {
+  const effects: NonNullable<Part["skill"]>["effects"] = [{ effect: "strike", strength: 30 }];
+  serverSays([
+    {
+      ...madeUp,
+      parts: parts({
+        crown: { skill: { name: "Made-up drizzle", description: "It rains.", effects } },
+        arms: { ex: true, exPoints: 100, skill: { name: "Made-up pour", description: "It pours.", exDescription: "It floods.", effects } },
+      }),
+    },
+  ]);
+  expect(words()).toContain("Crown: Made-up drizzle Strike, strength 30 It rains.");
+  expect(words()).toContain("Arms: Made-up pour EX Strike, strength 30 It pours. EX: It floods.");
+});
+
 test("an EX gene has an EX mark and no bar, and every other gene has a bar of its EX progress", () => {
   serverSays([madeUp]);
   const html = page();
