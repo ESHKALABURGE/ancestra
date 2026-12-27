@@ -55,6 +55,7 @@ npx convex dev
 The first time, it asks a few questions:
 
 - If it asks to install `convex`, type `y` and press Enter.
+- If it offers **Start without an account**, do not press Enter yet. Use the arrow keys to choose **Login or create an account** first. Without an account you get an empty copy that is not the project.
 - It opens your browser to sign in to Convex. Use the account that Kristian's invitation was sent to.
 - When it asks what to set up, choose **an existing project**, then **ancestra**.
 - If it asks where to run, choose **cloud**.
