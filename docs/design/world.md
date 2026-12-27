@@ -70,11 +70,15 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 | Region | Part of the island | What it is like |
 |---|---|---|
 | **1** (start) | Where you wake up | Beaches, grass and forest, with the sea around it |
-| **2** (boss) | The volcano | Ash and dark rock, with lava in sight |
-| **3** (locked) | Inside the volcano | A dark cave floor, rock spires and lakes of lava |
+| **2** (boss) | The volcano | Bare ash and dark rock, with lava in sight. No grass or trees |
+| **3** (locked) | Inside the volcano | A dark cave floor, sharp rocks and lakes of lava. No grass or trees |
 
 - **Jasper decides how it looks** (section 1.4), in #294. Pictures made so far are only ideas.
-- **Lava is deep water with another look.** Both stop a player, so it needs no new tile type (section 6.1). In regions 2 and 3, trees can look like burnt trees or spires in the same way.
+- **It gets hotter as you get closer.** The grass dries out on the side of region 1 nearest the volcano. In region 2 the ash gets darker towards the way in. Region 3 is the darkest, and glows the most.
+- **The tile types and their rules stay the same** (section 6.1). In regions 2 and 3 they only look different. The idea so far, for Jasper to settle:
+  - **Deep water** is lava.
+  - **Wild growth** is cracked, glowing ground. It still means more fights.
+  - **Trees** are sharp rocks. They still block the way.
 - **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
 - **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
 - `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
@@ -284,7 +288,7 @@ Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
 - **Shallow water is where a player goes to look for Thalune.**
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
-- The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water looks like lava (section 1.5).
+- The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
 - A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
 
 ### 6.2 Which encounter table a tile uses
