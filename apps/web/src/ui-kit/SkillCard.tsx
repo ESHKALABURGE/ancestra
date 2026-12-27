@@ -26,6 +26,10 @@ export interface SkillCardProps {
   ex?: boolean;
   badgeText?: string;
   disabled?: boolean;
+  /**
+   * Selection state for pickable cards. Passing `true` or `false` makes an interactive card a toggle button
+   * (`aria-pressed` always present); leaving it out keeps a plain action button.
+   */
   selected?: boolean;
   interactive?: boolean;
   mystery?: boolean;
@@ -83,7 +87,7 @@ export function SkillCard({
   ex = false,
   badgeText,
   disabled = false,
-  selected = false,
+  selected,
   interactive,
   mystery = false,
   size = "dock",
@@ -166,6 +170,7 @@ export function SkillCard({
   const emblemIcon: PixelIconName = isPlain ? "pvp" : classMeta.icon;
   const badgeTone = resolveBadgeTone(badgeText);
   const isInteractive = interactive !== undefined ? interactive : Boolean(onClick);
+  const isSelected = selected === true;
   const fallbackDesc = isPlain
     ? "Basic strike"
     : partMeta
@@ -181,7 +186,7 @@ export function SkillCard({
     isEx && "anc-skill-card--ex",
     isPlain && "anc-skill-card--plain",
     isInteractive && "anc-skill-card--interactive",
-    selected && "anc-skill-card--selected",
+    isSelected && "anc-skill-card--selected",
     disabled && "anc-skill-card--disabled",
     className,
   );
@@ -261,7 +266,7 @@ export function SkillCard({
     "data-size": size,
     "data-rare": isRare ? "true" : undefined,
     "data-ex": isEx ? "true" : undefined,
-    "data-selected": selected ? "true" : undefined,
+    "data-selected": isSelected ? "true" : undefined,
     "data-disabled": disabled ? "true" : undefined,
   } as const;
 
@@ -271,7 +276,7 @@ export function SkillCard({
         type="button"
         className={classes}
         disabled={disabled}
-        aria-pressed={selected ? true : undefined}
+        aria-pressed={selected}
         aria-label={ariaLabel}
         onClick={disabled ? undefined : onClick}
         {...dataAttrs}

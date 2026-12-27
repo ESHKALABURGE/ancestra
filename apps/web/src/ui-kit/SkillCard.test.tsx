@@ -182,6 +182,24 @@ describe("SkillCard", () => {
     expect(disabledOut).toContain("Wait 1");
   });
 
+  test("keeps toggle semantics stable: aria-pressed is false (not missing) on an unselected pickable card", () => {
+    const unselected = html(
+      <SkillCard skillId="flame-whip" name="Flame Whip" selected={false} onClick={() => undefined} />,
+    );
+    expect(unselected).toContain('<button type="button"');
+    expect(unselected).toContain('aria-pressed="false"');
+    expect(unselected).not.toContain("anc-skill-card--selected");
+    expect(unselected).not.toContain("data-selected");
+
+    const actionOnly = html(<SkillCard skillId="flame-whip" name="Flame Whip" onClick={() => undefined} />);
+    expect(actionOnly).toContain('<button type="button"');
+    expect(actionOnly).not.toContain("aria-pressed");
+
+    const readOnly = html(<SkillCard skillId="flame-whip" name="Flame Whip" selected={false} />);
+    expect(readOnly).toContain("<article");
+    expect(readOnly).not.toContain("aria-pressed");
+  });
+
   test("renders mystery mode and MysteryBattleCard with carved ? emblem and zero secret leaks", () => {
     const mysteryOut = html(
       <SkillCard
