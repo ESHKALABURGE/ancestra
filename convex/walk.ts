@@ -5,6 +5,7 @@ import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
+import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
 import { recordEnergy } from "./energy";
@@ -37,6 +38,8 @@ export const here = query({
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
+      bossOffer: fight || contest || deciding ? null : await bossOfferFor(player),
       tiles,
     };
   },

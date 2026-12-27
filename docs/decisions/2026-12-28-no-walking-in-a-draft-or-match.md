@@ -9,7 +9,7 @@ summary: Steps and fast travel wait until a PvP draft or match is over, for both
 
 ## Decision
 
-1. **A player in a draft or a match cannot take a step or fast travel.** It holds for both players, on either player's turn. The world screen says why and hides the arrows.
+1. **A player in a draft or a match cannot take a step or fast travel.** It holds for both players, on either player's turn. The world screen says why and hides the arrows. A boss fight cannot be started from the boss's tile either.
 2. **They can walk again the moment it ends,** however it ends. A draft whose pick ran out of time counts as over at that moment, even if no screen has saved the forfeit yet, so a player whose opponent left is never stuck.
 3. **Nothing earlier stops a player:** not an offer, and not an accepted challenge whose draft has not begun.
 

@@ -14,6 +14,7 @@ import type * as battles from "../battles.js";
 import type * as bossEncounters from "../bossEncounters.js";
 import type * as bossFights from "../bossFights.js";
 import type * as bossSettings from "../bossSettings.js";
+import type * as bossTile from "../bossTile.js";
 import type * as bosses from "../bosses.js";
 import type * as breeding from "../breeding.js";
 import type * as breedingSettings from "../breedingSettings.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   bossEncounters: typeof bossEncounters;
   bossFights: typeof bossFights;
   bossSettings: typeof bossSettings;
+  bossTile: typeof bossTile;
   bosses: typeof bosses;
   breeding: typeof breeding;
   breedingSettings: typeof breedingSettings;

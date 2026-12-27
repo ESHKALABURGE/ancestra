@@ -38,6 +38,9 @@ beforeEach(() => {
 const words = () =>
   renderToStaticMarkup(<WorldScreen />).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
+/** The opening tag of the Fight button, or nothing when there is none. */
+const fightButton = () => renderToStaticMarkup(<WorldScreen />).match(/<button[^>]*>(?=Fight<)/)?.[0];
+
 // MADE-UP TEST CONTENT, in the shape the server sends.
 const at = { x: 1, y: 1 };
 const here = (inFight: boolean): NonNullable<Here> => ({
@@ -49,6 +52,7 @@ const here = (inFight: boolean): NonNullable<Here> => ({
   regionLabel: "Made-up Region",
   entrance: { x: 7, y: 14 },
   boss: null,
+  bossOffer: null,
   tiles: Array.from({ length: 15 }, () => "grass".slice(0, 1).repeat(15)),
 });
 const encounterId = "encounter-1" as NonNullable<Fight>["encounterId"];
@@ -144,6 +148,26 @@ test("the screen asks the server for the player's open fight, and for nothing it
   words();
   // First it has no fight on the screen, so it asks for no fight by id and asks for the open one.
   expect(askedAboutFight).toEqual(["skip", {}]);
+});
+
+test("a boss on offer says its price before anything starts, and the player can still walk on", () => {
+  serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true } }, fight: null });
+  const text = words();
+  expect(text).toContain("A boss and its escorts are here! Fight them, or walk on. Fighting this boss costs 7 energy, win or lose.");
+  expect(text).toContain("Arrow keys work too");
+  expect(fightButton()).not.toContain("disabled");
+});
+
+test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
+  serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
+  expect(words()).toContain("Fighting this boss costs 7 energy, and you do not have that much.");
+  expect(fightButton()).toContain("disabled");
+});
+
+test("with no boss on offer, nothing is said about one", () => {
+  serverSays({ here: { ...here(false), boss: { x: 4, y: 6 } }, fight: null });
+  expect(words()).not.toContain("escorts");
+  expect(fightButton()).toBeUndefined();
 });
 
 test("while the server has not answered, the map says it is loading and no fight is shown", () => {
