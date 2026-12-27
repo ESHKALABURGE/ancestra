@@ -100,13 +100,18 @@ interface SetUp {
  * Tala challenges Luis and Luis accepts at noon. Nobody has opened the draft yet.
  */
 async function accepted(t: Game, { size = 3, wager = 20, playerA = "tala", talaGenes, luisGenes }: SetUp = {}) {
-  const tala = await contender(t, "tala", "red", talaGenes);
-  const luis = await contender(t, "luis", "blue", luisGenes);
+  const tala = await contender(t, "tala", "red");
+  const luis = await contender(t, "luis", "blue");
   const mira = await contender(t, "mira", "green");
   // The coin: below a half the challenger is A (the rules test the flip itself).
   vi.spyOn(Math, "random").mockReturnValue(playerA === "tala" ? 0.1 : 0.9);
   const { challengeId } = await tala.person.mutation(api.challenges.send, { playerId: luis.id, size, wager });
   await luis.person.mutation(api.challenges.accept, { challengeId, wager });
+  // A challenge counts only creatures that can fight (#63), so creatures that are not the usual ones are
+  // changed after it is accepted: a skill of theirs is taken out of the game between the challenge and the draft.
+  for (const [player, changed] of [[tala, talaGenes], [luis, luisGenes]] as const) {
+    if (changed) for (const id of player.creatures) await t.run((ctx) => ctx.db.patch(id, { genes: changed }));
+  }
   return { tala, luis, mira, challengeId };
 }
 

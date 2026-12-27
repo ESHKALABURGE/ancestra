@@ -1,11 +1,16 @@
 // @vitest-environment edge-runtime
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { acceptedChallengeOf } from "./challenges";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
 import { emptyGame, newPlayer } from "./test.setup";
+
+// The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
+// A challenge counts only creatures that can fight, and with no classes no creature can.
+vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 
 const SECOND = 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");
@@ -32,13 +37,19 @@ const allChallenges = (t: Game) => t.run((ctx) => ctx.db.query("challenges").col
 /** The test database's own clock can run a moment ahead of the test's clock, so times are compared to the second. */
 const expectAt = (time: number | null | undefined, expected: number) => expect(Math.abs(time! - expected)).toBeLessThan(SECOND);
 
-/** Puts a creature straight into the database for a player. */
-async function give(t: Game, name: string, extra: { releasedAt?: number } = {}) {
+type Genes = Creature["genes"];
+/** Five genes the game can read: skill number 1 of one made-up class on every part. */
+const READABLE_GENES = Object.fromEntries(
+  BODY_PARTS.map((part) => [part, { skillId: `placeholder-red-${part}-1`, ex: false, exPoints: 0 }]),
+) as Genes;
+/** The same, but the skill on the tail is one no class has, so the game cannot read the creature. */
+const UNREADABLE_GENES: Genes = { ...READABLE_GENES, tail: { skillId: "taken-out-of-the-game", ex: false, exPoints: 0 } };
+
+/** Puts a creature straight into the database for a player. It can fight unless you say otherwise. */
+async function give(t: Game, name: string, extra: { releasedAt?: number; genes?: Genes } = {}) {
   const ownerId = await idOf(t, name);
-  const gene = { skillId: "any", ex: false, exPoints: 0 };
-  const genes = { crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene };
   return t.run((ctx) =>
-    ctx.db.insert("creatures", { ownerId, genes, origin: "captured", parentIds: [], breedCount: 0, createdAt: 1, ...extra }),
+    ctx.db.insert("creatures", { ownerId, genes: READABLE_GENES, origin: "captured", parentIds: [], breedCount: 0, createdAt: 1, ...extra }),
   );
 }
 
@@ -424,11 +435,47 @@ test("a size can only be offered if both players own enough creatures, not count
   await give(t, "tala", { releasedAt: 5 });
   await give(t, "luis");
 
-  await expect(send(tala, luisId, 3, 0)).rejects.toThrow("A 3v3 match needs 3 creatures and you have 2.");
-  await expect(send(tala, luisId, 2, 0)).rejects.toThrow("luis does not have enough creatures for a 2v2 match.");
-  await expect(send(luis, talaId, 2, 0)).rejects.toThrow("A 2v2 match needs 2 creatures and you have 1.");
+  await expect(send(tala, luisId, 3, 0)).rejects.toThrow("A 3v3 match needs 3 creatures that can fight and you have 2.");
+  await expect(send(tala, luisId, 2, 0)).rejects.toThrow("luis does not have enough creatures that can fight for a 2v2 match.");
+  await expect(send(luis, talaId, 2, 0)).rejects.toThrow("A 2v2 match needs 2 creatures that can fight and you have 1.");
   expect((await tala.query(api.challenges.challengeable, {}))!.players).toMatchObject([{ displayName: "luis", canChallenge: true, sizes: [1] }]);
   await send(tala, luisId, 1, 0);
+});
+
+test("only creatures that can fight count towards a size: one with a skill the game does not know does not (2.2)", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const luis = await newPlayer(t, "luis");
+  const [talaId, luisId] = [await idOf(t, "tala"), await idOf(t, "luis")];
+  // Tala owns three creatures, but the game can read only two of them. Luis owns three it can read.
+  await give(t, "tala");
+  await give(t, "tala");
+  const unreadable = await give(t, "tala", { genes: UNREADABLE_GENES });
+  for (let count = 0; count < 3; count += 1) await give(t, "luis");
+
+  await expect(send(tala, luisId, 3, 0)).rejects.toThrow("A 3v3 match needs 3 creatures that can fight and you have 2.");
+  await expect(send(luis, talaId, 3, 0)).rejects.toThrow("tala does not have enough creatures that can fight for a 3v3 match.");
+  expect(await allChallenges(t)).toEqual([]);
+  // Both lists offer only the sizes the two can really field.
+  expect((await tala.query(api.challenges.challengeable, {}))!.players).toMatchObject([{ displayName: "luis", canChallenge: true, sizes: [1, 2] }]);
+  expect((await luis.query(api.challenges.challengeable, {}))!.players).toMatchObject([{ displayName: "tala", canChallenge: true, sizes: [1, 2] }]);
+
+  // A creature that stops being readable after the offer stops the offer being accepted, like one that is released.
+  const { challengeId } = await send(tala, luisId, 2, 0);
+  const one = (await t.run((ctx) => ctx.db.query("creatures").collect())).find((row) => row.ownerId === talaId && row._id !== unreadable)!;
+  await t.run((ctx) => ctx.db.patch(one._id, { genes: UNREADABLE_GENES }));
+  await expect(luis.mutation(api.challenges.accept, { challengeId, wager: 0 })).rejects.toThrow(
+    "tala does not have enough creatures that can fight for a 2v2 match.",
+  );
+  expect(await allChallenges(t)).toMatchObject([{ state: "open" }]);
+  await luis.mutation(api.challenges.decline, { challengeId });
+
+  // A player whose only creature cannot fight cannot challenge anyone.
+  const nilo = await newPlayer(t, "nilo");
+  await give(t, "nilo", { genes: UNREADABLE_GENES });
+  expect((await nilo.query(api.challenges.challengeable, {}))!.players.map(({ canChallenge, reason }) => ({ canChallenge, reason }))).toEqual(
+    [1, 2].map(() => ({ canChallenge: false, reason: "A 1v1 match needs 1 creature that can fight and you have 0." })),
+  );
 });
 
 test("a player has one challenge at a time, as sender or receiver (2.1)", async () => {
@@ -558,7 +605,7 @@ test("energy spent or a creature released after the offer stops it being accepte
   // Tala lets a creature go.
   const [creature] = await t.run((ctx) => ctx.db.query("creatures").collect());
   await t.run((ctx) => ctx.db.patch(creature._id, { releasedAt: NOON }));
-  await expect(accept()).rejects.toThrow("tala does not have enough creatures for a 3v3 match.");
+  await expect(accept()).rejects.toThrow("tala does not have enough creatures that can fight for a 3v3 match.");
 
   expect((await energyBook(t)).energy).toMatchObject({ tala: 50, luis: 50 });
   expect(await allChallenges(t)).toMatchObject([{ state: "open", wager: 40 }]);
@@ -697,12 +744,12 @@ test("the list says when a fight or a lack of creatures is in the way", async ()
 
   expect(row(await view(tala), "nilo")).toMatchObject({
     canChallenge: false,
-    reason: "nilo does not have enough creatures for a 1v1 match.",
+    reason: "nilo does not have enough creatures that can fight for a 1v1 match.",
     sizes: [],
     highestWager: 0,
   });
   expect((await view(empty)).map(({ canChallenge, reason }) => ({ canChallenge, reason }))).toEqual(
-    [1, 2, 3].map(() => ({ canChallenge: false, reason: "A 1v1 match needs 1 creature and you have 0." })),
+    [1, 2, 3].map(() => ({ canChallenge: false, reason: "A 1v1 match needs 1 creature that can fight and you have 0." })),
   );
 
   await startFight(t, "tala");

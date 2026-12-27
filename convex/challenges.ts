@@ -25,6 +25,7 @@ import {
 } from "../packages/game-rules/src/pvp/challenge.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { canBeRead } from "./battles";
 import {
   CHALLENGE_SETTINGS,
   STAND_IN_EVERYONE_IS_ONLINE,
@@ -103,9 +104,9 @@ function sentenceFor(
     case "noSuchSize":
       return `A match is ${sizesInWords()}.`;
     case "youHaveTooFewCreatures":
-      return `A ${versus(offer.size)} match needs ${creatures(offer.size)} and you have ${you.creatures}.`;
+      return `A ${versus(offer.size)} match needs ${creatures(offer.size)} that can fight and you have ${you.creatures}.`;
     case "theyHaveTooFewCreatures":
-      return `${name} does not have enough creatures for a ${versus(offer.size)} match.`;
+      return `${name} does not have enough creatures that can fight for a ${versus(offer.size)} match.`;
     case "wagerNotWhole":
       return "A wager is a whole number of energy, from 0 up.";
     case "wagerAbovePerMatchCap":
@@ -171,7 +172,9 @@ async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number): 
     inFight: (await openFight(ctx, player._id)) !== null,
     inMatch: live?.state === "accepted",
     inChallenge: live?.state === "open",
-    creatures: owned.filter((creature) => creature.releasedAt === undefined).length,
+    // Only creatures that can fight count (2.2): theirs, not released, and readable by the game (`canBeRead`).
+    // A creature with a skill the class list does not have cannot be drafted, so it must not count here either.
+    creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes)).length,
     energy: player.energy,
     leftOfDailyCap: STAND_IN_LEFT_OF_DAILY_WAGER_CAP,
   };

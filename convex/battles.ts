@@ -101,7 +101,7 @@ const NOT_READY = "That skill is not ready yet.";
 const TAKES_NO_TARGET = "That skill does not take a target.";
 const NEEDS_TARGET = "Choose a target for that skill.";
 const NOT_A_TARGET = "That skill cannot be used on that creature right now.";
-const MOVE_NOT_ALLOWED = "That move cannot be played.";
+export const MOVE_NOT_ALLOWED = "That move cannot be played.";
 const NOTHING_TO_FIGHT = "There is nothing to fight here yet.";
 const NO_BOSS_FIGHTS = "Boss fights cannot be fought yet.";
 const NO_TEAM = "You have no creature in your team. Choose your team and come back to this fight, or run away.";
@@ -179,7 +179,7 @@ export function fightRandom(seed: number, alreadyUsed = 0): { next: Random; used
 }
 
 /** True when every gene's skill is in the class list for its part, so the creature's class and stats can be worked out. */
-const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => SKILL_BY_ID.get(genes[part].skillId)?.part === part);
+export const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => SKILL_BY_ID.get(genes[part].skillId)?.part === part);
 
 /** Why these creatures cannot fight as a team, in plain words. Null when they can. */
 const teamProblem = (team: Doc<"creatures">[]) =>
@@ -207,7 +207,7 @@ export async function teamForFight(ctx: QueryCtx, player: Doc<"players">, fight:
 }
 
 /** A creature as it enters a battle. Its class and stats are worked out from its genes here and never saved on it (D-22). */
-function asBattleCreature(id: string, side: BattleSide, genes: Genes): BattleCreature {
+export function asBattleCreature(id: string, side: BattleSide, genes: Genes): BattleCreature {
   const { classId, matchingParts, stats, teamHealingShare } = classAndStats(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
   return {
     id,
@@ -323,7 +323,7 @@ export const start = mutation({
 });
 
 /** Why the creature whose turn it is may not play this move, in plain words. Null when it may. */
-function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, chosen: Move): string | null {
+export function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, chosen: Move): string | null {
   const known = chosen.skillId === PLAIN_ATTACK_ID || actor.skills.some((skill) => skill.id === chosen.skillId);
   if (!known) return NOT_ITS_SKILL;
   const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === chosen.skillId);
@@ -457,11 +457,11 @@ export type BattleView =
       endedBy: "played" | "reset" | null;
     };
 
-const classNameOf = (classId: string) =>
+export const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
 
 /** One of a creature's own skills as the screen shows it: the EX version's effects when it runs as EX. */
-const skillView = (skill: CreatureSkill, ex: boolean): BattleSkillView => ({
+export const skillView = (skill: CreatureSkill, ex: boolean): BattleSkillView => ({
   skillId: skill.id,
   name: skill.name,
   part: skill.part,

@@ -199,38 +199,50 @@ async function draftInPlay(ctx: MutationCtx, you: Doc<"players">, now: number): 
 }
 
 /**
- * Saves a forfeit and settles it (1.2, 2.4, 2.5, 2.6).
+ * THE one place the two held wagers are paid (1.2, 2.4, 2.6). A forfeited draft (`saveForfeit`, below) and the
+ * end of a match (convex/matches.ts) both call it, once for an accepted challenge.
  *
- * - The player who did not forfeit takes both held wagers at once: twice the wager is added to their energy
- *   and written down as earned today. The player who forfeited gets nothing back: their wager was taken, and
+ * `lostBy` is who lost: one player, or both when they forfeited at the same moment.
+ * - The player who did not lose takes both held wagers at once: twice the wager is added to their energy
+ *   and written down as earned today. The player who lost gets nothing back: their wager was taken, and
  *   written down as spent, when the challenge was accepted.
  * - When both forfeited at the same moment, each takes the other's wager, so each gets their own amount back,
  *   written down as earned today.
- * - The accepted challenge is removed, so both players are free to challenge again (2.1). The draft's row stays.
+ * - The accepted challenge is removed, so both players are free to challenge again (2.1).
  *
- * This pays a forfeited draft only. Paying a finished match, the wager caps, and winnings disappearing at the
- * reset are the payout card's (#128).
+ * The wager caps, and winnings disappearing at the reset, are the payout card's (#128).
  */
-async function saveForfeit(ctx: MutationCtx, draft: Draft, by: Forfeit[], you: Doc<"players">, now: number): Promise<Draft> {
-  // The wagers are paid once: only a draft that is still going can be forfeited.
-  if (draft.state !== "going") throw new Error("Only a draft that is still going can be forfeited.");
-  const payout = forfeitPayout(draft.wager, by.map((forfeit) => forfeit.side));
+export async function settleHeldWagers(
+  ctx: MutationCtx,
+  held: { challengeId: Id<"challenges">; playerAId: Id<"players">; playerBId: Id<"players">; wager: number },
+  lostBy: readonly DraftSide[],
+): Promise<void> {
+  const payout = forfeitPayout(held.wager, lostBy);
   for (const side of DRAFT_SIDES) {
     if (payout[side] === 0) continue;
-    const id = playerIdOf(draft, side);
-    const saved = id === you._id ? you : await ctx.db.get(id);
+    const saved = await ctx.db.get(side === "A" ? held.playerAId : held.playerBId);
     if (!saved) throw new Error("A draft must have two players.");
     // A day of theirs that ended since the challenge was accepted is closed first, so the energy lands today.
-    const player = id === you._id ? you : await moveToToday(ctx, saved);
+    const player = await moveToToday(ctx, saved);
     await ctx.db.patch(player._id, { energy: player.energy + payout[side] });
     await recordEnergy(ctx, player, { earned: payout[side] });
   }
+  if (await ctx.db.get(held.challengeId)) await ctx.db.delete(held.challengeId);
+}
+
+/**
+ * Saves a forfeit and settles it (1.2, 2.4, 2.5, 2.6): the two held wagers are paid and the accepted challenge
+ * is removed (see `settleHeldWagers`). The draft's row stays.
+ */
+async function saveForfeit(ctx: MutationCtx, draft: Draft, by: Forfeit[], now: number): Promise<Draft> {
+  // The wagers are paid once: only a draft that is still going can be forfeited.
+  if (draft.state !== "going") throw new Error("Only a draft that is still going can be forfeited.");
+  await settleHeldWagers(ctx, draft, by.map((forfeit) => forfeit.side));
 
   const { challengeId, playerAId, playerBId, size, wager, picks, beganAt } = draft;
   const forfeited = { challengeId, playerAId, playerBId, size, wager, picks, state: "forfeited", beganAt, forfeit: { by, at: now } } satisfies Saved;
   draftSchema.parse(forfeited);
   await ctx.db.replace(draft._id, forfeited);
-  if (await ctx.db.get(challengeId)) await ctx.db.delete(challengeId);
   return (await ctx.db.get(draft._id))!;
 }
 
@@ -272,7 +284,7 @@ export const check = mutation({
     }
     if (draft.state !== "going") return resultOf(draft);
     const { forfeits } = await standingOf(ctx, draft, now);
-    return resultOf(forfeits.length > 0 ? await saveForfeit(ctx, draft, forfeits, you, now) : draft);
+    return resultOf(forfeits.length > 0 ? await saveForfeit(ctx, draft, forfeits, now) : draft);
   },
 });
 
@@ -348,7 +360,7 @@ export const leave = mutation({
     if (draft.state !== "going") return resultOf(draft);
     const { forfeits } = await standingOf(ctx, draft, now);
     const by: Forfeit[] = forfeits.length > 0 ? forfeits : [{ side: sideOf(draft, you._id), reason: "left" }];
-    return resultOf(await saveForfeit(ctx, draft, by, you, now));
+    return resultOf(await saveForfeit(ctx, draft, by, now));
   },
 });
 

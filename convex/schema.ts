@@ -169,6 +169,44 @@ export default defineSchema({
     .index("by_player_a", ["playerAId"])
     .index("by_player_b", ["playerBId"]),
 
+  // One live match between two players (card #63, docs/design/pvp.md sections 1 and 2). It starts from a
+  // complete draft and is kept after it ends, as the record of who won and how. It is going until it has a
+  // result. Its shape is the stand-in in convex/matchShape.ts.
+  matches: defineTable({
+    draftId: v.id("drafts"),
+    // The two players, as the draft's coin flip named them.
+    playerAId: v.id("players"),
+    playerBId: v.id("players"),
+    // Made on the server when the match starts. Never sent to a browser.
+    seed: v.number(),
+    startedAt: v.number(),
+    // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
+    // packages/game-rules/src/battle/state.ts, so the database keeps them whole. There is no battle only when
+    // the match was forfeited before its first turn.
+    battle: v.optional(v.any()),
+    events: v.array(v.any()),
+    randomDraws: v.number(),
+    // Going only: whose creature is to move, and when that turn began (the turn timer counts from it).
+    turnPlayerId: v.optional(v.id("players")),
+    turnBeganAt: v.optional(v.number()),
+    // How it ended. Missing while it is going.
+    result: v.optional(
+      v.object({
+        how: v.union(v.literal("played"), v.literal("forfeited")),
+        // Both null only when both players forfeited at the same moment.
+        winnerId: v.union(v.id("players"), v.null()),
+        loserId: v.union(v.id("players"), v.null()),
+        forfeitedBy: v.array(
+          v.object({ playerId: v.id("players"), reason: v.union(v.literal("gaveUp"), v.literal("cannotField")) }),
+        ),
+        endedAt: v.number(),
+      }),
+    ),
+  })
+    .index("by_draft", ["draftId"])
+    .index("by_player_a", ["playerAId"])
+    .index("by_player_b", ["playerBId"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),
