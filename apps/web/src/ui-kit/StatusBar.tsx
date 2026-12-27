@@ -8,10 +8,20 @@ export const MISSING_VALUE = "—";
 /** Unread counts above this show as "99+". */
 export const UNREAD_CAP = 99;
 
-/** Whole-number display for counts the server sends (Energy, Total Level). */
+/** Whole-number display for non-negative counts the server sends (Total Level). */
 export function formatCount(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return MISSING_VALUE;
   return String(Math.max(0, Math.floor(value)));
+}
+
+/**
+ * Whole-number display for Energy from the server. Allows negative balances because owed energy
+ * can carry a player below zero until earned back (D-68).
+ */
+export function formatEnergy(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return MISSING_VALUE;
+  const whole = Math.trunc(value);
+  return whole === 0 ? "0" : String(whole);
 }
 
 /**
@@ -76,11 +86,12 @@ export function StatusBar({
 }: StatusBarProps) {
   const unread = formatUnread(unreadCount);
   const name = displayName?.trim() || undefined;
+  const energyOwed = energy !== undefined && Number.isFinite(energy) && Math.trunc(energy) < 0;
   return (
     <div className={cx("anc-status", className)} role="group" aria-label="Player status">
       <span className="anc-status__energy">
-        <Badge tone="energy">
-          <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatCount(energy)}</span>
+        <Badge tone={energyOwed ? "danger" : "energy"}>
+          <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
         </Badge>
         <span className="anc-status__reset">
           <span className="anc-status__label">Resets in </span>

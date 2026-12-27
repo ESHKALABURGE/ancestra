@@ -22,6 +22,7 @@ export {
   MISSING_VALUE,
   UNREAD_CAP,
   formatCount,
+  formatEnergy,
   formatCountdown,
   formatUnread,
   initialOf,

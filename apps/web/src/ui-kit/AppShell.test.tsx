@@ -14,6 +14,7 @@ import {
   StatusBar,
   destinationLabel,
   formatCount,
+  formatEnergy,
   formatCountdown,
   formatUnread,
   glyphPath,
@@ -77,12 +78,22 @@ describe("PixelIcon", () => {
 });
 
 describe("status formatting", () => {
-  test("formatCount shows whole numbers and a dash for missing values", () => {
+  test("formatCount shows non-negative whole numbers and a dash for missing values", () => {
     expect(formatCount(40)).toBe("40");
     expect(formatCount(7.9)).toBe("7");
     expect(formatCount(-3)).toBe("0");
     expect(formatCount(undefined)).toBe(MISSING_VALUE);
     expect(formatCount(Number.NaN)).toBe(MISSING_VALUE);
+  });
+
+  test("formatEnergy preserves negative owed energy (D-68)", () => {
+    expect(formatEnergy(40)).toBe("40");
+    expect(formatEnergy(7.9)).toBe("7");
+    expect(formatEnergy(-3)).toBe("-3");
+    expect(formatEnergy(-12.7)).toBe("-12");
+    expect(formatEnergy(-0)).toBe("0");
+    expect(formatEnergy(undefined)).toBe(MISSING_VALUE);
+    expect(formatEnergy(Number.NaN)).toBe(MISSING_VALUE);
   });
 
   test("formatCountdown", () => {
@@ -113,6 +124,12 @@ describe("status formatting", () => {
 });
 
 describe("StatusBar", () => {
+  test("shows negative owed energy in danger tone (D-68)", () => {
+    const out = html(<StatusBar energy={-3} totalLevel={12} />);
+    expect(out).toContain("anc-badge--danger");
+    expect(out).toContain(">Energy</span> <span class=\"anc-status__num\">-3</span>");
+  });
+
   test("shows energy, reset countdown, total level, bell and profile", () => {
     const out = html(
       <StatusBar energy={40} resetInMs={4 * HOUR + 5 * MINUTE} totalLevel={12} unreadCount={3} displayName="Kristian" />,
