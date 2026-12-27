@@ -461,9 +461,9 @@ const CLOUD_FORMATIONS_BY_CELL: Record<string, readonly CloudPuffSpec[]> = {
 };
 
 /**
- * 100% opaque varied, organic 16-bit cloud cluster for one hidden territory.
- * Uses nested <g> (outer translates to territory center, inner drifts gently via CSS) so SVG coordinates
- * and CSS animations never collide. Zero translucency ensures hidden land never leaks through.
+ * Painterly, softly feathered mist banks & organic billowing cloud wisps for one hidden territory.
+ * Uses multi-tone radial gradients and soft Gaussian mist blur (zero hard cartoon strokes) layered
+ * above the 100% opaque shadowed landmass silhouette and delicate cartographer etched contours.
  */
 function OrganicCloudSeaCluster({
   territory,
@@ -473,64 +473,66 @@ function OrganicCloudSeaCluster({
   variant: "locked" | "uncharted";
 }) {
   const puffs = CLOUD_FORMATIONS_BY_CELL[territory.key] ?? CLOUD_FORMATIONS_BY_CELL["1,1"]!;
-  const palette =
-    variant === "locked"
-      ? {
-          outline: "#151024",
-          under: "#261E3B",
-          mid: "#3D3158",
-          crest: "#574876",
-          highlight: "#756599",
-        }
-      : {
-          outline: "#232B3C",
-          under: "#92A0B5",
-          mid: "#CFD6E1",
-          crest: "#F2EDE0",
-          highlight: "#FFFDF6",
-        };
+  const isLocked = variant === "locked";
 
   return (
-    <g transform={`translate(${territory.center.x}, ${territory.center.y})`} opacity="1">
-      <g className={`anc-svg-cloud-drift anc-svg-cloud-drift--${territory.driftVariant}`} opacity="1">
+    <g transform={`translate(${territory.center.x}, ${territory.center.y})`}>
+      {/* Delicate antique cartographer crosshair & etched arc over the dark shadowed landmass */}
+      <g className="anc-cartographer-etch" opacity={isLocked ? "0.24" : "0.32"} pointerEvents="none">
+        <path
+          d="M-92 18 Q-24 -26 42 8 T112 -14"
+          fill="none"
+          stroke={isLocked ? "#A893C8" : "#C9C0AA"}
+          strokeWidth="1.2"
+          strokeDasharray="5 6"
+        />
+        <path
+          d="M-74 44 Q6 14 82 38"
+          fill="none"
+          stroke={isLocked ? "#8A76AE" : "#9AA7BA"}
+          strokeWidth="1"
+          strokeDasharray="3 6"
+        />
+        {!isLocked && (
+          <g stroke="#D7D0BE" strokeWidth="1" opacity="0.62">
+            <line x1="-10" y1="0" x2="10" y2="0" />
+            <line x1="0" y1="-10" x2="0" y2="10" />
+            <circle cx="0" cy="0" r="4.5" fill="none" strokeDasharray="2 2" />
+          </g>
+        )}
+      </g>
+
+      {/* Softly feathered radial-gradient billowing mist banks & cloud wisps (NO hard strokes!) */}
+      <g
+        className={`anc-svg-cloud-drift anc-svg-cloud-drift--${territory.driftVariant}`}
+        filter="url(#anc-mist-soft)"
+      >
         {puffs.map((puff, index) => {
-          const fill =
-            puff.tier === "under" ? palette.under : puff.tier === "mid" ? palette.mid : palette.crest;
-          const showHighlight = puff.tier !== "under";
+          const fill = isLocked
+            ? puff.tier === "under"
+              ? "url(#anc-mist-locked-deep)"
+              : puff.tier === "mid"
+                ? "url(#anc-mist-locked-smoke)"
+                : "url(#anc-mist-locked-ember)"
+            : puff.tier === "under"
+              ? "url(#anc-mist-uncharted-deep)"
+              : puff.tier === "mid"
+                ? "url(#anc-mist-uncharted-mid)"
+                : "url(#anc-mist-uncharted-warm)";
+
+          const wispOpacity =
+            puff.tier === "under" ? 0.88 : puff.tier === "mid" ? 0.78 : isLocked ? 0.62 : 0.7;
+
           return (
-            <g key={index} opacity="1">
-              {/* Cool slate-blue / dark underside shadow */}
-              <ellipse
-                cx={puff.dx}
-                cy={puff.dy + 5}
-                rx={puff.rx}
-                ry={puff.ry}
-                fill={palette.under}
-                stroke={palette.outline}
-                strokeWidth="2.2"
-                opacity="1"
-              />
-              {/* Main 100% opaque cloud body */}
-              <ellipse
-                cx={puff.dx}
-                cy={puff.dy}
-                rx={puff.rx - 2}
-                ry={puff.ry - 2}
-                fill={fill}
-                opacity="1"
-              />
-              {/* Warm sunlit ivory-mist top crest */}
-              {showHighlight && (
-                <ellipse
-                  cx={puff.dx - puff.rx * 0.08}
-                  cy={puff.dy - puff.ry * 0.28}
-                  rx={puff.rx * 0.64}
-                  ry={puff.ry * 0.4}
-                  fill={puff.tier === "crest" ? palette.highlight : palette.crest}
-                  opacity="1"
-                />
-              )}
-            </g>
+            <ellipse
+              key={index}
+              cx={puff.dx}
+              cy={puff.dy}
+              rx={puff.rx * 1.12}
+              ry={puff.ry * 1.1}
+              fill={fill}
+              opacity={wispOpacity}
+            />
           );
         })}
       </g>
@@ -1023,16 +1025,50 @@ export function WorldAtlasView({
 
               {/* ONE unified twilight-mist shadowed landmass fill across all hidden areas (zero grid seams!) */}
               <linearGradient id="anc-continent-shroud-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2A3142" stopOpacity="1" />
-                <stop offset="50%" stopColor="#232A3A" stopOpacity="1" />
-                <stop offset="100%" stopColor="#1B2130" stopOpacity="1" />
+                <stop offset="0%" stopColor="#263142" stopOpacity="1" />
+                <stop offset="52%" stopColor="#202A3B" stopOpacity="1" />
+                <stop offset="100%" stopColor="#1D2636" stopOpacity="1" />
               </linearGradient>
 
               <linearGradient id="anc-shroud-locked-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#312746" stopOpacity="1" />
-                <stop offset="55%" stopColor="#241C37" stopOpacity="1" />
+                <stop offset="0%" stopColor="#2D2342" stopOpacity="1" />
+                <stop offset="55%" stopColor="#231A35" stopOpacity="1" />
                 <stop offset="100%" stopColor="#1A1429" stopOpacity="1" />
               </linearGradient>
+
+              {/* Painterly radial-gradient mist palettes (zero hard strokes!) */}
+              <radialGradient id="anc-mist-uncharted-deep" cx="50%" cy="54%" r="54%">
+                <stop offset="0%" stopColor="#4E5D75" stopOpacity="0.92" />
+                <stop offset="55%" stopColor="#354359" stopOpacity="0.62" />
+                <stop offset="100%" stopColor="#263142" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="anc-mist-uncharted-mid" cx="46%" cy="44%" r="54%">
+                <stop offset="0%" stopColor="#9AA7BA" stopOpacity="0.86" />
+                <stop offset="54%" stopColor="#6B7A92" stopOpacity="0.48" />
+                <stop offset="100%" stopColor="#364359" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="anc-mist-uncharted-warm" cx="44%" cy="38%" r="52%">
+                <stop offset="0%" stopColor="#D7D0BE" stopOpacity="0.82" />
+                <stop offset="50%" stopColor="#A9A8A2" stopOpacity="0.42" />
+                <stop offset="100%" stopColor="#4E5D75" stopOpacity="0" />
+              </radialGradient>
+
+              {/* Moody smoky violet-ember mist for locked territories */}
+              <radialGradient id="anc-mist-locked-deep" cx="50%" cy="54%" r="56%">
+                <stop offset="0%" stopColor="#3A2C54" stopOpacity="0.95" />
+                <stop offset="58%" stopColor="#261C3B" stopOpacity="0.68" />
+                <stop offset="100%" stopColor="#1A1429" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="anc-mist-locked-smoke" cx="48%" cy="42%" r="54%">
+                <stop offset="0%" stopColor="#58467A" stopOpacity="0.84" />
+                <stop offset="54%" stopColor="#3A2D54" stopOpacity="0.46" />
+                <stop offset="100%" stopColor="#231A35" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="anc-mist-locked-ember" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stopColor="#8E5869" stopOpacity="0.66" />
+                <stop offset="52%" stopColor="#4F3356" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#231A35" stopOpacity="0" />
+              </radialGradient>
 
               {/* Soft Gaussian feather filter for seamless hand-painted biome blending */}
               <filter
@@ -1044,6 +1080,18 @@ export function WorldAtlasView({
                 height={OVERMAP_VIEWBOX.height}
               >
                 <feGaussianBlur stdDeviation="14" />
+              </filter>
+
+              {/* Painterly soft mist blur filter for organic billowing cloud wisps */}
+              <filter
+                id="anc-mist-soft"
+                filterUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width={OVERMAP_VIEWBOX.width}
+                height={OVERMAP_VIEWBOX.height}
+              >
+                <feGaussianBlur stdDeviation="10" />
               </filter>
 
               {/* ONE continuous unified continent outer silhouette clipPath */}
@@ -1174,18 +1222,27 @@ export function WorldAtlasView({
                 <UnlockedTerrainBridge key={`${a.key}->${b.key}`} a={a} b={b} isHorizontal={isHorizontal} />
               ))}
 
-              {/* 3E. 100% opaque dark shroud over locked territories (covers any feather spillover, zero cut lines) */}
+              {/* 3E. 100% opaque shadowed landmass silhouette + soft feathered twilight mist veil over hidden borders */}
               {hiddenEntries.map(({ territory, state }) => (
-                <path
-                  key={`shroud-${territory.key}`}
-                  d={territory.path}
-                  fill={state === "locked" ? "url(#anc-shroud-locked-grad)" : "url(#anc-continent-shroud-grad)"}
-                  opacity="1"
-                  pointerEvents="none"
-                />
+                <g key={`shroud-${territory.key}`} pointerEvents="none">
+                  <path
+                    d={territory.path}
+                    fill={state === "locked" ? "url(#anc-shroud-locked-grad)" : "url(#anc-continent-shroud-grad)"}
+                    opacity="1"
+                  />
+                  <path
+                    d={territory.path}
+                    fill="none"
+                    stroke={state === "locked" ? "#261C3B" : "#263142"}
+                    strokeWidth="22"
+                    strokeLinejoin="round"
+                    filter="url(#anc-biome-feather)"
+                    opacity="0.92"
+                  />
+                </g>
               ))}
 
-              {/* 3F. ONE sweeping, organic, 100% opaque cloud-sea covering all hidden lands and billowing naturally */}
+              {/* 3F. Painterly, softly feathered radial-gradient mist banks & organic billowing cloud wisps */}
               <g className="anc-cloud-sea" pointerEvents="none">
                 {hiddenEntries.map(({ territory, state }) => (
                   <OrganicCloudSeaCluster
