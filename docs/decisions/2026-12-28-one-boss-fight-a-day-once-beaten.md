@@ -2,7 +2,7 @@
 date: 2026-12-28
 owner: Justin
 status: accepted
-issues: [#308]
+issues: [#308, #444]
 replaces: D-63 (only the part saying a beaten boss can be fought again at the same cost, with no daily limit)
 title: One boss fight a day once a player has beaten it
 summary: A player who has beaten a boss gets one fight against it in each day of their own, win or lose, at the same energy cost. The day they first beat it counts as that day's fight. Until they have beaten it, they can try as often as they can pay. Full rules in docs/design/battle.md section 3.3.
