@@ -11,6 +11,13 @@ import { emptyGame, newPlayer } from "./test.setup";
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 // A challenge counts only creatures that can fight, and with no classes no creature can.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+// These tests are about challenges, not about how tight the wager caps are, so they run with roomy made-up caps.
+// The caps themselves are tested in convex/wagerCaps.test.ts. This also keeps them passing when Jasper sets the
+// real amounts (#37).
+vi.mock("./challengeSettings", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./challengeSettings")>();
+  return { ...real, CHALLENGE_SETTINGS: { ...real.CHALLENGE_SETTINGS, perMatchCap: 150, perDayCap: 300 } };
+});
 
 const SECOND = 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");

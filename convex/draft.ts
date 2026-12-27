@@ -209,7 +209,8 @@ async function draftInPlay(ctx: MutationCtx, you: Doc<"players">, now: number): 
  *   written down as earned today.
  * - The accepted challenge is removed, so both players are free to challenge again (2.1).
  *
- * The wager caps, and winnings disappearing at the reset, are the payout card's (#128).
+ * The wager caps are convex/wagerCaps.ts (#128). Winnings are ordinary energy, so they disappear at the winner's
+ * own next daily reset like all energy (D-35).
  */
 export async function settleHeldWagers(
   ctx: MutationCtx,

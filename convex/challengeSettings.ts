@@ -11,22 +11,24 @@ export const CHALLENGE_SETTINGS: ChallengeSettings = {
   /**
    * STAND-IN for the economy file (card #37, Jasper), not a decision. The most one player may wager on one
    * match (2.2, D-35). The amount is Jasper's: it is `energyCosts.pvpWagerCapPerMatch` in the
-   * content/economy.json of his open pull request for #37, which is not merged yet, copied here as it stands.
-   * When that file is merged, read the amount from it and delete this number.
+   * content/economy.json of his open pull request for #37, which is not merged yet. When that file is merged,
+   * read the amount from it and delete this number.
    *
    * That file counts energy five times larger than the stand-in task rewards in convex/standIns.ts do (a
-   * typical day is 500 there and 100 here). So until both are merged, both caps are far looser than he means.
+   * typical day is 500 there and 100 here). His file says 150 a match and 300 a day, so the numbers here are
+   * the same shares of a day on the server's scale: 30 and 60. The capture boosts and the breeding cost are
+   * scaled the same way. Without this, one match could cost more than a day's energy, which D-10 forbids.
    */
-  perMatchCap: 150,
+  perMatchCap: 30,
   /**
    * STAND-IN for the economy file (card #37, Jasper), not a decision. The most one player may wager in one
    * day of their own, over all their matches (2.2, D-35, D-78). The amount is Jasper's:
-   * `energyCosts.pvpWagerCapPerDay` in the same file, copied here as it stands. When that file is merged,
-   * read the amount from it and delete this number.
+   * `energyCosts.pvpWagerCapPerDay` in the same file, scaled as above. When that file is merged, read the
+   * amount from it and delete this number.
    *
    * What counts towards it, and from which saved data, is in convex/wagerCaps.ts.
    */
-  perDayCap: 300,
+  perDayCap: 60,
 };
 
 /**
