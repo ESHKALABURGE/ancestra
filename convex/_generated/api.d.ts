@@ -44,6 +44,7 @@ import type * as matchSettings from "../matchSettings.js";
 import type * as matchShape from "../matchShape.js";
 import type * as matchTimer from "../matchTimer.js";
 import type * as matches from "../matches.js";
+import type * as objections from "../objections.js";
 import type * as players from "../players.js";
 import type * as presence from "../presence.js";
 import type * as presenceSettings from "../presenceSettings.js";
@@ -110,6 +111,7 @@ declare const fullApi: ApiFromModules<{
   matchShape: typeof matchShape;
   matchTimer: typeof matchTimer;
   matches: typeof matches;
+  objections: typeof objections;
   players: typeof players;
   presence: typeof presence;
   presenceSettings: typeof presenceSettings;

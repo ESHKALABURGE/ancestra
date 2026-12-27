@@ -1,7 +1,7 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { recordEnergy, takeBackEnergy } from "./energy";
+import { recordEnergy } from "./energy";
 import { playerForChange } from "./session";
 import { emptyGame, newPlayer } from "./test.setup";
 
@@ -25,16 +25,11 @@ async function start() {
       await ctx.db.patch(player._id, { energy: player.energy - spent });
       await recordEnergy(ctx, player, { spent });
     });
-  /** What removing an entry (#121) will do about energy. */
-  const remove = (skill: string, day: string) =>
-    tala.run(async (ctx) => {
-      const player = await playerForChange(ctx);
-      const log = (await ctx.db.query("activityLogs").collect()).find(
-        (l) => l.day === day && l.taskId === `sample-${skill}` && l.removedAt === undefined,
-      )!;
-      await ctx.db.patch(log._id, { removedAt: Date.now() });
-      await takeBackEnergy(ctx, player, log);
-    });
+  const remove = async (skill: string, day: string) => {
+    const logs = await t.run((ctx) => ctx.db.query("activityLogs").collect());
+    const log = logs.find((l) => l.day === day && l.taskId === `sample-${skill}` && l.removedAt === undefined)!;
+    await tala.mutation(api.tasks.remove, { entryId: log._id });
+  };
   return { t, tala, energy, tick, spend, remove };
 }
 
