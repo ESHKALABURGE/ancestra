@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, StatBar } from "../ui-kit";
 import { battleNames, effectsOnCreature, eventSentence, exAwardSentence, resultWords, TARGET_WORDS, tidy } from "./battleWords";
+import { CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
 import { skillPhrase } from "./effectPhrase";
 import { useAction } from "./useAction";
@@ -179,9 +180,12 @@ export function BattleScreen({
           {view.exAwards.map((award) => (
             <p key={`${award.creatureId}-${award.part}`}>{exAwardSentence(award, PART_NAMES[award.part], names)}</p>
           ))}
-          {/* After a win, the capture roll goes here (#54, #107). It is not built on this card. */}
+          {/* After a win, the capture step (#107). It shows nothing when the fight offers nothing to capture. */}
+          {view.result === "win" && (
+            <CaptureStep encounterId={view.encounterId} nameOf={names.creature} sending={sending} send={send} />
+          )}
           <p>
-            <Button variant="primary" onClick={onLeave}>
+            <Button variant="primary" disabled={sending} onClick={onLeave}>
               Back to the map
             </Button>
           </p>
