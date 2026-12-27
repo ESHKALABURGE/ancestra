@@ -8,6 +8,8 @@ import { useAction } from "./useAction";
 export function CreatePlayerScreen() {
   const create = useMutation(api.players.create);
   const [displayName, setDisplayName] = useState("");
+  const [resetTime, setResetTime] = useState("");
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
   const { message, run } = useAction();
   return (
     <PageFrame title="Ancestra">
@@ -15,8 +17,7 @@ export function CreatePlayerScreen() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-            void run(async () => void (await create({ displayName, timeZone })));
+            void run(async () => void (await create({ displayName, resetTime, timeZone })));
           }}
         >
           <p>
@@ -28,6 +29,21 @@ export function CreatePlayerScreen() {
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
             />
+          </p>
+          <p>
+            <label htmlFor="reset-time">Your day resets at</label>{" "}
+            <input
+              id="reset-time"
+              type="time"
+              required
+              value={resetTime}
+              onChange={(event) => setResetTime(event.target.value)}
+            />{" "}
+            in the time zone {timeZone}
+          </p>
+          <p>
+            At this time every day your energy goes back to zero and your daily tasks open again. Pick an hour when you are
+            normally asleep. <strong>You cannot change it later.</strong>
           </p>
           <p role="alert">{message}</p>
           <Button type="submit" variant="primary">
