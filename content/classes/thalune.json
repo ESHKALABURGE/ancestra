@@ -1,0 +1,401 @@
+{
+  "id": "thalune",
+  "name": "Thalune",
+  "element": "water",
+  "parts": {
+    "crown": [
+      {
+        "id": "dew-drops",
+        "name": "Dew Drops",
+        "rarity": "common",
+        "description": "Slows one enemy and heals itself.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "stream-fins",
+        "name": "Stream Fins",
+        "rarity": "common",
+        "description": "A friend loses its bad effects and heals every turn.",
+        "effects": [
+          {
+            "effect": "cleanse",
+            "target": "one-ally"
+          },
+          {
+            "effect": "recovery",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "river-crest",
+        "name": "River Crest",
+        "rarity": "uncommon",
+        "description": "Slows every enemy, and this creature heals every turn.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "tide-crown",
+        "name": "Tide Crown",
+        "rarity": "uncommon",
+        "description": "One enemy misses its next turn, and this creature heals itself.",
+        "effects": [
+          {
+            "effect": "stun",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ocean-halo",
+        "name": "Ocean Halo",
+        "rarity": "rare",
+        "description": "The whole team loses its bad effects and heals every turn.",
+        "effects": [
+          {
+            "effect": "cleanse",
+            "target": "all-allies"
+          },
+          {
+            "effect": "recovery",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "eyes": [
+      {
+        "id": "dew-eyes",
+        "name": "Dew Eyes",
+        "rarity": "common",
+        "description": "Heals itself.",
+        "effects": [
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "stream-gaze",
+        "name": "Stream Gaze",
+        "rarity": "common",
+        "description": "A friend heals every turn.",
+        "effects": [
+          {
+            "effect": "recovery",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "river-stare",
+        "name": "River Stare",
+        "rarity": "uncommon",
+        "description": "Heals a friend now and every turn.",
+        "effects": [
+          {
+            "effect": "heal",
+            "target": "one-ally"
+          },
+          {
+            "effect": "recovery",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "tide-gaze",
+        "name": "Tide Gaze",
+        "rarity": "uncommon",
+        "description": "Heals the whole team.",
+        "effects": [
+          {
+            "effect": "heal",
+            "target": "all-allies"
+          }
+        ]
+      },
+      {
+        "id": "ocean-eyes",
+        "name": "Ocean Eyes",
+        "rarity": "rare",
+        "description": "Heals the whole team now and every turn.",
+        "effects": [
+          {
+            "effect": "heal",
+            "target": "all-allies"
+          },
+          {
+            "effect": "recovery",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "arms": [
+      {
+        "id": "dew-ribbons",
+        "name": "Dew Ribbons",
+        "rarity": "common",
+        "description": "Hits one enemy and heals itself.",
+        "effects": [
+          {
+            "effect": "strike",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "stream-darts",
+        "name": "Stream Darts",
+        "rarity": "common",
+        "description": "Several quick hits on one enemy, then heals itself.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "river-lash",
+        "name": "River Lash",
+        "rarity": "uncommon",
+        "description": "Several quick hits on one enemy, then washes off its own bad effects.",
+        "effects": [
+          {
+            "effect": "flurry",
+            "target": "one-enemy"
+          },
+          {
+            "effect": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "tide-crushers",
+        "name": "Tide Crushers",
+        "rarity": "uncommon",
+        "description": "Hits every enemy, and this creature heals every turn.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ocean-hands",
+        "name": "Ocean Hands",
+        "rarity": "rare",
+        "description": "Hits every enemy and heals itself.",
+        "effects": [
+          {
+            "effect": "sweep",
+            "target": "all-enemies"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      }
+    ],
+    "mantle": [
+      {
+        "id": "dew-veil",
+        "name": "Dew Veil",
+        "rarity": "common",
+        "description": "Shields and heals a friend.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "one-ally"
+          },
+          {
+            "effect": "heal",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "stream-cloak",
+        "name": "Stream Cloak",
+        "rarity": "common",
+        "description": "Removes its own bad effects and heals itself every turn.",
+        "effects": [
+          {
+            "effect": "cleanse",
+            "target": "self"
+          },
+          {
+            "effect": "recovery",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "river-robe",
+        "name": "River Robe",
+        "rarity": "uncommon",
+        "description": "Shields a friend, who also heals every turn.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "one-ally"
+          },
+          {
+            "effect": "recovery",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "tide-shell",
+        "name": "Tide Shell",
+        "rarity": "uncommon",
+        "description": "Shields and heals itself.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "self"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "ocean-mantle",
+        "name": "Ocean Mantle",
+        "rarity": "rare",
+        "description": "Shields and heals the whole team.",
+        "effects": [
+          {
+            "effect": "shield",
+            "target": "all-allies"
+          },
+          {
+            "effect": "heal",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ],
+    "tail": [
+      {
+        "id": "dew-trail",
+        "name": "Dew Trail",
+        "rarity": "common",
+        "description": "Speeds itself up and heals itself.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "self"
+          },
+          {
+            "effect": "heal",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "id": "stream-tail",
+        "name": "Stream Tail",
+        "rarity": "common",
+        "description": "Slows one enemy.",
+        "effects": [
+          {
+            "effect": "slow-down",
+            "target": "one-enemy"
+          }
+        ]
+      },
+      {
+        "id": "river-bend",
+        "name": "River Bend",
+        "rarity": "uncommon",
+        "description": "Speeds up a friend and removes its bad effects.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          },
+          {
+            "effect": "cleanse",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "tide-tail",
+        "name": "Tide Tail",
+        "rarity": "uncommon",
+        "description": "Speeds up and heals a friend.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "one-ally"
+          },
+          {
+            "effect": "heal",
+            "target": "one-ally"
+          }
+        ]
+      },
+      {
+        "id": "ocean-swell",
+        "name": "Ocean Swell",
+        "rarity": "rare",
+        "description": "Speeds up and heals the whole team.",
+        "effects": [
+          {
+            "effect": "speed-up",
+            "target": "all-allies"
+          },
+          {
+            "effect": "heal",
+            "target": "all-allies"
+          }
+        ]
+      }
+    ]
+  }
+}
