@@ -9,14 +9,23 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as bosses from "../bosses.js";
 import type * as crons from "../crons.js";
+import type * as energy from "../energy.js";
+import type * as feed from "../feed.js";
+import type * as fightEnd from "../fightEnd.js";
+import type * as fights from "../fights.js";
 import type * as players from "../players.js";
 import type * as reset from "../reset.js";
+import type * as sealedFile from "../sealedFile.js";
 import type * as session from "../session.js";
 import type * as settings from "../settings.js";
 import type * as standIns from "../standIns.js";
+import type * as starter from "../starter.js";
 import type * as tasks from "../tasks.js";
+import type * as unlocks from "../unlocks.js";
 import type * as users from "../users.js";
+import type * as walk from "../walk.js";
 import type * as world from "../world.js";
 
 import type {
@@ -27,14 +36,23 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  bosses: typeof bosses;
   crons: typeof crons;
+  energy: typeof energy;
+  feed: typeof feed;
+  fightEnd: typeof fightEnd;
+  fights: typeof fights;
   players: typeof players;
   reset: typeof reset;
+  sealedFile: typeof sealedFile;
   session: typeof session;
   settings: typeof settings;
   standIns: typeof standIns;
+  starter: typeof starter;
   tasks: typeof tasks;
+  unlocks: typeof unlocks;
   users: typeof users;
+  walk: typeof walk;
   world: typeof world;
 }>;
 

@@ -6,6 +6,9 @@ import {
   encounterSchema,
   playerSchema,
   regionSchema,
+  TILE_TYPES,
+  tileAt,
+  worldMapSchema,
   taskSchema,
   WORLD_SIZE,
 } from "./index.ts";
@@ -118,13 +121,19 @@ describe("creatures", () => {
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
   });
+  test("a skill may say in plain words what it and its EX version do", () => {
+    const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
+    expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
+    expect(ok(creatureClassSchema, withWords({ description: "" }))).toBe(false);
+  });
   test("a class file holds only its own skills", () => {
     expect(ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, classId: "blue" }] })).toBe(false);
   });
 });
 
 describe("regions", () => {
-  const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 } }));
+  const tiles = Array(15).fill(".".repeat(15));
+  const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
   const region = { id: "region-1", label: "Region 1", cell: { x: 1, y: 1 }, access: { kind: "open" }, maps };
   test("have nine maps, each in its own place", () => {
     expect(ok(regionSchema, region)).toBe(true);
@@ -149,4 +158,36 @@ test("a fight needs one to three creatures", () => {
   expect(ok(encounterSchema, { ...fight, teamIds: [] })).toBe(false);
   expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c"] })).toBe(true);
   expect(ok(encounterSchema, { ...fight, teamIds: ["a", "b", "c", "d"] })).toBe(false);
+});
+
+test("a map holds all 225 of its tiles, each one a known type", () => {
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~=#T..........", ...Array(14).fill(".".repeat(15))] };
+  expect(ok(worldMapSchema, map)).toBe(true);
+  expect(ok(worldMapSchema, { ...map, tiles: undefined })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: map.tiles.slice(1) })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: ["..............", ...map.tiles.slice(1)] })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, tiles: ["?..............", ...map.tiles.slice(1)] })).toBe(false);
+});
+
+test("a tile is found by its column and its row, and says what it does", () => {
+  const map = worldMapSchema.parse({
+    map: { x: 0, y: 0 },
+    entrance: { x: 7, y: 7 },
+    tiles: ["*~=#T..........", "..#............", ...Array(13).fill(".".repeat(15))],
+  });
+  expect([0, 1, 2, 3, 4, 5].map((x) => tileAt(map, { x, y: 0 }).label)).toEqual([
+    "Wild growth",
+    "Shallow water",
+    "Deep water",
+    "Rock",
+    "Trees",
+    "Open ground",
+  ]);
+  expect(tileAt(map, { x: 2, y: 1 })).toEqual({ label: "Rock", walk: false });
+});
+
+test("wild growth has the same creatures as open ground and more fights, and a blocked tile has neither", () => {
+  expect(TILE_TYPES["*"].creatures).toBe(TILE_TYPES["."].creatures);
+  expect(TILE_TYPES["*"].encounterChance).toBeGreaterThan(TILE_TYPES["."].encounterChance);
+  for (const type of Object.values(TILE_TYPES)) expect("encounterChance" in type).toBe(type.walk);
 });

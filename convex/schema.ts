@@ -11,6 +11,7 @@ const lifeSkillId = v.union(
   v.literal("survival"),
   v.literal("cooking"),
 );
+const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });
 
 export default defineSchema({
   // One row per login. Everything about the login itself is kept by the login service.
@@ -38,7 +39,19 @@ export default defineSchema({
     day: v.string(),
     energyEarned: v.number(),
     energySpent: v.number(),
+    energyOwed: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
+
+  // A creature's class, purity and stats are worked out from its genes and never saved.
+  creatures: defineTable({
+    ownerId: v.id("players"),
+    genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+    origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
+    parentIds: v.array(v.id("creatures")),
+    breedCount: v.number(),
+    createdAt: v.number(),
+    releasedAt: v.optional(v.number()),
+  }).index("by_owner", ["ownerId"]),
 
   // XP per life skill. Levels are worked out from XP and never saved.
   playerLifeSkills: defineTable({
@@ -59,4 +72,21 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+
+  encounters: defineTable({
+    playerId: v.id("players"),
+    kind: v.union(v.literal("wild"), v.literal("boss")),
+    encounterRef: v.string(),
+    position,
+    teamIds: v.array(v.string()),
+    seed: v.number(),
+    startedAt: v.number(),
+    outcome: v.optional(
+      v.object({
+        result: v.union(v.literal("win"), v.literal("loss"), v.literal("fled")),
+        endedBy: v.union(v.literal("played"), v.literal("reset")),
+        endedAt: v.number(),
+      }),
+    ),
+  }).index("by_player_outcome", ["playerId", "outcome"]),
 });

@@ -14,25 +14,30 @@ Already fixed by the group: the world shape (`D-77`, which replaces `D-31`), and
 
 ### 1.1 Layout
 
-Two regions are open at launch, 18 maps in all. The first locked region touches the start.
+The three launch regions are **one island** (section 1.5). Two are open at launch, 18 maps in all. The third is locked, and sits behind region 2.
 
 ```text
-The nine regions          The maps along the middle row
+The nine regions          The maps of the island
 
-  .   .   .                region 2       region 1       locked
-  2   1   L              [B] [ ] [ ] | [ ] [S] [ ] | [ ] [ ] [ ]
-  .   .   .
+  3   .   .               [ ] [ ] [ ]
+  2   1   .     region 3  [ ] [ ] [ ]
+  .   .   .               [ ] [ ] [ ]
+                               |
+                          [ ] [G] [ ] | [ ] [ ] [ ]
+                region 2  [B] [ ] [ ] - [ ] [S] [ ]  region 1
+                          [ ] [ ] [ ] | [ ] [ ] [ ]
 
 1 = start region, in the middle of the universe     S = start map
 2 = second open region                              B = boss map
-L = first locked region        . = closed at launch
+3 = first locked region                             G = the way into region 3
+. = closed at launch
 ```
 
 - **Start:** the middle map of region 1.
 - **Inside a region:** all nine maps are open, and a player can walk between any two that touch.
-- **Between regions:** one crossing, on the middle row. Region 2 and the locked region are each entered only from region 1.
+- **Between regions:** one crossing, in the middle of the side they share. Region 2 is entered only from region 1, and region 3 only from region 2.
 - **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
-- **Room to grow:** the start is in the middle, so later regions can open in any direction.
+- **Room to grow:** the start is in the middle, so later regions can open in any direction. Where one joins region 1, that stretch of coast is redrawn.
 
 Each map has one fixed **entrance** tile, set in its region file.
 
@@ -49,7 +54,7 @@ The boss tile stands close to that map's entrance, because a lost boss fight alr
 
 ### 1.3 Why this shape
 
-Walking costs energy, so long paths hurt. Starting in the middle keeps both regions close, and putting the locked region beside the start shows every player the goal on day one. Two regions let players feel two themes, and two sets of rules once modifiers exist, without having to fill all nine.
+Walking costs energy, so long paths hurt. Region 2 is right beside the start. Region 3 is behind it, so that beating the boss leads straight into the volcano. The trade-off is a longer walk to region 3, and new players do not see its gate on day one. Two regions let players feel two themes, and two sets of rules once modifiers exist, without having to fill all nine.
 
 ### 1.4 Themes and creatures are separate
 
@@ -58,24 +63,25 @@ Walking costs energy, so long paths hurt. Starting in the middle keeps both regi
 - A region theme never decides which classes live there, and the two do not have to match. A volcano region does not have to be full of fire creatures.
 - The only link is a **region modifier** (`D-76`), which may make one class stronger or weaker in that region. Its rules are Justin's, in `docs/design/battle.md`.
 
-### 1.5 The theme choices
+### 1.5 The theme: one island (settles #286)
 
-The theme is not decided; the question is in [Kristian's brief](../briefs/kristian.md), Q3. Three regions need a theme for launch: two open, and the locked one.
+Chosen by Kristian on 27 December. The player wakes up on an island, and the three launch regions are parts of it.
 
-| Region | A. Philippine-inspired | B. Classic nature | C. Ancestor themed |
-|---|---|---|---|
-| 1 (start) | Home Barrio: village and fields | Green Meadow: grassland | Hearth Village: the first home |
-| 2 (boss) | Storm Ridge: windy cliffs | Frost Peak: snow | Guardian Steps: mountain stairs |
-| Locked | Sleeping Volcano | Ember Crater | First Tomb |
-| Ideas for later regions | Rice Terraces, Bamboo Forest, Limestone Caves, Mangrove Coast | Quiet Woods, River Valley, Stone Hills, Dry Canyon | Elder Grove, Whispering Marsh, Bone Hills, Sunken Shrine |
+| Region | Part of the island | What it is like |
+|---|---|---|
+| **1** (start) | Where you wake up | Beaches, grass and forest, with the sea around it |
+| **2** (boss) | The volcano | Bare ash and dark rock, with lava in sight. No grass or trees |
+| **3** (locked) | Inside the volcano | A dark cave floor, sharp rocks and lakes of lava. No grass or trees |
 
-**How each could feel:**
-
-- **A. Philippine-inspired:** nipa huts and dirt paths at home, lightning on the ridge, and a smoking volcano visible from the start. Personal to the group.
-- **B. Classic nature:** flowers and tall grass, then ice, then lava. Familiar and simple to draw.
-- **C. Ancestor themed:** a bonfire where the ancestors settled, and a stairway watched by statues. Mysterious, and closest to the game's name.
-
-A mix is also possible.
+- **Jasper decides how it looks** (section 1.4), in #294. Pictures made so far are only ideas.
+- **It gets hotter as you get closer.** The grass dries out on the side of region 1 nearest the volcano. In region 2 the ash gets darker towards the way in. Region 3 is the darkest, and glows the most.
+- **The tile types and their rules stay the same** (section 6.1). In regions 2 and 3 they only look different. The idea so far, for Jasper to settle:
+  - **Deep water** is lava.
+  - **Wild growth** is cracked, glowing ground. It still means more fights.
+  - **Trees** are sharp rocks. They still block the way.
+- **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
+- **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
+- `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
 
 ## 2. Map and battle hand-off (`D-67`, from #32)
 
@@ -161,18 +167,31 @@ Regions lock and unlock as a whole, so this is always a map in another region. C
 - Unspent energy from the task is removed straight away.
 - Any part already spent is **owed**, and comes off the energy the player earns next.
 - Exactly: owed energy is what the player spent on the day of that task, minus what they still earned that day after the removal, never below zero. This also covers removing a task from an earlier day.
+- Energy already owed at the start of that day counts as spent on it. Otherwise, removing the task that paid off a debt would wipe the debt.
 - Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
 - Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
 
-### 3.4 Open: a penalty
+### 3.4 The penalty: the region stays closed for 1 day
 
-Kristian would like a penalty when a player is moved out of a region this way, agreed as part of the objection system. `D-12` says disputes are cosmetic only, so this needs all four. It is on the [meeting agenda](../MEETING_AGENDA.md), and there is no penalty until it is agreed.
+All four voted for a penalty (#161), and Kristian chose this one. The merge review of round #359 made it lighter, from 3 days to 1. It applies when a player removes a task and that locks the region they are standing in. It comes on top of the rest of this section.
+
+- The region stays closed to that player for **1 day**, even if they earn the level back sooner. After that it opens as soon as they have the level.
+- The day is 24 hours from the removal, not the next daily reset. Otherwise removing a task just before a reset would avoid nearly all of it.
+- The length is one named setting, so it can change after playing.
+- Ticking the task again does not shorten it.
+- Only that region closes. Every other open region, the boss win and everything the player owns stay as they are.
+- Before the player confirms the removal, the game says which region closes, until when, and where they will be moved.
+- Losing any other unlock has no penalty.
+
+**Still open:** what happens to something a player gained in a region they only reached through a false task. See question 8 in [docs/briefs/kristian.md](../briefs/kristian.md).
 
 ### 3.5 Checked for abuse
 
 - **Tick, spend, then remove for free energy:** closed by owed energy.
 - **Staying in a locked region by never leaving:** closed by the move.
-- **Honest mistakes:** removing a wrong tick costs only what that tick gave.
+- **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then that region also closes for 1 day, and the player is told before confirming.
+- **Walking out of the region before removing the task:** avoids the closure. The vote covers only the region a player is standing in, so this is left open and watched when playing.
+- **Leaving a false tick up to avoid the closure:** possible, and the reason the penalty is not harsher. The others can still object to the tick.
 
 ## 4. Each player's daily reset (`D-78`)
 
@@ -207,7 +226,10 @@ Two fields on the player's account, to be added to the shared data shapes in #33
 
 ### 5.1 Walking
 
-On-screen up, down, left and right buttons, one tile per press. Arrow keys do the same on a computer.
+Eight on-screen arrows around the player: up, down, left, right and the four corners. One tile per press. Arrow keys do the same on a computer, except for the corners.
+
+- **A corner step costs one move**, the same as a straight one.
+- **A corner step is allowed only when two straight steps could make it.** So nobody slips between two blocked tiles, or round the one crossing between two regions. Passing beside a single tree or rock is fine.
 
 ### 5.2 What walking costs
 
@@ -223,9 +245,86 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 ### 5.3 Fast travel
 
 - A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
-- The cost **grows with distance**, counted as the fewest maps away along open borders.
+- The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
 - Not allowed during an unfinished fight.
 
 Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.
+
+### 5.4 How often a step starts a fight (settles #35)
+
+Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
+
+- **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
+- After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
+- These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
+- The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
+
+**What this gives, from a simulation, not from play.** It was run on open ground only, before maps had tile types; section 6.4 has the numbers for wild growth.
+
+| On a typical active day of 100 energy (`D-59`) | Result |
+|---|---|
+| Moves available | 500 |
+| Fights, if all of it goes on walking | About 33 |
+| Fights, if half of it does | About 17 |
+| Crossing one map, 15 moves | About 1 fight |
+| Walking from the start map to the boss | About 12 energy and 4 fights, usually between 2 and 6 |
+
+**Watch in the first playtest:**
+
+- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
+- **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
+
+The encounter chance of each tile type and the quiet moves are world settings. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+
+**Checked for abuse:**
+
+- **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
+- **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
+- **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
+- **Stepping on and off an entrance to use up the quiet moves:** gains nothing, because those moves cost the same.
+
+## 6. Tile types (settles #285)
+
+Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map. It adds to version 1, so **all four have to agree** before it merges.
+
+### 6.1 The six types
+
+| Tile | Walk on it? | Chance of a fight on each move | Which creatures |
+|---|---|---|---|
+| **Open ground** | Yes | 1 in 10 | The region's land creatures |
+| **Wild growth** | Yes | 1 in 5 | The same land creatures as open ground |
+| **Shallow water** | Yes | 1 in 10 | Thalune, the water class |
+| **Deep water** | No | None | None |
+| **Rock** | No | None | None |
+| **Trees** | No | None | None |
+
+- **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
+- **Shallow water is where a player goes to look for Thalune.**
+- **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
+- The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
+- A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
+
+### 6.2 Which encounter table a tile uses
+
+Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
+
+This does not change section 1.4. A region's theme still never decides which classes live there, and a region's favoured class stays with its modifier (`D-76`).
+
+### 6.3 Rules every map obeys
+
+1. Every one of the 225 tiles has a type.
+2. The entrance and the boss stand on tiles that can be walked on.
+3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
+4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
+
+A move onto a tile that cannot be walked on is refused and costs nothing. So is a corner step between two such tiles (section 5.1).
+
+### 6.4 Checked for abuse
+
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. With the 5 quiet moves, a fight comes about every 10 moves instead of every 15. If a player spent a whole 100 energy this way, it would be about 50 fights instead of about 33. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
+- **Avoiding fights:** open ground still has them, so there is no free way across a map.
+- **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.
