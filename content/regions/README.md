@@ -12,7 +12,10 @@ Data definitions for the world (`D-77`, `D-32`): nine themed regions of 3x3 maps
 
 The three are one island ([docs/design/world.md](../../docs/design/world.md) section 1.5). `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
 
-Each map says where its **entrance** is, where its **boss** stands if it has one, and what every one of its **tiles** is. Places are counted from 0, with `x` going right and `y` going down.
+Each map says where its entrances are, where its **boss** stands if it has one, and what every one of its **tiles** is. Places are counted from 0, with `x` going right and `y` going down.
+
+- `entrance` is the **main entrance**, the middle tile.
+- `sideEntrances` lists one more tile for each side where a player can walk in from the next map: top, right, bottom, left, leaving out a side with no way in. It is always across from the marked tile of the map next to it. What each is used for is in [docs/design/world.md](../../docs/design/world.md) section 1.1.
 
 `tiles` is the map drawn with characters: 15 rows from top to bottom, 15 characters in each.
 
@@ -21,6 +24,7 @@ Each map says where its **entrance** is, where its **boss** stands if it has one
 | `.` | Open ground |
 | `*` | Wild growth |
 | `~` | Shallow water |
+| `+` | Safe path |
 | `=` | Deep water |
 | `#` | Rock |
 | `T` | Trees |

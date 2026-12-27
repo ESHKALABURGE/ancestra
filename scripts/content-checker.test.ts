@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { checkContent } from "./content-checker.ts";
+import { withSideEntrances } from "./test.entrances.ts";
 
 const tiles = Array(15).fill(".".repeat(15));
 const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
@@ -9,7 +10,7 @@ const region = (id: string, x: number, more: object = {}) => ({
 });
 const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
 const skill = (id: string, tasks: object[]) => ({ path: `skills/${id}.json`, text: JSON.stringify({ id, name: id, tasks }) });
-const problems = (...files: { path: string; text: string }[]) => checkContent(files).problems;
+const problems = (...files: { path: string; text: string }[]) => checkContent(withSideEntrances(files)).problems;
 
 test("good files pass", () => {
   expect(problems(region("a", 0), region("b", 1), skill("running", [task]))).toEqual([]);

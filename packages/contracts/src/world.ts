@@ -21,18 +21,19 @@ export type Position = z.infer<typeof positionSchema>;
 
 /**
  * Every tile type, by the character that draws it in a map file. This is the one list of what each type does
- * (docs/design/world.md section 6). `creatures` says which of the region's encounter tables a tile uses, and
- * `encounterChance` is the chance, from 0 to 1, that one step onto it starts a fight.
+ * (docs/design/world.md section 6). `creatures` says which of the region's encounter tables a tile uses, or null for
+ * none, and `encounterChance` is the chance, from 0 to 1, that one step onto it starts a fight.
  */
 export const TILE_TYPES = {
   ".": { label: "Open ground", walk: true, creatures: "land", encounterChance: 0.1 },
   // Kristian asked for more fights here, not yet how many more. 0.2 is a starting number.
   "*": { label: "Wild growth", walk: true, creatures: "land", encounterChance: 0.2 },
   "~": { label: "Shallow water", walk: true, creatures: "shallow-water", encounterChance: 0.1 },
+  "+": { label: "Safe path", walk: true, creatures: null, encounterChance: 0 },
   "=": { label: "Deep water", walk: false },
   "#": { label: "Rock", walk: false },
   T: { label: "Trees", walk: false },
-} as const satisfies Record<string, { label: string } & ({ walk: true; creatures: string; encounterChance: number } | { walk: false })>;
+} as const satisfies Record<string, { label: string } & ({ walk: true; creatures: string | null; encounterChance: number } | { walk: false })>;
 export type TileSymbol = keyof typeof TILE_TYPES;
 export type TileType = (typeof TILE_TYPES)[TileSymbol];
 
@@ -44,10 +45,13 @@ const tileRow = z
   .length(WORLD_SIZE.tiles)
   .refine((row) => [...row].every(isTileSymbol), { message: `Use only these tiles: ${Object.keys(TILE_TYPES).join(" ")}` });
 
-/** One map: what every tile is, where you arrive, and the boss if it has one. */
+/** One map: what every tile is, its entrances, and the boss if it has one. */
 export const worldMapSchema = z.object({
   map: mapCell,
+  /** The main entrance. */
   entrance: tileCell,
+  /** One more on each side where a player can walk in from the next map (docs/design/world.md section 1.1). */
+  sideEntrances: z.array(tileCell).default([]),
   boss: z.object({ tile: tileCell, bossRef: z.string().min(1) }).optional(),
   /** The rows from top to bottom, so a map file looks like the map. */
   tiles: z.array(tileRow).length(WORLD_SIZE.tiles),

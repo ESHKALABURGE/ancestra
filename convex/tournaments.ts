@@ -36,6 +36,7 @@ import { canBeRead } from "./battles";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { matchWithoutWager } from "./challenges";
 import { battleInMatch, matchOfDraft, sideIn } from "./matches";
+import { isOnlineNow, isShownOnline } from "./presence";
 import { finishedContestOfDraft, type ContestForfeitReason } from "./record";
 import { asOfToday, findPlayer, moveToToday, playerForChange } from "./session";
 import { PAST_TOURNAMENTS_SENT, TOURNAMENT_SETTINGS } from "./tournamentSettings";
@@ -513,8 +514,8 @@ const otherPlayerOf = (fixture: Fixture, playerId: PlayerId): PlayerId =>
  * nobody can start one while the other is away and win on a missed pick. The first is only noted: `challengeId`
  * is then null. It lapses by itself, and saying it again starts the time afresh.
  *
- * Both players must be free: not in a fight, a draft, a match or another challenge, exactly as for any
- * challenge (2.1). The two then have an accepted challenge with no wager, and play it with the ordinary draft
+ * The other player must be online, and both must be free: not in a fight, a draft, a match or another
+ * challenge, exactly as for any challenge (2.1). The two then have an accepted challenge with no wager, and play it with the ordinary draft
  * (`draft.check`, `draft.pick`) and match (`matches.start`, `matches.move`). No energy is held or moved.
  *
  * Whether each player owns enough creatures is not checked here. A player who cannot field a full team
@@ -534,7 +535,7 @@ export const startMatch = mutation({
     const saved = await ctx.db.get(otherPlayerOf(fixture, you._id));
     if (!saved) throw new Error("A tournament match must have two players.");
     const they = await moveToToday(ctx, saved);
-    const match = await matchWithoutWager(ctx, you, they, tournament.size, now);
+    const match = await matchWithoutWager(ctx, you, they, tournament.size, now, isOnlineNow);
     if (match.refusal) throw new ConvexError(match.refusal);
 
     const { ready: _ready, ...unready } = fixture;
@@ -782,7 +783,7 @@ async function fixtureViewOf(
   let busy: string | null = null;
   if (cannotStart === null) {
     const other = await ctx.db.get(otherPlayerOf(fixture, viewer._id));
-    busy = other ? (await matchWithoutWager(ctx, viewer, asOfToday(other, now), tournament.size, now)).refusal : NO_SUCH_MATCH;
+    busy = other ? (await matchWithoutWager(ctx, viewer, asOfToday(other, now), tournament.size, now, isShownOnline)).refusal : NO_SUCH_MATCH;
   }
   const waiting = read.status === "notStarted" ? readyNow(fixture, now) : null;
   const startReason = cannotStart ? fixtureSentence(cannotStart, "start") : busy;

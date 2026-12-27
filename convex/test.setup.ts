@@ -3,7 +3,10 @@ import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test";
 import { convexTest } from "convex-test";
+import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
 /** An empty test database with the login service in it. */
@@ -26,12 +29,27 @@ export const PASSWORD = "only-for-automatic-tests";
 /**
  * Signs someone up and makes their player, who keeps the starter creature every new player gets: an Emberoth.
  * Their day resets at 03:00 in Manila unless you say otherwise.
+ * They count as online for the whole test, however far its clock moves, until `closeGame` or a signal of their own.
  */
 export async function playerWithStarter(t: ReturnType<typeof emptyGame>, username: string, resetTime = "03:00") {
   const person = await signUp(t, username);
   await person.mutation(api.players.create, { displayName: username, resetTime, timeZone: "Asia/Manila", classId: "emberoth" });
+  await t.run(async (ctx) => {
+    const { _id: playerId } = (await ctx.db.query("players").collect()).find((p) => p.displayName === username)!;
+    await ctx.db.insert("presence", { playerId, online: true });
+    await ctx.db.insert("heartbeats", { playerId, seenAt: Number.MAX_SAFE_INTEGER });
+  });
   return person;
 }
+
+/** Makes it as if this player had never opened the game, so they are not online until they signal. */
+export const closeGame = (t: ReturnType<typeof emptyGame>, playerId: Id<"players">) =>
+  t.run(async (ctx) => {
+    for (const table of ["presence", "heartbeats"] as const) {
+      const row = await ctx.db.query(table).withIndex("by_player", (q) => q.eq("playerId", playerId)).unique();
+      if (row) await ctx.db.delete(row._id);
+    }
+  });
 
 /** The same, but the player owns nothing yet, so that a test only has the creatures it gives them itself. */
 export async function newPlayer(t: ReturnType<typeof emptyGame>, username: string, resetTime = "03:00") {
@@ -57,4 +75,19 @@ export async function newPlayerWithNothing(t: ReturnType<typeof emptyGame>, user
     await ctx.db.patch(player._id, { teamIds: [], discovered: [] });
   });
   return person;
+}
+
+/** Gives a player with no other XP enough running XP to have exactly this total level. */
+export async function setTotalLevel(t: ReturnType<typeof emptyGame>, username: string, total: number) {
+  let xp = 0;
+  while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
+  await t.run(async (ctx) => {
+    const { _id: playerId } = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
+    const row = await ctx.db
+      .query("playerLifeSkills")
+      .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", "running"))
+      .unique();
+    if (row) await ctx.db.patch(row._id, { xp });
+    else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+  });
 }
