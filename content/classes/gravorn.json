@@ -1,401 +1,477 @@
 {
   "id": "gravorn",
   "name": "Gravorn",
-  "element": "stone",
-  "parts": {
-    "crown": [
-      {
-        "id": "pebble-ring",
-        "name": "Pebble Ring",
-        "rarity": "common",
-        "description": "Draws enemy attacks and heals itself.",
-        "effects": [
-          {
-            "effect": "provoke",
-            "target": "self"
-          },
-          {
-            "effect": "heal",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "slate-visor",
-        "name": "Slate Visor",
-        "rarity": "common",
-        "description": "Shields itself, and one enemy takes more damage for a short time.",
-        "effects": [
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "boulder-brow",
-        "name": "Boulder Brow",
-        "rarity": "uncommon",
-        "description": "Slows one enemy and draws enemy attacks.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "provoke",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "cliff-horns",
-        "name": "Cliff Horns",
-        "rarity": "uncommon",
-        "description": "Draws enemy attacks and shields itself.",
-        "effects": [
-          {
-            "effect": "provoke",
-            "target": "self"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "mountain-crown",
-        "name": "Mountain Crown",
-        "rarity": "rare",
-        "description": "Draws enemy attacks and heals itself every turn.",
-        "effects": [
-          {
-            "effect": "provoke",
-            "target": "self"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      }
-    ],
-    "eyes": [
-      {
-        "id": "pebble-gaze",
-        "name": "Pebble Gaze",
-        "rarity": "common",
-        "description": "Heals itself every turn.",
-        "effects": [
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "slate-stare",
-        "name": "Slate Stare",
-        "rarity": "common",
-        "description": "One enemy takes more damage, and this creature heals a little every turn.",
-        "effects": [
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "boulder-stare",
-        "name": "Boulder Stare",
-        "rarity": "uncommon",
-        "description": "Shields itself and heals itself every turn.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "self"
-          },
-          {
-            "effect": "recovery",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "cliff-glare",
-        "name": "Cliff Glare",
-        "rarity": "uncommon",
-        "description": "One enemy takes more damage, and this creature draws enemy attacks.",
-        "effects": [
-          {
-            "effect": "expose",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "provoke",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "mountain-gaze",
-        "name": "Mountain Gaze",
-        "rarity": "rare",
-        "description": "Shields the whole team and heals it every turn.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "all-allies"
-          },
-          {
-            "effect": "recovery",
-            "target": "all-allies"
-          }
-        ]
-      }
-    ],
-    "arms": [
-      {
-        "id": "pebble-knuckles",
-        "name": "Pebble Knuckles",
-        "rarity": "common",
-        "description": "Hits one enemy, then draws enemy attacks.",
-        "effects": [
-          {
-            "effect": "strike",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "provoke",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "slate-blades",
-        "name": "Slate Blades",
-        "rarity": "common",
-        "description": "Several quick hits on one enemy, then shields itself.",
-        "effects": [
-          {
-            "effect": "flurry",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "boulder-fists",
-        "name": "Boulder Fists",
-        "rarity": "uncommon",
-        "description": "Hits one enemy, who misses its next turn.",
-        "effects": [
-          {
-            "effect": "strike",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "stun",
-            "target": "one-enemy"
-          }
-        ]
-      },
-      {
-        "id": "cliff-breakers",
-        "name": "Cliff Breakers",
-        "rarity": "uncommon",
-        "description": "Hits every enemy and shakes off its own bad effects.",
-        "effects": [
-          {
-            "effect": "sweep",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "cleanse",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "mountain-hammers",
-        "name": "Mountain Hammers",
-        "rarity": "rare",
-        "description": "Hits every enemy and shields itself.",
-        "effects": [
-          {
-            "effect": "sweep",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      }
-    ],
-    "mantle": [
-      {
-        "id": "pebble-coat",
-        "name": "Pebble Coat",
-        "rarity": "common",
-        "description": "Shields itself.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "slate-plates",
-        "name": "Slate Plates",
-        "rarity": "common",
-        "description": "Shields a friend.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "one-ally"
-          }
-        ]
-      },
-      {
-        "id": "boulder-shell",
-        "name": "Boulder Shell",
-        "rarity": "uncommon",
-        "description": "Shields itself and removes its bad effects.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "self"
-          },
-          {
-            "effect": "cleanse",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "cliff-wall",
-        "name": "Cliff Wall",
-        "rarity": "uncommon",
-        "description": "Shields the whole team.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "all-allies"
-          }
-        ]
-      },
-      {
-        "id": "mountain-back",
-        "name": "Mountain Back",
-        "rarity": "rare",
-        "description": "Shields the whole team and removes its bad effects.",
-        "effects": [
-          {
-            "effect": "shield",
-            "target": "all-allies"
-          },
-          {
-            "effect": "cleanse",
-            "target": "all-allies"
-          }
-        ]
-      }
-    ],
-    "tail": [
-      {
-        "id": "pebble-rattle",
-        "name": "Pebble Rattle",
-        "rarity": "common",
-        "description": "Draws enemy attacks and speeds itself up.",
-        "effects": [
-          {
-            "effect": "provoke",
-            "target": "self"
-          },
-          {
-            "effect": "speed-up",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "slate-tail",
-        "name": "Slate Tail",
-        "rarity": "common",
-        "description": "Slows one enemy and shields itself.",
-        "effects": [
-          {
-            "effect": "slow-down",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "boulder-flail",
-        "name": "Boulder Flail",
-        "rarity": "uncommon",
-        "description": "One enemy misses its next turn, and this creature shields itself.",
-        "effects": [
-          {
-            "effect": "stun",
-            "target": "one-enemy"
-          },
-          {
-            "effect": "shield",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "cliff-sweeper",
-        "name": "Cliff Sweeper",
-        "rarity": "uncommon",
-        "description": "Hits every enemy, then draws their attacks.",
-        "effects": [
-          {
-            "effect": "sweep",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "provoke",
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "id": "mountain-quake",
-        "name": "Mountain Quake",
-        "rarity": "rare",
-        "description": "Hits every enemy, and they take more damage for a short time.",
-        "effects": [
-          {
-            "effect": "sweep",
-            "target": "all-enemies"
-          },
-          {
-            "effect": "expose",
-            "target": "all-enemies"
-          }
-        ]
-      }
-    ]
-  }
+  "theme": "Stone. Descended from the traveler who stacked stones into shelter. It protects its friends by drawing attacks to itself.",
+  "bonus": {
+    "defense": 3.5
+  },
+  "skills": [
+    {
+      "id": "pebble-ring",
+      "classId": "gravorn",
+      "part": "crown",
+      "name": "Pebble Ring",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "A ring of pebbles circles its head. This creature heals, and enemies must choose it when they attack one target.",
+      "exDescription": "More pebbles join the ring, so this creature heals more.",
+      "effects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "heal", "strength": 27 }
+      ],
+      "exEffects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "heal", "strength": 38 }
+      ]
+    },
+    {
+      "id": "slate-visor",
+      "classId": "gravorn",
+      "part": "crown",
+      "name": "Slate Visor",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Lowers a stone visor that shields this creature and spots a weak point, so one enemy takes more damage.",
+      "exDescription": "It spots a bigger weak point, so that enemy takes even more damage.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 48, "turns": 2 },
+        { "effect": "shield", "strength": 50, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 62, "turns": 2 },
+        { "effect": "shield", "strength": 50, "turns": 2 }
+      ]
+    },
+    {
+      "id": "boulder-brow",
+      "classId": "gravorn",
+      "part": "crown",
+      "name": "Boulder Brow",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A heavy glare slows one enemy, and enemies must choose this creature when they attack one target.",
+      "exDescription": "The glare is heavier, so the enemy is even slower, and both effects last one more turn.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 46, "turns": 3 },
+        { "effect": "provoke", "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 50, "turns": 4 },
+        { "effect": "provoke", "turns": 3 }
+      ]
+    },
+    {
+      "id": "cliff-horns",
+      "classId": "gravorn",
+      "part": "crown",
+      "name": "Cliff Horns",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Stands as firm as a cliff. This creature is shielded, and enemies must choose it when they attack one target.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "shield", "strength": 42, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "shield", "strength": 53, "turns": 2 }
+      ]
+    },
+    {
+      "id": "mountain-crown",
+      "classId": "gravorn",
+      "part": "crown",
+      "name": "Mountain Crown",
+      "tier": 3,
+      "rare": true,
+      "target": "self",
+      "description": "Rises like a mountain. This creature heals each turn, and enemies must choose it when they attack one target.",
+      "exDescription": "Both last one more turn.",
+      "effects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "recovery", "strength": 90, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "recovery", "strength": 128, "turns": 4 }
+      ]
+    },
+    {
+      "id": "pebble-gaze",
+      "classId": "gravorn",
+      "part": "eyes",
+      "name": "Pebble Gaze",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Rests like a stone in the sun, and this creature heals each turn.",
+      "exDescription": "The rest is deeper, so it heals more, for one more turn.",
+      "effects": [
+        { "effect": "recovery", "strength": 54, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "recovery", "strength": 101, "turns": 4 }
+      ]
+    },
+    {
+      "id": "slate-stare",
+      "classId": "gravorn",
+      "part": "eyes",
+      "name": "Slate Stare",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A cold stare finds the cracks in one enemy, which takes more damage, while this creature heals each turn.",
+      "exDescription": "It finds deeper cracks, so that enemy takes even more damage.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 42, "turns": 2 },
+        { "effect": "recovery", "strength": 46, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 67, "turns": 2 },
+        { "effect": "recovery", "strength": 46, "turns": 3 }
+      ]
+    },
+    {
+      "id": "boulder-stare",
+      "classId": "gravorn",
+      "part": "eyes",
+      "name": "Boulder Stare",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Refuses to move. This creature is shielded and heals each turn.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 32, "turns": 2 },
+        { "effect": "recovery", "strength": 37, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 45, "turns": 2 },
+        { "effect": "recovery", "strength": 37, "turns": 3 }
+      ]
+    },
+    {
+      "id": "cliff-glare",
+      "classId": "gravorn",
+      "part": "eyes",
+      "name": "Cliff Glare",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Dares one enemy to come closer. That enemy takes much more damage, and enemies must choose this creature when they attack one target.",
+      "exDescription": "The dare is bolder, so the extra damage is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 62, "turns": 2 },
+        { "effect": "provoke", "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 70, "turns": 3 },
+        { "effect": "provoke", "turns": 2 }
+      ]
+    },
+    {
+      "id": "mountain-gaze",
+      "classId": "gravorn",
+      "part": "eyes",
+      "name": "Mountain Gaze",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Watches over the whole team, which is shielded and heals each turn.",
+      "exDescription": "The team heals more.",
+      "effects": [
+        { "effect": "shield", "strength": 14, "turns": 2 },
+        { "effect": "recovery", "strength": 16, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 14, "turns": 2 },
+        { "effect": "recovery", "strength": 20, "turns": 3 }
+      ]
+    },
+    {
+      "id": "pebble-knuckles",
+      "classId": "gravorn",
+      "part": "arms",
+      "name": "Pebble Knuckles",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Punches one enemy and stands in the way, so enemies must choose this creature when they attack one target.",
+      "exDescription": "The punch hits harder.",
+      "effects": [
+        { "effect": "strike", "strength": 19 },
+        { "effect": "provoke", "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 22 },
+        { "effect": "provoke", "turns": 2 }
+      ]
+    },
+    {
+      "id": "slate-blades",
+      "classId": "gravorn",
+      "part": "arms",
+      "name": "Slate Blades",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Quick cuts from thin stone blades hit one enemy, and the blades fold into a shield.",
+      "exDescription": "One more blade joins in for an extra hit.",
+      "effects": [
+        { "effect": "flurry", "strength": 19, "hits": 3 },
+        { "effect": "shield", "strength": 25, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 21, "hits": 4 },
+        { "effect": "shield", "strength": 25, "turns": 2 }
+      ]
+    },
+    {
+      "id": "boulder-fists",
+      "classId": "gravorn",
+      "part": "arms",
+      "name": "Boulder Fists",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "A rock-hard punch leaves one enemy dazed, so it misses its next turn.",
+      "exDescription": "The punch hits harder.",
+      "effects": [
+        { "effect": "strike", "strength": 12 },
+        { "effect": "stun" }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 15 },
+        { "effect": "stun" }
+      ]
+    },
+    {
+      "id": "cliff-breakers",
+      "classId": "gravorn",
+      "part": "arms",
+      "name": "Cliff Breakers",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Slams the ground and hits every enemy, while the shaking knocks the harmful effects off this creature.",
+      "exDescription": "The slam hits harder.",
+      "effects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 17 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "mountain-hammers",
+      "classId": "gravorn",
+      "part": "arms",
+      "name": "Mountain Hammers",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Great stone hammers hit every enemy, and the fallen rock shields this creature.",
+      "exDescription": "More rock falls, so the shield is bigger.",
+      "effects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "shield", "strength": 35, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "shield", "strength": 52, "turns": 2 }
+      ]
+    },
+    {
+      "id": "pebble-coat",
+      "classId": "gravorn",
+      "part": "mantle",
+      "name": "Pebble Coat",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "A coat of small stones shields this creature.",
+      "exDescription": "The shield is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "shield", "strength": 38, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 57, "turns": 3 }
+      ]
+    },
+    {
+      "id": "slate-plates",
+      "classId": "gravorn",
+      "part": "mantle",
+      "name": "Slate Plates",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Slides stone plates in front of one friend, who is shielded.",
+      "exDescription": "The plates are thicker, so the shield is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "shield", "strength": 36, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 47, "turns": 3 }
+      ]
+    },
+    {
+      "id": "boulder-shell",
+      "classId": "gravorn",
+      "part": "mantle",
+      "name": "Boulder Shell",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Rolls up inside a boulder. The harmful effects on this creature are gone, and it is shielded.",
+      "exDescription": "The shield is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "shield", "strength": 48, "turns": 2 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 60, "turns": 3 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "cliff-wall",
+      "classId": "gravorn",
+      "part": "mantle",
+      "name": "Cliff Wall",
+      "tier": 2,
+      "rare": false,
+      "target": "allAllies",
+      "description": "Raises a stone wall that shields the whole team.",
+      "exDescription": "The wall is stronger and stands for one more turn.",
+      "effects": [
+        { "effect": "shield", "strength": 21, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 24, "turns": 3 }
+      ]
+    },
+    {
+      "id": "mountain-back",
+      "classId": "gravorn",
+      "part": "mantle",
+      "name": "Mountain Back",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "The team shelters behind its back. The harmful effects on them are gone, and they are shielded.",
+      "exDescription": "The shields are bigger.",
+      "effects": [
+        { "effect": "shield", "strength": 8, "turns": 2 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 11, "turns": 2 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "pebble-rattle",
+      "classId": "gravorn",
+      "part": "tail",
+      "name": "Pebble Rattle",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Rattles its tail to tease its enemies, who must choose it when they attack one target, and it is faster for a few turns.",
+      "exDescription": "It keeps up the noise for one more turn, and is even faster.",
+      "effects": [
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 36, "turns": 3 }
+      ]
+    },
+    {
+      "id": "slate-tail",
+      "classId": "gravorn",
+      "part": "tail",
+      "name": "Slate Tail",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Drops a slab of stone that slows one enemy and shields this creature.",
+      "exDescription": "The slab is thicker, so the shield is bigger and lasts one more turn.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 },
+        { "effect": "shield", "strength": 40, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 },
+        { "effect": "shield", "strength": 52, "turns": 3 }
+      ]
+    },
+    {
+      "id": "boulder-flail",
+      "classId": "gravorn",
+      "part": "tail",
+      "name": "Boulder Flail",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Swings a boulder that leaves one enemy dazed, so it misses its next turn, and this creature is shielded.",
+      "exDescription": "The shield is bigger.",
+      "effects": [
+        { "effect": "stun" },
+        { "effect": "shield", "strength": 8, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "stun" },
+        { "effect": "shield", "strength": 20, "turns": 2 }
+      ]
+    },
+    {
+      "id": "cliff-sweeper",
+      "classId": "gravorn",
+      "part": "tail",
+      "name": "Cliff Sweeper",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Sweeps its tail through every enemy, and they must choose this creature when they attack one target.",
+      "exDescription": "The sweep hits harder.",
+      "effects": [
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "provoke", "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "provoke", "turns": 2 }
+      ]
+    },
+    {
+      "id": "mountain-quake",
+      "classId": "gravorn",
+      "part": "tail",
+      "name": "Mountain Quake",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Shakes the ground under every enemy, which hits them and leaves them open to more damage.",
+      "exDescription": "The ground shakes harder, so they take even more damage.",
+      "effects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 16, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 22, "turns": 2 }
+      ]
+    }
+  ]
 }
