@@ -14,14 +14,15 @@ import { WORLD } from "./world";
 // While its boss is not ready, the tile is a tile like any other.
 
 /** The name of the boss that can be fought on the tile this player stands on. Null when there is none. */
-function bossHere({ position }: Doc<"players">): string | null {
+async function bossHere({ position }: Doc<"players">): Promise<string | null> {
   const { boss } = findMap(WORLD, position);
   if (!boss || !sameCell(boss.tile, position.tile)) return null;
-  return realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef }) ? boss.bossRef : null;
+  return (await realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef })) ? boss.bossRef : null;
 }
 
 /** The boss fight on offer where this player stands: what it costs, and whether they can pay it now. */
-export const bossOfferFor = (player: Doc<"players">): BossEntryCost | null => (bossHere(player) ? bossEntryCostFor(player) : null);
+export const bossOfferFor = async (player: Doc<"players">): Promise<BossEntryCost | null> =>
+  (await bossHere(player)) ? bossEntryCostFor(player) : null;
 
 /** Takes the offer: opens the fight, charges its price and starts the battle, all at once or not at all. */
 export const fight = mutation({
@@ -30,7 +31,7 @@ export const fight = mutation({
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
     if (await captureWaiting(ctx, player)) throw new ConvexError("Try or leave the wild creatures you beat first.");
-    const bossRef = bossHere(player);
+    const bossRef = await bossHere(player);
     if (!bossRef) throw new ConvexError("There is no boss to fight here.");
     if (player.teamIds.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
     const { energy, canPay } = bossEntryCostFor(player);

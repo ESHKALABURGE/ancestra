@@ -193,7 +193,7 @@ const seenUsed = (events: readonly BattleEvent[]) =>
 // Where a boss comes from
 // ---------------------------------------------------------------------------------------------------------------
 
-test("the live game has no boss yet: the real list is empty until Kristian's unsealing fills it", async () => {
+test("no boss is ever listed where it can be read: the real list is empty, and real bosses are sealed files", async () => {
   const real = await vi.importActual<typeof import("./bossEncounters")>("./bossEncounters");
   expect(real.BOSS_ENCOUNTERS).toEqual([]);
   // The made-up bosses are in this test's list and nowhere else.

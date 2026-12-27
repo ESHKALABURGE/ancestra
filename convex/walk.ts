@@ -34,7 +34,7 @@ export const here = query({
       entrance,
       boss: boss?.tile ?? null,
       /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
-      bossOffer: fight || deciding ? null : bossOfferFor(player),
+      bossOffer: fight || deciding ? null : await bossOfferFor(player),
       tiles,
     };
   },

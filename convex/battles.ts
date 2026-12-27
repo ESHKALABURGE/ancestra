@@ -162,19 +162,19 @@ export function encounterTableFor(fight: Pick<Fight, "kind" | "encounterRef">): 
 }
 
 /** True when this fight can be fought as a real battle. Until then only the stand-in in convex/fights.ts can end it. */
-export const realBattleCanBeMade = (fight: Pick<Fight, "kind" | "encounterRef">) =>
-  encounterTableFor(fight) !== null || bossEncounterFor(fight) !== null;
+export const realBattleCanBeMade = async (fight: Pick<Fight, "kind" | "encounterRef">) =>
+  encounterTableFor(fight) !== null || (await bossEncounterFor(fight)) !== null;
 
 /**
  * The EX value of the encounter a fight was fought from: its table's, or its boss entry's. A boss gives its own
  * value like any other encounter, with no bonus (breeding-ex.md 2.2). Null when neither can be read.
  */
-const exValueFor = (fight: Pick<Fight, "kind" | "encounterRef">): number | null =>
-  (bossEncounterFor(fight) ?? encounterTableFor(fight))?.exValue ?? null;
+const exValueFor = async (fight: Pick<Fight, "kind" | "encounterRef">): Promise<number | null> =>
+  ((await bossEncounterFor(fight)) ?? encounterTableFor(fight))?.exValue ?? null;
 
 /** True when this fight has to be played as a real battle: one can be made for it, or one has already started. */
 export async function mustBePlayed(ctx: QueryCtx, fight: Fight): Promise<boolean> {
-  return realBattleCanBeMade(fight) || (await battleOf(ctx, fight._id)) !== null;
+  return (await realBattleCanBeMade(fight)) || (await battleOf(ctx, fight._id)) !== null;
 }
 
 /**
@@ -327,7 +327,7 @@ async function tellTheMapIfOver(
   // The encounter's EX value is on its table, or on its boss entry (2.2). A fight with neither gives nothing.
   const exAwards = await awardExForFight(ctx, player, {
     creatureIds: playerCreatureIds({ battle }),
-    exValue: exValueFor(fight),
+    exValue: await exValueFor(fight),
     random: random.next,
   });
   if (exAwards.length > 0) {
@@ -413,7 +413,7 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
   if (fight.kind === "boss") {
     // A boss fight (battle.md 3): the group is written out in the boss entry, so nothing about it is drawn.
     // The fight's seed still gives everything random in the battle.
-    const boss = bossEncounterFor(fight);
+    const boss = await bossEncounterFor(fight);
     if (!boss) throw new ConvexError(NO_BOSS_FIGHTS);
     const team = await teamForFight(ctx, player, fight);
     // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
@@ -638,7 +638,7 @@ export const view = query({
         status: "notStarted",
         encounterId: fight._id,
         kind: fight.kind,
-        canStart: realBattleCanBeMade(fight),
+        canStart: await realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
         ...(fight.kind === "boss" ? { entryCost: bossEntryCostFor(player) } : {}),
       };

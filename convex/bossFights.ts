@@ -12,6 +12,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
+import { openBoss } from "./bosses";
 import { CLASSES } from "./classes";
 import { recordEnergy } from "./energy";
 import { asOfToday } from "./session";
@@ -38,16 +39,19 @@ type Fight = Doc<"encounters">;
 
 /**
  * The boss entry a fight is fought from. Null when a boss battle cannot be made for it: it is not a boss fight,
- * there are no classes, no boss has the name on the fight, or the boss with that name does not pass its check.
+ * there are no classes, no boss has the name on the fight, its sealed file does not open with this server's key,
+ * or the boss with that name does not pass its check.
  *
  * The check is the automatic one of 3.5: the entry can be used with the classes, and it fits the public limits.
  * Why an entry fails is never written to the server's log, because a real boss is meant to be read by nobody.
  */
-export function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): BossEncounter | null {
+export async function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): Promise<BossEncounter | null> {
   if (fight.kind !== "boss" || CLASSES.length === 0) return null;
-  const named = BOSS_ENCOUNTERS.find(
+  const listed = BOSS_ENCOUNTERS.find(
     (entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === fight.encounterRef,
   );
+  // A real boss is sealed, and is opened here on the server each time it is needed (#116).
+  const named = listed ?? (await openBoss(fight.encounterRef).catch(() => undefined));
   if (named === undefined || !checkBossEncounter(named, CLASSES, STARTING_BOSS_LIMITS).passes) return null;
   return named as BossEncounter;
 }
