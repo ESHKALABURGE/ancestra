@@ -4,13 +4,13 @@
 
 Data definitions for the world (`D-77`, `D-32`): nine themed regions of 3x3 maps, each map 15x15 tiles, including which regions are open at launch, locked regions, and boss gates.
 
-| File | Region |
-|---|---|
-| `region-1.json` | Where everyone wakes up, in the middle of the world. Open. |
-| `region-2.json` | The volcano, to its left. Open, and holds the boss on its far map. |
-| `locked-region.json` | Region 3, inside the volcano. It sits above region 2, and opens after that boss and a total level. |
+| File | Name | Region |
+|---|---|---|
+| `region-1.json` | Wakeshore | Where everyone wakes up, in the middle of the world. Open. |
+| `region-2.json` | Cinderback | The volcano, to its left. Open, and holds the boss on its far map. |
+| `locked-region.json` | Underglow | Inside the volcano. It sits above Cinderback, and opens after that boss and a total level. |
 
-The three are one island ([docs/design/world.md](../../docs/design/world.md) section 1.5). `Region 1`, `Region 2` and `Region 3` are stand-in names until the regions are named.
+The three are one island ([docs/design/world.md](../../docs/design/world.md) section 1.5). The name a player sees is the `label` in each file. The ids and file names keep their old form, because saved data uses them.
 
 Each map says where its entrances are, where its **boss** stands if it has one, and what every one of its **tiles** is. Places are counted from 0, with `x` going right and `y` going down.
 
