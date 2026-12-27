@@ -20,7 +20,11 @@ import {
 } from "./battle";
 import type { Stats } from "./damage";
 
-export const rules: BattleRules = STARTING_BATTLE_RULES;
+/**
+ * The starting rules, but a hit never moves up or down at random, so a test can say exactly what it does. The
+ * random part has its own tests (damage.test.ts).
+ */
+export const rules: BattleRules = { ...STARTING_BATTLE_RULES, settings: { ...STARTING_BATTLE_RULES.settings, damageSpread: 0 } };
 
 /** The starting rules with some settings changed. */
 export function rulesWith(settings: Partial<BattleSettings>): BattleRules {

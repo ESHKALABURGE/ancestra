@@ -89,7 +89,8 @@ describe("a strong class against a weak class", () => {
   test("the starting rules, which every fight uses, have it switched on", () => {
     // The battle rules have no wild or PvP mode: both kinds of fight start from these rules.
     expect(STARTING_BATTLE_RULES.damageAdjustments).toHaveLength(EFFECT_DAMAGE_ADJUSTMENTS.length + 2);
-    expect(hitFor(fight("thalune", "emberoth"), STARTING_BATTLE_RULES)).toBe(115);
+    const steady = { ...STARTING_BATTLE_RULES, settings: { ...STARTING_BATTLE_RULES.settings, damageSpread: 0 } };
+    expect(hitFor(fight("thalune", "emberoth"), steady)).toBe(115);
     // Without the adjustment, the same hit is unchanged.
     expect(hitFor(fight("thalune", "emberoth"), { ...rules, damageAdjustments: [] })).toBe(100);
   });

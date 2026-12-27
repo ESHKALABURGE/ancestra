@@ -3,7 +3,8 @@ import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass } from "..
 import {
   classAndPurity,
   classAndStats,
-  STAND_IN_PLAIN_STATS,
+  STARTING_CLASS_STARTS,
+  STARTING_PLAIN_STATS,
   STARTING_CLASS_BONUSES,
   STARTING_CREATURE_STAT_SETTINGS as settings,
   statsFor,
@@ -48,7 +49,9 @@ function withMatching(classId: string, matching: number): Genes {
   return genes(BODY_PARTS.map((_, index) => (index < matching ? classId : others[index % 2])));
 }
 
-const plainStats = { ...STAND_IN_PLAIN_STATS, luck: 0.1 };
+const plainStats = { ...STARTING_PLAIN_STATS, luck: 0.1 };
+/** What a class starts from before its bonus: the plain stats with its own Health and Attack. */
+const startOf = (classId: string) => ({ ...plainStats, ...STARTING_CLASS_STARTS[classId] });
 const E = "emberoth";
 const G = "gravorn";
 const T = "thalune";
@@ -112,27 +115,27 @@ describe("class and purity (creatures.md 1.3)", () => {
 });
 
 describe("the class bonuses (creatures.md 3.2)", () => {
-  // The plain stand-in stats are Health 100, Attack 10, Defense 10 and Speed 20.
+  // Jason's starting numbers (creatures.md 6.1): Defense and Speed 100, and each class's own Health and Attack.
   test.each([
-    { classId: "emberoth", stat: "attack", at3: 11, at4: 12, at5: 13 },
-    { classId: "gravorn", stat: "defense", at3: 10.35, at4: 10.7, at5: 11.05 },
-    { classId: "zephyrn", stat: "speed", at3: 20.8, at4: 21.6, at5: 22.4 },
-    { classId: "briaroth", stat: "health", at3: 110, at4: 120, at5: 130 },
+    { classId: "emberoth", stat: "attack", at3: 115.5, at4: 126, at5: 136.5 },
+    { classId: "gravorn", stat: "defense", at3: 103.5, at4: 107, at5: 110.5 },
+    { classId: "zephyrn", stat: "speed", at3: 104, at4: 108, at5: 112 },
+    { classId: "briaroth", stat: "health", at3: 99, at4: 108, at5: 117 },
     { classId: "noctharn", stat: "luck", at3: 0.25, at4: 0.4, at5: 0.55 },
   ] as const)("$classId gets its bonus on $stat and on nothing else", ({ classId, stat, at3, at4, at5 }) => {
     for (const [matching, expected] of [[3, at3], [4, at4], [5, at5]] as const) {
       const result = classAndStats(withMatching(classId, matching), classes, settings);
       expect(result.classId).toBe(classId);
       expect(result.matchingParts).toBe(matching);
-      expect(result.stats).toEqual({ ...plainStats, [stat]: expected });
+      expect(result.stats).toEqual({ ...startOf(classId), [stat]: expected });
       expect(result.teamHealingShare).toBe(0);
     }
   });
 
-  test("thalune heals its team for a share of the damage it deals, and its stats stay plain", () => {
+  test("thalune heals its team for a share of the damage it deals, and its stats stay as it starts", () => {
     for (const [matching, share] of [[3, 0.06], [4, 0.12], [5, 0.18]] as const) {
       const result = classAndStats(withMatching("thalune", matching), classes, settings);
-      expect(result.stats).toEqual(plainStats);
+      expect(result.stats).toEqual(startOf("thalune"));
       expect(result.teamHealingShare).toBe(share);
     }
   });
@@ -166,12 +169,12 @@ describe("the class bonuses (creatures.md 3.2)", () => {
 
 describe("where stats come from (creatures.md 3.4)", () => {
   test("parts that do not match add nothing", () => {
-    // Three Emberoth parts with two Gravorn parts: plain Attack +10%, and no Defense from the Gravorn parts.
+    // Three Emberoth parts with two Gravorn parts: Attack +10%, and no Defense from the Gravorn parts.
     const withGravorn = classAndStats(genes([E, E, E, G, G]), classes, settings);
     const withZephyrn = classAndStats(genes([E, E, E, Z, Z]), classes, settings);
-    expect(withGravorn.stats).toEqual({ ...plainStats, attack: 11 });
+    expect(withGravorn.stats).toEqual({ ...startOf("emberoth"), attack: 115.5 });
     expect(withZephyrn.stats).toEqual(withGravorn.stats);
-    expect(classAndStats(genes([E, E, E, E, G]), classes, settings).stats).toEqual({ ...plainStats, attack: 12 });
+    expect(classAndStats(genes([E, E, E, E, G]), classes, settings).stats).toEqual({ ...startOf("emberoth"), attack: 126 });
   });
 
   test("two creatures of the same class and purity have the same stats, whatever their parts", () => {
@@ -197,7 +200,7 @@ describe("where stats come from (creatures.md 3.4)", () => {
   });
 
   test("the stats can be worked out from the class and the matching parts alone", () => {
-    expect(statsFor("briaroth", 4, settings)).toEqual({ stats: { ...plainStats, health: 120 }, teamHealingShare: 0 });
+    expect(statsFor("briaroth", 4, settings)).toEqual({ stats: { ...startOf("briaroth"), health: 108 }, teamHealingShare: 0 });
     expect(statsFor(WANDERYN_CLASS_ID, 0, settings)).toEqual({ stats: plainStats, teamHealingShare: 0 });
     expect(() => statsFor("briaroth", 2, settings)).toThrow("from 3 to 5 matching parts, not 2");
     expect(() => statsFor("briaroth", 6, settings)).toThrow("from 3 to 5 matching parts, not 6");
@@ -210,7 +213,7 @@ describe("the settings", () => {
   test("the starting settings hold the agreed numbers", () => {
     expect(settings.partsNeededForClass).toBe(3);
     expect(settings.plainLuckyHitChance).toBe(0.1);
-    expect(settings.plainStats).toBe(STAND_IN_PLAIN_STATS);
+    expect(settings.plainStats).toBe(STARTING_PLAIN_STATS);
     expect(Object.keys(STARTING_CLASS_BONUSES).sort()).toEqual(
       ["briaroth", "emberoth", "gravorn", "noctharn", "thalune", "zephyrn"],
     );
@@ -227,10 +230,10 @@ describe("the settings", () => {
       stats: plainStats,
       teamHealingShare: 0,
     });
-    expect(classAndStats(genes([E, E, E, E, G]), classes, strict).stats.attack).toBe(12);
+    expect(classAndStats(genes([E, E, E, E, G]), classes, strict).stats.attack).toBe(126);
   });
 
-  test("changing the plain stats changes every creature", () => {
+  test("changing the plain stats changes every creature with no numbers of its own", () => {
     const bigger = change({ plainStats: { health: 200, attack: 50, defense: 40, speed: 30 } });
     expect(classAndStats(genes([E, G, T, Z, N]), classes, bigger).stats).toEqual({
       health: 200,
@@ -239,7 +242,10 @@ describe("the settings", () => {
       speed: 30,
       luck: 0.1,
     });
-    expect(classAndStats(withMatching("emberoth", 5), classes, bigger).stats.attack).toBe(65);
+    // An Emberoth has its own Health and Attack, and takes the rest from the plain stats.
+    expect(classAndStats(withMatching("emberoth", 5), classes, bigger).stats).toMatchObject({ health: 75, attack: 136.5, defense: 40, speed: 30 });
+    const tuned = change({ classStarts: { ...STARTING_CLASS_STARTS, emberoth: { health: 60, attack: 200 } } });
+    expect(classAndStats(withMatching("emberoth", 5), classes, tuned).stats).toMatchObject({ health: 60, attack: 260 });
   });
 
   test("changing the plain chance of a lucky hit changes everyone without a Luck bonus", () => {
@@ -256,9 +262,9 @@ describe("the settings", () => {
         "placeholder-red": { kind: "teamHealing", percent: { 3: 1, 4: 2, 5: 3 } },
       },
     });
-    expect(classAndStats(withMatching("emberoth", 4), classes, tuned).stats.attack).toBe(13);
+    expect(classAndStats(withMatching("emberoth", 4), classes, tuned).stats.attack).toBe(136.5);
     expect(classAndStats(withMatching("placeholder-red", 5), classes, tuned).teamHealingShare).toBe(0.03);
-    expect(classAndStats(withMatching("gravorn", 4), classes, tuned).stats.defense).toBe(10.7);
+    expect(classAndStats(withMatching("gravorn", 4), classes, tuned).stats.defense).toBe(107);
   });
 
   test("settings that make no sense are refused", () => {
@@ -269,7 +275,7 @@ describe("the settings", () => {
     }
     expect(() => classAndStats(creature, classes, change({ plainLuckyHitChance: 1.5 }))).toThrow("from 0 to 1");
     expect(() =>
-      classAndStats(creature, classes, change({ plainStats: { ...STAND_IN_PLAIN_STATS, health: 0 } })),
+      classAndStats(creature, classes, change({ plainStats: { ...STARTING_PLAIN_STATS, health: 0 } })),
     ).toThrow("above zero");
     // A class in the table needs a size for every number of matching parts it can have.
     const missing = change({ classBonuses: { emberoth: { kind: "raiseStat", stat: "attack", percent: { 3: 10, 4: 20 } } } });

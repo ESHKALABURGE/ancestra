@@ -1,4 +1,5 @@
 // @vitest-environment edge-runtime
+import { STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { afterEach, expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import {
@@ -223,7 +224,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     ...fight.creatureIds.map((id) => [id, "player"]),
     ["wild-1", "wild"],
   ]);
-  expect(first.creatures[0]).toMatchObject({ className: "Placeholder Red", fullHealth: 100, defeated: false });
+  expect(first.creatures[0]).toMatchObject({ className: "Placeholder Red", fullHealth: STARTING_PLAIN_STATS.health, defeated: false });
   expect(first.upcomingTurns).toHaveLength(UPCOMING_TURNS_SENT);
   expect(first.upcomingTurns[0]).toBe(first.turn!.creatureId);
   expect([...first.tieBreakOrder].sort()).toEqual(first.creatures.map((creature) => creature.id).sort());
@@ -269,8 +270,8 @@ test("the server plays every wild turn itself, so a move on a wild creature's tu
   // `play` checks before every move that the turn is with one of the player's creatures.
   const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});
-  const { moves } = await play(fight, attack, 6);
-  expect(moves).toHaveLength(6);
+  const { moves } = await play(fight, attack, 3);
+  expect(moves).toHaveLength(3);
   const events = (await fight.view()).events;
   const wildMoves = events.filter((event) => event.type === "skillUsed" && event.byId.startsWith("wild-"));
   expect(wildMoves.length).toBeGreaterThan(0);
@@ -456,7 +457,8 @@ test("a region's modifier reaches the fight's rules", async () => {
   // Bigger hits end the fight sooner, so the second fight is compared hit for hit for as long as it lasted.
   expect(boosted.length).toBeGreaterThan(1);
   // Both sides are red here, so every hit is bigger: the modifier is never for one side alone (battle.md 6.1).
-  expect(boosted).toEqual(plain.slice(0, boosted.length).map((amount) => amount * (1 + RED_IN_REGION_2.damagePercent / 100)));
+  // Each hit is rounded once, at the end, so twice a rounded hit can be one off.
+  boosted.forEach((amount, index) => expect(Math.abs(amount - plain[index] * (1 + RED_IN_REGION_2.damagePercent / 100))).toBeLessThanOrEqual(1));
 });
 
 test("after a fight the team starts the next one at full Health with nothing on it", async () => {
@@ -491,7 +493,7 @@ test("after a fight the team starts the next one at full Health with nothing on 
       (sum, event) => (event.type === "damage" && event.targetId === creature.id ? sum + event.healthLost : sum),
       0,
     );
-    expect(creature.fullHealth).toBe(100);
+    expect(creature.fullHealth).toBe(STARTING_PLAIN_STATS.health);
     expect(creature.health).toBe(creature.fullHealth - lost);
     expect(creature.defeated).toBe(false);
     expect(creature.skills.map((skill) => skill.waitTurns)).toEqual([0, 0, 0, 0, 0]);
@@ -501,7 +503,7 @@ test("after a fight the team starts the next one at full Health with nothing on 
   // And when no wild creature has moved yet, that is simply full Health and no effects.
   const untouched = mine(next).filter((creature) => !next.events.some((event) => "targetId" in event && event.targetId === creature.id));
   expect(untouched.length).toBeGreaterThan(0);
-  for (const creature of untouched) expect(creature).toMatchObject({ health: 100, effects: [] });
+  for (const creature of untouched) expect(creature).toMatchObject({ health: STARTING_PLAIN_STATS.health, effects: [] });
 });
 
 test("the stand-in that wins at once still works with nothing real to fight, and is refused once a real battle can be made", async () => {

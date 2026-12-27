@@ -7,8 +7,8 @@
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import type { EffectName } from "../skills";
-import type { DamageAdjustment } from "./damage";
-import { STAND_IN_STRENGTH_MEANINGS } from "./settings";
+import { adjustedDamage, type DamageAdjustment } from "./damage";
+import { STRENGTH_MEANINGS } from "./settings";
 import {
   effectOn,
   fighterOf,
@@ -79,21 +79,22 @@ export function newEffectFrom(
   by: Fighter,
   target: Fighter,
   skillId: string | null,
+  battle: Battle,
   rules: BattleRules,
   random: Random,
 ): NewEffect | null {
   const from = { byId: by.id, skillId };
-  const { healthFor } = STAND_IN_STRENGTH_MEANINGS;
+  const { points, pointsEachTurn } = STRENGTH_MEANINGS;
   switch (effect.effect) {
     case "shield":
-      return { kind: "shield", size: healthFor(effect.strength, target.stats.health), turns: effect.turns, ...from };
+      return { kind: "shield", size: points(effect.strength), turns: effect.turns, ...from };
     case "recovery":
-      return { kind: "recovery", size: healthFor(effect.strength, target.stats.health), turns: effect.turns, ...from };
+      return { kind: "recovery", size: pointsEachTurn(effect.strength, effect.turns), turns: effect.turns, ...from };
     case "damageOverTime": {
-      // STAND-IN for card #28: each turn it deals what one hit of this strength would do right now.
-      const size = rules.damage({ attacker: by.stats, defender: target.stats, strength: effect.strength }, random);
-      if (!Number.isFinite(size) || size < 0) throw new Error("The damage formula gave an amount that makes no sense.");
-      return { kind: "damageOverTime", size, turns: effect.turns, ...from };
+      // Worked out once, as it lands: the formula and every bonus, with no chance and no luck. The total is
+      // shared equally between its turns (creatures.md 6.4).
+      const { adjusted } = adjustedDamage({ attacker: by, target, battle, skillId: skillId ?? "", strength: effect.strength }, rules, random);
+      return { kind: "damageOverTime", size: pointsEachTurn(adjusted, effect.turns), turns: effect.turns, ...from };
     }
     case "stun":
       return { kind: "stun", size: 0, turns: null, ...from };
@@ -117,11 +118,11 @@ export function newEffectFrom(
 
 /** Empower: the attacker deals more damage. The first damage adjustment. */
 export const empowerAdjustment: DamageAdjustment = ({ attacker }) =>
-  STAND_IN_STRENGTH_MEANINGS.shareFor(effectOn(attacker, "empower")?.size ?? 0);
+  STRENGTH_MEANINGS.shareFor(effectOn(attacker, "empower")?.size ?? 0);
 
 /** Expose: the target takes more damage. The second damage adjustment. */
 export const exposeAdjustment: DamageAdjustment = ({ target }) =>
-  STAND_IN_STRENGTH_MEANINGS.shareFor(effectOn(target, "expose")?.size ?? 0);
+  STRENGTH_MEANINGS.shareFor(effectOn(target, "expose")?.size ?? 0);
 
 /** The damage adjustments the skill effects themselves bring. Later cards add theirs after these. */
 export const EFFECT_DAMAGE_ADJUSTMENTS: readonly DamageAdjustment[] = [empowerAdjustment, exposeAdjustment];
@@ -353,7 +354,7 @@ function keepOneTargetable(working: WorkingBattle, side: string, rules: BattleRu
 
 /** Sets a creature's Speed from its normal Speed and the Speed effects on it. The lowest allowed Speed is held in `changeSpeed`. */
 function refreshSpeed(working: WorkingBattle, fighter: Fighter, rules: BattleRules): void {
-  const { shareFor } = STAND_IN_STRENGTH_MEANINGS;
+  const { shareFor } = STRENGTH_MEANINGS;
   const share = shareFor(effectOn(fighter, "speedUp")?.size ?? 0) - shareFor(effectOn(fighter, "speedDown")?.size ?? 0);
   working.turnOrder = changeSpeed(working.turnOrder, fighter.id, fighter.stats.speed * (1 + share), rules.turnOrder);
 }

@@ -48,6 +48,11 @@ export interface BattleSettings {
   plainAttackStrength: number;
   /** Owner: Jason (#18). A lucky hit does this many times its damage (creatures.md 3.1). */
   luckyHitMultiplier: number;
+  /**
+   * How far a hit moves up or down at random, as a share of its damage: 0.1 for up to 10% either way. With 0
+   * nothing is drawn for it. Jason owns it (#28).
+   */
+  damageSpread: number;
   /** Owner: Jason. How many of its own turns a creature stays invisible. The menu says "for a turn" (7.1). */
   invisibleTurns: number;
   /** Owner: Justin. The full turns of its own a creature must be targetable before it can hide again (7.3, Invisible rule 2). */
@@ -85,27 +90,31 @@ export const STARTING_BATTLE_SETTINGS: BattleSettings = {
   // STAND-IN for #28. The placeholder attack skills have strengths of 25 to 40.
   plainAttackStrength: 15,
   luckyHitMultiplier: 1.5,
+  // Jason's number (#28, creatures.md 6.2): a hit moves by up to 10% up or down.
+  damageSpread: 0.1,
   invisibleTurns: 1,
   seenTurnsBeforeHidingAgain: 1,
   // Justin's starting numbers. In a 3 against 3 battle, 60 turns is ten turns for every creature.
   suddenDeath: { startsAfterTurns: 60, firstDamageShare: 0.05, growthShare: 0.01 },
-  // STAND-IN until Justin confirms it.
+  // Jason's rule (#28): every percentage is added up and applied once.
   combineAdjustments: "add",
 };
 
 /**
- * STAND-IN for card #28 (the damage formula, Jason): what the strength on a skill effect means.
- * The sizes are Jason's and wait for the damage formula. Every meaning is here and nowhere else.
+ * What the strength on a skill effect means (Jason's guide in content/classes/README.md, #46, and
+ * docs/design/creatures.md section 6.4, #28). Built to his open pull requests (#348).
  *
- * - Strike, Sweep and Flurry: the strength goes into the damage formula as it is. A Sweep's
- *   "each for less" is the skill's own lower strength.
- * - Damage over time: each turn it deals what one hit of that strength would do, worked out with
- *   the stats at the moment it lands. No lucky hit, and no damage adjustment. (This one is in
- *   `effects.ts`, because it needs the damage formula.)
+ * - Strike and Sweep: the strength in the damage formula, where an ordinary skill is 30.
+ * - Flurry: the same, shared equally between its hits.
+ * - Damage over time: the same, shared equally between its turns.
+ * - Heal and Shield: points of Health. Recovery: points in total, shared equally between its turns.
+ * - Speed up or down, Empower and Expose: a percent.
  */
-export const STAND_IN_STRENGTH_MEANINGS = {
-  /** Heal, Shield and Recovery: the strength is a percent of the target's full Health. Never less than 1. */
-  healthFor: (strength: number, fullHealth: number): number => Math.max(1, Math.round((fullHealth * strength) / 100)),
-  /** Speed up or down, Empower and Expose: the strength is a percent. */
+export const STRENGTH_MEANINGS = {
+  /** Heal and Shield: whole points of Health, and never less than 1. */
+  points: (strength: number): number => Math.max(1, Math.round(strength)),
+  /** What each turn of an effect gives when its strength is the total: whole points, and never less than 1. */
+  pointsEachTurn: (total: number, turns: number): number => Math.max(1, Math.round(total / turns)),
+  /** Speed up or down, Empower and Expose: a percent, as a share. */
   shareFor: (strength: number): number => strength / 100,
 };

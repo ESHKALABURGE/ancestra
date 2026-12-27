@@ -55,6 +55,8 @@ export interface AtBattleStart {
   id: string;
   /** The effect from the menu (battle.md 7.1), written the way a skill writes it. */
   effect: SkillEffect;
+  /** True when the effect's strength is a percent of the creature's own full Health, and not points. */
+  percentOfHealth?: true;
 }
 
 /** One class's own effect. Only these three kinds are allowed (creatures.md 3.4). */
@@ -66,19 +68,17 @@ export type ClassEffectSettings = Readonly<Record<string, ClassEffectSetting>>;
 /**
  * STAND-IN for card #28 (the damage formula, Jason). Jason's decision says Noctharn's poison is
  * "small" and that over its 4 turns it is worth a little under half of an ordinary attack. It
- * gives no number. This is the strength of each turn of it, with the meaning every damage over
- * time has for now (`STAND_IN_STRENGTH_MEANINGS`): 3 a turn is 12 over 4 turns, against placeholder
- * attacks of 25 to 40.
+ * gives no number. This is its strength over all its turns together, as on a skill
+ * (`STRENGTH_MEANINGS`): 12 is 3 a turn, against an ordinary attack of 30.
  */
-export const STAND_IN_SMALL_POISON_STRENGTH = 3;
+export const STAND_IN_SMALL_POISON_STRENGTH = 12;
 
 /**
  * Jason's starting numbers (docs/design/creatures.md section 3.4), to be tuned after playing (#138).
  * A Wanderyn is not listed, so it has none.
  *
- * A strength here means what it means on a skill (`STAND_IN_STRENGTH_MEANINGS`): for a Shield, a
- * percent of the creature's full Health, and for Speed, a percent. If card #28 changes those
- * meanings, these must still come to Jason's sizes.
+ * A strength here means what it means on a skill (`STRENGTH_MEANINGS`), except where `percentOfHealth` says
+ * it is a percent of the creature's own full Health.
  */
 export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
   // Flare Up: 20% more damage while below half of its Health.
@@ -89,7 +89,7 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     moreDamageShare: 0.2,
   },
   // Standing Stones: starts each battle with a Shield of 11% of its full Health, for 3 of its turns.
-  gravorn: { kind: "atBattleStart", id: "standing-stones", effect: { effect: "shield", strength: 11, turns: 3 } },
+  gravorn: { kind: "atBattleStart", id: "standing-stones", effect: { effect: "shield", strength: 11, turns: 3 }, percentOfHealth: true },
   // Clear Water: when it hits, a 20% chance to Cleanse one creature on its team.
   thalune: {
     kind: "chanceOnHit",
@@ -136,7 +136,7 @@ export const STAND_IN_TEAM_HEALING_AMOUNT = (healthTaken: number, share: number)
 const KEYS: Record<ClassEffectSetting["kind"], readonly string[]> = {
   moreDamageWhile: ["kind", "id", "condition", "moreDamageShare"],
   chanceOnHit: ["kind", "id", "chance", "effect", "landsOn"],
-  atBattleStart: ["kind", "id", "effect"],
+  atBattleStart: ["kind", "id", "effect", "percentOfHealth"],
 };
 const HITS: readonly SkillEffect["effect"][] = ["strike", "sweep", "flurry"];
 const AT_ONCE: readonly SkillEffect["effect"][] = [...HITS, "heal", "cleanse"];
@@ -230,10 +230,10 @@ export function classEffectRules(settings: ClassEffectSettings): ClassEffectRule
       return isTrue ? setting.moreDamageShare : 0;
     },
 
-    atBattleStart: ({ creature }, rules, random) => {
+    atBattleStart: ({ creature, battle }, rules, random) => {
       const setting = settingOf(creature);
       if (setting?.kind !== "atBattleStart") return null;
-      const effect = newEffectFrom(setting.effect, creature, creature, null, rules, random);
+      const effect = newEffectFrom(sizedFor(setting, creature), creature, creature, null, battle, rules, random);
       return effect && { effectId: setting.id, actions: [{ do: "addEffect", targetId: creature.id, effect }] };
     },
 
@@ -254,7 +254,7 @@ export function classEffectRules(settings: ClassEffectSettings): ClassEffectRule
       const pick = randomIndex(random, Math.max(1, standing.length));
       if (roll >= setting.chance || standing.length === 0) return null;
       const target = standing[pick];
-      const effect = newEffectFrom(setting.effect, actor, target, null, rules, random);
+      const effect = newEffectFrom(setting.effect, actor, target, null, battle, rules, random);
       return effect && { effectId: setting.id, actions: [{ do: "addEffect", targetId: target.id, effect }] };
     },
   };
@@ -275,6 +275,12 @@ export const teamHealing: TurnThatHitHook = ({ actor, battle, hits }) => {
   if (!(amount > 0) || !target || target.health >= target.stats.health) return null;
   return { effectId: TEAM_HEALING_ID, actions: [{ do: "heal", targetId: target.id, amount }] };
 };
+
+/** The effect as it is for this creature: a percent of its full Health becomes points. */
+function sizedFor({ effect, percentOfHealth }: AtBattleStart, creature: Fighter): SkillEffect {
+  if (!percentOfHealth || !("strength" in effect)) return effect;
+  return { ...effect, strength: (effect.strength * creature.stats.health) / 100 };
+}
 
 const hasSomethingToRemove = (fighter: Fighter): boolean =>
   fighter.effects.some((effect) => HARMFUL_EFFECTS.includes(effect.kind));

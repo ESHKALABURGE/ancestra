@@ -429,14 +429,17 @@ Four things can make a hit bigger or smaller today:
 
 One hit is worked out in this order:
 
-1. The damage formula gives the hit's damage (#28).
+1. The damage formula gives the hit's damage: strength × Attack ÷ Defense (#28).
 2. Every change that applies is **added together**, and the total is applied once. The changes are not multiplied one on top of another.
-3. A lucky hit multiplies the result, which is then rounded to a whole number.
+3. It moves by up to 10% up or down, at random.
+4. A lucky hit multiplies the result, which is then rounded to a whole number. A hit always does at least 1.
 4. A shield absorbs what it can, last of all.
 
 **Example:** a 15% class advantage and a 20% Empower on the same hit give 35% more damage, not 38%.
 
-**Adding is a stand-in**, for Justin to confirm. It is one setting, so changing to multiplying touches no other rule.
+**Adding is Jason's rule too** (#28). It is one setting, so changing to multiplying would touch no other rule.
+
+**Damage over time** goes through the first two steps once, as it lands, and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
 
 ### 7.9 When class effects and Thalune's healing happen in a battle (#269)
 
