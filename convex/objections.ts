@@ -6,7 +6,7 @@ import { mutation, type QueryCtx } from "./_generated/server";
 import { findPlayer } from "./session";
 import { OBJECTION_DAYS_AFTER, OBJECTION_MAX_LETTERS } from "./settings";
 
-// Objecting to another player's entry, and taking an objection back (card #66). The rules are docs/design/honesty.md.
+// Objecting to another player's entry, taking an objection back (card #66) and replying to one (card #120). The rules are docs/design/honesty.md.
 // An objection is open until it is withdrawn. Its row is always kept: the disputed percentage (#123) counts an
 // entry as disputed when it has an open one, also after the entry is removed.
 
@@ -82,5 +82,23 @@ export const withdraw = mutation({
     if (!isOpen(objection)) throw new ConvexError("You already withdrew this.");
     if ((await ctx.db.get(objection.logId))?.removedAt !== undefined) throw new ConvexError("This entry was already removed.");
     await ctx.db.patch(objection._id, { withdrawnAt: Date.now() });
+  },
+});
+
+/** The player who ticked an entry answers an open objection to it, once. There is no time limit. */
+export const reply = mutation({
+  args: { objectionId: v.id("objections"), text: v.string() },
+  handler: async (ctx, args) => {
+    const me = await findPlayer(ctx);
+    if (!me) throw new ConvexError("Please sign in again.");
+    const objection = await ctx.db.get(args.objectionId);
+    const log = objection && (await ctx.db.get(objection.logId));
+    if (!objection || !log) throw new ConvexError("That objection does not exist.");
+    if (log.playerId !== me._id) throw new ConvexError("Only the player who ticked the task can reply.");
+    if (!isOpen(objection)) throw new ConvexError("This objection was withdrawn.");
+    if (log.removedAt !== undefined) throw new ConvexError("This entry was already removed.");
+    if (objection.reply) throw new ConvexError("You already replied to this.");
+    const text = written(args.text, "your reply");
+    await ctx.db.patch(objection._id, { reply: { text, repliedAt: Date.now() } });
   },
 });

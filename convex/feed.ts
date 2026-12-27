@@ -43,6 +43,7 @@ export const latest = query({
           who: nameOf(one.objectorId),
           reason: one.reason,
           mine: one.objectorId === me._id,
+          reply: one.reply?.text ?? null,
         })),
       };
     });

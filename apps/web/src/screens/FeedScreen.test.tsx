@@ -49,6 +49,7 @@ const objection = (details: Partial<FeedEntry["objections"][number]> = {}): Feed
   who: "Bea",
   reason: "It rained all day.",
   mine: false,
+  reply: null,
   ...details,
 });
 
@@ -66,4 +67,12 @@ test("an objection shows on its entry with who and why, and only the objector ca
   const own = entry({ objections: [objection({ mine: true })] });
   expect(buttonsIn(page(own)).map((button) => button.label)).toEqual(["Withdraw"]);
   expect(buttonsIn(page({ ...own, removed: true }))).toEqual([]);
+});
+
+test("only the player who ticked it can reply, once, and everyone sees the reply", () => {
+  const mine = entry({ mine: true, objections: [objection()] });
+  expect(buttonsIn(page(mine)).map((button) => button.name)).toEqual(["Remove Sample run", "Reply to Bea about Sample run"]);
+  const answered = [objection({ reply: "I ran indoors." })];
+  expect(buttonsIn(page({ ...mine, objections: answered })).map((button) => button.label)).toEqual(["Remove"]);
+  expect(read(page(entry({ objections: answered })))).toContain("Ada replied: I ran indoors.");
 });

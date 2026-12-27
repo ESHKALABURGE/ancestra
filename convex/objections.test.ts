@@ -83,3 +83,42 @@ test("once an entry is removed its objections are settled: no new one, and an op
   await expect(object(mara)).rejects.toThrow("already removed");
   await expect(withdraw(luis, (await entry(luis)).objections[0].id)).rejects.toThrow("already removed");
 });
+
+test("the player who ticked it replies once, and both players see the reply", async () => {
+  const { t, tala, luis, mara, entry, object } = await start();
+  await object(luis);
+  const [{ id: objectionId, reply }] = (await entry(luis)).objections;
+  expect(reply).toBeNull();
+  const answer = (person: typeof tala, text = "I ran indoors.") => person.mutation(api.objections.reply, { objectionId, text });
+  await expect(answer(luis)).rejects.toThrow("Only the player who ticked");
+  await expect(answer(mara)).rejects.toThrow("Only the player who ticked");
+  await expect(t.mutation(api.objections.reply, { objectionId, text: "Hello." })).rejects.toThrow("sign in");
+  await expect(answer(tala, " ")).rejects.toThrow("Write your reply");
+  at("2027-01-20T12:00:00"); // long after new objections closed
+  await answer(tala);
+  for (const person of [tala, luis]) expect((await entry(person)).objections).toMatchObject([{ who: "luis", reply: "I ran indoors." }]);
+  await expect(answer(tala)).rejects.toThrow("already replied");
+});
+
+test("each objection to an entry gets its own reply", async () => {
+  const { tala, luis, mara, entry, object } = await start();
+  await object(luis);
+  await object(mara);
+  const [, second] = (await entry(tala)).objections;
+  await tala.mutation(api.objections.reply, { objectionId: second.id, text: "Ask Luis." });
+  expect((await entry(mara)).objections).toMatchObject([
+    { who: "luis", reply: null },
+    { who: "mara", reply: "Ask Luis." },
+  ]);
+});
+
+test("a withdrawn objection and a removed entry take no reply", async () => {
+  const { tala, luis, mara, entry, entryId, object, withdraw } = await start();
+  await object(luis);
+  await object(mara);
+  const [first, second] = (await entry(tala)).objections;
+  await withdraw(luis, first.id);
+  await expect(tala.mutation(api.objections.reply, { objectionId: first.id, text: "No." })).rejects.toThrow("withdrawn");
+  await tala.mutation(api.tasks.remove, { entryId });
+  await expect(tala.mutation(api.objections.reply, { objectionId: second.id, text: "No." })).rejects.toThrow("already removed");
+});

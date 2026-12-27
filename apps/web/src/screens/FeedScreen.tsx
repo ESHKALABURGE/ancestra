@@ -23,6 +23,7 @@ export function FeedScreen() {
   const remove = useMutation(api.tasks.remove);
   const object = useMutation(api.objections.object);
   const withdraw = useMutation(api.objections.withdraw);
+  const reply = useMutation(api.objections.reply);
   const { message, sending, send } = useSending();
   if (!feed) return <Card>Loading…</Card>;
   return (
@@ -70,6 +71,21 @@ export function FeedScreen() {
                       >
                         Withdraw
                       </Button>
+                    )}
+                    {entry.mine && !entry.removed && one.reply === null && (
+                      <AskText
+                        label="Reply"
+                        spokenName={`Reply to ${one.who} about ${entry.task}`}
+                        question="Your reply. Everyone will see this, and you can only send one."
+                        yes="Send reply"
+                        disabled={sending}
+                        onSend={(text) => send(() => reply({ objectionId: one.id, text }), "Your reply was sent.")}
+                      />
+                    )}
+                    {one.reply !== null && (
+                      <p>
+                        <strong>{entry.who}</strong> replied: {one.reply}
+                      </p>
                     )}
                   </li>
                 ))}
