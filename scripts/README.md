@@ -36,7 +36,7 @@ node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/deve
 
 1. **Make the live key.** In the Convex dashboard open the project, switch to its **Production** deployment, open **Settings**, find **Deploy keys** and generate one. It starts with `prod:`. Treat it like a password: never paste it in a chat, a card or a file.
 2. **Give it to Cloudflare.** In the Pages project open **Settings**, then the variables, and add `CONVEX_DEPLOY_KEY` as a **secret** for **Production** only. Do not add it to Preview.
-3. **Change the build command** in the same Cloudflare settings from `npm run build` to `npm run build:site`.
+3. **Change the build command** in the same Cloudflare settings from `npm run build` to `npm run build:site`. **Do this only just before the release in step 4.** The setting counts for every branch, so a branch that does not have `build:site` yet stops getting a preview until `develop` is merged into it.
 4. **Release.** Merge a pull request from `develop` into `main`. Cloudflare then updates the live database and publishes the site.
 5. **Check it.** All four sign up on the live address. Accounts from the previews do not exist there, because it is a different database.
 
