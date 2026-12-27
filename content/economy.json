@@ -1,14 +1,21 @@
 {
   "schemaVersion": 1,
-  "description": "Single source of truth for Ancestra XP curve, Total-Level unlocks and all Energy costs (D-47, #37). Uses 5x whole-number Energy scale so every action is a clean integer.",
+  "description": "Single source of truth for Ancestra XP curve, Season 1 Total-Level unlocks and all Energy costs (D-47, #37). Uses 5x whole-number Energy scale calibrated to Round #359's 2-3 month Season 1 (zero quiet steps, rarer catches, fair egg-vs-fights trade-off).",
   "energyScale": {
     "multiplier": 5,
     "dailyEnergyCap": null,
     "typicalActiveDayBenchmark": 500,
     "leanPerSkillDailyTarget": 115,
+    "maxFiveSkillDailyEnergy": 575,
     "morningResetEnergy": 0,
     "newAccountOneTimeWelcomeEnergy": 0,
-    "notes": "No daily earning cap (D-59). Every day starts at 0 Energy with no free energy (D-09, #52 / PR #213)."
+    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills. IMPORTANT: Kristian's server task rewards (convex/standIns.ts) and step cost (1 move = 1 Energy) must switch to this 5x scale simultaneously when PR #255 merges."
+  },
+  "worldMovement": {
+    "movesPerEnergy": 1,
+    "runAwayMoves": 2,
+    "quietMovesAfterFight": 0,
+    "notes": "Round #359 locked rules: 1 move = 1 Energy, Run away = 2 moves (2 Energy), zero quiet steps after a fight. On a 500-Energy benchmark day, Open ground/Shallow water (10%) yields ~50 fights (10 Energy/fight), Wild growth (20%) yields ~100 fights (5 Energy/fight), and mixed exploring (~7.5 Energy/fight) yields ~67 fights."
   },
   "energyCosts": {
     "walkStep": 1,
@@ -17,22 +24,29 @@
     "fastTravelPerMap": 5,
     "fastTravelMin": 5,
     "captureBoosts": [
-      25,
-      50,
-      100
+      15,
+      30,
+      55
     ],
-    "breedingEgg": 150,
-    "bossAttempt": 125,
-    "pvpWagerCapPerMatch": 150,
-    "pvpWagerCapPerDay": 300
+    "breedingEgg": 50,
+    "bossAttempt": 75,
+    "pvpWagerCapPerMatch": 100,
+    "pvpWagerCapPerDay": 250
+  },
+  "bossCadence": {
+    "attemptsPerDayBeforeFirstWin": null,
+    "attemptsPerDayAfterFirstWin": 1,
+    "targetGoodTeamWinRate": "1 in 3",
+    "notes": "Paid on entry win or lose (D-63, D-81). Before first kill, repeatable grindable (3 tries for a 1-in-3 team = 225 Energy + 20 fast travel = 245 Energy, fitting inside a typical 275-Energy 3-skill day; confirm Justin's Round #359 section 6 Q1). After first win, 1 attempt/day (75 Energy + 20 travel = 95 Energy = 19% of 500 benchmark)."
   },
   "totalLevelUnlocks": {
-    "standInNote": "Synced with Jasper's #36 proposal (PR #253); tunable in one place once #36 merges.",
+    "standInNote": "Synced with Jasper's Round #359 Season 1 calibration in #36 (PR #253); tunable in one place once #36 merges.",
     "startingTotalLevel": 5,
     "maxTotalLevel": 495,
-    "breeding": 20,
-    "rareWildsOutsideStartRegion": 30,
-    "firstLockedRegion": 40,
+    "region2OpenFromDay1": true,
+    "breeding": 40,
+    "rareWildsOutsideStartRegion": 60,
+    "firstLockedRegion": 100,
     "firstLockedRegionRequiresBossWin": true
   },
   "levelCurve": {
