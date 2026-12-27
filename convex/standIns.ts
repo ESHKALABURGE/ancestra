@@ -52,3 +52,10 @@ export const WILD_ENCOUNTER_REF = "stand-in";
 
 // Until Justin's battles are joined on: every fight that is fought is won.
 export const standInBattle = (): "win" | "loss" => "win";
+
+// Until Jasper settles the unlock table (#36): PLACEHOLDER levels, kept low so they can be tried. Total level starts at 5.
+export const UNLOCKS = {
+  breeding: { name: "Breeding", level: 8 },
+  "locked-region": { name: "The locked region", level: 10 },
+} as const;
+export type UnlockId = keyof typeof UNLOCKS;

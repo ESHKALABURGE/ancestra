@@ -27,7 +27,8 @@ export function Game() {
       title={PRIMARY_DESTINATIONS.find((d) => d.id === screen)?.label}
       status={
         <>
-          <Badge tone="energy">Energy {me.energy}</Badge> <Badge>{me.displayName}</Badge>{" "}
+          <Badge tone="energy">Energy {me.energy}</Badge> <Badge tone="level">Total level {me.totalLevel}</Badge>{" "}
+          <Badge>{me.displayName}</Badge>{" "}
           <Button size="small" variant="ghost" onClick={() => void signOut()}>
             Sign out
           </Button>

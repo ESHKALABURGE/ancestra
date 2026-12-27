@@ -2,7 +2,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { Badge, Button, Card } from "../ui-kit";
+import { Badge, Button, Card, StatBar } from "../ui-kit";
+import { UnlocksCard } from "./UnlocksCard";
 import { useAction } from "./useAction";
 
 export const SKILL_NAMES: Record<LifeSkillId, string> = {
@@ -35,8 +36,14 @@ export function TasksScreen() {
     <>
       <p role="status">{message}</p>
       {list.lifeSkills.map((skill) => (
-        <Card key={skill.id} title={SKILL_NAMES[skill.id]}>
-          <p>{skill.xp} XP so far</p>
+        <Card key={skill.id} title={`${SKILL_NAMES[skill.id]}, level ${skill.level}`}>
+          <StatBar
+            label="XP to next level"
+            ariaLabel={`${SKILL_NAMES[skill.id]} XP`}
+            value={skill.xpIntoLevel}
+            max={skill.xpForNextLevel ?? skill.xpIntoLevel}
+            tone="xp"
+          />
           {list.tasks
             .filter((task) => task.lifeSkillId === skill.id)
             .map((task) => (
@@ -55,6 +62,7 @@ export function TasksScreen() {
             ))}
         </Card>
       ))}
+      <UnlocksCard />
     </>
   );
 }

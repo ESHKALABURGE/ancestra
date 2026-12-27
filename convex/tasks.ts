@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import type { Id } from "./_generated/dataModel";
@@ -30,7 +31,10 @@ export const list = query({
       .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
       .collect();
     return {
-      lifeSkills: LIFE_SKILL_IDS.map((id) => ({ id, xp: xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0 })),
+      lifeSkills: LIFE_SKILL_IDS.map((id) => {
+        const xp = xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0;
+        return { id, xp, ...levelFromXp(xp) };
+      }),
       tasks: await Promise.all(
         TASKS.map(async (task) => ({
           ...task,

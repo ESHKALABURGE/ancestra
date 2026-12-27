@@ -1,13 +1,14 @@
 import { ConvexError, v } from "convex/values";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
-import { takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
+import { neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { TRAVEL_ENERGY_PER_MAP, WALKING, WILD_ENCOUNTER_REF } from "./standIns";
-import { isOpen, WORLD } from "./world";
+import { gateOf, regionsOpenTo } from "./unlocks";
+import { WORLD } from "./world";
 
 /** The map the signed-in player stands on. */
 export const here = query({
@@ -36,6 +37,7 @@ export const worldMap = query({
   handler: async (ctx) => {
     const player = await findPlayer(ctx);
     if (!player) return null;
+    const isOpen = await regionsOpenTo(ctx, player);
     const away = mapsAway(player.position, WORLD, isOpen);
     return {
       at: { region: player.position.region, map: player.position.map },
@@ -44,6 +46,7 @@ export const worldMap = query({
         label: region.label,
         cell: region.cell,
         open: isOpen(region),
+        gate: gateOf(region, player),
         maps: region.maps.map(({ map, boss }) => {
           const key = mapKey({ region: region.cell, map });
           const visited = player.visitedMaps.includes(key);
@@ -61,11 +64,10 @@ export const worldMap = query({
   },
 });
 
-const REFUSALS: Record<Refusal, string> = {
+const REFUSALS: Record<Exclude<Refusal, "locked">, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",
   "no-crossing": "There is no way through here. Regions join in the middle of the side they share.",
-  locked: "That region is locked.",
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
 
@@ -75,8 +77,15 @@ export const move = mutation({
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
-    if (!step.ok) throw new ConvexError(REFUSALS[step.reason]);
+    if (!step.ok) {
+      if (step.reason !== "locked") throw new ConvexError(REFUSALS[step.reason]);
+      const region = findRegion(WORLD, neighbour(player.position, direction)!.region)!;
+      const { level, bossBeaten } = gateOf(region, player)!;
+      const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
+      throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);
+    }
     const { position, energy, movesLeft, quietMovesLeft } = step.walker;
     const key = mapKey(position);
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
@@ -107,7 +116,7 @@ export const travel = mutation({
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
     const key = mapKey(to);
     if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
-    const distance = mapsAway(player.position, WORLD, isOpen).get(key);
+    const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
     if (distance === undefined) throw new ConvexError("That region is locked.");
     if (distance === 0) throw new ConvexError("You are already on that map.");
     const cost = distance * TRAVEL_ENERGY_PER_MAP;

@@ -26,7 +26,7 @@ test("a refused step changes nothing", async () => {
   const tala = await newPlayer(t, "tala");
   const position = { region: { x: 1, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 14, y: 7 } };
   await setPlayer(t, { energy: 20, position });
-  await expect(tala.mutation(api.walk.move, { direction: "right" })).rejects.toThrow("locked");
+  await expect(tala.mutation(api.walk.move, { direction: "right" })).rejects.toThrow("total level 10 and after you beat the boss");
   expect(await tala.query(api.walk.here, {})).toMatchObject({ position });
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
 });

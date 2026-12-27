@@ -48,6 +48,12 @@ export function WorldMapCard() {
       <h3>
         {shown.label} <Badge tone={shown.open ? "neutral" : "locked"}>{shown.open ? "Open" : "Locked"}</Badge>
       </h3>
+      {!shown.open && shown.gate && (
+        <p>
+          Opens at total level {shown.gate.level}
+          {shown.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
+        </p>
+      )}
       <Grid
         size={WORLD_SIZE.maps}
         tile="minmax(0, 80px)"
