@@ -6,11 +6,15 @@ import {
   CREATURE_CLASS_IDS,
   CREATURE_PART_SLOTS,
   ClassBadge,
+  MysterySkillCard,
+  RegionModifierBanner,
   RpgInput,
   RpgModal,
   RpgSelect,
   RpgTextarea,
   colors,
+  formatModifierPercent,
+  formatRegionModifierHeadline,
 } from "./index";
 import { kitCss } from "./styles";
 
@@ -26,6 +30,67 @@ function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+describe("MysterySkillCard (#196, D-75)", () => {
+  test("renders dark-plum & gilded ? card for every body part slot while hiding skill info", () => {
+    for (const part of CREATURE_PART_SLOTS) {
+      const out = html(<MysterySkillCard part={part} />);
+      expect(out).toContain('data-mystery="true"');
+      expect(out).toContain(`data-part="${part}"`);
+      expect(out).toContain('<span class="anc-mystery-card__q">?</span>');
+      expect(out).toContain("Undiscovered");
+      expect(out).toContain('role="group"');
+      expect(out).toContain("anc-mystery-card__shimmer");
+    }
+  });
+
+  test("supports compact and EX mystery variants", () => {
+    const out = html(<MysterySkillCard part="crown" compact ex />);
+    expect(out).toContain("anc-mystery-card--compact");
+    expect(out).toContain("anc-mystery-card--ex");
+    expect(out).toContain('aria-label="Undiscovered Crown skill (EX)"');
+    expect(out).toContain(">EX</span>");
+    expect(out).not.toContain("anc-mystery-card__caption");
+  });
+});
+
+describe("RegionModifierBanner (#196, D-76)", () => {
+  test("formats signed damage percentages cleanly", () => {
+    expect(formatModifierPercent(10)).toBe("+10%");
+    expect(formatModifierPercent(-15)).toBe("-15%");
+    expect(formatModifierPercent(0)).toBe("0%");
+    expect(formatModifierPercent(Number.NaN)).toBe("0%");
+    expect(formatRegionModifierHeadline("Volcano Slopes", "Emberoth", 10)).toBe(
+      "+10% Emberoth damage in Volcano Slopes",
+    );
+  });
+
+  test("renders buff banner with class emblem, headline, and D-76 tooltip", () => {
+    const out = html(<RegionModifierBanner regionName="Volcano Slopes" classId="emberoth" damagePercent={10} />);
+    expect(out).toContain("anc-region-banner--buff");
+    expect(out).toContain("anc-region-banner--emberoth");
+    expect(out).toContain("+10% Emberoth damage in Volcano Slopes");
+    expect(out).toContain("never in PvP");
+    expect(out).toContain('title="Applies to every Emberoth fighting in Volcano Slopes');
+  });
+
+  test("renders debuff banner and compact mode", () => {
+    const out = html(
+      <RegionModifierBanner
+        regionName="Mist Basin"
+        classId="thalune"
+        damagePercent={-12}
+        compact
+        tooltip="Custom note"
+      />,
+    );
+    expect(out).toContain("anc-region-banner--debuff");
+    expect(out).toContain("anc-region-banner--compact");
+    expect(out).toContain("-12%");
+    expect(out).toContain('title="Custom note"');
+    expect(out).not.toContain("anc-region-banner__note");
+  });
+});
 
 describe("ClassBadge", () => {
   test("renders all 6 root classes and Wanderyn with accessible contrast and icons", () => {
