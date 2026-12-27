@@ -1,0 +1,9 @@
+import { kitCss } from "./styles";
+
+/**
+ * Mount once near the top of the app. Injects the kit's stylesheet.
+ * The CSS is a fixed string built from tokens.ts (no player input), so inserting it raw is safe.
+ */
+export function ThemeStyles() {
+  return <style data-ancestra-ui-kit="" dangerouslySetInnerHTML={{ __html: kitCss }} />;
+}
