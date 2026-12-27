@@ -198,6 +198,7 @@ describe("a whole challenge", () => {
     expect(readyRefusal(you({ inChallenge: true }), they({ inChallenge: true }), offer, settings)).toBeNull();
     expect(readyRefusal(you({ inFight: true }), they(), offer, settings)).toBe("youInFight");
     expect(readyRefusal(you(), they({ inFight: true }), offer, settings)).toBe("theyInFight");
+    expect(readyRefusal(you(), they({ online: false }), offer, settings)).toBe("theyAreOffline");
     expect(readyRefusal(you(), they({ creatures: 1 }), offer, settings)).toBe("theyHaveTooFewCreatures");
     expect(readyRefusal(you({ creatures: 1 }), they(), offer, settings)).toBe("youHaveTooFewCreatures");
     expect(readyRefusal(you(), they({ energy: 29 }), offer, settings)).toBe("wagerAboveTheirEnergy");
