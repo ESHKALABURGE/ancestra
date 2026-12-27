@@ -7,6 +7,7 @@ import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.t
 import { Badge, Button, Card } from "../ui-kit";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
+import { WorldMapCard } from "./WorldMapCard";
 
 const KEYS: Record<string, Direction> = {
   ArrowUp: "up",
@@ -21,8 +22,18 @@ const DIRECTIONS: [Direction, string][] = [
   ["right", "Right"],
 ];
 
-/** The map the player is on, with arrow buttons and arrow keys (D-69). Plain on purpose. */
+/** The map the player is on, then the whole world. */
 export function WorldScreen() {
+  return (
+    <>
+      <MapCard />
+      <WorldMapCard />
+    </>
+  );
+}
+
+/** Walking, with arrow buttons and arrow keys (D-69). Plain on purpose. */
+function MapCard() {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.

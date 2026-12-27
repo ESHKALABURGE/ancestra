@@ -44,3 +44,17 @@ test("crossing into the next region saves the new map and remembers it as visite
   const saved = await t.run((ctx) => ctx.db.query("players").first());
   expect(saved!.visitedMaps).toEqual(["1,1/1,1", "0,1/2,1"]);
 });
+
+test("the world map tells open regions from locked ones and marks the maps you have been to", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const { at, regions } = (await tala.query(api.walk.worldMap, {}))!;
+  expect(at).toEqual({ region: { x: 1, y: 1 }, map: { x: 1, y: 1 } });
+  expect(regions.map((r) => [r.label, r.open])).toEqual([
+    ["Region 1", true],
+    ["Region 2", true],
+    ["Locked region", false],
+  ]);
+  const visited = regions.flatMap((r) => r.maps.filter((m) => m.visited).map((m) => [r.label, m.map]));
+  expect(visited).toEqual([["Region 1", { x: 1, y: 1 }]]);
+});

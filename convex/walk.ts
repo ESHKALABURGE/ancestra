@@ -25,6 +25,29 @@ export const here = query({
   },
 });
 
+/** The whole world: which regions are open to this player, and which maps they have been to. */
+export const worldMap = query({
+  args: {},
+  handler: async (ctx) => {
+    const player = await findPlayer(ctx);
+    if (!player) return null;
+    return {
+      at: { region: player.position.region, map: player.position.map },
+      regions: WORLD.map((region) => ({
+        id: region.id,
+        label: region.label,
+        cell: region.cell,
+        open: isOpen(region),
+        maps: region.maps.map(({ map, boss }) => ({
+          map,
+          boss: boss !== undefined,
+          visited: player.visitedMaps.includes(mapKey({ region: region.cell, map })),
+        })),
+      })),
+    };
+  },
+});
+
 const REFUSALS: Record<Refusal, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",

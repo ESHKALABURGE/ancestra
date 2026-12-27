@@ -1,0 +1,58 @@
+import { useQuery } from "convex/react";
+import { useState } from "react";
+import { api } from "../../../../convex/_generated/api";
+import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
+import { Badge, Button, Card } from "../ui-kit";
+import { Grid } from "./Grid";
+
+/** The world of regions. Pressing one shows its maps. Plain on purpose; Jasper styles it later. */
+export function WorldMapCard() {
+  const world = useQuery(api.walk.worldMap);
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!world) return <Card title="The world">Loading…</Card>;
+
+  const current = world.regions.find((region) => sameCell(region.cell, world.at.region))!;
+  const shown = world.regions.find((region) => region.id === chosen) ?? current;
+  const cells = Array.from({ length: WORLD_SIZE.regions ** 2 }, (_, i) => ({
+    x: i % WORLD_SIZE.regions,
+    y: Math.floor(i / WORLD_SIZE.regions),
+  }));
+  return (
+    <Card title="The world">
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${WORLD_SIZE.regions}, minmax(0, 1fr))`, gap: 4 }}>
+        {cells.map((cell) => {
+          const region = world.regions.find((r) => sameCell(r.cell, cell));
+          if (!region) {
+            return (
+              <Button key={`${cell.x},${cell.y}`} disabled>
+                Later
+              </Button>
+            );
+          }
+          return (
+            <Button key={region.id} aria-pressed={region === shown} onClick={() => setChosen(region.id)}>
+              {region.label}
+              {region === current ? " ●" : ""} ({region.open ? "open" : "locked"})
+            </Button>
+          );
+        })}
+      </div>
+      <h3>
+        {shown.label} <Badge tone={shown.open ? "neutral" : "danger"}>{shown.open ? "Open" : "Locked"}</Badge>
+      </h3>
+      <Grid
+        size={WORLD_SIZE.maps}
+        tile="minmax(0, 80px)"
+        label={`${shown.label} has ${shown.maps.length} maps. You have been to ${shown.maps.filter((m) => m.visited).length}.`}
+        cell={(at) => {
+          if (shown === current && sameCell(at, world.at.map)) return "●";
+          const map = shown.maps.find((m) => sameCell(m.map, at))!;
+          return map.visited ? (map.boss ? "Boss" : "Seen") : "?";
+        }}
+      />
+      <p>● you, ? not visited yet.</p>
+      {shown !== current && shown.open && <p>Walk there through the middle row of maps.</p>}
+    </Card>
+  );
+}
