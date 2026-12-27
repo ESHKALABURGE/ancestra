@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
-import { neighbour, type Direction } from "../../../../packages/game-rules/src/walking.ts";
+import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
@@ -40,8 +40,10 @@ function MapCard() {
   const move = useMutation(api.walk.move).withOptimisticUpdate((store, { direction }) => {
     const shown = store.getQuery(api.walk.here, {});
     const position = shown?.canMove && neighbour(shown.position, direction);
-    const sameMap = position && mapKey(position) === mapKey(shown.position);
-    if (sameMap && tileAt(shown, position.tile).walk) store.setQuery(api.walk.here, {}, { ...shown, position });
+    if (!position || mapKey(position) !== mapKey(shown.position)) return;
+    const canStand = ({ tile }: typeof position) => tileAt(shown, tile).walk;
+    const beside = tilesBeside(shown.position, direction);
+    if (canStand(position) && (beside.length === 0 || beside.some(canStand))) store.setQuery(api.walk.here, {}, { ...shown, position });
   });
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
@@ -102,7 +104,7 @@ function MapCard() {
                 : here.tiles[at.y][at.x]
         }
       />
-      <p>● you, E entrance{here.boss ? ", B boss" : ""}. Arrow keys work too.</p>
+      <p>● you, E entrance{here.boss ? ", B boss" : ""}. Arrow keys work too, except for the corners.</p>
       <p>
         {Object.entries(TILE_TYPES)
           .map(([symbol, { label, walk }]) => `${symbol} ${label.toLowerCase()}${walk ? "" : " (blocked)"}`)

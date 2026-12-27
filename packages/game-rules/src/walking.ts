@@ -1,13 +1,18 @@
 import { tileAt, WORLD_SIZE, type Cell, type EncounterResult, type Position, type Region } from "../../contracts/src/index.ts";
 import { encounterTableId, findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
 
-export type Direction = "up" | "down" | "left" | "right";
-const STEP: Record<Direction, Cell> = {
+const STEP = {
   up: { x: 0, y: -1 },
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
   right: { x: 1, y: 0 },
-};
+  "up-left": { x: -1, y: -1 },
+  "up-right": { x: 1, y: -1 },
+  "down-left": { x: -1, y: 1 },
+  "down-right": { x: 1, y: 1 },
+} satisfies Record<string, Cell>;
+export type Direction = keyof typeof STEP;
+export const DIRECTIONS = Object.keys(STEP) as Direction[];
 
 export interface WalkSettings {
   /** How many moves one energy buys. They are paid for in batches (D-69). */
@@ -42,6 +47,13 @@ export function neighbour(from: Position, direction: Direction): Position | null
   return { region: { x: x.region, y: y.region }, map: { x: x.map, y: y.map }, tile: { x: x.tile, y: y.tile } };
 }
 
+/** The two tiles a diagonal step passes between. A straight step has none. */
+export function tilesBeside(from: Position, direction: Direction): Position[] {
+  const { x, y } = STEP[direction];
+  if (!x || !y) return [];
+  return [neighbour(from, x < 0 ? "left" : "right"), neighbour(from, y < 0 ? "up" : "down")].filter((at) => at !== null);
+}
+
 /** Pays for some moves, buying whole batches when the paid ones run out. Null if it cannot be paid. */
 export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
   walker: T,
@@ -60,7 +72,7 @@ export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
   };
 }
 
-export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "blocked" | "no-energy";
+export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "blocked" | "corner" | "no-energy";
 /** `encounterRef` is the encounter table to fight from, or null when the step starts no fight. */
 export type StepResult<T> = { ok: false; reason: Refusal } | { ok: true; walker: T; energySpent: number; encounterRef: string | null };
 
@@ -69,6 +81,37 @@ export interface WorldRules {
   /** Whether this player may enter a region. */
   isOpen: (region: Region) => boolean;
   settings: WalkSettings;
+}
+
+/** Why a straight step between two tiles is not allowed, or null if it is. */
+function straightRefusal(from: Position, to: Position, { world, isOpen }: Omit<WorldRules, "settings">): Refusal | null {
+  if (!sameCell(to.region, from.region)) {
+    const region = findRegion(world, to.region);
+    if (!region) return "not-made";
+    if (!isCrossing(from, to)) return "no-crossing";
+    if (!isOpen(region)) return "locked";
+  }
+  const canStand = (at: Position) => tileAt(findMap(world, at), at.tile).walk;
+  // Someone already on a blocked tile may walk off over others. It only happens when a map is redrawn under them.
+  return !canStand(to) && canStand(from) ? "blocked" : null;
+}
+
+/**
+ * Why a step is not allowed, or null if it is. A diagonal step is allowed only when two straight steps could make it.
+ * So nobody slips between two blocked tiles, or round the crossing between two regions.
+ */
+function refusal(from: Position, to: Position, direction: Direction, rules: WorldRules): Refusal | null {
+  const beside = tilesBeside(from, direction);
+  if (beside.length === 0) return straightRefusal(from, to, rules);
+  const refusals = beside.map((side) => {
+    const first = straightRefusal(from, side, rules);
+    // A blocked tile beside the player is not the tile they asked for, so it is told apart.
+    return first === "blocked" ? "corner" : (first ?? straightRefusal(side, to, rules));
+  });
+  if (refusals.includes(null)) return null;
+  // The most useful thing to be told: a locked region is one the player can still open.
+  if (refusals.includes("locked")) return "locked";
+  return refusals.find((reason) => reason !== "corner") ?? (tileAt(findMap(rules.world, to), to.tile).walk ? "corner" : "blocked");
 }
 
 /** One move (docs/design/world.md sections 1, 5 and 6). `roll` gives a random number from 0 up to 1. */
@@ -80,15 +123,8 @@ export function takeStep<T extends Walker>(
 ): StepResult<T> {
   const position = neighbour(walker.position, direction);
   if (!position) return { ok: false, reason: "edge" };
-  if (!sameCell(position.region, walker.position.region)) {
-    const region = findRegion(rules.world, position.region);
-    if (!region) return { ok: false, reason: "not-made" };
-    if (!isCrossing(walker.position, position)) return { ok: false, reason: "no-crossing" };
-    if (!rules.isOpen(region)) return { ok: false, reason: "locked" };
-  }
-  const canStand = (at: Position) => tileAt(findMap(rules.world, at), at.tile).walk;
-  // Someone already on a blocked tile may walk off over others. It only happens when a map is redrawn under them.
-  if (!canStand(position) && canStand(walker.position)) return { ok: false, reason: "blocked" };
+  const reason = refusal(walker.position, position, direction, rules);
+  if (reason) return { ok: false, reason };
   const paid = payMoves(walker, 1, rules.settings);
   if (!paid) return { ok: false, reason: "no-energy" };
 

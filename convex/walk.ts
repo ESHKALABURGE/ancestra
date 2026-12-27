@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { tileAt } from "../packages/contracts/src/index.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
-import { neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
+import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
 import { recordEnergy } from "./energy";
@@ -70,12 +70,13 @@ const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",
   "no-crossing": "There is no way through here. Regions join in the middle of the side they share.",
+  corner: "There is no room to squeeze through there.",
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
 
 /** One step. The browser only sends a direction. */
 export const move = mutation({
-  args: { direction: v.union(v.literal("up"), v.literal("down"), v.literal("left"), v.literal("right")) },
+  args: { direction: v.union(...DIRECTIONS.map((direction) => v.literal(direction))) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");

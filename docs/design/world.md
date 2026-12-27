@@ -208,7 +208,10 @@ Two fields on the player's account, to be added to the shared data shapes in #33
 
 ### 5.1 Walking
 
-On-screen up, down, left and right buttons, one tile per press. Arrow keys do the same on a computer.
+Eight on-screen arrows around the player: up, down, left, right and the four corners. One tile per press. Arrow keys do the same on a computer, except for the corners.
+
+- **A corner step costs one move**, the same as a straight one.
+- **A corner step is allowed only when two straight steps could make it.** So nobody slips between two blocked tiles, or round the one crossing between two regions. Passing beside a single tree or rock is fine.
 
 ### 5.2 What walking costs
 
@@ -224,7 +227,7 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 ### 5.3 Fast travel
 
 - A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
-- The cost **grows with distance**, counted as the fewest maps away along open borders.
+- The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
 - Not allowed during an unfinished fight.
@@ -299,7 +302,7 @@ This does not change section 1.4. A region's theme still never decides which cla
 3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
 4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing on the middle row (section 1.1).
 
-A move onto a tile that cannot be walked on is refused and costs nothing.
+A move onto a tile that cannot be walked on is refused and costs nothing. So is a corner step between two such tiles (section 5.1).
 
 ### 6.4 Checked for abuse
 

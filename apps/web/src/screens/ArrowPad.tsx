@@ -3,10 +3,14 @@ import { Button } from "../ui-kit";
 
 /** Where each arrow sits in a 3 by 3 square with the player in the middle, and how far the drawing is turned. */
 const ARROWS: { direction: Direction; label: string; row: number; column: number; turn: number }[] = [
+  { direction: "up-left", label: "Up and left", row: 1, column: 1, turn: 315 },
   { direction: "up", label: "Up", row: 1, column: 2, turn: 0 },
+  { direction: "up-right", label: "Up and right", row: 1, column: 3, turn: 45 },
   { direction: "left", label: "Left", row: 2, column: 1, turn: 270 },
   { direction: "right", label: "Right", row: 2, column: 3, turn: 90 },
+  { direction: "down-left", label: "Down and left", row: 3, column: 1, turn: 225 },
   { direction: "down", label: "Down", row: 3, column: 2, turn: 180 },
+  { direction: "down-right", label: "Down and right", row: 3, column: 3, turn: 135 },
 ];
 
 interface ArrowPadProps {
@@ -14,7 +18,7 @@ interface ArrowPadProps {
   onMove: (direction: Direction) => void;
 }
 
-/** Four arrow buttons around the player (D-69). Plain on purpose: Jasper styles it later (D-48). */
+/** Eight arrow buttons around the player (D-69). Plain on purpose: Jasper styles it later (D-48). */
 export function ArrowPad({ disabled, onMove }: ArrowPadProps) {
   return (
     <div

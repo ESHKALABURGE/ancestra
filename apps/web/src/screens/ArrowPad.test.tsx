@@ -1,6 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import { DIRECTIONS, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { ArrowPad } from "./ArrowPad";
 
 /** Every button in the pad, by the name read aloud. */
@@ -15,13 +16,14 @@ function buttons(node: ReactNode): Record<string, () => void> {
 test("each arrow walks its own way", () => {
   const onMove = vi.fn();
   const pad = buttons(ArrowPad({ disabled: false, onMove }));
-  for (const label of ["Up", "Left", "Right", "Down"]) pad[label]();
-  expect(onMove.mock.calls).toEqual([["up"], ["left"], ["right"], ["down"]]);
+  const label = (direction: Direction) => direction[0].toUpperCase() + direction.slice(1).replace("-", " and ");
+  for (const direction of DIRECTIONS) pad[label(direction)]();
+  expect(onMove.mock.calls).toEqual(DIRECTIONS.map((direction) => [direction]));
 });
 
 test("the arrows are off during a fight", () => {
   const off = (disabled: boolean) =>
     renderToStaticMarkup(<ArrowPad disabled={disabled} onMove={() => {}} />).match(/<button[^>]* disabled=""/g)?.length;
-  expect(off(true)).toBe(4);
+  expect(off(true)).toBe(8);
   expect(off(false)).toBeUndefined();
 });

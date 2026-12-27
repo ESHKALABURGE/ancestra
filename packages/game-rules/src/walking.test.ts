@@ -39,6 +39,16 @@ test("each direction moves one tile", () => {
     { x: 6, y: 7 },
     { x: 8, y: 7 },
   ]);
+  expect([to("up-left"), to("up-right"), to("down-left"), to("down-right")]).toEqual([
+    { x: 6, y: 6 },
+    { x: 8, y: 6 },
+    { x: 6, y: 8 },
+    { x: 8, y: 8 },
+  ]);
+});
+
+test("a diagonal step costs one move, the same as a straight one", () => {
+  expect(step(walker(at(1, 1, 7, 7), { movesLeft: 3 }), "up-left")).toMatchObject({ energySpent: 0, walker: { movesLeft: 2 } });
 });
 
 test("one energy buys five moves, taken on the first of them", () => {
@@ -170,4 +180,27 @@ test("a tile that starts no fights never starts one, whatever its type and whate
 
 test("the encounter table belongs to the region stepped into", () => {
   expect(step(walker(at(0, 1, 0, 7)), "left", 0)).toMatchObject({ encounterRef: "region-2-land" });
+});
+
+test("a diagonal step cannot slip between two blocked tiles, but can pass one", () => {
+  // From tile 7,7: up is a tree and right is rock, left is open, and the tile down and left is deep water.
+  const world = drawn({ 6: ".......T.......", 7: "........#......", 8: "......=........" });
+  const go = (direction: Direction) => takeStep(walker(at(1, 1, 7, 7)), direction, { ...rules, world }, () => 0.99);
+  expect(go("up-right")).toEqual({ ok: false, reason: "corner" });
+  expect(go("up-left")).toMatchObject({ ok: true, walker: { position: at(1, 1, 6, 6) } });
+  expect(go("down-right")).toMatchObject({ ok: true, walker: { position: at(1, 1, 8, 8) } });
+  expect(go("down-left")).toEqual({ ok: false, reason: "blocked" });
+});
+
+test("a diagonal step crosses maps and regions only where a straight one could", () => {
+  // Over the corner where four maps meet.
+  expect(step(walker(at(1, 1, 0, 0)), "up-left")).toMatchObject({ ok: true, walker: { position: at(0, 0, 14, 14) } });
+  // Between regions: through the crossing on the middle row, and nowhere else.
+  expect(step(walker(at(0, 1, 0, 7)), "up-left")).toMatchObject({ ok: true, walker: { position: at(2, 1, 14, 6, 0) } });
+  expect(step(walker(at(0, 0, 0, 14)), "down-left")).toMatchObject({ ok: true, walker: { position: at(2, 1, 14, 0, 0) } });
+  expect(step(walker(at(0, 0, 0, 7)), "up-left")).toEqual({ ok: false, reason: "no-crossing" });
+  expect(step(walker(at(2, 1, 14, 7)), "up-right")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(2, 0, 14, 14)), "down-right")).toEqual({ ok: false, reason: "locked" });
+  expect(step(walker(at(1, 0, 7, 0)), "up-right")).toEqual({ ok: false, reason: "not-made" });
+  expect(step(walker(at(0, 1, 0, 7, 0)), "up-left")).toEqual({ ok: false, reason: "edge" });
 });
