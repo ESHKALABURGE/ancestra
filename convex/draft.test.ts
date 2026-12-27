@@ -834,7 +834,7 @@ test("locked creatures do not count for the size of a challenge or a tournament"
   expect(await opens()).toEqual([1, 2, 3]);
   await fromRegion3(t, tala.creatures[0], tala.creatures[1]);
   expect(await opens()).toEqual([1]);
-  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow();
+  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow("creature");
   await expect(send(2)).rejects.toThrow("creature");
   await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
   expect(await opens()).toEqual([1, 2, 3]);
