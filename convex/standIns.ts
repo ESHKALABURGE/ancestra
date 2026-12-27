@@ -35,5 +35,17 @@ export const rewardFor = (task: Task): Reward => REWARDS[task.rhythm];
 // Until Jasper sets when weekly and monthly tasks reopen: Mondays, and the 1st of the month.
 export const ROLLOVER: RolloverSettings = { weekStartsOn: 1, monthStartsOn: 1 };
 
-// Kristian's proposal to Jasper (D-69), until Jasper writes content/economy.json (#37).
-export const WALKING: WalkSettings = { movesPerEnergy: 5 };
+// Until pull request 208 (#35) merges and Jasper writes content/economy.json (#37). movesPerEnergy and runAwayMoves are
+// Kristian's proposals to Jasper (D-69, D-67). The other two are Kristian's decision on #35.
+export const WALKING: WalkSettings = {
+  movesPerEnergy: 5,
+  encounterChance: 0.1,
+  quietMovesAfterFight: 5,
+  runAwayMoves: 2,
+};
+
+// Until the encounter tables exist (content/encounters/).
+export const WILD_ENCOUNTER_REF = "stand-in";
+
+// Until Justin's battles are joined on: every fight that is fought is won.
+export const standInBattle = (): "win" | "loss" => "win";

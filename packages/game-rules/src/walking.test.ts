@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { regionSchema, type Position } from "../../contracts/src/index.ts";
-import { neighbour, takeStep, type Direction, type Walker, type WorldRules } from "./walking.ts";
+import { afterFight, neighbour, takeStep, type Direction, type Walker, type WorldRules } from "./walking.ts";
 
 const rules: WorldRules = {
   world: ["region-1", "region-2", "locked-region"].map((id) =>
     regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8"))),
   ),
   isOpen: (region) => region.access.kind === "open",
-  settings: { movesPerEnergy: 5 },
+  settings: { movesPerEnergy: 5, encounterChance: 0.1, quietMovesAfterFight: 5, runAwayMoves: 2 },
 };
 /** A tile on the map `mx`,`my` of the middle region, or of another region on the middle row. */
 const at = (mx: number, my: number, tx: number, ty: number, rx = 1): Position => ({
@@ -20,9 +20,11 @@ const walker = (position: Position, more: Partial<Walker> = {}): Walker => ({
   position,
   energy: 10,
   movesLeft: 0,
+  quietMovesLeft: 0,
   ...more,
 });
-const step = (from: Walker, direction: Direction) => takeStep(from, direction, rules);
+/** One step. The dice roll is high, so no fight starts, unless the test says otherwise. */
+const step = (from: Walker, direction: Direction, roll = 0.99) => takeStep(from, direction, rules, () => roll);
 
 test("each direction moves one tile", () => {
   const to = (direction: Direction) => {
@@ -71,4 +73,36 @@ test("a locked region, an empty part of the world and the edge of the world all 
   expect(step(walker(at(2, 1, 14, 7)), "right")).toEqual({ ok: false, reason: "locked" });
   expect(step(walker(at(1, 0, 7, 0)), "up")).toEqual({ ok: false, reason: "not-made" });
   expect(step(walker(at(0, 1, 0, 7, 0)), "left")).toEqual({ ok: false, reason: "edge" });
+});
+
+test("a step starts a fight one time in ten, but never on an entrance or a boss's tile", () => {
+  expect(step(walker(at(1, 1, 7, 7)), "up", 0.09)).toMatchObject({ encounter: true });
+  expect(step(walker(at(1, 1, 7, 7)), "up", 0.1)).toMatchObject({ encounter: false });
+  expect(step(walker(at(1, 1, 7, 6)), "down", 0)).toMatchObject({ encounter: false });
+  expect(step(walker(at(0, 1, 7, 6, 0)), "up", 0)).toMatchObject({ encounter: false });
+});
+
+test("the five moves after a fight are quiet, and the sixth is not", () => {
+  let now = walker(at(1, 1, 0, 0), { quietMovesLeft: 5 });
+  const fights = Array.from({ length: 6 }, () => {
+    const result = step(now, "right", 0);
+    if (!result.ok) throw new Error(result.reason);
+    now = result.walker;
+    return result.encounter;
+  });
+  expect(fights).toEqual([false, false, false, false, false, true]);
+});
+
+test("winning keeps your place, losing sends you to the entrance, running away costs two moves", () => {
+  const from = walker(at(1, 1, 2, 2), { movesLeft: 1 });
+  expect(afterFight(from, "win", rules)).toMatchObject({
+    energySpent: 0,
+    walker: { position: from.position, quietMovesLeft: 5 },
+  });
+  expect(afterFight(from, "loss", rules)!.walker.position).toEqual(at(1, 1, 7, 7));
+  expect(afterFight(from, "fled", rules)).toMatchObject({
+    energySpent: 1,
+    walker: { position: from.position, energy: 9, movesLeft: 4 },
+  });
+  expect(afterFight({ ...from, energy: 0 }, "fled", rules)).toBeNull();
 });

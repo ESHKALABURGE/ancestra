@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 import { gameDay } from "../packages/game-rules/src/day.ts";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { finishFight, openFight } from "./fightEnd";
 
 /** The player of whoever is asking. Null when they are signed out or have not made one yet. */
 export async function findPlayer(ctx: QueryCtx): Promise<Doc<"players"> | null> {
@@ -32,8 +33,12 @@ export function asOfToday(player: Doc<"players">, now: number): Doc<"players"> {
 /** Saves the end of a player's day, if it has ended. The timer in crons.ts does this too. */
 export async function moveToToday(ctx: MutationCtx, saved: Doc<"players">): Promise<Doc<"players">> {
   const player = asOfToday(saved, Date.now());
-  if (player !== saved) await ctx.db.replace(player._id, player);
-  return player;
+  if (player === saved) return saved;
+  await ctx.db.replace(player._id, player);
+  // A fight left open when the day ends counts as a loss (docs/design/world.md section 2.1).
+  const fight = await openFight(ctx, player._id);
+  if (fight) await finishFight(ctx, player, fight, "loss", "reset");
+  return (await ctx.db.get(player._id))!;
 }
 
 /** Loads the signed-in player for a change. A day that ended seconds ago is closed first. */
@@ -41,24 +46,4 @@ export async function playerForChange(ctx: MutationCtx): Promise<Doc<"players">>
   const saved = await findPlayer(ctx);
   if (!saved) throw new ConvexError("Please sign in again.");
   return moveToToday(ctx, saved);
-}
-
-/** Adds to what the player earned and spent today. */
-export async function recordEnergy(ctx: MutationCtx, player: Doc<"players">, change: { earned?: number; spent?: number }) {
-  const { earned = 0, spent = 0 } = change;
-  if (earned === 0 && spent === 0) return;
-  const row = await ctx.db
-    .query("playerDays")
-    .withIndex("by_player_day", (q) => q.eq("playerId", player._id).eq("day", player.day))
-    .unique();
-  if (row) {
-    await ctx.db.patch(row._id, { energyEarned: row.energyEarned + earned, energySpent: row.energySpent + spent });
-  } else {
-    await ctx.db.insert("playerDays", {
-      playerId: player._id,
-      day: player.day,
-      energyEarned: earned,
-      energySpent: spent,
-    });
-  }
 }

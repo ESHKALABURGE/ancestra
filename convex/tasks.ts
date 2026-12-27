@@ -4,7 +4,8 @@ import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { asOfToday, findPlayer, playerForChange, recordEnergy } from "./session";
+import { recordEnergy } from "./energy";
+import { asOfToday, findPlayer, playerForChange } from "./session";
 import { SAME_DAY_ONLY } from "./settings";
 import { rewardFor, ROLLOVER, TASKS } from "./standIns";
 

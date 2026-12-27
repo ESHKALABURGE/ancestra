@@ -2,8 +2,10 @@ import { ConvexError, v } from "convex/values";
 import { takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
-import { asOfToday, findPlayer, playerForChange, recordEnergy } from "./session";
-import { WALKING } from "./standIns";
+import { recordEnergy } from "./energy";
+import { openFight } from "./fightEnd";
+import { asOfToday, findPlayer, playerForChange } from "./session";
+import { WALKING, WILD_ENCOUNTER_REF } from "./standIns";
 import { isOpen, WORLD } from "./world";
 
 /** The map the signed-in player stands on. */
@@ -13,10 +15,12 @@ export const here = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const { position, energy, movesLeft } = asOfToday(saved, Date.now());
+    const fight = await openFight(ctx, saved._id);
     const { entrance, boss } = findMap(WORLD, position);
     return {
       position,
-      canMove: movesLeft > 0 || energy > 0,
+      fight: fight && { kind: fight.kind },
+      canMove: !fight && (movesLeft > 0 || energy > 0),
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
@@ -61,12 +65,25 @@ export const move = mutation({
   args: { direction: v.union(v.literal("up"), v.literal("down"), v.literal("left"), v.literal("right")) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
-    const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING });
+    if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
+    const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) throw new ConvexError(REFUSALS[step.reason]);
-    const { position, energy, movesLeft } = step.walker;
+    const { position, energy, movesLeft, quietMovesLeft } = step.walker;
     const key = mapKey(position);
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
-    await ctx.db.patch(player._id, { position, energy, movesLeft, visitedMaps });
+    await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
+    if (step.encounter) {
+      // What the map hands to the battle (docs/design/world.md section 2.2). The encounter's own id is its row's id.
+      await ctx.db.insert("encounters", {
+        playerId: player._id,
+        kind: "wild",
+        encounterRef: WILD_ENCOUNTER_REF,
+        position,
+        teamIds: player.teamIds,
+        seed: Math.floor(Math.random() * 2 ** 32),
+        startedAt: Date.now(),
+      });
+    }
   },
 });

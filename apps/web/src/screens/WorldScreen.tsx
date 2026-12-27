@@ -22,6 +22,11 @@ const DIRECTIONS: [Direction, string][] = [
   ["right", "Right"],
 ];
 
+const RESULTS = {
+  win: "You won. You stay where you are.",
+  loss: "You lost, and woke up at the entrance of this map.",
+};
+
 /** The map the player is on, then the whole world. */
 export function WorldScreen() {
   return (
@@ -43,9 +48,13 @@ function MapCard() {
     const sameMap = position && mapKey(position) === mapKey(shown.position);
     if (sameMap) store.setQuery(api.walk.here, {}, { ...shown, position });
   });
+  const fight = useMutation(api.fights.fight);
+  const runAway = useMutation(api.fights.runAway);
   const { message, run } = useAction(3);
+  const inFight = Boolean(here?.fight);
 
   useEffect(() => {
+    if (inFight) return;
     const onKey = (event: KeyboardEvent) => {
       const direction = KEYS[event.key];
       if (!direction) return;
@@ -54,7 +63,7 @@ function MapCard() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [move, run]);
+  }, [inFight, move, run]);
 
   if (!here) return <Card>Loading…</Card>;
   const { map, tile } = here.position;
@@ -70,10 +79,25 @@ function MapCard() {
         <Badge tone="energy">{here.movesLeft} paid moves left</Badge>
       </p>
       <p role="status">{message}</p>
+      {here.fight && (
+        <>
+          <p>
+            <strong>A wild creature appears!</strong> Battles are not built yet, so for now fighting always wins.
+          </p>
+          <p>
+            <Button variant="primary" onClick={() => void run(async () => RESULTS[await fight()])}>
+              Fight
+            </Button>{" "}
+            <Button onClick={() => void run(async () => (await runAway(), "You ran away."))}>Run away</Button>
+          </p>
+        </>
+      )}
       <p>
         {DIRECTIONS.map(([direction, label]) => (
           <span key={direction}>
-            <Button onClick={() => void run(async () => void (await move({ direction })))}>{label}</Button>{" "}
+            <Button disabled={inFight} onClick={() => void run(async () => void (await move({ direction })))}>
+              {label}
+            </Button>{" "}
           </span>
         ))}
       </p>
