@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { afterMovePress, moveAwaitingTarget, PvpMatch, type WaitingMove } from "./PvpMatch";
+import { afterMovePress, moveAwaitingTarget, PvpMatch, skillEffectsToMetrics, targetShortLabel, type WaitingMove } from "./PvpMatch";
 import type { MatchView } from "./pvpWords";
 import {
   ADA,
@@ -255,4 +255,149 @@ test("when you are player B your creatures are still yours and come first", () =
 test("once a turn's time has passed by this clock the screen says the server skips it", () => {
   const late = read(renderToStaticMarkup(<PvpMatch view={matchGoing()} now={NOW + 13 * SECOND} />));
   expect(late).toContain("This turn ends at 14:03:12. The time is up, so the server skips this turn.");
+});
+
+test("on your turn moves render collectible root-class SkillCards with emblems, art, EX shimmer, and visual metric icons", () => {
+  const sunfire: MatchSkill = {
+    skillId: "sunfire-halo",
+    name: "Sunfire Halo",
+    part: "crown",
+    ex: true,
+    target: "oneEnemy",
+    effects: [
+      { effect: "strike", strength: 28 },
+      { effect: "damageOverTime", kind: "burn", strength: 18, turns: 2 },
+    ],
+    waitTurns: 0,
+    description: "Scorches one foe with radiant fire.",
+  };
+  const scythes: MatchSkill = {
+    skillId: "eclipse-scythes",
+    name: "Eclipse Scythes",
+    part: "arms",
+    ex: false,
+    target: "allEnemies",
+    effects: [
+      { effect: "sweep", strength: 16 },
+      { effect: "damageOverTime", kind: "poison", strength: 24, turns: 3 },
+    ],
+    waitTurns: 0,
+  };
+  const halo: MatchSkill = {
+    skillId: "ocean-halo",
+    name: "Ocean Halo",
+    part: "mantle",
+    ex: false,
+    target: "allAllies",
+    effects: [
+      { effect: "cleanse" },
+      { effect: "shield", strength: 25, turns: 2 },
+    ],
+    waitTurns: 2,
+  };
+  const view = matchGoing({
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [sunfire, scythes, halo] }),
+      matchCreature("b1", "B", "Thalune", { classId: "thalune" }),
+    ],
+    turn: {
+      ...matchGoing().turn!,
+      moves: [asMove(sunfire, ["b1"]), asMove(scythes, null), PLAIN],
+    },
+  });
+  const html = page(view);
+
+  expect(html).toContain('data-skill-card="true"');
+  expect(html).toContain("anc-skill-card--dock");
+  expect(html).toContain("anc-skill-card--emberoth");
+  expect(html).toContain("anc-skill-card--noctharn");
+  expect(html).toContain("anc-skill-card--thalune");
+  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain('data-class-emblem="emberoth"');
+  expect(html).toContain('data-class-emblem="noctharn"');
+  expect(html).toContain('data-class-emblem="thalune"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-scythes.png"');
+  expect(html).toContain('src="/assets/skill-cards/thalune/ocean-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
+  expect(html).toContain('data-metric-icon="strike"');
+  expect(html).toContain('data-metric-icon="burn"');
+  expect(html).toContain('data-metric-icon="sweep"');
+  expect(html).toContain('data-metric-icon="poison"');
+  expect(html).toContain('data-metric-icon="cleanse"');
+  expect(html).toContain('data-metric-icon="shield"');
+  expect(html).toContain(">28<");
+  expect(html).toContain(">18<");
+  expect(html).toContain(">ALL<");
+  expect(html).toContain(">2T<");
+  expect(html).toContain(">3T<");
+  expect(html).toContain(">1 Enemy<");
+  expect(html).toContain(">All Enemies<");
+  expect(html).toContain(">All Allies<");
+  expect(html).toContain("Wait 2t");
+  expect(html).toContain("Scorches one foe with radiant fire.");
+  expect(html).not.toContain("\u2014");
+});
+
+test("PvP SkillCard metric conversion covers all battle effects and MysteryBattleCard renders for hidden enemy skills", () => {
+  expect(targetShortLabel("oneEnemy")).toBe("1 Enemy");
+  expect(targetShortLabel("allEnemies")).toBe("All Enemies");
+  expect(targetShortLabel("oneAlly")).toBe("1 Ally");
+  expect(targetShortLabel("allAllies")).toBe("All Allies");
+  expect(targetShortLabel("self")).toBe("Self");
+
+  expect(
+    skillEffectsToMetrics(
+      [
+        { effect: "strike", strength: 30 },
+        { effect: "sweep", strength: 18 },
+        { effect: "flurry", strength: 24, hits: 3 },
+        { effect: "heal", strength: 22 },
+        { effect: "shield", strength: 25, turns: 2 },
+        { effect: "recovery", strength: 18, turns: 3 },
+        { effect: "damageOverTime", kind: "burn", strength: 15, turns: 2 },
+        { effect: "damageOverTime", kind: "poison", strength: 20, turns: 3 },
+        { effect: "stun" },
+        { effect: "provoke", turns: 2 },
+        { effect: "speed", direction: "up", strength: 20, turns: 2 },
+        { effect: "speed", direction: "down", strength: 15, turns: 2 },
+        { effect: "invisible" },
+        { effect: "cleanse" },
+        { effect: "empowerExpose", kind: "empower", strength: 25, turns: 2 },
+        { effect: "empowerExpose", kind: "expose", strength: 20, turns: 2 },
+      ],
+      "emberoth",
+    ).map(({ kind, value, sub }) => ({ kind, value, sub })),
+  ).toEqual([
+    { kind: "strike", value: "30", sub: undefined },
+    { kind: "sweep", value: "18", sub: "ALL" },
+    { kind: "flurry", value: "24", sub: "3x" },
+    { kind: "heal", value: "+22", sub: undefined },
+    { kind: "shield", value: "25", sub: "2T" },
+    { kind: "recovery", value: "+18", sub: "3T" },
+    { kind: "burn", value: "15", sub: "2T" },
+    { kind: "poison", value: "20", sub: "3T" },
+    { kind: "stun", value: "STUN", sub: undefined },
+    { kind: "provoke", value: "TAUNT", sub: "2T" },
+    { kind: "speedUp", value: "+20%", sub: "2T" },
+    { kind: "speedDown", value: "-15%", sub: "2T" },
+    { kind: "invisible", value: "STEALTH", sub: undefined },
+    { kind: "cleanse", value: "CLEANSE", sub: undefined },
+    { kind: "empower", value: "+25%", sub: "2T" },
+    { kind: "expose", value: "-20%", sub: "2T" },
+  ]);
+
+  const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
+  const html = page(
+    matchOnTheirTurn({
+      creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
+    }),
+  );
+  expect(html).toContain("anc-skill-card--mystery");
+  expect(html).toContain('data-mystery="true"');
+  expect(html).toContain('data-part-slot="crown"');
+  expect(html).toContain(">?<");
+  expect(html).not.toContain("\u2014");
 });

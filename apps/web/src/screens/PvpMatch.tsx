@@ -10,8 +10,9 @@ import {
   CreatureSprite,
   isCreatureClassId,
   lookupSkillVisual,
-  MysterySkillCard,
+  MysteryBattleCard,
   PixelIcon,
+  SkillCard,
   SkillVfx,
   StatBar,
   type CreatureAnimation,
@@ -20,7 +21,7 @@ import {
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CollectionScreen";
-import { descriptionPhrase, skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillEffectsToMetrics, skillPhrase, targetShortLabel } from "./effectPhrase";
 import { battleNames, effectsOnCreature, eventSentence, isHiddenCard, skillCardWords, TARGET_WORDS, tidy } from "./matchWords";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement, usePvpScreenStyles } from "./pvpScreenStyles";
 import {
@@ -53,6 +54,8 @@ import { useSending } from "./useSending";
 
 type Turn = NonNullable<MatchBegun["turn"]>;
 type TurnMove = NonNullable<Turn["moves"]>[number];
+
+export { skillEffectsToMetrics, targetShortLabel };
 
 /** A move the player has picked that still needs its target, and the creature it was picked for. */
 export interface WaitingMove {
@@ -344,7 +347,7 @@ export function PvpMatch({
                           <ul className="anc-pvp-fighter__skills">
                             {creature.skills.map((card) =>
                               isHiddenCard(card) ? (
-                                // A "?" card has no skill to name it by, so the server gives it a key; MysterySkillCard renders the visual plaque below.
+                                // A "?" card has no skill to name it by, so the server gives it a key; MysteryBattleCard renders the visual plaque below.
                                 <li key={card.key} className="anc-sr-only">
                                   {skillCardWords(card, PART_NAMES)}
                                 </li>
@@ -364,7 +367,7 @@ export function PvpMatch({
                           {hiddenCards.length > 0 && (
                             <div className="anc-pvp-mystery-tray">
                               {hiddenCards.map((card) => (
-                                <MysterySkillCard key={card.key} part={card.part} compact />
+                                <MysteryBattleCard key={card.key} partSlot={card.part} size="compact" />
                               ))}
                             </div>
                           )}
@@ -438,31 +441,76 @@ export function PvpMatch({
                   <p>
                     <strong>Choose a move.</strong>
                   </p>
-                  <div className="anc-pvp-moves-grid">
+                  <div className="anc-pvp-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
                     {choices.map(({ skill, move, waitTurns }) => {
                       const visual = lookupSkillVisual(skill.skillId);
-                      const elementClass = visual ? visual.classId : "plain";
-                      const iconName = visual ? visual.classId : skill.part ?? "pvp";
+                      const cardRootClassId =
+                        visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
+                      const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
+                      const extraWords = descriptionPhrase(skill);
+                      const statusLine = !move
+                        ? waitTurns > 0
+                          ? `Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
+                          : "It cannot be used right now."
+                        : "";
+                      const cardDesc = [effectLine, statusLine, extraWords].filter(Boolean).join(" ");
+                      const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
+                      const cardTargetLabel = targetShortLabel(skill.target);
+                      const badgeText = !move
+                        ? waitTurns > 0
+                          ? `Wait ${waitTurns}t`
+                          : "Locked"
+                        : skill.skillId === "plain-attack"
+                          ? "Plain"
+                          : undefined;
                       return (
-                        <p
+                        <div
                           key={skill.skillId}
-                          className={`anc-pvp-move-card anc-pvp-move-card--${elementClass} ${!move ? "anc-pvp-move-card--disabled" : ""} ${skill.ex ? "anc-pvp-move-card--ex" : ""}`}
+                          className={`anc-pvp-card-slot ${!move ? "anc-pvp-card-slot--waiting" : ""}`}
+                          data-pvp-move-skill={skill.skillId}
                         >
-                          <span className="anc-pvp-move-card__top">
-                            <PixelIcon name={iconName} scale={1} />
-                            <Button variant="primary" disabled={sending || !move} onClick={() => move && press(move)}>
-                              {skill.name}
-                            </Button>{" "}
-                            {skill.ex && <Badge tone="ex">EX</Badge>}
-                          </span>
-                          <span className="anc-pvp-move-card__desc">
-                            {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
-                            {!move &&
-                              (waitTurns > 0
-                                ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
-                                : " It cannot be used right now.")}
-                            {descriptionPhrase(skill) && ` ${descriptionPhrase(skill)}`}
-                          </span>
+                          <SkillCard
+                            skillId={skill.skillId}
+                            name={skill.name}
+                            description={cardDesc}
+                            metrics={cardMetrics}
+                            targetLabel={cardTargetLabel}
+                            rootClassId={cardRootClassId}
+                            partSlot={skill.part ?? undefined}
+                            rare={visual?.rare}
+                            ex={skill.ex}
+                            badgeText={badgeText}
+                            disabled={sending || !move}
+                            interactive
+                            size="dock"
+                            onClick={() => move && press(move)}
+                            ariaLabel={`${skill.name}${skill.ex ? " EX" : ""}: ${cardDesc}`}
+                            className="anc-pvp-dock-skill-card"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {/* Accessible flat move list preserving exact plain-language move summary and EX badge semantics */}
+                  <div className="anc-sr-only" data-pvp-accessible-moves="true">
+                    {choices.map(({ skill, move, waitTurns }) => {
+                      const extraWords = descriptionPhrase(skill);
+                      return (
+                        <p key={skill.skillId}>
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            disabled={sending || !move}
+                            onClick={() => move && press(move)}
+                          >
+                            {skill.name}
+                          </button>{" "}
+                          {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
+                          {!move &&
+                            (waitTurns > 0
+                              ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
+                              : " It cannot be used right now.")}
+                          {extraWords ? ` ${extraWords}` : ""}
                         </p>
                       );
                     })}

@@ -1,5 +1,5 @@
 // Sunlit 16-Bit Daylight Shrine Colosseum stylesheet & pure visual helpers for PvP, Tournament, and Profile screens (#131, #134, #124).
-// Uses only ui-kit design tokens and static sprite/skill visual lookups — zero game rules or content imports.
+// Uses only ui-kit design tokens and static sprite/skill visual lookups, with zero game rules or content imports.
 import { useEffect } from "react";
 import {
   breakpoints,
@@ -547,6 +547,10 @@ export const pvpScreenCss = `
   gap: var(--anc-space-md);
   grid-template-columns: 1fr;
 }
+.anc-pvp-draft-pool--locked {
+  margin-top: var(--anc-space-md);
+  opacity: 0.84;
+}
 @media (min-width: ${breakpoints.tablet}px) {
   .anc-pvp-draft-pool {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -636,8 +640,13 @@ export const pvpScreenCss = `
   grid-area: mystery;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-top: var(--anc-space-xs);
+}
+.anc-pvp-mystery-tray .anc-skill-card--compact {
+  flex: 0 1 112px;
+  width: 112px;
+  height: 132px;
 }
 .anc-pvp-empty-slots {
   display: flex;
@@ -810,10 +819,11 @@ export const pvpScreenCss = `
   gap: 4px;
 }
 
-/* Turn Command Deck & Elemental Move Cards */
+/* Turn Command Deck & Collectible Skill Cards */
 .anc-pvp-turn-banner {
   display: grid;
   gap: var(--anc-space-sm);
+  min-width: 0;
 }
 .anc-pvp-turn-crest {
   display: flex;
@@ -847,54 +857,41 @@ export const pvpScreenCss = `
   font-size: 0.84rem;
   color: var(--anc-color-ink-soft);
 }
-.anc-pvp-moves-grid {
+.anc-pvp-card-hand {
   display: grid;
-  gap: var(--anc-space-sm);
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.anc-pvp-card-slot {
+  display: flex;
+  min-width: 0;
+}
+.anc-pvp-card-slot--waiting {
+  opacity: 0.9;
+}
+.anc-pvp-dock-skill-card {
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+  height: clamp(168px, 24vh, 212px);
 }
 @media (min-width: ${breakpoints.tablet}px) {
-  .anc-pvp-moves-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .anc-pvp-card-hand {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 }
-.anc-pvp-move-card {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-left-width: 6px;
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
-  box-shadow: 0 3px 0 var(--anc-color-stone-shadow);
-  font-size: 0.88rem;
-}
-.anc-pvp-move-card--disabled {
-  background: var(--anc-color-stone-light);
-  opacity: 0.78;
-}
-.anc-pvp-move-card--ex {
-  border-color: var(--anc-color-gold-border);
-  box-shadow: inset 0 0 0 1px var(--anc-color-ex-gleam), 0 3px 0 var(--anc-color-gold-border);
-}
-.anc-pvp-move-card--emberoth { border-left-color: var(--anc-color-class-emberoth); }
-.anc-pvp-move-card--gravorn { border-left-color: var(--anc-color-class-gravorn); }
-.anc-pvp-move-card--thalune { border-left-color: var(--anc-color-class-thalune); }
-.anc-pvp-move-card--zephyrn { border-left-color: var(--anc-color-class-zephyrn); }
-.anc-pvp-move-card--noctharn { border-left-color: var(--anc-color-class-noctharn); }
-.anc-pvp-move-card--briaroth { border-left-color: var(--anc-color-class-briaroth); }
-.anc-pvp-move-card--plain { border-left-color: var(--anc-color-timber); }
-
-.anc-pvp-move-card__top {
-  display: flex;
-  align-items: center;
-  gap: var(--anc-space-xs);
-  flex-wrap: wrap;
-}
-.anc-pvp-move-card__desc {
-  color: var(--anc-color-ink-soft);
-  line-height: 1.35;
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-pvp-card-hand {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+  }
+  .anc-pvp-dock-skill-card {
+    height: clamp(180px, 25vh, 218px);
+  }
 }
 .anc-pvp-target-box {
   display: grid;
