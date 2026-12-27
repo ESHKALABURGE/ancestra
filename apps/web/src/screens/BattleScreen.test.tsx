@@ -868,11 +868,11 @@ test("skillEffectsToMetrics and targetShortLabel convert every SkillEffect varia
     { kind: "expose", value: "-15%", sub: "2T", label: "Expose 15% for 2 turns" },
   ]);
 
-  // Untagged legacy damageOverTime infers burn for Emberoth, poison for Noctharn/Briaroth, and dot otherwise,
-  // while always honoring an explicit server effect.kind first.
+  // Untagged legacy damageOverTime infers burn for Emberoth, poison for Noctharn, and dot otherwise
+  // (Briaroth thorns are neither burn nor poison), while always honoring an explicit server effect.kind first.
   expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("burn");
   expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "noctharn")[0]?.kind).toBe("poison");
-  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "briaroth")[0]?.kind).toBe("poison");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "briaroth")[0]?.kind).toBe("dot");
   expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "gravorn")[0]?.kind).toBe("dot");
   expect(skillEffectsToMetrics([{ effect: "damageOverTime", kind: "poison", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("poison");
 });
@@ -933,14 +933,17 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(html).toContain("3x");
   expect(html).toContain('data-mystery="true"');
 
+  // Plain Attack uses neutral wanderyn emblem matching its sunlit parchment theme rather than the attacker's class emblem
+  expect(html).toContain('data-class-emblem-badge="wanderyn"');
+
   // Seamless full-bleed stage wraps both 3v3 arena and translucent overlay dock (no opaque beige bottom panel)
   expect(html).toContain('data-seamless-stage="true"');
   expect(html).toContain('data-overlay-dock="true"');
   expect(html).toContain("anc-b-dock__bar-bg");
   expect(battleScreenCss).toContain("rgba(26, 18, 12, 0.78)");
   expect(battleScreenCss).toContain("backdrop-filter: blur(6px)");
-  // Foreground slot-2 and n2/n3 fighters sit comfortably in upper-to-mid battle ground above the floating card hand
-  expect(battleScreenCss).toContain("transform: translateY(-16px)");
-  expect(battleScreenCss).toContain("transform: translateY(-42px)");
+  // Rear and foreground fighters sit solidly grounded on the stone courtyard path with lower-center cue pill above the dock
+  expect(battleScreenCss).toContain("transform: translateY(-20px)");
+  expect(battleScreenCss).toContain("bottom: 4px");
   expect(read(html)).not.toContain("\u2014");
 });

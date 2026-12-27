@@ -732,20 +732,20 @@ export const battleScreenCss = `
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  padding: 28px 8px 12px;
+  padding: 26px 8px 24px;
   background: transparent;
   overflow: visible;
 }
 
 @media (min-width: 680px) {
   .anc-b-arena {
-    padding: 32px 14px 18px;
+    padding: 30px 14px 28px;
   }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {
   .anc-b-arena {
-    padding: 34px 24px 22px;
+    padding: 30px 24px 30px;
   }
 }
 
@@ -881,10 +881,10 @@ export const battleScreenCss = `
     grid-template-columns: minmax(0, 1fr);
     align-items: end;
     justify-items: center;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
   }
   .anc-b-formation__slots--n1 .anc-b-figure--slot-0 {
-    transform: translateY(-20px);
+    transform: translateY(-10px);
     z-index: 3;
   }
 
@@ -894,26 +894,26 @@ export const battleScreenCss = `
     gap: 8px;
     align-items: end;
     justify-items: center;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
   .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
     grid-column: 2;
-    transform: translateY(-16px);
+    transform: translateY(-4px);
     z-index: 3;
   }
   .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
     grid-column: 1;
-    transform: translateY(-36px);
+    transform: translateY(-14px);
     z-index: 2;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
     grid-column: 1;
-    transform: translateY(-16px);
+    transform: translateY(-4px);
     z-index: 3;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
     grid-column: 2;
-    transform: translateY(-36px);
+    transform: translateY(-14px);
     z-index: 2;
   }
 
@@ -923,39 +923,39 @@ export const battleScreenCss = `
     gap: 2px;
     align-items: end;
     justify-items: center;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
-  /* Player 3v3 perspective wedge comfortably above the floating card dock: rear (-42px), foreground (-16px), vanguard (-28px) */
+  /* Player 3v3 perspective wedge grounded squarely on the temple courtyard stones above the floating card dock */
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
     grid-column: 1;
-    transform: translateY(-42px);
+    transform: translateY(-20px);
     z-index: 2;
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
     grid-column: 2;
-    transform: translateY(-16px);
+    transform: translateY(-4px);
     z-index: 4;
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
     grid-column: 3;
-    transform: translateY(-28px);
+    transform: translateY(-12px);
     z-index: 3;
   }
 
-  /* Wild 3v3 mirror perspective wedge comfortably above the floating card dock */
+  /* Wild 3v3 mirror perspective wedge grounded squarely on the temple courtyard stones above the floating card dock */
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
     grid-column: 1;
-    transform: translateY(-28px);
+    transform: translateY(-12px);
     z-index: 3;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
     grid-column: 2;
-    transform: translateY(-16px);
+    transform: translateY(-4px);
     z-index: 4;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
     grid-column: 3;
-    transform: translateY(-42px);
+    transform: translateY(-20px);
     z-index: 2;
   }
 }
@@ -1328,20 +1328,20 @@ export const battleScreenCss = `
   box-shadow: 0 0 0 1px var(--anc-color-ex-gleam);
 }
 
-/* Floating Arena Cue Pill (anchored cleanly at top-center sky corridor between side badges) */
+/* Floating Arena Cue Pill (anchored cleanly at lower-center stone courtyard directly above the floating card dock) */
 .anc-b-arena__cue {
   position: absolute;
   left: 50%;
-  top: 6px;
+  bottom: 4px;
   transform: translateX(-50%);
   z-index: 6;
-  max-width: min(520px, calc(100% - 190px));
+  max-width: min(520px, calc(100% - 24px));
   pointer-events: none;
 }
 
 @media (max-width: 679px) {
   .anc-b-arena__cue {
-    top: 4px;
+    bottom: 2px;
     max-width: calc(100% - 16px);
   }
 }

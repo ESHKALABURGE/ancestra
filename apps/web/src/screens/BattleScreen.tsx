@@ -910,7 +910,10 @@ export function BattleScreen({
                       }
                       const visual = lookupSkillVisual(card.skillId);
                       const cardRootClassId =
-                        visual?.classId ?? (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined);
+                        card.skillId === "plain-attack"
+                          ? "wanderyn"
+                          : (visual?.classId ??
+                            (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined));
                       const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
                       const extraWords = descriptionPhrase(card);
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
@@ -1030,7 +1033,9 @@ export function BattleScreen({
                     {choices.map(({ skill, move, waitTurns }) => {
                       const visual = lookupSkillVisual(skill.skillId);
                       const cardRootClassId =
-                        visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
+                        skill.skillId === "plain-attack"
+                          ? "wanderyn"
+                          : (visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined));
                       const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
                       const extraWords = descriptionPhrase(skill);
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
