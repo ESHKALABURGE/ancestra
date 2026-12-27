@@ -16,12 +16,14 @@ import { pickWildMove, WILD_STYLES } from "../packages/game-rules/src/battle/wil
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { WORLD } from "./world";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -258,13 +260,16 @@ test("a whole fight, from the step that starts it to a win: the map is told once
   expect(await fight.person.query(api.battles.view, {})).toBeNull();
 });
 
-test("a whole fight to a loss: the map is told once and sends the player to the entrance", async () => {
+test("a whole fight to a loss: the map is told once and sends the player to an entrance picked at random", async () => {
   const fight = await inAFight({ team: ["red"], table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});
+  // The highest roll picks the last of the map's entrances, which is a side one.
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
   const { result } = await play(fight, plainAttackOnly);
   expect(result).toBe("loss");
   expect((await fight.fight()).outcome).toMatchObject({ result: "loss", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: { ...place, tile: { x: 7, y: 7 } }, energy: 19 });
+  const tile = findMap(WORLD, place).sideEntrances.at(-1)!;
+  expect(await fight.player()).toMatchObject({ position: { ...place, tile }, energy: 19 });
   expect(await fight.view()).toMatchObject({ status: "over", result: "loss", endedBy: "played", turn: null });
   expect((await fight.saved()).battle.winner).toBe("wild");
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null });

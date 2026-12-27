@@ -23,7 +23,7 @@ export const here = query({
     const fight = await openFight(ctx, saved._id);
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
-    const { entrance, boss, tiles } = findMap(WORLD, position);
+    const { entrance, sideEntrances, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
@@ -31,6 +31,7 @@ export const here = query({
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
+      sideEntrances,
       boss: boss?.tile ?? null,
       tiles,
     };
@@ -125,7 +126,7 @@ export const move = mutation({
 
 const cell = v.object({ x: v.number(), y: v.number() });
 
-/** Fast travel to the entrance of a map you have been to (D-69). */
+/** Fast travel to the main entrance of a map you have been to (D-69). */
 export const travel = mutation({
   args: { region: cell, map: cell },
   handler: async (ctx, to) => {

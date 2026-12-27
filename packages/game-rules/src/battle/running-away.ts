@@ -25,6 +25,7 @@ export interface RunAwayOffer {
  * Not offered when that rule says they cannot pay.
  */
 export function runAwayOffer(walker: Walker, rules: Omit<WorldRules, "isOpen">): RunAwayOffer {
-  const after = afterFight(walker, "fled", rules);
+  // Running away leaves the player where they are, so there is nothing to pick at random.
+  const after = afterFight(walker, "fled", rules, () => 0);
   return { offered: after !== null, moves: rules.settings.runAwayMoves, energy: after?.energySpent ?? null };
 }

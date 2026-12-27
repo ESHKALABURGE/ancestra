@@ -38,7 +38,7 @@ test("it always agrees with the rule that charges for running away", () => {
   for (let movesLeft = 0; movesLeft <= 6; movesLeft += 1) {
     for (let energy = -1; energy <= 3; energy += 1) {
       const from = walker(movesLeft, energy);
-      const charged = afterFight(from, "fled", rules);
+      const charged = afterFight(from, "fled", rules, () => 0);
       expect(runAwayOffer(from, rules)).toEqual({
         offered: charged !== null,
         moves: settings.runAwayMoves,

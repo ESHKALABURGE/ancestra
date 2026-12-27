@@ -1,5 +1,5 @@
 import { tileAt, WORLD_SIZE, type Cell, type EncounterResult, type Position, type Region } from "../../contracts/src/index.ts";
-import { encounterTableId, findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
+import { encounterTableId, entrancesOf, findMap, findRegion, isCrossing, sameCell } from "./worldMap.ts";
 
 const STEP = {
   up: { x: 0, y: -1 },
@@ -129,11 +129,10 @@ export function takeStep<T extends Walker>(
   if (!paid) return { ok: false, reason: "no-energy" };
 
   const map = findMap(rules.world, position);
-  const { entrance, boss } = map;
-  const safeTile = sameCell(position.tile, entrance) || (boss !== undefined && sameCell(position.tile, boss.tile));
+  const onBossTile = map.boss !== undefined && sameCell(position.tile, map.boss.tile);
   const quiet = walker.quietMovesLeft > 0;
   const type = tileAt(map, position.tile);
-  const starts = type.walk && !quiet && !safeTile && roll() < type.encounterChance;
+  const starts = type.walk && !quiet && !onBossTile && roll() < type.encounterChance;
   return {
     ok: true,
     energySpent: paid.energySpent,
@@ -142,20 +141,28 @@ export function takeStep<T extends Walker>(
   };
 }
 
-/** Where a finished fight leaves the player (docs/design/world.md section 2). Null if they cannot pay to run away. */
+/**
+ * Where a finished fight leaves the player (docs/design/world.md section 2). Null if they cannot pay to run away.
+ * After a loss `roll`, a random number from 0 up to 1, picks which of the map's entrances they wake up on.
+ */
 export function afterFight<T extends Walker>(
   walker: T,
   result: EncounterResult,
   { world, settings }: Omit<WorldRules, "isOpen">,
+  roll: () => number,
 ): { walker: T; energySpent: number } | null {
   const paid = result === "fled" ? payMoves(walker, settings.runAwayMoves, settings) : { walker, energySpent: 0 };
   if (!paid) return null;
   const { position } = walker;
+  const wakeUp = () => {
+    const entrances = entrancesOf(findMap(world, position));
+    return entrances[Math.floor(roll() * entrances.length)];
+  };
   return {
     energySpent: paid.energySpent,
     walker: {
       ...paid.walker,
-      position: result === "loss" ? { ...position, tile: findMap(world, position).entrance } : position,
+      position: result === "loss" ? { ...position, tile: wakeUp() } : position,
       quietMovesLeft: settings.quietMovesAfterFight,
     },
   };
