@@ -39,7 +39,20 @@ The nine regions          The maps of the island
 - **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
 - **Room to grow:** the start is in the middle, so later regions can open in any direction. Where one joins region 1, that stretch of coast is redrawn.
 
-Each map has one fixed **entrance** tile, set in its region file.
+**One big grid.** The whole world is one grid of tiles, shown one map at a time. Walking off the edge of a map leads onto the tile beside it on the next map.
+
+**Entrances (#369).** Each map marks these tiles in its region file:
+
+- one **main entrance**, its middle tile; and
+- one **side entrance** on each side where a player can walk in from the next map. A side nobody can walk in from has none. Between two regions, it is in the middle of the crossing.
+
+| What happens | Where the player lands |
+|---|---|
+| Fast travel (section 5.3) | The main entrance |
+| Moved out of a region that locked (section 3.2) | The main entrance |
+| Losing a fight (section 2.1) | Any of the map's entrances, the main one included, picked at random by the server |
+
+Marking an entrance does not limit anybody. A player may still cross an edge on any tile that can be walked on. A fight can start on an entrance too, the main one included, by the chance of its own tile (section 6.1).
 
 ### 1.2 The gate
 
@@ -158,7 +171,7 @@ Any other unlock added in #36 follows the same rule: it cannot be started or use
 
 ### 3.2 Standing in a region that locks
 
-The player is moved to the entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+The player is moved to the main entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
 
 Regions lock and unlock as a whole, so this is always a map in another region. Closest means the fewest maps away along open borders. If two are equally close, the easier one is used.
 
@@ -244,7 +257,7 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 
 ### 5.3 Fast travel
 
-- A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
+- A player can jump to the main entrance of any map that they have **already visited** and that is in a region open to them.
 - The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
@@ -256,7 +269,7 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- **Any tile a player can walk on** can start a wild fight, apart from the exceptions in section 6.1.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
 - After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
 - These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
@@ -305,7 +318,7 @@ Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map
 - **Shallow water is where a player goes to look for Thalune.**
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
-- A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
+- A boss's tile never starts a wild fight, whatever type it is. A map's entrance can, like any other tile of its type (section 1.1).
 
 ### 6.2 Which encounter table a tile uses
 
