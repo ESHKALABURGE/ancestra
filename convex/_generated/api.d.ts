@@ -40,6 +40,7 @@ import type * as exProgress from "../exProgress.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
 import type * as fights from "../fights.js";
+import type * as lockedRegion from "../lockedRegion.js";
 import type * as matchSettings from "../matchSettings.js";
 import type * as matchShape from "../matchShape.js";
 import type * as matchTimer from "../matchTimer.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   feed: typeof feed;
   fightEnd: typeof fightEnd;
   fights: typeof fights;
+  lockedRegion: typeof lockedRegion;
   matchSettings: typeof matchSettings;
   matchShape: typeof matchShape;
   matchTimer: typeof matchTimer;
