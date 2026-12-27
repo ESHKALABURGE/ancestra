@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { positionSchema } from "./world";
+import { positionSchema } from "./world.ts";
 
 /** One saved player. */
 export const playerSchema = z.object({

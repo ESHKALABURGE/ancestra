@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { positionSchema } from "./world";
+import { positionSchema } from "./world.ts";
 
 /** The hand-off between the map and the battle (D-67, docs/design/world.md section 2). */
 export const encounterKind = z.enum(["wild", "boss"]);
