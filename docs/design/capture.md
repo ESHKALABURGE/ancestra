@@ -17,7 +17,7 @@ Already fixed by the group: after a win, each wild creature that can be captured
 
 - Every wild creature has a **capture difficulty**: one of a few named levels. Which level a creature gets, and how many levels there are, is Jason's rule (#47). This note works with whatever levels he names.
 - Justin keeps one table: a **base chance** for each level. Every entry is a setting.
-- **Every encounter table has a capture modifier**, set by Justin in `content/encounters/` next to its sharpness and its EX value. It raises or lowers the base chance of every creature met through that table.
+- **Every encounter table has a capture modifier**, set by Justin in `content/encounters/` next to its sharpness and its EX value. It raises or lowers the base chance of every creature met through that table. It is a number of points added to the chance, or taken away: a modifier of plus 20 turns a base chance of 25% into 45%, and a modifier of zero leaves it alone.
 - In version 1 the modifier is used only to make the starting maps easier. Every other table leaves it neutral.
 - The chance after the modifier never goes above the ceiling in section 3.
 - The server draws a number; the capture succeeds if the number is under the chance.
