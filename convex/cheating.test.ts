@@ -7,6 +7,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import schema from "./schema";
+import { OBJECTION_MAX_LETTERS } from "./settings";
 import { UNLOCKS } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
@@ -62,6 +63,9 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "matches.move": ["skillId", "targetId"],
   "matches.start": [],
   "matches.view": ["matchId", "sinceEvent"],
+  "objections.object": ["entryId", "reason"],
+  "objections.reply": ["objectionId", "text"],
+  "objections.withdraw": ["objectionId"],
   "players.create": ["classId", "displayName", "resetTime", "timeZone"],
   "players.me": [],
   "players.starterChoices": [],
@@ -69,6 +73,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "tasks.list": [],
+  "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],
   "tournaments.check": [],
@@ -181,7 +186,16 @@ async function intoAMatch(from: Contender, to: Contender) {
   return { challengeId, matchId: match.matchId };
 }
 
-/** A busy game: Tala has an egg, an open tournament and a wild battle, and Luis and Mira are in a match. */
+/** Tala ticks a run, and Luis objects to it. */
+async function tickedAndObjectedTo(t: Game, tala: Contender, luis: Contender) {
+  await tala.person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  const entryId = (await t.run((ctx) => ctx.db.query("activityLogs").collect())).at(-1)!._id;
+  await luis.person.mutation(api.objections.object, { entryId, reason: "You were at home." });
+  const objectionId = (await t.run((ctx) => ctx.db.query("objections").collect())).at(-1)!._id;
+  return { entryId, objectionId };
+}
+
+/** A busy game: Tala has an egg, an open tournament, a wild battle and a tick that Luis objected to, and Luis and Mira are in a match. */
 async function busyGame() {
   const t = emptyGame();
   const tala = await contender(t, "tala");
@@ -191,6 +205,7 @@ async function busyGame() {
   const { tournamentId } = await tala.person.mutation(api.tournaments.open, { size: 1 });
   const encounterId = await intoABattle(t, tala);
   const { challengeId, matchId } = await intoAMatch(luis, mira);
+  const { entryId, objectionId } = await tickedAndObjectedTo(t, tala, luis);
 
   /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
   const values: Record<string, unknown> = {
@@ -205,13 +220,16 @@ async function busyGame() {
     displayName: "somebody",
     eggId,
     encounterId,
+    entryId,
     firstId: tala.creatures[0],
     fixture: 0,
     map: { x: 1, y: 1 },
     matchId,
     newPassword: "a-password",
+    objectionId,
     password: "a-password",
     playerId: tala.id,
+    reason: "You were at home.",
     refreshToken: "a-token",
     region: { x: 1, y: 1 },
     resetTime: "03:00",
@@ -222,6 +240,7 @@ async function busyGame() {
     skillId: PLAIN_ATTACK_ID,
     targetId: "wild-1",
     taskId: "sample-running",
+    text: "I ran indoors.",
     timeZone: "Asia/Manila",
     tournamentId,
     username: "somebody",
@@ -292,6 +311,36 @@ describe("made-up XP or energy", () => {
     for (const taskId of ["", "SAMPLE-RUNNING", "sample-running ", "__proto__", "0"]) {
       await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId }), "does not exist", `task "${taskId}"`);
     }
+  });
+
+  test("ticking and removing the same task over and over never leaves more than one tick gives", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const tick = () => tala.person.mutation(api.tasks.tick, { taskId: "sample-running" });
+    const entries = () => t.run((ctx) => ctx.db.query("activityLogs").collect());
+    const has = async () => {
+      const { energy } = (await t.run((ctx) => ctx.db.get(tala.id)))!;
+      const skills = await t.run((ctx) => ctx.db.query("playerLifeSkills").collect());
+      return { energy, xp: skills.filter((one) => one.playerId === tala.id).reduce((sum, one) => sum + one.xp, 0) };
+    };
+    const before = await has();
+    await tick();
+    const once = await has();
+    expect(once.energy).toBeGreaterThan(before.energy);
+    expect(once.xp).toBeGreaterThan(before.xp);
+    for (let time = 0; time < 3; time += 1) {
+      const entryId = (await entries()).at(-1)!._id;
+      await tala.person.mutation(api.tasks.remove, { entryId });
+      expect(await has()).toEqual(before);
+      await expectRefused(t, () => tala.person.mutation(api.tasks.remove, { entryId }), "already removed");
+      await tick();
+      expect(await has()).toEqual(once);
+    }
+
+    // Energy that was already spent is owed, so spending it first gains nothing either.
+    await tala.setEnergy(0);
+    await tala.person.mutation(api.tasks.remove, { entryId: (await entries()).at(-1)!._id });
+    expect((await has()).energy).toBe(before.energy - once.energy);
   });
 
   test("fast travel to a place that is not on the map is refused", async () => {
@@ -409,6 +458,69 @@ describe("a wager above the cap", () => {
     for (const wager of [...wagers, 0, 4, 6]) {
       await expectRefused(t, () => luis.person.mutation(api.challenges.accept, { challengeId, wager }), "has changed", `accepting ${wager}`);
     }
+  });
+});
+
+describe("a faked objection, or somebody else's entry", () => {
+  test("only the right player can remove, object, withdraw and reply, and a refusal saves nothing", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const mira = await contender(t, "mira");
+    const { entryId, objectionId } = await tickedAndObjectedTo(t, tala, luis);
+    for (const { person } of [luis, mira]) {
+      await expectRefused(t, () => person.mutation(api.tasks.remove, { entryId }), "Only the player who ticked");
+      await expectRefused(t, () => person.mutation(api.objections.reply, { objectionId, text: "I made it up." }), "Only the player who ticked");
+    }
+    // The player it is about cannot make an objection go away, and nobody else can either.
+    for (const { person } of [tala, mira]) {
+      await expectRefused(t, () => person.mutation(api.objections.withdraw, { objectionId }), "Only the player who objected");
+    }
+    await expectRefused(t, () => tala.person.mutation(api.objections.object, { entryId, reason: "Me." }), "your own entry");
+    await expectRefused(t, () => luis.person.mutation(api.objections.object, { entryId, reason: "Again." }), "already objected");
+  });
+
+  test("nobody chooses who objected, when, or what it is about beyond a real entry, and words have a limit", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const mira = await contender(t, "mira");
+    const { entryId, objectionId } = await tickedAndObjectedTo(t, tala, luis);
+    const object = makeFunctionReference<"mutation">("objections:object");
+    const reply = makeFunctionReference<"mutation">("objections:reply");
+    const withdraw = makeFunctionReference<"mutation">("objections:withdraw");
+    const remove = makeFunctionReference<"mutation">("tasks:remove");
+    for (const extra of [{ objectorId: luis.id }, { objectedAt: 0 }, { withdrawnAt: 0 }, { reply: { text: "Yes.", repliedAt: 0 } }]) {
+      await expectRefused(t, () => mira.person.mutation(object, { entryId, reason: "No.", ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+    await expectRefused(t, () => tala.person.mutation(reply, { objectionId, text: "No.", repliedAt: 0 }), "Unexpected field");
+    await expectRefused(t, () => luis.person.mutation(withdraw, { objectionId, withdrawnAt: 0 }), "Unexpected field");
+    for (const extra of [{ xp: 0 }, { energy: 0 }, { removedAt: 0 }]) {
+      await expectRefused(t, () => tala.person.mutation(remove, { entryId, ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+
+    // The id of something else entirely is not an entry or an objection.
+    await expectRefused(t, () => tala.person.mutation(remove, { entryId: tala.creatures[0] }), "Expected ID for table");
+    await expectRefused(t, () => mira.person.mutation(object, { entryId: objectionId, reason: "No." }), "Expected ID for table");
+    await expectRefused(t, () => luis.person.mutation(withdraw, { objectionId: entryId }), "Expected ID for table");
+    await expectRefused(t, () => tala.person.mutation(reply, { objectionId: entryId, text: "No." }), "Expected ID for table");
+
+    for (const [words, why] of [["", "Write"], [" \n ", "Write"], ["a".repeat(OBJECTION_MAX_LETTERS + 1), "at most"]]) {
+      await expectRefused(t, () => mira.person.mutation(object, { entryId, reason: words }), why, `a reason of ${words.length}`);
+      await expectRefused(t, () => tala.person.mutation(reply, { objectionId, text: words }), why, `a reply of ${words.length}`);
+    }
+  });
+
+  test("two objections or two removals sent at once count once", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const mira = await contender(t, "mira");
+    const { entryId } = await tickedAndObjectedTo(t, tala, luis);
+    const twice = async (call: () => Promise<unknown>) => (await Promise.allSettled([call(), call()])).map((one) => one.status).sort();
+    expect(await twice(() => mira.person.mutation(api.objections.object, { entryId, reason: "No." }))).toEqual(["fulfilled", "rejected"]);
+    expect(await twice(() => tala.person.mutation(api.tasks.remove, { entryId }))).toEqual(["fulfilled", "rejected"]);
+    expect(await t.run((ctx) => ctx.db.get(tala.id))).toMatchObject({ energy: 100 });
   });
 });
 
