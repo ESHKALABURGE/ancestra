@@ -43,11 +43,11 @@ Wiring live data later means filling `status` from the server and swapping `scre
 
 | Piece | What it is for |
 |---|---|
-| `AppShell` | The app frame: skip link, header with `StatusBar`, the menu with pixel icons (`APP_MENU`), main area. `focusMode` and `title` pass through. |
-| `StatusBar` | Header strip: Energy and reset countdown, Total Level, notifications bell with unread count (99+ cap), profile chip. Shows only what it is given. |
-| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
+| `AppShell` | The app frame: skip link, header with `StatusBar`, the menu with pixel icons (`APP_MENU`), main area. `focusMode` and `title` pass through. On phone the header and dock stay on screen and only the main area scrolls; World (`FEATURED_DESTINATION`) is the raised centre button. |
+| `StatusBar` | Header strip: Energy and reset countdown, Total Level, notifications bell with unread count (99+ cap), profile chip. Shows only what it is given. On phone: Energy, countdown, bell and avatar only. |
+| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `energy`, `bell`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
 | `PageFrame` | Every screen's outer frame: header, navigation, main area. `focusMode` hides the navigation (battle, PvP draft). |
-| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. |
+| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. An item with `featured: true` becomes the raised centre button on phone. |
 | `Card` | A panel. Give it a `title` to make it a labelled section. Tones: `parchment`, `stone`, `highlight`. |
 | `Button` | Variants: `primary`, `secondary`, `danger`, `ghost`. At least 44×44px to tap. |
 | `Badge` | Small pill. Tones: `neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`. |

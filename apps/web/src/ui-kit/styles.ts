@@ -8,6 +8,12 @@ const rootVars = Object.entries(cssVariables())
 
 const ink = "var(--anc-color-ink)";
 
+/** Widest phone viewport: just under the tablet breakpoint (screens.md §1: phones are 375–430px). */
+export const PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
+
+/** Visually hidden but still read by screen readers. */
+const srOnly = "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;";
+
 export const kitCss = `
 :root {
 ${rootVars}
@@ -39,6 +45,10 @@ ${rootVars}
 }
 .anc-frame__title {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--anc-font-heading);
   font-size: 1.25rem;
   font-weight: 700;
@@ -55,8 +65,6 @@ ${rootVars}
 .anc-frame--focus { grid-template-rows: auto 1fr; grid-template-areas: "header" "main"; }
 
 .anc-nav {
-  position: sticky;
-  bottom: 0;
   display: flex;
   justify-content: space-around;
   gap: var(--anc-space-xs);
@@ -85,6 +93,8 @@ ${rootVars}
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .anc-nav__button[aria-current="page"] {
   background: var(--anc-color-sunlight);
@@ -97,7 +107,7 @@ ${rootVars}
 @media (min-width: ${breakpoints.tablet}px) {
   .anc-frame { grid-template-rows: auto auto 1fr; grid-template-areas: "header" "nav" "main"; }
   .anc-frame--focus { grid-template-rows: auto 1fr; grid-template-areas: "header" "main"; }
-  .anc-nav { position: static; justify-content: flex-start; border-top: 0; border-bottom: 2px solid ${ink}; padding: var(--anc-space-xs) var(--anc-space-md); }
+  .anc-nav { justify-content: flex-start; border-top: 0; border-bottom: 2px solid ${ink}; padding: var(--anc-space-xs) var(--anc-space-md); }
   .anc-nav__item { flex: 0 0 auto; }
   .anc-nav__button { flex-direction: row; gap: var(--anc-space-xs); font-size: 0.9rem; padding: var(--anc-space-xs) var(--anc-space-md); }
   .anc-frame__main { padding: var(--anc-space-lg); }
@@ -144,7 +154,7 @@ ${rootVars}
 .anc-status__energy { display: inline-flex; align-items: center; gap: var(--anc-space-xs); }
 .anc-status__num { font-family: var(--anc-font-numeric); }
 .anc-status__reset { font-size: 0.8rem; font-weight: 600; color: var(--anc-color-ink-soft); white-space: nowrap; }
-.anc-status__reset .anc-status__label, .anc-chip__name { display: none; }
+.anc-chip__name { display: none; }
 
 .anc-iconbtn, .anc-chip {
   position: relative;
@@ -160,6 +170,8 @@ ${rootVars}
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .anc-iconbtn { padding: 0; border-radius: var(--anc-radius-md); }
 .anc-chip { gap: var(--anc-space-xs); padding: 2px; border-radius: 999px; }
@@ -201,8 +213,43 @@ ${rootVars}
 }
 
 @media (min-width: ${breakpoints.tablet}px) {
-  .anc-status__reset .anc-status__label, .anc-chip__name { display: inline; }
+  .anc-chip__name { display: inline; }
   .anc-chip { padding-right: var(--anc-space-md); }
+}
+
+/*
+ * Phone (screens.md §3, #169): the frame fills the screen, header and dock stay put and only the
+ * main area scrolls. The header shrinks to Energy, bell and avatar. World is the raised centre button.
+ */
+@media (max-width: ${PHONE_MAX_WIDTH}) {
+  .anc-frame { height: 100vh; height: 100dvh; }
+  .anc-frame__main {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2);
+  }
+  .anc-frame--focus .anc-frame__main { padding-bottom: calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px)); }
+  .anc-frame__nav { position: relative; z-index: 1; }
+  .anc-frame__title { font-size: 1.1rem; }
+  .anc-frame__status { flex: none; }
+  .anc-status { flex-wrap: nowrap; gap: var(--anc-space-xs); }
+  .anc-status__level { display: none; }
+  .anc-status .anc-status__label { ${srOnly} }
+
+  .anc-nav { align-items: flex-end; }
+  .anc-nav__button--featured .anc-nav__icon {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    margin-top: calc(var(--anc-tap) / -2);
+    border: 2px solid ${ink};
+    border-radius: 999px;
+    background: var(--anc-color-sunlight);
+    box-shadow: 0 3px 0 ${ink};
+  }
+  .anc-nav__button--featured:active .anc-nav__icon { transform: translateY(2px); box-shadow: 0 1px 0 ${ink}; }
+  .anc-nav__button--featured[aria-current="page"] { background: transparent; border-color: transparent; box-shadow: none; }
+  .anc-nav__button--featured[aria-current="page"] .anc-nav__icon { background: ${ink}; color: var(--anc-color-sunlight); }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {

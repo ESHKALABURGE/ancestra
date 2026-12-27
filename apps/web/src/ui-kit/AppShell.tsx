@@ -4,10 +4,15 @@ import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
 import { StatusBar, type StatusBarProps } from "./StatusBar";
 
+/** The signature adventure button, centred and raised in the phone dock (screens.md §3). */
+export const FEATURED_DESTINATION = "world";
+
 /** The five menu destinations with their pixel icons, in dock order (screens.md §3). */
-export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) =>
-  isPixelIconName(item.id) ? { ...item, icon: <PixelIcon name={item.id} /> } : item,
-);
+export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) => ({
+  ...item,
+  ...(isPixelIconName(item.id) && { icon: <PixelIcon name={item.id} /> }),
+  ...(item.id === FEATURED_DESTINATION && { featured: true }),
+}));
 
 /** Pages reached from the header instead of the menu (screens.md §3). */
 export const HEADER_DESTINATIONS: readonly NavItem[] = [
@@ -41,6 +46,7 @@ export interface AppShellProps {
 /**
  * The app frame every signed-in screen sits in: header with player status, the five-destination
  * menu (left sidebar on laptop, top bar on tablet, bottom dock on phone) and the main area.
+ * On phone the header and dock stay fixed and only the main area scrolls.
  * Presentational only: pass the player's numbers in `status` and switch screens in `onNavigate`.
  */
 export function AppShell({ activeId, onNavigate, status, title, focusMode = false, children }: AppShellProps) {

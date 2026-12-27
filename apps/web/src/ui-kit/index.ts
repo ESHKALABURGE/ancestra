@@ -11,6 +11,7 @@ export {
 export {
   AppShell,
   APP_MENU,
+  FEATURED_DESTINATION,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
   destinationLabel,
