@@ -142,5 +142,5 @@ test("a boss fight the daily reset ended says what entering cost, only if it was
 });
 
 test("someone who is signed out is told nothing", async () => {
-  expect(await emptyGame().query(api.fights.endedWithoutYou, {})).toEqual([]);
+  expect(await emptyGame().query(api.fights.endedWithoutYou, {})).toBeNull();
 });

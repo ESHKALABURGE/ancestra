@@ -53,6 +53,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "draft.mine": [],
   "draft.pick": ["creatureId"],
   "feed.latest": [],
+  "fights.endedWithoutYou": [],
   "fights.fight": [],
   "fights.runAway": [],
   "matches.forfeit": [],

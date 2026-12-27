@@ -8,7 +8,7 @@ import { contestWords, dayAndTime, energy, wagerOutcomeWords } from "./pvpWords"
 // Tells a player once about a fight or a match that ended while they were not watching. The server says what
 // ended and how. The browser only remembers which endings it has shown (keptIds.ts).
 
-export type EndedFight = FunctionReturnType<typeof api.fights.endedWithoutYou>[number];
+export type EndedFight = NonNullable<FunctionReturnType<typeof api.fights.endedWithoutYou>>[number];
 
 /** What to call one ended fight. */
 export function endedTitle(ended: EndedFight): string {

@@ -108,12 +108,13 @@ async function matchesEnded(ctx: QueryCtx, player: Doc<"players">): Promise<Ende
  * What ended lately without the signed-in player ending it, for the app to say once. The server does not know
  * what a player has watched and does not guess: the browser remembers what it has shown. It is worked out from
  * rows that are saved anyway, and says only how each one ended: never a creature, a skill or an event.
+ * Null for someone who is signed out or has no player yet.
  */
 export const endedWithoutYou = query({
   args: {},
-  handler: async (ctx): Promise<EndedWithoutYou[]> => {
+  handler: async (ctx): Promise<EndedWithoutYou[] | null> => {
     const player = await findPlayer(ctx);
-    if (!player) return [];
+    if (!player) return null;
     return [...(await fightLostAtReset(ctx, player)), ...(await matchesEnded(ctx, player))];
   },
 });
