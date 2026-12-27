@@ -13,7 +13,7 @@ export function siteBuild(env) {
   // A preview is built against the shared test database, whose address is in VITE_CONVEX_URL. It never uses a deploy key.
   if (env.CF_PAGES_BRANCH !== "main") return { command: JUST_THE_SITE };
   if (!env.CONVEX_DEPLOY_KEY) {
-    return { problem: "The live site needs CONVEX_DEPLOY_KEY in Cloudflare's Production settings. See convex/README.md." };
+    return { problem: "The live site needs CONVEX_DEPLOY_KEY in Cloudflare's Production settings. See scripts/README.md." };
   }
   if (!env.CONVEX_DEPLOY_KEY.startsWith("prod:")) {
     return { problem: "CONVEX_DEPLOY_KEY is not the key of a live database. The live site needs one that starts with prod:" };
