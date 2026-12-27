@@ -151,7 +151,7 @@ If removing a task drops a player below an unlock, nothing already made is undon
 
 | Unlock lost | Switched off | Still works |
 |---|---|---|
-| A region | Entering it or travelling to it; fighting or breeding with creatures caught there (section 3.6) | Every other open region; the boss win still counts |
+| A region | Entering it or travelling to it; fighting or breeding with creatures caught there and their children (section 3.6); hatch timers of their eggs pause | Every other open region; the boss win still counts |
 | Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
 
 Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
@@ -198,18 +198,27 @@ What happens to creatures caught in a region the player has lost is in section 3
 Decided by Kristian on 28 December. It also covers what a player gained through a false task.
 
 - **Every creature caught in a region** stays in the collection, but **cannot fight or breed** while the player is below that region's level. This is so even if the same kind of creature lives in a region they can still enter. When they reach the level again, it works again by itself.
-- **Nothing is ever deleted.** The creature keeps its parts, its EX and its breed count.
-- **Children it already had are kept.**
+- **Its children, and their children, lock and unlock with it.**
+- **Nothing is ever deleted.** A locked creature keeps its parts, its EX and its breed count.
 - **A player always keeps at least one creature that can fight.**
 
 The lock looks only at the level the player has now. The game does not have to know which task was false, and a removal by mistake is treated the same way.
 
-**Still open:** what happens in the awkward cases, such as a locked creature in the team, an egg in a nest, or a match already going. A proposal for each is on card #379, for Kristian to confirm.
+| Case | Rule |
+|---|---|
+| A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
+| A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+
+**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
 
 **Checked for abuse:**
 
 - **Tick, catch, then remove and keep using the creature:** closed by the lock.
-- **Breeding the creature before removing the task:** possible. The child is kept and works. It costs energy, a breed and the hatch time, and the others can object to the tick meanwhile.
+- **Breeding the creature before removing the task:** closed, because its children lock too and its eggs stop.
+- **Emptying the team to walk without fights:** closed, because a player with an empty team cannot take a step.
+- **Keeping a fight open to go on using a locked creature:** gains nothing beyond that one fight, which ends as a loss at the daily reset if it is not finished (section 2).
 
 ## 4. Each player's daily reset (`D-78`)
 
