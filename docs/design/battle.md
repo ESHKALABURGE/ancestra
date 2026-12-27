@@ -454,5 +454,5 @@ The rules:
 
 - **A hit is a Strike, Sweep or Flurry landing on an enemy,** even when a shield absorbs all of it. Damage over time and sudden death are not hits. A turn that only helps allies sets nothing off, and neither does a lost turn or the move that ends the battle.
 - **They follow the same rules as an effect from a skill** (section 7.3). No stacking, the Stun and Invisible rules, shields and timers all hold.
-- **More damage from a class effect is one more damage adjustment.** Like the others, it applies to hits only.
+- **More damage from a class effect is one more damage adjustment.** Like the others, it applies to hits, and once to damage over time as it lands (section 7.8).
 - **The battle says when one goes off:** which creature and which effect, then what it did, told the same way as for a skill. More damage is not told separately. It is part of the hit.
