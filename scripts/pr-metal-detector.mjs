@@ -368,6 +368,20 @@ export function checkJsonFiles(root, files) {
   };
 }
 
+function resolveComparisonBase(root, baseRef) {
+  try {
+    const mb = execSync(`git merge-base ${baseRef} HEAD`, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim();
+    if (mb) return mb;
+  } catch {
+    // Fall back to baseRef when shallow or detached history has no merge-base.
+  }
+  return baseRef;
+}
+
 export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
   const errors = [];
   const abs = path.join(root, "DECISIONS.md");
@@ -383,7 +397,8 @@ export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
   let baseContent = options.overrideBaseContent ?? null;
   if (baseContent === null) {
     try {
-      baseContent = execSync(`git show ${baseRef}:DECISIONS.md`, {
+      const cmpBase = resolveComparisonBase(root, baseRef);
+      baseContent = execSync(`git show ${cmpBase}:DECISIONS.md`, {
         cwd: root,
         encoding: "utf8",
         stdio: ["pipe", "pipe", "pipe"],
@@ -450,7 +465,8 @@ export function checkDecisionFiles(root, baseRef, options = {}) {
   let baseDecisionFiles = options.overrideBaseDecisionFiles ?? null;
   if (baseDecisionFiles === null) {
     try {
-      const out = execSync(`git ls-tree -r --name-only ${baseRef} -- ${DECISIONS_DIR_REL}`, {
+      const cmpBase = resolveComparisonBase(root, baseRef);
+      const out = execSync(`git ls-tree -r --name-only ${cmpBase} -- ${DECISIONS_DIR_REL}`, {
         cwd: root,
         encoding: "utf8",
         stdio: ["pipe", "pipe", "pipe"],
