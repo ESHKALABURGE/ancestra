@@ -7,9 +7,13 @@ import { neighbour, tilesBeside, type Direction } from "../../../../packages/gam
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, PixelIcon } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
-import { BattleScreen, useFightToShow } from "./BattleScreen";
+import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
+import { entryCostWords } from "./battleWords";
 import { Grid } from "./Grid";
+import { hasPassed } from "./pvpWords";
 import { useAction } from "./useAction";
+import { useDraftCheck } from "./useDraftCheck";
+import { useClock } from "./useSending";
 import { WorldMapCard } from "./WorldMapCard";
 import {
   BIOME_META,
@@ -39,7 +43,7 @@ const MOVE_KEYS: Record<string, Direction> = {
 
 const RESULTS = {
   win: "You won. You stay where you are.",
-  loss: "You lost, and woke up at the entrance of this map.",
+  loss: "You lost, and woke up at an entrance of this map.",
 };
 
 export type WorldOverlay = "none" | "atlas" | "key";
@@ -74,7 +78,7 @@ export function isTypingTarget(target: EventTarget | null | undefined): boolean 
 /** Maps a keyboard event on the overworld to walking, toggling Map (M) / Terrain Key (K), or closing via Escape. */
 export function resolveWorldKeyIntent(
   event: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; target?: EventTarget | null },
-  state: { inFight: boolean; overlay: WorldOverlay },
+  state: { inFight: boolean; inContest?: boolean; overlay: WorldOverlay },
 ): WorldKeyIntent {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   if (isTypingTarget(event.target)) return null;
@@ -91,15 +95,44 @@ export function resolveWorldKeyIntent(
 
   const direction = MOVE_KEYS[event.key];
   if (!direction) return null;
-  if (state.inFight || state.overlay === "atlas") return null;
+  if (state.inFight || state.inContest || state.overlay === "atlas") return null;
   return { type: "move", direction };
 }
 
 /** Full-screen 16-bit RPG overworld with floating HUD, D-pad, Terrain Key, and Island Atlas overlay. */
 export function WorldScreen({ initialOverlay = "none", initialShowControls = true }: WorldScreenProps = {}) {
-  const fight = useFightToShow();
-  if (fight) return <BattleScreen view={fight.view} onLeave={fight.leave} />;
-  return <MapCard initialOverlay={initialOverlay} initialShowControls={initialShowControls} />;
+  const { view, leave, show } = useFightToShow();
+  if (view) return <BattleScreen view={view} onLeave={leave} />;
+  return (
+    <MapCard
+      onBossFight={show}
+      initialOverlay={initialOverlay}
+      initialShowControls={initialShowControls}
+    />
+  );
+}
+
+/**
+ * Why the player cannot walk while they are in a draft or a match. A draft ends when a pick's time runs out, but
+ * nothing tells the screen, so it asks the server to look then. The arrows come back by themselves when it is over.
+ */
+function InContest({ reason, pickBy }: { reason: string; pickBy: number | null }) {
+  const now = useClock();
+  useDraftCheck(pickBy !== null && hasPassed(pickBy, now), now);
+  return (
+    <div className="anc-world-encounter-dock">
+      <div className="anc-encounter-banner anc-encounter-banner--contest" role="status">
+        <div className="anc-encounter-banner__lead">
+          <span className="anc-encounter-banner__crest anc-encounter-banner__crest--contest" aria-hidden="true">
+            <PixelIcon name="pvp" scale={2} />
+          </span>
+          <p className="anc-encounter-banner__copy">
+            <strong>{reason}</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 type HereData = NonNullable<FunctionReturnType<typeof api.walk.here>>;
@@ -109,12 +142,14 @@ export interface OverworldViewportProps {
   biome: BiomeId;
   biomeMeta: BiomeVisualMeta;
   inFight: boolean;
+  inContest: boolean;
   message: string | null;
   overlay: WorldOverlay;
   showControls: boolean;
   onMove: (direction: Direction) => void;
   onFight: () => void;
   onRunAway: () => void;
+  onBossFight: () => void;
   onToggleOverlay: (target: WorldOverlayKind) => void;
   onCloseOverlay: () => void;
   onToggleControls: () => void;
@@ -126,12 +161,14 @@ export function OverworldViewport({
   biome,
   biomeMeta,
   inFight,
+  inContest,
   message,
   overlay,
   showControls,
   onMove,
   onFight,
   onRunAway,
+  onBossFight,
   onToggleOverlay,
   onCloseOverlay,
   onToggleControls,
@@ -139,7 +176,7 @@ export function OverworldViewport({
   const { map, tile } = here.position;
   const atlasOpen = overlay === "atlas";
   const keyOpen = overlay === "key";
-  const hasSafePath = !Object.hasOwn(TILE_TYPES, "+") && here.tiles.some((row) => row.includes("+"));
+  const showPad = showControls && !inContest;
 
   return (
     <div className={`anc-world-viewport anc-world-viewport--${biome}`} data-world-viewport="">
@@ -160,15 +197,31 @@ export function OverworldViewport({
                 const isPlayer = sameCell(at, tile);
                 const isEntrance = sameCell(at, here.entrance);
                 const isBoss = Boolean(here.boss && sameCell(at, here.boss));
+                const isSideEntrance =
+                  !isEntrance && !isBoss && here.sideEntrances.some((side) => sameCell(at, side));
                 const delaySec = -(((at.x * 3 + at.y * 5) % 6) * 0.42).toFixed(2);
                 const tileStyle = { "--anc-tile-delay": `${delaySec}s` } as CSSProperties;
+                const tileMarker = isPlayer
+                  ? "player"
+                  : isEntrance
+                    ? "E"
+                    : isBoss
+                      ? "B"
+                      : isSideEntrance
+                        ? "e"
+                        : undefined;
 
                 const tileClasses = [
                   "anc-tile",
-                  !isEntrance && asset === "wild" ? `anc-tile--wild anc-tile--wild-${biomeMeta.wildKind}` : "",
-                  !isEntrance && asset === "shallow" ? "anc-tile--shallow" : "",
-                  !isEntrance && asset === "deep" ? `anc-tile--deep-${biomeMeta.deepKind}` : "",
+                  !isEntrance && !isSideEntrance && asset === "wild"
+                    ? `anc-tile--wild anc-tile--wild-${biomeMeta.wildKind}`
+                    : "",
+                  !isEntrance && !isSideEntrance && asset === "shallow" ? "anc-tile--shallow" : "",
+                  !isEntrance && !isSideEntrance && asset === "deep"
+                    ? `anc-tile--deep-${biomeMeta.deepKind}`
+                    : "",
                   isEntrance ? "anc-tile--entrance" : "",
+                  isSideEntrance ? "anc-tile--side-entrance" : "",
                   isBoss ? "anc-tile--boss" : "",
                   isPlayer ? "anc-tile--player" : "",
                 ]
@@ -176,14 +229,20 @@ export function OverworldViewport({
                   .join(" ");
 
                 return (
-                  <span className={tileClasses} style={tileStyle}>
+                  <span
+                    className={tileClasses}
+                    style={tileStyle}
+                    data-tile-symbol={symbol}
+                    data-tile-marker={tileMarker}
+                  >
                     <img
-                      src={tileImageSrc(biome, isEntrance ? "landmark" : asset)}
+                      src={tileImageSrc(biome, isEntrance || isSideEntrance ? "landmark" : asset)}
                       alt=""
                       aria-hidden="true"
                       className="anc-tile__img"
                     />
                     {isEntrance && <span aria-hidden="true" className="anc-tile__entrance-rim" />}
+                    {isSideEntrance && <span aria-hidden="true" className="anc-tile__side-entrance-rim" />}
                     {isBoss && (
                       <span aria-hidden="true" className="anc-tile__boss-aura">
                         <span className="anc-tile__boss-crest">
@@ -271,40 +330,45 @@ export function OverworldViewport({
             </kbd>
           </button>
 
-          <button
-            type="button"
-            className={
-              showControls
-                ? "anc-world-toolbtn anc-world-toolbtn--subtle"
-                : "anc-world-toolbtn anc-world-toolbtn--active"
-            }
-            aria-pressed={showControls}
-            aria-label={showControls ? "Hide walk controls" : "Show walk controls"}
-            data-world-action="controls"
-            onClick={onToggleControls}
-          >
-            <svg width="14" height="14" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
-              <path fill="currentColor" d="M4 1h4v3h3v4H8v3H4V8H1V4h3V1z" />
-            </svg>
-            <span>Controls</span>
-          </button>
+          {!inContest && (
+            <button
+              type="button"
+              className={
+                showControls
+                  ? "anc-world-toolbtn anc-world-toolbtn--subtle"
+                  : "anc-world-toolbtn anc-world-toolbtn--active"
+              }
+              aria-pressed={showControls}
+              aria-label={showControls ? "Hide walk controls" : "Show walk controls"}
+              data-world-action="controls"
+              onClick={onToggleControls}
+            >
+              <svg width="14" height="14" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+                <path fill="currentColor" d="M4 1h4v3h3v4H8v3H4V8H1V4h3V1z" />
+              </svg>
+              <span>Controls</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Bottom-left RPG status toast & subtle keyboard shortcut hint */}
-      <div className={showControls ? "anc-world-bottom-left" : "anc-world-bottom-left anc-world-bottom-left--wide"}>
+      <div className={showPad ? "anc-world-bottom-left" : "anc-world-bottom-left anc-world-bottom-left--wide"}>
         <p role="status" className="anc-world-status anc-world-status--toast">
           {message}
         </p>
-        <p className="anc-world-hint">Arrow keys work too (or WASD). M map, K key.</p>
+        {!inContest && <p className="anc-world-hint">Arrow keys work too (or WASD). M map, K key.</p>}
       </div>
 
       {/* In-world floating 8-way Compass Rose D-pad docked bottom-right */}
-      {showControls && (
+      {showPad && (
         <div className="anc-world-pad-dock" data-world-pad-dock="">
           <ArrowPad floating disabled={inFight} onMove={onMove} />
         </div>
       )}
+
+      {/* Active PvP draft or match notice */}
+      {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
 
       {/* Dramatic floating wild encounter overlay */}
       {here.fight && (
@@ -323,6 +387,30 @@ export function OverworldViewport({
                 Fight
               </Button>{" "}
               <Button onClick={onRunAway}>Run away</Button>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Floating gilded boss challenge banner when standing on a boss tile */}
+      {here.bossOffer && (
+        <div className="anc-world-encounter-dock">
+          <div className="anc-encounter-banner anc-encounter-banner--boss">
+            <div className="anc-encounter-banner__lead">
+              <span className="anc-encounter-banner__crest" aria-hidden="true">
+                <PixelIcon name="crown" scale={2} />
+              </span>
+              <div className="anc-encounter-banner__text">
+                <p className="anc-encounter-banner__copy">
+                  <strong>A boss and its escorts are here!</strong> Fight them, or walk on.
+                </p>
+                <p className="anc-encounter-banner__cost">{entryCostWords(here.bossOffer)}</p>
+              </div>
+            </div>
+            <p className="anc-encounter-banner__actions">
+              <Button variant="primary" disabled={!here.bossOffer.canPay} onClick={onBossFight}>
+                Fight
+              </Button>
             </p>
           </div>
         </div>
@@ -363,14 +451,23 @@ export function OverworldViewport({
                 aria-hidden="true"
                 className="anc-legend__thumb"
               />
-              <span>Entrance</span>
+              <span>Entrance (E)</span>
+            </li>
+            <li className="anc-legend-markers__chip">
+              <img
+                src={tileImageSrc(biome, "landmark")}
+                alt=""
+                aria-hidden="true"
+                className="anc-legend__thumb anc-legend__thumb--side"
+              />
+              <span>Side entrance (e)</span>
             </li>
             {here.boss && (
               <li className="anc-legend-markers__chip">
                 <span aria-hidden="true" className="anc-legend__thumb anc-legend__thumb--boss">
                   <PixelIcon name="crown" scale={1} />
                 </span>
-                <span>Boss</span>
+                <span>Boss (B)</span>
               </li>
             )}
           </ul>
@@ -404,20 +501,11 @@ export function OverworldViewport({
                 </li>
               );
             })}
-            {hasSafePath && (
-              <li className="anc-legend__item">
-                <img
-                  src={tileImageSrc(biome, "safe_path")}
-                  alt=""
-                  aria-hidden="true"
-                  className="anc-legend__thumb"
-                />
-                <span className="anc-legend__text">
-                  <span className="anc-legend__symbol">+</span> safe path
-                </span>
-              </li>
-            )}
           </ul>
+
+          <p className="anc-legend-note">
+            e is where you can also walk in from the next map. If you lose a fight, you wake up at one of these or at E.
+          </p>
         </aside>
       )}
 
@@ -466,8 +554,12 @@ export function OverworldViewport({
   );
 }
 
-/** Stateful container connecting Convex walk/fight queries and keyboard shortcuts to the full-screen overworld. */
-function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenProps>) {
+/** Stateful container connecting Convex walk/fight/boss queries and keyboard shortcuts to the full-screen overworld. */
+function MapCard({
+  onBossFight,
+  initialOverlay,
+  initialShowControls,
+}: Required<WorldScreenProps> & { onBossFight: (encounterId: FightView["encounterId"]) => void }) {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
@@ -478,15 +570,17 @@ function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenPr
     const canStand = ({ tile }: typeof position) => tileAt(shown, tile).walk;
     const beside = tilesBeside(shown.position, direction);
     if (canStand(position) && (beside.length === 0 || beside.some(canStand))) {
-      store.setQuery(api.walk.here, {}, { ...shown, position });
+      store.setQuery(api.walk.here, {}, { ...shown, position, bossOffer: null });
     }
   });
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
+  const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
   const [overlay, setOverlay] = useState<WorldOverlay>(initialOverlay);
   const [showControls, setShowControls] = useState<boolean>(initialShowControls);
   const inFight = Boolean(here?.fight);
+  const inContest = Boolean(here?.contest);
 
   const handleMove = useCallback(
     (direction: Direction) => {
@@ -509,7 +603,7 @@ function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenPr
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const intent = resolveWorldKeyIntent(event, { inFight, overlay });
+      const intent = resolveWorldKeyIntent(event, { inFight, inContest, overlay });
       if (!intent) return;
       event.preventDefault();
       if (intent.type === "closeOverlay") {
@@ -524,7 +618,7 @@ function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenPr
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, overlay, handleMove]);
+  }, [inFight, inContest, overlay, handleMove]);
 
   if (!here) {
     return (
@@ -552,12 +646,14 @@ function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenPr
       biome={biome}
       biomeMeta={biomeMeta}
       inFight={inFight}
+      inContest={inContest}
       message={message}
       overlay={overlay}
       showControls={showControls}
       onMove={handleMove}
       onFight={() => void run(async () => RESULTS[await fight()])}
       onRunAway={() => void run(async () => (await runAway(), "You ran away."))}
+      onBossFight={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
       onToggleOverlay={handleToggleOverlay}
       onCloseOverlay={handleCloseOverlay}
       onToggleControls={handleToggleControls}

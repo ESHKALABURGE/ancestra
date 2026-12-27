@@ -379,7 +379,7 @@ export const worldScreenCss = `
   50% { opacity: 0.88; filter: brightness(1.16); }
 }
 
-/* Entrance Shrine Beacon Overlay */
+/* Entrance & Side Entrance Shrine Beacon Overlays */
 .anc-tile--entrance {
   z-index: 1;
 }
@@ -387,8 +387,18 @@ export const worldScreenCss = `
   position: absolute;
   inset: 1px;
   pointer-events: none;
-  border: 1px solid rgba(255, 225, 125, 0.78);
-  box-shadow: inset 0 0 4px rgba(242, 179, 61, 0.55);
+  border: 1px solid rgba(255, 225, 125, 0.85);
+  box-shadow: inset 0 0 4px rgba(242, 179, 61, 0.65);
+}
+.anc-tile--side-entrance {
+  z-index: 1;
+}
+.anc-tile__side-entrance-rim {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  border: 1px dashed rgba(255, 225, 125, 0.78);
+  box-shadow: inset 0 0 4px rgba(59, 110, 168, 0.55);
 }
 
 /* Glowing Crimson-Gold Boss Seal Aura */
@@ -917,7 +927,7 @@ export const worldScreenCss = `
 }
 
 /* ==========================================================================
-   Dramatic Floating Wild Encounter Banner
+   Dramatic Floating Wild Encounter, Boss Offer & Contest Overlays
    ========================================================================== */
 .anc-world-encounter-dock {
   position: absolute;
@@ -946,11 +956,33 @@ export const worldScreenCss = `
     0 4px 0 ${ink},
     0 12px 30px rgba(15, 10, 26, 0.55);
 }
+.anc-encounter-banner--boss {
+  background: linear-gradient(180deg, rgba(255, 246, 224, 0.98) 0%, rgba(246, 221, 189, 0.97) 100%);
+  box-shadow:
+    inset 0 0 0 2px var(--anc-color-gold-border),
+    inset 0 0 0 4px var(--anc-color-gold-bright),
+    0 4px 0 ${ink},
+    0 12px 32px rgba(15, 10, 26, 0.58);
+}
+.anc-encounter-banner--contest {
+  background: linear-gradient(180deg, rgba(236, 228, 247, 0.97) 0%, rgba(221, 207, 238, 0.96) 100%);
+  box-shadow:
+    inset 0 0 0 2px var(--anc-color-plum),
+    inset 0 0 0 4px var(--anc-color-parchment-light),
+    0 4px 0 ${ink},
+    0 12px 28px rgba(15, 10, 26, 0.5);
+}
 .anc-encounter-banner__lead {
   display: flex;
   align-items: center;
   gap: var(--anc-space-sm);
   flex: 1 1 240px;
+  min-width: 0;
+}
+.anc-encounter-banner__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 .anc-encounter-banner__crest {
@@ -967,6 +999,10 @@ export const worldScreenCss = `
   box-shadow: inset 0 2px 0 rgba(255, 225, 125, 0.35), 0 2px 0 ${ink};
   animation: anc-encounter-pulse 1.4s steps(2) infinite;
 }
+.anc-encounter-banner__crest--contest {
+  background: linear-gradient(180deg, #7D5DB8 0%, var(--anc-color-plum) 100%);
+  animation: none;
+}
 .anc-encounter-banner__copy {
   margin: 0;
   color: ${ink};
@@ -976,6 +1012,16 @@ export const worldScreenCss = `
 .anc-encounter-banner__copy strong {
   font-family: var(--anc-font-heading);
   color: var(--anc-color-ember);
+}
+.anc-encounter-banner--contest .anc-encounter-banner__copy strong {
+  color: var(--anc-color-plum);
+}
+.anc-encounter-banner__cost {
+  margin: 0;
+  color: var(--anc-color-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
 .anc-encounter-banner__actions {
   display: flex;
@@ -1152,6 +1198,19 @@ export const worldScreenCss = `
 .anc-legend__blocked {
   color: var(--anc-color-ember);
   font-weight: 800;
+}
+.anc-legend__thumb--side {
+  border-style: dashed;
+  border-color: var(--anc-color-sky);
+}
+.anc-legend-note {
+  margin: var(--anc-space-sm) 0 0;
+  padding-top: var(--anc-space-xs);
+  border-top: 1px dashed var(--anc-color-stone-dark);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--anc-color-ink-soft);
 }
 
 /* ==========================================================================
