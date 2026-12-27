@@ -45,7 +45,7 @@ Wiring live data later means filling `status` from the server and swapping `scre
 |---|---|
 | `AppShell` | The app frame: skip link, header with `StatusBar`, the menu with pixel icons (`APP_MENU`), main area. `focusMode` and `title` pass through. |
 | `StatusBar` | Header strip: Energy and reset countdown, Total Level, notifications bell with unread count (99+ cap), profile chip. Shows only what it is given. |
-| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
+| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`, `check`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
 | `PageFrame` | Every screen's outer frame: header, navigation, main area. `focusMode` hides the navigation (battle, PvP draft). |
 | `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. |
 | `Card` | A panel. Give it a `title` to make it a labelled section. Tones: `parchment`, `stone`, `highlight`. |
@@ -56,6 +56,8 @@ Wiring live data later means filling `status` from the server and swapping `scre
 | `TotalLevelBadge` | Standalone Total Level pill for custom slots without `StatusBar` (`StatusBar` already renders the header Total Level pill). |
 | `SkillLevelRow` | One skill's name, level and XP bar. `xpForNextLevel: null` shows it as max level. |
 | `DEMO_SKILL_LEVELS` | Preview-only stand-in data for the levels pieces. Never in a live screen. |
+| `TasksHome` | The Home & Tasks screen (`#87`): Today strip (Energy earned and left, reset countdown, Total Level), Daily / Weekly / Monthly / Quests tabs, tasks grouped under each skill with its level bar, a pixel tick box per task, soft-lock banner. Pass the server's `{ today, skills, tasks }` as `view` (or `undefined` while loading) and `onTick`. Remembers its own tab. |
+| `TasksBoard` | Same screen with the open tab controlled by the parent (`tab`, `onTabChange`). |
 | `CreatureLayers` | Stacks a class body and part images at whole-pixel socket positions, zoomed 1× to 4×. `ex: true` adds the EX gleam (`D-26`). |
 | `tokens.ts` | Colours, spacing, fonts, breakpoints. The only place these values live. |
 

@@ -89,6 +89,20 @@ export const PIXEL_GLYPHS = {
     "....####....",
     ".....##.....",
   ],
+  check: [
+    "............",
+    "............",
+    "..........#.",
+    ".........##.",
+    "........##..",
+    ".#.....##...",
+    ".##...##....",
+    "..##.##.....",
+    "...###......",
+    "....#.......",
+    "............",
+    "............",
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type PixelIconName = keyof typeof PIXEL_GLYPHS;

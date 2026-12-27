@@ -56,6 +56,22 @@ export {
 } from "./SkillLevels";
 export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
 export {
+  TasksBoard,
+  TasksHome,
+  TASK_TABS,
+  groupBySkill,
+  rhythmProgress,
+  tasksForRhythm,
+  tickLabel,
+  type TaskRhythm,
+  type TaskView,
+  type TasksBoardProps,
+  type TasksBoardView,
+  type TasksHomeProps,
+  type TasksTab,
+  type TasksToday,
+} from "./TasksBoard";
+export {
   CreatureLayers,
   snapScale,
   toPixel,
