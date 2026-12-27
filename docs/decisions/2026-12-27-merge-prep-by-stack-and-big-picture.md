@@ -17,7 +17,7 @@ Merge prep (`docs/process/merge-prep.md`) changes in these ways. Everything else
 3. **The AI posts its own person's "ok" or "ask",** once that person has said it in their own words. It never gives a view for them.
 4. **By stack.** Pull requests that sit on one another are listed, asked about and merged as one group, bottom first. A stack may be merged by merging its top pull request.
 5. **An "ok" survives a branch being brought up to date.** It needs a fresh look only when the pull request's own changes change.
-6. **Lanes are checked again after each merge.** The safe lane is still the one voted in #145. A safe card on an unsafe one reads unsafe only until the one beneath merges. A safe-lane pull request needs no comments from anyone else: until the safe lane is switched on, Kristian or Jasper merges it on the checks and the Sentinel alone.
+6. **Lanes are checked again after each merge.** The safe lane is still the one voted in #145. A safe card on an unsafe one reads unsafe only until the one beneath merges. A safe-lane pull request needs no comments from anyone else: while the safe lane is switched on the Sentinel merges it by itself, and while it is off Kristian or Jasper merges it on the checks and the Sentinel alone.
 7. **One list of questions per person** on the round issue, in place of questions scattered over pull requests.
 8. **The merge plan opens with the big picture:** chunks of the game, and for each what is now true, what is still missing and whose it is, and which pull requests make it up.
 9. **The meeting walks every chunk,** with a short FYI for each, then its open questions. Nothing is skipped because nobody disagreed.

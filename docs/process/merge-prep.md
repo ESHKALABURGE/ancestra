@@ -76,7 +76,9 @@ An "ok" is for the pull request's own changes. It needs a fresh look only when t
 The two lanes are the ones the group voted for (card #145, `docs/decisions/2026-12-27-safe-build-code-may-merge-by-itself.md`). Merge prep does not change what counts as safe.
 
 - **A pull request's lane is judged against `develop` as it is at that moment.** A safe card that sits on an unsafe one reads as unsafe until the one beneath has merged. So **check the lanes again after every merge**, and say which pull requests have become safe.
-- **A safe-lane pull request needs no comments from anyone else.** Until the safe lane is switched on, Kristian or Jasper merges it on the checks and the Sentinel alone. That merge is the approval the Merging rule asks for. Neither merges their own.
+- **A safe-lane pull request needs no comments from anyone else.**
+  - **While the safe lane is switched on** (`autoMergeGreenLane` in `scripts/merge-policy.json`), the Sentinel merges it by itself, up to the daily limit set in that file. Anyone can stop that with the `stop-automerge` label. So before a merge is pressed, say which pull requests above it will become safe and merge by themselves.
+  - **While it is switched off,** Kristian or Jasper merges it on the checks and the Sentinel alone. That merge is the approval the Merging rule asks for. Neither merges their own.
 - **Everything else needs the people the Merging rule names, and nobody more:** Kristian or Jasper to approve, Kristian for shared data, and the owner whose area is changed.
 - **Help the next round.** In new work, keep a line in a design doc, or a change to saved data, out of a pull request that is otherwise safe code. Put it in a small pull request of its own.
 
@@ -157,7 +159,7 @@ Then test the ready stacks against each other and put them in a merge order that
 ### Post the plan as one comment on the round issue
 
 1. **What this round gives us:** the chunks, as above.
-2. **Ready to merge, in order:** by stack, bottom first. For each pull request: its card, its lane, who approved, and anything the person merging should know.
+2. **Ready to merge, in order:** by stack, bottom first. For each pull request: its card, its lane, who approved, and anything the person merging should know. List apart the safe-lane ones that have merged by themselves since the cutoff, or will: they need no press, and are there so everyone knows.
 3. **Not ready:** each one with the single thing it still needs and from whom.
 4. **Questions, by person:** the lists from result G, put together, so each person reads one list.
 5. **Not run live:** every stack from result H that has not been run against a development server.
