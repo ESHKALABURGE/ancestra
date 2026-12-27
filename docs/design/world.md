@@ -39,7 +39,20 @@ The nine regions          The maps of the island
 - **Order:** maps get harder the further they are from the start map. Region 2 is harder than region 1.
 - **Room to grow:** the start is in the middle, so later regions can open in any direction. Where one joins region 1, that stretch of coast is redrawn.
 
-Each map has one fixed **entrance** tile, set in its region file.
+**One big grid.** The whole world is one grid of tiles, shown one map at a time. Walking off the edge of a map leads onto the tile beside it on the next map.
+
+**Entrances (#369).** Each map marks these tiles in its region file:
+
+- one **main entrance**, its middle tile; and
+- one **side entrance** on each side where a player can walk in from the next map. A side nobody can walk in from has none. Between two regions, it is in the middle of the crossing.
+
+| What happens | Where the player lands |
+|---|---|
+| Fast travel (section 5.3) | The main entrance |
+| Moved out of a region that locked (section 3.2) | The main entrance |
+| Losing a fight (section 2.1) | Any of the map's entrances, the main one included, picked at random by the server |
+
+Marking an entrance does not limit anybody. A player may still cross an edge on any tile that can be walked on. A fight can start on an entrance too, the main one included, by the chance of its own tile (section 6.1).
 
 ### 1.2 The gate
 
@@ -50,7 +63,7 @@ The locked region opens when a player has **both**:
 
 **The level is provisional.** 50 is only a placeholder until Jasper has run the economy simulation. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`), so nothing should be built with 50 written into it.
 
-The boss tile stands close to that map's entrance, because a lost boss fight already costs the entry fee and the walk back.
+The boss tile stands close to that map's main entrance, because a lost boss fight already costs the entry fee and the walk back. A player who loses may also wake up at the edge of that map, which is a longer walk.
 
 ### 1.3 Why this shape
 
@@ -92,7 +105,7 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 | How the fight ends | Where the player is | What it costs |
 |---|---|---|
 | **Win** | Stays on the same tile | Nothing |
-| **Lose** | Entrance of the **map** they are on | The walk back |
+| **Lose** | One of the entrances of the **map** they are on, picked at random (section 1.1) | The walk back |
 | **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
 
 - **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
@@ -116,7 +129,12 @@ The running cost is an exception to `D-44` (a wild battle costs no energy beyond
 
 The battle side picks the actual wild creatures from the table, using its own seeded randomness.
 
-**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`). The player sees it and confirms first. The server charges it once, before the fight starts. Resuming an interrupted fight never charges again, and running away does not give it back.
+**Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
+
+- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there, and so is a player who has beaten this boss and already had today's fight with it (`docs/design/battle.md` section 3.3).
+- **Pressing Fight is the confirmation.** The server opens the fight, charges the cost once and starts the battle, all in one step. If any part is refused, nothing is saved or charged.
+- Resuming an interrupted fight never charges again, and running away does not give the cost back.
+- **While no boss is ready, the tile does nothing.** There is no offer and no error, and the player walks on as normal.
 
 ### 2.3 What the battle sends back
 
@@ -128,7 +146,7 @@ The battle side picks the actual wild creatures from the table, using its own se
 | `captured` | Creatures captured, after the capture step is finished |
 | `exProgress` | EX progress earned by each creature |
 
-The map uses `result` to place the player: `loss` moves them to the map entrance, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
+The map uses `result` to place the player: `loss` moves them to one of the map's entrances, picked at random by the server, while `win` and `fled` leave them where they are. For `fled` it also charges the running cost. For a boss win, it records the win for the region gate.
 
 The server handles both messages. The browser never reports a result.
 
@@ -136,7 +154,8 @@ The server handles both messages. The browser never reports a result.
 
 - **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
 - **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
-- **Losing on purpose for a free trip to the entrance:** possible, and close to harmless because it gives no reward and only reaches the same map's entrance.
+- **Losing on purpose for a free trip to an entrance:** possible, and close to harmless because it gives no reward, stays on the same map and may lead the wrong way.
+- **Closing the app to wake up somewhere else:** closed, because the server picks once, when the fight ends, and saves it.
 - **Running from a boss and trying again:** the entry cost is charged again.
 
 ### 2.5 To watch when playing
@@ -151,14 +170,15 @@ If removing a task drops a player below an unlock, nothing already made is undon
 
 | Unlock lost | Switched off | Still works |
 |---|---|---|
-| A region | Entering it or travelling to it | Every other open region; the boss win still counts |
+| A region | Entering it or travelling to it; fighting or breeding with creatures caught there and their children (section 3.6); hatch timers of their eggs pause | Every other open region; the boss win still counts |
 | Breeding | Starting a new breeding; hatch timers pause | Creatures already hatched; paused eggs continue once breeding is unlocked again |
+| Rare creatures | Meeting wild creatures that carry a rare skill | Every rare skill the player already owns, in battle and in breeding |
 
 Any other unlock added in #36 follows the same rule: it cannot be started or used until the level is back, and nothing already owned is lost.
 
 ### 3.2 Standing in a region that locks
 
-The player is moved to the entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
+The player is moved to the main entrance of the **closest map they are still allowed on**, at no energy cost, and keeps everything. If they are in a fight, it finishes first.
 
 Regions lock and unlock as a whole, so this is always a map in another region. Closest means the fewest maps away along open borders. If two are equally close, the easier one is used.
 
@@ -183,7 +203,7 @@ All four voted for a penalty (#161), and Kristian chose this one. The merge revi
 - Before the player confirms the removal, the game says which region closes, until when, and where they will be moved.
 - Losing any other unlock has no penalty.
 
-**Still open:** what happens to something a player gained in a region they only reached through a false task. See question 8 in [docs/briefs/kristian.md](../briefs/kristian.md).
+What happens to creatures caught in a region the player has lost is in section 3.6.
 
 ### 3.5 Checked for abuse
 
@@ -192,6 +212,33 @@ All four voted for a penalty (#161), and Kristian chose this one. The merge revi
 - **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then that region also closes for 1 day, and the player is told before confirming.
 - **Walking out of the region before removing the task:** avoids the closure. The vote covers only the region a player is standing in, so this is left open and watched when playing.
 - **Leaving a false tick up to avoid the closure:** possible, and the reason the penalty is not harsher. The others can still object to the tick.
+
+### 3.6 Creatures caught in a region you lost (#379)
+
+Decided by Kristian on 28 December. It also covers what a player gained through a false task.
+
+- **Every creature caught in a region** stays in the collection, but **cannot fight or breed** while the player is below that region's level. This is so even if the same kind of creature lives in a region they can still enter. When they reach the level again, it works again by itself.
+- **Its children, and their children, lock and unlock with it.**
+- **Nothing is ever deleted.** A locked creature keeps its parts, its EX and its breed count.
+- **A player always keeps at least one creature that can fight.**
+
+The lock looks only at the level the player has now. The game does not have to know which task was false, and a removal by mistake is treated the same way.
+
+| Case | Rule |
+|---|---|
+| A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
+| A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+
+**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
+
+**Checked for abuse:**
+
+- **Tick, catch, then remove and keep using the creature:** closed by the lock.
+- **Breeding the creature before removing the task:** closed, because its children lock too and its eggs stop.
+- **Emptying the team to walk without fights:** closed, because a player with an empty team cannot take a step.
+- **Keeping a fight open to go on using a locked creature:** gains nothing beyond that one fight, which ends as a loss at the daily reset if it is not finished (section 2).
 
 ## 4. Each player's daily reset (`D-78`)
 
@@ -230,6 +277,7 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 
 - **A corner step costs one move**, the same as a straight one.
 - **A corner step is allowed only when two straight steps could make it.** So nobody slips between two blocked tiles, or round the one crossing between two regions. Passing beside a single tree or rock is fine.
+- **Not in a draft or a match against another player.** Walking waits until it is over, and the screen says so ([decision](../decisions/2026-12-28-no-walking-in-a-draft-or-match.md)). An offer, or an accepted challenge whose draft has not begun, stops nobody.
 
 ### 5.2 What walking costs
 
@@ -244,11 +292,11 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 
 ### 5.3 Fast travel
 
-- A player can jump to the entrance of any map that they have **already visited** and that is in a region open to them.
+- A player can jump to the main entrance of any map that they have **already visited** and that is in a region open to them.
 - The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
 - It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
 - The player sees the cost and confirms before travelling.
-- Not allowed during an unfinished fight.
+- Not allowed during an unfinished fight, or in a draft or a match against another player (section 5.1).
 
 Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.
 
@@ -256,56 +304,59 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- **Any tile a player can walk on** can start a wild fight. There are no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- **Any tile a player can walk on** can start a wild fight, apart from the exceptions in section 6.1.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
-- After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
+- **There are no quiet moves.** Every step is only its tile's chance, so a fight can start on the very next step after another one (#365).
 - These numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
-- The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
+- The server rolls the chance once for each move. Refreshing the page does not change it.
 
-**What this gives, from a simulation, not from play.** It was run on open ground only, before maps had tile types; section 6.4 has the numbers for wild growth.
+**What this gives, worked out from the chance, not from play.** It counts open ground only; section 6.4 has the numbers for wild growth.
 
 | On a typical active day of 100 energy (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
-| Fights, if all of it goes on walking | About 33 |
-| Fights, if half of it does | About 17 |
-| Crossing one map, 15 moves | About 1 fight |
-| Walking from the start map to the boss | About 12 energy and 4 fights, usually between 2 and 6 |
+| Fights, if all of it goes on walking | About 50 |
+| Fights, if half of it does | About 25 |
+| Crossing one map, 15 moves | 1 or 2 fights |
+| Walking from the start map to the boss | About 12 energy and 6 fights, usually between 4 and 8 |
 
 **Watch in the first playtest:**
 
-- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
-- **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
+- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about two days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
+- **Travel.** Every walk now brings fights, about 6 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
-The encounter chance of each tile type and the quiet moves are world settings. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+The encounter chance of each tile type is a world setting. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
 **Checked for abuse:**
 
 - **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
-- **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
+- **Running from fights to search for a rare creature:** each new search costs the running cost and the walk to the next fight, about 2 to 3 energy on average.
 - **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
-- **Stepping on and off an entrance to use up the quiet moves:** gains nothing, because those moves cost the same.
 
 ## 6. Tile types (settles #285)
 
 Chosen by Kristian on 27 December, after Justin asked for tiles that shape a map. It adds to version 1, so **all four have to agree** before it merges.
 
-### 6.1 The six types
+The safe path was added on 28 December (#367), after the [merge review of round #359](../meetings/2026-12-27-merge-review-round-359.md).
+
+### 6.1 The seven types
 
 | Tile | Walk on it? | Chance of a fight on each move | Which creatures |
 |---|---|---|---|
 | **Open ground** | Yes | 1 in 10 | The region's land creatures |
 | **Wild growth** | Yes | 1 in 5 | The same land creatures as open ground |
 | **Shallow water** | Yes | 1 in 10 | Thalune, the water class |
+| **Safe path** | Yes | None | None |
 | **Deep water** | No | None | None |
 | **Rock** | No | None | None |
 | **Trees** | No | None | None |
 
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
 - **Shallow water is where a player goes to look for Thalune.**
+- **A safe path is a way through, not a way out.** It costs the same to walk on as any other tile. Region 1 has the most of it, as a road with gaps. Region 2 has only broken pieces, and region 3 has none.
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
-- A map's entrance and a boss's tile never start a fight, whatever type they are (section 5.4).
+- A boss's tile never starts a wild fight, whatever type it is. A map's entrance can, like any other tile of its type (section 1.1).
 
 ### 6.2 Which encounter table a tile uses
 
@@ -316,15 +367,23 @@ This does not change section 1.4. A region's theme still never decides which cla
 ### 6.3 Rules every map obeys
 
 1. Every one of the 225 tiles has a type.
-2. The entrance and the boss stand on tiles that can be walked on.
-3. Every tile that can be walked on can be reached from that map's entrance without leaving the map, so nobody is ever trapped.
+2. Every entrance and the boss stand on tiles that can be walked on. Each side a player can walk in from has exactly one side entrance, on a tile where they really can walk in (section 1.1).
+3. Every tile that can be walked on can be reached from that map's main entrance without leaving the map, so nobody is ever trapped.
 4. Where a player can cross from one map to another, the two edges match: a tile that can be walked on always faces another one. There is at least one such place on every side a player is allowed to cross. Between two regions that is only the one crossing in the middle of the side they share (section 1.1).
+5. No safe path leads all the way from the start to another region. Somewhere on every way there, at least one step can start a fight.
 
 A move onto a tile that cannot be walked on is refused and costs nothing. So is a corner step between two such tiles (section 5.1).
 
 ### 6.4 Checked for abuse
 
-- **Pacing in wild growth for more fights:** allowed, and every move is paid for. With the 5 quiet moves, a fight comes about every 10 moves instead of every 15. If a player spent a whole 100 energy this way, it would be about 50 fights instead of about 33. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 100 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
-- **Avoiding fights:** open ground still has them, so there is no free way across a map.
+- **Avoiding fights:** a safe path has gaps, and the content check refuses a map that breaks rule 5 (section 6.3). So nobody leaves the start region without risk.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.
+
+### 6.5 Where the safe paths are (#368)
+
+- **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
+- **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
+- **The road stops short of every map's edge and of every map's entrance.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

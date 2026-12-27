@@ -13,6 +13,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { DAILY_FIGHTS_WITH_A_BEATEN_BOSS, STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
+import { openBoss } from "./bosses";
 import { CLASSES } from "./classes";
 import { recordEnergy } from "./energy";
 import { asOfToday } from "./session";
@@ -28,28 +29,31 @@ import { asOfToday } from "./session";
 // - the entry cost: every attempt costs energy, win or lose, including the first (3.3);
 // - the daily limit: a boss the player has beaten can be fought once in each day of their own (3.3).
 //
-// When "entry" is. The map opens a boss fight when the player steps onto the boss's tile, and the battle starts
-// when they press Fight. docs/design/world.md section 2.2 says the player sees the cost and confirms first, and
-// that the server charges it once, before the fight starts. Pressing Fight is that confirmation, so the cost is
-// taken in the same step that starts the battle (`battles.start`). A fight never has two battles, so it is taken
-// once for a fight. Coming back to a fight that was interrupted starts nothing and so costs nothing. A player who
-// turns back before pressing Fight has not entered, and pays only the running cost. Once it is paid it is never
-// given back: not for running away (4.1), not for a loss, and not for a fight ended by the daily reset.
+// When "entry" is. The boss's tile offers the fight with its cost (convex/bossTile.ts), and pressing Fight opens
+// the fight, takes the cost and starts the battle in one step. docs/design/world.md section 2.2 says the player
+// sees the cost and confirms first, and that the server charges it once, before the fight starts. Pressing Fight
+// is that confirmation. A fight never has two battles, so it is taken once for a fight. Coming back to a fight
+// that was interrupted starts nothing and so costs nothing. A player who walks on without pressing Fight has not
+// entered, and pays nothing. Once it is paid it is never given back: not for running away (4.1), not for a loss,
+// and not for a fight ended by the daily reset.
 
 type Fight = Doc<"encounters">;
 
 /**
  * The boss entry a fight is fought from. Null when a boss battle cannot be made for it: it is not a boss fight,
- * there are no classes, no boss has the name on the fight, or the boss with that name does not pass its check.
+ * there are no classes, no boss has the name on the fight, its sealed file does not open with this server's key,
+ * or the boss with that name does not pass its check.
  *
  * The check is the automatic one of 3.5: the entry can be used with the classes, and it fits the public limits.
  * Why an entry fails is never written to the server's log, because a real boss is meant to be read by nobody.
  */
-export function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): BossEncounter | null {
+export async function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): Promise<BossEncounter | null> {
   if (fight.kind !== "boss" || CLASSES.length === 0) return null;
-  const named = BOSS_ENCOUNTERS.find(
+  const listed = BOSS_ENCOUNTERS.find(
     (entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === fight.encounterRef,
   );
+  // A real boss is sealed, and is opened here on the server each time it is needed (#116).
+  const named = listed ?? (await openBoss(fight.encounterRef).catch(() => undefined));
   if (named === undefined || !checkBossEncounter(named, CLASSES, STARTING_BOSS_LIMITS).passes) return null;
   return named as BossEncounter;
 }
@@ -113,16 +117,17 @@ async function hadTodaysFight(ctx: QueryCtx, player: Doc<"players">, bossRef: st
 }
 
 /** What entering this boss fight costs this player now, and when it opens again if today's is used. A day that has just ended is counted as ended. */
-export async function bossEntryCostFor(ctx: QueryCtx, player: Doc<"players">, fight: Fight): Promise<BossEntryCost> {
+export async function bossEntryCostFor(ctx: QueryCtx, player: Doc<"players">, bossRef: string): Promise<BossEntryCost> {
   const energy = STAND_IN_BOSS_ENTRY_ENERGY;
   return {
     energy,
     canPay: asOfToday(player, Date.now()).energy >= energy,
-    ...((await hadTodaysFight(ctx, player, fight.encounterRef)) ? { opensAgainAt: player.resetTime } : {}),
+    ...((await hadTodaysFight(ctx, player, bossRef)) ? { opensAgainAt: player.resetTime } : {}),
   };
 }
 
-const foughtToday = (opensAgainAt: string) =>
+/** Why a boss the player has beaten cannot be fought again yet. The boss's tile says it too (convex/bossTile.ts). */
+export const foughtToday = (opensAgainAt: string) =>
   `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
 
 const cannotPay = (cost: number, energy: number) =>
@@ -136,8 +141,8 @@ const cannotPay = (cost: number, energy: number) =>
  *
  * Call it once for a fight, in the same step that starts its battle. `player` is the player as of today.
  */
-export async function payBossEntry(ctx: MutationCtx, player: Doc<"players">, fight: Fight): Promise<Doc<"players">> {
-  const { energy: cost, canPay, opensAgainAt } = await bossEntryCostFor(ctx, player, fight);
+export async function payBossEntry(ctx: MutationCtx, player: Doc<"players">, bossRef: string): Promise<Doc<"players">> {
+  const { energy: cost, canPay, opensAgainAt } = await bossEntryCostFor(ctx, player, bossRef);
   if (opensAgainAt !== undefined) throw new ConvexError(foughtToday(opensAgainAt));
   if (!canPay) throw new ConvexError(cannotPay(cost, player.energy));
   const energy = player.energy - cost;
