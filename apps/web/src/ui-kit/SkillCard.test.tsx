@@ -31,9 +31,9 @@ describe("skillCardArtSrc", () => {
     expect(skillCardArtSrc("sunfire-halo", "thalune")).toBe("/assets/skill-cards/emberoth/sunfire-halo.png");
   });
 
-  test("returns null for plain-attack even when a fallback class is supplied", () => {
-    expect(skillCardArtSrc("plain-attack")).toBeNull();
-    expect(skillCardArtSrc("plain-attack", "emberoth")).toBeNull();
+  test("returns the common crossed-swords artwork path for plain-attack regardless of fallback class", () => {
+    expect(skillCardArtSrc("plain-attack")).toBe("/assets/skill-cards/common/plain-attack.png");
+    expect(skillCardArtSrc("plain-attack", "emberoth")).toBe("/assets/skill-cards/common/plain-attack.png");
   });
 
   test("falls back to fallbackClassId for custom skills and returns null when unresolvable", () => {
@@ -121,7 +121,7 @@ describe("SkillCard", () => {
     expect(notRare).not.toContain("anc-skill-card__rare-crest");
   });
 
-  test("renders plain-attack without an img tag and with crisp pixel emblem fallback", () => {
+  test("renders plain-attack with common art img and crossed-blades pixel emblem fallback", () => {
     const out = html(
       <SkillCard
         skillId="plain-attack"
@@ -136,7 +136,7 @@ describe("SkillCard", () => {
     expect(out).toContain("anc-skill-card--compact");
     expect(out).toContain("anc-skill-card__badge--plain");
     expect(out).toContain("anc-skill-card__art-emblem");
-    expect(out).not.toContain("<img");
+    expect(out).toContain('src="/assets/skill-cards/common/plain-attack.png"');
     expect(out).toContain("<svg");
     expect(out).not.toContain("\u2014");
   });

@@ -170,11 +170,12 @@ export function lookupSkillVisual(skillId: string): SkillVisualInfo | undefined 
 /**
  * Resolves the collectible 16-bit skill card illustration path for a skill.
  * Uses the skill's root class from SKILL_VISUAL_LOOKUP, falling back to `fallbackClassId` if provided.
- * Returns `null` for `"plain-attack"` or when no class can be resolved.
+ * Returns `"/assets/skill-cards/common/plain-attack.png"` for `"plain-attack"` and `null` when unresolvable.
  */
 export function skillCardArtSrc(skillId: string, fallbackClassId?: CreatureClassId): string | null {
   const normalizedId = skillId.trim();
-  if (!normalizedId || normalizedId === "plain-attack") return null;
+  if (!normalizedId) return null;
+  if (normalizedId === "plain-attack") return "/assets/skill-cards/common/plain-attack.png";
   const visual = lookupSkillVisual(normalizedId);
   const rootClassId = visual?.classId ?? fallbackClassId;
   if (!rootClassId) return null;

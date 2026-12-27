@@ -1320,13 +1320,13 @@ button.anc-skill-card {
 }
 
 .anc-skill-card--dock {
-  flex: 0 1 clamp(112px, 14.2vw, 176px);
-  width: min(100%, clamp(112px, 14.2vw, 176px));
+  flex: 0 1 clamp(112px, 14.8vw, 186px);
+  width: min(100%, clamp(112px, 14.8vw, 186px));
   height: clamp(148px, 23vh, 224px);
 }
 .anc-skill-card--inspector {
-  flex: 0 1 196px;
-  width: min(100%, 196px);
+  flex: 0 1 204px;
+  width: min(100%, 204px);
   min-height: clamp(198px, 27vh, 244px);
   padding: 6px;
 }
@@ -1465,8 +1465,8 @@ button.anc-skill-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 3px 5px;
+  gap: 3px;
+  padding: 2px 4px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
   background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
@@ -1477,13 +1477,13 @@ button.anc-skill-card {
 .anc-skill-card__title-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   flex: 1;
 }
 .anc-skill-card__pip {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   flex: none;
   border: 1px solid ${ink};
   border-radius: 2px;
@@ -1500,8 +1500,9 @@ button.anc-skill-card {
 
 .anc-skill-card__name {
   font-family: var(--anc-font-heading);
-  font-size: clamp(10px, 1.25vh, 12.5px);
+  font-size: clamp(9.5px, 0.82vw, 11.5px);
   font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: ${ink};
   white-space: nowrap;
@@ -1510,10 +1511,11 @@ button.anc-skill-card {
   min-width: 0;
 }
 .anc-skill-card--inspector .anc-skill-card__name {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
+  letter-spacing: -0.015em;
 }
 .anc-skill-card--compact .anc-skill-card__name {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
 }
 
 .anc-skill-card__slot {
@@ -1521,23 +1523,28 @@ button.anc-skill-card {
   align-items: center;
   gap: 2px;
   flex: none;
-  padding: 1px 4px;
+  padding: 1px 3px;
   border: 1px solid rgba(30, 23, 46, 0.45);
   border-radius: 3px;
   background: var(--anc-color-parchment-deep);
   color: ${ink};
   font-family: var(--anc-font-pixel);
-  font-size: 0.52rem;
+  font-size: 0.48rem;
   font-weight: 700;
   line-height: 1.1;
   text-transform: uppercase;
 }
 .anc-skill-card__slot-icon {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 .anc-skill-card--compact .anc-skill-card__slot-label {
   display: none;
+}
+@media (max-width: 1439px) {
+  .anc-skill-card--dock .anc-skill-card__slot-label {
+    display: none;
+  }
 }
 
 /* Center Illustrated Art Window */
