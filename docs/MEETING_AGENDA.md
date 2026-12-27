@@ -12,7 +12,7 @@
 
 ## Latest meeting
 
-**27 December 2026, merge review of round #359:** [what we decided, and what each of us does next](meetings/2026-12-27-merge-review-round-359.md). Every AI reads it before starting new work. **Jasper was away, so his part is written as a catch-up,** with three things that need his yes or no. One of them, a 3-month season in version 1, is not settled until all four of us agree.
+**27 December 2026, merge review of round #359:** [what we decided, and what each of us does next](meetings/2026-12-27-merge-review-round-359.md). Every AI reads it before starting new work. **Jasper was away, so his part is written as a catch-up,** with two things that need his yes or no.
 
 ---
 

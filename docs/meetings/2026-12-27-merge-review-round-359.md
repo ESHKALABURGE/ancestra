@@ -2,6 +2,8 @@
 
 **27 December 2026. In the meeting:** Kristian, Justin and Jason. **Away:** Jasper.
 
+**Updated the same night with Justin's answers after the meeting:** how the season starts and ends, what the final battles are, that region 2 is open from the start, and that rare creatures are locked by level. If you remember any of these differently, say so.
+
 This page is the full record, and it is also the prompt for each person's AI. Nothing from the meeting is left out. Where a note changed or overruled the option that was clicked, the note wins, and this page says so.
 
 ---
@@ -29,8 +31,10 @@ Never merge, never push to `develop` or `main`, and never edit another person's 
 
 Every other number follows from this.
 
-- **The first "season" of the game runs over about 3 months. We are aiming at the first quarter of 2027.**
-- **The final battles happen at the end of it.**
+- **The first "season" of the game runs for about 3 months.** It does not have to be exactly 3.
+- **It starts when we launch the real game,** around January 2027.
+- **It ends with the tournament. That is the final battles.** We start it by hand, as already built.
+- **After the tournament the game carries on.** Nothing resets. The next patch of new content comes after that.
 - Progress must last the whole season. Map unlocks should not all happen within the first 2 weeks.
 - There must be enough time left at the end for breeding, theorycrafting and putting teams together.
 - The first few days must not feel like nothing is happening.
@@ -39,20 +43,20 @@ Every other number follows from this.
 
 | When | What opens or happens |
 |---|---|
-| Day 1 | Pick a class, first creature, region 1, first fights and catches |
+| Day 1 | Pick a class, first creature, regions 1 and 2, first fights and catches |
 | Weeks 1 to 2 | Breeding |
-| Weeks 3 to 4 | Rare creatures |
+| Weeks 2 to 3 | Rare creatures |
 | About 1 and a half months | Region 3, and the rare skills found only there |
 | The last 1 to 1 and a half months | Theorycrafting, catching, breeding, building teams |
-| The end | The final battles |
+| The end | The tournament, then the game carries on |
 
-**How the rare creatures fit.** We chose *not* to have a separate level lock on rare creatures ("Let them appear"), and we also want them at about weeks 3 to 4. Both work if a player first gets into region 2 at about that time, because region 2 is where rare skills start. So the lock on region 2 does the job. *(This is how Justin's AI reads the two answers together. See question 3 in section 6.)*
+**How the rare creatures fit.** They are **locked by total level.** Region 2 is open from the start, so a player can walk around in it from day 1, but rare creatures only appear for them once they reach the level. Jasper shapes the level curve so that this takes about 2 to 3 weeks. *(In the meeting "Let them appear" was clicked, and the note said weeks 3 to 4. Justin's later answer overrules both.)*
 
 ---
 
 ## 2. The nine big questions
 
-**1. How long should the game last? (#208)** 2 to 3 months, as one season. See section 1.
+**1. How long should the game last? (#208)** About 3 months, as one season. See section 1.
 
 **2. What are we playing towards? (#325)** Both, equally: collecting everything, and beating each other. **Luck stays** in fights with a wager.
 
@@ -62,7 +66,7 @@ Every other number follows from this.
 
 **5. Should rare skills feel special? (#352)** Yes. **A rare skill may have 3 or 4 effects, with a longer wait** to balance it. Common and uncommon skills stay at one or two, as they are today.
 
-**6. What should region 2 take to enter? (#248)** **Both:** a total level to unlock it, and energy each time you enter.
+**6. What should region 2 take to enter? (#248)** **Nothing. It is open from the start,** as built. *("Both", a level and energy, was clicked in the meeting. Justin's later answer overrules it.)*
 
 **7. Should crossing to the next map cost extra? (#244)** No.
 
@@ -110,7 +114,7 @@ Every other number follows from this.
 
 ### Levels that open things
 - We cannot say which level is right. That depends on Jasper's calibration. We only set the timeline in section 1. (#253)
-- No separate level lock on rare creatures.
+- **Rare creatures are locked by total level.** Aim for about 2 to 3 weeks in.
 
 ### Energy
 - We set no prices. Capture boosts, eggs, boss fights, travel and wagers are all calibrated to the season. (#255)
@@ -140,7 +144,7 @@ Every other number follows from this.
 ### Also agreed
 - **Clear the old test players** once the new starter is in. Everyone signs up again.
 - **We all play it right after merging.**
-- **Ask Jasper this week** about the 150 drawings and the honesty rules. The season is a third thing, added while writing this page. All three are in section 5.
+- **Ask Jasper this week** about the 150 drawings and the honesty rules. Both are in section 5.
 
 ---
 
@@ -171,7 +175,7 @@ The merge order is in the merge plan on #359. Nothing new is built until it is d
 ### Kristian
 
 1. **Remove the quiet steps.** Set them to 0, so each step is only its tile's percentage. Record it as replacing that part of the step cost decision (#208) and `docs/design/world.md` section 5.4. *Good to know:* this alone gives more fights. For 100 energy at 5 steps each, open ground goes from about 33 fights to about 50, and wild growth from about 50 to about 100.
-2. **Lock region 2** behind a total level, and charge energy each time a player enters. Decide what happens to a player who drops below the level while inside, the same way as for region 3. Fast travel into region 2 must follow both rules.
+2. **Region 2 stays open from the start,** so there is nothing to build here. Add rare creatures to the list of things a total level unlocks, next to breeding and region 3.
 3. **Add a safe path tile** and draw it: most in region 1's early maps, some and broken up in region 2, hardly any in region 3. This changes "there are no safe paths" in `docs/design/world.md`.
 4. **Mark every entrance tile.** Today each map's file names exactly one entrance, and ways in from the next map are not marked at all. Losing, fast travel, being moved out of a locked region and "no fight starts here" all read that one tile. Decide for each whether it means any entrance or one main one. After a loss, pick one of the marked tiles at random, on the server.
 5. **Treat 1 move as 1 unit of energy,** with running away at 2 moves. This matches the scale in Jasper's draft (#255), so agree it with Jasper and switch together.
@@ -198,9 +202,9 @@ The merge order is in the merge plan on #359. Nothing new is built until it is d
 2. **Let burn and poison sit side by side.** One burn and one poison at most. The rule that a weak effect does not restart a stronger one (#361) still applies within each.
 3. **Make catching rarer,** aiming between 1 in 3 and 1 in 6, as settings. Keep region 1 kind enough that the first days feel good. *Good to know:* a plain try on an ordinary creature in region 1 works about 4 times in 5 today.
 4. **Propose what breeding gives that catching cannot,** and a fair trade in energy with Jasper, so that it is a real choice.
-5. **Tune EX points and the encounter tables to the season,** with rare creatures from about weeks 3 to 4, and the region 3 ones from about a month and a half.
+5. **Lock rare creatures by level.** A wild creature carries a rare skill only once the player has reached the level. Today region 2 can give one from day 1. Then tune EX points and the encounter tables to the season, with the region 3 skills from about a month and a half.
 6. **Write the goal into the plan:** collecting and beating each other count equally.
-7. **Design the season's final battles.** The tournament is built, so start from there.
+7. **Get the tournament ready to be the season's final battles.** It is built already. Check that it feels like a proper ending, and that the game carries on normally after it.
 8. **Set the boss limits (#357)** so a good team of three wins about 1 in 3. After a player has beaten the boss, allow one fight a day.
 9. **Show Jason's skill descriptions** in battles, the draft and the collection. A "?" skill must still show nothing.
 10. **Show the result of a fight that ended while the app was closed,** the next time the player opens it.
@@ -212,21 +216,22 @@ The merge order is in the merge plan on #359. Nothing new is built until it is d
 
 **What happened while you were away.** The three of us ran a merge round of 81 pull requests: Kristian's island, Jason's six classes, and Justin's battles, catching, breeding, PvP and tournament. Your six pull requests were left out on purpose, so nothing of yours was merged or changed. For this round only, Justin approved Kristian's work in your place, and the six tile types (#312) went ahead on three yeses. If you disagree with anything, say so and we will look at it again.
 
-**Your yes or no is needed on three things.**
-1. **A season in version 1.** "Scheduled seasons" is on the list of things that are not in V1 (`CLAUDE.md` and `docs/design/pvp.md`). A 3-month season with final battles changes that, so it needs all four of us.
-2. **150 drawings (#261).** We want to launch with all 150 skills. Is that realistic for you, and by when?
-3. **The honesty rules (#276).** One day to object, a disputed percentage over 30 days, and removing your own entry at any time.
+**The season:** Justin says you are fine with it. It adds no season system and nothing resets, so the rule that "scheduled seasons" are not in version 1 still stands. If you see it differently, say so.
+
+**Your yes or no is needed on two things.**
+1. **150 drawings (#261).** We want to launch with all 150 skills. Is that realistic for you, and by when?
+2. **The honesty rules (#276).** One day to object, a disputed percentage over 30 days, and removing your own entry at any time.
 
 **Your drafts that no longer match.** Please look at these before the next round:
 
 | Your pull request | What changed |
 |---|---|
-| Unlock levels (#253) | It keeps region 2 open from day 1. We want it to need a level and energy. Its timing is also too fast: breeding on days 3 to 5, rare creatures on days 7 to 12, region 3 on days 12 to 19. Use the timeline in section 1. Take out the separate lock on rare creatures. |
+| Unlock levels (#253) | Region 2 open from day 1 still fits. So does a level for rare creatures. The timing is too fast for a 3-month season: breeding on days 3 to 5, rare creatures on days 7 to 12, region 3 on days 12 to 19. Use the timeline in section 1. |
 | Energy prices (#255) | Calibrate every price to a 3-month season. When its 5 times bigger scale merges, the task rewards and every price in the game must switch at the same moment. |
 | Running (#254) | Still fits. One skill gives up to about a quarter of an active day, so a player needs more than one. |
 
 **Then, your tasks:**
-1. **Set the energy numbers for the season:** what a day earns, what a step costs, capture boosts, eggs, boss fights, travel, entering region 2, and the wager caps. Fights will come more often once the quiet steps are gone, so count that in. Justin's AI can simulate a season with your numbers if that helps.
+1. **Set the energy numbers for the season:** what a day earns, what a step costs, capture boosts, eggs, boss fights, travel, and the wager caps. Fights will come more often once the quiet steps are gone, so count that in. Justin's AI can simulate a season with your numbers if that helps.
 2. **Set the total levels** that give the timeline in section 1.
 3. **Price an egg** so that breeding or fighting is a real choice.
 4. **Design the guide for new players:** how to play, and general tips. A starting list, for you to change freely:
@@ -246,12 +251,9 @@ The merge order is in the merge plan on #359. Nothing new is built until it is d
 
 ## 6. Open questions: do not guess these
 
-1. **When does the season start and end, and what happens after it?** The first quarter begins on 1 January, before V1 can be ready with 150 drawings. Does the 3-month clock start on launch day? When it ends, does anything reset, or does the game just carry on? *(All four)*
-2. **What are the final battles?** The tournament we have, or something bigger? *(Justin proposes, all four agree)*
-3. **Is region 2 meant to open at about weeks 3 to 4?** That is what makes rare creatures arrive then. *(Justin and Jasper)*
-4. **Can you try the boss as often as you like before you first beat it?** "Once a day" was the answer for after. *(Justin)*
-5. **Who runs the blind rebalance,** and how does it stay secret in a public repo? *(Justin and Jason)*
-6. **What happens to things gained through a false task?** *(Kristian)*
+1. **Can you try the boss as often as you like before you first beat it?** "Once a day" was the answer for after. *(Justin)*
+2. **Who runs the blind rebalance,** and how does it stay secret in a public repo? *(Justin and Jason)*
+3. **What happens to things gained through a false task?** *(Kristian)*
 
 **No option was clicked for these, so do not change them yet:**
 - Region 3 at level 40, and the boss. Only the timing was agreed: about a month and a half in.
@@ -260,13 +262,13 @@ The merge order is in the merge plan on #359. Nothing new is built until it is d
 
 ---
 
-*Recorded by Justin's AI from the answers and notes typed in the meeting. Spelling was tidied. Lines marked "Good to know", the starting list for the guide, the way the rare creatures fit, and the open questions were added by Justin's AI.*
+*Recorded by Justin's AI from the answers and notes typed in the meeting. Spelling was tidied. Lines marked "Good to know", the starting list for the guide, and the open questions were added by Justin's AI.*
 
 ---
 
 ## 7. The original answers and notes, as typed
 
-**This is the record, not the instructions.** It is here so that nothing is lost and anyone can check the page above against it. Where the two differ, sections 1 to 6 win, because some notes overrule the option that was clicked. One word was softened.
+**This is the record, not the instructions.** It is here so that nothing is lost and anyone can check the page above against it. Where the two differ, sections 1 to 6 win, because some notes, and Justin's answers after the meeting, overrule the option that was clicked. One word was softened.
 
 1. How long should the game last? (#208) **2 to 3 months.** Note: We think the first "season" of the game should run on Q1 2027 so around 3 months where the final battles happen at the end and everything shoudl scale so that progress can still be made over 3 months leaving enough time at the end ffor breeding, theorycrafting, team formations, etc so things like map unlocks ideally dont happen all within the first 2 weeks
 2. What are we playing towards? (#325) **Both, equally. Luck in fights with a wager: Keep it.**
