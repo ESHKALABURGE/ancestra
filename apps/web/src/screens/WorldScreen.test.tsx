@@ -85,13 +85,6 @@ test("with no fight, the world screen is the map", () => {
   expect(text).not.toContain("appear");
 });
 
-test("the map says what every tile is, the safe path included", () => {
-  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
-  const text = words();
-  expect(text).toContain("+ + +");
-  expect(text).toContain("+ safe path, = deep water (blocked)");
-});
-
 test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
   serverSays({ here: here(true), fight: notStarted(false) });
   const text = words();
@@ -107,6 +100,13 @@ test("a fight that can really be fought takes the map's place, and the old card 
   expect(text).toContain("Wild creatures appear! Fight them, or run away. Fight Run away");
   expect(text).not.toContain("fighting always wins");
   expect(text).not.toContain("Made-up Region");
+});
+
+test("the map says what every tile is, the safe path included", () => {
+  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
+  const text = words();
+  expect(text).toContain("+ + +");
+  expect(text).toContain("+ safe path, = deep water (blocked)");
 });
 
 test("opening the world screen in the middle of a fight shows the fight where it was", () => {
