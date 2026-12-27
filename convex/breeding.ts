@@ -28,11 +28,13 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
+import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
+import { lockedReason, requireUnlock, timesLocked, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //
@@ -41,8 +43,8 @@ import { asOfToday, findPlayer, playerForChange } from "./session";
 //   that rolls again, so waiting, retrying or closing the app cannot change what hatches.
 // - An egg has hatched once its time has passed. It stays in its nest until the player collects it (3.3):
 //   collecting is what makes the creature and frees the nest. No timer has to fire for an egg to hatch.
-// - Not built here: the pause while breeding is locked (D-68). Nothing on the server locks breeding yet,
-//   because the level that unlocks it is not set.
+// - Breeding opens at a total level, which a player can lose again (D-14). While it is locked no egg can be started
+//   and the eggs in the nests pause (D-68). The saved `hatchesAt` never changes: `timerOf` adds the time locked.
 
 const SKILLS: CreatureSkill[] = CLASSES.flatMap((creatureClass) => creatureClass.skills);
 const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
@@ -92,6 +94,18 @@ async function eggsOf(ctx: QueryCtx, playerId: Id<"players">) {
     .query("eggs")
     .withIndex("by_owner", (q) => q.eq("ownerId", playerId))
     .collect();
+}
+
+/** An egg's timer once the times breeding was locked are left out of it (3.4, D-68). An egg that hatched first stays hatched. */
+function timerOf(egg: Doc<"eggs">, locked: LockedTime[]): { hatchesAt: number; pausedWithLeft: number | null } {
+  let { hatchesAt } = egg;
+  for (const { from, until } of locked) {
+    const pausedAt = Math.max(from, egg._creationTime);
+    if (pausedAt >= hatchesAt) break;
+    if (until === null) return { hatchesAt, pausedWithLeft: hatchesAt - pausedAt };
+    hatchesAt += Math.max(0, until - pausedAt);
+  }
+  return { hatchesAt, pausedWithLeft: null };
 }
 
 /** What the server knows about a pair one player wants to breed. */
@@ -170,11 +184,15 @@ export interface Nest {
      * Whether an egg may be collected is still decided by the server, in `collect`.
      */
     hatchesAt: number;
+    /** While breeding is locked, how long the egg still needs once it is open again, in milliseconds. Null when it is not paused. */
+    pausedWithLeft: number | null;
   } | null;
 }
 
 /** Everything the breeding screen shows before a pair is chosen. */
 export interface BreedingView {
+  /** Why breeding is locked for this player, naming the total level it needs. Null when it is open. */
+  locked: string | null;
   /** Every nest in number order, free or not. */
   nests: Nest[];
   freeNests: number;
@@ -196,6 +214,7 @@ export const nests = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const eggs = await eggsOf(ctx, player._id);
+    const lockedTimes = eggs.length > 0 ? await timesLocked(ctx, player, "breeding") : [];
     const owned = await ctx.db
       .query("creatures")
       .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
@@ -218,11 +237,12 @@ export const nests = query({
         const [firstId, secondId] = egg.parentIds;
         return {
           nest,
-          egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], hatchesAt: egg.hatchesAt },
+          egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timerOf(egg, lockedTimes) },
         };
       });
 
     return {
+      locked: await lockedReason(ctx, player, "breeding"),
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
       energyCost: STAND_IN_BREEDING_ENERGY_COST,
@@ -256,7 +276,9 @@ export const pair = query({
   handler: async (ctx, { firstId, secondId }): Promise<PairCheck | null> => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const { reason, parents } = await readPair(ctx, asOfToday(saved, Date.now()), firstId, secondId);
+    const read = await readPair(ctx, asOfToday(saved, Date.now()), firstId, secondId);
+    const { parents } = read;
+    const reason = (await lockedReason(ctx, saved, "breeding")) ?? read.reason;
     return {
       mayBreed: reason === null,
       reason,
@@ -276,6 +298,7 @@ export const start = mutation({
   args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
   handler: async (ctx, { firstId, secondId }): Promise<{ eggId: Id<"eggs">; nest: number; hatchesAt: number }> => {
     const player = await playerForChange(ctx);
+    await requireUnlock(ctx, player, "breeding");
     const { reason, parents, eggs } = await readPair(ctx, player, firstId, secondId);
     if (reason !== null) throw new ConvexError(reason);
     // With no reason to refuse, both creatures were read as parents.
@@ -339,7 +362,8 @@ export const collect = mutation({
     // An egg that is gone and one that is someone else's get the same answer.
     if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);
     const now = Date.now();
-    if (now < egg.hatchesAt) throw new ConvexError(NOT_HATCHED);
+    const { hatchesAt, pausedWithLeft } = timerOf(egg, await timesLocked(ctx, player, "breeding"));
+    if (pausedWithLeft !== null || now < hatchesAt) throw new ConvexError(NOT_HATCHED);
 
     // An offspring starts with no EX on any gene, whatever its parents had, and with its two parents recorded (1.3).
     const genes = Object.fromEntries(
@@ -350,6 +374,7 @@ export const collect = mutation({
       genes,
       origin: "bred",
       parentIds: egg.parentIds,
+      regionIds: regionsOfParents(await Promise.all(egg.parentIds.map((id) => ctx.db.get(id)))),
       breedCount: 0,
       createdAt: now,
     };

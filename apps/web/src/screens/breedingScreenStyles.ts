@@ -115,6 +115,11 @@ export const breedingScreenCss = `
   border-color: var(--anc-color-timber);
   background: linear-gradient(180deg, #FFF7DF 0%, #F2DCB0 100%);
 }
+.anc-brd-nest--paused {
+  border-style: dashed;
+  border-color: var(--anc-color-stone-dark);
+  background: linear-gradient(180deg, var(--anc-color-stone-light) 0%, #DFD5BE 100%);
+}
 .anc-brd-nest--hatched {
   border-color: var(--anc-color-gold-border);
   background: linear-gradient(180deg, #FFFCE6 0%, #FDE49B 100%);

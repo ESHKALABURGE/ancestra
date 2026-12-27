@@ -7,8 +7,9 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import schema from "./schema";
+import { UNLOCKS } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
 // any values they like. These tests do that, and check each time that the call was refused AND that nothing at all
@@ -31,6 +32,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "battles.move": ["skillId", "targetId"],
   "battles.start": [],
   "battles.view": ["encounterId", "sinceEvent"],
+  "bossTile.fight": [],
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
@@ -62,6 +64,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "players.create": ["classId", "displayName", "resetTime", "timeZone"],
   "players.me": [],
   "players.starterChoices": [],
+  "presence.signal": [],
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "tasks.list": [],
@@ -119,7 +122,7 @@ async function expectRefused(t: Game, call: () => Promise<unknown>, reason: stri
   expect(await everything(t), `${what} was refused but saved something`).toEqual(before);
 }
 
-/** A new player with 100 energy and a team of three creatures. */
+/** A new player with 100 energy, a team of three creatures, and a total level high enough to breed. */
 async function contender(t: Game, name: string) {
   const person = await newPlayer(t, name);
   const id = (await t.run((ctx) => ctx.db.query("players").collect())).find((player) => player.displayName === name)!._id;
@@ -135,6 +138,7 @@ async function contender(t: Game, name: string) {
   await person.mutation(api.team.choose, { creatureIds: creatures });
   const setEnergy = (energy: number) => t.run((ctx) => ctx.db.patch(id, { energy }));
   await setEnergy(100);
+  await setTotalLevel(t, name, UNLOCKS.breeding.level);
   return { person, id, creatures, setEnergy };
 }
 type Contender = Awaited<ReturnType<typeof contender>>;

@@ -5,7 +5,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, colors, CreatureAvatar, CreatureSprite, PixelIcon } from "../ui-kit";
 import { resolveBreedingCreatureParts, useBreedingScreenStyles } from "./breedingScreenStyles";
 import { ORIGIN_NAMES } from "./CollectionScreen";
-import { durationWords, hasHatched, hatchWords, HOUR_MS } from "./hatchTime";
+import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords } from "./hatchTime";
 import { useAction } from "./useAction";
 
 type View = NonNullable<FunctionReturnType<typeof api.breeding.nests>>;
@@ -133,8 +133,8 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
   const creatures = useQuery(api.creatures.list);
   const me = useQuery(api.players.me);
   const [picks, setPicks] = useState(startWith);
-  // A creature that has left the collection since it was picked is no longer a pick.
-  const picked = picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
+  // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
+  const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
   const [firstId, secondId] = picked;
   const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
   const startBreeding = useMutation(api.breeding.start);
@@ -171,7 +171,6 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
   return (
     <div className="anc-brd-shell">
       <p role="status">{message}</p>
-
       <Card title="Your nests" className="anc-brd-nests">
         <p className="anc-brd-nests-head">
           <PixelIcon name="sparkle" scale={1} />
@@ -179,17 +178,20 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
         </p>
         <div className="anc-brd-nest-grid">
           {view.nests.map(({ nest, egg }) => {
-            const ready = egg ? hasHatched(egg.hatchesAt, now) : false;
-            const nestState = !egg ? "empty" : ready ? "hatched" : "incubating";
+            const paused = egg !== null && egg.pausedWithLeft !== null;
+            const ready = egg !== null && !paused && hasHatched(egg.hatchesAt, now);
+            const nestState = !egg ? "empty" : paused ? "paused" : ready ? "hatched" : "incubating";
+            const eggVisual = !egg ? "empty" : ready ? "hatched" : "incubating";
             return (
               <div key={nest} className={cx("anc-brd-nest", `anc-brd-nest--${nestState}`)}>
-                <PixelNestEggSvg state={nestState} />
+                <PixelNestEggSvg state={eggVisual} />
                 <p className="anc-brd-nest__text">
                   <span>
                     <strong>Nest {nest}:</strong>{" "}
                     {egg ? (
                       <>
-                        Egg from {parentName(egg.parents[0])} and {parentName(egg.parents[1])}. {hatchWords(egg.hatchesAt, now)}.{" "}
+                        Egg from {parentName(egg.parents[0])} and {parentName(egg.parents[1])}.{" "}
+                        {egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}.{" "}
                       </>
                     ) : (
                       "Empty."
@@ -255,7 +257,12 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           </div>
         </div>
 
-        {parents.length === 0 && <p className="anc-brd-pair__summary">Pick two creatures below to breed them.</p>}
+        {view.locked && (
+          <p className="anc-brd-pair__reason anc-brd-pair__locked">
+            {view.locked} Your total level is {me.totalLevel}.
+          </p>
+        )}
+        {!view.locked && parents.length === 0 && <p className="anc-brd-pair__summary">Pick two creatures below to breed them.</p>}
         {parents.length === 1 && <p className="anc-brd-pair__summary">First parent: {nameOf(parents[0])}. Pick one more below.</p>}
         {parents.length === PARENTS && (
           <p className="anc-brd-pair__summary">
@@ -297,7 +304,6 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           </>
         )}
       </Card>
-
       <Card title="Choose two parents" className="anc-brd-roster">
         {creatures.length === 0 && <p className="anc-brd-picker-note">You do not own any creatures yet.</p>}
         {creatures.length === 1 && <p className="anc-brd-picker-note">{NEEDS_TWO}</p>}
@@ -315,7 +321,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                 className={cx(
                   "anc-brd-picker-card",
                   place > 0 && "anc-brd-picker-card--picked",
-                  breeds === 0 && "anc-brd-picker-card--spent",
+                  (breeds === 0 || view.locked !== null) && "anc-brd-picker-card--spent",
                 )}
               >
                 <CreatureAvatar
@@ -349,7 +355,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                   <Button
                     variant={place > 0 ? "secondary" : "primary"}
                     size="small"
-                    disabled={sending || (place === 0 && (full || breeds === 0))}
+                    disabled={sending || view.locked !== null || (place === 0 && (full || breeds === 0))}
                     onClick={() => setPicks(picksAfterPress(picked, creature.id))}
                   >
                     {place > 0 ? "Unpick" : "Pick as parent"}
