@@ -1,4 +1,4 @@
-import { tileAt, type Cell, type Region, type WorldMap } from "../packages/contracts/src/index.ts";
+import { tileAt, type Region, type WorldMap } from "../packages/contracts/src/index.ts";
 import type { ContentFile } from "./content-checker.ts";
 
 const SIDES = [
@@ -24,20 +24,19 @@ export function withSideEntrances(files: ContentFile[]): ContentFile[] {
     }
   };
   const regions = files.map(read);
-  const places = new Map(
-    regions.flatMap((region) =>
-      (region?.maps ?? []).map((map) => [`${region!.cell.x * 3 + map.map.x},${region!.cell.y * 3 + map.map.y}`, { region: region!, map }] as const),
-    ),
+  const maps = regions.flatMap((region) =>
+    (region?.maps ?? []).map((map) => ({ map, x: region!.cell.x * 3 + map.map.x, y: region!.cell.y * 3 + map.map.y })),
   );
-  for (const [place, { region, map }] of places) {
-    const [x, y] = place.split(",").map(Number);
+  for (const { map, x, y } of maps) {
     map.sideEntrances ??= SIDES.flatMap((side) => {
-      const next = places.get(`${x + side.x},${y + side.y}`);
-      if (!next || (next.region !== region && (side.x ? map.map.y : map.map.x) !== 1)) return [];
+      const next = maps.find((other) => other.x === x + side.x && other.y === y + side.y);
+      // Two regions join only on the middle map of the side they share.
+      const sameRegion = Math.floor(x / 3) === Math.floor((x + side.x) / 3) && Math.floor(y / 3) === Math.floor((y + side.y) / 3);
+      if (!next || (!sameRegion && (side.x ? map.map.y : map.map.x) !== 1)) return [];
       const edge = (towards: number, along: number) => (towards === 0 ? along : towards > 0 ? 14 : 0);
       const pairs = OUTWARDS.map((i) => ({
-        here: { x: edge(side.x, i), y: edge(side.y, i) } satisfies Cell,
-        there: { x: edge(-side.x, i), y: edge(-side.y, i) } satisfies Cell,
+        here: { x: edge(side.x, i), y: edge(side.y, i) },
+        there: { x: edge(-side.x, i), y: edge(-side.y, i) },
       }));
       const open = pairs.find(({ here, there }) => tileAt(map, here)?.walk && tileAt(next.map, there)?.walk);
       return open ? [open.here] : [];

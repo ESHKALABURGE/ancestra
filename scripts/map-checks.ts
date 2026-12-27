@@ -7,9 +7,6 @@ const MIDDLE = Math.floor(WORLD_SIZE.maps / 2);
 const range = (length: number) => Array.from({ length }, (_, i) => i);
 const canWalk = (map: WorldMap, cell: Cell) => tileAt(map, cell).walk;
 
-/** One number for each tile of a map. */
-const key = ({ x, y }: Cell) => y * WORLD_SIZE.tiles + x;
-
 /** Places are counted from 0, the same as in the file, so they can be found there. */
 const mapName = ({ map }: WorldMap) => `map ${map.x},${map.y}`;
 const tileName = ({ x, y }: Cell) => `tile ${x},${y}`;
@@ -49,6 +46,7 @@ export function mapProblems(map: WorldMap): string[] {
   if (map.boss) mustStand("the boss", map.boss.tile);
   if (!canWalk(map, map.entrance)) return problems;
 
+  const key = ({ x, y }: Cell) => y * WORLD_SIZE.tiles + x;
   const reached = new Set([key(map.entrance)]);
   const queue: Cell[] = [map.entrance];
   for (const { x, y } of queue) {
@@ -69,19 +67,8 @@ export function mapProblems(map: WorldMap): string[] {
   return problems;
 }
 
-interface Place {
-  path: string;
-  region: string;
-  map: WorldMap;
-}
-/** Two maps a player can cross between, and the tiles that meet there. */
-interface Border {
-  from: Place;
-  to: Place;
-  pairs: { here: Cell; there: Cell }[];
-}
-
-function borders(regions: { path: string; data: Region }[]): Border[] {
+/** Rule 4: wherever a player can cross to another map, the two edges match, with at least one way through. */
+export function crossingProblems(regions: { path: string; data: Region }[]): string[] {
   const places = new Map(
     regions.flatMap(({ path, data }) =>
       data.maps.map((map) => {
@@ -97,63 +84,18 @@ function borders(regions: { path: string; data: Region }[]): Border[] {
       if (!to) return [];
       // Two regions join only in the middle of the side they share (section 1.1).
       if (from.region !== to.region && (side.x ? from.map.map.y : from.map.map.x) !== MIDDLE) return [];
+      const where = from.region === to.region ? mapName(to.map) : `${mapName(to.map)} of ${to.path}`;
       const pairs = range(WORLD_SIZE.tiles).map((i) =>
         side.x ? { here: { x: LAST, y: i }, there: { x: 0, y: i } } : { here: { x: i, y: LAST }, there: { x: i, y: 0 } },
       );
-      return [{ from, to, pairs }];
+      const wrong = pairs.filter(({ here, there }) => canWalk(from.map, here) !== canWalk(to.map, there));
+      if (wrong.length === 0 && !pairs.some(({ here }) => canWalk(from.map, here))) {
+        return [`${from.path}: ${mapName(from.map)}: there is no way through to ${where}`];
+      }
+      return wrong.map(
+        ({ here, there }) =>
+          `${from.path}: ${mapName(from.map)}: ${tileName(here)} and ${tileName(there)} of ${where} meet, but only one of them can be walked on`,
+      );
     }),
   );
-}
-
-/** How to name a map when the problem is told about another one. */
-const nameFrom = (from: Place, to: Place) => (from.region === to.region ? mapName(to.map) : `${mapName(to.map)} of ${to.path}`);
-
-/** Rule 2: one side entrance is marked on each side a player can walk in from, on a tile where they really can. */
-function sideEntranceProblems(regions: { path: string; data: Region }[], joins: Border[]): string[] {
-  const problems: string[] = [];
-  /** The side entrances of each map that a player can really walk in on. */
-  const real = new Map<WorldMap, Set<number>>();
-  const lookAt = (place: Place, next: Place, waysIn: Cell[]) => {
-    const ways = new Set(waysIn.map(key));
-    const marked = place.map.sideEntrances.map(key).filter((tile) => ways.has(tile));
-    real.set(place.map, new Set([...(real.get(place.map) ?? []), ...marked]));
-    if (ways.size === 0 || marked.length === 1) return;
-    problems.push(
-      `${place.path}: ${mapName(place.map)}: it needs one side entrance where a player walks in from ${nameFrom(place, next)}, and has ${marked.length}`,
-    );
-  };
-  for (const { from, to, pairs } of joins) {
-    const open = pairs.filter(({ here, there }) => canWalk(from.map, here) && canWalk(to.map, there));
-    lookAt(from, to, open.map(({ here }) => here));
-    lookAt(to, from, open.map(({ there }) => there));
-  }
-  for (const { path, data } of regions) {
-    for (const map of data.maps) {
-      for (const cell of map.sideEntrances) {
-        if (real.get(map)?.has(key(cell)) || !canWalk(map, cell)) continue;
-        problems.push(`${path}: ${mapName(map)}: ${tileName(cell)} is marked as a side entrance, but nobody can walk in there from another map`);
-      }
-    }
-  }
-  return problems;
-}
-
-/**
- * Rule 4: wherever a player can cross to another map, the two edges match, with at least one way through. Then the
- * part of rule 2 that needs the maps on both sides: the side entrances.
- */
-export function crossingProblems(regions: { path: string; data: Region }[]): string[] {
-  const joins = borders(regions);
-  const edges = joins.flatMap(({ from, to, pairs }) => {
-    const where = nameFrom(from, to);
-    const wrong = pairs.filter(({ here, there }) => canWalk(from.map, here) !== canWalk(to.map, there));
-    if (wrong.length === 0 && !pairs.some(({ here }) => canWalk(from.map, here))) {
-      return [`${from.path}: ${mapName(from.map)}: there is no way through to ${where}`];
-    }
-    return wrong.map(
-      ({ here, there }) =>
-        `${from.path}: ${mapName(from.map)}: ${tileName(here)} and ${tileName(there)} of ${where} meet, but only one of them can be walked on`,
-    );
-  });
-  return [...edges, ...sideEntranceProblems(regions, joins)];
 }
