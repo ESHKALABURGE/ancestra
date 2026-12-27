@@ -11,6 +11,9 @@
 import type * as auth from "../auth.js";
 import type * as players from "../players.js";
 import type * as session from "../session.js";
+import type * as settings from "../settings.js";
+import type * as standIns from "../standIns.js";
+import type * as tasks from "../tasks.js";
 import type * as users from "../users.js";
 import type * as world from "../world.js";
 
@@ -24,6 +27,9 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   players: typeof players;
   session: typeof session;
+  settings: typeof settings;
+  standIns: typeof standIns;
+  tasks: typeof tasks;
   users: typeof users;
   world: typeof world;
 }>;

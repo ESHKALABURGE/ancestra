@@ -2,15 +2,17 @@ import { ConvexError, v } from "convex/values";
 import { playerSchema } from "../packages/contracts/src/index.ts";
 import { gameDay } from "../packages/game-rules/src/day.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
-import { findPlayer, requireUserId } from "./session";
+import { asOfToday, findPlayer, requireUserId } from "./session";
 import { mapKey, START } from "./world";
 
 /** The signed-in player, as the screens show them. */
 export const me = query({
   args: {},
   handler: async (ctx) => {
-    const player = await findPlayer(ctx);
-    return player && { displayName: player.displayName };
+    const saved = await findPlayer(ctx);
+    if (!saved) return null;
+    const { displayName, day, energy } = asOfToday(saved, Date.now());
+    return { displayName, day, energy };
   },
 });
 

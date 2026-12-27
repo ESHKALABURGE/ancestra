@@ -5,6 +5,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, DEFAULT_DESTINATION, NavBar, PageFrame, PRIMARY_DESTINATIONS } from "../ui-kit";
 import { CreatePlayerScreen } from "./CreatePlayerScreen";
 import { SignInScreen } from "./SignInScreen";
+import { TasksScreen } from "./TasksScreen";
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game() {
@@ -22,7 +23,7 @@ export function Game() {
       title={PRIMARY_DESTINATIONS.find((d) => d.id === screen)?.label}
       status={
         <>
-          <Badge>{me.displayName}</Badge>{" "}
+          <Badge tone="energy">Energy {me.energy}</Badge> <Badge>{me.displayName}</Badge>{" "}
           <Button size="small" variant="ghost" onClick={() => void signOut()}>
             Sign out
           </Button>
@@ -30,7 +31,7 @@ export function Game() {
       }
       nav={<NavBar activeId={screen} onSelect={setScreen} />}
     >
-      <Card>This screen is not built yet.</Card>
+      {screen === "tasks" ? <TasksScreen /> : <Card>This screen is not built yet.</Card>}
     </PageFrame>
   );
 }

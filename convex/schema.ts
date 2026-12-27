@@ -4,6 +4,13 @@ import { v } from "convex/values";
 // The saved half of packages/contracts. convex/schema.test.ts fails to type check if the two drift apart.
 const cell = v.object({ x: v.number(), y: v.number() });
 const position = v.object({ region: cell, map: cell, tile: cell });
+const lifeSkillId = v.union(
+  v.literal("running"),
+  v.literal("tennis"),
+  v.literal("golf"),
+  v.literal("survival"),
+  v.literal("cooking"),
+);
 
 export default defineSchema({
   // One row per login. Everything about the login itself is kept by the login service.
@@ -25,4 +32,31 @@ export default defineSchema({
     teamIds: v.array(v.string()),
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
+
+  playerDays: defineTable({
+    playerId: v.id("players"),
+    day: v.string(),
+    energyEarned: v.number(),
+    energySpent: v.number(),
+  }).index("by_player_day", ["playerId", "day"]),
+
+  // XP per life skill. Levels are worked out from XP and never saved.
+  playerLifeSkills: defineTable({
+    playerId: v.id("players"),
+    lifeSkillId,
+    xp: v.number(),
+  }).index("by_player_skill", ["playerId", "lifeSkillId"]),
+
+  activityLogs: defineTable({
+    playerId: v.id("players"),
+    taskId: v.string(),
+    lifeSkillId,
+    rhythm: v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly")),
+    day: v.string(),
+    period: v.string(),
+    xp: v.number(),
+    energy: v.number(),
+    loggedAt: v.number(),
+    removedAt: v.optional(v.number()),
+  }).index("by_player_task_period", ["playerId", "taskId", "period"]),
 });
