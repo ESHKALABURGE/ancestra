@@ -87,7 +87,7 @@
       "rare": true,
       "target": "allEnemies",
       "description": "A ring of sunfire burns every enemy, and they take more damage for a short time.",
-      "exDescription": "The burn is hotter and lasts one more turn.",
+      "exDescription": "The burn lasts one more turn.",
       "effects": [
         { "effect": "damageOverTime", "strength": 26, "turns": 2 },
         { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
@@ -274,7 +274,7 @@
       "rare": true,
       "target": "allEnemies",
       "description": "Glowing blades cut every enemy and leave them burning.",
-      "exDescription": "The burn is hotter and lasts one more turn.",
+      "exDescription": "The burn lasts one more turn.",
       "effects": [
         { "effect": "sweep", "strength": 13 },
         { "effect": "damageOverTime", "strength": 13, "turns": 2 }

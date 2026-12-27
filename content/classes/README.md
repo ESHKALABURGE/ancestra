@@ -10,7 +10,7 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 
 | Field | What it means |
 |---|---|
-| `bonus` | What the class bonus adds at each step, in percent: once at 3 matching parts, twice at 4, three times at 5 (`docs/design/creatures.md` section 3.2). |
+| `bonus` | What the class bonus adds at each step, in percent: once at 3 matching parts, twice at 4, three times at 5 (`docs/design/creatures.md` section 3.2). The names are `attack`, `defense`, `speed`, `health`, `luck` (added to the chance of a lucky hit) and `teamHealing` (the share of its damage that Thalune heals). |
 | `part` | The body part. Each class has five skills for each of the five parts. |
 | `tier` | 1 is common, 2 is uncommon, 3 is rare. |
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
@@ -47,7 +47,7 @@ Harmful effects are Strike, Sweep, Flurry, Damage over time, Stun, Speed down an
 
 ## Rules for designing a skill
 
-- **No two skills do the same thing**, across all the classes.
+- **No two skills do the same thing**, across all the classes. The same effect on a different target counts as different: Spark Trail speeds up its user, and Comet Tail speeds up a friend.
 - **EX is the same skill with one extension** (#24). Nothing the normal skill does gets weaker or goes away.
 - **EX is slightly stronger.** In test fights it should win about 2 more fights in 100, and never more than about 4.
 - **A rarer skill is a little better, not a different league.** In test fights a common skill sits near 48 wins in 100, an uncommon near 50 and a rare near 52.
