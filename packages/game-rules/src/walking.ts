@@ -129,10 +129,11 @@ export function takeStep<T extends Walker>(
   if (!paid) return { ok: false, reason: "no-energy" };
 
   const map = findMap(rules.world, position);
-  const onBossTile = map.boss !== undefined && sameCell(position.tile, map.boss.tile);
+  const { boss } = map;
+  const safeTile = boss !== undefined && sameCell(position.tile, boss.tile);
   const quiet = walker.quietMovesLeft > 0;
   const type = tileAt(map, position.tile);
-  const starts = type.walk && !quiet && !onBossTile && roll() < type.encounterChance;
+  const starts = type.walk && !quiet && !safeTile && roll() < type.encounterChance;
   return {
     ok: true,
     energySpent: paid.energySpent,
@@ -141,16 +142,21 @@ export function takeStep<T extends Walker>(
   };
 }
 
+type AfterFight<T> = { walker: T; energySpent: number } | null;
+
 /**
  * Where a finished fight leaves the player (docs/design/world.md section 2). Null if they cannot pay to run away.
- * After a loss `roll`, a random number from 0 up to 1, picks which of the map's entrances they wake up on.
+ * After a loss `roll`, a random number from 0 up to 1, picks which of the map's entrances they wake up on. A fight
+ * that may have been lost cannot be passed in without it.
  */
+export function afterFight<T extends Walker>(walker: T, result: Exclude<EncounterResult, "loss">, rules: Omit<WorldRules, "isOpen">): AfterFight<T>;
+export function afterFight<T extends Walker>(walker: T, result: EncounterResult, rules: Omit<WorldRules, "isOpen">, roll: () => number): AfterFight<T>;
 export function afterFight<T extends Walker>(
   walker: T,
   result: EncounterResult,
   { world, settings }: Omit<WorldRules, "isOpen">,
-  roll: () => number,
-): { walker: T; energySpent: number } | null {
+  roll: () => number = () => 0,
+): AfterFight<T> {
   const paid = result === "fled" ? payMoves(walker, settings.runAwayMoves, settings) : { walker, energySpent: 0 };
   if (!paid) return null;
   const { position } = walker;

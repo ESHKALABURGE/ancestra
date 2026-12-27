@@ -109,18 +109,19 @@ test("the five moves after a fight are quiet, and the sixth is not", () => {
   expect(fights).toEqual([false, false, false, false, false, true]);
 });
 
-test("winning keeps your place, losing sends you to an entrance, running away costs two moves", () => {
+test("winning keeps your place, losing sends you to the entrance, running away costs two moves", () => {
   const from = walker(at(1, 1, 2, 2), { movesLeft: 1 });
-  expect(afterFight(from, "win", rules, () => 0)).toMatchObject({
+  expect(afterFight(from, "win", rules)).toMatchObject({
     energySpent: 0,
     walker: { position: from.position, quietMovesLeft: 5 },
   });
+  // The lowest roll picks the main entrance.
   expect(afterFight(from, "loss", rules, () => 0)!.walker.position).toEqual(at(1, 1, 7, 7));
-  expect(afterFight(from, "fled", rules, () => 0)).toMatchObject({
+  expect(afterFight(from, "fled", rules)).toMatchObject({
     energySpent: 1,
     walker: { position: from.position, energy: 9, movesLeft: 4 },
   });
-  expect(afterFight({ ...from, energy: 0 }, "fled", rules, () => 0)).toBeNull();
+  expect(afterFight({ ...from, energy: 0 }, "fled", rules)).toBeNull();
 });
 
 test("a loss can wake you up on any entrance of the map, each as likely as the others, and nowhere else (#371)", () => {

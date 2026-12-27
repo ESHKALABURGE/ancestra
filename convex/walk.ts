@@ -23,7 +23,7 @@ export const here = query({
     const fight = await openFight(ctx, saved._id);
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
-    const { entrance, sideEntrances, boss, tiles } = findMap(WORLD, position);
+    const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
@@ -31,7 +31,7 @@ export const here = query({
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
-      sideEntrances,
+      sideEntrances: findMap(WORLD, position).sideEntrances,
       boss: boss?.tile ?? null,
       tiles,
     };
