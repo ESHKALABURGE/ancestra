@@ -3,6 +3,7 @@ import type { EncounterResult } from "../packages/contracts/src/index.ts";
 import { afterFight } from "../packages/game-rules/src/walking.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { dropLockedFromTeam } from "./creatureLock";
 import { recordEnergy } from "./energy";
 import { leaveLockedRegion } from "./lockedRegion";
 import { WALKING } from "./standIns";
@@ -35,6 +36,7 @@ export async function finishFight(
   await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, bossesBeaten });
   await recordEnergy(ctx, player, { spent: after.energySpent });
   await ctx.db.patch(fight._id, { outcome: { result, endedBy, endedAt: Date.now() } });
-  // A region that locked during the fight lets the player finish it first.
+  // A region that locked during the fight lets the player finish it first, with the same team.
   await leaveLockedRegion(ctx, player._id);
+  await dropLockedFromTeam(ctx, player._id);
 }

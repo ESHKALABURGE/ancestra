@@ -8,6 +8,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
+import { CHOOSE_A_TEAM, mustChooseTeam, usableTeamOf } from "./creatureLock";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
@@ -33,7 +34,7 @@ export const here = query({
       fight: fight && { kind: fight.kind },
       /** The PvP draft or match to finish before walking on, or null (docs/design/world.md 5.1). */
       contest,
-      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0),
+      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0) && !(await mustChooseTeam(ctx, player)),
       movesLeft,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
@@ -104,6 +105,7 @@ export const move = mutation({
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     await mustBeFree(ctx, player);
+    if (await mustChooseTeam(ctx, player)) throw new ConvexError(CHOOSE_A_TEAM);
     const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
@@ -123,15 +125,16 @@ export const move = mutation({
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
     await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
-    // A fight needs a team. Only a player made before the starter creature existed has none.
-    if (step.encounterRef && player.teamIds.length > 0) {
+    // A fight needs a team. Only a player who owns no creature that can fight gets here without one.
+    const team = step.encounterRef ? await usableTeamOf(ctx, player) : [];
+    if (step.encounterRef && team.length > 0) {
       // What the map hands to the battle (docs/design/world.md section 2.2). The encounter's own id is its row's id.
       await ctx.db.insert("encounters", {
         playerId: player._id,
         kind: "wild",
         encounterRef: step.encounterRef,
         position,
-        teamIds: player.teamIds,
+        teamIds: team.map((creature) => creature._id),
         seed: Math.floor(Math.random() * 2 ** 32),
         startedAt: Date.now(),
       });
