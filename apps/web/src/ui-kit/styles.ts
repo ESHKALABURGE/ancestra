@@ -344,6 +344,68 @@ ${rootVars}
   .anc-skills__list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 }
 
+.anc-tasks__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--anc-space-xs);
+  margin-bottom: var(--anc-space-sm);
+}
+.anc-tasks__tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--anc-tap);
+  min-width: 0;
+  padding: var(--anc-space-xs);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  box-shadow: 0 3px 0 ${ink};
+  font: inherit;
+  font-family: var(--anc-font-heading);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: ${ink};
+  background: var(--anc-color-stone);
+  cursor: pointer;
+}
+.anc-tasks__tab:focus-visible { outline: 3px solid var(--anc-color-sky); outline-offset: 2px; }
+.anc-tasks__tab:active { transform: translateY(2px); box-shadow: 0 1px 0 ${ink}; }
+.anc-tasks__tab--active { background: var(--anc-color-sunlight); box-shadow: 0 3px 0 var(--anc-color-sunlight-deep); }
+.anc-tasks__count { font-family: var(--anc-font-numeric); font-size: 0.75rem; font-weight: 700; }
+.anc-tasks__panel:focus-visible { outline: 3px solid var(--anc-color-sky); outline-offset: 2px; }
+.anc-tasks__note { margin: 0 0 var(--anc-space-sm); font-size: 0.9rem; color: var(--anc-color-ink-soft); }
+.anc-tasks__list { display: grid; gap: var(--anc-space-sm); margin: 0; padding: 0; list-style: none; }
+.anc-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "text tick" "rewards rewards" "progress progress";
+  align-items: center;
+  gap: var(--anc-space-xs) var(--anc-space-sm);
+  padding: var(--anc-space-sm);
+  background: var(--anc-color-parchment-light);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+}
+.anc-task--quest { border-color: var(--anc-color-plum); box-shadow: 0 2px 0 var(--anc-color-plum); }
+.anc-task--done { background: var(--anc-color-parchment-deep); }
+.anc-task--done .anc-task__label { text-decoration: line-through; text-decoration-thickness: 2px; }
+.anc-task__text { grid-area: text; display: grid; gap: 2px; min-width: 0; }
+.anc-task__label { font-weight: 700; overflow-wrap: anywhere; }
+.anc-task__skill { font-size: 0.8rem; color: var(--anc-color-ink-soft); }
+.anc-task__detail { font-size: 0.85rem; color: var(--anc-color-ink-soft); overflow-wrap: anywhere; }
+.anc-task__rewards { grid-area: rewards; display: flex; flex-wrap: wrap; gap: var(--anc-space-xs); }
+.anc-task__progress { grid-area: progress; }
+.anc-task__tick, .anc-task__done { grid-area: tick; justify-self: end; }
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-task {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "text rewards tick" "progress progress progress";
+  }
+  .anc-tasks__tab { flex-direction: row; gap: var(--anc-space-sm); font-size: 1rem; }
+}
+
 .anc-creature {
   position: relative;
   display: inline-block;
@@ -370,5 +432,6 @@ ${rootVars}
 @media (prefers-reduced-motion: reduce) {
   .anc-creature__layer--ex { animation: none; filter: drop-shadow(1px 0 0 var(--anc-color-ex-gleam)) drop-shadow(-1px 0 0 var(--anc-color-ex-gleam)); }
   .anc-button { transition: none; }
+  .anc-tasks__tab:active { transform: none; }
 }
 `;

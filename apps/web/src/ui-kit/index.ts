@@ -56,6 +56,19 @@ export {
 } from "./SkillLevels";
 export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
 export {
+  TaskBoard,
+  TaskRow,
+  QuestRow,
+  TASK_BOARD_TABS,
+  doneCount,
+  type TaskRhythm,
+  type TaskBoardTab,
+  type TaskView,
+  type QuestView,
+  type TaskBoardView,
+  type TaskBoardProps,
+} from "./TaskBoard";
+export {
   CreatureLayers,
   snapScale,
   toPixel,

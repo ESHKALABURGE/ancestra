@@ -55,6 +55,7 @@ Wiring live data later means filling `status` from the server and swapping `scre
 | `SkillLevelsPanel` | Total Level plus each skill's level and XP bar (Home & Tasks, Profile). Pass the server's `{ totalLevel, skills }`, or `undefined` while it loads. |
 | `TotalLevelBadge` | Standalone Total Level pill for custom slots without `StatusBar` (`StatusBar` already renders the header Total Level pill). |
 | `SkillLevelRow` | One skill's name, level and XP bar. `xpForNextLevel: null` shows it as max level. |
+| `TaskBoard` | Home & Tasks: Daily, Weekly, Monthly and Quests tabs with done counts. Pass the server's lists (`undefined` while loading), `onTick(id)` and `pendingIds`. Energy shows only when the server sends more than 0 (`D-52`); quests show as one time. Reset wording comes from the server via `resetNotes`. |
 | `DEMO_SKILL_LEVELS` | Preview-only stand-in data for the levels pieces. Never in a live screen. |
 | `CreatureLayers` | Stacks a class body and part images at whole-pixel socket positions, zoomed 1× to 4×. `ex: true` adds the EX gleam (`D-26`). |
 | `tokens.ts` | Colours, spacing, fonts, breakpoints. The only place these values live. |
