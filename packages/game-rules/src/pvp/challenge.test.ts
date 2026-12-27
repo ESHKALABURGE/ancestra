@@ -22,7 +22,7 @@ import {
 } from "./challenge";
 
 // The numbers from pvp.md section 2, with no wager caps, as the game starts with.
-const settings: ChallengeSettings = { sizes: [1, 2, 3], offerSeconds: 60, perMatchCap: null };
+const settings: ChallengeSettings = { sizes: [1, 2, 3], offerSeconds: 60, perMatchCap: null, perDayCap: null };
 const capped: ChallengeSettings = { ...settings, perMatchCap: 25 };
 
 const contender = (id: string, extra: Partial<Contender> = {}): Contender => ({
@@ -333,5 +333,7 @@ describe("settings that make no sense are refused", () => {
     expect(() => answerBy(NOON, { ...settings, offerSeconds: 0 })).toThrow("time to answer");
     expect(() => wagerRefusal(1, you(), they(), { ...settings, perMatchCap: -1 })).toThrow("per-match wager cap");
     expect(() => highestWager(you(), they(), { ...settings, perMatchCap: 2.5 })).toThrow("per-match wager cap");
+    expect(() => wagerRefusal(1, you(), they(), { ...settings, perDayCap: -1 })).toThrow("per-day wager cap");
+    expect(() => highestWager(you(), they(), { ...settings, perDayCap: 2.5 })).toThrow("per-day wager cap");
   });
 });

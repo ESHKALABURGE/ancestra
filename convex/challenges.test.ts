@@ -110,6 +110,18 @@ function expectOneResult(results: PromiseSettledResult<unknown>[], refusals: str
   }
 }
 
+/**
+ * What a screen is told about the wager caps (card #128), for a player who has wagered this much today.
+ * The amounts are read from the settings, so these tests do not change when Jasper sets the real ones.
+ */
+const limits = (wageredToday = 0) => ({
+  perMatchCap: CHALLENGE_SETTINGS.perMatchCap,
+  perDayCap: CHALLENGE_SETTINGS.perDayCap,
+  wageredToday,
+  leftToday: CHALLENGE_SETTINGS.perDayCap === null ? null : CHALLENGE_SETTINGS.perDayCap - wageredToday,
+});
+const NOTHING_WAGERED = limits();
+
 const send = (from: Person, playerId: Id<"players">, size = 3, wager = 20) =>
   from.mutation(api.challenges.send, { playerId, size, wager });
 const row = (list: { displayName: string }[], name: string) => list.find((player) => player.displayName === name)!;
@@ -127,16 +139,18 @@ test("a challenge is sent, seen by both, accepted, and left ready for the draft 
   expect(await tala.query(api.challenges.mine, {})).toEqual({
     incoming: null,
     outgoing: { ...seen, opponent: { playerId: luisId, displayName: "luis" }, yourTurn: false },
+    wagerLimits: NOTHING_WAGERED,
   });
   expect(await luis.query(api.challenges.mine, {})).toEqual({
     incoming: { ...seen, opponent: { playerId: talaId, displayName: "tala" }, yourTurn: true },
     outgoing: null,
+    wagerLimits: NOTHING_WAGERED,
   });
   // Nothing is held or paid for an offer, and nothing is waiting for a draft yet.
   expect(await energyBook(t)).toEqual(before);
   expect(await tala.query(api.challenges.waitingForDraft, {})).toBeNull();
   // A third player sees nothing of it.
-  expect(await mira.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null });
+  expect(await mira.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null, wagerLimits: NOTHING_WAGERED });
   expect(await mira.query(api.challenges.waitingForDraft, {})).toBeNull();
 
   vi.setSystemTime(NOON + 30 * SECOND);
@@ -171,8 +185,9 @@ test("a challenge is sent, seen by both, accepted, and left ready for the draft 
   const forLuis = { ...waiting, opponent: { playerId: talaId, displayName: "tala" } };
   expect(await tala.query(api.challenges.waitingForDraft, {})).toEqual(forTala);
   expect(await luis.query(api.challenges.waitingForDraft, {})).toEqual(forLuis);
-  expect(await tala.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: forTala });
-  expect(await luis.query(api.challenges.mine, {})).toEqual({ incoming: forLuis, outgoing: null });
+  // The 20 held from each of them now counts towards their day's wager cap (2.2).
+  expect(await tala.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: forTala, wagerLimits: limits(20) });
+  expect(await luis.query(api.challenges.mine, {})).toEqual({ incoming: forLuis, outgoing: null, wagerLimits: limits(20) });
   expect(await mira.query(api.challenges.waitingForDraft, {})).toBeNull();
 
   // An accepted challenge does not run out: it is still there long after the offer's time.
@@ -191,7 +206,7 @@ test("a declined challenge costs nothing and leaves no record (2.3)", async () =
   expect(await energyBook(t)).toEqual(before);
   expect(await allChallenges(t)).toEqual([]);
   for (const person of [tala, luis]) {
-    expect(await person.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null });
+    expect(await person.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null, wagerLimits: NOTHING_WAGERED });
     expect(await person.query(api.challenges.waitingForDraft, {})).toBeNull();
   }
   // Both are free again straight away.
@@ -213,7 +228,7 @@ test("a withdrawn challenge costs nothing and leaves no record", async () => {
 
   expect(await energyBook(t)).toEqual(before);
   expect(await allChallenges(t)).toEqual([]);
-  expect(await luis.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null });
+  expect(await luis.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null, wagerLimits: NOTHING_WAGERED });
   await expect(luis.mutation(api.challenges.accept, { challengeId, wager: 50 })).rejects.toThrow(NO_SUCH_CHALLENGE);
   await send(tala, miraId);
 });
@@ -232,7 +247,7 @@ test("an ignored challenge runs out after 60 seconds, costs nothing, and cannot 
   vi.setSystemTime(TOO_LATE);
   // Nobody is shown it any more, and both players can be challenged again.
   for (const person of [tala, luis]) {
-    expect(await person.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null });
+    expect(await person.query(api.challenges.mine, {})).toEqual({ incoming: null, outgoing: null, wagerLimits: NOTHING_WAGERED });
   }
   const lobby = (await mira.query(api.challenges.challengeable, {}))!.players;
   expect(lobby.map((player) => player.canChallenge)).toEqual([true, true]);
@@ -423,6 +438,23 @@ test("a size or a wager outside what is allowed is refused with its reason (2.2)
   expect(await allChallenges(t)).toEqual([]);
   // The most both can cover is fine.
   await send(tala, luisId, 1, 30);
+});
+
+test("the wager caps in the settings are set, and the per-match one refuses a wager above it (2.2)", async () => {
+  // The amounts are stand-ins for Jasper's economy file, so this reads them and never names a number.
+  // Every other test of the caps is in convex/wagerCaps.test.ts, with made-up amounts.
+  const perMatch = CHALLENGE_SETTINGS.perMatchCap!;
+  const perDay = CHALLENGE_SETTINGS.perDayCap!;
+  for (const cap of [perMatch, perDay]) expect(Number.isInteger(cap) && cap > 0).toBe(true);
+
+  const t = emptyGame();
+  const { tala, luis, luisId } = await threePlayers(t);
+  for (const name of ["tala", "luis"]) await setEnergy(t, name, perMatch + perDay);
+  await expect(send(tala, luisId, 1, perMatch + 1)).rejects.toThrow(`A wager can be at most ${perMatch} energy.`);
+  expect((await tala.query(api.challenges.challengeable, {}))!.players[0]).toMatchObject({ displayName: "luis", highestWager: Math.min(perMatch, perDay) });
+  const { challengeId } = await send(tala, luisId, 1, Math.min(perMatch, perDay));
+  await luis.mutation(api.challenges.accept, { challengeId, wager: Math.min(perMatch, perDay) });
+  expect((await luis.query(api.challenges.mine, {}))!.wagerLimits).toEqual(limits(Math.min(perMatch, perDay)));
 });
 
 test("a size can only be offered if both players own enough creatures, not counting released ones (2.2)", async () => {
@@ -701,6 +733,7 @@ test("the list of who can be challenged says why not, and shows a busy player's 
   // Everyone is free: every other player is listed in name order, with the sizes and the most that can be wagered.
   expect(await view(tala)).toEqual({
     offerSeconds: 60,
+    wagerLimits: NOTHING_WAGERED,
     players: [
       { playerId: luisId, displayName: "luis", canChallenge: true, reason: null, busyUntil: null, sizes: [1, 2, 3], highestWager: 30 },
       { playerId: miraId, displayName: "mira", canChallenge: true, reason: null, busyUntil: null, sizes: [1, 2, 3], highestWager: 50 },

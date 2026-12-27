@@ -23,18 +23,16 @@ import {
   type ReadyRefusal,
   type WithdrawRefusal,
 } from "../packages/game-rules/src/pvp/challenge.ts";
+import { leftOfDailyCap } from "../packages/game-rules/src/pvp/wagerCaps.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { canBeRead } from "./battles";
-import {
-  CHALLENGE_SETTINGS,
-  STAND_IN_EVERYONE_IS_ONLINE,
-  STAND_IN_LEFT_OF_DAILY_WAGER_CAP,
-} from "./challengeSettings";
+import { CHALLENGE_SETTINGS, STAND_IN_EVERYONE_IS_ONLINE } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, moveToToday, playerForChange } from "./session";
+import { wageredTodayBy, wagerLimitsOf, type WagerLimits } from "./wagerCaps";
 
 // Challenging another player and agreeing a wager (card #126). The design is docs/design/pvp.md section 2;
 // section numbers below point there. The rules themselves are in packages/game-rules/src/pvp/challenge.ts.
@@ -48,6 +46,9 @@ import { asOfToday, findPlayer, moveToToday, playerForChange } from "./session";
 //   sends a challenge. The screens are given the time, and count down with their own clock.
 // - Energy moves at one moment only: when a challenge is accepted, the wager is taken from both players and
 //   held (2.4). It then sits with the accepted challenge, not with either player, so it cannot be spent elsewhere.
+// - Every wager is checked against the two caps (card #128) each time it is offered and again when it is
+//   accepted: the per-match cap, and what each of the two players has left of their own day's cap (2.2).
+//   What a player has wagered today is counted here on the server at that moment (convex/wagerCaps.ts).
 // - This card ends there. The draft (#200), the match (#63), its timer and the payout are other cards.
 //   They start from `acceptedChallengeOf`, at the bottom of this file. A forfeited draft or a finished match
 //   ends the accepted challenge and pays out the held wagers (`settleHeldWagers` in convex/draft.ts).
@@ -176,7 +177,8 @@ async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number): 
     // A creature with a skill the class list does not have cannot be drafted, so it must not count here either.
     creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes)).length,
     energy: player.energy,
-    leftOfDailyCap: STAND_IN_LEFT_OF_DAILY_WAGER_CAP,
+    // Counted now, from what is saved, in the player's own day (2.2, D-78). See convex/wagerCaps.ts.
+    leftOfDailyCap: leftOfDailyCap(await wageredTodayBy(ctx, player, now), CHALLENGE_SETTINGS),
   };
 }
 
@@ -203,6 +205,11 @@ export interface ChallengeablePlayer {
 export interface ChallengeableView {
   /** How long an offer waits for its answer, in seconds (2.3). */
   offerSeconds: number;
+  /**
+   * The two wager caps, and what the signed-in player has wagered and may still wager today (2.2). A screen
+   * can show these before a challenge is sent. Each player's `highestWager` below already allows for them.
+   */
+  wagerLimits: WagerLimits;
   /** Every other player, in name order. */
   players: ChallengeablePlayer[];
 }
@@ -247,6 +254,7 @@ export const challengeable = query({
     );
     return {
       offerSeconds: CHALLENGE_SETTINGS.offerSeconds,
+      wagerLimits: await wagerLimitsOf(ctx, saved, now),
       players: players.sort((a, b) => a.displayName.localeCompare(b.displayName)),
     };
   },
@@ -280,6 +288,11 @@ export interface MyChallenges {
   incoming: MyChallenge | null;
   /** The challenge they sent. */
   outgoing: MyChallenge | null;
+  /**
+   * The two wager caps, and what the signed-in player has wagered and may still wager today (2.2), so a screen
+   * can show them beside an offer or a counter-offer. A wager that is held right now is already counted.
+   */
+  wagerLimits: WagerLimits;
 }
 
 async function asMine(ctx: Reader, challenge: Doc<"challenges">, playerId: Id<"players">): Promise<MyChallenge> {
@@ -307,10 +320,15 @@ export const mine = query({
   handler: async (ctx): Promise<MyChallenges | null> => {
     const player = await findPlayer(ctx);
     if (!player) return null;
-    const live = await liveChallengeOf(ctx, player._id, Date.now());
+    const now = Date.now();
+    const live = await liveChallengeOf(ctx, player._id, now);
     const shown = live && (await asMine(ctx, live, player._id));
     const sentIt = live?.challengerId === player._id;
-    return { incoming: sentIt ? null : shown, outgoing: sentIt ? shown : null };
+    return {
+      incoming: sentIt ? null : shown,
+      outgoing: sentIt ? shown : null,
+      wagerLimits: await wagerLimitsOf(ctx, player, now),
+    };
   },
 });
 

@@ -9,20 +9,25 @@ export const CHALLENGE_SETTINGS: ChallengeSettings = {
   /** An offer with no answer after 60 seconds lapses (2.3). */
   offerSeconds: 60,
   /**
-   * STAND-IN for card #128 (the wager caps; Jasper sets the amounts, #62 and #37), not a decision.
-   * Section 2.2 says a wager can never be more than the per-match cap, but no cap has been set yet.
-   * Null means there is none: until then a wager is limited only by what both players have.
-   * When the cap is set, read it from the economy file and delete this.
+   * STAND-IN for the economy file (card #37, Jasper), not a decision. The most one player may wager on one
+   * match (2.2, D-35). The amount is Jasper's: it is `energyCosts.pvpWagerCapPerMatch` in the
+   * content/economy.json of his open pull request for #37, which is not merged yet, copied here as it stands.
+   * When that file is merged, read the amount from it and delete this number.
+   *
+   * That file counts energy five times larger than the stand-in task rewards in convex/standIns.ts do (a
+   * typical day is 500 there and 100 here). So until both are merged, both caps are far looser than he means.
    */
-  perMatchCap: null,
+  perMatchCap: 150,
+  /**
+   * STAND-IN for the economy file (card #37, Jasper), not a decision. The most one player may wager in one
+   * day of their own, over all their matches (2.2, D-35, D-78). The amount is Jasper's:
+   * `energyCosts.pvpWagerCapPerDay` in the same file, copied here as it stands. When that file is merged,
+   * read the amount from it and delete this number.
+   *
+   * What counts towards it, and from which saved data, is in convex/wagerCaps.ts.
+   */
+  perDayCap: 300,
 };
-
-/**
- * STAND-IN for card #128 (the wager caps), not a decision. What a player has left of the daily wager cap
- * (2.2, D-35). Null means there is no daily cap yet, so nothing is counted. The card that builds the cap
- * works this out for each player from what they have wagered today, and deletes this.
- */
-export const STAND_IN_LEFT_OF_DAILY_WAGER_CAP: number | null = null;
 
 /**
  * STAND-IN, not a decision. Section 2.1 says only a player who is online can be challenged (D-33), but the

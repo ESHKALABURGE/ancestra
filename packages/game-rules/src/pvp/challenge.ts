@@ -18,6 +18,11 @@ export interface ChallengeSettings {
    * a wager is then limited only by energy and by the daily cap.
    */
   perMatchCap: number | null;
+  /**
+   * The most one player may wager in one day of their own, over all their matches (2.2, D-35, D-78).
+   * Null while no cap is set. What a player has left of it is worked out in ./wagerCaps.ts.
+   */
+  perDayCap: number | null;
 }
 
 /** What the rules need to know about one of the two players at this moment. */
@@ -286,5 +291,8 @@ function checkSettings(settings: ChallengeSettings): void {
   if (!(settings.offerSeconds > 0)) throw new Error("The time to answer an offer must be above zero.");
   if (settings.perMatchCap !== null && !(Number.isInteger(settings.perMatchCap) && settings.perMatchCap >= 0)) {
     throw new Error("The per-match wager cap must be a whole number from zero up, or null while there is none.");
+  }
+  if (settings.perDayCap !== null && !(Number.isInteger(settings.perDayCap) && settings.perDayCap >= 0)) {
+    throw new Error("The per-day wager cap must be a whole number from zero up, or null while there is none.");
   }
 }

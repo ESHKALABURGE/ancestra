@@ -40,6 +40,7 @@ import type * as standIns from "../standIns.js";
 import type * as tasks from "../tasks.js";
 import type * as team from "../team.js";
 import type * as users from "../users.js";
+import type * as wagerCaps from "../wagerCaps.js";
 import type * as walk from "../walk.js";
 import type * as world from "../world.js";
 
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   tasks: typeof tasks;
   team: typeof team;
   users: typeof users;
+  wagerCaps: typeof wagerCaps;
   walk: typeof walk;
   world: typeof world;
 }>;
