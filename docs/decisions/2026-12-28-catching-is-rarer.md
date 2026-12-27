@@ -2,7 +2,7 @@
 date: 2026-12-28
 owner: Justin
 status: accepted
-issues: [#302]
+issues: [#302, #443]
 title: Catching is rarer, about 1 in 3 for an ordinary creature
 summary: A free try catches an ordinary creature about 1 time in 3, one with a rare part 1 in 4, one with two rare parts 1 in 6, and one with three or more 1 in 10. The starting maps stay kinder. The numbers are settings, to be tuned after playing.
 ---
