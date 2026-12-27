@@ -84,16 +84,18 @@ const called = (className: string, details: Partial<Extract<Creature, { readable
   })),
   ...details,
 });
-const egg = (nest: number, hatchesAt: number, parents: [string | null, string | null] = ["Alder", "Birch"]): Nest => ({
+const egg = (nest: number, hatchesAt: number, parents: [string | null, string | null] = ["Alder", "Birch"], pausedWithLeft: number | null = null): Nest => ({
   nest,
   egg: {
     id: `egg-${nest}` as Egg["id"],
     parents: parents.map((className) => ({ id: id(className ?? "gone"), released: false, className })) as Egg["parents"],
     hatchesAt,
+    pausedWithLeft,
   },
 });
 /** Five nests, with the given ones holding an egg, and how many breeds each creature has left. */
 const view = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}): NonNullable<View> => ({
+  locked: null,
   nests: [1, 2, 3, 4, 5].map((nest) => eggs.find((held) => held.nest === nest) ?? { nest, egg: null }),
   freeNests: 5 - eggs.length,
   energyCost: 30,
@@ -138,6 +140,23 @@ test("a hatched egg says so and has a Collect button that names its nest", () =>
   expect(buttons().filter((button) => button.label === "Collect")).toEqual([
     { label: "Collect", name: "Collect the egg in nest 4", disabled: false },
   ]);
+});
+
+test("while breeding is locked, the level it needs is shown instead of Start, and only a hatched egg can be collected", () => {
+  const locked = "Breeding opens at total level 8.";
+  const nests = view([egg(1, NOW - 1, undefined, 14 * HOUR), egg(2, NOW - 1)], twoCounts);
+  serverSays({ nests: { ...nests, locked }, creatures: twoCreatures, me, pair: { ...mayBreed, mayBreed: false, reason: locked } });
+  const picks = [id("Alder"), id("Birch")];
+  const text = words(picks);
+  expect(text).toContain(`Your pair ${locked} Your total level is 5. An egg costs 30 energy`);
+  expect(text).toContain("Nest 1: Egg from Alder and Birch. Paused while breeding is locked, with 14 hours left. Nest 2:");
+  expect(text).toContain("Nest 2: Egg from Alder and Birch. Hatched and ready to collect. Collect");
+  expect(buttons(picks)).toEqual([
+    { label: "Collect", name: "Collect the egg in nest 2", disabled: false },
+    { label: "Pick as parent", name: undefined, disabled: true },
+    { label: "Pick as parent", name: undefined, disabled: true },
+  ]);
+  expect(neverAskedAboutPair()).toBe(true);
 });
 
 test("a parent that was released, or whose class cannot be read, is still named on its egg", () => {

@@ -1,0 +1,488 @@
+// @vitest-environment edge-runtime
+import { makeFunctionReference } from "convex/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { BODY_PARTS, LONGEST_CREATURE_NAME, type Creature } from "../packages/contracts/src/index.ts";
+import { PLAIN_ATTACK_ID } from "../packages/game-rules/src/battle/battle.ts";
+import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { CHALLENGE_SETTINGS } from "./challengeSettings";
+import schema from "./schema";
+import { UNLOCKS } from "./standIns";
+import { TEST_TABLE_IDS } from "./test.encounterTables";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
+
+// The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
+// any values they like. These tests do that, and check each time that the call was refused AND that nothing at all
+// was saved. What the tests beside this file already prove is not repeated here.
+
+// These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
+vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
+
+/** Every function a browser can call, and everything it accepts. Whatever is not here must be internal. */
+const PUBLIC_FUNCTIONS: Record<string, string[]> = {
+  // Signing in, by the login service.
+  "auth.changePassword": ["currentPassword", "newPassword", "signOutOtherSessions"],
+  "auth.isAuthenticated": [],
+  "auth.refreshSession": ["refreshToken"],
+  "auth.signInWithUsernamePassword": ["password", "username"],
+  "auth.signOut": ["refreshToken"],
+  "auth.signUpWithUsernamePassword": ["password", "username"],
+
+  "battles.move": ["skillId", "targetId"],
+  "battles.start": [],
+  "battles.view": ["encounterId", "sinceEvent"],
+  "bossTile.fight": [],
+  "breeding.collect": ["eggId"],
+  "breeding.nests": [],
+  "breeding.pair": ["firstId", "secondId"],
+  "breeding.start": ["firstId", "secondId"],
+  "capture.attempt": ["boosts", "encounterId", "wildId"],
+  "capture.leaveRest": ["encounterId"],
+  "capture.view": ["encounterId"],
+  "capture.waiting": [],
+  "challenges.accept": ["challengeId", "wager"],
+  "challenges.challengeable": [],
+  "challenges.counter": ["challengeId", "wager"],
+  "challenges.decline": ["challengeId"],
+  "challenges.mine": [],
+  "challenges.send": ["playerId", "size", "wager"],
+  "challenges.waitingForDraft": [],
+  "challenges.withdraw": ["challengeId"],
+  "creatures.list": [],
+  "creatures.rename": ["creatureId", "name"],
+  "draft.check": [],
+  "draft.leave": [],
+  "draft.mine": [],
+  "draft.pick": ["creatureId"],
+  "feed.latest": [],
+  "fights.endedWithoutYou": [],
+  "fights.fight": [],
+  "fights.runAway": [],
+  "matches.forfeit": [],
+  "matches.move": ["skillId", "targetId"],
+  "matches.start": [],
+  "matches.view": ["matchId", "sinceEvent"],
+  "players.create": ["classId", "displayName", "resetTime", "timeZone"],
+  "players.me": [],
+  "players.starterChoices": [],
+  "presence.signal": [],
+  "record.mine": [],
+  "record.ofPlayer": ["playerId"],
+  "tasks.list": [],
+  "tasks.tick": ["day", "taskId"],
+  "team.choose": ["creatureIds"],
+  "tournaments.check": [],
+  "tournaments.concede": ["fixture", "tournamentId"],
+  "tournaments.current": [],
+  "tournaments.join": ["tournamentId"],
+  "tournaments.leave": ["tournamentId"],
+  "tournaments.open": ["size"],
+  "tournaments.opening": [],
+  "tournaments.past": [],
+  "tournaments.start": ["tournamentId"],
+  "tournaments.startMatch": ["fixture", "tournamentId"],
+  "tournaments.takeBackVote": ["tournamentId"],
+  "tournaments.voteToCancel": ["tournamentId"],
+  "unlocks.list": [],
+  "walk.here": [],
+  "walk.move": ["direction"],
+  "walk.travel": ["map", "region"],
+  "walk.worldMap": [],
+};
+
+const NOON = Date.parse("2026-12-27T12:00:00+08:00");
+const SIGN_IN = "Please sign in again.";
+/** Numbers no screen would ever send. */
+const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
+
+// The server's turn timers are the test's own, so none goes off during a test or is left running after it.
+beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Setting up a game
+// ---------------------------------------------------------------------------------------------------------------
+
+type Game = ReturnType<typeof emptyGame>;
+type Person = Awaited<ReturnType<typeof newPlayer>>;
+
+/** Everything saved in the game's own tables. Two of these being equal means nothing was saved in between. */
+const everything = (t: Game) =>
+  t.run(async (ctx) => {
+    const tables = Object.keys(schema.tables) as (keyof typeof schema.tables)[];
+    return Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await ctx.db.query(table).collect()] as const)));
+  });
+
+/** Makes one call, and checks that it is refused for this reason and saves nothing. `what` names it if the check fails. */
+async function expectRefused(t: Game, call: () => Promise<unknown>, reason: string | RegExp, what = "this call") {
+  const before = await everything(t);
+  await expect(call(), what).rejects.toThrow(reason);
+  expect(await everything(t), `${what} was refused but saved something`).toEqual(before);
+}
+
+/** A new player with 100 energy, a team of three creatures, and a total level high enough to breed. */
+async function contender(t: Game, name: string) {
+  const person = await newPlayer(t, name);
+  const id = (await t.run((ctx) => ctx.db.query("players").collect())).find((player) => player.displayName === name)!._id;
+  const genes = Object.fromEntries(
+    BODY_PARTS.map((part) => [part, { skillId: `placeholder-red-${part}-1`, ex: false, exPoints: 0 }]),
+  ) as Creature["genes"];
+  const creatures: Id<"creatures">[] = [];
+  for (let count = 0; count < 3; count += 1) {
+    creatures.push(
+      await t.run((ctx) => ctx.db.insert("creatures", { ownerId: id, genes, origin: "captured", parentIds: [], breedCount: 0, createdAt: count + 1 })),
+    );
+  }
+  await person.mutation(api.team.choose, { creatureIds: creatures });
+  const setEnergy = (energy: number) => t.run((ctx) => ctx.db.patch(id, { energy }));
+  await setEnergy(100);
+  await setTotalLevel(t, name, UNLOCKS.breeding.level);
+  return { person, id, creatures, setEnergy };
+}
+type Contender = Awaited<ReturnType<typeof contender>>;
+
+/** Walks a player into a fight with one step, and starts its battle against three wild creatures they can beat. */
+async function intoABattle(t: Game, { person, id }: Contender) {
+  const place = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 1, y: 2 } };
+  await t.run((ctx) => ctx.db.patch(id, { position: place }));
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  await person.mutation(api.walk.move, { direction: "right" });
+  vi.restoreAllMocks();
+  await t.run(async (ctx) => {
+    const fight = (await ctx.db.query("encounters").collect()).find((one) => one.playerId === id && !one.outcome)!;
+    await ctx.db.patch(fight._id, { encounterRef: TEST_TABLE_IDS.threeHunters, seed: 1 });
+  });
+  return (await person.mutation(api.battles.start, {})).encounterId;
+}
+
+/** Plays the open battle to a win. */
+async function win(person: Person) {
+  for (let moves = 0; moves < 300; moves += 1) {
+    const view = await person.query(api.battles.view, {});
+    if (view?.status !== "going") throw new Error("The battle should still be going.");
+    const move = view.turn!.moves.find((one) => one.skillId.endsWith("-arms-1")) ?? view.turn!.moves.find((one) => one.skillId === PLAIN_ATTACK_ID)!;
+    const { result } = await person.mutation(api.battles.move, { skillId: move.skillId, targetId: move.targets![0] });
+    if (result) return expect(result).toBe("win");
+  }
+  throw new Error("The battle never ended.");
+}
+
+/** Two players in a 1v1 match that is going, with 5 energy held from each. */
+async function intoAMatch(from: Contender, to: Contender) {
+  const { challengeId } = await from.person.mutation(api.challenges.send, { playerId: to.id, size: 1, wager: 5 });
+  await to.person.mutation(api.challenges.accept, { challengeId, wager: 5 });
+  await from.person.mutation(api.draft.pick, { creatureId: from.creatures[0] });
+  await to.person.mutation(api.draft.pick, { creatureId: to.creatures[0] });
+  const match = await from.person.query(api.matches.view, {});
+  if (match?.status !== "going") throw new Error("The match should be going.");
+  return { challengeId, matchId: match.matchId };
+}
+
+/** A busy game: Tala has an egg, an open tournament and a wild battle, and Luis and Mira are in a match. */
+async function busyGame() {
+  const t = emptyGame();
+  const tala = await contender(t, "tala");
+  const luis = await contender(t, "luis");
+  const mira = await contender(t, "mira");
+  const { eggId } = await tala.person.mutation(api.breeding.start, { firstId: tala.creatures[0], secondId: tala.creatures[1] });
+  const { tournamentId } = await tala.person.mutation(api.tournaments.open, { size: 1 });
+  const encounterId = await intoABattle(t, tala);
+  const { challengeId, matchId } = await intoAMatch(luis, mira);
+
+  /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
+  const values: Record<string, unknown> = {
+    boosts: 0,
+    challengeId,
+    classId: "emberoth",
+    creatureId: tala.creatures[0],
+    creatureIds: tala.creatures,
+    currentPassword: "a-password",
+    day: "2026-12-27",
+    direction: "up",
+    displayName: "somebody",
+    eggId,
+    encounterId,
+    firstId: tala.creatures[0],
+    fixture: 0,
+    map: { x: 1, y: 1 },
+    matchId,
+    name: "Mossy",
+    newPassword: "a-password",
+    password: "a-password",
+    playerId: tala.id,
+    refreshToken: "a-token",
+    region: { x: 1, y: 1 },
+    resetTime: "03:00",
+    secondId: tala.creatures[1],
+    signOutOtherSessions: true,
+    sinceEvent: 0,
+    size: 1,
+    skillId: PLAIN_ATTACK_ID,
+    targetId: "wild-1",
+    taskId: "sample-running",
+    timeZone: "Asia/Manila",
+    tournamentId,
+    username: "somebody",
+    wager: 0,
+    wildId: "wild-1",
+  };
+  const argsFor = (name: string) => Object.fromEntries(PUBLIC_FUNCTIONS[name].map((field) => [field, values[field]]));
+  return { t, tala, luis, mira, argsFor };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The list
+// ---------------------------------------------------------------------------------------------------------------
+
+interface Exported {
+  isPublic?: boolean;
+  isQuery?: boolean;
+  /** Set on a web address of our own (convex/http.ts), which a browser can call as well. */
+  isRouter?: boolean;
+  exportArgs?: () => string;
+}
+const files = import.meta.glob<Record<string, Exported | undefined>>(["./**/*.ts", "!./**/*.test.ts", "!./**/test.*.ts", "!./_generated/**", "!./convex.config.ts"], { eager: true });
+const callable = Object.entries(files).flatMap(([path, file]) =>
+  Object.entries(file).flatMap(([name, found]) => {
+    if (!found?.isPublic && !found?.isRouter) return [];
+    const accepts = JSON.parse(found.exportArgs?.() ?? "{}") as { type?: string; value?: object };
+    const args = accepts.type === "object" ? Object.keys(accepts.value!).sort() : ["anything at all"];
+    return [{ name: `${path.slice(2, -3)}.${name}`, isQuery: found.isQuery === true, args }];
+  }),
+);
+/** Calls a function by its name in the list, with any values at all, as a browser can. */
+const callAs = (who: Pick<Person, "query" | "mutation">, { name, isQuery }: { name: string; isQuery: boolean }, args: Record<string, unknown>) => {
+  const path = name.replace(".", ":");
+  return isQuery ? who.query(makeFunctionReference<"query">(path), args) : who.mutation(makeFunctionReference<"mutation">(path), args);
+};
+/** The ones on the written list. One that is missing from it fails the test below, which says what to do, and no other. */
+const listed = callable.filter(({ name }) => Object.hasOwn(PUBLIC_FUNCTIONS, name));
+/** Everything but the login service's own functions, which have to work for somebody who is signed out. */
+const gameFunctions = listed.filter(({ name }) => !name.startsWith("auth."));
+
+test("every function a browser can call is on the written list, with everything it accepts", () => {
+  const asText = (name: string, args: string[]) => `${name}(${args.join(", ")})`;
+  const found = callable.map(({ name, args }) => asText(name, args));
+  const written = Object.entries(PUBLIC_FUNCTIONS).map(([name, args]) => asText(name, args));
+  const added = found.filter((one) => !written.includes(one));
+  const gone = written.filter((one) => !found.includes(one));
+  expect(
+    added,
+    `A browser can now call this, and nobody has checked it for cheating: ${added.join("; ")}. ` +
+      "If only the server should call it, make it internal (internalMutation, internalQuery or internalAction). " +
+      "If a browser should, ask what a player could gain by calling it by hand with any values they like, add a test for that, " +
+      "and then add it to PUBLIC_FUNCTIONS in convex/cheating.test.ts.",
+  ).toEqual([]);
+  expect(gone, `This is on the list but a browser can no longer call it like that. Take it off PUBLIC_FUNCTIONS in convex/cheating.test.ts: ${gone.join("; ")}.`).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The four parts of card #140
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("made-up XP or energy", () => {
+  test("a tick for another day, or for a task that is not on the list, is refused", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    for (const day of ["2026-12-26", "2026-12-28", "9999-12-31", "", "today"]) {
+      await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId: "sample-running", day }), "on the day you did it", `day "${day}"`);
+    }
+    for (const taskId of ["", "SAMPLE-RUNNING", "sample-running ", "__proto__", "0"]) {
+      await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId }), "does not exist", `task "${taskId}"`);
+    }
+  });
+
+  test("fast travel to a place that is not on the map is refused", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const here = { x: 1, y: 1 };
+    for (const x of STRANGE_NUMBERS) {
+      await expectRefused(t, () => tala.person.mutation(api.walk.travel, { region: here, map: { x, y: 1 } }), "have been to", `map ${x}`);
+      await expectRefused(t, () => tala.person.mutation(api.walk.travel, { region: { x, y: 1 }, map: here }), "have been to", `region ${x}`);
+    }
+  });
+
+  test("a player who owes energy cannot walk, travel, boost a capture or breed on it", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const encounterId = await intoABattle(t, tala);
+    await win(tala.person);
+    await tala.setEnergy(-5);
+    await expectRefused(t, () => tala.person.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 1 }), "you have -5");
+    await expectRefused(
+      t,
+      () => tala.person.mutation(api.breeding.start, { firstId: tala.creatures[0], secondId: tala.creatures[1] }),
+      "you have -5",
+    );
+
+    await tala.person.mutation(api.capture.leaveRest, { encounterId });
+    await t.run((ctx) => ctx.db.patch(tala.id, { movesLeft: 0, visitedMaps: ["1,1/1,1", "1,1/0,1"] }));
+    await expectRefused(t, () => tala.person.mutation(api.walk.move, { direction: "right" }), "out of energy");
+    await expectRefused(t, () => tala.person.mutation(api.walk.travel, { region: { x: 1, y: 1 }, map: { x: 0, y: 1 } }), "you have -5");
+  });
+
+  test("the same energy cannot pay for two journeys sent at once", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    await tala.setEnergy(1);
+    await t.run((ctx) => ctx.db.patch(tala.id, { visitedMaps: ["1,1/1,1", "1,1/0,1", "1,1/2,1"] }));
+    const go = (x: number) => tala.person.mutation(api.walk.travel, { region: { x: 1, y: 1 }, map: { x, y: 1 } });
+    const results = await Promise.allSettled([go(0), go(2)]);
+    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await t.run((ctx) => ctx.db.get(tala.id))).toMatchObject({ energy: 0 });
+    expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energySpent: 1 }]);
+  });
+});
+
+describe("a move out of turn", () => {
+  test("a match cannot be played, won or left through the wild battle's functions, nor a wild battle through the match's", async () => {
+    const { t, tala, luis, mira } = await busyGame();
+    const attack = (targetId: string) => ({ skillId: PLAIN_ATTACK_ID, targetId });
+    // One of these two is to move, and the other is not. Neither gets anywhere this way.
+    for (const [me, other] of [[luis, mira], [mira, luis]]) {
+      await expectRefused(t, () => me.person.mutation(api.battles.move, attack(other.creatures[0])), "not in a fight");
+      await expectRefused(t, () => me.person.mutation(api.battles.start, {}), "not in a fight");
+      await expectRefused(t, () => me.person.mutation(api.fights.fight, {}), "no fight");
+      await expectRefused(t, () => me.person.mutation(api.fights.runAway, {}), "no fight");
+    }
+    await expectRefused(t, () => tala.person.mutation(api.matches.move, attack("wild-1")), "not in a match");
+    await expectRefused(t, () => tala.person.mutation(api.matches.start, {}), "not in a match");
+    await expectRefused(t, () => tala.person.mutation(api.matches.forfeit, {}), "not in a match");
+  });
+});
+
+describe("a faked capture or breeding result", () => {
+  test("a capture takes a real number of boosts, and never the result", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const encounterId = await intoABattle(t, tala);
+    await win(tala.person);
+    const attempt = (extra: Record<string, unknown>) => () =>
+      tala.person.mutation(makeFunctionReference<"mutation">("capture:attempt"), { encounterId, wildId: "wild-1", boosts: 0, ...extra });
+    for (const boosts of STRANGE_NUMBERS) await expectRefused(t, attempt({ boosts }), "from 0 to 3 boosts", `${boosts} boosts`);
+    for (const extra of [{ caught: true }, { chance: 1 }, { roll: 0 }, { seed: 1 }, { creatureId: tala.creatures[0] }]) {
+      await expectRefused(t, attempt(extra), "Unexpected field", JSON.stringify(extra));
+    }
+  });
+
+  test("breeding never takes the genes, the dice or the hatch time, and only an egg can be collected", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const [firstId, secondId] = tala.creatures;
+    const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, `placeholder-red-${part}-4`]));
+    const start = makeFunctionReference<"mutation">("breeding:start");
+    for (const extra of [{ genes }, { seed: 1 }, { hatchesAt: 0 }, { nest: 1 }, { energyCost: 0 }]) {
+      await expectRefused(t, () => tala.person.mutation(start, { firstId, secondId, ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+
+    const { eggId } = await tala.person.mutation(api.breeding.start, { firstId, secondId });
+    const collect = makeFunctionReference<"mutation">("breeding:collect");
+    for (const extra of [{ genes }, { hatchesAt: 0 }, { now: 9e15 }]) {
+      await expectRefused(t, () => tala.person.mutation(collect, { eggId, ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+    await expectRefused(t, () => tala.person.mutation(collect, { eggId: firstId }), "Expected ID for table");
+  });
+});
+
+describe("a wager above the cap", () => {
+  test("a wager or a size that is no real number is refused when it is sent, countered and accepted", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const wagers = [...STRANGE_NUMBERS, CHALLENGE_SETTINGS.perMatchCap! + 0.5, Number.MAX_SAFE_INTEGER];
+    const refused = /whole number of energy|can be at most/;
+    for (const wager of wagers) {
+      await expectRefused(t, () => tala.person.mutation(api.challenges.send, { playerId: luis.id, size: 1, wager }), refused, `sending ${wager}`);
+    }
+    for (const size of STRANGE_NUMBERS) {
+      await expectRefused(t, () => tala.person.mutation(api.challenges.send, { playerId: luis.id, size, wager: 0 }), "1v1, 2v2 or 3v3", `size ${size}`);
+      await expectRefused(t, () => tala.person.mutation(api.tournaments.open, { size }), "1v1, 2v2 or 3v3", `tournament size ${size}`);
+    }
+
+    const { challengeId } = await tala.person.mutation(api.challenges.send, { playerId: luis.id, size: 1, wager: 5 });
+    for (const wager of wagers) {
+      await expectRefused(t, () => luis.person.mutation(api.challenges.counter, { challengeId, wager }), refused, `countering ${wager}`);
+    }
+    // Accepting names the wager the player saw. It can never change what was offered, up or down.
+    for (const wager of [...wagers, 0, 4, 6]) {
+      await expectRefused(t, () => luis.person.mutation(api.challenges.accept, { challengeId, wager }), "has changed", `accepting ${wager}`);
+    }
+  });
+});
+
+describe("a name that fools somebody", () => {
+  test("only your own creature can be named, and never to look like a hidden card or another class", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const [creatureId] = tala.creatures;
+    await expectRefused(t, () => luis.person.mutation(api.creatures.rename, { creatureId, name: "Mine" }), "your own creatures");
+    // A "?" is a skill nobody has seen, and the class stands in brackets. A wide "?" and a line turned around count too.
+    for (const name of ["?", "\uFF1F", "Mossy (Emberoth)", "\uFF08x\uFF09", "\u202EMossy", "Mossy\nEmberoth", "a".repeat(LONGEST_CREATURE_NAME + 1)]) {
+      await expectRefused(t, () => tala.person.mutation(api.creatures.rename, { creatureId, name }), /A name|at most/, JSON.stringify(name));
+    }
+    // Nothing else about the creature can be changed along with the name.
+    const rename = makeFunctionReference<"mutation">("creatures:rename");
+    for (const extra of [{ genes: {} }, { ownerId: luis.id }, { breedCount: 0 }, { origin: "bred" }]) {
+      await expectRefused(t, () => tala.person.mutation(rename, { creatureId, name: "Mossy", ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Every function at once
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("acting as somebody else", () => {
+  test("no function takes anything it did not ask for: not a player to act as, and not a result", async () => {
+    const { t, tala, luis, argsFor } = await busyGame();
+    const before = await everything(t);
+    const extras = { playerId: tala.id, ownerId: tala.id, userId: "1", xp: 1000, energy: 1000, result: "win", seed: 1, now: 0 };
+    for (const one of listed) {
+      for (const [field, value] of Object.entries(extras)) {
+        if (one.args.includes(field)) continue;
+        await expect(callAs(luis.person, one, { ...argsFor(one.name), [field]: value }), `${one.name} with "${field}"`).rejects.toThrow(
+          `Unexpected field \`${field}\``,
+        );
+      }
+    }
+    expect(await everything(t)).toEqual(before);
+  });
+
+  test("no answer ever holds what only the server may know", async () => {
+    const { t, tala, luis, mira, argsFor } = await busyGame();
+    const secrets = ["seed", "randomDraws", "sharpness", "style", "captureModifier", "encounterRef", "genes", "userId"];
+    const fieldsIn = (value: unknown): string[] =>
+      value && typeof value === "object" ? Object.entries(value).flatMap(([field, inside]) => [field, ...fieldsIn(inside)]) : [];
+    // The secrets are really there to be found.
+    expect(fieldsIn(await everything(t))).toEqual(expect.arrayContaining(secrets.filter((secret) => secret !== "captureModifier")));
+    for (const one of gameFunctions.filter(({ isQuery }) => isQuery)) {
+      for (const { person } of [tala, luis, mira]) {
+        const fields = fieldsIn(await callAs(person, one, argsFor(one.name)));
+        expect(fields.filter((field) => secrets.includes(field)), one.name).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("acting while signed out", () => {
+  test("somebody signed out, or signed in with no player, can change nothing and is told nothing", async () => {
+    const { t, argsFor } = await busyGame();
+    const noPlayer = await signUp(t, "noel");
+    const before = await everything(t);
+    for (const [who, caller] of [["signed out", t], ["no player", noPlayer]] as const) {
+      for (const one of gameFunctions) {
+        // The classes to pick a first creature from are the same for everybody, and making a player is for a login with none.
+        if (one.name === "players.starterChoices" || (one.name === "players.create" && caller === noPlayer)) continue;
+        const call = callAs(caller, one, argsFor(one.name));
+        if (one.isQuery) expect(await call, `${one.name}, ${who}`).toBeNull();
+        else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
+      }
+    }
+    expect(await everything(t)).toEqual(before);
+  });
+});

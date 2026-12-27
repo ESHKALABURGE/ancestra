@@ -7,7 +7,7 @@ import {
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
 import { creatureName } from "./creatureName";
-import { skillPhrase } from "./effectPhrase";
+import { skillPhrase, withDescription, type SkillWordsToSay } from "./effectPhrase";
 
 // Everything the battle screen says about a fight, in a player's words. Nothing here works anything out: each
 // function only puts what the server sent into a sentence. The effects are the menu in docs/design/battle.md
@@ -51,6 +51,8 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speedUp: "Speed up",
@@ -68,7 +70,9 @@ function effectWithSize(kind: EffectKind, size: number): string {
     case "recovery":
       return `Recovery ${tidy(size)} each turn`;
     case "damageOverTime":
-      return `Damage over time ${tidy(size)} each turn`;
+    case "burn":
+    case "poison":
+      return `${EFFECT_NAMES[kind]} ${tidy(size)} each turn`;
     case "speedUp":
     case "speedDown":
     case "empower":
@@ -116,6 +120,8 @@ const MENU_NAMES: Record<Extract<BattleEvent, { type: "effectDidNothing" }>["eff
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speed: "Speed up or down",
@@ -175,18 +181,22 @@ export const UNDISCOVERED = "?";
 
 /** One of a creature's skill cards as the server sends it: one the player may read, or a "?" card. */
 export type SkillCardToSay =
-  | { hidden?: false; name: string; part: BodyPart | null; ex: boolean; target: CreatureSkill["target"]; effects: readonly SkillEffect[] }
+  | ({ hidden?: false; name: string; part: BodyPart | null; ex: boolean; target: CreatureSkill["target"]; effects: readonly SkillEffect[] } & SkillWordsToSay)
   | { hidden: true; part: BodyPart };
 
 /**
  * One skill card of a creature as a line, starting with its body part. A card the player may read says what the
- * skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy." A skill they
- * have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in a player's words.
+ * skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy.", then the skill's
+ * own words. A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in
+ * a player's words.
  */
 export function skillCardWords(card: SkillCardToSay, partNames: Record<BodyPart, string>): string {
   const part = card.part === null ? "" : `${partNames[card.part]}: `;
   if (card.hidden) return `${part}${UNDISCOVERED}`;
-  return `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
+  return withDescription(
+    `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`,
+    card,
+  );
 }
 
 /** A class's own effect is sent as a name in lower case with dashes, such as "venom-touch". This reads "Venom Touch". */
@@ -260,7 +270,8 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
     }
     case "damageOverTime": {
       const target = names.creature(event.targetId);
-      return `${target} took ${tidy(event.amount)} damage over time.${afterDamage(target, event)}`;
+      const damage = event.kind ? `${event.kind} damage` : "damage over time";
+      return `${target} took ${tidy(event.amount)} ${damage}.${afterDamage(target, event)}`;
     }
     case "recovery": {
       const target = names.creature(event.targetId);
@@ -282,8 +293,8 @@ export function resultWords(result: EncounterResult | null, endedBy: "played" | 
   if (result === "fled") return "You ran away. You stay where you are.";
   if (result === "loss") {
     return endedBy === "reset"
-      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at the entrance of this map."
-      : "You lost, and woke up at the entrance of this map.";
+      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map."
+      : "You lost, and woke up at an entrance of this map.";
   }
   return "The fight is over.";
 }
@@ -318,13 +329,18 @@ export function runAwayWords({ offered, moves, energy }: RunAwayToSay): string {
 export interface EntryCostToSay {
   energy: number;
   canPay: boolean;
+  /** When the player's next day starts, if they have had today's fight with a boss they have beaten. */
+  opensAgainAt?: string;
 }
 
 /**
  * What a boss fight costs to enter, said before the player presses Fight (docs/design/battle.md section 3.3).
- * The cost, and whether the player can pay it, are the server's: nothing is worked out here.
+ * The cost, and whether the player can pay it or must wait, are the server's: nothing is worked out here.
  */
-export function entryCostWords({ energy, canPay }: EntryCostToSay): string {
+export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
+  if (opensAgainAt !== undefined) {
+    return `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
+  }
   const cost = `Fighting this boss costs ${tidy(energy)} energy`;
   return canPay
     ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`

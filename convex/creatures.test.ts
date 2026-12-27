@@ -67,7 +67,7 @@ test("a player sees their creature with its class, purity, stats and five skills
   expect(creature.parts[2]).toEqual({
     part: "arms",
     skillId: "placeholder-blue-arms-1",
-    skill: { name: "Placeholder Blue Arms 1", effects: [{ effect: "strike", strength: 25 }] },
+    skill: { name: "Placeholder Blue Arms 1", description: "Made-up words of Placeholder Blue Arms 1.", effects: [{ effect: "strike", strength: 25 }] },
     ex: false,
     exPoints: 0,
     exPointsNeeded: 100,
@@ -89,6 +89,13 @@ test("each gene shows its own EX points, and an EX gene shows what its EX versio
   const [crown, , arms, mantle] = creature.parts;
   expect(crown).toMatchObject({ ex: false, exPoints: 0, exPointsNeeded: 100 });
   expect(arms).toMatchObject({ ex: true, exPoints: 100, exPointsNeeded: 100 });
+  // Every skill says what it does, and only an EX one says what EX adds.
+  expect(arms.skill).toMatchObject({
+    description: "Made-up words of Placeholder Red Arms 1.",
+    exDescription: "Made-up EX words of Placeholder Red Arms 1.",
+  });
+  expect(mantle.skill?.description).toBe("Made-up words of Placeholder Red Mantle 1.");
+  expect(mantle.skill).not.toHaveProperty("exDescription");
   expect(arms.skill?.effects).toEqual([{ effect: "strike", strength: 30 + TEST_EX_EXTRA_STRENGTH }]);
   expect(mantle).toMatchObject({ ex: false, exPoints: 35, exPointsNeeded: 100 });
   expect(mantle.skill?.effects).toEqual([{ effect: "shield", strength: 25, turns: 2 }]);

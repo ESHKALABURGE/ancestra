@@ -14,16 +14,17 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Scatters sticky seeds that slow one enemy, while this creature heals each turn.",
+      "description": "Scatters sticky seeds that slow one enemy, while this creature heals each turn. It heals much more if that enemy was already slowed.",
       "exDescription": "The seeds grow, so the healing lasts one more turn.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 39, "turns": 3 },
-        { "effect": "recovery", "strength": 58, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 33, "turns": 3 },
+        { "effect": "recovery", "strength": 49, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 39, "turns": 3 },
-        { "effect": "recovery", "strength": 84, "turns": 4 }
-      ]
+        { "effect": "speed", "direction": "down", "strength": 33, "turns": 3 },
+        { "effect": "recovery", "strength": 70, "turns": 4 }
+      ],
+      "strongerIf": { "who": "target", "has": "speedDown", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "sprout-leaves",
@@ -90,15 +91,17 @@
       "tier": 3,
       "rare": true,
       "target": "oneEnemy",
-      "description": "Ancient antlers pin down one enemy, which misses its next turn and takes more damage.",
+      "description": "Ancient antlers pin down one enemy, which misses its next turn, then is slower and takes more damage.",
       "exDescription": "The enemy takes even more damage, for one more turn.",
       "effects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 16, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 17, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 14, "turns": 2 }
       ],
       "exEffects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 24, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 17, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 21, "turns": 3 }
       ]
     },
     {
@@ -184,15 +187,17 @@
       "tier": 3,
       "rare": true,
       "target": "allAllies",
-      "description": "The oldest tree watches over the whole team, which heals and deals more damage.",
+      "description": "The oldest tree watches over the whole team, which heals at once, heals more each turn, and deals more damage.",
       "exDescription": "The team gets a bigger boost to damage.",
       "effects": [
-        { "effect": "heal", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 17, "turns": 2 }
+        { "effect": "heal", "strength": 12 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 16, "turns": 2 },
+        { "effect": "recovery", "strength": 14, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 15 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
+        { "effect": "heal", "strength": 12 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 24, "turns": 2 },
+        { "effect": "recovery", "strength": 14, "turns": 3 }
       ]
     },
     {
@@ -240,16 +245,17 @@
       "tier": 2,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Snaps a vine at one enemy, which hits it and makes it slower for a few turns.",
+      "description": "Snaps a vine at one enemy, which hits it and makes it slower for a few turns. It hits much harder if that enemy is already slowed.",
       "exDescription": "The snare is tighter, so the enemy is even slower, for one more turn.",
       "effects": [
-        { "effect": "strike", "strength": 26 },
-        { "effect": "speed", "direction": "down", "strength": 22, "turns": 3 }
+        { "effect": "strike", "strength": 19 },
+        { "effect": "speed", "direction": "down", "strength": 16, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 26 },
-        { "effect": "speed", "direction": "down", "strength": 31, "turns": 4 }
-      ]
+        { "effect": "strike", "strength": 19 },
+        { "effect": "speed", "direction": "down", "strength": 23, "turns": 4 }
+      ],
+      "strongerIf": { "who": "target", "has": "speedDown", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "bramble-grips",
@@ -278,16 +284,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Great roots burst up under every enemy, which hits them and makes them slower.",
+      "description": "Great roots burst up under every enemy, which hits them and slows them. They hit much harder on every enemy that is already slowed.",
       "exDescription": "The roots hold tighter, so enemies are even slower, for one more turn.",
       "effects": [
-        { "effect": "sweep", "strength": 16 },
-        { "effect": "speed", "direction": "down", "strength": 14, "turns": 3 }
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "speed", "direction": "down", "strength": 11, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 16 },
-        { "effect": "speed", "direction": "down", "strength": 22, "turns": 4 }
-      ]
+        { "effect": "sweep", "strength": 12 },
+        { "effect": "speed", "direction": "down", "strength": 18, "turns": 4 }
+      ],
+      "strongerIf": { "who": "target", "has": "speedDown", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "seed-husk",
@@ -297,15 +304,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Curls up inside a husk. This creature heals at once, and a little more each turn.",
-      "exDescription": "The husk is thicker, so this creature heals more each turn, for one more turn.",
+      "description": "Curls up inside a husk and comes out fresh. This creature heals, and its harmful effects are gone.",
+      "exDescription": "The husk is thicker, so this creature heals more.",
       "effects": [
-        { "effect": "heal", "strength": 19 },
-        { "effect": "recovery", "strength": 23, "turns": 3 }
+        { "effect": "heal", "strength": 22 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 19 },
-        { "effect": "recovery", "strength": 43, "turns": 4 }
+        { "effect": "heal", "strength": 32 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -410,16 +417,16 @@
       "name": "Sprout Tail",
       "tier": 1,
       "rare": false,
-      "target": "allEnemies",
-      "description": "Sprouts spring up around the feet of every enemy and slow them, and this creature heals.",
-      "exDescription": "The sprouts are full of life, so this creature heals more.",
+      "target": "oneEnemy",
+      "description": "Sprouts wrap around the feet of one enemy, which misses its next turn, while this creature springs away faster.",
+      "exDescription": "The spring is stronger, so this creature is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
-        { "effect": "heal", "strength": 26 }
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "up", "strength": 17, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
-        { "effect": "heal", "strength": 36 }
+        { "effect": "stun" },
+        { "effect": "speed", "direction": "up", "strength": 28, "turns": 3 }
       ]
     },
     {
@@ -467,15 +474,17 @@
       "tier": 3,
       "rare": true,
       "target": "allEnemies",
-      "description": "Roots rise from the ground, slow every enemy and form a shield around this creature.",
+      "description": "Thorny roots rise from the ground, slow every enemy, hurt them for a few turns and form a shield around this creature.",
       "exDescription": "The roots rise higher and slow enemies more.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 },
-        { "effect": "shield", "strength": 57, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "shield", "strength": 26, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 6, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 29, "turns": 3 },
-        { "effect": "shield", "strength": 57, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 16, "turns": 3 },
+        { "effect": "shield", "strength": 26, "turns": 2 },
+        { "effect": "damageOverTime", "strength": 6, "turns": 3 }
       ]
     }
   ]

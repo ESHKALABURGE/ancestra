@@ -24,6 +24,7 @@ import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema } from "./matchShape";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 import { asIfStillWaiting } from "./test.waitingMatch";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
@@ -572,7 +573,7 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   const plainStrength = 30;
   const shownTo = async (person: Person) =>
     (await view(person)).creatures.map((creature) => creature.skills.find((skill) => skill.part === "arms")!);
-  const plain = { skillId: "placeholder-red-arms-1", ex: false, effects: [{ effect: "strike", strength: plainStrength }] };
+  const plain = { skillId: "placeholder-red-arms-1", description: "Made-up words of Placeholder Red Arms 1.", ex: false, effects: [{ effect: "strike", strength: plainStrength }] };
   // Luis has a red creature of his own, so he knows the plain version. The EX version is discovered separately
   // (#197), so until it is used he is sent a "?" for it.
   expect(await shownTo(game.luis.person)).toEqual([
@@ -581,7 +582,7 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   ]);
   const bothShown = async (person: Person) =>
     expect(await shownTo(person)).toMatchObject([
-      { skillId: "placeholder-red-arms-1", name: "Placeholder Red Arms 1", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }] },
+      { skillId: "placeholder-red-arms-1", name: "Placeholder Red Arms 1", exDescription: "Made-up EX words of Placeholder Red Arms 1.", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }] },
       plain,
     ]);
   await bothShown(game.tala.person);
@@ -1043,6 +1044,29 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(await allChallenges(t)).toEqual([]);
   });
 
+  const endings: [string, (t: Game, game: InPlay) => Promise<unknown>][] = [
+    ["one side is beaten", (_, game) => play(game)],
+    ["a player gives up", (_, game) => game.luis.person.mutation(api.matches.forfeit, {})],
+    [
+      "both players close the game and the server's timer ends it",
+      async (t) => {
+        for (let turns = 0; turns < 12 && !(await saved(t)).result; turns += 1) await outwait(t);
+      },
+    ],
+  ];
+  test.each(endings)("neither player can walk or travel during a match, and both can as soon as %s (#377)", async (_, end) => {
+    const t = emptyGame();
+    const game = await started(t, { size: 1 });
+    const both = [game.tala, game.luis];
+    for (const player of both) expect(await tryToWalk(t, player)).toEqual(stoppedBy("match"));
+    // Somebody else's match stops nobody.
+    expect(await tryToWalk(t, game.mira)).toEqual(WALKS);
+
+    await end(t, game);
+    expect((await saved(t)).result).toBeDefined();
+    for (const player of both) expect(await tryToWalk(t, player)).toEqual(WALKS);
+  });
+
   test("each player is told when the turn ends, how long a turn is, and both counts of timed-out turns", async () => {
     const t = emptyGame();
     const game = await started(t, { size: 2 });
@@ -1425,10 +1449,13 @@ test("a skill a player has not discovered never reaches their browser, at any st
   /** Checks one answer sent to one player's browser, whatever it is, against what has been used so far. */
   const check = (viewer: Name, answer: unknown) => {
     const text = JSON.stringify(answer);
+    expect(text).not.toContain("strongerIf");
     for (const gene of team[other[viewer]].flatMap((one) => BODY_PARTS.map((part) => one[part]))) {
       if (used.has(`${gene.skillId} true`) || used.has(`${gene.skillId} false`)) continue;
       expect(text).not.toContain(gene.skillId);
       expect(text).not.toContain(skills.get(gene.skillId)!.name);
+      expect(text).not.toContain(skills.get(gene.skillId)!.description);
+      expect(text).not.toContain(skills.get(gene.skillId)!.exDescription);
       hiddenChecked += 1;
     }
   };

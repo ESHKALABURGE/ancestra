@@ -12,7 +12,8 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
-import { emptyGame, newPlayerWithNothing as newPlayer, signUp } from "./test.setup";
+import { UNLOCKS } from "./standIns";
+import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -47,6 +48,13 @@ const skillIds = (from: Creature["genes"]) => Object.fromEntries(BODY_PARTS.map(
 async function playerId(t: Game, displayName: string) {
   const players = await t.run((ctx) => ctx.db.query("players").collect());
   return players.find((player) => player.displayName === displayName)!._id;
+}
+
+/** A player who owns nothing and has just reached the level that opens breeding. */
+async function newPlayer(t: Game, name: string) {
+  const person = await newPlayerWithNothing(t, name);
+  await setTotalLevel(t, name, UNLOCKS.breeding.level);
+  return person;
 }
 
 /** Puts a creature straight into the database for a player. Nothing in the game gives creatures out yet. */
@@ -114,6 +122,7 @@ test("a full breed: pay, wait a day, collect a creature with both parents, no EX
       { id: blue, released: false, className: "Placeholder Blue" },
     ],
     hatchesAt: started.hatchesAt,
+    pausedWithLeft: null,
   });
   expect(waiting.nests.slice(1).map((nest) => nest.egg)).toEqual([null, null, null, null]);
   expect(waiting.creatures).toEqual([
@@ -579,4 +588,108 @@ test("an egg's parents are listed by the names they have now", async () => {
     { id: red, released: false, name: "Mossy", className: "Placeholder Red" },
     { id: blue, released: false, className: "Placeholder Blue" },
   ]);
+});
+
+const LOCKED = `Breeding opens at total level ${UNLOCKS.breeding.level}.`;
+
+/**
+ * Removes a player's own tick the way the agreed shape says: the row is kept and marked, and its XP is taken back.
+ * Nothing in the game removes a tick yet.
+ */
+async function removeTick(t: Game, taskId: string) {
+  await t.run(async (ctx) => {
+    const log = (await ctx.db.query("activityLogs").collect()).find((row) => row.taskId === taskId && row.removedAt === undefined)!;
+    await ctx.db.patch(log._id, { removedAt: Date.now() });
+    const skill = (await ctx.db.query("playerLifeSkills").collect()).find((row) => row.lifeSkillId === log.lifeSkillId)!;
+    await ctx.db.patch(skill._id, { xp: skill.xp - log.xp });
+  });
+}
+
+/** A player one level short of breeding, who then ticks golf for the last one and starts an egg at noon. */
+async function justUnlocked(t: Game) {
+  const { person: tala, pair } = await breeder(t, "tala");
+  await setTotalLevel(t, "tala", UNLOCKS.breeding.level - 1);
+  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  const nest = async () => (await tala.query(api.breeding.nests, {}))!.nests[0].egg!;
+  return { tala, pair, eggId, nest };
+}
+
+test("below the level breeding is refused, the screen is told which level it needs, and nothing is taken (D-14)", async () => {
+  const t = emptyGame();
+  const { person: tala, red, pair } = await breeder(t, "tala");
+  await setTotalLevel(t, "tala", UNLOCKS.breeding.level - 1);
+
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(LOCKED);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: LOCKED });
+  expect((await tala.query(api.breeding.nests, {}))!.locked).toBe(LOCKED);
+  expect(await allEggs(t)).toEqual([]);
+  expect((await creature(t, red)).breedCount).toBe(0);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: COST });
+
+  await setTotalLevel(t, "tala", UNLOCKS.breeding.level);
+  expect((await tala.query(api.breeding.nests, {}))!.locked).toBeNull();
+  await tala.mutation(api.breeding.start, pair);
+});
+
+test("an egg pauses each time breeding is locked, and carries on with the time it had left (3.4, D-68)", async () => {
+  const t = emptyGame();
+  const { tala, eggId, nest } = await justUnlocked(t);
+  const refused = "This egg has not hatched yet.";
+
+  // Locked after 10 hours, with 14 to go. Its first hatch time comes and goes, and it stays an egg.
+  vi.setSystemTime(NOON + 10 * HOUR);
+  await removeTick(t, "sample-golf");
+  expectAt((await nest()).pausedWithLeft!, HATCH - 10 * HOUR);
+  vi.setSystemTime(NOON + 30 * HOUR);
+  expectAt((await nest()).pausedWithLeft!, HATCH - 10 * HOUR);
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+
+  // Open again 20 hours later, so it hatches 20 hours later. Another tick changes nothing.
+  await tala.mutation(api.tasks.tick, { taskId: "sample-tennis" });
+  await tala.mutation(api.tasks.tick, { taskId: "sample-cooking" });
+  expect(await nest()).toMatchObject({ pausedWithLeft: null });
+  expectAt((await nest()).hatchesAt, NOON + HATCH + 20 * HOUR);
+
+  // Removing one of the two leaves breeding open. Removing the other locks it for 5 hours more.
+  vi.setSystemTime(NOON + 35 * HOUR);
+  await removeTick(t, "sample-cooking");
+  expect(await nest()).toMatchObject({ pausedWithLeft: null });
+  await removeTick(t, "sample-tennis");
+  expectAt((await nest()).pausedWithLeft!, 9 * HOUR);
+  vi.setSystemTime(NOON + 40 * HOUR);
+  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  const { hatchesAt } = await nest();
+  expectAt(hatchesAt, NOON + HATCH + 25 * HOUR);
+
+  vi.setSystemTime(hatchesAt - 1);
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
+  vi.setSystemTime(hatchesAt);
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await allEggs(t)).toEqual([]);
+});
+
+test("an egg that had hatched before breeding locked can still be collected while it is locked", async () => {
+  const t = emptyGame();
+  const { tala, pair, eggId, nest } = await justUnlocked(t);
+  vi.setSystemTime(HATCHED);
+  await removeTick(t, "sample-golf");
+
+  expect(await nest()).toMatchObject({ pausedWithLeft: null });
+  await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(LOCKED);
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await tala.query(api.creatures.list, {})).toHaveLength(3);
+});
+
+test("a lock that was over before the egg was started does not slow it down", async () => {
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+  await setTotalLevel(t, "tala", UNLOCKS.breeding.level - 1);
+  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  await removeTick(t, "sample-golf");
+  vi.setSystemTime(NOON + 2 * HOUR);
+  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+
+  const { hatchesAt } = await tala.mutation(api.breeding.start, pair);
+  expectAt((await tala.query(api.breeding.nests, {}))!.nests[0].egg!.hatchesAt, hatchesAt);
 });

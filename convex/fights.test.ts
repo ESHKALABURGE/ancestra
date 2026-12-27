@@ -1,10 +1,13 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
 import { encounterSchema } from "../packages/contracts/src/index.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
+import { STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { finishFight, openFight } from "./fightEnd";
 import { emptyGame, playerWithStarter } from "./test.setup";
+import { WORLD } from "./world";
 
 // These tests are about the stand-in battle, which only wins a fight that has no real encounter table.
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
@@ -52,17 +55,21 @@ test("a player without a team never meets a fight", async () => {
 test("the stand-in battle always wins: you stay put, and the fight cannot be finished twice", async () => {
   const { tala, player, fights } = await inAFight();
   expect(await tala.mutation(api.fights.fight, {})).toBe("win");
-  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 5 });
+  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   expect((await fights())[0].outcome).toMatchObject({ result: "win", endedBy: "played" });
   await expect(tala.mutation(api.fights.fight, {})).rejects.toThrow("no fight");
   await tala.mutation(api.walk.move, { direction: "up" });
 });
 
-test("a loss sends you to the entrance", async () => {
-  const { t, player } = await inAFight();
-  const saved = await player();
-  await t.run(async (ctx) => finishFight(ctx, saved, (await openFight(ctx, saved._id))!, "loss", "played"));
-  expect(await player()).toMatchObject({ position: { ...place, tile: { x: 7, y: 7 } }, energy: 19 });
+test("a loss sends you to one of the map's entrances, and the server's dice pick which (#371)", async () => {
+  const { entrance, sideEntrances } = findMap(WORLD, place);
+  for (const [roll, tile] of [[0, entrance], [0.3, sideEntrances[0]], [0.99, sideEntrances.at(-1)]] as const) {
+    const { t, player } = await inAFight();
+    const saved = await player();
+    vi.spyOn(Math, "random").mockReturnValue(roll);
+    await t.run(async (ctx) => finishFight(ctx, saved, (await openFight(ctx, saved._id))!, "loss", "played"));
+    expect(await player()).toMatchObject({ position: { ...place, tile }, energy: 19 });
+  }
 });
 
 test("running away costs two moves, and is refused without the energy", async () => {
@@ -93,4 +100,53 @@ test("beating a boss is remembered for the region gate", async () => {
   });
   await tala.mutation(api.fights.fight, {});
   expect((await player()).bossesBeaten).toEqual(["region-2-boss"]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// What the app tells a player who was not watching
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Leaves the player's open fight until their day has ended. Nobody has the app open. */
+async function leftOverNight(t: ReturnType<typeof emptyGame>) {
+  vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
+  await t.mutation(internal.reset.endFinishedDays, {});
+}
+const EVENING = { now: Date.parse("2026-12-27T20:00:00+08:00"), toFake: ["Date" as const] };
+
+test("a fight the daily reset ended is told, until the player has fought again", async () => {
+  vi.useFakeTimers(EVENING);
+  const { t, tala, player, fights } = await inAFight();
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([]);
+  await leftOverNight(t);
+  const [{ _id: id, position, teamIds }] = await fights();
+  const endedAt = Date.parse("2026-12-28T03:00:00+08:00");
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([{ about: "fight", id, kind: "wild", endedAt, entryEnergy: 0 }]);
+
+  // A newer fight that is still open hides nothing. One the player has finished was their own doing, and is the newest.
+  const { _id: playerId } = await player();
+  vi.setSystemTime(endedAt + 60_000);
+  await t.run((ctx) =>
+    ctx.db.insert("encounters", { playerId, kind: "wild", encounterRef: "region-1-land", position, teamIds, seed: 1, startedAt: Date.now() }),
+  );
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toHaveLength(1);
+  await tala.mutation(api.fights.fight, {});
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([]);
+});
+
+test("a boss fight the daily reset ended says what entering cost, only if it was entered", async () => {
+  vi.useFakeTimers(EVENING);
+  const { t, tala, player, fights } = await inAFight();
+  const [{ _id: encounterId }] = await fights();
+  await t.run((ctx) => ctx.db.patch(encounterId, { kind: "boss", encounterRef: "region-2-boss" }));
+  await leftOverNight(t);
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toMatchObject([{ kind: "boss", entryEnergy: 0 }]);
+  const { _id: playerId } = await player();
+  await t.run((ctx) =>
+    ctx.db.insert("battles", { encounterId, playerId, wild: [], sharpness: 0, bossId: "wild-1", battle: {}, events: [], randomDraws: 0 }),
+  );
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toMatchObject([{ kind: "boss", entryEnergy: STAND_IN_BOSS_ENTRY_ENERGY }]);
+});
+
+test("someone who is signed out is told nothing", async () => {
+  expect(await emptyGame().query(api.fights.endedWithoutYou, {})).toBeNull();
 });

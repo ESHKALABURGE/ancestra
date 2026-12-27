@@ -111,6 +111,18 @@ describe("creatures", () => {
     expect(ok(creatureSchema, { ...creature, origin: "starter" })).toBe(false);
     expect(ok(creatureSchema, { ...creature, origin: "starter", parentIds: [] })).toBe(true);
   });
+  test("name one region when caught, none for a starter, and each region once when bred (#429)", () => {
+    const from = (origin: string, regionIds: string[]) =>
+      ok(creatureSchema, { ...creature, origin, parentIds: origin === "bred" ? ["x", "y"] : [], regionIds });
+    expect(from("captured", ["a"])).toBe(true);
+    expect(from("captured", [])).toBe(false);
+    expect(from("captured", ["a", "b"])).toBe(false);
+    expect(from("starter", [])).toBe(true);
+    expect(from("starter", ["a"])).toBe(false);
+    expect(from("bred", [])).toBe(true);
+    expect(from("bred", ["a", "b"])).toBe(true);
+    expect(from("bred", ["a", "a"])).toBe(false);
+  });
 
   const skill = {
     id: "red-arms-1",
@@ -124,12 +136,66 @@ describe("creatures", () => {
     exEffects: [{ effect: "strike", strength: 33 }],
   };
   const creatureClass = { id: "red", name: "Red", theme: "Test", bonus: { attack: 10 }, skills: [skill] };
-  test("a skill has one or two effects from the menu", () => {
+  test("an ordinary skill has one or two effects from the menu", () => {
     const withEffects = (effects: unknown[]) => ({ ...creatureClass, skills: [{ ...skill, effects }] });
     expect(ok(creatureClassSchema, creatureClass)).toBe(true);
     expect(ok(creatureClassSchema, withEffects([]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
+  });
+  test("a rare skill may have up to four effects, in its normal and its EX version", () => {
+    const stuns = (count: number) => Array(count).fill({ effect: "stun" });
+    const allowed = (rare: boolean, effects: unknown[], exEffects: unknown[]) =>
+      ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, rare, effects, exEffects }] });
+    for (const count of [1, 2, 3, 4]) expect(allowed(true, stuns(count), stuns(count))).toBe(true);
+    expect(allowed(true, [], stuns(1))).toBe(false);
+    expect(allowed(true, stuns(5), stuns(4))).toBe(false);
+    expect(allowed(true, stuns(4), stuns(5))).toBe(false);
+    expect(allowed(false, stuns(2), stuns(2))).toBe(true);
+    expect(allowed(false, stuns(2), stuns(3))).toBe(false);
+  });
+  test("damage over time may say whether it is burn or poison, and nothing else", () => {
+    const withKind = (kind?: string) => ({
+      ...creatureClass,
+      skills: [{ ...skill, effects: [{ effect: "damageOverTime", strength: 30, turns: 3, ...(kind && { kind }) }] }],
+    });
+    expect(ok(creatureClassSchema, withKind())).toBe(true);
+    expect(ok(creatureClassSchema, withKind("burn"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("poison"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("rot"))).toBe(false);
+    expect(creatureClassSchema.parse(withKind("burn")).skills[0].effects[0]).toMatchObject({ kind: "burn" });
+  });
+  test("a skill may have a combo, and only one that makes sense", () => {
+    const strike = [{ effect: "strike", strength: 30 }];
+    const heal = [{ effect: "heal", strength: 10 }];
+    const combo = { who: "target", has: "burn", makes: "hit", byPercent: 50 };
+    const withCombo = (change: object, skillChange: object = {}) => ({
+      ...creatureClass,
+      skills: [{ ...skill, target: "oneEnemy", effects: strike, exEffects: strike, strongerIf: { ...combo, ...change }, ...skillChange }],
+    });
+    expect(ok(creatureClassSchema, withCombo({}))).toBe(true);
+    expect(creatureClassSchema.parse(withCombo({})).skills[0].strongerIf).toEqual(combo);
+    for (const wrong of [
+      { who: "friend" },
+      { has: "damageOverTime" },
+      { has: "speed" },
+      { makes: "burn" },
+      { byPercent: 0 },
+      { byPercent: 0.5 },
+      { byPercent: 101 },
+      { byPercent: undefined },
+      { andAlso: "poison" },
+    ]) {
+      expect(ok(creatureClassSchema, withCombo(wrong)), JSON.stringify(wrong)).toBe(false);
+    }
+    // Both versions need the part that gets stronger.
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }))).toBe(false);
+    expect(ok(creatureClassSchema, withCombo({}, { exEffects: heal }))).toBe(false);
+    // A heal on the user, looked for on "the target", needs one chosen enemy.
+    const healing = { effects: heal, exEffects: heal };
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }, healing))).toBe(true);
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal" }, { ...healing, target: "allEnemies" }))).toBe(false);
+    expect(ok(creatureClassSchema, withCombo({ makes: "heal", who: "self" }, { ...healing, target: "allEnemies" }))).toBe(true);
   });
   test("a skill may say in plain words what it and its EX version do", () => {
     const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
@@ -171,12 +237,20 @@ test("a fight needs one to three creatures", () => {
 });
 
 test("a map holds all 225 of its tiles, each one a known type", () => {
-  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~=#T..........", ...Array(14).fill(".".repeat(15))] };
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: ["*~+=#T.........", ...Array(14).fill(".".repeat(15))] };
   expect(ok(worldMapSchema, map)).toBe(true);
   expect(ok(worldMapSchema, { ...map, tiles: undefined })).toBe(false);
   expect(ok(worldMapSchema, { ...map, tiles: map.tiles.slice(1) })).toBe(false);
   expect(ok(worldMapSchema, { ...map, tiles: ["..............", ...map.tiles.slice(1)] })).toBe(false);
   expect(ok(worldMapSchema, { ...map, tiles: ["?..............", ...map.tiles.slice(1)] })).toBe(false);
+});
+
+test("a map has a main entrance and any number of side ones (#370)", () => {
+  const map = { map: { x: 0, y: 0 }, entrance: { x: 7, y: 7 }, tiles: Array(15).fill(".".repeat(15)) };
+  expect(worldMapSchema.parse(map).sideEntrances).toEqual([]);
+  expect(ok(worldMapSchema, { ...map, sideEntrances: [{ x: 0, y: 7 }, { x: 7, y: 14 }] })).toBe(true);
+  expect(ok(worldMapSchema, { ...map, sideEntrances: [{ x: 15, y: 7 }] })).toBe(false);
+  expect(ok(worldMapSchema, { ...map, entrance: undefined })).toBe(false);
 });
 
 test("a tile is found by its column and its row, and says what it does", () => {
@@ -194,6 +268,13 @@ test("a tile is found by its column and its row, and says what it does", () => {
     "Open ground",
   ]);
   expect(tileAt(map, { x: 2, y: 1 })).toEqual({ label: "Rock", walk: false });
+});
+
+test("a safe path can be walked on, and has no creatures and no chance of a fight (#367)", () => {
+  expect(TILE_TYPES["+"]).toEqual({ label: "Safe path", walk: true, creatures: null, encounterChance: 0 });
+  for (const type of Object.values(TILE_TYPES)) {
+    if (type.walk) expect(type.creatures === null).toBe(type.encounterChance === 0);
+  }
 });
 
 test("wild growth has the same creatures as open ground and more fights, and a blocked tile has neither", () => {
