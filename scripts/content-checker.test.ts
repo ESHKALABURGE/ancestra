@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { checkContent } from "./content-checker.ts";
 
-const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 } }));
+const tiles = Array(15).fill(".".repeat(15));
+const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
 const region = (id: string, x: number, more: object = {}) => ({
   path: `regions/${id}.json`,
   text: JSON.stringify({ id, label: id, cell: { x, y: 1 }, access: { kind: "open" }, maps, ...more }),

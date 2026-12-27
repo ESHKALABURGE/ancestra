@@ -20,13 +20,35 @@ export type Cell = { x: number; y: number };
 export type Position = z.infer<typeof positionSchema>;
 
 /**
- * One map. Every tile can be walked on and can start a fight, except the entrance and a boss's tile
- * (#35, pull request 208), so those two are all a map has to say.
+ * Every tile type, by the character that draws it in a map file. This is the one list of what each type does
+ * (docs/design/world.md section 6). `creatures` says which of the region's encounter tables a tile uses.
  */
+export const TILE_TYPES = {
+  ".": { label: "Open ground", walk: true, creatures: "land" },
+  "*": { label: "Wild growth", walk: true, creatures: "land" },
+  "~": { label: "Shallow water", walk: true, creatures: "shallow-water" },
+  "=": { label: "Deep water", walk: false },
+  "#": { label: "Rock", walk: false },
+  T: { label: "Trees", walk: false },
+} as const satisfies Record<string, { label: string } & ({ walk: true; creatures: string } | { walk: false })>;
+export type TileSymbol = keyof typeof TILE_TYPES;
+export type TileType = (typeof TILE_TYPES)[TileSymbol];
+
+const isTileSymbol = (character: string): character is TileSymbol => Object.hasOwn(TILE_TYPES, character);
+
+/** One row of a map: a character for each tile, from left to right. */
+const tileRow = z
+  .string()
+  .length(WORLD_SIZE.tiles)
+  .refine((row) => [...row].every(isTileSymbol), { message: `Use only these tiles: ${Object.keys(TILE_TYPES).join(" ")}` });
+
+/** One map: what every tile is, where you arrive, and the boss if it has one. */
 export const worldMapSchema = z.object({
   map: mapCell,
   entrance: tileCell,
   boss: z.object({ tile: tileCell, bossRef: z.string().min(1) }).optional(),
+  /** The rows from top to bottom, so a map file looks like the map. */
+  tiles: z.array(tileRow).length(WORLD_SIZE.tiles),
 });
 
 /** One file in content/regions/. */
@@ -49,3 +71,6 @@ export const regionSchema = z
   });
 export type WorldMap = z.infer<typeof worldMapSchema>;
 export type Region = z.infer<typeof regionSchema>;
+
+/** What one tile of a map is. */
+export const tileAt = (map: WorldMap, { x, y }: Cell): TileType => TILE_TYPES[map.tiles[y][x] as TileSymbol];
