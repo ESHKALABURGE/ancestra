@@ -72,6 +72,9 @@ export type CreatureClass = z.infer<typeof creatureClassSchema>;
 export const geneSchema = z.object({ skillId: z.string(), ex: z.boolean(), exPoints: z.number().min(0) });
 export type Gene = z.infer<typeof geneSchema>;
 
+/** The longest name a player can give a creature, in letters. The same as a player's own name. */
+export const LONGEST_CREATURE_NAME = 24;
+
 /**
  * One creature a player owns. Its class, purity and stats are worked out from its genes (D-22) and never saved,
  * so they can never disagree with them.
@@ -79,6 +82,8 @@ export type Gene = z.infer<typeof geneSchema>;
 export const creatureSchema = z
   .object({
     ownerId: z.string(),
+    /** The name its owner gave it (#375). Left out until they give one. Never empty or only spaces. */
+    name: z.string().trim().min(1).max(LONGEST_CREATURE_NAME).optional(),
     genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
     origin: z.enum(["starter", "captured", "bred"]),
     /** Both parents of a bred creature; empty for any other. */

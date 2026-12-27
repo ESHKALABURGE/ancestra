@@ -46,6 +46,8 @@ export default defineSchema({
   // A creature's class, purity and stats are worked out from its genes and never saved.
   creatures: defineTable({
     ownerId: v.id("players"),
+    // The name its owner gave it. Left out until they give one.
+    name: v.optional(v.string()),
     genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
