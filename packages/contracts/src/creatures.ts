@@ -42,6 +42,29 @@ const one = skillEffectSchema;
 const effects = z.union([z.tuple([one]), z.tuple([one, one]), z.tuple([one, one, one]), z.tuple([one, one, one, one])]);
 export const MOST_ORDINARY_EFFECTS = 2;
 
+/** What a combo makes stronger, and the effects on the skill that each one covers. */
+export const COMBO_MAKES_STRONGER = {
+  hit: ["strike", "sweep", "flurry"],
+  heal: ["heal", "recovery"],
+  shield: ["shield"],
+} as const satisfies Record<string, readonly SkillEffect["effect"][]>;
+
+/**
+ * A combo: part of the skill is stronger when something is already true (docs/decisions/2026-12-28-skill-combos.md).
+ * It is the same for the normal and the EX version. A key that is not listed here is refused, not ignored.
+ */
+export const strongerIfSchema = z.strictObject({
+  /** Whose effects are looked at: the creature using the skill, or the one it is used on. */
+  who: z.enum(["self", "target"]),
+  /** The effect that creature must already have. */
+  has: z.enum(["burn", "poison", "shield", "recovery", "speedUp", "speedDown", "empower", "expose", "stun", "provoke", "invisible"]),
+  /** What gets stronger. The skill's other effects stay as they are. */
+  makes: z.enum(["hit", "heal", "shield"]),
+  /** How much stronger, in percent: 50 is half as much again. */
+  byPercent: z.number().int().min(1).max(100),
+});
+export type StrongerIf = z.infer<typeof strongerIfSchema>;
+
 /** One battle skill, which is also one visible body part (D-23). */
 export const creatureSkillSchema = z
   .object({
@@ -61,8 +84,22 @@ export const creatureSkillSchema = z
     effects,
     /** The slightly stronger EX version (D-25). */
     exEffects: effects,
+    /** A combo, on the few skills that have one. */
+    strongerIf: strongerIfSchema.optional(),
   })
   .superRefine((skill, ctx) => {
+    if (skill.strongerIf) {
+      const { who, makes } = skill.strongerIf;
+      const problem = (message: string) => ctx.addIssue({ code: "custom", path: ["strongerIf"], message: `${skill.id}: ${message}` });
+      const covered: readonly string[] = COMBO_MAKES_STRONGER[makes];
+      if (![skill.effects, skill.exEffects].every((list) => list.some(({ effect }) => covered.includes(effect)))) {
+        problem(`its combo makes a ${makes} stronger, so both versions need one`);
+      }
+      // The heal or shield lands on the user, and no single enemy was chosen to look at.
+      if (who === "target" && skill.target === "allEnemies" && makes !== "hit") {
+        problem(`a skill on every enemy has no one target that could make its ${makes} stronger`);
+      }
+    }
     if (skill.rare) return;
     for (const list of ["effects", "exEffects"] as const) {
       if (skill[list].length > MOST_ORDINARY_EFFECTS) {
