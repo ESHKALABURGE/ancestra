@@ -55,6 +55,8 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `SkillVfx` | Pure $0 HTML5 Canvas + CSS pixelated 6-element battle VFX engine tied strictly to the skill's `rootClassId`, with `rare` and `ex` prismatic intensity (`#207`). |
 | `MysterySkillCard` | Iconic 16-bit dark-plum & gilded `"?"` card for undiscovered skills in Battle, PvP Draft, and Collection (`#196`, `D-75`). |
 | `RegionModifierBanner` | Ornate Daylight Shrine plaque announcing active region class modifiers (`#196`, `D-76`). |
+| `NotificationsPane` / `NotificationsDrawer` | Objections, replies and challenges, newest first, unread highlighted, "Mark all read" (`#122`, `D-13`). The drawer slides from the right on laptop and up from the bottom on phone. Shows only what the server sends: which items are unread is the server's. |
+| `ChallengeAlert` | "You have been challenged" banner pinned over any screen (top right on laptop, above the dock on phone). Mount at the app root. |
 | `RpgModal` | Carved-timber & parchment accessible modal dialog (`role="dialog"`, Escape & backdrop dismissal). |
 | `RpgInput` / `RpgSelect` / `RpgTextarea` / `RpgField` | Recessed parchment form controls with labels, hints, and `role="alert"` error messaging. |
 | `creatureRegistry.ts` | `CREATURE_Z_ORDER`, `CREATURE_SOCKETS`, `CLASS_META`, `PART_SLOT_META`, `buildCreatureLayers`, and asset path resolvers. |
