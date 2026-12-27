@@ -910,37 +910,37 @@ export const battleScreenCss = `
     justify-items: center;
     padding-bottom: 6px;
   }
-  /* Player 3v3 perspective wedge: slot-1 rear-left (-32px), slot-2 mid-foreground (+4px), slot-0 front vanguard (-12px) */
+  /* Player 3v3 perspective wedge: slot-1 rear-left (-38px), slot-2 mid-foreground (-14px), slot-0 front vanguard (-24px) */
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
     grid-column: 1;
-    transform: translateY(-32px);
+    transform: translateY(-38px);
     z-index: 2;
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
     grid-column: 2;
-    transform: translateY(4px);
+    transform: translateY(-14px);
     z-index: 4;
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
     grid-column: 3;
-    transform: translateY(-12px);
+    transform: translateY(-24px);
     z-index: 3;
   }
 
-  /* Wild 3v3 mirror perspective wedge: slot-0 front vanguard (-12px), slot-2 mid-foreground (+4px), slot-1 rear-right (-32px) */
+  /* Wild 3v3 mirror perspective wedge: slot-0 front vanguard (-24px), slot-2 mid-foreground (-14px), slot-1 rear-right (-38px) */
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
     grid-column: 1;
-    transform: translateY(-12px);
+    transform: translateY(-24px);
     z-index: 3;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
     grid-column: 2;
-    transform: translateY(4px);
+    transform: translateY(-14px);
     z-index: 4;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
     grid-column: 3;
-    transform: translateY(-32px);
+    transform: translateY(-38px);
     z-index: 2;
   }
 }

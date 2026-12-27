@@ -48,7 +48,7 @@ import {
 } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CollectionScreen";
-import { descriptionPhrase, skillPhrase } from "./effectPhrase";
+import { descriptionPhrase, skillEffectsToMetrics, skillPhrase, targetShortLabel } from "./effectPhrase";
 import { useAction } from "./useAction";
 import { watchedEndings } from "./keptIds";
 
@@ -67,7 +67,7 @@ type BattleCreature = Battle["creatures"][number];
 type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
 
-export { resolveBattleBackdrop, type BattleBackdrop };
+export { resolveBattleBackdrop, skillEffectsToMetrics, targetShortLabel, type BattleBackdrop };
 
 /** Optional region modifier context passed from the world screen when a region bonus applies (D-76). */
 export interface BattleRegionModifier {
@@ -904,6 +904,8 @@ export function BattleScreen({
                     const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
                     const extraWords = descriptionPhrase(card);
                     const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
+                    const cardMetrics = skillEffectsToMetrics(card.effects, cardRootClassId);
+                    const cardTargetLabel = targetShortLabel(card.target);
                     const waitBadge =
                       typeof card.waitTurns === "number" && card.waitTurns > 0
                         ? `Wait ${card.waitTurns}t`
@@ -914,6 +916,8 @@ export function BattleScreen({
                           skillId={card.skillId}
                           name={card.name}
                           description={cardDesc}
+                          metrics={cardMetrics}
+                          targetLabel={cardTargetLabel}
                           rootClassId={cardRootClassId}
                           partSlot={card.part ?? undefined}
                           rare={visual?.rare}
@@ -1017,6 +1021,8 @@ export function BattleScreen({
                     const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
                     const extraWords = descriptionPhrase(skill);
                     const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
+                    const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
+                    const cardTargetLabel = targetShortLabel(skill.target);
                     const badgeText = !move
                       ? waitTurns > 0
                         ? `Wait ${waitTurns}t`
@@ -1034,6 +1040,8 @@ export function BattleScreen({
                           skillId={skill.skillId}
                           name={skill.name}
                           description={cardDesc}
+                          metrics={cardMetrics}
+                          targetLabel={cardTargetLabel}
                           rootClassId={cardRootClassId}
                           partSlot={skill.part ?? undefined}
                           rare={visual?.rare}

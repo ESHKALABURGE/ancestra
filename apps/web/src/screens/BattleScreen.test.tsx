@@ -8,6 +8,8 @@ import {
   fightToShow,
   moveAwaitingTarget,
   resolveBattleBackdrop,
+  skillEffectsToMetrics,
+  targetShortLabel,
   type BattleRegionModifier,
   type FightView,
   type WaitingMove,
@@ -818,5 +820,120 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
   expect(html.match(/data-mystery="true"/g)).toHaveLength(4);
   expect(html).toContain(">?<");
   expect(html).not.toContain("hidden:");
+  expect(read(html)).not.toContain("\u2014");
+});
+
+test("skillEffectsToMetrics and targetShortLabel convert every SkillEffect variant and target into 16-bit SkillCard metrics", () => {
+  expect(targetShortLabel("oneEnemy")).toBe("1 Enemy");
+  expect(targetShortLabel("allEnemies")).toBe("All Enemies");
+  expect(targetShortLabel("oneAlly")).toBe("1 Ally");
+  expect(targetShortLabel("allAllies")).toBe("All Allies");
+  expect(targetShortLabel("self")).toBe("Self");
+
+  const converted = skillEffectsToMetrics([
+    { effect: "strike", strength: 30 },
+    { effect: "sweep", strength: 18 },
+    { effect: "flurry", strength: 36, hits: 3 },
+    { effect: "heal", strength: 22 },
+    { effect: "shield", strength: 25, turns: 2 },
+    { effect: "recovery", strength: 24, turns: 3 },
+    { effect: "damageOverTime", kind: "burn", strength: 18, turns: 2 },
+    { effect: "damageOverTime", kind: "poison", strength: 15, turns: 3 },
+    { effect: "stun" },
+    { effect: "provoke", turns: 2 },
+    { effect: "speed", direction: "up", strength: 25, turns: 2 },
+    { effect: "speed", direction: "down", strength: 20, turns: 1 },
+    { effect: "invisible" },
+    { effect: "cleanse" },
+    { effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 },
+    { effect: "empowerExpose", kind: "expose", strength: 15, turns: 2 },
+  ]);
+
+  expect(converted).toEqual([
+    { kind: "strike", value: "30", label: "Strike, strength 30" },
+    { kind: "sweep", value: "18", sub: "ALL", label: "Sweep, strength 18" },
+    { kind: "flurry", value: "36", sub: "3x", label: "Flurry, strength 36 shared over 3 hits" },
+    { kind: "heal", value: "+22", label: "Heal 22" },
+    { kind: "shield", value: "25", sub: "2T", label: "Shield 25 for 2 turns" },
+    { kind: "recovery", value: "+24", sub: "3T", label: "Recovery 24 shared over 3 turns" },
+    { kind: "burn", value: "18", sub: "2T", label: "Burn, strength 18 shared over 2 turns" },
+    { kind: "poison", value: "15", sub: "3T", label: "Poison, strength 15 shared over 3 turns" },
+    { kind: "stun", value: "STUN", label: "Stun" },
+    { kind: "provoke", value: "TAUNT", sub: "2T", label: "Provoke for 2 turns" },
+    { kind: "speedUp", value: "+25%", sub: "2T", label: "Speed up 25% for 2 turns" },
+    { kind: "speedDown", value: "-20%", sub: "1T", label: "Speed down 20% for 1 turn" },
+    { kind: "invisible", value: "STEALTH", label: "Invisible" },
+    { kind: "cleanse", value: "CLEANSE", label: "Cleanse" },
+    { kind: "empower", value: "+20%", sub: "2T", label: "Empower 20% for 2 turns" },
+    { kind: "expose", value: "-15%", sub: "2T", label: "Expose 15% for 2 turns" },
+  ]);
+
+  // Untagged legacy damageOverTime infers burn for Emberoth, poison for Noctharn/Briaroth, and dot otherwise,
+  // while always honoring an explicit server effect.kind first.
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("burn");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "noctharn")[0]?.kind).toBe("poison");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "briaroth")[0]?.kind).toBe("poison");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "gravorn")[0]?.kind).toBe("dot");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", kind: "poison", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("poison");
+});
+
+test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/metrics, and Inspector metrics cleanly with zero em dashes", () => {
+  const furnaceHorns = skill("Furnace Horns", {
+    skillId: "furnace-horns",
+    name: "Furnace Horns",
+    part: "crown",
+    target: "allEnemies",
+    effects: [
+      { effect: "sweep", strength: 22 },
+      { effect: "damageOverTime", strength: 14, turns: 2 },
+    ],
+  });
+  const venomClaws = skill("Venom Claws", {
+    skillId: "venom-claws",
+    name: "Venom Claws",
+    part: "arms",
+    target: "oneEnemy",
+    effects: [
+      { effect: "flurry", strength: 28, hits: 3 },
+      { effect: "damageOverTime", kind: "poison", strength: 12, turns: 2 },
+    ],
+    waitTurns: null,
+  });
+
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [furnaceHorns] }),
+      creature("wild-1", "wild", "Noctharn", {
+        classId: "noctharn",
+        skills: [venomClaws, hidden("wild-1", "tail")],
+      }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(furnaceHorns, null), PLAIN],
+    },
+  });
+
+  const html = page(view, undefined, "wild-1");
+  // Bottom dock renders root-class skin, class emblem medallion, metric icons (sweep + burn + plain strike), and target pills
+  expect(html).toContain('data-has-metrics="true"');
+  expect(html).toContain('data-skill-metrics="true"');
+  expect(html).toContain('data-class-emblem-badge="emberoth"');
+  expect(html).toContain('data-metric-kind="sweep"');
+  expect(html).toContain('data-metric-kind="burn"');
+  expect(html).toContain('data-metric-kind="strike"');
+  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
+  expect(html).toContain("All Enemies");
+  expect(html).toContain("1 Enemy");
+
+  // Floating Enemy Inspector also renders full dark Noctharn skin + flurry + poison visual metrics alongside ? mystery card
+  expect(html).toContain('data-class-emblem-badge="noctharn"');
+  expect(html).toContain('data-metric-kind="flurry"');
+  expect(html).toContain('data-metric-kind="poison"');
+  expect(html).toContain("3x");
+  expect(html).toContain('data-mystery="true"');
+
+  // Foreground slot-2 raised cleanly above the bottom grass edge on 1280x800
+  expect(battleScreenCss).toContain("transform: translateY(-14px)");
   expect(read(html)).not.toContain("\u2014");
 });
