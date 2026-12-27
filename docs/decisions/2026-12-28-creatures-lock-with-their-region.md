@@ -16,7 +16,7 @@ When removing a task takes a region's level away from a player, a creature found
 - **Nothing is ever deleted**, and children it already had are kept.
 - A player always keeps at least one creature that can fight.
 
-**Not decided yet.** Kristian has not chosen the rules for the awkward cases. A proposal for each is in [`docs/design/world.md`](../design/world.md) section 3.6, for Kristian to confirm:
+**Not decided yet.** Kristian has not chosen the rules for the awkward cases. A proposal for each is on card #379, for Kristian to confirm:
 
 - which creatures count as found only in a region;
 - a locked creature in the team, and a team with none that can fight;
