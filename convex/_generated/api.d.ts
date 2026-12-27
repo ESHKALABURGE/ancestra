@@ -9,12 +9,15 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as battleShape from "../battleShape.js";
+import type * as battles from "../battles.js";
 import type * as breeding from "../breeding.js";
 import type * as breedingSettings from "../breedingSettings.js";
 import type * as classes from "../classes.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
 import type * as eggShape from "../eggShape.js";
+import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
@@ -38,12 +41,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  battleShape: typeof battleShape;
+  battles: typeof battles;
   breeding: typeof breeding;
   breedingSettings: typeof breedingSettings;
   classes: typeof classes;
   creatures: typeof creatures;
   crons: typeof crons;
   eggShape: typeof eggShape;
+  encounterTables: typeof encounterTables;
   energy: typeof energy;
   feed: typeof feed;
   fightEnd: typeof fightEnd;

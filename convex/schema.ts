@@ -90,6 +90,29 @@ export default defineSchema({
     hatchesAt: v.number(),
   }).index("by_owner", ["ownerId"]),
 
+  // One battle the server holds for one fight (card #103). It is kept after the fight ends, for the capture and
+  // EX steps. How the fight ended is on the fight's own row in `encounters`, never here. Its shape is the
+  // stand-in in convex/battleShape.ts.
+  battles: defineTable({
+    encounterId: v.id("encounters"),
+    playerId: v.id("players"),
+    wild: v.array(
+      v.object({
+        id: v.string(),
+        genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
+        style: v.union(v.literal("hunter"), v.literal("guardian"), v.literal("disruptor"), v.literal("erratic")),
+      }),
+    ),
+    sharpness: v.number(),
+    // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
+    // packages/game-rules/src/battle/state.ts, so the database keeps them whole.
+    battle: v.any(),
+    events: v.array(v.any()),
+    randomDraws: v.number(),
+  })
+    .index("by_encounter", ["encounterId"])
+    .index("by_player", ["playerId"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),

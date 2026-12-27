@@ -2,6 +2,7 @@ import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
 import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
+import type { SavedBattle } from "./battleShape";
 import type { Egg } from "./eggShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -24,6 +25,8 @@ const inStep: {
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
   encounters: Matches<Saved<"encounters">, Encounter>;
+  // The agreed shapes have no battle in progress yet, so the table is compared with its stand-in in convex/battleShape.ts.
+  battles: Matches<Saved<"battles">, SavedBattle>;
 } = {
   players: true,
   playerDays: true,
@@ -33,6 +36,7 @@ const inStep: {
   eggs: true,
   eggParents: true,
   encounters: true,
+  battles: true,
 };
 
 test("every saved table matches its agreed shape", () => {
