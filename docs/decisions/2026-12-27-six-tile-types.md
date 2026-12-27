@@ -3,7 +3,7 @@ date: 2026-12-27
 owner: Kristian
 status: accepted
 issues: [#285]
-replaces: 2026-12-27-step-cost-and-encounter-rate.md (only the part that made the chance the same on every tile)
+replaces: 2026-12-27-step-cost-and-encounter-rate.md (only the part that made the chance the same on every tile); D-77 (only the wording that all 15 by 15 tiles are walkable with a chance of an encounter; the sizes stay)
 title: Maps have six tile types, and the tile decides how often a fight starts and with which creatures
 summary: Open ground, wild growth and shallow water can be walked on; deep water, rock and trees cannot. Wild growth has the same creatures as open ground but more fights. Shallow water is home to Thalune, the water class. Changes one part of 2026-12-27-step-cost-and-encounter-rate.md - the chance of a fight now depends on the tile. Full rules in docs/design/world.md section 6.
 ---
