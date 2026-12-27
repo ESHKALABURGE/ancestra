@@ -85,6 +85,13 @@ test("with no fight, the world screen is the map", () => {
   expect(text).not.toContain("appear");
 });
 
+test("the map says what every tile is, the safe path included", () => {
+  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
+  const text = words();
+  expect(text).toContain("+ + +");
+  expect(text).toContain("+ safe path, = deep water (blocked)");
+});
+
 test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
   serverSays({ here: here(true), fight: notStarted(false) });
   const text = words();

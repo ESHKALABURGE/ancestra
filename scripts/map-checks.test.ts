@@ -86,3 +86,28 @@ test("rule 4: two regions only have to match on the map where they join", () => 
     "regions/a.json: map 2,1: tile 14,5 and tile 0,5 of map 0,1 of regions/b.json meet, but only one of them can be walked on",
   ]);
 });
+
+/** A path from the middle of map 1,1 of the start region to that region's left edge, with some of its tiles drawn over. */
+const pathWest = (nearStart = "++++++++.......") => ({ "0,1": draw({ 7: "+".repeat(15) }), "1,1": draw({ 7: nearStart }) });
+
+test("a safe path is a tile like any other, and joins the edges of two maps", () => {
+  expect(problems(region("a", 0, { "0,1": draw({ 7: "+".repeat(15) }) }))).toEqual([]);
+});
+
+test("rule 5: a safe path never leads all the way from the start to another region", () => {
+  expect(problems(region("a", 0), region("b", 1, pathWest()))).toEqual([
+    "regions/b.json: map 0,1: tile 0,7 leads into regions/a.json, and can be reached from the start with no risk of a fight",
+  ]);
+  // One tile of open ground is enough to break it, and so is one of water.
+  expect(problems(region("a", 0), region("b", 1, pathWest("+++.++++.......")))).toEqual([]);
+  expect(problems(region("a", 0), region("b", 1, pathWest("+++~++++.......")))).toEqual([]);
+  // With no other region to walk into, the whole path is fine.
+  expect(problems(region("b", 1, pathWest()))).toEqual([]);
+});
+
+test("rule 5: tiles of a path that touch only at a corner still join, because a player can step over a corner", () => {
+  const bent = { ...pathWest(), "1,1": draw({ 6: "+++............", 7: "...+++++......." }) };
+  expect(problems(region("a", 0), region("b", 1, bent))).toEqual([
+    "regions/b.json: map 0,1: tile 0,7 leads into regions/a.json, and can be reached from the start with no risk of a fight",
+  ]);
+});

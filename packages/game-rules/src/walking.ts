@@ -133,7 +133,7 @@ export function takeStep<T extends Walker>(
   const safeTile = sameCell(position.tile, entrance) || (boss !== undefined && sameCell(position.tile, boss.tile));
   const quiet = walker.quietMovesLeft > 0;
   const type = tileAt(map, position.tile);
-  const starts = type.walk && !quiet && !safeTile && roll() < type.encounterChance;
+  const starts = type.walk && type.creatures !== null && !quiet && !safeTile && roll() < type.encounterChance;
   return {
     ok: true,
     energySpent: paid.energySpent,
