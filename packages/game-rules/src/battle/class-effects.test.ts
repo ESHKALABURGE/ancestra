@@ -166,7 +166,8 @@ describe("the settings (creatures.md 3.4)", () => {
   });
 
   test("every fight uses them: they are in the starting rules", () => {
-    expect(rules.damageAdjustments).toHaveLength(EFFECT_DAMAGE_ADJUSTMENTS.length + 1);
+    // Empower and Expose, the class circle (#268), then the class effects' own adjustment.
+    expect(rules.damageAdjustments).toHaveLength(EFFECT_DAMAGE_ADJUSTMENTS.length + 2);
     expect(rules.atBattleStart).toHaveLength(1);
     expect(rules.afterTurnThatHit).toHaveLength(2);
     expect(rules.afterTurnThatHit[0]).toBe(teamHealing);

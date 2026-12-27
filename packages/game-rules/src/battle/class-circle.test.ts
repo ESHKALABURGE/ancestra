@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { applyEffect, STARTING_BATTLE_RULES, type Battle, type BattleRules } from "./battle";
+import { applyEffect, STARTING_BATTLE_RULES, startBattle, type Battle, type BattleCreature, type BattleRules } from "./battle";
+import { seededRandom } from "../random";
 import {
   checkClassCircleSettings,
   classCircleAdjustment,
@@ -9,7 +10,19 @@ import {
   type ClassCircleSettings,
 } from "./class-circle";
 import type { HitToAdjust } from "./damage";
-import { creature, eventsOf, of, play, rules, rulesWith, start, testSkill } from "./test-kit";
+import { EFFECT_DAMAGE_ADJUSTMENTS } from "./effects";
+import { creature, eventsOf, of, play, rules as startingRules, rulesWith, testSkill } from "./test-kit";
+
+// These tests are about the circle alone, so each class's own effect (#269) is switched off here:
+// a Gravorn's starting shield or a Zephyrn's starting Speed would change who moves first and how
+// much Health a hit takes. One test below checks the circle inside the full starting rules.
+const rules: BattleRules = {
+  ...startingRules,
+  damageAdjustments: [...EFFECT_DAMAGE_ADJUSTMENTS, classCircleAdjustment(STARTING_CLASS_CIRCLE_SETTINGS)],
+  atBattleStart: [],
+  afterTurnThatHit: [],
+};
+const start = (...creatures: BattleCreature[]): Battle => startBattle(creatures, rules, seededRandom(1));
 
 // The circle and the two numbers are Jason's (#181). The skills and stats here are placeholders.
 const CIRCLE = STARTING_CLASS_CIRCLE_SETTINGS.circle;
@@ -75,7 +88,7 @@ describe("a strong class against a weak class", () => {
 
   test("the starting rules, which every fight uses, have it switched on", () => {
     // The battle rules have no wild or PvP mode: both kinds of fight start from these rules.
-    expect(STARTING_BATTLE_RULES.damageAdjustments).toHaveLength(3);
+    expect(STARTING_BATTLE_RULES.damageAdjustments).toHaveLength(EFFECT_DAMAGE_ADJUSTMENTS.length + 2);
     expect(hitFor(fight("thalune", "emberoth"), STARTING_BATTLE_RULES)).toBe(115);
     // Without the adjustment, the same hit is unchanged.
     expect(hitFor(fight("thalune", "emberoth"), { ...rules, damageAdjustments: [] })).toBe(100);
