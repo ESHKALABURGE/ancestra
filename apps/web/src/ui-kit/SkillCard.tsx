@@ -1,4 +1,4 @@
-// Collectible 16-bit Daylight Shrine skill card and mystery battle card (#39).
+// Collectible 16-bit Daylight Shrine skill card and mystery battle card (#39, #467).
 // Display-only UI kit component: renders server-provided skill state and relays player clicks.
 import { useState } from "react";
 import {
@@ -10,16 +10,26 @@ import {
   type RootClassId,
 } from "./creatureRegistry";
 import { cx } from "./cx";
-import { PixelIcon, type PixelIconName } from "./PixelIcon";
+import { PixelIcon } from "./PixelIcon";
+import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
 import { lookupSkillVisual, skillCardArtSrc } from "./skillLookup";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
 
+export interface SkillCardMetric {
+  kind: SkillMetricKind;
+  value: string;
+  sub?: string;
+  label?: string;
+}
+
 export interface SkillCardProps {
   skillId?: string;
   name?: string;
   description?: string;
+  metrics?: readonly SkillCardMetric[];
+  targetLabel?: string;
   rootClassId?: RootClassId | CreatureClassId;
   partSlot?: PartSlot;
   rare?: boolean;
@@ -70,13 +80,16 @@ function resolveClassId(
 
 /**
  * Collectible 16-bit Daylight Shrine skill card.
- * Supports root-class jewel frames, Rare crest, EX golden gleam, illustrated art with pixel fallback,
- * tactile hover/select lift, and mystic plum-velvet `?` mode for undiscovered skills.
+ * Supports full root-class elemental card skins, top-right class emblem medallions, scannable
+ * icon + number metric trays, Rare crest, EX golden double-border shimmer, illustrated art with
+ * crisp pixel fallback, tactile hover/select lift, and mystic plum-velvet `?` mode.
  */
 export function SkillCard({
   skillId,
   name,
   description,
+  metrics,
+  targetLabel,
   rootClassId,
   partSlot,
   rare,
@@ -163,15 +176,16 @@ export function SkillCard({
   const artSrc = skillId ? skillCardArtSrc(skillId, rootClassId) : null;
   const showArt = Boolean(artSrc) && failedSrc !== artSrc;
   const artLoaded = Boolean(artSrc) && loadedSrc === artSrc && showArt;
-  const emblemIcon: PixelIconName = isPlain ? "pvp" : classMeta.icon;
   const badgeTone = resolveBadgeTone(badgeText);
   const isInteractive = interactive !== undefined ? interactive : Boolean(onClick);
+  const hasMetrics = Boolean(metrics && metrics.length > 0);
   const fallbackDesc = isPlain
     ? "Basic strike"
     : partMeta
       ? `${classMeta.name} ${partMeta.label}`
       : `${classMeta.name} ${classMeta.element}`;
   const summaryText = description?.trim() || fallbackDesc;
+  const emblemTooltip = partMeta ? `${classMeta.name} · ${partMeta.label}` : classMeta.name;
 
   const classes = cx(
     "anc-skill-card",
@@ -180,6 +194,7 @@ export function SkillCard({
     isRare && "anc-skill-card--rare",
     isEx && "anc-skill-card--ex",
     isPlain && "anc-skill-card--plain",
+    hasMetrics && "anc-skill-card--has-metrics",
     isInteractive && "anc-skill-card--interactive",
     selected && "anc-skill-card--selected",
     disabled && "anc-skill-card--disabled",
@@ -206,17 +221,29 @@ export function SkillCard({
       <span className="anc-skill-card__inner">
         <span className="anc-skill-card__header">
           <span className="anc-skill-card__title-group">
-            <span className="anc-skill-card__pip" aria-hidden="true" />
             <span className="anc-skill-card__name" title={displayName}>
               {displayName}
             </span>
           </span>
-          {partMeta && (
-            <span className="anc-skill-card__slot" title={partMeta.label}>
-              <PixelIcon name={partMeta.icon} scale={1} className="anc-skill-card__slot-icon" />
-              <span className="anc-skill-card__slot-label">{partMeta.label}</span>
+          <span className="anc-skill-card__crest-group">
+            {partMeta && (
+              <span className="anc-skill-card__slot" title={partMeta.label}>
+                <PixelIcon name={partMeta.icon} scale={1} className="anc-skill-card__slot-icon" />
+                <span className="anc-skill-card__slot-label">{partMeta.label}</span>
+              </span>
+            )}
+            <span
+              className="anc-skill-card__emblem"
+              title={emblemTooltip}
+              data-class-emblem-badge={resolvedClassId}
+            >
+              <ClassEmblemIcon
+                classId={resolvedClassId}
+                size={size === "compact" ? 12 : 14}
+                className="anc-skill-card__emblem-svg"
+              />
             </span>
-          )}
+          </span>
         </span>
 
         <span className="anc-skill-card__art">
@@ -225,11 +252,19 @@ export function SkillCard({
             className={cx("anc-skill-card__art-emblem", artLoaded && "anc-skill-card__art-emblem--hidden")}
             aria-hidden="true"
           >
-            <PixelIcon
-              name={emblemIcon}
-              scale={size === "compact" ? 2 : 3}
-              className="anc-skill-card__art-emblem-icon"
-            />
+            {isPlain ? (
+              <PixelIcon
+                name="pvp"
+                scale={size === "compact" ? 2 : 3}
+                className="anc-skill-card__art-emblem-icon"
+              />
+            ) : (
+              <ClassEmblemIcon
+                classId={resolvedClassId}
+                size={size === "compact" ? 24 : 28}
+                className="anc-skill-card__art-emblem-icon"
+              />
+            )}
           </span>
           {showArt && artSrc && (
             <img
@@ -246,9 +281,45 @@ export function SkillCard({
           {badgeText && <span className={cx("anc-skill-card__badge", badgeTone)}>{badgeText}</span>}
         </span>
 
-        <span className="anc-skill-card__body" title={description || summaryText}>
-          <span className="anc-skill-card__desc">{summaryText}</span>
-        </span>
+        {hasMetrics && metrics ? (
+          <span className="anc-skill-card__metrics" data-skill-metrics="true" title={description || undefined}>
+            <span className="anc-skill-card__metric-row">
+              {metrics.map((metric, idx) => (
+                <span
+                  key={`${metric.kind}-${metric.value}-${idx}`}
+                  className={cx("anc-skill-card__metric", `anc-skill-card__metric--${metric.kind}`)}
+                  data-metric-kind={metric.kind}
+                  title={metric.label ?? `${metric.value}${metric.sub ? ` ${metric.sub}` : ""}`}
+                >
+                  <SkillMetricIcon
+                    kind={metric.kind}
+                    size={size === "compact" ? 12 : 14}
+                    className="anc-skill-card__metric-icon"
+                  />
+                  <span className="anc-skill-card__metric-val">{metric.value}</span>
+                  {metric.sub && <span className="anc-skill-card__metric-sub">{metric.sub}</span>}
+                </span>
+              ))}
+            </span>
+            {targetLabel && (
+              <span className="anc-skill-card__target" data-skill-target="true" title={`Target: ${targetLabel}`}>
+                <SkillMetricIcon kind="target" size={11} className="anc-skill-card__target-icon" />
+                <span className="anc-skill-card__target-label">{targetLabel}</span>
+              </span>
+            )}
+            {description && <span className="anc-sr-only">{description}</span>}
+          </span>
+        ) : (
+          <span className="anc-skill-card__body" title={description || summaryText}>
+            <span className="anc-skill-card__desc">{summaryText}</span>
+            {targetLabel && (
+              <span className="anc-skill-card__target" data-skill-target="true" title={`Target: ${targetLabel}`}>
+                <SkillMetricIcon kind="target" size={11} className="anc-skill-card__target-icon" />
+                <span className="anc-skill-card__target-label">{targetLabel}</span>
+              </span>
+            )}
+          </span>
+        )}
       </span>
     </>
   );
@@ -263,6 +334,7 @@ export function SkillCard({
     "data-ex": isEx ? "true" : undefined,
     "data-selected": selected ? "true" : undefined,
     "data-disabled": disabled ? "true" : undefined,
+    "data-has-metrics": hasMetrics ? "true" : undefined,
   } as const;
 
   if (isInteractive) {
@@ -273,6 +345,7 @@ export function SkillCard({
         disabled={disabled}
         aria-pressed={selected ? true : undefined}
         aria-label={ariaLabel}
+        title={description || undefined}
         onClick={disabled ? undefined : onClick}
         {...dataAttrs}
       >
@@ -282,7 +355,13 @@ export function SkillCard({
   }
 
   return (
-    <article className={classes} aria-label={ariaLabel} aria-disabled={disabled ? "true" : undefined} {...dataAttrs}>
+    <article
+      className={classes}
+      aria-label={ariaLabel}
+      aria-disabled={disabled ? "true" : undefined}
+      title={description || undefined}
+      {...dataAttrs}
+    >
       {cardInner}
     </article>
   );
