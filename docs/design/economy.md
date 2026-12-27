@@ -12,7 +12,7 @@
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
 - **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = rough **"typical active day" pricing guidepost**, NOT a hard earning cap; equivalent to `100` at `1×`), so `1` walk step = `1` Energy and `Run away` = `2` Energy with zero decimals or second counter. Starting energy stays `0` (`D-09`).
-- **Scope note:** Individual task XP/Energy payouts and action unit economics are finalized in `#13`–`#16`, `#76`–`#78`, `#151`, and `#37` (`content/economy.json`).
+- **Scope note:** Individual task XP/Energy payouts and action unit economics are finalized in `#13`–`#16`, `#76`–`#78`, and `#37` (which folds in `#62` and `#151`) (`content/economy.json`).
 
 ---
 
