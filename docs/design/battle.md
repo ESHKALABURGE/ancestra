@@ -343,7 +343,7 @@ Every skill is built from a short menu of effects that the battle rules know how
 | Survival | **Heal** | Restores an ally's health at once. |
 | Survival | **Shield** | Absorbs damage for a few turns. |
 | Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
-| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns (poison, burn and the like). |
+| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns. A skill may say that it is **burn** or **poison** (section 7.3). |
 | Control | **Stun** | The target loses its next turn. |
 | Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
 | Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
@@ -366,10 +366,12 @@ A skill has:
 ### 7.3 Rules the battle system applies
 
 - **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
+- **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
+- **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and its timer restarts. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
 - **Durations are counted in the affected creature's own turns.**
 - **A turn has a start and an end.** At the start of a creature's turn, in this order:
   1. Sudden death damage, once it has started (section 7.4).
-  2. Damage over time.
+  2. Damage over time. A burn and a poison each hurt it, in the order they landed.
   3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
   4. A stunned creature loses its turn here.
   5. Otherwise the creature chooses its move.

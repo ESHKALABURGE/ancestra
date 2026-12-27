@@ -190,7 +190,7 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
         byId: actor.id,
         skillId: skill.id,
         targetId: null,
-        effect: effect.effect,
+        effect: nameOf(effect),
         reason: "noEnemyChosen",
       });
       continue;
@@ -240,6 +240,9 @@ function targetsOfEffect(
   return living(working, side).map((fighter) => fighter.id);
 }
 
+/** An effect's name on the menu (7.1), or burn or poison when the skill says which. */
+const nameOf = (effect: SkillEffect) => (effect.effect === "damageOverTime" && effect.kind) || effect.effect;
+
 /** Runs one effect of a skill on one target. */
 function runEffect(
   working: WorkingBattle,
@@ -254,7 +257,7 @@ function runEffect(
   const target = fighterOf(working, targetId);
   const from = { byId: actor.id, skillId: skill.id };
   const nothing = (reason: "targetDefeated" | "fullHealth" | "nothingToRemove") =>
-    events.push({ type: "effectDidNothing", ...from, targetId, effect: effect.effect, reason });
+    events.push({ type: "effectDidNothing", ...from, targetId, effect: nameOf(effect), reason });
   if (target.defeated) {
     nothing("targetDefeated");
     return;

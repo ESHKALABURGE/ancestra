@@ -51,6 +51,8 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speedUp: "Speed up",
@@ -68,7 +70,9 @@ function effectWithSize(kind: EffectKind, size: number): string {
     case "recovery":
       return `Recovery ${tidy(size)} each turn`;
     case "damageOverTime":
-      return `Damage over time ${tidy(size)} each turn`;
+    case "burn":
+    case "poison":
+      return `${EFFECT_NAMES[kind]} ${tidy(size)} each turn`;
     case "speedUp":
     case "speedDown":
     case "empower":
@@ -116,6 +120,8 @@ const MENU_NAMES: Record<Extract<BattleEvent, { type: "effectDidNothing" }>["eff
   shield: "Shield",
   recovery: "Recovery",
   damageOverTime: "Damage over time",
+  burn: "Burn",
+  poison: "Poison",
   stun: "Stun",
   provoke: "Provoke",
   speed: "Speed up or down",
@@ -306,7 +312,8 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
     }
     case "damageOverTime": {
       const target = names.creature(event.targetId);
-      return `${target} took ${tidy(event.amount)} damage over time.${afterDamage(target, event)}`;
+      const damage = event.kind ? `${event.kind} damage` : "damage over time";
+      return `${target} took ${tidy(event.amount)} ${damage}.${afterDamage(target, event)}`;
     }
     case "recovery": {
       const target = names.creature(event.targetId);

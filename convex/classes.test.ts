@@ -56,8 +56,11 @@ test("the bonus in each class file is the one the rules use with 3 matching part
 });
 
 /** The name an effect on a skill has in a battle's events, once it is on a creature. */
-const kindOf = (effect: SkillEffect) =>
-  effect.effect === "speed" ? (effect.direction === "up" ? "speedUp" : "speedDown") : effect.effect === "empowerExpose" ? effect.kind : effect.effect;
+const kindOf = (effect: SkillEffect) => {
+  if (effect.effect === "speed") return effect.direction === "up" ? "speedUp" : "speedDown";
+  if (effect.effect === "damageOverTime") return effect.kind ?? effect.effect;
+  return effect.effect === "empowerExpose" ? effect.kind : effect.effect;
+};
 /** True when an event shows this effect of the skill really happening. */
 const shows = (event: BattleEvent, effect: SkillEffect) => {
   if (event.type === "damage") return ["strike", "sweep", "flurry"].includes(effect.effect);
