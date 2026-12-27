@@ -114,16 +114,17 @@ test("running, as a player: every match in order with its status, and buttons on
   expect(places.every((place) => place >= 0)).toBe(true);
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(buttonsIn(html).map(({ label, disabled }) => [label, disabled])).toEqual([
-    ["Start this match", false],
+    ["Ready", false],
     ["Concede this match", false],
-    ["Start this match", true],
+    ["Ready", true],
     ["Concede this match", true],
     ["Vote to cancel", false],
   ]);
-  expect(said).toContain("Conceding counts as a loss for you and a win for Bea in this tournament");
-  expect(said).toContain("Start this match This match has already started.");
+  expect(said).toContain("Conceding counts as a loss for you and a win for Bea, in this tournament and on your ordinary win and loss records.");
+  expect(said).toContain("Ready This match has already started.");
   expect(said).toContain("You can forfeit it in the draft or in the match.");
   expect(said).toContain("The final is added here once every group match is over.");
+  expect(said).toContain("Ready The match starts when you and Bea have both pressed Ready within 60 seconds of each other.");
 });
 
 test("running, as an onlooker: the same matches with nothing to start or concede", () => {
@@ -140,9 +141,9 @@ test("a match held up by a challenge can be tried once that challenge has run ou
     current: running({ fixtures: [fixture(0, ADA, BEA, { start: no(reason) })] }),
     players: [listed(CAL), listed(BEA, { canChallenge: false, reason, busyUntil: NOW + 30 * SECOND })],
   };
-  expect(pressable(page(answers))).not.toContain("Start this match");
-  expect(read(page(answers))).toContain(`Start this match ${reason}`);
-  expect(pressable(page(answers, NOW + 30 * SECOND))).toContain("Start this match");
+  expect(pressable(page(answers))).not.toContain("Ready");
+  expect(read(page(answers))).toContain(`Ready ${reason}`);
+  expect(pressable(page(answers, NOW + 30 * SECOND))).toContain("Ready");
 });
 
 test("the standings are the server's rows and numbers in the server's order, whatever they are", () => {

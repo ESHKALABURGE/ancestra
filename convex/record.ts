@@ -31,8 +31,9 @@ import { findPlayer } from "./session";
 // - Any signed-in player may see any player's record. The design does not say so in one sentence: section 2.7
 //   calls the record "only for bragging", and in the tournament the standings are worked out for everyone
 //   (3.4, 3.5), and a tournament match counts on this same record (3.3).
-// - A tournament match is an ordinary live match (3.3), so it is on this record like any other, with nothing
-//   to do here. The tournament's own results are kept separately by the tournament card (#65), which can reuse
+// - A tournament match is an ordinary live match (3.3), so it is on this record like any other. One that was
+//   conceded before it was started has no draft and no match, so it is read from the tournament itself, the
+//   only row that knows of it. It "counts as a forfeit" (3.3). The tournament's own results are kept separately by the tournament card (#65), which can reuse
 //   `finishedContestOfDraft` and the pure `recordOf` on just the tournament's contests.
 // - Only how a contest ended is ever sent: never the battle, the seed, the events or a creature.
 
@@ -47,7 +48,8 @@ type PlayerId = Id<"players">;
  */
 export type ContestForfeitReason =
   | NonNullable<Draft["forfeit"]>["by"][number]["reason"]
-  | NonNullable<Match["result"]>["forfeitedBy"][number]["reason"];
+  | NonNullable<Match["result"]>["forfeitedBy"][number]["reason"]
+  | "conceded";
 
 export interface ContestForfeit {
   playerId: PlayerId;
@@ -56,8 +58,8 @@ export interface ContestForfeit {
 
 /** One finished contest as the server reads it from the saved rows. */
 export interface SavedContest extends FinishedContest<PlayerId> {
-  /** The draft of the accepted challenge. Every contest has exactly one, so it also tells contests apart. */
-  draftId: Id<"drafts">;
+  /** The draft of the accepted challenge. Null only for a tournament match conceded before it was started. */
+  draftId: Id<"drafts"> | null;
   /** The match, when the contest got that far. Null when it ended in the draft. */
   matchId: Id<"matches"> | null;
   /** Who forfeited and why. Empty for a match that was played to the end. Both players when nobody won. */
@@ -133,6 +135,34 @@ export async function finishedContestOfDraft(ctx: Reader, draftId: Id<"drafts">)
 }
 
 /**
+ * Every tournament match this player conceded, or was given because the other player conceded it (3.3). There
+ * are only ever a handful of tournaments, so all of them are read.
+ */
+async function concededContestsOf(ctx: Reader, playerId: PlayerId): Promise<SavedContest[]> {
+  const tournaments = await ctx.db.query("tournaments").collect();
+  return tournaments.flatMap((tournament) =>
+    tournament.fixtures.flatMap(({ playerOneId, playerTwoId, conceded }): SavedContest[] => {
+      if (!conceded || (playerOneId !== playerId && playerTwoId !== playerId)) return [];
+      return [
+        {
+          draftId: null,
+          matchId: null,
+          playerAId: playerOneId,
+          playerBId: playerTwoId,
+          how: "conceded",
+          winnerId: conceded.byId === playerOneId ? playerTwoId : playerOneId,
+          loserId: conceded.byId,
+          forfeitedBy: [{ playerId: conceded.byId, reason: "conceded" }],
+          endedAt: conceded.at,
+          size: tournament.size,
+          wager: 0,
+        },
+      ];
+    }),
+  );
+}
+
+/**
  * Every finished contest one player has been part of, newest first: their matches that are over and their
  * drafts that were forfeited before the match began. A draft or a match that is still going is left out.
  */
@@ -149,6 +179,7 @@ export async function finishedContestsOf(ctx: Reader, playerId: PlayerId): Promi
   const draftById = new Map(drafts.map((draft) => [draft._id, draft]));
   const contests = [
     ...drafts.flatMap((draft) => contestOfDraft(draft) ?? []),
+    ...(await concededContestsOf(ctx, playerId)),
     ...matches.flatMap((match) => {
       const draft = draftById.get(match.draftId);
       if (!draft) throw new Error("A match must have its draft.");
@@ -170,8 +201,8 @@ export interface RecordPlayer {
 
 /** One finished contest in a player's record, told from that player's side. */
 export interface RecordContest {
-  /** Tells the contests of a record apart. Every contest has exactly one draft. */
-  draftId: Id<"drafts">;
+  /** Its draft. Null only for a tournament match that was conceded before it was started. */
+  draftId: Id<"drafts"> | null;
   /** The match, when the contest got that far. Null when it ended in the draft. */
   matchId: Id<"matches"> | null;
   opponent: RecordPlayer;
@@ -183,6 +214,7 @@ export interface RecordContest {
   /**
    * How it ended. "played": to the end. "matchForfeited": a player forfeited the match.
    * "draftForfeited": a player forfeited during the draft, so the match never began.
+   * "conceded": a player conceded a tournament match before it was started.
    */
   how: ContestEnding;
   /** Who forfeited and why. Empty when it was played to the end. Both players when nobody won. */

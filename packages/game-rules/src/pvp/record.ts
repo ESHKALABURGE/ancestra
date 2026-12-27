@@ -23,8 +23,9 @@
  * - "played": the match was played until one side had no creature left.
  * - "matchForfeited": a player forfeited the match (1.2, 3.3).
  * - "draftForfeited": a player forfeited during the draft, so the match never began (2.4, 2.5).
+ * - "conceded": a player conceded a tournament match before it was started. "It counts as a forfeit" (3.3).
  */
-export type ContestEnding = "played" | "matchForfeited" | "draftForfeited";
+export type ContestEnding = "played" | "matchForfeited" | "draftForfeited" | "conceded";
 
 /**
  * One finished contest between two players: an accepted challenge that has ended, in the draft or in the match.

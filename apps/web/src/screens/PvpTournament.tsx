@@ -19,7 +19,7 @@ import {
   stageWords,
   STANDING_HEADINGS,
   standingCells,
-  START_MATCH_WORDS,
+  readyWords,
   START_WORDS,
   startNow,
   tieWords,
@@ -178,6 +178,7 @@ function Match({
   const startMatch = useMutation(api.tournaments.startMatch);
   const concede = useMutation(api.tournaments.concede);
   const which = { tournamentId: view.tournamentId, fixture: fixture.fixture };
+  const other = opponent?.displayName ?? "the other player";
   return (
     <li>
       <p>
@@ -187,12 +188,12 @@ function Match({
       {view.state === "running" && fixture.yours && fixture.result === null && (
         <>
           <Choice
-            label="Start this match"
+            label="Ready"
             variant="primary"
             may={startNow(fixture.start, opponent, now)}
             sending={sending}
             onChoose={() => send(() => startMatch(which))}
-            note={START_MATCH_WORDS}
+            note={readyWords(fixture.ready, other, view.readySeconds, now)}
           />
           <Choice
             label="Concede this match"
@@ -200,7 +201,7 @@ function Match({
             may={fixture.concede}
             sending={sending}
             onChoose={() => send(() => concede(which))}
-            note={concedeWarning(opponent?.displayName ?? "the other player")}
+            note={concedeWarning(other)}
           />
         </>
       )}

@@ -22,19 +22,25 @@ const fixtureSchema = z
     playerOneId: z.string(),
     playerTwoId: z.string(),
     /**
-     * Once one of the two has started it: the accepted challenge the tournament made for it, with no wager.
+     * Once both have said they are ready: the accepted challenge the tournament made for it, with no wager.
      * The draft is found by this id (the `by_challenge` index of `drafts`), and the match by the draft. The
      * challenge's own row is removed when the match ends, as for any match; the draft's row is kept for good.
      */
     challengeId: z.string().optional(),
     /** When it was started. Set together with `challengeId`. */
     startedAt: z.number().optional(),
+    /**
+     * The one player who has said they are ready, and when (3.3). The other saying so in time starts the match,
+     * and then this is gone. It lapses by itself, so an old one may still be here and means nothing.
+     */
+    ready: z.object({ byId: z.string(), at: z.number() }).optional(),
     /** Set when a player conceded it before it was started (3.3): who, and when. It counts as their forfeit. */
     conceded: z.object({ byId: z.string(), at: z.number() }).optional(),
   })
   .refine((fixture) => fixture.playerOneId !== fixture.playerTwoId, "A match is between two different players.")
   .refine((fixture) => (fixture.challengeId === undefined) === (fixture.startedAt === undefined), "A match that was started says when.")
   .refine((fixture) => !(fixture.conceded && fixture.challengeId !== undefined), "Only a match that has not been started can be conceded.")
+  .refine((fixture) => !(fixture.ready && (fixture.conceded || fixture.challengeId !== undefined)), "A player waits for the other only before the match.")
   .refine(
     (fixture) => !fixture.conceded || fixture.conceded.byId === fixture.playerOneId || fixture.conceded.byId === fixture.playerTwoId,
     "A match is conceded by one of its two players.",

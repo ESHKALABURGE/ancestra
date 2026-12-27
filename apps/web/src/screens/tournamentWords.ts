@@ -1,6 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
-import { dayAndTime, reasonIsOutOfDate, versus, type ChallengeablePlayer } from "./pvpWords";
+import { dayAndTime, reasonIsOutOfDate, timeOfDay, versus, type ChallengeablePlayer } from "./pvpWords";
 
 // Everything the tournament screen says, in a player's words. The design is docs/design/pvp.md section 3.
 // Nothing here works out points, an order, a tie or who is in the final: each function only puts what the
@@ -31,7 +31,7 @@ export function namesWords(players: readonly { displayName: string }[]): string 
 export const FORMAT_WORDS = [
   "Everyone plays everyone once, and a win is worth one point. The top two then play one final for the title. With only two players there is just the final.",
   "There is no energy wager and no deadline. Each match is an ordinary match with a fresh draft.",
-  "A match that is started also counts on both players' ordinary win and loss record.",
+  "Every match also counts on both players' ordinary win and loss record, one that was conceded included.",
 ];
 
 export const OPENING_WORDS =
@@ -107,13 +107,23 @@ export function startNow(start: Allowed, opponent: Pick<ChallengeablePlayer, "re
   return outOfDate ? { allowed: true, reason: `${start.reason} That challenge has run out of time by now, so you can try.` } : start;
 }
 
-/** Said beside the button that starts a match. */
-export const START_MATCH_WORDS =
-  "Start it when you are both online. The draft begins at once, and a player who does not pick in time forfeits.";
+/**
+ * Said beside the Ready button (3.3). A match starts when both of its players have pressed it, the second soon
+ * enough after the first. `ready` is who is waiting, as the server says it. Nothing tells the screen when that
+ * lapses, so one whose time has passed by this clock is not counted.
+ */
+export function readyWords(ready: Fixture["ready"], opponent: string, readySeconds: number, now: number): string {
+  const waiting = ready && now < ready.until ? ready : null;
+  if (waiting && !waiting.yours) {
+    return `${waiting.displayName} is ready and is waiting for you until ${timeOfDay(waiting.until)}. Press Ready and the draft begins at once.`;
+  }
+  if (waiting) return `You are ready. The draft begins as soon as ${opponent} is too, if that is before ${timeOfDay(waiting.until)}.`;
+  return `The match starts when you and ${opponent} have both pressed Ready within ${readySeconds} seconds of each other. The draft then begins at once, and a player who does not pick in time forfeits.`;
+}
 
 /** The warning beside the button that concedes a match. */
 export const concedeWarning = (opponent: string) =>
-  `Conceding counts as a loss for you and a win for ${opponent} in this tournament, as if you had lost every creature. It cannot be taken back. The match is not played, so it is not added to your ordinary win and loss record.`;
+  `Conceding counts as a loss for you and a win for ${opponent}, in this tournament and on your ordinary win and loss records. In the tournament it counts as if you had lost every creature. It cannot be taken back.`;
 
 /** What the group stage and the final are waiting for. Null when there is nothing to say. */
 export function stageWords(view: Pick<Tournament, "state" | "groupStageComplete" | "needsCheck">): string | null {

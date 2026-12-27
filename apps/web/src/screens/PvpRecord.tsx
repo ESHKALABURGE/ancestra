@@ -53,7 +53,7 @@ export function PvpRecord({ startWith = null }: { startWith?: string | null }) {
       ) : (
         <ol>
           {record.recent.map((contest) => (
-            <li key={contest.draftId}>{contestWords(contest, record)}</li>
+            <li key={`${contest.endedAt} ${contest.opponent.playerId}`}>{contestWords(contest, record)}</li>
           ))}
         </ol>
       )}

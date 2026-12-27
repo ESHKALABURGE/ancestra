@@ -323,6 +323,7 @@ export const againstWords = (row: RecordView["against"][number]) => `Against ${r
 function recordForfeitWords(how: RecordContest["how"], reason: RecordContest["forfeitedBy"][number]["reason"]): string {
   if (reason === "missedPick") return "did not pick in time in the draft";
   if (reason === "left") return "left the draft";
+  if (reason === "conceded") return "conceded the tournament match before it was started";
   if (reason === "cannotField") return how === "draftForfeited" ? "could no longer bring a full team in the draft" : MATCH_FORFEITS.cannotField();
   return MATCH_FORFEITS[reason]();
 }

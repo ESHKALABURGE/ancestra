@@ -248,6 +248,8 @@ export default defineSchema({
         // found by this id, and its match by the draft.
         challengeId: v.optional(v.id("challenges")),
         startedAt: v.optional(v.number()),
+        // The player who has said they are ready, and when. It lapses if the other does not say so in time.
+        ready: v.optional(v.object({ byId: v.id("players"), at: v.number() })),
         // Set when a player conceded it before it was started.
         conceded: v.optional(v.object({ byId: v.id("players"), at: v.number() })),
       }),

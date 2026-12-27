@@ -139,9 +139,9 @@ Already fixed by the group: version 1 has a tournament that is started by hand w
 
 ### 3.3 Playing the matches
 
-- A tournament match is an ordinary live match: the same battle rules, timers, draft and forfeits as sections 1 and 2. Either of the two players starts it from the tournament screen when both are online.
+- A tournament match is an ordinary live match: the same battle rules, timers, draft and forfeits as sections 1 and 2. **It starts when both of its players have pressed Ready on the tournament screen, within a minute of each other** (the same minute a challenge waits for its answer). One player alone can never start it, so nobody can win because the other was away and missed a pick.
 - **There is no energy wager.** Energy resets every day and a tournament runs over several, so a prize pool could not be held.
-- There is no deadline for a match. A player may concede a match that has not been played; it counts as a forfeit.
+- There is no deadline for a match. A player may concede a match that has not been played; it counts as a forfeit, in the tournament and on both players' ordinary win and loss record.
 - Teams are drafted fresh for every match (section 2), from whatever each player owns at that moment. Players can go on capturing and breeding while a tournament runs.
 - A player who cannot field a full team when a match starts, for example after releasing creatures, forfeits that match.
 - A tournament match also counts on both players' ordinary win and loss record.

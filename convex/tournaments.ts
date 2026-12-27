@@ -492,12 +492,26 @@ export const start = mutation({
 const fixtureAt = (tournament: Tournament, place: number): Fixture | null =>
   (Number.isInteger(place) ? tournament.fixtures[place] : undefined) ?? null;
 
+/** How long one player's "ready" waits for the other's: as long as a challenge waits for its answer (2.3). */
+const READY_SECONDS = CHALLENGE_SETTINGS.offerSeconds;
+
+/** The player waiting for the other to be ready, and until when. Null when nobody is, or it has lapsed. */
+function readyNow(fixture: Fixture, now: number): { byId: PlayerId; until: number } | null {
+  if (!fixture.ready) return null;
+  const until = fixture.ready.at + READY_SECONDS * 1000;
+  return now < until ? { byId: fixture.ready.byId, until } : null;
+}
+
 const otherPlayerOf = (fixture: Fixture, playerId: PlayerId): PlayerId =>
   fixture.playerOneId === playerId ? fixture.playerTwoId : fixture.playerOneId;
 
 /**
- * Starts one of the tournament's matches (3.3). Either of its two players can. `fixture` is the match's place
- * in the tournament's list, as `current` gives it.
+ * Says the signed-in player is ready to play one of the tournament's matches (3.3). `fixture` is the match's
+ * place in the tournament's list, as `current` gives it.
+ *
+ * The match starts when BOTH of its players have said so, the second within `READY_SECONDS` of the first. So
+ * nobody can start one while the other is away and win on a missed pick. The first is only noted: `challengeId`
+ * is then null. It lapses by itself, and saying it again starts the time afresh.
  *
  * Both players must be free: not in a fight, a draft, a match or another challenge, exactly as for any
  * challenge (2.1). The two then have an accepted challenge with no wager, and play it with the ordinary draft
@@ -508,7 +522,7 @@ const otherPlayerOf = (fixture: Fixture, playerId: PlayerId): PlayerId =>
  */
 export const startMatch = mutation({
   args: { tournamentId: v.string(), fixture: v.number() },
-  handler: async (ctx, { tournamentId, fixture: place }): Promise<TournamentStatus & { fixture: number; challengeId: Id<"challenges"> }> => {
+  handler: async (ctx, { tournamentId, fixture: place }): Promise<TournamentStatus & { fixture: number; challengeId: Id<"challenges"> | null }> => {
     const you = await playerForChange(ctx);
     const now = Date.now();
     const tournament = await tournamentForChange(ctx, tournamentId, now);
@@ -520,9 +534,14 @@ export const startMatch = mutation({
     const saved = await ctx.db.get(otherPlayerOf(fixture, you._id));
     if (!saved) throw new Error("A tournament match must have two players.");
     const they = await moveToToday(ctx, saved);
-    const challengeId = await (await matchWithoutWager(ctx, you, they, tournament.size, now)).accept(ctx);
+    const match = await matchWithoutWager(ctx, you, they, tournament.size, now);
+    if (match.refusal) throw new ConvexError(match.refusal);
 
-    const fixtures = tournament.fixtures.map((each, index): Fixture => (index === place ? { ...each, challengeId, startedAt: now } : each));
+    const { ready: _ready, ...unready } = fixture;
+    const bothReady = readyNow(fixture, now)?.byId === they._id;
+    const challengeId = bothReady ? await match.accept(ctx) : null;
+    const next: Fixture = challengeId ? { ...unready, challengeId, startedAt: now } : { ...unready, ready: { byId: you._id, at: now } };
+    const fixtures = tournament.fixtures.map((each, index): Fixture => (index === place ? next : each));
     return { ...statusOf(await save(ctx, tournament, { fixtures })), fixture: place, challengeId };
   },
 });
@@ -651,20 +670,25 @@ export interface FixtureView {
    */
   players: [TournamentPlayer & { creaturesLost: number | null }, TournamentPlayer & { creaturesLost: number | null }];
   /**
-   * "notStarted"; "drafting" once one of the two has started it; "playing" once both teams are picked;
+   * "notStarted"; "drafting" once both have said they are ready; "playing" once both teams are picked;
    * "finished" once it was played to the end or forfeited; "conceded" when a player conceded it unplayed.
    */
   status: FixtureStatus;
   /** True when the signed-in player is one of the two. */
   yours: boolean;
-  /** When one of the two started it, in milliseconds. Null until then. */
+  /**
+   * The player who has said they are ready and is waiting for the other, and the moment it lapses. Null when
+   * nobody is. Nothing changes on the server when it lapses, so the screen goes by `until` as well.
+   */
+  ready: (TournamentPlayer & { yours: boolean; until: number }) | null;
+  /** When both were ready and it started, in milliseconds. Null until then. */
   startedAt: number | null;
   /** The draft and the match it has got to, for the ordinary draft and match screens. Null before that. */
   draftId: Id<"drafts"> | null;
   matchId: Id<"matches"> | null;
   /** Who won and how. Null until it is over. */
   result: FixtureEnding | null;
-  /** Whether the signed-in player may start it right now, or concede it, and if not why. */
+  /** Whether the signed-in player may say they are ready right now, or concede it, and if not why. */
   start: Allowed;
   concede: Allowed;
 }
@@ -697,6 +721,8 @@ export interface TournamentView {
   };
   /** Its matches: the group stage, then the final. Empty while it is open. */
   fixtures: FixtureView[];
+  /** How long one player's "ready" waits for the other's. */
+  readySeconds: number;
   /** True once every match of the group stage is over. Always true with two entrants, who have none. */
   groupStageComplete: boolean;
   /**
@@ -758,6 +784,7 @@ async function fixtureViewOf(
     const other = await ctx.db.get(otherPlayerOf(fixture, viewer._id));
     busy = other ? (await matchWithoutWager(ctx, viewer, asOfToday(other, now), tournament.size, now)).refusal : NO_SUCH_MATCH;
   }
+  const waiting = read.status === "notStarted" ? readyNow(fixture, now) : null;
   const startReason = cannotStart ? fixtureSentence(cannotStart, "start") : busy;
 
   return {
@@ -769,6 +796,7 @@ async function fixtureViewOf(
     ],
     status: read.status,
     yours: players.includes(viewer._id),
+    ready: waiting && { ...shown(names, waiting.byId), yours: waiting.byId === viewer._id, until: waiting.until },
     startedAt: fixture.startedAt ?? null,
     draftId: read.draftId,
     matchId: read.matchId,
@@ -817,6 +845,7 @@ async function viewOf(ctx: QueryCtx, tournament: Tournament, viewer: Doc<"player
       takeBackVote: allowedUnless(cannot.takeBack && voteSentence(cannot.takeBack)),
     },
     fixtures: await Promise.all(reads.map((read, place) => fixtureViewOf(ctx, tournament, place, read, viewer, names, now))),
+    readySeconds: READY_SECONDS,
     groupStageComplete: started && groupStageComplete(fixtures),
     standings: standings.map(withName),
     coinFlips: tournament.coinFlips.map(({ playerId, number, at }) => ({ ...shown(names, playerId), number, at })),

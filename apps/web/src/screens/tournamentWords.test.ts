@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { ADA, BEA, CAL, NOW, SECOND } from "./pvpTestKit";
+import { timeOfDay } from "./pvpWords";
 import { finished, fixture, level, no, pastOne, result, row, running, tournament, YES } from "./tournamentTestKit";
 import {
   cancelWords,
@@ -11,6 +12,7 @@ import {
   joinedWords,
   namesWords,
   pastWords,
+  readyWords,
   stageWords,
   STANDING_HEADINGS,
   standingCells,
@@ -29,7 +31,7 @@ test("the format says everyone meets once, a win is a point, the top two play a 
   expect(FORMAT_WORDS).toEqual([
     "Everyone plays everyone once, and a win is worth one point. The top two then play one final for the title. With only two players there is just the final.",
     "There is no energy wager and no deadline. Each match is an ordinary match with a fresh draft.",
-    "A match that is started also counts on both players' ordinary win and loss record.",
+    "Every match also counts on both players' ordinary win and loss record, one that was conceded included.",
   ]);
 });
 
@@ -95,7 +97,7 @@ test("a start the server refuses stays refused, unless the challenge in the way 
 
 test("conceding warns that it is a loss and cannot be taken back", () => {
   expect(concedeWarning("Bea")).toBe(
-    "Conceding counts as a loss for you and a win for Bea in this tournament, as if you had lost every creature. It cannot be taken back. The match is not played, so it is not added to your ordinary win and loss record.",
+    "Conceding counts as a loss for you and a win for Bea, in this tournament and on your ordinary win and loss records. In the tournament it counts as if you had lost every creature. It cannot be taken back.",
   );
 });
 
@@ -181,4 +183,16 @@ test("how a tournament ended", () => {
 test("a past tournament says its size, players, date and champion", () => {
   expect(pastWords(pastOne())).toBe("2v2, played by Ada, Bea and Cal. Finished on 15 January 2027 at 14:03. Champion: Bea.");
   expect(pastWords(pastOne({ state: "cancelled", champion: null }))).toBe("2v2, played by Ada, Bea and Cal. Cancelled on 15 January 2027 at 14:03, so it has no champion.");
+});
+
+test("the Ready button says who is waiting for whom, and until when", () => {
+  const ready = (who: typeof ADA) => ({ ...who, yours: who === ADA, until: NOW + 42 * SECOND });
+  const time = timeOfDay(NOW + 42 * SECOND);
+  const nobody =
+    "The match starts when you and Bea have both pressed Ready within 60 seconds of each other. The draft then begins at once, and a player who does not pick in time forfeits.";
+  expect(readyWords(null, "Bea", 60, NOW)).toBe(nobody);
+  expect(readyWords(ready(ADA), "Bea", 60, NOW)).toBe(`You are ready. The draft begins as soon as Bea is too, if that is before ${time}.`);
+  expect(readyWords(ready(BEA), "Bea", 60, NOW)).toBe(`Bea is ready and is waiting for you until ${time}. Press Ready and the draft begins at once.`);
+  // Once the time has passed by this clock, nobody is waiting any more, whatever the last answer said.
+  expect(readyWords(ready(BEA), "Bea", 60, NOW + 42 * SECOND)).toBe(nobody);
 });

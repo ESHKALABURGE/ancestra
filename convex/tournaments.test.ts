@@ -116,11 +116,22 @@ async function fixtureBetween(one: Contender, two: Contender, viewer = one): Pro
   return theirs.find((fixture) => fixture.result === null) ?? theirs.at(-1)!;
 }
 
-/** `starter` starts their tournament match with `other`. Nobody has opened the draft. */
+/**
+ * `other` says they are ready for their tournament match with `starter`, and then `starter` does, which starts
+ * it. Nobody has opened the draft.
+ */
 async function startMatch(starter: Contender, other: Contender) {
   const { tournamentId } = await current(starter);
   const { fixture } = await fixtureBetween(starter, other);
-  return starter.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
+  await other.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
+  const started = await starter.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
+  return { ...started, challengeId: started.challengeId! };
+}
+/** One player says they are ready for their match with another. */
+async function sayReady(player: Contender, opponent: Contender) {
+  const { tournamentId } = await current(player);
+  const { fixture } = await fixtureBetween(player, opponent);
+  return player.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
 }
 
 /** The same, with the draft begun. The coin makes the player who started the match player A. */
@@ -293,6 +304,7 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
     ],
     status: "notStarted",
     yours: true,
+    ready: null,
     startedAt: null,
     draftId: null,
     matchId: null,
@@ -545,11 +557,20 @@ test("a tournament of three: the final appears by itself when the last group mat
   expect(rows.map((row) => row.state)).toEqual(["finished", "open"]);
   for (const row of rows) expect(() => tournamentSchema.parse(row)).not.toThrow();
 
-  // The conceded match was never a draft or a match, so it is not on the ordinary record. The other three are.
+  // The conceded match was never a draft or a match. It counts as a forfeit, so it is on the ordinary record too.
   expect(await allDrafts(t)).toHaveLength(3);
   expect((await record(tala)).total).toEqual({ wins: 2, losses: 1 });
-  expect((await record(luis)).total).toEqual({ wins: 1, losses: 1 });
-  expect((await record(mira)).total).toEqual({ wins: 0, losses: 1 });
+  expect((await record(luis)).total).toEqual({ wins: 2, losses: 1 });
+  expect((await record(mira)).total).toEqual({ wins: 0, losses: 2 });
+  expect((await record(mira)).against.find((row) => row.displayName === "luis")).toMatchObject({ wins: 0, losses: 1 });
+  expect((await record(mira)).recent.find((contest) => contest.how === "conceded")).toMatchObject({
+    draftId: null,
+    matchId: null,
+    opponent: shownAs(luis),
+    result: "loss",
+    forfeitedBy: [{ playerId: mira.id, reason: "conceded" }],
+    wager: 0,
+  });
 });
 
 test("a tournament of two is only the final, here a 3v3 played to the end, and the creatures lost are read from the saved battle", async () => {
@@ -1155,18 +1176,18 @@ test("ordinary challenges stay possible while a tournament runs, and a player wh
   // While the offer is open, both of them are in a challenge.
   expect((await fixtureBetween(tala, mira)).start).toEqual(refused("mira is in another challenge right now."));
   expect((await fixtureBetween(mira, tala)).start).toEqual(refused("You already have a challenge open. A player can have one at a time."));
-  await expect(startMatch(tala, mira)).rejects.toThrow("mira is in another challenge right now.");
-  await expect(startMatch(noel, luis)).rejects.toThrow("You already have a challenge open. A player can have one at a time.");
+  await expect(sayReady(tala, mira)).rejects.toThrow("mira is in another challenge right now.");
+  await expect(sayReady(noel, luis)).rejects.toThrow("You already have a challenge open. A player can have one at a time.");
   await noel.person.mutation(api.challenges.accept, { challengeId, wager: 10 });
   expect((await energyBook(t)).mira).toEqual({ energy: 40, earned: 20, spent: 10 });
 
   // Now they have a match to play. Neither can start a tournament match, and nobody can start one with them.
   expect((await fixtureBetween(tala, mira)).start).toEqual(refused("mira is in a match right now."));
   expect((await fixtureBetween(mira, tala)).start).toEqual(refused("You already have a match to play."));
-  await expect(startMatch(tala, mira)).rejects.toThrow("mira is in a match right now.");
-  await expect(startMatch(noel, luis)).rejects.toThrow("You already have a match to play.");
+  await expect(sayReady(tala, mira)).rejects.toThrow("mira is in a match right now.");
+  await expect(sayReady(noel, luis)).rejects.toThrow("You already have a match to play.");
   // Their own tournament match with each other cannot be started on top of it either.
-  await expect(startMatch(mira, noel)).rejects.toThrow("You already have a match to play.");
+  await expect(sayReady(mira, noel)).rejects.toThrow("You already have a match to play.");
   // A refusal saves nothing.
   expect(await allTournaments(t)).toEqual(before);
   // They can still concede: that needs nobody to be free.
@@ -1199,13 +1220,13 @@ test("ordinary challenges stay possible while a tournament runs, and a player wh
   });
   expect((await fixtureBetween(mira, noel)).start).toEqual(refused("You are in a fight. Finish it first."));
   expect((await fixtureBetween(noel, mira)).start).toEqual(refused("mira is in a fight right now."));
-  await expect(startMatch(mira, noel)).rejects.toThrow("You are in a fight. Finish it first.");
-  await expect(startMatch(noel, mira)).rejects.toThrow("mira is in a fight right now.");
+  await expect(sayReady(mira, noel)).rejects.toThrow("You are in a fight. Finish it first.");
+  await expect(sayReady(noel, mira)).rejects.toThrow("mira is in a fight right now.");
 
   // An offer nobody answered lapses after a minute, and then it no longer stands in the way.
   await luis.person.mutation(api.draft.leave, {});
   await tala.person.mutation(api.challenges.send, { playerId: ines.id, size: 1, wager: 0 });
-  await expect(startMatch(tala, noel)).rejects.toThrow("You already have a challenge open. A player can have one at a time.");
+  await expect(sayReady(tala, noel)).rejects.toThrow("You already have a challenge open. A player can have one at a time.");
   vi.setSystemTime(NOON + 61 * SECOND);
   expect((await fixtureBetween(tala, noel)).start).toEqual(allowed);
   await startMatch(noel, tala);
@@ -1245,6 +1266,7 @@ test("nothing sent to a browser about a tournament contains a battle, a seed or 
   sent.push(await noel.person.mutation(api.tournaments.check, {}));
   const final = await fixtureBetween(tala, luis);
   expect(final.stage).toBe("final");
+  sent.push(await tala.person.mutation(api.tournaments.startMatch, { tournamentId, fixture: final.fixture }));
   sent.push(await luis.person.mutation(api.tournaments.startMatch, { tournamentId, fixture: final.fixture }));
   await luis.person.mutation(api.draft.leave, {});
   sent.push(await noel.person.mutation(api.tournaments.check, {}));
@@ -1259,4 +1281,62 @@ test("nothing sent to a browser about a tournament contains a battle, a seed or 
   // The tournament's own saved row holds none of it either: a match's result has one home, and it is not here.
   const stored = JSON.stringify(await allTournaments(t));
   for (const never of ['"battle"', '"events"', '"seed"', '"winnerId"', '"result"', String(SEED)]) expect(stored).not.toContain(never);
+});
+
+test("a match starts only when both of its players say they are ready, close together (#331)", async () => {
+  const t = emptyGame();
+  const { tala, luis, mira } = await fourPlayers(t);
+  await running([tala, luis, mira]);
+  const theirs = async (viewer: Contender) => (await current(viewer)).fixtures.find((each) => each.players.every(({ playerId }) => playerId !== mira.id))!;
+  const WINDOW = (await current(tala)).readySeconds * SECOND;
+  expect(WINDOW).toBe(CHALLENGE_SETTINGS.offerSeconds * SECOND);
+
+  // Tala is ready. Nothing starts: there is no challenge and no draft for Luis to miss a pick in.
+  const now = Date.now();
+  expect(await sayReady(tala, luis)).toMatchObject({ state: "running", challengeId: null });
+  expect(await allChallenges(t)).toEqual([]);
+  expect(await luis.person.query(api.draft.mine, {})).toBeNull();
+  for (const viewer of [tala, luis, mira]) {
+    const shown = await theirs(viewer);
+    expect(shown).toMatchObject({ status: "notStarted", startedAt: null, ready: { ...shownAs(tala), yours: viewer === tala } });
+    expectAt(shown.ready!.until, now + WINDOW);
+  }
+  // Saying it again only starts her time afresh. She cannot be both players.
+  vi.setSystemTime(now + WINDOW / 2);
+  expect(await sayReady(tala, luis)).toMatchObject({ challengeId: null });
+  expect(await allChallenges(t)).toEqual([]);
+
+  // Luis comes too late. Hers has lapsed, so now it is he who is waiting.
+  vi.setSystemTime(now + WINDOW / 2 + WINDOW + SECOND);
+  expect((await theirs(luis)).ready).toBeNull();
+  expect(await sayReady(luis, tala)).toMatchObject({ challengeId: null });
+  expect((await theirs(tala)).ready).toMatchObject(shownAs(luis));
+
+  // Tala answers in time, and the match starts for both of them at once.
+  const { challengeId } = await sayReady(tala, luis);
+  expect(await allChallenges(t)).toMatchObject([{ _id: challengeId, state: "accepted", wager: 0 }]);
+  expect(await theirs(mira)).toMatchObject({ status: "drafting", ready: null });
+  expect(await luis.person.query(api.draft.mine, {})).toMatchObject({ state: "notBegun" });
+  for (const row of await allTournaments(t)) expect(() => tournamentSchema.parse(row)).not.toThrow();
+});
+
+test("a player who is ready can still concede, and one who has gone into a fight is not dragged into a match (#331)", async () => {
+  const t = emptyGame();
+  const { tala, luis, mira } = await fourPlayers(t);
+  const tournamentId = await running([tala, luis, mira]);
+  // Luis says he is ready and then walks into a wild fight. Tala cannot start the match with him.
+  await sayReady(luis, tala);
+  await t.run(async (ctx) => {
+    const player = (await ctx.db.get(luis.id))!;
+    await ctx.db.insert("encounters", { playerId: luis.id, kind: "wild", encounterRef: "stand-in", position: player.position, teamIds: ["any"], seed: 1, startedAt: NOON });
+  });
+  await expect(sayReady(tala, luis)).rejects.toThrow("luis is in a fight right now.");
+  expect(await allChallenges(t)).toEqual([]);
+
+  // Mira is ready for hers, and then thinks better of it.
+  await sayReady(mira, tala);
+  const { fixture } = await fixtureBetween(mira, tala);
+  await mira.person.mutation(api.tournaments.concede, { tournamentId, fixture });
+  expect((await current(tala)).fixtures[fixture]).toMatchObject({ status: "conceded", ready: null });
+  for (const row of await allTournaments(t)) expect(() => tournamentSchema.parse(row)).not.toThrow();
 });
