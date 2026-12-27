@@ -35,6 +35,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { canBeRead } from "./battles";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { matchWithoutWager } from "./challenges";
+import { creatureLocks } from "./creatureLock";
 import { battleInMatch, matchOfDraft, sideIn } from "./matches";
 import { isOnlineNow, isShownOnline } from "./presence";
 import { finishedContestOfDraft, type ContestForfeitReason } from "./record";
@@ -195,15 +196,16 @@ function voteSentence(refusal: VoteRefusal): string {
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * How many creatures a player owns that can fight (3.2): theirs, not released, and readable by the game
- * (`canBeRead`, the one home of "can this creature fight"). The same count a challenge uses (2.2).
+ * How many creatures a player owns that can fight (3.2): theirs, not released, readable by the game (`canBeRead`)
+ * and not locked (`creatureLocks`). The same count a challenge uses (2.2).
  */
-async function creaturesThatCanFight(ctx: Reader, playerId: PlayerId): Promise<number> {
+async function creaturesThatCanFight(ctx: Reader, player: Doc<"players">): Promise<number> {
   const owned = await ctx.db
     .query("creatures")
-    .withIndex("by_owner", (q) => q.eq("ownerId", playerId))
+    .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
     .collect();
-  return owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes)).length;
+  const lockOf = await creatureLocks(ctx, player);
+  return owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes) && lockOf(creature) === null).length;
 }
 
 /** The tournament that is open or running, or null when there is none. Only one runs at a time (3.2). */
@@ -413,7 +415,7 @@ export const open = mutation({
     // A tournament whose final has just been won is finished first, so that a new one can be opened.
     const active = await activeTournament(ctx);
     const current = active && (await saveProgress(ctx, active, now));
-    const owned = await creaturesThatCanFight(ctx, you._id);
+    const owned = await creaturesThatCanFight(ctx, you);
     const refusal = openRefusal(current?.state ?? null, size, CHALLENGE_SETTINGS.sizes, owned);
     if (refusal) throw new ConvexError(openSentence(refusal, size, owned));
 
@@ -438,7 +440,7 @@ export const join = mutation({
   handler: async (ctx, { tournamentId }): Promise<TournamentStatus> => {
     const you = await playerForChange(ctx);
     const tournament = await tournamentForChange(ctx, tournamentId, Date.now());
-    const owned = await creaturesThatCanFight(ctx, you._id);
+    const owned = await creaturesThatCanFight(ctx, you);
     const refusal = joinRefusal(tournament, you._id, owned, TOURNAMENT_SETTINGS);
     if (refusal) throw new ConvexError(joinSentence(refusal, tournament.size, owned));
     return statusOf(await save(ctx, tournament, { entrantIds: [...tournament.entrantIds, you._id] }));
@@ -819,7 +821,7 @@ async function viewOf(ctx: QueryCtx, tournament: Tournament, viewer: Doc<"player
   const standings = tournament.finalStandings ?? (started ? standingsOf(tournament.entrantIds, groupResultsOf(fixtures), coinFlips, TOURNAMENT_SETTINGS) : []);
   const due = tournament.state === "running" ? nextStep(tournament.entrantIds, fixtures, coinFlips, TOURNAMENT_SETTINGS) : null;
 
-  const owned = await creaturesThatCanFight(ctx, viewer._id);
+  const owned = await creaturesThatCanFight(ctx, viewer);
   const voters = tournament.cancelVotes.map((vote) => vote.playerId);
   const cannot = {
     join: joinRefusal(tournament, viewer._id, owned, TOURNAMENT_SETTINGS),
@@ -908,7 +910,7 @@ export const opening = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const active = await activeTournament(ctx);
-    const owned = await creaturesThatCanFight(ctx, player._id);
+    const owned = await creaturesThatCanFight(ctx, player);
     const sizes = [...CHALLENGE_SETTINGS.sizes].sort((a, b) => a - b);
     const refusalFor = (size: number) => openRefusal(active?.state ?? null, size, CHALLENGE_SETTINGS.sizes, owned);
     // With no size the player has enough creatures for, the reason is told for the smallest size.

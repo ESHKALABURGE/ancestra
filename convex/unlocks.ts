@@ -7,7 +7,7 @@ import { findPlayer } from "./session";
 import { UNLOCKS, type UnlockId } from "./standIns";
 
 /** Worked out from XP every time and never saved, so losing XP locks things again by itself (D-14). */
-export async function totalLevelOf(ctx: QueryCtx, player: Doc<"players">): Promise<number> {
+export async function totalLevelOf(ctx: Pick<QueryCtx, "db">, player: Doc<"players">): Promise<number> {
   const rows = await ctx.db
     .query("playerLifeSkills")
     .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
