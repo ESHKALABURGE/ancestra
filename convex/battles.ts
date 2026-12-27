@@ -56,6 +56,7 @@ import { finishFight, openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./standIns";
 import { teamOf } from "./team";
+import { hasUnlock } from "./unlocks";
 import { WORLD } from "./world";
 
 // The server side of a wild battle (card #103). The designs are docs/design/battle.md (sections 2, 4 and 6) and
@@ -427,7 +428,12 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
   const team = await teamForFight(ctx, player, fight);
   // The wild group is the first thing drawn from the fight's seed (world.md 2.2).
   const random = fightRandom(fight.seed);
-  const group = makeWildGroup(table, CLASSES, STARTING_WILD_GROUP_SETTINGS, random.next);
+  // Below the level for rare creatures, no wild creature carries a rare skill (world.md 6.2). The level is read here,
+  // once: the group is saved with the battle, so XP gained or lost later never changes it.
+  const settings = (await hasUnlock(ctx, player, "rare-creatures"))
+    ? STARTING_WILD_GROUP_SETTINGS
+    : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
+  const group = makeWildGroup(table, CLASSES, settings, random.next);
   await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
   return { encounterId: fight._id };
 }
