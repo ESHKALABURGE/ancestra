@@ -1,5 +1,6 @@
 import type { LifeSkillId, Reward, Rhythm, Task } from "../packages/contracts/src/index.ts";
 import type { RolloverSettings } from "../packages/game-rules/src/period.ts";
+import type { WalkSettings } from "../packages/game-rules/src/walking.ts";
 
 /** STAND-INS. Nothing here is a decision. Each one is replaced by the card named beside it. */
 
@@ -33,3 +34,6 @@ export const rewardFor = (task: Task): Reward => REWARDS[task.rhythm];
 
 // Until Jasper sets when weekly and monthly tasks reopen: Mondays, and the 1st of the month.
 export const ROLLOVER: RolloverSettings = { weekStartsOn: 1, monthStartsOn: 1 };
+
+// Kristian's proposal to Jasper (D-69), until Jasper writes content/economy.json (#37).
+export const WALKING: WalkSettings = { movesPerEnergy: 5 };

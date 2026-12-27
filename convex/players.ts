@@ -1,9 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { playerSchema } from "../packages/contracts/src/index.ts";
 import { gameDay } from "../packages/game-rules/src/day.ts";
+import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { asOfToday, findPlayer, requireUserId } from "./session";
-import { mapKey, START } from "./world";
+import { START } from "./world";
 
 /** The signed-in player, as the screens show them. */
 export const me = query({

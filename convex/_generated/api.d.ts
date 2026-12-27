@@ -18,6 +18,7 @@ import type * as settings from "../settings.js";
 import type * as standIns from "../standIns.js";
 import type * as tasks from "../tasks.js";
 import type * as users from "../users.js";
+import type * as walk from "../walk.js";
 import type * as world from "../world.js";
 
 import type {
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   standIns: typeof standIns;
   tasks: typeof tasks;
   users: typeof users;
+  walk: typeof walk;
   world: typeof world;
 }>;
 

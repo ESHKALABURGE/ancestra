@@ -7,8 +7,9 @@ import { CreatePlayerScreen } from "./CreatePlayerScreen";
 import { FeedScreen } from "./FeedScreen";
 import { SignInScreen } from "./SignInScreen";
 import { TasksScreen } from "./TasksScreen";
+import { WorldScreen } from "./WorldScreen";
 
-const SCREENS: Record<string, ReactNode> = { tasks: <TasksScreen />, feed: <FeedScreen /> };
+const SCREENS: Record<string, ReactNode> = { tasks: <TasksScreen />, feed: <FeedScreen />, world: <WorldScreen /> };
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game() {
