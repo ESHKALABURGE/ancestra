@@ -17,7 +17,7 @@ import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-ru
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { UPCOMING_TURNS_SENT, type BattleView } from "./battles";
+import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayer } from "./test.setup";
@@ -213,6 +213,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     encounterId: fight.encounterId,
     kind: "wild",
     canStart: true,
+    runAway: { offered: true, moves: 2, energy: 0 },
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
@@ -470,7 +471,8 @@ test("after a fight the team starts the next one at full Health with nothing on 
   // The first fight left its mark: Health lost and skills waiting.
   expect(mine(after).some((creature) => creature.health < creature.fullHealth)).toBe(true);
   expect(mine(after).some((creature) => creature.skills.some((skill) => skill.waitTurns! > 0))).toBe(true);
-  // Nothing about a fight is ever written onto the player's creatures.
+  // Nothing about Health, effects or waits is ever written onto the player's creatures. (A win does add EX points
+  // to a gene, card #59; that is checked in convex/exProgress.test.ts.)
   const rows = await fight.t.run((ctx) => ctx.db.query("creatures").collect());
   expect(rows.map((row) => Object.keys(row).sort())).toEqual(
     rows.map(() => ["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]),
@@ -642,7 +644,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
   // The creature whose turn it is: every ready skill and the plain attack, each with who it may be aimed at.
   const actor = view.creatures.find((creature) => creature.id === view.turn!.creatureId)!;
   const moves = view.turn!.moves;
-  expect(moves.map((move) => move.skillId)).toEqual([...actor.skills.map((skill) => skill.skillId), PLAIN_ATTACK_ID]);
+  // A player's own creature never has a "?" card (battle.md 5.2).
+  expect(moves.map((move) => move.skillId)).toEqual([...actor.skills.map((skill) => (skill.hidden ? "?" : skill.skillId)), PLAIN_ATTACK_ID]);
   expect(moves.at(-1)).toEqual({
     skillId: PLAIN_ATTACK_ID,
     name: "Plain attack",
@@ -668,11 +671,15 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     turnsLeft: expect.any(Number),
   });
 
-  // A wild creature's EX skill shows as EX once it has been seen.
+  // A wild creature lists its five parts. Its EX skill shows as EX once it has been seen used, and how long a
+  // wild creature's skills still wait is never sent.
   await play(fight, attack, 4);
   const wild = (await fight.view()).creatures.find((creature) => creature.side === "wild")!;
-  expect(wild.skills.length).toBeGreaterThan(0);
-  for (const skill of wild.skills) expect(skill).toMatchObject({ ex: true, waitTurns: null });
+  expect(wild.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
+  const discovered = wild.skills.filter((skill) => !skill.hidden);
+  expect(discovered.length).toBeGreaterThan(0);
+  for (const skill of discovered) expect(skill).toMatchObject({ ex: true });
+  for (const skill of wild.skills) expect(skill.waitTurns).toBeNull();
 });
 
 test("nothing that would let a player predict the wild side is ever sent", async () => {
@@ -680,6 +687,7 @@ test("nothing that would let a player predict the wild side is ever sent", async
   const fight = await inAFight({ seed: 99, team: ["blue", "blue", "blue"], table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});
   const sent: unknown[] = [await fight.person.query(api.battles.view, {})];
+  const wildGenes = new Map((await fight.saved()).wild.map((creature) => [creature.id, creature.genes]));
   let result: string | null = null;
   for (let count = 0; count < 300 && result === null; count += 1) {
     const view = await fight.view();
@@ -687,12 +695,16 @@ test("nothing that would let a player predict the wild side is ever sent", async
     sent.push(answer, await fight.view());
     result = answer.result;
 
-    // After every move: a wild creature shows only the skills it has been seen to use, and none of its numbers.
+    // After every move: a wild creature lists its five parts, shows only the skills that have been seen used
+    // (battle.md 5.1; this player had discovered nothing before the fight), and none of its numbers.
     const now = await fight.view();
+    const used = new Set(now.events.flatMap((event) => (event.type === "skillUsed" ? [event.skillId] : [])));
     for (const creature of now.creatures.filter((one) => one.side === "wild")) {
-      const used = now.events.flatMap((event) => (event.type === "skillUsed" && event.byId === creature.id ? [event.skillId] : []));
-      const seen = [...new Set(used)].filter((skillId) => skillId !== PLAIN_ATTACK_ID);
-      expect(creature.skills.map((skill) => skill.skillId)).toEqual(seen);
+      expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
+      for (const card of creature.skills) {
+        expect(card.hidden === true).toBe(!used.has(wildGenes.get(creature.id)![card.part!].skillId));
+        if (card.hidden) expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "waitTurns"]);
+      }
       expect(Object.keys(creature).sort()).toEqual(
         ["className", "classId", "defeated", "effects", "fullHealth", "health", "id", "side", "skills"].sort(),
       );

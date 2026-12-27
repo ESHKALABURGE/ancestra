@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
+import type { SavedCaptureAttempt } from "./captureShape";
 import type { Challenge } from "./challengeShape";
 import type { Draft } from "./draftShape";
 import type { Egg } from "./eggShape";
@@ -39,6 +40,8 @@ const inStep: {
   encounters: Matches<Saved<"encounters">, Encounter>;
   // The agreed shapes have no battle in progress yet, so the table is compared with its stand-in in convex/battleShape.ts.
   battles: Matches<Saved<"battles">, SavedBattle>;
+  // The agreed shapes have no capture try yet, so the table is compared with its stand-in in convex/captureShape.ts.
+  captureAttempts: Matches<Saved<"captureAttempts">, SavedCaptureAttempt>;
 } = {
   players: true,
   playerDays: true,
@@ -53,6 +56,7 @@ const inStep: {
   tournaments: true,
   encounters: true,
   battles: true,
+  captureAttempts: true,
 };
 
 test("every saved table matches its agreed shape", () => {

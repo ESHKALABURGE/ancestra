@@ -104,11 +104,27 @@ export default defineSchema({
       }),
     ),
     sharpness: v.number(),
+    // In a boss fight (card #115), the id of the one creature in `wild` that is the boss. Left out for a wild fight.
+    bossId: v.optional(v.string()),
     // The battle and what has happened in it, as the battle rules hand them back. Their shapes have one home,
     // packages/game-rules/src/battle/state.ts, so the database keeps them whole.
     battle: v.any(),
     events: v.array(v.any()),
     randomDraws: v.number(),
+    // What a won fight gave the team's genes toward EX (card #59). Left out until the fight is won.
+    exAwards: v.optional(
+      v.array(
+        v.object({
+          creatureId: v.id("creatures"),
+          part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+          skillId: v.string(),
+          points: v.number(),
+          exPoints: v.number(),
+          exPointsNeeded: v.number(),
+          becameEx: v.boolean(),
+        }),
+      ),
+    ),
   })
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
@@ -272,6 +288,21 @@ export default defineSchema({
     // Cancelled only.
     cancelledAt: v.optional(v.number()),
   }).index("by_state", ["state"]),
+
+  // One try at capturing one wild creature of a won fight (card #54). A wild creature with a row here has had
+  // its one roll. Its shape is the stand-in in convex/captureShape.ts.
+  captureAttempts: defineTable({
+    encounterId: v.id("encounters"),
+    playerId: v.id("players"),
+    // The wild creature's id inside the battle, as `wild` on the saved battle names it.
+    wildId: v.string(),
+    boosts: v.number(),
+    energySpent: v.number(),
+    caught: v.boolean(),
+    // The creature it became. Set when the capture succeeded, and only then.
+    creatureId: v.optional(v.id("creatures")),
+    triedAt: v.number(),
+  }).index("by_encounter_wild", ["encounterId", "wildId"]),
 
   encounters: defineTable({
     playerId: v.id("players"),

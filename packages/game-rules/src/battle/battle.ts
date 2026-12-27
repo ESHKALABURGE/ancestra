@@ -18,7 +18,8 @@
 //   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
 //   skipped-turn.ts  a turn that is skipped because its player ran out of time in a live match
 //
-// Not built: running away is card #199.
+// Running away is not a battle rule: the map ends the fight (convex/fights.ts), and running-away.ts here only
+// says whether a player can pay for it.
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
