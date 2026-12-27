@@ -25,4 +25,4 @@ Each map says where its **entrance** is, where its **boss** stands if it has one
 | `#` | Rock |
 | `T` | Trees |
 
-What each type does is in [docs/design/world.md](../../docs/design/world.md) section 6, and in code in one list, `TILE_TYPES` in `packages/contracts/src/world.ts`. Run `npm run validate:content` to check a change.
+What each type does is in [docs/design/world.md](../../docs/design/world.md) section 6, and in code in one list, `TILE_TYPES` in `packages/contracts/src/world.ts`. Run `npm run validate:content` to check a change. It also checks the rules every map obeys, and says which map and which tile breaks one.
