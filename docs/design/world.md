@@ -164,15 +164,24 @@ Regions lock and unlock as a whole, so this is always a map in another region. C
 - Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
 - Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
 
-### 3.4 Open: a penalty
+### 3.4 The penalty: an energy fine
 
-Kristian would like a penalty when a player is moved out of a region this way, agreed as part of the objection system. `D-12` says disputes are cosmetic only, so this needs all four. It is on the [meeting agenda](../MEETING_AGENDA.md), and there is no penalty until it is agreed.
+All four voted for a penalty (#161), and Kristian chose an energy fine. It is paid when a player removes a task and that locks the region they are standing in. It comes on top of the rest of this section.
+
+- The fine is a **fixed amount of energy**. Jasper sets it, as one named setting in the economy file (`D-47`).
+- It is always **owed**, and comes off the energy the player earns next. It is never taken from unspent energy, because that is cleared at the daily reset anyway, so removing a task just before the reset would cost nothing.
+- It is added to any energy already owed (section 3.3), and stays until it is paid.
+- One removal costs one fine. Ticking the task again does not cancel it.
+- Before the player confirms the removal, the game says which region locks, where they will be moved, and how much energy they will owe.
+- Losing any other unlock costs no fine.
 
 ### 3.5 Checked for abuse
 
 - **Tick, spend, then remove for free energy:** closed by owed energy.
 - **Staying in a locked region by never leaving:** closed by the move.
-- **Honest mistakes:** removing a wrong tick costs only what that tick gave.
+- **Honest mistakes:** removing a wrong tick costs only what that tick gave, unless it locks the region the player is standing in. Then the fine applies too, and the player is told before confirming.
+- **Walking out of the region before removing the task:** avoids the fine. The vote covers only the region a player is standing in, so this is left open and watched when playing.
+- **Leaving a false tick up to avoid the fine:** possible, and the reason the amount should stay small. The others can still object to the tick.
 
 ## 4. Each player's daily reset (`D-78`)
 
