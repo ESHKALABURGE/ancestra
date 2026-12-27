@@ -234,8 +234,8 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-- Only **encounter tiles** can start a fight. Empty tiles, entrances and boss tiles never start a wild one.
-- Each move onto an encounter tile has a **1 in 10** chance of starting a fight.
+- **Any tile a player can walk on** can start a wild fight. There are no special encounter tiles and no safe paths. The only exceptions are a map's entrance and a boss's tile.
+- Each move has a **1 in 10** chance of starting a fight.
 - After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
 - Both numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
 - The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
@@ -245,11 +245,15 @@ Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 
 | On a typical active day of 100 energy (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
-| Fights, if all of it goes on hunting in encounter tiles | About 33 |
-| Fights, if half of it does | About 16 |
-| Walking from the start map to the boss | About 12 energy and 2 fights, if half the tiles are encounter tiles |
+| Fights, if all of it goes on walking | About 33 |
+| Fights, if half of it does | About 17 |
+| Crossing one map, 15 moves | About 1 fight |
+| Walking from the start map to the boss | About 12 energy and 4 fights, usually between 2 and 6 |
 
-**Watch in the first playtest:** EX. At about 100 wins for a full team, a player who only hunts could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
+**Watch in the first playtest:**
+
+- **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
+- **Travel.** Every walk now brings fights, about 4 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
 The two encounter numbers are world settings and belong with the region files. The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
@@ -257,5 +261,5 @@ The two encounter numbers are world settings and belong with the region files. T
 
 - **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
 - **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
-- **Pacing back and forth on one encounter tile and its neighbour:** allowed. It is ordinary hunting, and every move is paid for.
-- **Using up the quiet moves on empty tiles:** gains nothing, because those moves cost the same.
+- **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
+- **Stepping on and off an entrance to use up the quiet moves:** gains nothing, because those moves cost the same.
