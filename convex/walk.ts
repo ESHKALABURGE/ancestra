@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values";
+import { tileAt } from "../packages/contracts/src/index.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
-import { neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
+import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { findMap, findRegion, mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { mutation, query } from "./_generated/server";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { TRAVEL_ENERGY_PER_MAP, WALKING, WILD_ENCOUNTER_REF } from "./standIns";
+import { TRAVEL_ENERGY_PER_MAP, WALKING } from "./standIns";
 import { gateOf, regionsOpenTo } from "./unlocks";
 import { WORLD } from "./world";
 
@@ -18,7 +19,7 @@ export const here = query({
     if (!saved) return null;
     const { position, energy, movesLeft } = asOfToday(saved, Date.now());
     const fight = await openFight(ctx, saved._id);
-    const { entrance, boss } = findMap(WORLD, position);
+    const { entrance, boss, tiles } = findMap(WORLD, position);
     return {
       position,
       fight: fight && { kind: fight.kind },
@@ -27,6 +28,7 @@ export const here = query({
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       boss: boss?.tile ?? null,
+      tiles,
     };
   },
 });
@@ -64,24 +66,30 @@ export const worldMap = query({
   },
 });
 
-const REFUSALS: Record<Exclude<Refusal, "locked">, string> = {
+const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   edge: "That is the edge of the world.",
   "not-made": "Nothing is made there yet.",
   "no-crossing": "There is no way through here. Regions join in the middle of the side they share.",
+  corner: "There is no room to squeeze through there.",
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
 
 /** One step. The browser only sends a direction. */
 export const move = mutation({
-  args: { direction: v.union(v.literal("up"), v.literal("down"), v.literal("left"), v.literal("right")) },
+  args: { direction: v.union(...DIRECTIONS.map((direction) => v.literal(direction))) },
   handler: async (ctx, { direction }) => {
     const player = await playerForChange(ctx);
     if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
     const isOpen = await regionsOpenTo(ctx, player);
     const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
-      if (step.reason !== "locked") throw new ConvexError(REFUSALS[step.reason]);
-      const region = findRegion(WORLD, neighbour(player.position, direction)!.region)!;
+      if (step.reason !== "locked" && step.reason !== "blocked") throw new ConvexError(REFUSALS[step.reason]);
+      const refused = neighbour(player.position, direction)!;
+      if (step.reason === "blocked") {
+        const { label } = tileAt(findMap(WORLD, refused), refused.tile);
+        throw new ConvexError(`You cannot walk onto ${label.toLowerCase()}.`);
+      }
+      const region = findRegion(WORLD, refused.region)!;
       const { level, bossBeaten } = gateOf(region, player)!;
       const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
       throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);
@@ -92,12 +100,12 @@ export const move = mutation({
     await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
     // A fight needs a team. Only a player made before the starter creature existed has none.
-    if (step.encounter && player.teamIds.length > 0) {
+    if (step.encounterRef && player.teamIds.length > 0) {
       // What the map hands to the battle (docs/design/world.md section 2.2). The encounter's own id is its row's id.
       await ctx.db.insert("encounters", {
         playerId: player._id,
         kind: "wild",
-        encounterRef: WILD_ENCOUNTER_REF,
+        encounterRef: step.encounterRef,
         position,
         teamIds: player.teamIds,
         seed: Math.floor(Math.random() * 2 ** 32),

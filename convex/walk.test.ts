@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Doc } from "./_generated/dataModel";
 import { api } from "./_generated/api";
+import { tileAt } from "../packages/contracts/src/index.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { emptyGame, newPlayer } from "./test.setup";
+import { START, WORLD } from "./world";
 
 // No step in this file starts a fight. Those are tested in fights.test.ts.
 beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.99));
@@ -12,6 +15,20 @@ type Game = ReturnType<typeof emptyGame>;
 /** Changes the only player in the test directly, to set up a situation. */
 const setPlayer = (t: Game, change: Partial<Doc<"players">>) =>
   t.run(async (ctx) => ctx.db.patch((await ctx.db.query("players").first())!._id, change));
+
+/** The first place on the start map with a blocked tile to its right, so these tests survive a redrawn map. */
+function blockedStep() {
+  const map = findMap(WORLD, START);
+  for (let y = 0; y < 15; y++) {
+    for (let x = 0; x < 14; x++) {
+      const next = tileAt(map, { x: x + 1, y });
+      if (tileAt(map, { x, y }).walk && !next.walk) {
+        return { from: { ...START, tile: { x, y } }, direction: "right" as const, label: next.label.toLowerCase() };
+      }
+    }
+  }
+  throw new Error("The start map has no blocked tile to test with");
+}
 
 test("a step costs energy, and the new place is still there next time", async () => {
   const t = emptyGame();
@@ -28,11 +45,28 @@ test("a step costs energy, and the new place is still there next time", async ()
 test("a refused step changes nothing", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  const position = { region: { x: 1, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 14, y: 7 } };
+  const position = { region: { x: 0, y: 1 }, map: { x: 1, y: 0 }, tile: { x: 7, y: 0 } };
   await setPlayer(t, { energy: 20, position });
-  await expect(tala.mutation(api.walk.move, { direction: "right" })).rejects.toThrow(/total level \d+ and after you beat the boss/);
+  await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow(/total level \d+ and after you beat the boss/);
   expect(await tala.query(api.walk.here, {})).toMatchObject({ position });
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
+});
+
+test("a step onto a blocked tile is refused, says what is there, and costs nothing", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const place = blockedStep();
+  await setPlayer(t, { energy: 20, position: place.from });
+  await expect(tala.mutation(api.walk.move, { direction: place.direction })).rejects.toThrow(`You cannot walk onto ${place.label}.`);
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ position: place.from, movesLeft: 0 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
+});
+
+test("the map a player sees is drawn from the map's file", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const here = await tala.query(api.walk.here, {});
+  expect(here!.tiles).toEqual(findMap(WORLD, START).tiles);
 });
 
 test("crossing into the next region saves the new map and remembers it as visited", async () => {
@@ -57,7 +91,7 @@ test("the world map tells open regions from locked ones and marks the maps you h
   expect(regions.map((r) => [r.label, r.open])).toEqual([
     ["Region 1", true],
     ["Region 2", true],
-    ["Locked region", false],
+    ["Region 3", false],
   ]);
   const visited = regions.flatMap((r) => r.maps.filter((m) => m.visited).map((m) => [r.label, m.map]));
   expect(visited).toEqual([["Region 1", { x: 1, y: 1 }]]);
@@ -85,11 +119,11 @@ test("fast travel goes to the entrance of a visited map, for more energy the fur
 test("fast travel is refused without enough energy, to an unseen or locked map, or during a fight", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  await setPlayer(t, { energy: 3, visitedMaps: ["1,1/1,1", "0,1/0,1", "2,1/0,1"] });
+  await setPlayer(t, { energy: 3, visitedMaps: ["1,1/1,1", "0,1/0,1", "0,0/1,2"] });
   await expect(tala.mutation(api.walk.travel, bossMap)).rejects.toThrow("costs 4 energy");
   await expect(tala.mutation(api.walk.travel, { region: middle, map: { x: 0, y: 0 } })).rejects.toThrow("have been to");
   await expect(tala.mutation(api.walk.travel, { region: middle, map: middle })).rejects.toThrow("already on");
-  await expect(tala.mutation(api.walk.travel, { region: { x: 2, y: 1 }, map: { x: 0, y: 1 } })).rejects.toThrow("locked");
+  await expect(tala.mutation(api.walk.travel, { region: { x: 0, y: 0 }, map: { x: 1, y: 2 } })).rejects.toThrow("locked");
   await t.run(async (ctx) => {
     const { _id: playerId, position } = (await ctx.db.query("players").first())!;
     await ctx.db.insert("encounters", {

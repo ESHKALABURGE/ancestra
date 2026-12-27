@@ -1,3 +1,4 @@
+import { crossingProblems, drawingProblems, mapProblems } from "./map-checks.ts";
 import type { z } from "zod";
 import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
@@ -46,6 +47,12 @@ export function checkContent(files: ContentFile[]): CheckResult {
       unchecked.push(path);
       continue;
     }
+    if (folder === "regions") {
+      // Says exactly which tile is wrong. The shape check below could only point at a whole row.
+      const drawing = drawingProblems(data);
+      problems.push(...drawing.map((problem) => `${path}: ${problem}`));
+      if (drawing.length) continue;
+    }
     const result = SHAPES[folder as Folder].safeParse(data);
     if (!result.success) {
       report(result.error);
@@ -77,6 +84,10 @@ export function checkContent(files: ContentFile[]): CheckResult {
       problems.push(`${path}: access.bossRef: no map has a boss called "${access.bossRef}"`);
     }
   }
+  for (const { path, data } of parsed.regions) {
+    problems.push(...data.maps.flatMap(mapProblems).map((problem) => `${path}: ${problem}`));
+  }
+  problems.push(...crossingProblems(parsed.regions));
   for (const { path, data } of parsed.skills) {
     for (const task of data.tasks) {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);

@@ -8,7 +8,7 @@ import { gateOf, regionsOpenTo, requireUnlock } from "./unlocks";
 import { WORLD } from "./world";
 
 type Game = ReturnType<typeof emptyGame>;
-const gate = { region: { x: 1, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 14, y: 7 } };
+const gate = { region: { x: 0, y: 1 }, map: { x: 1, y: 0 }, tile: { x: 7, y: 0 } };
 const player = (t: Game) => t.run(async (ctx) => (await ctx.db.query("players").first())!);
 const setPlayer = async (t: Game, change: Partial<Doc<"players">>) => {
   const { _id } = await player(t);
@@ -48,7 +48,7 @@ test("a gated region needs both the boss and the level, and shuts again if the l
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const { level } = UNLOCKS["locked-region"];
-  const goIn = () => tala.mutation(api.walk.move, { direction: "right" });
+  const goIn = () => tala.mutation(api.walk.move, { direction: "up" });
   const before = { energy: 20, position: gate, quietMovesLeft: 9 };
 
   await setPlayer(t, { ...before, bossesBeaten: ["region-2-boss"] });
@@ -59,7 +59,7 @@ test("a gated region needs both the boss and the level, and shuts again if the l
   await expect(goIn()).rejects.toThrow("boss");
   await setPlayer(t, { bossesBeaten: ["region-2-boss"] });
   await goIn();
-  expect(await tala.query(api.walk.here, {})).toMatchObject({ regionLabel: "Locked region" });
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ regionLabel: "Region 3" });
 
   await setPlayer(t, before);
   await setTotalLevel(t, level - 1);

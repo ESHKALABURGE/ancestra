@@ -39,6 +39,7 @@ export default defineSchema({
     day: v.string(),
     energyEarned: v.number(),
     energySpent: v.number(),
+    energyOwed: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
   // A creature's class, purity and stats are worked out from its genes and never saved.

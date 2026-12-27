@@ -32,5 +32,7 @@ export const playerDaySchema = z.object({
   day: z.iso.date(),
   energyEarned: z.number(),
   energySpent: z.number(),
+  /** Energy owed from earlier days that this day had to pay first. Missing means none. */
+  energyOwed: z.number().optional(),
 });
 export type PlayerDay = z.infer<typeof playerDaySchema>;
