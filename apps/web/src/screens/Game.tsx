@@ -2,6 +2,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AppShell, Card, DEFAULT_DESTINATION, PageFrame } from "../ui-kit";
+import { CollectionScreen } from "./CollectionScreen";
 import { CreatePlayerScreen } from "./CreatePlayerScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -23,6 +24,8 @@ export function Game() {
         <TasksScreen />
       ) : screen === "profile" ? (
         <ProfileScreen />
+      ) : screen === "team" ? (
+        <CollectionScreen />
       ) : (
         <Card>This screen is not built yet.</Card>
       )}

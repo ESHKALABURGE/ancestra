@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as classes from "../classes.js";
+import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
 import type * as players from "../players.js";
 import type * as reset from "../reset.js";
@@ -27,6 +29,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  classes: typeof classes;
+  creatures: typeof creatures;
   crons: typeof crons;
   players: typeof players;
   reset: typeof reset;
