@@ -172,6 +172,12 @@ test("a player who cannot pay for the boss is told so, and cannot press Fight", 
   expect(fightButton()).toContain("disabled");
 });
 
+test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
+  serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
+  expect(words()).toContain("You can fight it again from 03:00, when your next day starts.");
+  expect(fightButton()).toContain("disabled");
+});
+
 test("with no boss on offer, nothing is said about one", () => {
   serverSays({ here: { ...here(false), boss: { x: 4, y: 6 } }, fight: null });
   expect(words()).not.toContain("escorts");

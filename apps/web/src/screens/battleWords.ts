@@ -327,13 +327,18 @@ export function runAwayWords({ offered, moves, energy }: RunAwayToSay): string {
 export interface EntryCostToSay {
   energy: number;
   canPay: boolean;
+  /** When the player's next day starts, if they have had today's fight with a boss they have beaten. */
+  opensAgainAt?: string;
 }
 
 /**
  * What a boss fight costs to enter, said before the player presses Fight (docs/design/battle.md section 3.3).
- * The cost, and whether the player can pay it, are the server's: nothing is worked out here.
+ * The cost, and whether the player can pay it or must wait, are the server's: nothing is worked out here.
  */
-export function entryCostWords({ energy, canPay }: EntryCostToSay): string {
+export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
+  if (opensAgainAt !== undefined) {
+    return `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
+  }
   const cost = `Fighting this boss costs ${tidy(energy)} energy`;
   return canPay
     ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`

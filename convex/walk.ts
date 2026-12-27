@@ -40,7 +40,7 @@ export const here = query({
       sideEntrances: findMap(WORLD, position).sideEntrances,
       boss: boss?.tile ?? null,
       /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
-      bossOffer: fight || contest || deciding ? null : await bossOfferFor(player),
+      bossOffer: fight || contest || deciding ? null : await bossOfferFor(ctx, player),
       tiles,
     };
   },

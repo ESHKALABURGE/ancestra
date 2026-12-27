@@ -146,7 +146,7 @@ The battle side picks the actual wild creatures from the table, using its own se
 
 **Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
 
-- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there.
+- **Stepping onto the boss's tile only offers the fight,** with its cost (#381). The player presses Fight, or walks on and pays nothing. A player without enough energy is told so there, and so is a player who has beaten this boss and already had today's fight with it (`docs/design/battle.md` section 3.3).
 - **Pressing Fight is the confirmation.** The server opens the fight, charges the cost once and starts the battle, all in one step. If any part is refused, nothing is saved or charged.
 - Resuming an interrupted fight never charges again, and running away does not give the cost back.
 - **While no boss is ready, the tile does nothing.** There is no offer and no error, and the player walks on as normal.

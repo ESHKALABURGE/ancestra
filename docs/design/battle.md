@@ -178,12 +178,20 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
 - **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
 - **The first win opens the locked region**, together with the total level it needs (`D-32`).
-- After that the boss stays on its tile and can be fought again at the same cost. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
+- **Until a player has beaten the boss, they can try it as often as they can pay.**
+- **Once they have beaten it, they get one fight against it a day**, at the same cost. The group settled this at the merge meeting on 27 December.
+  - The day is the player's own, and turns over at their reset time (`D-78`).
+  - Every fight they enter counts, win, lose or run away. Turning back before pressing Fight is not entering, so it does not count.
+  - The day of the first win counts as that day's fight, so the next one is the following day.
+  - A player who has had the day's fight is told when the next one opens, and is refused before any energy is taken.
+  - How many fights a day is one setting, `DAILY_FIGHTS_WITH_A_BEATEN_BOSS` in `convex/bossSettings.ts`.
+- The boss stays on its tile after it is beaten. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
 
 ### 3.4 Checked for abuse
 
-- **Farming the boss all day.** Limited by the entry cost and the daily energy reset. No bonus EX, so the boss is not the best place to farm EX.
+- **Farming the boss all day.** Closed by the one fight a day once it is beaten. No bonus EX, so the boss is not the best place to farm EX.
 - **Free retries.** Closed by charging on entry and not on a win.
+- **Running away to keep the day's fight.** Closed: a fight that was entered counts, however it ends.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
 

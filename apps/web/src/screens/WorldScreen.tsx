@@ -121,7 +121,7 @@ function MapCard({ onBossFight }: { onBossFight: (encounterId: FightView["encoun
           <p>
             <Button
               variant="primary"
-              disabled={!here.bossOffer.canPay}
+              disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined}
               onClick={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
             >
               Fight
