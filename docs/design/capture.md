@@ -69,7 +69,7 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 - **Buying a certain capture.** Closed by the ceiling, which the capture modifier cannot lift either.
 - **Counting the same thing twice.** A creature's own difficulty and its map's modifier both move the same chance. Keeping the modifier neutral outside the starting maps stops rare creatures being made harder twice.
 - **Padding and judgement calls:** none. Capture gives no XP, energy or EX, and the server does every roll.
-- **Is it more than version 1 needs.** One table, three prices, four words, and one number on each encounter table. Nothing new is saved per player.
+- **Is it more than version 1 needs.** One table, three prices, four words, and one number on each encounter table. Nothing new is saved per player; one row is saved per wild creature tried (section 10).
 
 ## 9. Left out of version 1
 
@@ -86,4 +86,4 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 
 - **Jason:** the capture difficulty of each wild creature as one of a few named levels (#47).
 - **Jasper:** the three boost prices (#37), and how the capture step and the four words look.
-- **Kristian:** nothing new. No capture data is saved per player.
+- **Kristian:** one small table. No capture data is saved per player, but each creature gets one try (section 1), so something has to remember that the try was used. One row is saved per wild creature tried, for that fight: the fight, the player, which creature it was, how many boosts were used, the energy they cost, whether it was caught, the new creature if it was, and when. The chance and the number rolled are never saved.
