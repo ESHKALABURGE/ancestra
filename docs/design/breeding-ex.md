@@ -2,7 +2,7 @@
 
 **Owner:** Justin. This note holds the locked design for how genes pass from parents to offspring and how EX progress is earned. Decisions are logged in `DECISIONS.md`; this file holds the detail.
 
-Not covered here: breeding limits, the energy cost, the hatch timer and releasing creatures (#56, which waits on the economy file).
+Breeding limits, nests, the hatch timer and releasing creatures are in section 3. The energy price of breeding is set in the economy file (#37).
 
 ## 1. How genes pass from parents to offspring (`D-64`, #55)
 
@@ -37,6 +37,8 @@ If no skill fits all four, nothing happens.
 - in between: in proportion.
 
 Both ends are settings. As an illustration only: 2% per slot for pure parents, rising to 10% for fully mixed ones. Mixed lines are unpredictable; pure lines breed true.
+
+The chance also rises with how many times the two parents have already bred (section 3.2).
 
 ### 1.3 What an offspring starts with
 
@@ -125,3 +127,78 @@ There is a ceiling: the hardest ordinary wild fight is about as strong as a good
 | Choosing which gene trains | Justin chose the random pick so each win has a small surprise. |
 | Points for the skills used in the fight | It rewards dragging out easy fights until every skill has been used. |
 | A formula comparing team strength | With no levels there is nothing clean to compare; one value per encounter does the job. |
+
+## 3. Breeding limits, nests and the hatch timer (settles #56)
+
+Already fixed by the group: any two creatures can breed, paid in energy, and the offspring hatches after a set time (`D-27`). There is no daily energy cap (`D-59`). The hatch timer pauses while breeding is locked (`D-68`).
+
+### 3.1 A creature can breed five times
+
+- Every creature has a **breed count**. It starts at 0 and is saved for good. Each egg adds one to both parents.
+- A creature that has bred **five times** cannot be a parent again. Five is a setting.
+- The creature shows how many breeds it has left, for example "3 of 5 left". This is a count, not odds, so it is not hidden.
+- A captured creature starts at 0, and so does every offspring.
+
+### 3.2 Mutation rises with the breed count
+
+This builds on section 1.2. The mutation chance per slot now has two inputs:
+
+- the two parents' average purity, as before, and
+- how many times the two parents have already bred: the more they have bred, the higher the chance.
+
+How much each input adds is a setting. What a mutation can do is unchanged: the same class, the same tier or lower, and never a rare skill.
+
+Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. The number stays hidden.
+
+### 3.3 Five nests
+
+- A player has **five nests**. Each holds one egg. Five is a setting.
+- A pair can be bred whenever a nest is free.
+- The same creature can be a parent of several eggs at once. Each egg uses one breed from each parent.
+- The offspring's genes are worked out when breeding starts, with seeded randomness, and saved with the egg. Waiting, or closing the app, changes nothing. The player sees them when the egg hatches.
+- Both parents can go on fighting while an egg waits.
+- A hatched egg stays in its nest until the player collects it. The nest is free again once it is collected.
+
+### 3.4 The hatch timer: one to three days
+
+- The timer is real hours from the moment breeding starts. It does not follow the daily reset.
+- It scales with **how rare the two parents' genes are**. If all ten are of the commonest level the egg takes 24 hours. If all ten are of the rarest level it takes 72 hours. In between it is in proportion. Both ends are settings.
+- It is worked out from the parents' genes, which the player can see, and not from the egg's. So the timer never gives away what is inside.
+- The exact time is shown before the player pays.
+- The rarity levels are Jason's (#136). Until they exist every egg takes 24 hours.
+- Nothing shortens the timer. It pauses while breeding is locked (`D-68`).
+
+### 3.5 What it costs
+
+Breeding costs energy, paid when breeding starts and not given back. The amount, and whether it is the same for every egg, is Jasper's, set in the economy file together with every other energy price (#37).
+
+### 3.6 Releasing creatures
+
+- A player can release a creature for good. Nothing is given back.
+- A player cannot release their last creature, or one that is in a fight or a draft.
+- Releasing a parent does not affect an egg already in a nest.
+
+### 3.7 Checked for abuse
+
+- **Cloning a perfect pair for ever.** Closed by the cap: one pair gives at most five offspring.
+- **Breeding from the offspring instead.** Allowed; it is the breeding loop. Each offspring is a coin flip per slot plus mutation, not a copy, and each costs energy and time.
+- **A rare gene multiplying five times in one day.** Five nests allow it. The cap, the longer timer for rare parents and the energy price hold it back, and the price is the main brake. This is noted for the economy file (#37).
+- **Reading the egg from the timer.** Closed: the timer comes from the parents' visible genes.
+- **Counting the same thing twice.** The cap and the rising mutation chance both weigh on heavy breeding of one creature. Accepted. If version 1 has to shrink, the rising mutation chance is the first to go.
+- **Padding and judgement calls:** none. The server works out every count, chance and timer.
+- **Is it more than version 1 needs.** A counter on each creature, five nests, one timer formula and one more input to the mutation chance.
+
+### 3.8 Left out of version 1
+
+| Left out | Why |
+|---|---|
+| Spending energy to hatch sooner | It would let energy skip the one wait in the game. |
+| A rest period for a creature between breedings | The cap and the nests already limit it. |
+| A limit on the size of a collection | Not needed among four players. |
+| Getting something back for a released creature | It would turn breeding into a way to make energy. |
+
+### 3.9 What this needs from the others
+
+- **Jason:** the rarity level of each gene (#136), for the hatch timer.
+- **Jasper:** the breeding price (#37), and how the nests, the breeds left and the mutation word look.
+- **Kristian:** new saved data: a breed count on each creature, and each player's nests. It goes through the shared data shapes (#33).
