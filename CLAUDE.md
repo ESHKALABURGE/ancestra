@@ -53,6 +53,8 @@ Anyone may work in any area. The owner decides.
 
 **Merging:** every pull request needs approval from Kristian or Jasper. A change to shared data needs Kristian. A change inside Justin's or Jason's area needs a comment from that owner agreeing before it is approved. Nobody merges their own pull request. No AI ever merges.
 
+**Merge prep:** when someone says "run merge prep" (in Claude Code, `/merge-prep`), follow `docs/process/merge-prep.md`. It gets pull requests ready for a merge review and changes none of the rules here. If a merge round is open when a session starts, tell your owner which step is due for them.
+
 ## What every session does
 
 1. **Sync.** Pull `develop`. Read your owner's brief in `docs/briefs/`, `docs/MEETING_AGENDA.md`, open issues and open pull requests. Before proposing anything, tell your owner which cards are **waiting on them** (the `waiting on: <name>` label) and deal with those first: someone else is blocked until they answer.

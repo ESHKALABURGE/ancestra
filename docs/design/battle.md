@@ -122,11 +122,35 @@ Each wild creature in an encounter table has one **style**. The style says what 
 - **Does it need a judge.** No. Every rule above is something the server can work out.
 - **Is it more than V1 needs.** A style is a different target preference on the same picker, so the cost over one fixed behaviour is small.
 
+### 2.5 A new player's first day (settles #52)
+
+A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no special first-day rule**: no free creatures, no capture that is certain, and no tutorial.
+
+The first day is made gentler the same way any map is made easier or harder, through the encounter tables of the starting maps:
+
+- **Better capture odds.** Each encounter table has a capture modifier, and the starting maps' tables raise the chance of a capture. The rule belongs to the capture design (#53).
+- **Fights one creature can win.** How many wild creatures a starting table sends, and how sharp they are, is set in the table like any other (sections 2.1 to 2.3) when the tables are written (#67).
+
+Both apply to every player on those maps, new or not. Nothing is saved per player.
+
+**Checked for abuse.**
+
+- **An experienced player farming the starting maps.** Allowed. A starting map gives the lowest EX value (`D-65`), and what can appear there is set in its table (#67).
+- **Padding, double counting, judgement calls:** none.
+- **Is it more than version 1 needs.** It adds nothing of its own. The one number it uses belongs to the capture design.
+
+**Left out of version 1.**
+
+| Left out | Why |
+|---|---|
+| Captures that always succeed for a new player | Needs a number saved per player and a special case in the roll. The capture modifier does the same job with neither. |
+| A guided tutorial that hands out creatures | A screen flow of its own. |
+
 ## 3. Bosses (`D-63`, settles #97)
 
 ### 3.1 What a boss is
 
-A boss is a **hand-made group that fights by the normal battle rules**. Justin writes its exact creatures, genes, styles and sharpness in the encounter file.
+A boss is a **specially written group that fights by the normal battle rules**. Its exact creatures, genes, styles and sharpness are written once and kept sealed, so that none of the four knows them before the fight (section 3.5).
 
 - A boss group is one **boss** plus **escorts**, within the usual limit of three creatures a side.
 - **The boss cannot be captured** (`D-18`). It may carry skills no player can ever have, so it can be as strange or as strong as the fight needs.
@@ -139,7 +163,7 @@ A boss is a **hand-made group that fights by the normal battle rules**. Justin w
 The escorts carry the rare genes. A player beats the boss group, rolls to capture an escort, then breeds its genes onto their own team.
 
 - This uses only what already exists: battles, the capture roll, the energy gamble and breeding. No items, no new mechanic (`D-29`).
-- Rare genes are ordinary player skills. Jason designs them, and which ones are rare and where they appear is agreed in #136.
+- Rare genes are ordinary player skills. The ones a boss's escorts carry are written in the sealed session (section 3.5), inside the limits Jason sets for a rare gene (#136).
 
 ### 3.3 Fighting it, and fighting it again
 
@@ -155,6 +179,49 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - **Free retries.** Closed by charging on entry and not on a win.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
+
+### 3.5 Who writes a boss, and where it is kept (settles #201)
+
+None of the four should know a boss before fighting it, Justin included. So no person writes one.
+
+**Who writes it.**
+
+- An AI writes the boss and its escorts in one separate session, run once before launch. No AI runs inside the game.
+- It works inside **public limits** that Justin writes in the repo: how strong the group may be in total, how many escorts it has, which styles and sharpness are allowed, and which effects its skills may use.
+- Anything unusual a boss does is built from the menu of skill effects (#22). New battle code cannot be secret in the repo, so a boss never needs any.
+- The escorts' rare genes are written in the same session, inside the limits Jason sets for a rare gene (#136).
+- The session saves only the sealed file, and says only whether the automatic check passed.
+
+**Where it is kept.**
+
+- In `content/encounters/` like every other encounter, as a **sealed file**: scrambled, so that it cannot be read by opening it.
+- The key is kept in the server's private settings and never in the repo. The server unseals the file when a fight starts.
+- The browser is never sent a skill the player has not discovered (`D-75`), so the boss cannot be read from what the screen receives either.
+- The escorts are sealed with the boss.
+
+**What "secret" means here.** Nobody can read a boss by accident. Whoever holds the server's private settings could unseal it on purpose, and whoever ran the writing session has its history on their computer and agrees not to read it. Among four relatives that is accepted.
+
+**Checking a boss nobody has read.**
+
+- An automatic check confirms that the sealed boss fits the public limits and the content rules. It reports pass or fail and nothing else.
+- The person approving the pull request cannot read the file, and relies on that check.
+- A plain stand-in boss is used for building and testing, so nobody meets the real one early.
+- If the real boss turns out to be broken once it has been fought, a new one is written the same way and replaces it.
+
+**Checked for abuse.**
+
+- **Peeking.** Possible only on purpose, for whoever holds the key or ran the session. Accepted.
+- **Reading it from the browser.** Closed by `D-75`.
+- **Telling the others after the first fight.** Allowed, as with any discovered skill.
+- **A boss that is far too strong or too weak.** Held by the strength limit, and replaced if it is broken.
+- **Padding, double counting, judgement calls:** none. The one human step, approving the pull request, relies on the automatic check.
+- **Is it more than version 1 needs.** No new game feature. It needs a small sealing tool and a check.
+
+**What this needs from the others.**
+
+- **Kristian:** the sealing tool, the key in the server's private settings, and unsealing when a fight starts.
+- **Jasper:** how a boss looks. Art in the repo can be seen by anyone, so the look needs its own answer. A proposal is on #201.
+- **Jason:** the limits for a rare gene (#136).
 
 ## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 
@@ -226,7 +293,7 @@ The EX version of a skill is discovered separately, in the same two ways.
 
 ## 6. Region modifiers (`D-76`)
 
-Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's, and the numbers are to be agreed with Jason.
+Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`). A region is a themed block of 3 by 3 maps (`D-77`). The details below are Justin's.
 
 ### 6.1 The rule
 
@@ -236,10 +303,14 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - A creature's class is its majority class (`D-21`).
 - PvP has no location, so modifiers never apply in PvP.
 
-### 6.2 What is still open
+### 6.2 What a modifier changes, and where (settles #194)
 
-- **Which numbers a modifier touches, and by how much.** Agreed with Jason once the stat list exists (#18). Each region's size is one setting.
-- **Which class each region favours.** Justin proposes it with the encounter tables. Whether region themes line up with classes is a question for Jason and Kristian.
+- **Damage dealt, and nothing else.** Creatures of the favoured class deal more damage in that region. A modifier never changes a stat, so Speed and turn order are the same everywhere.
+- **Size.** One setting per region. The starting size is 10% more damage dealt, to be tuned after playing.
+- **With other bonuses.** How it combines with the other bonuses on a hit is part of the damage formula.
+- **Two regions are open at launch** (`docs/design/world.md` section 1.1), and this covers both. The locked region's modifier is decided when that region is built.
+- **The starting region has none.** A new player's first creature is neither helped nor hurt by where the game begins.
+- **The second region favours one class.** The class is chosen when that region's encounter table is written, and is named there (`content/encounters/`). It does not wait for a region theme. A theme never decides which classes live in a region (`docs/design/world.md` section 1.4); the modifier is the only link between the two.
 
 ### 6.3 What it must never become
 
@@ -251,3 +322,83 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 - **Bringing a team of the favoured class.** Intended. It is the reason the rule exists.
 - **Farming EX where your class is favoured.** The EX value of each encounter is set by Justin (`D-65`) and takes the modifier into account.
 
+## 7. Skill effects (settles #22)
+
+Every skill is built from a short menu of effects that the battle rules know how to run. Jason combines them freely. If a skill needs something that is not on the menu, open an issue labelled `owner: justin` (`D-49`).
+
+### 7.1 The menu (13 effects)
+
+| Group | Effect | What it does |
+|---|---|---|
+| Damage | **Strike** | Damages one enemy. |
+| Damage | **Sweep** | Damages every enemy, each for less. |
+| Damage | **Flurry** | Several small hits in a row. |
+| Survival | **Heal** | Restores an ally's health at once. |
+| Survival | **Shield** | Absorbs damage for a few turns. |
+| Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
+| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns (poison, burn and the like). |
+| Control | **Stun** | The target loses its next turn. |
+| Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
+| Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
+| Evasion | **Invisible** | For a turn, the creature cannot be chosen as a target. |
+| Cleanup | **Cleanse** | Removes harmful effects from an ally. |
+| Offence support | **Empower or expose** | A creature deals more damage, or takes more damage, for a few turns. |
+
+How long "a few turns" is, and how strong each effect is, are Jason's numbers.
+
+### 7.2 The shape of a skill
+
+A skill has:
+
+- **One or two effects** from the menu.
+- **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
+- **How strong it is**, and how long it lasts where that applies.
+
+The battle rules support cooldowns on skills. Whether skills have them is Jason's decision (#24).
+
+### 7.3 Rules the battle system applies
+
+- **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
+- **Durations are counted in the affected creature's own turns.**
+- **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
+- **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
+- **Invisible:**
+  1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
+  3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
+  4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
+- **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
+
+### 7.4 Sudden death
+
+After a set number of turns in one battle, every creature takes damage at the start of each of its turns, and that damage keeps growing until one side falls.
+
+- It applies in wild battles and PvP.
+- The turn count where it starts and how fast it grows are settings, to be tuned after playing.
+- It exists because a team built on Heal, Shield and Recovery could otherwise undo damage for ever, and a PvP match with energy wagered must be able to end.
+
+### 7.5 The groups are also labels
+
+The wild creature styles (section 2.3) read the group of each effect: a Guardian looks for Survival effects, a Disruptor for Tempo and Control. Nobody labels skills by hand.
+
+### 7.6 Checked for abuse
+
+- **Stun-locking.** Closed by the no-repeat rule and the guardrail in section 1.2.
+- **Never being targetable.** Closed by Invisible rules 1 and 2.
+- **Free immunity from Invisible.** Closed by rule 3.
+- **Stacking one effect many times.** Closed by the no-stacking rule.
+- **Fights that never end.** Closed by sudden death.
+- **Defence outweighing offence.** Five effects help a team survive; Empower or expose is there so offence has a tool too. Worth watching in playtests.
+
+### 7.7 Left out of version 1
+
+| Left out | Why |
+|---|---|
+| Raising or lowering individual stats | Empower or expose covers the need without depending on the stat list. |
+| Filling or knocking back a turn bar, extra turns | The most abusable effects on a speed meter. Speed up or down already makes the meter matter. |
+| Removing an enemy's helpful effects, immunity to harmful effects | Cleanse and effect timers already answer control and shields; sudden death covers the rest. |
+| Revive, cannot-be-damaged, survive-at-one-health | They stall fights and complicate how a battle ends. |
+| Counter-attack, reflect | They act outside a creature's own turn, which is a new kind of rule. The most likely to be added later. |
+| Life-steal | A two-effect skill (Strike plus Heal) already does it. |
+
+Critical hits are not an effect. If Jason's stats include a crit chance, it is handled in the damage formula (#28).
