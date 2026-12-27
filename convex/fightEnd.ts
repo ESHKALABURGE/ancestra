@@ -26,7 +26,7 @@ export async function finishFight(
   endedBy: "played" | "reset",
 ) {
   if (fight.outcome || fight.playerId !== player._id) throw new Error("This fight cannot be finished.");
-  const after = afterFight(player, result, { world: WORLD, settings: WALKING });
+  const after = afterFight(player, result, { world: WORLD, settings: WALKING }, Math.random);
   if (!after) throw new ConvexError("You do not have enough energy to run away.");
   const { position, energy, movesLeft, quietMovesLeft } = after.walker;
   const beatBoss = fight.kind === "boss" && result === "win" && !player.bossesBeaten.includes(fight.encounterRef);

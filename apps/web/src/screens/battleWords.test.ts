@@ -324,10 +324,10 @@ test("no sentence shows an id, and every sentence ends as a sentence", () => {
 
 test("how a fight ended is told in plain words, with the daily reset named when it ended the fight", () => {
   expect(resultWords("win", "played")).toBe("You won. You stay where you are.");
-  expect(resultWords("loss", "played")).toBe("You lost, and woke up at the entrance of this map.");
+  expect(resultWords("loss", "played")).toBe("You lost, and woke up at an entrance of this map.");
   expect(resultWords("fled", "played")).toBe("You ran away. You stay where you are.");
   expect(resultWords("loss", "reset")).toBe(
-    "This fight was still going at your daily reset, so it ended as a loss. You woke up at the entrance of this map.",
+    "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map.",
   );
   expect(resultWords(null, null)).toBe("The fight is over.");
 });

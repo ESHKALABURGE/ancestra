@@ -4,7 +4,7 @@ import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayer } from "./test.setup";
-import { gateOf, regionsOpenTo, requireUnlock } from "./unlocks";
+import { gateOf, hasUnlock, regionsOpenTo, requireUnlock } from "./unlocks";
 import { WORLD } from "./world";
 
 type Game = ReturnType<typeof emptyGame>;
@@ -42,6 +42,22 @@ test("every mechanic and region in the table is shut below its level and open at
     await check();
     expect((await tala.query(api.unlocks.list, {}))!.unlocks.find((u) => u.id === id)).toMatchObject({ reached: true });
   }
+});
+
+test("rare creatures are on the list, and lock again when the level is lost", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const { level } = UNLOCKS["rare-creatures"];
+  const has = async () => {
+    const saved = await player(t);
+    return t.run((ctx) => hasUnlock(ctx, saved, "rare-creatures"));
+  };
+  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "Region 3"]);
+  expect(await has()).toBe(false);
+  await setTotalLevel(t, level);
+  expect(await has()).toBe(true);
+  await setTotalLevel(t, level - 1);
+  expect(await has()).toBe(false);
 });
 
 test("a gated region needs both the boss and the level, and shuts again if the level is lost", async () => {

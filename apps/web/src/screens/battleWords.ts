@@ -291,8 +291,8 @@ export function resultWords(result: EncounterResult | null, endedBy: "played" | 
   if (result === "fled") return "You ran away. You stay where you are.";
   if (result === "loss") {
     return endedBy === "reset"
-      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at the entrance of this map."
-      : "You lost, and woke up at the entrance of this map.";
+      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map."
+      : "You lost, and woke up at an entrance of this map.";
   }
   return "The fight is over.";
 }
