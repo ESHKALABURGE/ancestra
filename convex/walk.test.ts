@@ -1,8 +1,12 @@
 // @vitest-environment edge-runtime
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Doc } from "./_generated/dataModel";
 import { api } from "./_generated/api";
 import { emptyGame, newPlayer } from "./test.setup";
+
+// No step in this file starts a fight. Those are tested in fights.test.ts.
+beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.99));
+afterEach(() => vi.restoreAllMocks());
 
 type Game = ReturnType<typeof emptyGame>;
 /** Changes the only player in the test directly, to set up a situation. */
