@@ -17,7 +17,7 @@ Every creature body and swappable genetic part shares one exact pixel rig contra
    1. Ground shadow (`z = 0`)
    2. Back parts — `Tail` (`z = 10`) & optional `mantleBack` (`z = 10`, wings/capes behind the body)
    3. Class Base Body silhouette (`z = 20`)
-   4. Mid/Front parts — optional `mantleFront` (`z = 30`, shoulder collar/shell in front of body) & near-side `Arms` (`z = 30`)
+   4. Mid/Front parts — optional `mantleFront` (`z = 30`, shoulder collar/shell in front of body), then near-side `Arms` (`z = 30`, always drawn **on top of `mantleFront`** where they overlap)
    5. Upper-face & head parts — `Eyes` (eyes + bold upper-face markings, `~20×16 px`) & `Crown` (`z = 40`)
    6. Programmatic EX sparkle/gleam overlay (`z = 50`, `D-26`)
 4. **Five-part socket contract (matching Jason's locked five parts in `docs/design/creatures.md` §2):** Each class defines whole-integer `{ x, y, flipX }` anchor coordinates on the `96×96` grid for `crown`, `eyes`, `arms`, `mantle`, and `tail`. Every Mantle skill part may ship up to two transparent `96×96` PNG layers (`mantleBack` at `z = 10` and/or `mantleFront` at `z = 30`), both anchored to the class's single `mantle` `{ x, y, flipX }` socket so the renderer and asset validator (`#110`) know the exact file and draw order unambiguously.

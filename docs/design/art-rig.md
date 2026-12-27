@@ -34,12 +34,12 @@ Decision log: `docs/decisions/2026-12-27-creature-canvas-and-rig.md`. Matches Ja
 | **1** | Ground Shadow (`0`) | `shadow` — soft pixel ellipse under feet | Centered `x: 48, y: 84` |
 | **2** | Back Parts (`10`) | `tail` (rear) and optional `mantleBack` (wings/capes behind body) | `tail`: `x: 16–30, y: 54–72` · `mantle`: `x: 24–42, y: 34–54` |
 | **3** | Class Base Body (`20`) | `body` — distinct per-class central silhouette (`D-83`, `#17`) | Core body centered `x: 24–72, y: 24–82` |
-| **4** | Mid / Front Parts (`30`) | Optional `mantleFront` (collar/shoulder shell) and single near-side `arms` layer | `mantle`: `x: 34–56, y: 36–52` · `arms`: `x: 54–74, y: 48–66` |
+| **4** | Mid / Front Parts (`30`) | Optional `mantleFront` (collar/shoulder shell), then single near-side `arms` layer (**`arms` drawn on top of `mantleFront`** where they overlap) | `mantle`: `x: 34–56, y: 36–52` · `arms`: `x: 54–74, y: 48–66` |
 | **5** | Head & Face Parts (`40`) | `eyes` (eyes + bold upper-face markings, `20×16 px` zone) and `crown` (horns/crests/ears) | `eyes`: `x: 48–68, y: 30–46` · `crown`: `x: 40–62, y: 12–28` |
 | **6** | EX Overlay (`50`) | Programmatic EX gleam / sparkle on EX-unlocked parts (`D-26`) | Matches each EX part's drawn bounds |
 
 - **Canvas & Anchor Convention:** Every base body and part PNG is exported on a transparent `96×96` canvas. Each part's JSON declares its own pixel pivot `(pivotX, pivotY)` inside its PNG, and each class defines whole-integer `{ x, y, flipX }` socket coordinates on the `96×96` body canvas where that pivot snaps (with renderer clamping to integer pixels; assets stay within safe margins so shifted parts never clip off-canvas).
-- **Mantle Back/Front Layer Contract:** Every `Mantle` skill part may ship up to two PNG layers — `mantleBack` (`z = 10`) and/or `mantleFront` (`z = 30`) — both anchored to the class's single `mantle` `{ x, y, flipX }` socket. `Arms` renders as one near-side foreground layer (`z = 30`) for V1 simplicity.
+- **Mantle Back/Front Layer Contract:** Every `Mantle` skill part may ship up to two PNG layers — `mantleBack` (`z = 10`) and/or `mantleFront` (`z = 30`) — both anchored to the class's single `mantle` `{ x, y, flipX }` socket. `Arms` renders as one near-side foreground layer (`z = 30`) for V1 simplicity, and is always drawn **on top of `mantleFront`** wherever they overlap.
 - **Eyes phone-readability rule (`D-83`):** Confirms Jason's locked definition of `Eyes` (eyes **plus bold markings across the upper face**) fits cleanly inside the `20×16 px` (`x: 48–68, y: 30–46`) upper-face zone on `96×96` and stays unmistakable at phone size.
 
 ---
