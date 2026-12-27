@@ -32,7 +32,8 @@ const CANCELLED = "This tournament was cancelled.";
 const NO_SUCH_MATCH = "This tournament has no such match.";
 const MATCH_OVER = "This match is already over.";
 
-beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
+// The server's turn timers (#127) are the test's own too, so none is left running after a test.
+beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -330,10 +331,12 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
   await tala.person.mutation(api.draft.pick, { creatureId: tala.creatures[0] });
   await luis.person.mutation(api.draft.pick, { creatureId: luis.creatures[0] });
   expect((await current(mira)).fixtures[0]).toMatchObject({ status: "playing", draftId, matchId: null });
+  // The clock is moved before the match starts: a turn has 30 seconds (#127), so a move five minutes into a
+  // turn would be refused as late.
+  vi.setSystemTime(NOON + 5 * MINUTE);
   vi.spyOn(Math, "random").mockReturnValue(SEED / 2 ** 32);
   const { matchId } = await luis.person.mutation(api.matches.start, {});
   expect((await current(mira)).fixtures[0]).toMatchObject({ status: "playing", draftId, matchId, result: null });
-  vi.setSystemTime(NOON + 5 * MINUTE);
   await play(tala, luis);
 
   const first = (await current(mira)).fixtures[0];
@@ -756,8 +759,8 @@ test("a tournament is cancelled when more than half of its entrants agree, and a
   expect((await current(noel)).state).toBe("running");
 
   // A match is being played when the third vote comes.
-  await started(tala, luis);
   vi.setSystemTime(NOON + 10 * MINUTE);
+  await started(tala, luis);
   expect(await noel.person.mutation(api.tournaments.voteToCancel, { tournamentId: first })).toEqual({ tournamentId: first, state: "cancelled", votes: 3, votesNeeded: 3 });
   const cancelled = await current(noel);
   expect(cancelled).toMatchObject({ tournamentId: first, state: "cancelled", champion: null, needsCheck: false, finishedAt: null });
