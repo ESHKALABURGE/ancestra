@@ -57,7 +57,7 @@ describe("combining damage adjustments", () => {
 
 describe("damage adjustments in a battle", () => {
   test("Empower and Expose are the first two", () => {
-    expect(rules.damageAdjustments).toEqual([empowerAdjustment, exposeAdjustment]);
+    expect(rules.damageAdjustments.slice(0, 2)).toEqual([empowerAdjustment, exposeAdjustment]);
   });
 
   test("both ways of combining them", () => {

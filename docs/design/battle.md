@@ -417,3 +417,22 @@ The wild creature styles (section 2.3) read the group of each effect: a Guardian
 | Life-steal | A two-effect skill (Strike plus Heal) already does it. |
 
 Critical hits are not an effect. If Jason's stats include a crit chance, it is handled in the damage formula (#28).
+
+### 7.8 How changes to a hit's damage combine
+
+Three things can make a hit bigger or smaller today:
+
+- **Empower** on the creature that attacks.
+- **Expose** on the creature that is hit.
+- **The class circle**, when one creature's class is strong against the other's. Which class beats which, and by how much, is Jason's decision: `docs/decisions/2026-12-27-class-circle.md`.
+
+One hit is worked out in this order:
+
+1. The damage formula gives the hit's damage (#28).
+2. Every change that applies is **added together**, and the total is applied once. The changes are not multiplied one on top of another.
+3. A lucky hit multiplies the result, which is then rounded to a whole number.
+4. A shield absorbs what it can, last of all.
+
+**Example:** a 15% class advantage and a 20% Empower on the same hit give 35% more damage, not 38%.
+
+**Adding is a stand-in**, for Justin to confirm. It is one setting, so changing to multiplying touches no other rule.

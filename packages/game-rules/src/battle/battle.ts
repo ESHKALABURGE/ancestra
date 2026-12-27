@@ -16,6 +16,7 @@
 // effect is card #269. Class strengths are card #268. Region modifiers are card #198.
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
+import { classCircleAdjustment, STARTING_CLASS_CIRCLE_SETTINGS } from "./class-circle";
 import { hitDamage, STAND_IN_DAMAGE_FORMULA } from "./damage";
 import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
 import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
@@ -63,7 +64,7 @@ export { suddenDeathShare } from "./turns";
 export const STARTING_BATTLE_RULES: BattleRules = {
   turnOrder: STARTING_TURN_ORDER_SETTINGS,
   damage: STAND_IN_DAMAGE_FORMULA,
-  damageAdjustments: EFFECT_DAMAGE_ADJUSTMENTS,
+  damageAdjustments: [...EFFECT_DAMAGE_ADJUSTMENTS, classCircleAdjustment(STARTING_CLASS_CIRCLE_SETTINGS)],
   settings: STARTING_BATTLE_SETTINGS,
 };
 
