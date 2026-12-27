@@ -14,15 +14,15 @@
       "tier": 1,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Heavy drops weigh down one enemy, which is slower for a few turns, and this creature heals.",
-      "exDescription": "The drops are bigger, so this creature heals more.",
+      "description": "Cold drops find the gaps in one enemy, which takes more damage, and wash the harmful effects off this creature.",
+      "exDescription": "The drops find bigger gaps, so that enemy takes even more damage.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 26, "turns": 3 },
-        { "effect": "heal", "strength": 33 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 55, "turns": 2 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 26, "turns": 3 },
-        { "effect": "heal", "strength": 44 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 71, "turns": 2 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -108,14 +108,15 @@
       "name": "Dew Eyes",
       "tier": 1,
       "rare": false,
-      "target": "self",
-      "description": "Bright drops of dew fall from its eyes, and this creature heals.",
-      "exDescription": "The dew also washes away its harmful effects.",
+      "target": "oneAlly",
+      "description": "Bright drops of dew fall on one friend, who heals and loses its harmful effects.",
+      "exDescription": "The drops are bigger, so the friend heals more.",
       "effects": [
-        { "effect": "heal", "strength": 25 }
+        { "effect": "heal", "strength": 10 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 25 },
+        { "effect": "heal", "strength": 14 },
         { "effect": "cleanse" }
       ]
     },
@@ -218,16 +219,16 @@
       "name": "Stream Darts",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Throws a quick stream of water darts at one enemy, and this creature heals.",
+      "target": "allEnemies",
+      "description": "Throws quick streams of water darts at every enemy, and this creature heals.",
       "exDescription": "One more dart joins the stream.",
       "effects": [
-        { "effect": "flurry", "strength": 19, "hits": 3 },
-        { "effect": "heal", "strength": 18 }
+        { "effect": "flurry", "strength": 13, "hits": 3 },
+        { "effect": "heal", "strength": 14 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 21, "hits": 4 },
-        { "effect": "heal", "strength": 18 }
+        { "effect": "flurry", "strength": 14, "hits": 4 },
+        { "effect": "heal", "strength": 14 }
       ]
     },
     {
@@ -390,15 +391,15 @@
       "tier": 1,
       "rare": false,
       "target": "self",
-      "description": "Slides along a trail of dew. This creature heals and is faster for a few turns.",
-      "exDescription": "The trail is slicker, so it is even faster, for one more turn.",
+      "description": "Slips away along a trail of dew. The harmful effects on this creature are gone, and it is faster for a few turns.",
+      "exDescription": "The trail is slicker, so it is even faster.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 },
-        { "effect": "heal", "strength": 23 }
+        { "effect": "cleanse" },
+        { "effect": "speed", "direction": "up", "strength": 45, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 50, "turns": 4 },
-        { "effect": "heal", "strength": 23 }
+        { "effect": "cleanse" },
+        { "effect": "speed", "direction": "up", "strength": 62, "turns": 3 }
       ]
     },
     {

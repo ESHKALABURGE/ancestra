@@ -125,16 +125,16 @@
       "name": "Slate Stare",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "A cold stare finds the cracks in one enemy, which takes more damage, while this creature heals each turn.",
-      "exDescription": "It finds deeper cracks, so that enemy takes even more damage.",
+      "target": "allEnemies",
+      "description": "A cold stare finds the cracks in every enemy, which take more damage, while this creature heals each turn.",
+      "exDescription": "It finds deeper cracks, so they take even more damage.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 42, "turns": 2 },
-        { "effect": "recovery", "strength": 46, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 28, "turns": 2 },
+        { "effect": "recovery", "strength": 35, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 67, "turns": 2 },
-        { "effect": "recovery", "strength": 46, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 38, "turns": 2 },
+        { "effect": "recovery", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -404,16 +404,16 @@
       "name": "Slate Tail",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Drops a slab of stone that slows one enemy and shields this creature.",
-      "exDescription": "The slab is thicker, so the shield is bigger and lasts one more turn.",
+      "target": "oneAlly",
+      "description": "Drops a slab of stone in front of one friend, who is shielded and cannot be chosen for a turn.",
+      "exDescription": "The slab is thicker, so the shield is bigger.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 },
-        { "effect": "shield", "strength": 40, "turns": 2 }
+        { "effect": "shield", "strength": 36, "turns": 2 },
+        { "effect": "invisible" }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 },
-        { "effect": "shield", "strength": 52, "turns": 3 }
+        { "effect": "shield", "strength": 47, "turns": 2 },
+        { "effect": "invisible" }
       ]
     },
     {
@@ -424,15 +424,15 @@
       "tier": 2,
       "rare": false,
       "target": "oneEnemy",
-      "description": "Swings a boulder that leaves one enemy dazed, so it misses its next turn, and this creature is shielded.",
-      "exDescription": "The shield is bigger.",
+      "description": "Swings a boulder that leaves one enemy dazed, so it misses its next turn, and dares the others to come closer.",
+      "exDescription": "It keeps up the dare for one more turn.",
       "effects": [
         { "effect": "stun" },
-        { "effect": "shield", "strength": 8, "turns": 2 }
+        { "effect": "provoke", "turns": 2 }
       ],
       "exEffects": [
         { "effect": "stun" },
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "provoke", "turns": 3 }
       ]
     },
     {
