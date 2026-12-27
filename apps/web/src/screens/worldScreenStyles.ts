@@ -65,6 +65,7 @@ const SYMBOL_TO_ASSET: Record<string, TileAssetName> = {
   "=": "deep",
   "#": "rock",
   T: "trees",
+  "+": "safe_path",
   P: "safe_path",
   _: "safe_path",
 };
