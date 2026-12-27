@@ -86,7 +86,8 @@ import { WORLD } from "./world";
 //   `moveToToday` (convex/session.ts, the map's), with `endedBy: "reset"`. Its battle stops being playable with
 //   it and gives no EX, because only a battle that is played to a win does.
 //
-// Not built here: capture (#54), boss fights (#115) and hiding skills a player has not discovered (#197).
+// Not built here: boss fights (#115) and hiding skills a player has not discovered (#197). Capture is
+// convex/capture.ts (#54).
 
 /** The two sides of a battle on the map. */
 export const PLAYER_SIDE = "player";

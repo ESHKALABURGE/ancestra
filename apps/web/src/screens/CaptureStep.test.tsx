@@ -70,6 +70,7 @@ const fight = (result: Battle["result"]): Battle => ({
   result,
   endedBy: "played",
   exAwards: [],
+  runAway: null,
 });
 const page = (result: Battle["result"] = "win") => renderToStaticMarkup(<BattleScreen view={fight(result)} onLeave={() => {}} />);
 /** Only the result card, as a reader sees it. */
