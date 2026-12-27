@@ -38,6 +38,10 @@ export const creatureSkillSchema = z.object({
   classId: id,
   part: bodyPart,
   name: z.string().min(1),
+  /** What the skill does, in plain words for the player. Optional, so placeholder skills can leave it out. */
+  description: z.string().min(1).optional(),
+  /** What the EX version adds, in plain words. */
+  exDescription: z.string().min(1).optional(),
   /** A whole number; 1 is the most common. The levels are Jason's (#136). */
   tier: z.number().int().min(1),
   /** A rare skill is found only in particular regions (D-28). */

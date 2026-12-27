@@ -51,7 +51,7 @@ Anyone may work in any area. The owner decides.
 
 **Branches:** `main` holds stable releases and `develop` is where work comes together, as set out in `CONTRIBUTING.md`. Work reaches `main` only through a pull request from `develop`. **Never delete `develop` (or `main`)** when merging `develop` into `main` — only delete short-lived `feature/*` or `fix/*` branches.
 
-**Merging:** every pull request needs approval from Kristian or Jasper. A change to shared data needs Kristian. A change inside Justin's or Jason's area needs a comment from that owner agreeing before it is approved. Nobody merges their own pull request. No AI ever merges.
+**Merging:** **Red-lane** pull requests (releases into `main`, shared data, database/login, rules and docs, content/art, checks/scripts, or changes outside the author's folder) need approval from Kristian or Jasper; a change to shared data needs Kristian, and a change inside Justin's or Jason's area needs a comment from that owner agreeing before it is approved. **Green-lane** pull requests (pure `type: build` code strictly inside the author's own folder defined in `scripts/merge-policy.json`, targeting `develop`, passing every automated check and the Sentinel on the exact commit, and never merged under the author's own account) may be auto-merged into `develop` by the Sentinel (`docs/decisions/2026-12-27-safe-build-code-may-merge-by-itself.md`, settles #145). Nobody merges their own pull request, and no coding or merge-prep AI merges.
 
 **Merge prep:** when someone says "run merge prep" (in Claude Code, `/merge-prep`), follow `docs/process/merge-prep.md`. It gets pull requests ready for a merge review and changes none of the rules here. If a merge round is open when a session starts, tell your owner which step is due for them.
 
@@ -64,7 +64,7 @@ Anyone may work in any area. The owner decides.
 5. **Work small.** One branch per issue, created from the latest `develop` and named `feature/<task-name>` or `fix/<task-name>`, as `CONTRIBUTING.md` says. Keep the change small. Add or update tests.
 6. **Record.** Add any decision made as a new dated file under `docs/decisions/YYYY-MM-DD-<short-topic>.md` (following `docs/decisions/TEMPLATE.md`) with the date, who decided, what it replaces, and why. Do **not** edit `DECISIONS.md` directly in your pull request — GitHub Actions refreshes `DECISIONS.md` automatically on merge into `develop`.
 7. **Open a pull request into `develop`.** Say what changed, how to try it (the preview link and the steps), and what you did not test. One pull request finishes **one card**, and only work that is already decided or built: drafts, proposals and questions go on the card as a comment, never in a pull request. Put "Part of #N" in the description for that card. Other cards may be mentioned, but are not finished by it. Create follow-up issues for anything left.
-8. **Never** push to `main` or `develop`, merge, change someone's content file without their say, or commit a key or password.
+8. **Never** push to `main` or `develop`, merge (only the Sentinel may auto-merge qualifying green-lane pull requests into `develop` under `scripts/merge-policy.json`), change someone's content file without their say, or commit a key or password.
 
 Explain things in plain language. The team knows push, pull and pull requests, not sprints or jargon.
 
