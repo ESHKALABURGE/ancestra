@@ -113,6 +113,24 @@ export default defineSchema({
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
 
+  // One challenge between two players (docs/design/pvp.md section 2). A declined, withdrawn or lapsed one is
+  // removed. An accepted one stays for the draft and the match. Its shape is the stand-in in convex/challengeShape.ts.
+  challenges: defineTable({
+    challengerId: v.id("players"),
+    challengedId: v.id("players"),
+    size: v.number(),
+    // The offer on the table while open. Once accepted, the agreed wager, held from each player.
+    wager: v.number(),
+    state: v.union(v.literal("open"), v.literal("accepted")),
+    // Open only: who must answer the offer on the table, and the moment it lapses.
+    awaitingId: v.optional(v.id("players")),
+    answerBy: v.optional(v.number()),
+    // Accepted only.
+    acceptedAt: v.optional(v.number()),
+  })
+    .index("by_challenger", ["challengerId"])
+    .index("by_challenged", ["challengedId"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),

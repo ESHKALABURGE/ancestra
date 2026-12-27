@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
+import type { Challenge } from "./challengeShape";
 import type { Egg } from "./eggShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -24,6 +25,8 @@ const inStep: {
   // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
+  // The agreed shapes have no challenge yet, so the table is compared with its stand-in in convex/challengeShape.ts.
+  challenges: Matches<Saved<"challenges">, Challenge>;
   encounters: Matches<Saved<"encounters">, Encounter>;
   // The agreed shapes have no battle in progress yet, so the table is compared with its stand-in in convex/battleShape.ts.
   battles: Matches<Saved<"battles">, SavedBattle>;
@@ -35,6 +38,7 @@ const inStep: {
   creatureParents: true,
   eggs: true,
   eggParents: true,
+  challenges: true,
   encounters: true,
   battles: true,
 };
