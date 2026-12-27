@@ -16,6 +16,8 @@ const entry = (details: Partial<FeedEntry> = {}): FeedEntry => ({
   loggedAt: 0,
   mine: false,
   removed: false,
+  canObject: false,
+  objections: [],
   ...details,
 });
 const page = (...feed: FeedEntry[]) => {
@@ -40,4 +42,28 @@ test("before removing, the player is told what they lose, and that spent energy 
     "Are you sure? You lose the 50 XP and 20 energy it gave. Any of that energy you already spent comes off what you earn next.",
   );
   expect(removeSureWords({ xp: 200, energy: 0 })).toBe("Are you sure? You lose the 200 XP it gave.");
+});
+
+const objection = (details: Partial<FeedEntry["objections"][number]> = {}): FeedEntry["objections"][number] => ({
+  id: "objection-1" as FeedEntry["objections"][number]["id"],
+  who: "Bea",
+  reason: "It rained all day.",
+  mine: false,
+  ...details,
+});
+
+test("the button to object is there only when the server says this player can", () => {
+  expect(buttonsIn(page(entry({ canObject: true })))).toEqual([
+    { label: "Object", name: "Object to Sample run by Ada", disabled: false },
+  ]);
+  expect(buttonsIn(page(entry({ canObject: false })))).toEqual([]);
+});
+
+test("an objection shows on its entry with who and why, and only the objector can withdraw it", () => {
+  const theirs = page(entry({ objections: [objection()] }));
+  expect(read(theirs)).toContain("Objection Bea : It rained all day.");
+  expect(buttonsIn(theirs)).toEqual([]);
+  const own = entry({ objections: [objection({ mine: true })] });
+  expect(buttonsIn(page(own)).map((button) => button.label)).toEqual(["Withdraw"]);
+  expect(buttonsIn(page({ ...own, removed: true }))).toEqual([]);
 });

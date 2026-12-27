@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Card } from "../ui-kit";
+import { Badge, Button, Card } from "../ui-kit";
+import { AskText } from "./AskText";
 import { ConfirmButton } from "./ConfirmButton";
 import { SKILL_NAMES } from "./TasksScreen";
 import { useSending } from "./useSending";
@@ -16,10 +17,12 @@ export const removeSureWords = ({ xp, energy }: Pick<FeedEntry, "xp" | "energy">
     ? `Are you sure? You lose the ${xp} XP and ${energy} energy it gave. Any of that energy you already spent comes off what you earn next.`
     : `Are you sure? You lose the ${xp} XP it gave.`;
 
-/** Everyone's ticks, plainly. Jasper styles it later (#90); objections come with Jason's cards. */
+/** Everyone's ticks and the objections to them, plainly. Jasper styles it later (#90). */
 export function FeedScreen() {
   const feed = useQuery(api.feed.latest);
   const remove = useMutation(api.tasks.remove);
+  const object = useMutation(api.objections.object);
+  const withdraw = useMutation(api.objections.withdraw);
   const { message, sending, send } = useSending();
   if (!feed) return <Card>Loading…</Card>;
   return (
@@ -42,6 +45,35 @@ export function FeedScreen() {
                 disabled={sending}
                 onConfirm={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)}
               />
+            )}
+            {entry.canObject && (
+              <AskText
+                label="Object"
+                spokenName={`Object to ${entry.task} by ${entry.who}`}
+                question="Why do you object? Everyone will see this."
+                yes="Send objection"
+                disabled={sending}
+                onSend={(reason) => send(() => object({ entryId: entry.id, reason }), "Your objection was sent.")}
+              />
+            )}
+            {entry.objections.length > 0 && (
+              <ul aria-label={`Objections to ${entry.task} by ${entry.who}`}>
+                {entry.objections.map((one) => (
+                  <li key={one.id}>
+                    <Badge tone="danger">Objection</Badge> <strong>{one.who}</strong>: {one.reason}{" "}
+                    {one.mine && !entry.removed && (
+                      <Button
+                        size="small"
+                        disabled={sending}
+                        aria-label={`Withdraw your objection to ${entry.task} by ${entry.who}`}
+                        onClick={() => send(() => withdraw({ objectionId: one.id }), "Your objection was withdrawn.")}
+                      >
+                        Withdraw
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </li>
         ))}
