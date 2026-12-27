@@ -209,8 +209,8 @@ async function busyGame() {
     firstId: tala.creatures[0],
     fixture: 0,
     map: { x: 1, y: 1 },
-    matchId,
     name: "Mossy",
+    matchId,
     newPassword: "a-password",
     password: "a-password",
     playerId: tala.id,
@@ -388,6 +388,25 @@ describe("a faked capture or breeding result", () => {
   });
 });
 
+describe("a name that fools somebody", () => {
+  test("only your own creature can be named, and never to look like a hidden card or another class", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const [creatureId] = tala.creatures;
+    await expectRefused(t, () => luis.person.mutation(api.creatures.rename, { creatureId, name: "Mine" }), "your own creatures");
+    // A "?" is a skill nobody has seen, and the class stands in brackets. A wide "?" and a line turned around count too.
+    for (const name of ["?", "\uFF1F", "Mossy (Emberoth)", "\uFF08x\uFF09", "\u202EMossy", "Mossy\nEmberoth", "a".repeat(LONGEST_CREATURE_NAME + 1)]) {
+      await expectRefused(t, () => tala.person.mutation(api.creatures.rename, { creatureId, name }), /A name|at most/, JSON.stringify(name));
+    }
+    // Nothing else about the creature can be changed along with the name.
+    const rename = makeFunctionReference<"mutation">("creatures:rename");
+    for (const extra of [{ genes: {} }, { ownerId: luis.id }, { breedCount: 0 }, { origin: "bred" }]) {
+      await expectRefused(t, () => tala.person.mutation(rename, { creatureId, name: "Mossy", ...extra }), "Unexpected field", JSON.stringify(extra));
+    }
+  });
+});
+
 describe("a wager above the cap", () => {
   test("a wager or a size that is no real number is refused when it is sent, countered and accepted", async () => {
     const t = emptyGame();
@@ -410,25 +429,6 @@ describe("a wager above the cap", () => {
     // Accepting names the wager the player saw. It can never change what was offered, up or down.
     for (const wager of [...wagers, 0, 4, 6]) {
       await expectRefused(t, () => luis.person.mutation(api.challenges.accept, { challengeId, wager }), "has changed", `accepting ${wager}`);
-    }
-  });
-});
-
-describe("a name that fools somebody", () => {
-  test("only your own creature can be named, and never to look like a hidden card or another class", async () => {
-    const t = emptyGame();
-    const tala = await contender(t, "tala");
-    const luis = await contender(t, "luis");
-    const [creatureId] = tala.creatures;
-    await expectRefused(t, () => luis.person.mutation(api.creatures.rename, { creatureId, name: "Mine" }), "your own creatures");
-    // A "?" is a skill nobody has seen, and the class stands in brackets. A wide "?" and a line turned around count too.
-    for (const name of ["?", "\uFF1F", "Mossy (Emberoth)", "\uFF08x\uFF09", "\u202EMossy", "Mossy\nEmberoth", "a".repeat(LONGEST_CREATURE_NAME + 1)]) {
-      await expectRefused(t, () => tala.person.mutation(api.creatures.rename, { creatureId, name }), /A name|at most/, JSON.stringify(name));
-    }
-    // Nothing else about the creature can be changed along with the name.
-    const rename = makeFunctionReference<"mutation">("creatures:rename");
-    for (const extra of [{ genes: {} }, { ownerId: luis.id }, { breedCount: 0 }, { origin: "bred" }]) {
-      await expectRefused(t, () => tala.person.mutation(rename, { creatureId, name: "Mossy", ...extra }), "Unexpected field", JSON.stringify(extra));
     }
   });
 });
