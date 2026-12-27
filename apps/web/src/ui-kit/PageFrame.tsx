@@ -12,10 +12,12 @@ export interface PageFrameProps {
   focusMode?: boolean;
   children?: ReactNode;
   className?: string;
+  /** Id for the main area, so a "Skip to content" link can jump to it. */
+  mainId?: string;
 }
 
 /** Outer frame for every screen: header, navigation and the main content area. */
-export function PageFrame({ title, status, nav, focusMode = false, children, className }: PageFrameProps) {
+export function PageFrame({ title, status, nav, focusMode = false, children, className, mainId }: PageFrameProps) {
   const showNav = !focusMode && nav !== undefined && nav !== null;
   return (
     <div className={cx("anc-frame", focusMode && "anc-frame--focus", className)}>
@@ -24,7 +26,9 @@ export function PageFrame({ title, status, nav, focusMode = false, children, cla
         {status !== undefined && status !== null && <div className="anc-frame__status">{status}</div>}
       </header>
       {showNav && <div className="anc-frame__nav">{nav}</div>}
-      <main className="anc-frame__main">{children}</main>
+      <main className="anc-frame__main" id={mainId} tabIndex={mainId ? -1 : undefined}>
+        {children}
+      </main>
     </div>
   );
 }

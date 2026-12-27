@@ -11,10 +11,22 @@ Look: Artsy #3 "Daylight Shrine & Stone" base skin (`D-82`), crisp pixel-art cre
 Import everything from the folder, never from single files:
 
 ```tsx
-import { ThemeStyles, PageFrame, NavBar, Card, Button, Badge, StatBar, CreatureLayers } from "../ui-kit";
+import { ThemeStyles, AppShell, PageFrame, NavBar, Card, Button, Badge, StatBar, CreatureLayers } from "../ui-kit";
 ```
 
-Mount `<ThemeStyles />` once at the top of the app. Then build a screen like this:
+Mount `<ThemeStyles />` once at the top of the app. The whole signed-in app sits inside `AppShell` (see `App.tsx`):
+
+```tsx
+<AppShell
+  activeId={destination}              // "tasks" | "feed" | "world" | "team" | "pvp" | "notifications" | "profile"
+  onNavigate={setDestination}         // menu, bell and profile chip all call this with a destination id
+  status={{ energy, resetInMs, totalLevel, unreadCount, displayName }}  // from the server; any missing one shows "—"
+>
+  {screenFor(destination)}
+</AppShell>
+```
+
+Wiring live data later means filling `status` from the server and swapping `screenFor`; the frame itself does not change. Pieces can also be used one by one:
 
 ```tsx
 <PageFrame
@@ -31,6 +43,9 @@ Mount `<ThemeStyles />` once at the top of the app. Then build a screen like thi
 
 | Piece | What it is for |
 |---|---|
+| `AppShell` | The app frame: skip link, header with `StatusBar`, the menu with pixel icons (`APP_MENU`), main area. `focusMode` and `title` pass through. |
+| `StatusBar` | Header strip: Energy and reset countdown, Total Level, notifications bell with unread count (99+ cap), profile chip. Shows only what it is given. |
+| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
 | `PageFrame` | Every screen's outer frame: header, navigation, main area. `focusMode` hides the navigation (battle, PvP draft). |
 | `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. |
 | `Card` | A panel. Give it a `title` to make it a labelled section. Tones: `parchment`, `stone`, `highlight`. |
