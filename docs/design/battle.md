@@ -361,17 +361,25 @@ A skill has:
 - **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
 - **How strong it is**, and how long it lasts where that applies.
 
-The battle rules support cooldowns on skills. Whether skills have them is Jason's decision (#24).
+After a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's (#24). The waits are settings.
 
 ### 7.3 Rules the battle system applies
 
 - **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
 - **Durations are counted in the affected creature's own turns.**
+- **A turn has a start and an end.** At the start of a creature's turn, in this order:
+  1. Sudden death damage, once it has started (section 7.4).
+  2. Damage over time.
+  3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
+  4. A stunned creature loses its turn here.
+  5. Otherwise the creature chooses its move.
+
+  At the end of every turn, a lost one included, the creature's effect timers and skill waits count down. An effect that lands during a creature's own turn starts counting from its next turn.
 - **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
 - **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
 - **Invisible:**
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
-  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the waits are, because an ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
 - **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
