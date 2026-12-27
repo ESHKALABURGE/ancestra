@@ -652,26 +652,28 @@ test("a browser is sent nothing about a boss group that it would not be sent abo
     const view = answer as Started;
     const from = view.eventsFrom;
     expect(from).toBe(0);
-    const seen = seenUsed(view.events);
+    // A skill is discovered when any creature is seen to use it (#197), so what counts is the skill, not who used it.
+    const seen = new Set([...seenUsed(view.events)].map((used) => used.split(" ")[1]));
     view.creatures.forEach((creature, index) => {
       if (creature.side !== "wild") return;
-      // A wild creature's skills are sent only once it has been seen to use them, the boss's included.
-      expect(creature.skills.map((skill) => `${creature.id} ${skill.skillId}`).sort()).toEqual(
-        [...seen].filter((used) => used.startsWith(`${creature.id} `) && !used.endsWith(` ${PLAIN_ATTACK_ID}`)).sort(),
-      );
-      for (const skill of creature.skills) expect(skill.waitTurns).toBeNull();
-      // And a skill it has not been seen to use is nowhere in the answer.
       const place = index - team.length;
-      for (const skillId of groupSkills[place]) {
-        if (!seen.has(`${creature.id} ${skillId}`)) expect(text).not.toContain(skillId);
-      }
+      // Five cards, one for each body part, the boss's included. A card is the real one only once its skill has
+      // been seen used. Until then it is a "?" card that carries the body part and nothing else.
+      expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
+      creature.skills.forEach((skill, part) => {
+        const skillId = groupSkills[place][part];
+        if (seen.has(skillId)) {
+          expect(skill.hidden ? null : skill.skillId).toBe(skillId);
+        } else {
+          expect(skill).toEqual({ hidden: true, key: `hidden:${creature.id}:${BODY_PARTS[part]}`, part: BODY_PARTS[part], waitTurns: null });
+          // And a skill that has not been seen used is nowhere in the answer.
+          expect(text).not.toContain(skillId);
+        }
+        expect(skill.waitTurns).toBeNull();
+      });
     });
   }
   expect(views).toBeGreaterThan(2);
-  // The very first view of the battle shows no skill of any wild creature that has not moved yet.
-  const first = sent.find((answer) => typeof answer === "object" && answer !== null && "creatures" in answer) as Started;
-  const moved = new Set(first.events.flatMap((event) => (event.type === "skillUsed" ? [event.byId] : [])));
-  for (const creature of first.creatures) if (creature.side === "wild" && !moved.has(creature.id)) expect(creature.skills).toEqual([]);
 
   // The capture step says nothing about the boss, and no skill, gene, chance or level of an escort.
   const captureText = JSON.stringify(await fight.captureView());
