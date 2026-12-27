@@ -3,14 +3,17 @@ import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
-import type { Id } from "./_generated/dataModel";
+import { findRegion } from "../packages/game-rules/src/worldMap.ts";
+import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { dropLockedFromTeam } from "./creatureLock";
 import { recordEnergy, takeBackEnergy } from "./energy";
-import { leaveLockedRegion } from "./lockedRegion";
+import { openFight } from "./fightEnd";
+import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { SAME_DAY_ONLY } from "./settings";
+import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { rewardFor, ROLLOVER, TASKS } from "./standIns";
+import { WORLD } from "./world";
 
 /** The tick that already fills this period, if there is one. */
 async function tickFor(ctx: QueryCtx, playerId: Id<"players">, taskId: string, period: string) {
@@ -86,20 +89,51 @@ export const tick = mutation({
   },
 });
 
+/** Why this player cannot remove this entry, in plain words. Null when they can. */
+function removeRefusal(player: Doc<"players">, log: Doc<"activityLogs"> | null): string | null {
+  if (!log) return "That entry does not exist.";
+  if (log.playerId !== player._id) return "Only the player who ticked a task can remove it.";
+  return log.removedAt === undefined ? null : "You already removed this.";
+}
+
+/**
+ * What removing an entry does besides taking back its XP and energy, for the player to read before they confirm
+ * (docs/design/world.md section 3.4). Null when they cannot remove it.
+ */
+export const removalEffects = query({
+  args: { entryId: v.id("activityLogs") },
+  handler: async (ctx, { entryId }) => {
+    const player = await findPlayer(ctx);
+    const log = await ctx.db.get(entryId);
+    if (!player || !log || removeRefusal(player, log)) return null;
+    const closure = await closureByRemoving(ctx, player, log);
+    return {
+      closes: closure && {
+        region: closure.region.label,
+        /** How long it stays closed, in milliseconds, from the moment the entry is removed. */
+        forMs: REGION_CLOSURE_MS,
+        movesTo: { region: findRegion(WORLD, closure.movesTo.region)!.label, map: closure.movesTo.map },
+        /** True when a fight is going: they are moved once it ends. */
+        afterFight: (await openFight(ctx, player._id)) !== null,
+      },
+    };
+  },
+});
+
 /**
  * Removes the player's own entry, however old it is (docs/design/honesty.md section 3). It takes back all the XP and
  * energy the entry gave. The row stays, so the feed can show it was removed and a dispute cannot be hidden.
- * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out,
- * and creatures from that region leave the team.
+ * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out
+ * and it stays closed to them for a day. Creatures from a region that locks leave the team.
  */
 export const remove = mutation({
   args: { entryId: v.id("activityLogs") },
   handler: async (ctx, { entryId }) => {
     const player = await playerForChange(ctx);
     const log = await ctx.db.get(entryId);
-    if (!log) throw new ConvexError("That entry does not exist.");
-    if (log.playerId !== player._id) throw new ConvexError("Only the player who ticked a task can remove it.");
-    if (log.removedAt !== undefined) throw new ConvexError("You already removed this.");
+    const refusal = removeRefusal(player, log);
+    if (refusal || !log) throw new ConvexError(refusal ?? "");
+    const closure = await closureByRemoving(ctx, player, log);
 
     await ctx.db.patch(log._id, { removedAt: Date.now() });
     const skill = await ctx.db
@@ -109,6 +143,7 @@ export const remove = mutation({
     if (!skill) throw new Error("There is no record of the XP this task gave.");
     await ctx.db.patch(skill._id, { xp: skill.xp - log.xp });
     await takeBackEnergy(ctx, player, log);
+    if (closure) await closeRegion(ctx, player, closure.region.id);
     await leaveLockedRegion(ctx, player._id);
     await dropLockedFromTeam(ctx, player._id);
   },

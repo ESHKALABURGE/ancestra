@@ -73,6 +73,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "tasks.list": [],
+  "tasks.removalEffects": ["entryId"],
   "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],

@@ -1,5 +1,11 @@
 /** Game rules that might change, one setting each (CLAUDE.md, technical rules). */
 
+/**
+ * How long a region stays closed to a player who removes the task that kept it open while they stand in it
+ * (docs/design/world.md section 3.4). 1 day.
+ */
+export const REGION_CLOSURE_MS = 24 * 60 * 60 * 1000;
+
 /** A task can only be ticked on the day it was done (D-06). Off: an earlier day can be ticked too. */
 export const SAME_DAY_ONLY = true;
 

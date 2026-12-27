@@ -13,7 +13,7 @@ import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { TRAVEL_ENERGY_PER_MAP, WALKING } from "./standIns";
-import { gateOf, regionsOpenTo } from "./unlocks";
+import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
 import { WORLD } from "./world";
 
 /** The map the signed-in player stands on. */
@@ -63,6 +63,8 @@ export const worldMap = query({
         cell: region.cell,
         open: isOpen(region),
         gate: gateOf(region, player),
+        /** When it opens again, for a region this player closed to themself by removing a task. Null for any other. */
+        closedUntil: closedUntil(region, player),
         maps: region.maps.map(({ map, boss }) => {
           const key = mapKey({ region: region.cell, map });
           const visited = player.visitedMaps.includes(key);
@@ -87,6 +89,9 @@ const REFUSALS: Record<Exclude<Refusal, "locked" | "blocked">, string> = {
   corner: "There is no room to squeeze through there.",
   "no-energy": "You are out of energy. Tick a task to earn more.",
 };
+
+/** Said at a region the player closed to themself (docs/design/world.md section 3.4). */
+const CLOSED_FOR_NOW = "That region is closed to you for now, because you removed a task while you were in it. The world map says until when.";
 
 /** Said to a player who has won a fight and not yet tried or left each wild creature (docs/design/capture.md 1). */
 const DECIDE_FIRST = "Try or leave the wild creatures you beat first.";
@@ -116,6 +121,7 @@ export const move = mutation({
         throw new ConvexError(`You cannot walk onto ${label.toLowerCase()}.`);
       }
       const region = findRegion(WORLD, refused.region)!;
+      if (closedUntil(region, player) !== null) throw new ConvexError(CLOSED_FOR_NOW);
       const { level, bossBeaten } = gateOf(region, player)!;
       const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
       throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);
@@ -153,7 +159,9 @@ export const travel = mutation({
     const key = mapKey(to);
     if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
     const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
-    if (distance === undefined) throw new ConvexError("That region is locked.");
+    if (distance === undefined) {
+      throw new ConvexError(closedUntil(findRegion(WORLD, to.region)!, player) === null ? "That region is locked." : CLOSED_FOR_NOW);
+    }
     if (distance === 0) throw new ConvexError("You are already on that map.");
     const cost = distance * TRAVEL_ENERGY_PER_MAP;
     if (player.energy < cost) throw new ConvexError(`That costs ${cost} energy, and you have ${player.energy}.`);

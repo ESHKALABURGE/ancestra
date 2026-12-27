@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
+import { REGION_CLOSURE_MS } from "./settings";
 import { UNLOCKS } from "./standIns";
 import { emptyGame, playerWithStarter, setTotalLevel } from "./test.setup";
 import { WORLD } from "./world";
@@ -35,7 +36,7 @@ async function insideOnOneTask(t: Game) {
   await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
   await setPlayer(t, { position: INSIDE, bossesBeaten: ["region-2-boss"] });
   const { _id: entryId } = await t.run(async (ctx) => (await ctx.db.query("activityLogs").first())!);
-  return { tala, remove: () => tala.mutation(api.tasks.remove, { entryId }) };
+  return { tala, entryId, remove: () => tala.mutation(api.tasks.remove, { entryId }) };
 }
 
 /** Puts the player in a fight with no real encounter table, so it can be ended without playing it. */
@@ -58,11 +59,13 @@ test("removing the task that opened a region moves the player out of it, free, a
   expect(kept(after)).toEqual(kept(before));
   expect(await t.run((ctx) => ctx.db.query("creatures").collect())).toHaveLength(1);
 
-  // The region is shut until the level is back, and then opens by itself: the boss win still counts.
+  // The region is shut until the day is over and the level is back, and then opens by itself: the boss win still counts.
   const { map } = INSIDE;
   await setPlayer(t, { visitedMaps: [...after.visitedMaps, "0,0/1,1"], energy: 90 });
-  await expect(tala.mutation(api.walk.travel, { region: locked.cell, map })).rejects.toThrow("locked");
+  await expect(tala.mutation(api.walk.travel, { region: locked.cell, map })).rejects.toThrow("closed to you for now");
   await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  vi.setSystemTime(Date.now() + REGION_CLOSURE_MS);
+  await setPlayer(t, { energy: 90, day: "2026-12-29" });
   await tala.mutation(api.walk.travel, { region: locked.cell, map });
   expect((await player(t)).position).toMatchObject({ region: locked.cell, map });
 });
@@ -96,4 +99,61 @@ test("removing a task moves nobody who still has the level, or who stands in an 
   await setPlayer(other, { position: { ...OUTSIDE, tile: { x: 7, y: 0 } } });
   await outside.remove();
   expect((await player(other)).position).toEqual({ ...OUTSIDE, tile: { x: 7, y: 0 } });
+});
+
+const region3 = async (tala: Awaited<ReturnType<typeof insideOnOneTask>>["tala"]) =>
+  (await tala.query(api.walk.worldMap, {}))!.regions.find(({ id }) => id === "locked-region")!;
+
+test("the region stays closed for 1 day from the removal, even with the level back, and only that long (3.4)", async () => {
+  const t = emptyGame();
+  const { tala, remove } = await insideOnOneTask(t);
+  await remove();
+  const until = (await player(t)).closedRegions![0].until;
+  // The test database's own clock can run a moment ahead of the test's clock.
+  expect(Math.abs(until - (Date.now() + REGION_CLOSURE_MS))).toBeLessThan(1000);
+  expect(await region3(tala)).toMatchObject({ open: false, closedUntil: until });
+
+  // Ticking it again and removing it again, now from outside, neither shortens the closure nor starts a new one.
+  vi.setSystemTime(Date.now() + 60_000);
+  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  expect(await region3(tala)).toMatchObject({ open: false, closedUntil: until });
+  const entries = await t.run((ctx) => ctx.db.query("activityLogs").collect());
+  await tala.mutation(api.tasks.remove, { entryId: entries.find((entry) => entry.removedAt === undefined)!._id });
+  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  expect((await region3(tala)).closedUntil).toBe(until);
+
+  vi.setSystemTime(until - 1000);
+  expect((await region3(tala)).open).toBe(false);
+  vi.setSystemTime(until);
+  expect(await region3(tala)).toMatchObject({ open: true, closedUntil: null });
+});
+
+test("nothing closes when the player stands elsewhere, or keeps the level", async () => {
+  const t = emptyGame();
+  const { tala, remove } = await insideOnOneTask(t);
+  await setPlayer(t, { position: OUTSIDE });
+  await remove();
+  expect((await player(t)).closedRegions).toBeUndefined();
+  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  expect((await region3(tala)).open).toBe(true);
+});
+
+test("before removing, the player is told which region closes and where they go, and that is what happens", async () => {
+  const t = emptyGame();
+  const { tala, remove, entryId } = await insideOnOneTask(t);
+  const closes = { region: locked.label, forMs: REGION_CLOSURE_MS, movesTo: { region: "Cinderback", map: OUTSIDE_MAP.map }, afterFight: false };
+  expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes });
+  await startFight(t);
+  expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes: { ...closes, afterFight: true } });
+  await tala.mutation(api.fights.fight, {});
+  await remove();
+  expect((await player(t)).position).toEqual(OUTSIDE);
+
+  // Nobody is told about an entry that is gone or somebody else's.
+  expect(await tala.query(api.tasks.removalEffects, { entryId })).toBeNull();
+  const luis = await playerWithStarter(t, "luis");
+  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  const golf = await t.run(async (ctx) => (await ctx.db.query("activityLogs").order("desc").first())!);
+  expect(await luis.query(api.tasks.removalEffects, { entryId: golf._id })).toBeNull();
+  expect(await tala.query(api.tasks.removalEffects, { entryId: golf._id })).toEqual({ closes: null });
 });

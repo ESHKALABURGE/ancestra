@@ -3,6 +3,7 @@ import { getFunctionName, type FunctionReference, type FunctionReturnType } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
+import { when } from "./when";
 import { WorldScreen } from "./WorldScreen";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
@@ -99,7 +100,7 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
     visited: place === 4 || place === 5,
     travelCost: place === 5 ? 1 : null,
   }));
-  const world: World = { at: { region: at, map: at }, regions: [{ id: "made-up", label: "Made-up Region", cell: at, open: true, gate: null, maps }] };
+  const world: World = { at: { region: at, map: at }, regions: [{ id: "made-up", label: "Made-up Region", cell: at, open: true, gate: null, closedUntil: null, maps }] };
   const reason = "You are in a match. Finish it on the PvP screen before you walk on.";
 
   serverSays({ here: { ...here(false), canMove: false, contest: { kind: "match", reason, pickBy: null } }, fight: null, world });
@@ -115,6 +116,18 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
   expect(words()).toContain("Arrow keys work too");
   expect(words()).toContain("Go to map 3, 2 (1 energy)");
   expect(words()).not.toContain(reason);
+});
+
+test("a region the player closed to themself says until when, and what it needs after that", () => {
+  const maps = Array.from({ length: 9 }, (_, place) => ({ map: { x: place % 3, y: Math.floor(place / 3) }, boss: false, visited: false, travelCost: null }));
+  const region = { id: "made-up", label: "Made-up Region", cell: at, open: false, gate: { level: 10, bossBeaten: true }, maps };
+  const until = Date.parse("2026-12-29T12:00:00+08:00");
+  serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: until }] } });
+  expect(words()).toContain(`Closed to you until ${when.format(until)}, because you removed a task while you were here.`);
+  expect(words()).toContain("After that it opens at total level 10.");
+  serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: null }] } });
+  expect(words()).toContain("Opens at total level 10.");
+  expect(words()).not.toContain("Closed to you");
 });
 
 test("a fight that cannot be fought as a real battle yet keeps the old card, on the map, as it was", () => {
