@@ -39,11 +39,10 @@ export const activityLogSchema = z.object({
   lifeSkillId,
   rhythm,
   /** The player's own day the tick counts for, as YYYY-MM-DD (D-78). */
-  day: z.string(),
+  day: z.iso.date(),
   /** Which day, week or month it fills. A task can be ticked once per period. */
   period: z.string(),
-  xp: z.number(),
-  energy: z.number(),
+  ...rewardSchema.shape,
   loggedAt: z.number(),
   /** Set when the player removes their own tick. The row is kept. */
   removedAt: z.number().optional(),
