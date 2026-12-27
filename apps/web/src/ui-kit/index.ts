@@ -10,12 +10,19 @@ export {
 } from "./NavBar";
 export {
   AppShell,
+  AppShellView,
   APP_MENU,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
+  attachSidebarShortcut,
   destinationLabel,
+  isSidebarToggleShortcut,
   type AppShellProps,
+  type AppShellViewProps,
   type AppStatus,
+  type SidebarKeyEventLike,
+  type SidebarKeyEventTargetLike,
+  type SidebarKeydownHostLike,
 } from "./AppShell";
 export {
   StatusBar,
