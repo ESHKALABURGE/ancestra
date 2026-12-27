@@ -19,6 +19,7 @@ import type * as crons from "../crons.js";
 import type * as eggShape from "../eggShape.js";
 import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
+import type * as exProgress from "../exProgress.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
 import type * as fights from "../fights.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   eggShape: typeof eggShape;
   encounterTables: typeof encounterTables;
   energy: typeof energy;
+  exProgress: typeof exProgress;
   feed: typeof feed;
   fightEnd: typeof fightEnd;
   fights: typeof fights;

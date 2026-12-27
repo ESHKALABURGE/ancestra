@@ -45,6 +45,7 @@ import { savedBattleSchema } from "./battleShape";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME } from "./creatures";
 import { ENCOUNTER_TABLES } from "./encounterTables";
+import { awardExForFight, exAwardsOf, withExAwards, withoutExAwards, type ExAwardView } from "./exProgress";
 import { finishFight, openFight } from "./fightEnd";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
@@ -68,9 +69,12 @@ import { WORLD } from "./world";
 //   the creatures' genes, so every creature starts its next fight at full Health with nothing on it.
 // - The rules object holds functions, so it is never saved. It is built again on every call from the fight's
 //   region (`rulesForFight`).
+// - EX progress (#59, docs/design/breeding-ex.md section 2): a battle the player wins gives the team's genes
+//   their EX points in the same step that ends the fight (`tellTheMapIfOver`), so it happens once and only for
+//   a win. The award itself is in convex/exProgress.ts.
 //
-// Not built here: capture (#54), EX progress (#59), boss fights (#115), running away as a choice on the battle
-// screen (#199), and hiding skills a player has not discovered (#197). `fights.runAway` still works as it did.
+// Not built here: capture (#54), boss fights (#115), running away as a choice on the battle screen (#199), and
+// hiding skills a player has not discovered (#197). `fights.runAway` still works as it did.
 
 /** The two sides of a battle on the map. */
 export const PLAYER_SIDE = "player";
@@ -149,13 +153,13 @@ export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
     .withIndex("by_encounter", (q) => q.eq("encounterId", encounterId))
     .unique();
 
-/** The battle as the battle rules read it. */
-export const battleIn = (saved: Doc<"battles">) => saved.battle as Battle;
+/** The battle as the battle rules read it. A won fight's EX award is kept beside it for now (convex/exProgress.ts) and is left out. */
+export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => withoutExAwards(saved.battle as Battle);
 /** Everything that has happened in a saved battle, oldest first. */
 export const eventsIn = (saved: Doc<"battles">) => saved.events as BattleEvent[];
 
 /** The ids of the player's creatures that fought in a battle, in team order. They are the creatures' own ids. */
-export const playerCreatureIds = (saved: Doc<"battles">) =>
+export const playerCreatureIds = (saved: Pick<Doc<"battles">, "battle">) =>
   battleIn(saved)
     .fighters.filter((fighter) => fighter.side === PLAYER_SIDE)
     .map((fighter) => fighter.id as Id<"creatures">);
@@ -246,12 +250,36 @@ function playWildTurns(played: Played, wild: Doc<"battles">["wild"], sharpness: 
   }
 }
 
-/** Tells the map how the battle ended, once, if it has (world.md 2.3). Returns the result, or null while it goes on. */
-async function tellTheMapIfOver(ctx: MutationCtx, player: Doc<"players">, fight: Fight, battle: Battle) {
+/**
+ * Tells the map how the battle ended, once, if it has (world.md 2.3), and gives a win its EX points in the same
+ * step (breeding-ex.md 2.1). Returns the result and what the win gave, or null while the battle goes on.
+ *
+ * `finishFight` refuses a fight that already has an outcome, so neither can happen twice for one fight.
+ * `random` is the fight's own run of numbers, carried on from the battle's last one.
+ */
+async function tellTheMapIfOver(
+  ctx: MutationCtx,
+  player: Doc<"players">,
+  fight: Fight,
+  ended: { battleId: Id<"battles">; battle: Battle; random: ReturnType<typeof fightRandom> },
+): Promise<{ result: "win" | "loss"; exAwards: ExAwardView[] } | null> {
+  const { battleId, battle, random } = ended;
   if (battle.winner === null) return null;
   const result = battle.winner === PLAYER_SIDE ? ("win" as const) : ("loss" as const);
   await finishFight(ctx, player, fight, result, "played");
-  return result;
+  if (result !== "win") return { result, exAwards: [] };
+
+  // The encounter's EX value is on its table (2.2). A boss has its own, to be read here once bosses can be
+  // fought (#115): until then a fight with no table gives nothing.
+  const exAwards = await awardExForFight(ctx, player, {
+    creatureIds: playerCreatureIds({ battle }),
+    exValue: encounterTableFor(fight)?.exValue ?? null,
+    random: random.next,
+  });
+  if (exAwards.length > 0) {
+    await ctx.db.patch(battleId, { battle: withExAwards(battle, exAwards), randomDraws: random.used() });
+  }
+  return { result, exAwards };
 }
 
 /**
@@ -290,8 +318,9 @@ export async function beginBattle(
     randomDraws: random.used(),
   };
   savedBattleSchema.parse(row);
-  await ctx.db.insert("battles", row);
-  return tellTheMapIfOver(ctx, player, fight, played.battle);
+  const battleId = await ctx.db.insert("battles", row);
+  const end = await tellTheMapIfOver(ctx, player, fight, { battleId, battle: played.battle, random });
+  return end?.result ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -350,6 +379,8 @@ export const move = mutation({
     events: BattleEvent[];
     /** How the fight ended, if this move ended it. */
     result: "win" | "loss" | null;
+    /** What a win added to the team's genes, one entry for each creature that earned. Empty unless this move won the fight. */
+    exAwards: ExAwardView[];
   }> => {
     const player = await playerForChange(ctx);
     const fight = await openFight(ctx, player._id);
@@ -387,8 +418,14 @@ export const move = mutation({
     playWildTurns(played, saved.wild, saved.sharpness, rules, random.next);
 
     await ctx.db.patch(saved._id, { battle: played.battle, events: played.events, randomDraws: random.used() });
-    const result = await tellTheMapIfOver(ctx, player, fight, played.battle);
-    return { encounterId: fight._id, eventsFrom: before.length, events: played.events.slice(before.length), result };
+    const end = await tellTheMapIfOver(ctx, player, fight, { battleId: saved._id, battle: played.battle, random });
+    return {
+      encounterId: fight._id,
+      eventsFrom: before.length,
+      events: played.events.slice(before.length),
+      result: end?.result ?? null,
+      exAwards: end?.exAwards ?? [],
+    };
   },
 });
 
@@ -455,6 +492,8 @@ export type BattleView =
       /** How the fight ended, and whether it was played out or lost at the daily reset. Both null while it is going. */
       result: EncounterResult | null;
       endedBy: "played" | "reset" | null;
+      /** What a win added to the team's genes, one entry for each creature that earned. Empty unless the fight was won. */
+      exAwards: ExAwardView[];
     };
 
 const classNameOf = (classId: string) =>
@@ -560,6 +599,7 @@ export const view = query({
       eventCount: events.length,
       result: fight.outcome?.result ?? null,
       endedBy: fight.outcome?.endedBy ?? null,
+      exAwards: exAwardsOf(saved),
     };
   },
 });

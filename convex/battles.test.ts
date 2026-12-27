@@ -17,7 +17,7 @@ import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-ru
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { UPCOMING_TURNS_SENT, type BattleView } from "./battles";
+import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayer } from "./test.setup";
@@ -429,7 +429,8 @@ test("closing and reopening mid-fight changes nothing: the fight carries on exac
   const oneGo = uninterrupted(setUp.seed, setUp.table, team, moves);
   const saved = await fight.saved();
   expect(saved.events).toEqual(oneGo.events);
-  expect(saved.battle).toEqual(oneGo.battle);
+  // A won fight's EX award is kept beside the saved battle (convex/exProgress.ts). `battleIn` is the battle alone.
+  expect(battleIn(saved)).toEqual(oneGo.battle);
   expect(saved.wild.map((creature) => creature.genes)).toEqual(oneGo.group.map((creature) => creature.genes));
   // The Guardians did what Guardians do: they helped a hurt ally at least once.
   const helped = oneGo.events.some(
