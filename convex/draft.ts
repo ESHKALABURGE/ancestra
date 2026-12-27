@@ -36,6 +36,7 @@ import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
 import { CLASSES } from "./classes";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
+import { knownTo, skillCardsFromGenes, type HiddenSkillCard, type Known } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
@@ -364,8 +365,11 @@ export const leave = mutation({
   },
 });
 
-/** One body part of a creature in a draft: the part, its skill and whether it is the EX version. */
-export type DraftPart = Pick<CollectionPart, "part" | "skillId" | "skill" | "ex">;
+/**
+ * One body part of a creature in a draft: the part, its skill and whether it is the EX version. For the other
+ * player's creature, a skill the viewer has not discovered is a "?" card that says only which part it is (#197).
+ */
+export type DraftPart = (Pick<CollectionPart, "part" | "skillId" | "skill" | "ex"> & { hidden?: false }) | HiddenSkillCard;
 
 /** One creature as the draft screen shows it: a player's own, or one the other player has picked. */
 export interface DraftCreature {
@@ -383,10 +387,14 @@ export interface DraftCreature {
  *
  * It sends the class and, for each part, the same skill fields the collection sends (convex/creatures.ts).
  * It leaves out stats, purity, EX points and where the creature came from.
- * Card #197 (skills a player has not discovered show as "?") hides the other player's skills here.
+ * A skill of the other player's creature that this player has not discovered is sent as a "?" card (#197,
+ * docs/design/battle.md section 5). The class still shows. `known` is everything the viewer has discovered.
  */
-export function asDraftCreature(row: Doc<"creatures">): DraftCreature {
-  const parts = BODY_PARTS.map((part): DraftPart => {
+export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; own: boolean }): DraftCreature {
+  const cards = skillCardsFromGenes(viewer.known, { id: row._id, genes: row.genes }, viewer.own);
+  const parts = BODY_PARTS.map((part, place): DraftPart => {
+    const card = cards[place];
+    if (!viewer.own && card.hidden) return card;
     const gene = row.genes[part];
     const found = SKILL_BY_ID.get(gene.skillId);
     const skill = found?.part === part ? found : undefined;
@@ -397,7 +405,7 @@ export function asDraftCreature(row: Doc<"creatures">): DraftCreature {
       ex: gene.ex,
     };
   });
-  if (parts.some((part) => part.skill === null)) return { id: row._id, classId: null, className: null, parts };
+  if (!canBeRead(row.genes)) return { id: row._id, classId: null, className: null, parts };
   const { classId } = classAndStats(row.genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
   const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
   return { id: row._id, classId, className, parts };
@@ -489,8 +497,9 @@ async function shownPlayer(ctx: Reader, playerId: Id<"players">): Promise<DraftP
   return { playerId, displayName: (await ctx.db.get(playerId))?.displayName ?? "" };
 }
 
-async function viewOf(ctx: Reader, draft: Draft, playerId: Id<"players">, now: number): Promise<DraftView> {
-  const you = sideOf(draft, playerId);
+async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: number): Promise<DraftView> {
+  const you = sideOf(draft, viewer._id);
+  const known = await knownTo(ctx, viewer);
   const playerA = await shownPlayer(ctx, draft.playerAId);
   const playerB = await shownPlayer(ctx, draft.playerBId);
 
@@ -508,7 +517,7 @@ async function viewOf(ctx: Reader, draft: Draft, playerId: Id<"players">, now: n
   const shown = picksShownTo(draft, you, DRAFT_SETTINGS);
   const picked = async (side: DraftSide): Promise<DraftCreature[]> => {
     const rows = await Promise.all(shown.filter((each) => each.side === side).map((each) => ctx.db.get(each.creatureId as Id<"creatures">)));
-    return rows.flatMap((row) => (row ? [asDraftCreature(row)] : []));
+    return rows.flatMap((row) => (row ? [asDraftCreature(row, { known, own: side === you })] : []));
   };
 
   return {
@@ -529,7 +538,7 @@ async function viewOf(ctx: Reader, draft: Draft, playerId: Id<"players">, now: n
     pickSeconds: DRAFT_SETTINGS.pickSeconds,
     yourPicks: await picked(you),
     theirPicks: await picked(otherSide(you)),
-    canPick: going && standing && !teamIsFull ? standing.teams[you].canPick.map(asDraftCreature) : [],
+    canPick: going && standing && !teamIsFull ? standing.teams[you].canPick.map((row) => asDraftCreature(row, { known, own: true })) : [],
     forfeit:
       by.length > 0
         ? {
@@ -562,10 +571,10 @@ export const mine = query({
     const accepted = await acceptedChallengeOf(ctx, player._id);
     if (!accepted) {
       const last = await latestDraftOf(ctx, player._id);
-      return last?.state === "forfeited" ? viewOf(ctx, last, player._id, now) : null;
+      return last?.state === "forfeited" ? viewOf(ctx, last, player, now) : null;
     }
     const draft = await draftOfChallenge(ctx, accepted._id);
-    if (draft) return viewOf(ctx, draft, player._id, now);
+    if (draft) return viewOf(ctx, draft, player, now);
     const opponent = await shownPlayer(ctx, otherPlayer(accepted, player._id) as Id<"players">);
     return { state: "notBegun", opponent, size: accepted.size, wager: accepted.wager };
   },

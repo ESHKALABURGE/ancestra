@@ -1121,7 +1121,9 @@ test("a tournament match has no wager: it holds no energy, moves no energy, uses
 
   // No EX and no capture: no creature changed, nobody gained one, no player changed, and there was no wild fight.
   expect(await t.run((ctx) => ctx.db.query("creatures").collect())).toEqual(before.creatures);
-  expect(await t.run((ctx) => ctx.db.query("players").collect())).toEqual(before.players);
+  // The one thing a match writes on a player is what they have discovered from the moves used in it (#197).
+  const withoutDiscoveries = (rows: typeof before.players) => rows.map(({ discovered: _discovered, ...rest }) => rest);
+  expect(withoutDiscoveries(await t.run((ctx) => ctx.db.query("players").collect()))).toEqual(withoutDiscoveries(before.players));
   expect(await t.run((ctx) => ctx.db.query("encounters").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("battles").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("eggs").collect())).toEqual([]);

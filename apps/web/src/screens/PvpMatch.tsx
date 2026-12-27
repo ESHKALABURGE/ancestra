@@ -140,7 +140,7 @@ export function PvpMatch({
             isHiddenCard(skill) ? [] : [{ skill, move: moves.find((candidate) => candidate.skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 }],
           ),
           ...moves
-            .filter((move) => !actor.skills.some((skill) => skill.skillId === move.skillId))
+            .filter((move) => !actor.skills.some((skill) => !isHiddenCard(skill) && skill.skillId === move.skillId))
             .map((move) => ({ skill: move, move, waitTurns: 0 })),
         ];
 

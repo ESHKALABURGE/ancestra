@@ -90,21 +90,27 @@ export const record = (details: Partial<RecordView> = {}): RecordView => ({
 
 export type DraftCreature = DraftBegun["yourPicks"][number];
 type DraftPart = DraftCreature["parts"][number];
+/** A part the player may read. */
+type ShownPart = Exclude<DraftPart, { hidden: true }>;
 
-/** A "?" card, as the server will send a skill the player has not discovered: its body part and nothing about the skill. */
+/** A "?" card, as the server sends a skill the player has not discovered: its body part and nothing about the skill. */
 export const hiddenCard = (creatureId: string, part: HiddenCard["part"]): HiddenCard => ({ hidden: true, key: `hidden:${creatureId}:${part}`, part });
 
-export const draftCreature = (id: string, className: string | null, parts: Partial<Record<DraftPart["part"], Partial<DraftPart>>> = {}): DraftCreature => ({
+export const draftCreature = (id: string, className: string | null, parts: Partial<Record<DraftPart["part"], Partial<ShownPart> | HiddenCard>> = {}): DraftCreature => ({
   id: id as DraftCreature["id"],
   classId: className && `made-up-${className.toLowerCase()}`,
   className,
-  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => ({
-    part,
-    skillId: `made-up-${id}-${part}`,
-    skill: { name: `Made-up ${className ?? "unknown"} ${part}`, effects: [{ effect: "strike", strength: 30 }] },
-    ex: false,
-    ...parts[part],
-  })),
+  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part): DraftPart => {
+    const change = parts[part];
+    if (change && "hidden" in change && change.hidden) return change;
+    return {
+      part,
+      skillId: `made-up-${id}-${part}`,
+      skill: { name: `Made-up ${className ?? "unknown"} ${part}`, effects: [{ effect: "strike", strength: 30 }] },
+      ex: false,
+      ...change,
+    };
+  }),
 });
 
 /** A 3v3 draft that is going. Bea is player A and has picked one creature. It is Ada's pick. */
@@ -171,7 +177,8 @@ export const DRAFT_NOT_BEGUN: DraftView = { state: "notBegun", opponent: BEA, si
 // ---------------------------------------------------------------------------------------------------------------
 
 export type MatchCreature = MatchBegun["creatures"][number];
-export type MatchSkill = MatchCreature["skills"][number];
+/** A skill in a match that the player may read. A "?" card is `hiddenCard` above. */
+export type MatchSkill = Exclude<MatchCreature["skills"][number], { hidden: true }>;
 export type TurnMove = NonNullable<NonNullable<MatchBegun["turn"]>["moves"]>[number];
 
 export const skill = (name: string, details: Partial<MatchSkill> = {}): MatchSkill => ({

@@ -431,7 +431,7 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
 
     // The mover is sent every ready skill and the plain attack, each with who it may be aimed at.
     const actor = turn.view.creatures.find((creature) => creature.id === turn.view.turn!.creatureId)!;
-    const ready = actor.skills.filter((skill) => skill.waitTurns === 0).map((skill) => skill.skillId);
+    const ready = actor.skills.flatMap((skill) => (!skill.hidden && skill.waitTurns === 0 ? [skill.skillId] : []));
     expect(turn.view.turn!.moves!.map((move) => move.skillId)).toEqual([...ready, PLAIN_ATTACK_ID]);
     expect(forMover).toContain('"targets"');
     // The other player is sent no move and no target at all.
@@ -439,7 +439,7 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
     expect(forOther).toContain('"moves":null');
     expect(forOther).not.toContain("Plain attack");
 
-    // Each is sent all five skills of every creature, as the draft showed them, but the waits of their own only.
+    // Each is sent five cards for every creature, as the draft showed them, but the waits of their own only.
     for (const shown of [turn.view, await view(game[turn.other].person)]) {
       for (const creature of shown.creatures) {
         expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
@@ -560,7 +560,7 @@ test("a move is refused in plain words, the same words as in a wild fight, and a
   expect(forOther.creatures.find((creature) => creature.id === mine)!.skills.map((skill) => skill.waitTurns)).toEqual([null, null, null, null, null]);
 });
 
-test("a match uses the one set of starting rules: an EX skill fights as its EX version, and both players are shown it", async () => {
+test("a match uses the one set of starting rules: an EX skill fights as its EX version, and is shown as EX", async () => {
   expect(MATCH_RULES).toBe(STARTING_BATTLE_RULES);
 
   const exArms = genes("red", { arms: { skillId: "placeholder-red-arms-1", ex: true, exPoints: 100 } });
@@ -569,16 +569,25 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   const plainStrength = 30;
   const shownTo = async (person: Person) =>
     (await view(person)).creatures.map((creature) => creature.skills.find((skill) => skill.part === "arms")!);
-  // Luis is shown Tala's creature's five skills as the draft showed them, the EX one as EX.
-  for (const person of [game.tala.person, game.luis.person]) {
+  const plain = { skillId: "placeholder-red-arms-1", ex: false, effects: [{ effect: "strike", strength: plainStrength }] };
+  // Luis has a red creature of his own, so he knows the plain version. The EX version is discovered separately
+  // (#197), so until it is used he is sent a "?" for it.
+  expect(await shownTo(game.luis.person)).toEqual([
+    { hidden: true, key: `hidden:${game.teams.tala[0]}:arms`, part: "arms", waitTurns: null },
+    expect.objectContaining(plain),
+  ]);
+  const bothShown = async (person: Person) =>
     expect(await shownTo(person)).toMatchObject([
       { skillId: "placeholder-red-arms-1", name: "Placeholder Red Arms 1", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }] },
-      { skillId: "placeholder-red-arms-1", ex: false, effects: [{ effect: "strike", strength: plainStrength }] },
+      plain,
     ]);
-  }
+  await bothShown(game.tala.person);
 
   // The two creatures are the same but for the EX gene, so the EX hit is the bigger one.
   await play(game, attack, 2);
+  // It has now been used, so both players are shown it, as EX.
+  await bothShown(game.tala.person);
+  await bothShown(game.luis.person);
   const hits = ((await saved(t)).events as BattleEvent[]).filter((event) => event.type === "damage");
   const used = ((await saved(t)).events as BattleEvent[]).filter((event) => event.type === "skillUsed");
   expect(used.map((event) => [event.byId, event.ex])).toEqual(expect.arrayContaining([[game.teams.tala[0], true], [game.teams.luis[0], false]]));
@@ -679,7 +688,6 @@ test("a match gives no EX and nothing to capture, and leaves every creature as i
   const t = emptyGame();
   const game = await started(t, { size: 3 });
   const creaturesBefore = await allCreatures(t);
-  const discoveredBefore = (await players(t)).map((player) => player.discovered);
   const { result } = await play(game);
   expect(result).not.toBeNull();
 
@@ -696,7 +704,17 @@ test("a match gives no EX and nothing to capture, and leaves every creature as i
   expect(await t.run((ctx) => ctx.db.query("encounters").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("battles").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("eggs").collect())).toEqual([]);
-  expect((await players(t)).map((player) => player.discovered)).toEqual(discoveredBefore);
+  // What a match does leave behind is what its two players have discovered from it (#197): the skills on their
+  // own creatures and every move they saw used, and nothing for a player who was not in it.
+  const used = ((await saved(t)).events as BattleEvent[]).flatMap((event) =>
+    event.type === "skillUsed" && event.skillId !== PLAIN_ATTACK_ID ? [`${event.skillId} ${event.ex}`] : [],
+  );
+  for (const player of await players(t)) {
+    const own = creaturesAfter.filter((creature) => creature.ownerId === player._id);
+    const owned = own.flatMap((creature) => BODY_PARTS.map((part) => `${creature.genes[part].skillId} ${creature.genes[part].ex}`));
+    const expected = player.displayName === "mira" ? [] : [...new Set([...owned, ...used])];
+    expect(player.discovered.map(({ skillId, ex }) => `${skillId} ${ex}`).sort()).toEqual(expected.sort());
+  }
   // Neither player is left in a fight, or moved on the map.
   expect(await game.tala.person.query(api.walk.here, {})).toMatchObject({ fight: null, canMove: true });
 });
@@ -1376,4 +1394,85 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(await energyBook(t)).toEqual(book);
     expect(await allChallenges(t)).toEqual([]);
   });
+});
+
+test("a skill a player has not discovered never reaches their browser, at any step of a match (#197)", async () => {
+  const t = emptyGame();
+  // Tala's creatures are red, one with an EX tail; Luis's are blue. Neither knows any skill of the other's.
+  const exTail = genes("red", { tail: { skillId: "placeholder-red-tail-1", ex: true, exPoints: 100 } });
+  const game = await drafted(t, { size: 3, talaTeam: [exTail, "red", "red"] });
+  const skills = new Map(TEST_CLASSES.flatMap((one) => one.skills).map((skill) => [skill.id, skill]));
+  const team = { tala: game.tala.team, luis: game.luis.team };
+  const other = { tala: "luis", luis: "tala" } as const;
+  const usedSoFar = async () =>
+    new Set((((await allMatches(t))[0]?.events ?? []) as BattleEvent[]).flatMap((event) => (event.type === "skillUsed" ? [`${event.skillId} ${event.ex}`] : [])));
+
+  let hiddenChecked = 0;
+  /** Checks one answer sent to one player's browser, whatever it is, against what has been used so far. */
+  const check = async (viewer: Name, answer: unknown) => {
+    const used = await usedSoFar();
+    const text = JSON.stringify(answer);
+    for (const gene of team[other[viewer]].flatMap((one) => BODY_PARTS.map((part) => one[part]))) {
+      if (used.has(`${gene.skillId} true`) || used.has(`${gene.skillId} false`)) continue;
+      expect(text).not.toContain(gene.skillId);
+      expect(text).not.toContain(skills.get(gene.skillId)!.name);
+      hiddenChecked += 1;
+    }
+  };
+  /**
+   * What a browser is sent about the match and the draft, and with `all` everything else it can ask for about
+   * the players. The rest hardly changes from move to move, so it is asked for less often to keep this quick.
+   */
+  const checkViews = async ({ all }: { all: boolean }) => {
+    for (const viewer of ["tala", "luis"] as const) {
+      const { person } = game[viewer];
+      await check(viewer, await person.query(api.draft.mine, {}));
+      if (all) {
+        await check(viewer, await person.query(api.challenges.mine, {}));
+        await check(viewer, await person.query(api.challenges.challengeable, {}));
+        await check(viewer, await person.query(api.record.mine, {}));
+        await check(viewer, await person.query(api.record.ofPlayer, { playerId: game[other[viewer]].id }));
+        await check(viewer, await person.query(api.tournaments.current, {}));
+        await check(viewer, await person.query(api.creatures.list, {}));
+        await check(viewer, await person.query(api.players.me, {}));
+      }
+      // Each card of the other player's is exactly the real one once that version has been used, and until then
+      // exactly a "?" card. A player's own creatures never show a "?".
+      const shown = (await person.query(api.matches.view, {})) as MatchView;
+      await check(viewer, shown);
+      if (shown.status === "notStarted") continue;
+      const used = await usedSoFar();
+      for (const creature of shown.creatures) {
+        const place = game.teams[creature.yours ? viewer : other[viewer]].indexOf(creature.id as Id<"creatures">);
+        const own = team[creature.yours ? viewer : other[viewer]][place];
+        creature.skills.forEach((card, index) => {
+          const part = BODY_PARTS[index];
+          const { skillId, ex } = own[part];
+          if (creature.yours || used.has(`${skillId} ${ex}`)) expect(card).toMatchObject({ skillId, ex, part, name: skills.get(skillId)!.name });
+          else expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, waitTurns: null });
+        });
+      }
+    }
+  };
+
+  await checkViews({ all: true });
+  vi.spyOn(Math, "random").mockReturnValue(20261227 / 2 ** 32);
+  await game.tala.person.mutation(api.matches.start, {});
+  await checkViews({ all: true });
+  // Each turn uses a different one of the moves allowed, so that skills are discovered through the match.
+  for (let turn = 0; turn < 400 && (await view(game.tala.person)).status === "going"; turn += 1) {
+    const { mover, view: shown } = await turnOf(game);
+    const moves = shown.turn!.moves!;
+    const chosen = moves[turn % moves.length];
+    const answer = await game[mover].person.mutation(api.matches.move, { skillId: chosen.skillId, targetId: chosen.targets?.[0] });
+    await check(mover, answer);
+    // The move just used is in the answer by its own id: it is discovered the moment it is used.
+    expect(answer.events).toContainEqual(expect.objectContaining({ type: "skillUsed", skillId: chosen.skillId }));
+    await checkViews({ all: turn % 10 === 0 });
+  }
+  await checkViews({ all: true });
+  expect((await view(game.tala.person)).status).toBe("over");
+  // The test is only worth something if there was a lot to hide, and if some of it was discovered on the way.
+  expect(hiddenChecked).toBeGreaterThan(200);
+  expect([...(await usedSoFar())].filter((used) => used.includes("placeholder-")).length).toBeGreaterThan(5);
 });

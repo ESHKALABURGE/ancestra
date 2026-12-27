@@ -37,11 +37,11 @@ import {
   moveRefusal,
   PLAIN_ATTACK_NAME,
   PLAYER_SIDE,
-  skillView,
   UPCOMING_TURNS_SENT,
   type BattleSkillView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
+import { discover, eventsFor, knownTo, revealedByEvents, shownSkillCard, skillCards, type Known, type SkillCard } from "./discovery";
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema, type MATCH_FORFEIT_REASONS } from "./matchShape";
@@ -81,7 +81,12 @@ import { findPlayer, playerForChange } from "./session";
 // Beside this file: the wager caps (#128, convex/wagerCaps.ts) and the win and loss record (#129,
 // convex/record.ts, which reads a match's `result` and forfeited drafts).
 //
-// Not built here: the screens (#130), and hiding skills a player has not discovered (#197: see `creatureView`).
+// - Undiscovered skills (#197, docs/design/battle.md section 5): a skill of the other player's creature that this
+//   player has not discovered is sent as a "?" card, and never by its id, name or what it does. A move that is
+//   used is discovered by BOTH players in the same step that plays it. What a player knows, and what a browser
+//   may be sent, has one home: convex/discovery.ts.
+//
+// Not built here: the screens (#130).
 
 type Reader = Pick<QueryCtx, "db">;
 type Match = Doc<"matches">;
@@ -469,7 +474,15 @@ export const move = mutation({
     // A real move: the player's count of timed-out turns in a row goes back to zero (1.2).
     const counted = { ...match, timedOutInARow: afterRealMove(timedOutInARow(match), yourSide) };
     const after = await saveProgress(ctx, counted, played, random.used(), now);
-    return { ...statusOf(after), eventsFrom: before.length, events: played.events.slice(before.length) };
+    // The move is discovered by both players the moment it is used (docs/design/battle.md 5.1 and 5.3).
+    const seen = revealedByEvents(played.events);
+    const known = await discover(ctx, you, seen);
+    await discover(ctx, { _id: playerOn(match, otherSide(yourSide)) }, seen);
+    return {
+      ...statusOf(after),
+      eventsFrom: before.length,
+      events: eventsFor(known, played.battle.fighters, yourSide, played.events.slice(before.length)),
+    };
   },
 });
 
@@ -518,9 +531,10 @@ export interface MatchCreatureView {
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
    * Its five skills, in body-part order. For the player's own creature each says how many of its own turns
-   * until it is ready (0 when it is ready). For the other player's creature `waitTurns` is always null.
+   * until it is ready (0 when it is ready). For the other player's creature `waitTurns` is always null, and a
+   * skill this player has not discovered is a "?" card that says only which body part it is (#197).
    */
-  skills: (BattleSkillView & { waitTurns: number | null })[];
+  skills: (SkillCard & { waitTurns: number | null })[];
 }
 
 /** Everything the match screen is told. */
@@ -594,13 +608,12 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * A creature in a match as it is sent to a browser. This is the ONE place that happens, for a player's own
  * creatures and the other player's alike.
  *
- * The other player's creature is sent with all five skills, as the draft already showed them
- * (`asDraftCreature` in convex/draft.ts), but not with how long each still waits. Never sent for any creature:
- * its genes, stats, turn bar or EX points.
- * Card #197 (skills a player has not discovered show as "?") hides the other player's skills HERE, in the
- * `yours === false` case, and in `asDraftCreature`.
+ * The other player's creature is sent with five cards, as the draft already showed them (`asDraftCreature` in
+ * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other. How long
+ * each still waits is not sent. Never sent for any creature: its genes, stats, turn bar or EX points.
+ * `known` is everything the viewer has discovered.
  */
-function creatureView(fighter: Fighter, yours: boolean): MatchCreatureView {
+function creatureView(fighter: Fighter, yours: boolean, known: Known): MatchCreatureView {
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -612,9 +625,9 @@ function creatureView(fighter: Fighter, yours: boolean): MatchCreatureView {
     fullHealth: fighter.stats.health,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
-    skills: fighter.skills.map((skill) => ({
-      ...skillView(skill, fighter.exSkillIds?.includes(skill.id) ?? false),
-      waitTurns: yours ? (fighter.waits[skill.id] ?? 0) : null,
+    skills: skillCards(known, fighter, yours).map((card) => ({
+      ...card,
+      waitTurns: yours && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
     })),
   };
 }
@@ -625,13 +638,14 @@ function movesOf(battle: Battle, actor: Fighter): (BattleSkillView & { targets: 
     const own: CreatureSkill | undefined = actor.skills.find((skill) => skill.id === skillId);
     const { target, effects } = plainAttack(MATCH_RULES.settings);
     const skill = own
-      ? skillView(own, actor.exSkillIds?.includes(skillId) ?? false)
+      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false)
       : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
     return { ...skill, targets };
   });
 }
 
-async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent: number | undefined): Promise<MatchView> {
+async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEvent: number | undefined): Promise<MatchView> {
+  const playerId = viewer._id;
   const draft = await ctx.db.get(match.draftId);
   if (!draft) throw new Error("A match must have its draft.");
   const youAre = sideIn(match, playerId);
@@ -645,6 +659,8 @@ async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent:
   const going = battle !== null && actor !== undefined && match.turnBeganAt !== undefined;
   const from = Number.isInteger(sinceEvent) ? Math.min(Math.max(sinceEvent!, 0), events.length) : 0;
   const winnerId = match.result?.winnerId ?? null;
+  const known = await knownTo(ctx, viewer);
+  const fighters = battle?.fighters ?? [];
   return {
     status: match.result ? "over" : "going",
     matchId: match._id,
@@ -655,7 +671,7 @@ async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent:
     size: draft.size,
     wager: draft.wager,
     startedAt: match.startedAt,
-    creatures: (battle?.fighters ?? []).map((fighter) => creatureView(fighter, fighter.side === youAre)),
+    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known)),
     turn: going
       ? {
           creatureId: actor.id,
@@ -673,7 +689,7 @@ async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent:
     upcomingTurns: going ? turnQueue(battle, MATCH_RULES, UPCOMING_TURNS_SENT) : [],
     tieBreakOrder: battle ? [...battle.turnOrder.tieBreakOrder] : [],
     eventsFrom: from,
-    events: events.slice(from),
+    events: eventsFor(known, fighters, youAre, events.slice(from)),
     eventCount: events.length,
     result: match.result ? { ...match.result, youWon: winnerId === null ? null : winnerId === playerId } : null,
   };
@@ -693,7 +709,8 @@ async function viewOf(ctx: Reader, match: Match, playerId: PlayerId, sinceEvent:
  * other players: a third player sees nothing of a match.
  *
  * Never sent: the seed, how many random numbers have been used, any creature's genes, stats or turn bar, or
- * anything else that would let a player work out what is about to be rolled. Never sent to the player whose
+ * anything else that would let a player work out what is about to be rolled. Never sent either: anything about a
+ * skill of the other player's that this player has not discovered. Never sent to the player whose
  * turn it is not: the legal moves and targets, and how long the other player's skills still wait.
  */
 export const view = query({
@@ -703,17 +720,17 @@ export const view = query({
     if (!player) return null;
     if (matchId) {
       const asked = await ctx.db.get(matchId);
-      return asked && isIn(asked, player._id) ? viewOf(ctx, asked, player._id, sinceEvent) : null;
+      return asked && isIn(asked, player._id) ? viewOf(ctx, asked, player, sinceEvent) : null;
     }
     const accepted = await acceptedChallengeOf(ctx, player._id);
     if (!accepted) {
       const last = await latestMatchOf(ctx, player._id);
-      return last?.result ? viewOf(ctx, last, player._id, sinceEvent) : null;
+      return last?.result ? viewOf(ctx, last, player, sinceEvent) : null;
     }
     const drafted = await draftedMatchOf(ctx, player._id);
     if (!drafted) return null;
     const match = await matchOfDraft(ctx, drafted.draftId);
-    if (match) return viewOf(ctx, match, player._id, sinceEvent);
+    if (match) return viewOf(ctx, match, player, sinceEvent);
     const opponentId = drafted.playerAId === player._id ? drafted.playerBId : drafted.playerAId;
     return { status: "notStarted", opponent: await shownPlayer(ctx, opponentId), size: drafted.size, wager: drafted.wager };
   },

@@ -395,28 +395,40 @@ test("a 3v3 draft goes A, B, B, A, A, B, with whoever the coin chose as A (2.5)"
   });
 });
 
-test("the other player's picked creature is sent with its class and the same part and skill fields as the collection", async () => {
+test("the other player's picked creature shows its class, and a \"?\" for each skill this player has not discovered", async () => {
   const t = emptyGame();
   const { tala, luis } = await begun(t, { size: 2 });
   await pick(tala.person, tala.creatures[0]);
 
-  const [shown] = (await view(luis.person)).theirPicks;
   const own = (await tala.person.query(api.creatures.list, {}))!.find((creature) => creature.id === tala.creatures[0])!;
-  expect(shown).toEqual({
-    id: tala.creatures[0],
-    classId: "placeholder-red",
-    className: "Placeholder Red",
-    parts: own.parts.map(({ part, skillId, skill, ex }) => ({ part, skillId, skill, ex })),
-  });
-  expect(shown.parts.map((part) => part.skill?.name)).toEqual([
+  const readable = own.parts.map(({ part, skillId, skill, ex }) => ({ part, skillId, skill, ex }));
+  const creature = { id: tala.creatures[0], classId: "placeholder-red", className: "Placeholder Red" };
+  const hidden = (part: string) => ({ hidden: true, key: `hidden:${tala.creatures[0]}:${part}`, part });
+
+  // Tala sees her own pick with the same part and skill fields as the collection. Her own creatures never show a "?".
+  expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, parts: readable }]);
+  expect(readable.map((part) => part.skill?.name)).toEqual([
     "Placeholder Red Crown 1",
     "Placeholder Red Eyes 1",
     "Placeholder Red Arms 1",
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
-  // Tala sees her own pick in the same shape.
-  expect((await view(tala.person)).yourPicks).toEqual([shown]);
+  // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
+  // no id or name of a skill anywhere in the answer.
+  expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
+  const text = await sentTo(luis.person);
+  for (const { skillId, skill } of readable) {
+    expect(text).not.toContain(skillId);
+    expect(text).not.toContain(skill!.name);
+  }
+
+  // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is
+  // discovered separately, so knowing it does not show the plain one.
+  await t.run((ctx) =>
+    ctx.db.patch(luis.id, { discovered: [{ skillId: "placeholder-red-arms-1", ex: false }, { skillId: "placeholder-red-tail-1", ex: true }] }),
+  );
+  expect((await view(luis.person)).theirPicks[0].parts).toEqual(readable.map((part) => (part.part === "arms" ? part : hidden(part.part))));
 });
 
 test("nobody signed in can see, open, pick in or leave a draft", async () => {
