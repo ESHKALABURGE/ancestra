@@ -60,7 +60,7 @@ Walking costs energy, so long paths hurt. Starting in the middle keeps both regi
 
 ### 1.5 The theme choices
 
-The theme is not decided; the question is in [Kristian's brief](../briefs/kristian.md), Q3. Three regions need a theme for launch: two open, and the locked one.
+The theme is not decided; the question is in [Kristian's brief](../briefs/kristian.md), Q3. **For now the world is built general**, with the plain labels Region 1, Region 2 and Locked region as stand-ins. Names and themes are added later. The ideas below are kept for then.
 
 | Region | A. Philippine-inspired | B. Classic nature | C. Ancestor themed |
 |---|---|---|---|
@@ -230,32 +230,32 @@ Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
 
 Being moved after a loss (section 2) or a soft lock (section 3) is not fast travel and costs nothing.
 
-### 5.4 DRAFT, not decided: how often a step starts a fight (#35)
+### 5.4 How often a step starts a fight (settles #35)
 
-**This section is a proposal waiting for Kristian's choice.** Nothing should be built from it until this line is removed.
+Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
 
-The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
-
-- Only **encounter tiles** can start a fight. Empty tiles, entrances and boss tiles never do.
-- Each move onto an encounter tile has a **1 in 20** chance of starting a fight.
-- After any fight, however it ends, the next **10 moves are quiet**: no fight can start.
+- Only **encounter tiles** can start a fight. Empty tiles, entrances and boss tiles never start a wild one.
+- Each move onto an encounter tile has a **1 in 10** chance of starting a fight.
+- After any fight, however it ends, the next **5 moves are quiet**: no fight can start.
 - Both numbers are the same on every map. Harder maps are harder because of what is in Justin's encounter tables, not because fights come more often.
 - The server rolls the chance once for each move, and saves how many quiet moves are left. Refreshing the page changes neither.
 
-**What this gives, from a simulation:**
+**What this gives, from a simulation, not from play:**
 
 | On a typical active day of 100 energy (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
-| Fights, if all of it goes on hunting in encounter tiles | About 16 |
-| Fights, if half of it does | About 8 |
-| Walking from the start map to the boss | About 12 energy and 1 fight, if half the tiles are encounter tiles |
+| Fights, if all of it goes on hunting in encounter tiles | About 33 |
+| Fights, if half of it does | About 16 |
+| Walking from the start map to the boss | About 12 energy and 2 fights, if half the tiles are encounter tiles |
+
+**Watch in the first playtest:** EX. At about 100 wins for a full team, a player who only hunts could finish in about three days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
 
 The two encounter numbers are world settings and belong with the region files. The step cost belongs in the economy file, where Jasper sets it (`D-47`).
 
 **Checked for abuse:**
 
 - **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
-- **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 6 energy on average.
+- **Running from fights to search for a rare creature:** each new search costs the running cost, the quiet moves and the walk to the next fight, about 3 energy on average.
 - **Pacing back and forth on one encounter tile and its neighbour:** allowed. It is ordinary hunting, and every move is paid for.
 - **Using up the quiet moves on empty tiles:** gains nothing, because those moves cost the same.
