@@ -204,13 +204,13 @@ export function resolveBattleBackdrop(
   }
 
   if (regionCell) {
-    if ((regionCell.x === 1 && regionCell.y === 0) || (regionCell.x === 0 && regionCell.y === 0)) {
+    if (regionCell.x === 0 && regionCell.y === 0) {
       return BATTLE_BACKDROPS.underglow;
     }
-    if (regionCell.x === 1 && regionCell.y === 1) {
+    if (regionCell.x === 0 && regionCell.y === 1) {
       return BATTLE_BACKDROPS.cinderback;
     }
-    if (regionCell.x === 0 && regionCell.y === 1) {
+    if (regionCell.x === 1 && regionCell.y === 1) {
       return BATTLE_BACKDROPS.wakeshore;
     }
   }
@@ -487,11 +487,12 @@ export const battleScreenCss = `
 .anc-b-layout--viewport {
   grid-row: 1 / -1;
   height: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    "topbar"
-    "arena"
-    "deck";
+    "topbar log"
+    "arena arena"
+    "deck deck";
   gap: 0;
   overflow: hidden;
 }
@@ -583,13 +584,13 @@ export const battleScreenCss = `
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 5px 104px 5px 10px;
+  padding: 5px 8px 5px 10px;
   background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 26%, var(--anc-color-timber-dark) 100%);
   border-bottom: 2px solid ${ink};
   box-shadow: inset 0 1px 0 rgba(255, 225, 125, 0.26), inset 0 -2px 0 var(--anc-color-sunlight-deep);
 }
 
-.anc-b-topbar:empty {
+.anc-b-layout--ended .anc-b-topbar:empty {
   display: none;
 }
 
@@ -624,7 +625,7 @@ export const battleScreenCss = `
 
 @media (max-width: 679px) {
   .anc-b-topbar {
-    padding: 4px 86px 4px 6px;
+    padding: 4px 6px 4px 6px;
   }
   .anc-b-timeline__label {
     font-size: 0.52rem;
@@ -725,15 +726,15 @@ export const battleScreenCss = `
     inset 0 0 36px rgba(181, 64, 47, 0.28);
 }
 
-@media (min-width: ${breakpoints.tablet}px) {
+@media (min-width: 680px) {
   .anc-b-arena {
-    padding: 8px 18px 30px;
+    padding: 32px 14px 28px;
   }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {
   .anc-b-arena {
-    padding: 10px 28px 32px;
+    padding: 36px 24px 30px;
   }
 }
 
@@ -759,7 +760,7 @@ export const battleScreenCss = `
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -769,13 +770,13 @@ export const battleScreenCss = `
 
 @media (min-width: 680px) {
   .anc-b-arena__field {
-    gap: 24px;
+    gap: 20px;
   }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {
   .anc-b-arena__field {
-    gap: clamp(32px, 5vw, 84px);
+    gap: clamp(24px, 3.6vw, 64px);
   }
 }
 
@@ -839,14 +840,37 @@ export const battleScreenCss = `
   .anc-b-formation--wild .anc-b-figure--slot-2 { align-self: flex-start; }
 }
 
-/* Tablet & Desktop staggered Summoners War 3-slot RPG triangle formation */
+/* Tablet & Desktop grounded 2.5D courtyard-floor perspective formation (all fighters planted on lower ~58% floor) */
 @media (min-width: 680px) {
+  .anc-b-formation__label {
+    position: absolute;
+    top: -26px;
+    left: 0;
+    margin: 0;
+    z-index: 6;
+  }
+
+  .anc-b-formation--wild .anc-b-formation__label {
+    left: auto;
+    right: 0;
+  }
+
+  .anc-b-layout--ended .anc-b-formation--wild .anc-b-formation__label {
+    margin-right: 0;
+    right: 98px;
+  }
+
+  .anc-b-formation__slots {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
   .anc-b-formation__slots--n1 {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-content: end;
+    align-items: end;
     justify-items: center;
-    padding-bottom: 12px;
+    padding-bottom: 10px;
   }
 
   .anc-b-formation__slots--n2 {
@@ -854,78 +878,74 @@ export const battleScreenCss = `
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     align-items: end;
-    align-content: end;
-    padding-bottom: 8px;
+    justify-items: center;
+    padding-bottom: 6px;
   }
   .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
     grid-column: 2;
-    justify-self: end;
-    transform: translateY(-6px);
+    transform: translateY(-4px);
+    z-index: 3;
   }
   .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
     grid-column: 1;
-    justify-self: start;
     transform: translateY(-28px);
+    z-index: 2;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
     grid-column: 1;
-    justify-self: start;
-    transform: translateY(-6px);
+    transform: translateY(-4px);
+    z-index: 3;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
     grid-column: 2;
-    justify-self: end;
     transform: translateY(-28px);
+    z-index: 2;
   }
 
   .anc-b-formation__slots--n3 {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2px 6px;
-    align-items: center;
-    align-content: end;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    align-items: end;
+    justify-items: center;
+    padding-bottom: 6px;
   }
-  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-self: end;
-    align-self: center;
-  }
+  /* Player 3v3 perspective wedge: slot-1 rear-left (-32px), slot-2 mid-foreground (+4px), slot-0 front vanguard (-12px) */
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
     grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
-    align-self: end;
+    transform: translateY(-32px);
+    z-index: 2;
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-    align-self: start;
+    grid-column: 2;
+    transform: translateY(4px);
+    z-index: 4;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    grid-column: 3;
+    transform: translateY(-12px);
+    z-index: 3;
   }
 
+  /* Wild 3v3 mirror perspective wedge: slot-0 front vanguard (-12px), slot-2 mid-foreground (+4px), slot-1 rear-right (-32px) */
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
     grid-column: 1;
-    grid-row: 1 / span 2;
-    justify-self: start;
-    align-self: center;
-  }
-  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-    align-self: end;
+    transform: translateY(-12px);
+    z-index: 3;
   }
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
     grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-    align-self: start;
+    transform: translateY(4px);
+    z-index: 4;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    grid-column: 3;
+    transform: translateY(-32px);
+    z-index: 2;
   }
 }
 
-/* ---- Individual 16-Bit Arena Combatant Figure & Ultra-Compact Overhead Nameplate ---- */
+/* ---- Individual 16-Bit Arena Combatant Figure & Slim Sleek Floating Nameplate ---- */
 .anc-b-figure {
   position: relative;
   min-width: 0;
@@ -937,15 +957,21 @@ export const battleScreenCss = `
   transition: opacity 120ms steps(2), transform 100ms steps(2);
 }
 
+.anc-b-figure:hover,
+.anc-b-figure:focus-within {
+  z-index: 10 !important;
+}
+
 @media (min-width: 680px) {
   .anc-b-figure {
-    width: min(100%, 196px);
+    width: 100%;
+    max-width: 184px;
   }
 }
 
 @media (min-width: 1024px) {
   .anc-b-figure {
-    width: min(100%, 224px);
+    max-width: 196px;
   }
 }
 
@@ -956,23 +982,25 @@ export const battleScreenCss = `
 .anc-b-figure__plate {
   position: relative;
   z-index: 4;
-  width: min(100%, 168px);
+  width: min(100%, 158px);
   min-width: 0;
   padding: 2px 5px;
-  margin-bottom: -4px;
+  margin-bottom: -5px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
-  background: rgba(251, 243, 222, 0.94);
-  box-shadow: inset 0 1px 0 var(--anc-color-white), 0 2px 0 rgba(20, 15, 32, 0.55);
+  background: rgba(251, 243, 222, 0.91);
+  backdrop-filter: blur(2px);
+  box-shadow: inset 0 1px 0 var(--anc-color-white), 0 2px 0 rgba(20, 15, 32, 0.5);
   display: grid;
-  gap: 2px;
+  gap: 1px;
   cursor: pointer;
 }
 
 @media (min-width: 1024px) {
   .anc-b-figure__plate {
-    width: min(100%, 182px);
-    padding: 3px 6px;
+    width: min(100%, 172px);
+    max-width: 184px;
+    padding: 2px 6px;
     margin-bottom: -6px;
   }
 }
@@ -1012,27 +1040,27 @@ export const battleScreenCss = `
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px;
+  gap: 2px 4px;
   margin: 0;
   font-family: var(--anc-font-heading);
-  font-size: 0.68rem;
-  line-height: 1.15;
+  font-size: 0.66rem;
+  line-height: 1.1;
 }
 
 @media (min-width: ${breakpoints.tablet}px) {
   .anc-b-figure__head {
-    font-size: 0.74rem;
+    font-size: 0.71rem;
   }
 }
 
 .anc-b-figure__head .anc-badge {
-  padding: 0 4px;
-  font-size: 0.56rem;
+  padding: 0 3px;
+  font-size: 0.54rem;
 }
 
 .anc-b-figure__head .anc-class-badge--sm {
-  padding: 0 4px;
-  font-size: 0.52rem;
+  padding: 0 3px;
+  font-size: 0.5rem;
 }
 
 .anc-b-figure__hp {
@@ -1040,12 +1068,13 @@ export const battleScreenCss = `
 }
 
 .anc-b-figure__hp .anc-stat__head {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
+  line-height: 1.05;
   gap: 4px;
 }
 
 .anc-b-figure__hp .anc-stat__track {
-  height: 7px;
+  height: 6px;
 }
 
 .anc-b-boss-icon {
@@ -1327,20 +1356,20 @@ export const battleScreenCss = `
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
 }
 
 .anc-b-effect-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0 4px;
-  border: 1.5px solid ${ink};
-  border-radius: var(--anc-radius-sm);
+  padding: 0 3px;
+  border: 1px solid ${ink};
+  border-radius: 3px;
   background: var(--anc-color-parchment-light);
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .anc-b-effect-chip--buff {
@@ -1770,12 +1799,12 @@ export const battleScreenCss = `
 }
 
 /* ==========================================================================
-   4. FLOATING TOP-RIGHT BATTLE LOG BUTTON & POPOVER DRAWER (ZERO PAGE SCROLL)
+   4. TOP-RIGHT BATTLE LOG SLOT & FLOATING POPOVER DRAWER (ZERO OVERLAP / ZERO SCROLL)
    ========================================================================== */
 .anc-b-log-anchor {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 8px;
+  right: 10px;
   z-index: 28;
   display: flex;
   flex-direction: column;
@@ -1783,21 +1812,48 @@ export const battleScreenCss = `
   pointer-events: none;
 }
 
+/* Dedicated non-overlapping flex-shrink: 0 right slot in the top timber bar during active battle */
+.anc-b-layout--viewport .anc-b-log-anchor {
+  position: relative;
+  top: auto;
+  right: auto;
+  grid-area: log;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 5px 10px 5px 8px;
+  background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 26%, var(--anc-color-timber-dark) 100%);
+  border-bottom: 2px solid ${ink};
+  border-left: 2px solid rgba(255, 225, 125, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 225, 125, 0.26), inset 0 -2px 0 var(--anc-color-sunlight-deep);
+  pointer-events: auto;
+}
+
+@media (max-width: 679px) {
+  .anc-b-layout--viewport .anc-b-log-anchor {
+    padding: 4px 6px 4px 6px;
+  }
+}
+
 .anc-b-log-trigger {
   pointer-events: auto;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 28px;
+  padding: 3px 9px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
   background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
   color: ${ink};
   font-family: var(--anc-font-pixel);
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.03em;
+  white-space: nowrap;
   box-shadow: inset 0 1px 0 var(--anc-color-white), 0 2px 0 ${ink};
   cursor: pointer;
   transition: transform 60ms steps(1), background-color 60ms steps(1);

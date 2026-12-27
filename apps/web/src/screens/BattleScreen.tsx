@@ -546,8 +546,8 @@ export function BattleScreen({
       )}
 
       <div className={cx("anc-b-layout", isEnded ? "anc-b-layout--ended" : "anc-b-layout--viewport")}>
-        {/* Row 1: Compact Top Turn-Order Ribbon & Optional Region Modifier */}
-        {(regionModifier || view.upcomingTurns.length > 0) && (
+        {/* Row 1: Compact Top Turn-Order Ribbon & Optional Region Modifier (dedicated non-overlapping track beside Log slot) */}
+        {(!isEnded || regionModifier || view.upcomingTurns.length > 0) && (
           <div className="anc-b-area-topbar anc-b-topbar">
             {regionModifier && (
               <div className="anc-b-topbar__modifier">

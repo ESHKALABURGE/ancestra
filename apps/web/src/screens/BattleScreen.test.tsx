@@ -653,7 +653,7 @@ test("battle screen user-facing copy contains zero em dashes", () => {
   }
 });
 
-test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and cells to painted 16-bit backdrops", () => {
+test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and canonical content/regions cells to painted 16-bit backdrops", () => {
   expect(resolveBattleBackdrop("Wakeshore")).toEqual({
     id: "wakeshore",
     src: "/assets/battle/bg-wakeshore.png",
@@ -661,7 +661,7 @@ test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and 
   });
   expect(resolveBattleBackdrop("Awakening Coast")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
   expect(resolveBattleBackdrop("Region 1")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
-  expect(resolveBattleBackdrop(null, { x: 0, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop(null, { x: 1, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
   expect(resolveBattleBackdrop(undefined, undefined)).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
 
   expect(resolveBattleBackdrop("Cinderback")).toEqual({
@@ -671,7 +671,7 @@ test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and 
   });
   expect(resolveBattleBackdrop("Volcano Slopes")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
   expect(resolveBattleBackdrop("Region 2")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
-  expect(resolveBattleBackdrop(null, { x: 1, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop(null, { x: 0, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
 
   expect(resolveBattleBackdrop("Underglow")).toEqual({
     id: "underglow",
@@ -681,11 +681,11 @@ test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and 
   expect(resolveBattleBackdrop("Inside the Volcano")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
   expect(resolveBattleBackdrop("Region 3")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
   expect(resolveBattleBackdrop("locked-region")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
-  expect(resolveBattleBackdrop(null, { x: 1, y: 0 })).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
   expect(resolveBattleBackdrop(null, { x: 0, y: 0 })).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
 
   // Explicit regionName always takes precedence over regionCell.
-  expect(resolveBattleBackdrop("Wakeshore", { x: 1, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop("Cinderback", { x: 1, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop("Wakeshore", { x: 0, y: 0 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
 });
 
 test("active battle renders zero-scroll viewport container, painted region backdrop, bigger sprites, floating log, and collectible SkillCards", () => {
@@ -755,8 +755,10 @@ test("active battle renders zero-scroll viewport container, painted region backd
   expect(html).toContain('data-log-toggle="true"');
   expect(html).toContain("Log (0)");
 
-  // Stylesheet enforces zero-scroll viewport lock, bigger sprite scaling, and zero CSS tile grid on arena
+  // Stylesheet enforces zero-scroll viewport lock, dedicated topbar/log columns, grounded 3v3 floor stagger, bigger sprite scaling, and zero CSS tile grid on arena
   expect(battleScreenCss).toContain(".anc-frame__main:has(> .anc-b-shell--viewport)");
+  expect(battleScreenCss).toContain('"topbar log"');
+  expect(battleScreenCss).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
   expect(battleScreenCss).toContain("calc(100dvh - 56px)");
   expect(battleScreenCss).toContain("calc(100dvh - 116px)");
   expect(battleScreenCss).toContain("clamp(128px, 19vh, 184px)");
