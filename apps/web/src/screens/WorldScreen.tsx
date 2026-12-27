@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
@@ -9,18 +9,23 @@ import { Badge, Button, PixelIcon } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
 import { entryCostWords } from "./battleWords";
-import { Grid } from "./Grid";
+import { AutotileTerrainCanvas, Grid, TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
 import { hasPassed } from "./pvpWords";
 import { useAction } from "./useAction";
 import { useDraftCheck } from "./useDraftCheck";
 import { useClock } from "./useSending";
+import {
+  computeAutotileGrid,
+  getBiomeTerrainPalette,
+  resolveAdjacentStep,
+  type AutotileCell,
+} from "./worldAutotile";
 import { WorldMapCard } from "./WorldMapCard";
 import {
   BIOME_META,
   PLAYER_SPRITE_SRC,
   resolveBiomeId,
   tileAssetForSymbol,
-  tileImageSrc,
   WorldScreenStyles,
   type BiomeId,
   type BiomeVisualMeta,
@@ -149,6 +154,21 @@ function InContest({ reason, pickBy }: { reason: string; pickBy: number | null }
   );
 }
 
+/** Renders the traveler pixel sprite with a seamless 16-bit SVG fallback if the sprite PNG is absent. */
+function PlayerToken({ className }: { className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <TravelerFallbackSvg className={className} />;
+  return (
+    <img
+      src={PLAYER_SPRITE_SRC}
+      alt=""
+      aria-hidden="true"
+      className={className}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 type HereData = NonNullable<FunctionReturnType<typeof api.walk.here>>;
 
 export interface OverworldViewportProps {
@@ -161,6 +181,8 @@ export interface OverworldViewportProps {
   overlay: WorldOverlay;
   atlasRegionId?: string | null;
   showControls: boolean;
+  /** Optional memoized autotile cells for 60fps movement inside the same map. */
+  autotileCells?: readonly AutotileCell[];
   onMove: (direction: Direction) => void;
   onFight: () => void;
   onRunAway: () => void;
@@ -171,7 +193,7 @@ export interface OverworldViewportProps {
   onToggleControls: () => void;
 }
 
-/** Sunlit 16-bit full-viewport overworld canvas with floating HUD, in-world D-pad, and overlays (D-69, #95, #294). */
+/** Sunlit 16-bit full-viewport overworld canvas with connected autotiled terrain, floating HUD, D-pad, and overlays (D-69, #95, #294). */
 export function OverworldViewport({
   here,
   biome,
@@ -182,6 +204,7 @@ export function OverworldViewport({
   overlay,
   atlasRegionId = null,
   showControls,
+  autotileCells,
   onMove,
   onFight,
   onRunAway,
@@ -196,21 +219,41 @@ export function OverworldViewport({
   const keyOpen = overlay === "key";
   const needsTeam = Boolean(here.needsTeam);
   const showPad = showControls && !inContest;
+  const canStepTiles = !inFight && !inContest && !needsTeam && here.canMove && !atlasOpen;
+  const palette = getBiomeTerrainPalette(biome);
+  const terrainSeed = `${biome}:${here.position.region.x},${here.position.region.y}:${map.x},${map.y}`;
+  const cells =
+    autotileCells ??
+    computeAutotileGrid(here.tiles, terrainSeed, {
+      pathConnectors: [here.entrance, ...here.sideEntrances],
+    });
+  const boardInnerStyle = { "--anc-board-backdrop": palette.boardBackdrop } as CSSProperties;
 
   return (
     <div className={`anc-world-viewport anc-world-viewport--${biome}`} data-world-viewport="">
       <WorldScreenStyles />
 
-      {/* Full-viewport edge-to-edge 15x15 pixel tile stage */}
+      {/* Full-viewport edge-to-edge 15x15 connected autotiled world stage */}
       <div className="anc-world-stage">
         <div className="anc-world-board">
-          <div className="anc-world-board__inner">
+          <div className="anc-world-board__inner" style={boardInnerStyle}>
             <Grid
               size={WORLD_SIZE.tiles}
               tile="minmax(0, 1fr)"
               className="anc-grid--overworld"
               label={`Map of ${WORLD_SIZE.tiles} by ${WORLD_SIZE.tiles} tiles. You are on tile ${tile.x + 1}, ${tile.y + 1}.`}
+              underlay={
+                <AutotileTerrainCanvas
+                  cells={cells}
+                  size={WORLD_SIZE.tiles}
+                  biome={biome}
+                  entrance={here.entrance}
+                  sideEntrances={here.sideEntrances}
+                  boss={here.boss}
+                />
+              }
               renderCell={(at) => {
+                const autoCell = cells[at.y * WORLD_SIZE.tiles + at.x];
                 const symbol = here.tiles[at.y]?.[at.x] ?? ".";
                 const asset = tileAssetForSymbol(symbol);
                 const isPlayer = sameCell(at, tile);
@@ -218,6 +261,7 @@ export function OverworldViewport({
                 const isBoss = Boolean(here.boss && sameCell(at, here.boss));
                 const isSideEntrance =
                   !isEntrance && !isBoss && here.sideEntrances.some((side) => sameCell(at, side));
+                const adjacentStep = canStepTiles ? resolveAdjacentStep(tile, at, here.tiles) : null;
                 const delaySec = -(((at.x * 3 + at.y * 5) % 6) * 0.42).toFixed(2);
                 const tileStyle = { "--anc-tile-delay": `${delaySec}s` } as CSSProperties;
                 const tileMarker = isPlayer
@@ -239,6 +283,7 @@ export function OverworldViewport({
                   !isEntrance && !isSideEntrance && asset === "deep"
                     ? `anc-tile--deep-${biomeMeta.deepKind}`
                     : "",
+                  adjacentStep ? "anc-tile--adjacent" : "",
                   isEntrance ? "anc-tile--entrance" : "",
                   isSideEntrance ? "anc-tile--side-entrance" : "",
                   isBoss ? "anc-tile--boss" : "",
@@ -252,14 +297,19 @@ export function OverworldViewport({
                     className={tileClasses}
                     style={tileStyle}
                     data-tile-symbol={symbol}
+                    data-tile-mask={autoCell?.mask4 ?? 0}
+                    data-tile-variant={autoCell?.variant ?? 0}
                     data-tile-marker={tileMarker}
                   >
-                    <img
-                      src={tileImageSrc(biome, isEntrance || isSideEntrance ? "landmark" : asset)}
-                      alt=""
-                      aria-hidden="true"
-                      className="anc-tile__img"
-                    />
+                    {adjacentStep && (
+                      <button
+                        type="button"
+                        className="anc-tile__step-btn"
+                        aria-label={`Step ${adjacentStep.phrase} to tile ${at.x + 1}, ${at.y + 1}`}
+                        data-adjacent-step={adjacentStep.direction}
+                        onClick={() => onMove(adjacentStep.direction)}
+                      />
+                    )}
                     {isEntrance && <span aria-hidden="true" className="anc-tile__entrance-rim" />}
                     {isSideEntrance && <span aria-hidden="true" className="anc-tile__side-entrance-rim" />}
                     {isBoss && (
@@ -271,13 +321,9 @@ export function OverworldViewport({
                     )}
                     {isPlayer && (
                       <>
+                        <span aria-hidden="true" className="anc-tile__player-shadow" />
                         <span aria-hidden="true" className="anc-tile__player-ring" />
-                        <img
-                          src={PLAYER_SPRITE_SRC}
-                          alt=""
-                          aria-hidden="true"
-                          className="anc-tile__player-sprite"
-                        />
+                        <PlayerToken className="anc-tile__player-sprite" />
                       </>
                     )}
                   </span>
@@ -294,12 +340,7 @@ export function OverworldViewport({
           <div className="anc-world-hud__title-row">
             <h2 className="anc-world-hud__region">{here.regionLabel}</h2>
             <span className="anc-world-hud__biome">
-              <img
-                src={tileImageSrc(biome, "open")}
-                alt=""
-                aria-hidden="true"
-                className="anc-world-hud__biome-swatch"
-              />
+              <TerrainTileSwatch biome={biome} symbol="." className="anc-world-hud__biome-swatch" />
               <span>{biomeMeta.islandTitle}</span>
             </span>
           </div>
@@ -475,30 +516,15 @@ export function OverworldViewport({
 
           <ul className="anc-legend-markers" aria-label="Map markers">
             <li className="anc-legend-markers__chip">
-              <img
-                src={PLAYER_SPRITE_SRC}
-                alt=""
-                aria-hidden="true"
-                className="anc-legend__thumb anc-legend__thumb--sprite"
-              />
+              <PlayerToken className="anc-legend__thumb anc-legend__thumb--sprite" />
               <span>Traveler</span>
             </li>
             <li className="anc-legend-markers__chip">
-              <img
-                src={tileImageSrc(biome, "landmark")}
-                alt=""
-                aria-hidden="true"
-                className="anc-legend__thumb"
-              />
+              <TerrainTileSwatch biome={biome} landmark="entrance" className="anc-legend__thumb" />
               <span>Entrance (E)</span>
             </li>
             <li className="anc-legend-markers__chip">
-              <img
-                src={tileImageSrc(biome, "landmark")}
-                alt=""
-                aria-hidden="true"
-                className="anc-legend__thumb anc-legend__thumb--side"
-              />
+              <TerrainTileSwatch biome={biome} landmark="side" className="anc-legend__thumb anc-legend__thumb--side" />
               <span>Side entrance (e)</span>
             </li>
             {here.boss && (
@@ -516,23 +542,28 @@ export function OverworldViewport({
               const displayLabel =
                 biome === "region-1"
                   ? label.toLowerCase()
-                  : symbol === "."
-                    ? "basalt ground"
-                    : symbol === "*"
-                      ? "cinder field"
-                      : symbol === "="
-                        ? "lava"
-                        : symbol === "T"
-                          ? "volcanic barriers"
-                          : label.toLowerCase();
+                  : biome === "region-2"
+                    ? symbol === "."
+                      ? "basalt ground"
+                      : symbol === "*"
+                        ? "cinder field"
+                        : symbol === "="
+                          ? "lava"
+                          : symbol === "T"
+                            ? "volcanic barriers"
+                            : label.toLowerCase()
+                    : symbol === "."
+                      ? "cavern slate"
+                      : symbol === "*"
+                        ? "luminous flora"
+                        : symbol === "="
+                          ? "magma chasm"
+                          : symbol === "T"
+                            ? "crystal grove"
+                            : label.toLowerCase();
               return (
                 <li key={symbol} className={walk ? "anc-legend__item" : "anc-legend__item anc-legend__item--blocked"}>
-                  <img
-                    src={tileImageSrc(biome, tileAssetForSymbol(symbol))}
-                    alt=""
-                    aria-hidden="true"
-                    className="anc-legend__thumb"
-                  />
+                  <TerrainTileSwatch biome={biome} symbol={symbol} className="anc-legend__thumb" />
                   <span className="anc-legend__text">
                     <span className="anc-legend__symbol">{symbol}</span> {displayLabel}
                     {walk ? "" : <span className="anc-legend__blocked"> (blocked)</span>}
@@ -682,6 +713,30 @@ function MapCard({
     return () => window.removeEventListener("keydown", onKey);
   }, [inFight, inContest, needsTeam, overlay, atlasRegionId, handleCloseOverlay, handleToggleOverlay, handleMove]);
 
+  const regionIdMaybe = here && "regionId" in here && typeof here.regionId === "string" ? here.regionId : undefined;
+  const biome = resolveBiomeId({
+    regionId: regionIdMaybe,
+    regionLabel: here?.regionLabel,
+    regionCell: here?.position.region,
+  });
+  const biomeMeta = BIOME_META[biome];
+
+  // Memoize connected 4-neighbor autotile grid per map so stepping within a map stays 60fps.
+  const regionX = here?.position.region.x ?? 0;
+  const regionY = here?.position.region.y ?? 0;
+  const mapX = here?.position.map.x ?? 0;
+  const mapY = here?.position.map.y ?? 0;
+  const tiles = here?.tiles;
+  const entrance = here?.entrance;
+  const sideEntrances = here?.sideEntrances;
+  const autotileCells = useMemo(() => {
+    if (!tiles || !entrance || !sideEntrances) return undefined;
+    const seed = `${biome}:${regionX},${regionY}:${mapX},${mapY}`;
+    return computeAutotileGrid(tiles, seed, {
+      pathConnectors: [entrance, ...sideEntrances],
+    });
+  }, [tiles, biome, regionX, regionY, mapX, mapY, entrance, sideEntrances]);
+
   if (!here) {
     return (
       <div className="anc-world-viewport anc-world-viewport--region-1" data-world-viewport="">
@@ -694,14 +749,6 @@ function MapCard({
     );
   }
 
-  const regionIdMaybe = "regionId" in here && typeof here.regionId === "string" ? here.regionId : undefined;
-  const biome = resolveBiomeId({
-    regionId: regionIdMaybe,
-    regionLabel: here.regionLabel,
-    regionCell: here.position.region,
-  });
-  const biomeMeta = BIOME_META[biome];
-
   return (
     <OverworldViewport
       here={here}
@@ -713,6 +760,7 @@ function MapCard({
       overlay={overlay}
       atlasRegionId={atlasRegionId}
       showControls={showControls}
+      autotileCells={autotileCells}
       onMove={handleMove}
       onFight={() => void run(async () => RESULTS[await fight()])}
       onRunAway={() => void run(async () => (await runAway(), "You ran away."))}

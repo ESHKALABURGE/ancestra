@@ -195,15 +195,21 @@ test("a fight that can really be fought takes the map's place, and the old card 
   expect(text).not.toContain("Made-up Region");
 });
 
-test("the map renders safe path pixel tiles and the Terrain Key explains every tile including safe path", () => {
+test("the map renders connected safe path autotiles and the Terrain Key explains every tile including safe path", () => {
   serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
   const mapHtml = renderToStaticMarkup(<WorldScreen />);
   expect(mapHtml).toContain('data-tile-symbol="+"');
-  expect(mapHtml).toContain("/assets/tiles/region-1/safe_path.png");
+  expect(mapHtml).toContain('data-tile-mask="15"');
+  expect(mapHtml).toContain('data-terrain-layer="paths"');
+  expect(mapHtml).toContain('data-autotile-biome="region-1"');
+  expect(mapHtml).not.toContain("—");
 
+  const keyHtml = renderToStaticMarkup(<WorldScreen initialOverlay="key" />);
+  expect(keyHtml).toContain('data-terrain-swatch="+"');
   const keyText = words({ initialOverlay: "key" });
   expect(keyText).toContain("+ safe path");
   expect(keyText).toContain("= deep water (blocked)");
+  expect(keyText).not.toContain("—");
 });
 
 test("opening the world screen in the middle of a fight shows the fight where it was", () => {
@@ -496,6 +502,7 @@ test("WASD and Arrow keys walk cleanly while ignoring typing inputs, contests, f
   expect(resolveWorldKeyIntent({ key: "ArrowDown" }, { inFight: true, inContest: false, overlay: "none" })).toBeNull();
   expect(resolveWorldKeyIntent({ key: "ArrowRight" }, { inFight: false, inContest: true, overlay: "none" })).toBeNull();
   expect(resolveWorldKeyIntent({ key: "w" }, { inFight: false, inContest: true, overlay: "none" })).toBeNull();
+  expect(resolveWorldKeyIntent({ key: "ArrowUp" }, { inFight: false, inContest: false, needsTeam: true, overlay: "none" })).toBeNull();
 });
 
 test("resolveBiomeId supports both Kristian's #400 names and develop names", () => {
@@ -795,4 +802,100 @@ test("N-S-E-W territory geometry enforces accurate compass relationships, equal 
   expect(regionTerrainImageSrc("locked-region")).toBe("/assets/world/region-underglow.png");
   expect(formatLockedGateRequirement({ level: 100, bossBeaten: false })).toBe("Needs Total Level 100 + Boss");
   expect(formatLockedGateRequirement({ level: 100, bossBeaten: true })).toBe("Needs Total Level 100");
+});
+
+test("connected autotiling renders all 3 launch biomes with zero em dashes and clickable adjacent step controls", () => {
+  const sampleTiles = [
+    "##====~~..**TT#",
+    "##===~~~..**TT#",
+    "#~~~....++++..#",
+    "#.......+..*..#",
+    "#..##...+.**..#",
+    "#..##...+.++..#",
+    "#.......+.....#",
+    ".+++++++.+++++.",
+    "#.......+.....#",
+    "#..TT...+..***#",
+    "#..TTT..+..***#",
+    "#..TT...+.~~==#",
+    "#.......+.~===#",
+    "#..***....====#",
+    "###############",
+  ];
+  const moved: string[] = [];
+
+  const biomes = [
+    { label: "Wakeshore", cell: { x: 1, y: 1 }, id: "region-1", terrainWord: "open ground" },
+    { label: "Cinderback", cell: { x: 0, y: 1 }, id: "region-2", terrainWord: "basalt ground" },
+    { label: "Underglow", cell: { x: 0, y: 0 }, id: "locked-region", terrainWord: "cavern slate" },
+  ] as const;
+
+  for (const spec of biomes) {
+    const mapData: NonNullable<Here> = {
+      ...here(false),
+      position: { region: spec.cell, map: { x: 1, y: 1 }, tile: { x: 7, y: 7 } },
+      regionLabel: spec.label,
+      boss: { x: 10, y: 5 },
+      tiles: sampleTiles,
+    };
+    serverSays({ here: mapData, fight: null });
+
+    const html = renderToStaticMarkup(<WorldScreen />);
+    expect(html).toContain(`data-autotile-biome="${spec.id}"`);
+    expect(html).toContain('data-terrain-layer="ground"');
+    expect(html).toContain('data-terrain-layer="wild"');
+    expect(html).toContain('data-terrain-layer="paths"');
+    expect(html).toContain('data-terrain-layer="liquid"');
+    expect(html).toContain('data-terrain-layer="obstacles"');
+    expect(html).toContain('data-adjacent-step="up"');
+    expect(html).toContain('data-adjacent-step="right"');
+    expect(html).not.toContain("—");
+
+    const keyText = words({ initialOverlay: "key" });
+    expect(keyText).toContain(spec.terrainWord);
+    expect(keyText).not.toContain("—");
+  }
+
+  // Clicking an adjacent open tile inside Grid dispatches its exact direction through onMove.
+  const interactiveMap: NonNullable<Here> = {
+    ...here(false),
+    position: { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 7, y: 7 } },
+    tiles: sampleTiles,
+  };
+  const viewportTree = OverworldViewport({
+    here: interactiveMap,
+    biome: "region-1",
+    biomeMeta: BIOME_META["region-1"],
+    inFight: false,
+    inContest: false,
+    message: null,
+    overlay: "none",
+    showControls: true,
+    onMove: (dir) => moved.push(dir),
+    onFight: () => {},
+    onRunAway: () => {},
+    onBossFight: () => {},
+    onToggleOverlay: () => {},
+    onCloseOverlay: () => {},
+    onToggleControls: () => {},
+  });
+  const findGridRenderCell = (node: ReactNode): ((at: { x: number; y: number }) => ReactNode) | null => {
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        const found = findGridRenderCell(child);
+        if (found) return found;
+      }
+      return null;
+    }
+    if (!isValidElement(node)) return null;
+    const props = (node as ReactElement<{ renderCell?: (at: { x: number; y: number }) => ReactNode; children?: ReactNode }>).props;
+    if (typeof props.renderCell === "function") return props.renderCell;
+    return findGridRenderCell(props.children);
+  };
+  const renderCell = findGridRenderCell(viewportTree);
+  expect(renderCell).not.toBeNull();
+  const northCellButtons = findButtons(renderCell!({ x: 7, y: 6 }));
+  expect(northCellButtons["Step north to tile 8, 7"]).toBeDefined();
+  northCellButtons["Step north to tile 8, 7"]();
+  expect(moved).toEqual(["up"]);
 });

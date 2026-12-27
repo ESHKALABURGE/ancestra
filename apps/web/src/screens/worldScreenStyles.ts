@@ -258,7 +258,7 @@ export const worldScreenCss = `
   height: 100%;
   border: 2px solid ${ink};
   border-radius: 2px;
-  background: ${ink};
+  background: var(--anc-board-backdrop, ${ink});
   overflow: hidden;
 }
 
@@ -280,11 +280,30 @@ export const worldScreenCss = `
 }
 
 /* ==========================================================================
-   Seamless 15x15 Pixel-Art Tile Grid & Living Biome Shimmers
+   Seamless 15x15 Connected Autotiling Canvas & Living Biome Shimmers
    ========================================================================== */
 .anc-grid--art {
+  position: relative;
   line-height: 0;
   gap: 0;
+}
+.anc-grid--layered {
+  isolation: isolate;
+}
+.anc-grid__underlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.anc-autotile-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: geometricPrecision;
+  pointer-events: none;
+  user-select: none;
 }
 .anc-grid--overworld {
   width: 100%;
@@ -293,6 +312,7 @@ export const worldScreenCss = `
 }
 .anc-grid--art .anc-grid__cell {
   position: relative;
+  z-index: 1;
   aspect-ratio: 1;
   display: block;
   min-width: 0;
@@ -317,19 +337,71 @@ export const worldScreenCss = `
   user-select: none;
 }
 
-/* Subtle Living Overworld Animations (stepped 16-bit timing) */
+/* Clickable Adjacent Movement Highlight & Tactile Step Trigger */
+.anc-tile--adjacent {
+  z-index: 2;
+}
+.anc-tile__step-btn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+  transition: background-color 110ms ease, box-shadow 110ms ease;
+}
+.anc-tile__step-btn::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 232, 146, 0.34);
+  box-shadow: inset 0 0 4px rgba(255, 225, 125, 0.14);
+  pointer-events: none;
+  transition: inset 110ms ease, border-color 110ms ease, background-color 110ms ease, box-shadow 110ms ease;
+}
+@media (hover: hover) {
+  .anc-tile__step-btn:hover::before {
+    inset: 6%;
+    border-color: rgba(255, 232, 146, 0.94);
+    background: rgba(255, 225, 125, 0.16);
+    box-shadow:
+      0 0 0 1px rgba(30, 23, 46, 0.52),
+      inset 0 0 8px rgba(255, 225, 125, 0.44);
+  }
+}
+.anc-tile__step-btn:active::before {
+  inset: 10%;
+  background: rgba(255, 225, 125, 0.28);
+}
+.anc-tile__step-btn:focus-visible {
+  outline: none;
+}
+.anc-tile__step-btn:focus-visible::before {
+  inset: 4%;
+  border: 2px solid var(--anc-color-gold-bright);
+  background: rgba(255, 225, 125, 0.22);
+  box-shadow: 0 0 0 2px ${ink};
+}
+
+/* Subtle Living Overworld Animations (organic soft glows with zero square grid edges) */
 .anc-tile--wild::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 65% 35%, rgba(255, 225, 125, 0.22) 0%, transparent 58%);
-  animation: anc-tile-wild-sway 2.6s steps(2) infinite;
+  background: radial-gradient(circle at 60% 42%, rgba(255, 235, 145, 0.18) 0%, transparent 62%);
+  animation: anc-tile-wild-sway 2.8s steps(2) infinite;
   animation-delay: var(--anc-tile-delay, 0s);
 }
-.anc-tile--wild-cinder::after,
+.anc-tile--wild-cinder::after {
+  background: radial-gradient(circle at 52% 48%, rgba(255, 186, 82, 0.26) 0%, rgba(226, 94, 40, 0.1) 48%, transparent 72%);
+}
 .anc-tile--wild-magma::after {
-  background: radial-gradient(circle at 50% 50%, rgba(255, 196, 82, 0.34) 0%, rgba(181, 64, 47, 0.14) 55%, transparent 78%);
+  background: radial-gradient(circle at 50% 46%, rgba(126, 245, 228, 0.26) 0%, rgba(192, 132, 252, 0.14) 52%, transparent 74%);
 }
 
 .anc-tile--shallow::after {
@@ -337,8 +409,8 @@ export const worldScreenCss = `
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(125deg, transparent 22%, rgba(255, 255, 255, 0.28) 48%, transparent 74%);
-  animation: anc-tile-water-glint 2.8s steps(3) infinite;
+  background: radial-gradient(ellipse 65% 42% at 50% 48%, rgba(255, 255, 255, 0.24) 0%, transparent 68%);
+  animation: anc-tile-water-glint 3s steps(3) infinite;
   animation-delay: var(--anc-tile-delay, 0s);
 }
 
@@ -347,8 +419,8 @@ export const worldScreenCss = `
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(164, 224, 255, 0.22) 0%, transparent 45%, rgba(30, 23, 46, 0.14) 100%);
-  animation: anc-tile-wave-drift 3.2s steps(3) infinite;
+  background: radial-gradient(ellipse 70% 44% at 50% 44%, rgba(155, 227, 247, 0.16) 0%, transparent 68%);
+  animation: anc-tile-wave-drift 3.4s steps(3) infinite;
   animation-delay: var(--anc-tile-delay, 0s);
 }
 
@@ -357,78 +429,81 @@ export const worldScreenCss = `
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 225, 125, 0.32) 0%, rgba(226, 86, 36, 0.16) 60%, transparent 100%);
-  animation: anc-tile-lava-pulse 2.2s steps(3) infinite;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 232, 132, 0.26) 0%, rgba(242, 114, 38, 0.12) 55%, transparent 78%);
+  animation: anc-tile-lava-pulse 2.4s steps(3) infinite;
   animation-delay: var(--anc-tile-delay, 0s);
 }
 
 @keyframes anc-tile-wild-sway {
-  0%, 100% { opacity: 0.28; transform: translate(0, 0); }
-  50% { opacity: 0.78; transform: translate(1px, -1px); }
+  0%, 100% { opacity: 0.22; transform: translate(0, 0); }
+  50% { opacity: 0.72; transform: translate(1px, -1px); }
 }
 @keyframes anc-tile-water-glint {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.75; }
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.72; }
 }
 @keyframes anc-tile-wave-drift {
-  0%, 100% { opacity: 0.28; transform: translateY(0); }
-  50% { opacity: 0.7; transform: translateY(1px); }
+  0%, 100% { opacity: 0.22; transform: translateY(0); }
+  50% { opacity: 0.65; transform: translateY(1px); }
 }
 @keyframes anc-tile-lava-pulse {
-  0%, 100% { opacity: 0.35; filter: brightness(0.96); }
-  50% { opacity: 0.88; filter: brightness(1.16); }
+  0%, 100% { opacity: 0.3; filter: brightness(0.98); }
+  50% { opacity: 0.85; filter: brightness(1.14); }
 }
 
-/* Entrance & Side Entrance Shrine Beacon Overlays */
+/* Entrance & Side Entrance Soft Organic Shrine Beacon Halos */
 .anc-tile--entrance {
-  z-index: 1;
+  z-index: 2;
 }
 .anc-tile__entrance-rim {
   position: absolute;
-  inset: 1px;
+  inset: 8%;
+  border-radius: 999px;
   pointer-events: none;
-  border: 1px solid rgba(255, 225, 125, 0.85);
-  box-shadow: inset 0 0 4px rgba(242, 179, 61, 0.65);
+  border: 1.5px solid rgba(255, 225, 125, 0.78);
+  box-shadow: 0 0 6px rgba(242, 179, 61, 0.55);
 }
 .anc-tile--side-entrance {
-  z-index: 1;
+  z-index: 2;
 }
 .anc-tile__side-entrance-rim {
   position: absolute;
-  inset: 1px;
+  inset: 10%;
+  border-radius: 6px;
   pointer-events: none;
-  border: 1px dashed rgba(255, 225, 125, 0.78);
-  box-shadow: inset 0 0 4px rgba(59, 110, 168, 0.55);
+  border: 1.5px solid rgba(255, 225, 125, 0.68);
+  box-shadow: 0 0 5px rgba(255, 225, 125, 0.45);
 }
 
 /* Glowing Crimson-Gold Boss Seal Aura */
 .anc-tile--boss {
-  z-index: 2;
+  z-index: 3;
 }
 .anc-tile__boss-aura {
   position: absolute;
-  inset: 0;
+  inset: 4%;
+  border-radius: 999px;
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 216, 77, 0.38) 0%, rgba(181, 64, 47, 0.52) 64%, rgba(30, 23, 46, 0.2) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 216, 77, 0.38) 0%, rgba(181, 64, 47, 0.48) 64%, transparent 100%);
   box-shadow:
-    inset 0 0 0 2px var(--anc-color-gold-bright),
-    inset 0 0 6px var(--anc-color-ember);
+    inset 0 0 0 1.5px var(--anc-color-gold-bright),
+    0 0 8px rgba(242, 114, 38, 0.65);
   animation: anc-boss-seal-glow 1.5s steps(3) infinite;
 }
 .anc-tile__boss-crest {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72%;
-  height: 72%;
-  border: 1px solid ${ink};
-  border-radius: 3px;
-  background: rgba(181, 64, 47, 0.92);
+  width: 68%;
+  height: 68%;
+  border: 1.5px solid ${ink};
+  border-radius: 4px;
+  background: rgba(181, 64, 47, 0.94);
   color: var(--anc-color-gold-bright);
-  box-shadow: 0 0 6px rgba(255, 216, 77, 0.85);
+  box-shadow: 0 0 6px rgba(255, 216, 77, 0.9);
 }
 
 @keyframes anc-boss-seal-glow {
@@ -436,29 +511,39 @@ export const worldScreenCss = `
   50% { filter: brightness(1.22); }
 }
 
-/* Traveler Overworld Sprite + Crisp Golden Ring */
+/* Traveler Overworld Sprite + Grounded Standing Shadow + Crisp Golden Glow Ring */
 .anc-tile--player {
-  z-index: 4;
+  z-index: 5;
   overflow: visible;
+}
+.anc-tile__player-shadow {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 6%;
+  height: 24%;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(18, 12, 30, 0.62) 0%, rgba(18, 12, 30, 0) 76%);
 }
 .anc-tile__player-ring {
   position: absolute;
-  inset: 6%;
+  inset: 5%;
   pointer-events: none;
   border-radius: 999px;
   border: 2px solid var(--anc-color-gold-bright);
-  background: radial-gradient(circle at 50% 62%, rgba(255, 225, 125, 0.38) 0%, rgba(30, 23, 46, 0.32) 70%, transparent 100%);
+  background: radial-gradient(circle at 50% 62%, rgba(255, 225, 125, 0.38) 0%, rgba(30, 23, 46, 0.24) 68%, transparent 100%);
   box-shadow:
     0 0 0 1px ${ink},
-    0 0 6px rgba(255, 216, 77, 0.9);
+    0 0 9px rgba(255, 216, 77, 0.95);
   animation: anc-player-ring-glow 1.8s steps(2) infinite;
 }
 .anc-tile__player-sprite {
   position: absolute;
-  left: -4%;
-  top: -8%;
-  width: 108%;
-  height: 108%;
+  left: -6%;
+  top: -12%;
+  width: 112%;
+  height: 112%;
   object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -468,7 +553,7 @@ export const worldScreenCss = `
     drop-shadow(0 1px 0 #1E172E)
     drop-shadow(1px 0 0 #1E172E)
     drop-shadow(-1px 0 0 #1E172E)
-    drop-shadow(0 2px 2px rgba(30, 23, 46, 0.55));
+    drop-shadow(0 2px 3px rgba(30, 23, 46, 0.62));
   animation: anc-traveler-bob 1.1s steps(2) infinite;
 }
 
