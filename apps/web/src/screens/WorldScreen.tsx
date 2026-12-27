@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, type Direction } from "../../../../packages/game-rules/src/walking.ts";
-import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
+import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Badge, Button, Card } from "../ui-kit";
 import { Grid } from "./Grid";
 import { useAction } from "./useAction";
@@ -24,11 +24,13 @@ const DIRECTIONS: [Direction, string][] = [
 /** The map the player is on, with arrow buttons and arrow keys (D-69). Plain on purpose. */
 export function WorldScreen() {
   const here = useQuery(api.walk.here);
-  // Shows the step at once and lets the server correct it. Only the server decides what really happened.
+  // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
+  // server, because only the server knows what is there.
   const move = useMutation(api.walk.move).withOptimisticUpdate((store, { direction }) => {
     const shown = store.getQuery(api.walk.here, {});
     const position = shown?.canMove && neighbour(shown.position, direction);
-    if (position) store.setQuery(api.walk.here, {}, { ...shown, position });
+    const sameMap = position && mapKey(position) === mapKey(shown.position);
+    if (sameMap) store.setQuery(api.walk.here, {}, { ...shown, position });
   });
   const { message, run } = useAction(3);
 

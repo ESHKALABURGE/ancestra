@@ -1,4 +1,5 @@
-import { WORLD_SIZE, type Cell, type Position } from "../../contracts/src/index.ts";
+import { WORLD_SIZE, type Cell, type Position, type Region } from "../../contracts/src/index.ts";
+import { findRegion, isCrossing, sameCell } from "./worldMap.ts";
 
 export type Direction = "up" | "down" | "left" | "right";
 const STEP: Record<Direction, Cell> = {
@@ -20,12 +21,20 @@ export interface Walker {
   movesLeft: number;
 }
 
-/** The tile next to this one. Null at the edge of the map. */
+/** The tile next to this one, on the next map or in the next region at an edge. Null at the edge of the world. */
 export function neighbour(from: Position, direction: Direction): Position | null {
-  const x = from.tile.x + STEP[direction].x;
-  const y = from.tile.y + STEP[direction].y;
-  const inside = (n: number) => n >= 0 && n < WORLD_SIZE.tiles;
-  return inside(x) && inside(y) ? { ...from, tile: { x, y } } : null;
+  const { regions, maps, tiles } = WORLD_SIZE;
+  const along = (axis: "x" | "y") => {
+    // Count tiles from the edge of the whole world, take the step, then split the number up again.
+    const tile = (from.region[axis] * maps + from.map[axis]) * tiles + from.tile[axis] + STEP[direction][axis];
+    if (tile < 0 || tile >= regions * maps * tiles) return null;
+    const map = Math.floor(tile / tiles);
+    return { region: Math.floor(map / maps), map: map % maps, tile: tile % tiles };
+  };
+  const x = along("x");
+  const y = along("y");
+  if (!x || !y) return null;
+  return { region: { x: x.region, y: y.region }, map: { x: x.map, y: y.map }, tile: { x: x.tile, y: y.tile } };
 }
 
 /** Pays for some moves, buying whole batches when the paid ones run out. Null if it cannot be paid. */
@@ -46,14 +55,27 @@ export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
   };
 }
 
-export type Refusal = "edge" | "no-energy";
+export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "no-energy";
 export type StepResult<T> = { ok: false; reason: Refusal } | { ok: true; walker: T; energySpent: number };
 
-/** One move (docs/design/world.md section 5). */
-export function takeStep<T extends Walker>(walker: T, direction: Direction, settings: WalkSettings): StepResult<T> {
+export interface WorldRules {
+  world: Region[];
+  /** Whether this player may enter a region. */
+  isOpen: (region: Region) => boolean;
+  settings: WalkSettings;
+}
+
+/** One move (docs/design/world.md sections 1 and 5). */
+export function takeStep<T extends Walker>(walker: T, direction: Direction, rules: WorldRules): StepResult<T> {
   const position = neighbour(walker.position, direction);
   if (!position) return { ok: false, reason: "edge" };
-  const paid = payMoves(walker, 1, settings);
+  if (!sameCell(position.region, walker.position.region)) {
+    const region = findRegion(rules.world, position.region);
+    if (!region) return { ok: false, reason: "not-made" };
+    if (!isCrossing(walker.position, position)) return { ok: false, reason: "no-crossing" };
+    if (!rules.isOpen(region)) return { ok: false, reason: "locked" };
+  }
+  const paid = payMoves(walker, 1, rules.settings);
   if (!paid) return { ok: false, reason: "no-energy" };
   return { ok: true, energySpent: paid.energySpent, walker: { ...paid.walker, position } };
 }

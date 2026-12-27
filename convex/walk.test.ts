@@ -24,7 +24,23 @@ test("a step costs energy, and the new place is still there next time", async ()
 test("a refused step changes nothing", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  await setPlayer(t, { energy: 20, position: { region: { x: 1, y: 1 }, map: { x: 1, y: 0 }, tile: { x: 7, y: 0 } } });
-  await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow("edge");
+  const position = { region: { x: 1, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 14, y: 7 } };
+  await setPlayer(t, { energy: 20, position });
+  await expect(tala.mutation(api.walk.move, { direction: "right" })).rejects.toThrow("locked");
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ position });
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 20 });
+});
+
+test("crossing into the next region saves the new map and remembers it as visited", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await setPlayer(t, { energy: 20, position: { region: { x: 1, y: 1 }, map: { x: 0, y: 1 }, tile: { x: 0, y: 7 } } });
+  await tala.mutation(api.walk.move, { direction: "left" });
+  await tala.mutation(api.walk.move, { direction: "left" });
+  expect(await tala.query(api.walk.here, {})).toMatchObject({
+    regionLabel: "Region 2",
+    position: { region: { x: 0, y: 1 }, map: { x: 2, y: 1 }, tile: { x: 13, y: 7 } },
+  });
+  const saved = await t.run((ctx) => ctx.db.query("players").first());
+  expect(saved!.visitedMaps).toEqual(["1,1/1,1", "0,1/2,1"]);
 });

@@ -13,3 +13,6 @@ export const START: Position = {
   map: middle,
   tile: findMap(WORLD, { region: middle, map: middle }).entrance,
 };
+
+/** A gated region also needs a boss win and a total level, which do not exist yet (#114, #116). Until then it is shut. */
+export const isOpen = (region: Region) => region.access.kind === "open";
