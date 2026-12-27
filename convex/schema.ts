@@ -78,6 +78,16 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
 
+  // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
+  objections: defineTable({
+    logId: v.id("activityLogs"),
+    objectorId: v.id("players"),
+    reason: v.string(),
+    objectedAt: v.number(),
+    reply: v.optional(v.object({ text: v.string(), repliedAt: v.number() })),
+    withdrawnAt: v.optional(v.number()),
+  }).index("by_log", ["logId"]),
+
   // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
   // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.
   eggs: defineTable({

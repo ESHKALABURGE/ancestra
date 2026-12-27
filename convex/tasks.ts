@@ -5,7 +5,7 @@ import { periodOf } from "../packages/game-rules/src/period.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { recordEnergy } from "./energy";
+import { recordEnergy, takeBackEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { SAME_DAY_ONLY } from "./settings";
 import { rewardFor, ROLLOVER, TASKS } from "./standIns";
@@ -81,5 +81,30 @@ export const tick = mutation({
     else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp });
     await ctx.db.patch(player._id, { energy: player.energy + energy });
     await recordEnergy(ctx, player, { earned: energy });
+  },
+});
+
+/**
+ * Removes the player's own entry, however old it is (docs/design/honesty.md section 3). It takes back all the XP and
+ * energy the entry gave. The row stays, so the feed can show it was removed and a dispute cannot be hidden.
+ * What a lost level switches off follows from the XP by itself. Moving a player out of a region that locks is #44.
+ */
+export const remove = mutation({
+  args: { entryId: v.id("activityLogs") },
+  handler: async (ctx, { entryId }) => {
+    const player = await playerForChange(ctx);
+    const log = await ctx.db.get(entryId);
+    if (!log) throw new ConvexError("That entry does not exist.");
+    if (log.playerId !== player._id) throw new ConvexError("Only the player who ticked a task can remove it.");
+    if (log.removedAt !== undefined) throw new ConvexError("You already removed this.");
+
+    await ctx.db.patch(log._id, { removedAt: Date.now() });
+    const skill = await ctx.db
+      .query("playerLifeSkills")
+      .withIndex("by_player_skill", (q) => q.eq("playerId", player._id).eq("lifeSkillId", log.lifeSkillId))
+      .unique();
+    if (!skill) throw new Error("There is no record of the XP this task gave.");
+    await ctx.db.patch(skill._id, { xp: skill.xp - log.xp });
+    await takeBackEnergy(ctx, player, log);
   },
 });
