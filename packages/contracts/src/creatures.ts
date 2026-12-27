@@ -30,27 +30,41 @@ export const skillEffectSchema = z.discriminatedUnion("effect", [
   z.object({ effect: z.literal("empowerExpose"), kind: z.enum(["empower", "expose"]), strength, turns }),
 ]);
 export type SkillEffect = z.infer<typeof skillEffectSchema>;
-const effects = z.union([z.tuple([skillEffectSchema]), z.tuple([skillEffectSchema, skillEffectSchema])]);
+
+const one = skillEffectSchema;
+/** One to four effects. Only a rare skill may have more than `MOST_ORDINARY_EFFECTS` (#373). */
+const effects = z.union([z.tuple([one]), z.tuple([one, one]), z.tuple([one, one, one]), z.tuple([one, one, one, one])]);
+export const MOST_ORDINARY_EFFECTS = 2;
 
 /** One battle skill, which is also one visible body part (D-23). */
-export const creatureSkillSchema = z.object({
-  id,
-  classId: id,
-  part: bodyPart,
-  name: z.string().min(1),
-  /** What the skill does, in plain words for the player. Optional, so placeholder skills can leave it out. */
-  description: z.string().min(1).optional(),
-  /** What the EX version adds, in plain words. */
-  exDescription: z.string().min(1).optional(),
-  /** A whole number; 1 is the most common. The levels are Jason's (#136). */
-  tier: z.number().int().min(1),
-  /** A rare skill is found only in particular regions (D-28). */
-  rare: z.boolean(),
-  target: z.enum(TARGETS),
-  effects,
-  /** The slightly stronger EX version (D-25). */
-  exEffects: effects,
-});
+export const creatureSkillSchema = z
+  .object({
+    id,
+    classId: id,
+    part: bodyPart,
+    name: z.string().min(1),
+    /** What the skill does, in plain words for the player. Optional, so placeholder skills can leave it out. */
+    description: z.string().min(1).optional(),
+    /** What the EX version adds, in plain words. */
+    exDescription: z.string().min(1).optional(),
+    /** A whole number; 1 is the most common. The levels are Jason's (#136). */
+    tier: z.number().int().min(1),
+    /** A rare skill is found only in particular regions (D-28). */
+    rare: z.boolean(),
+    target: z.enum(TARGETS),
+    effects,
+    /** The slightly stronger EX version (D-25). */
+    exEffects: effects,
+  })
+  .superRefine((skill, ctx) => {
+    if (skill.rare) return;
+    for (const list of ["effects", "exEffects"] as const) {
+      if (skill[list].length > MOST_ORDINARY_EFFECTS) {
+        const message = `${skill.id} is not rare, so it may have at most ${MOST_ORDINARY_EFFECTS} effects`;
+        ctx.addIssue({ code: "custom", path: [list], message });
+      }
+    }
+  });
 export type CreatureSkill = z.infer<typeof creatureSkillSchema>;
 
 /** One class file in content/classes/. */
