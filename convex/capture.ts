@@ -27,6 +27,7 @@ import { bossEncounterFor } from "./bossFights";
 import { energyForBoosts, STAND_IN_BOOST_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { CLASSES } from "./classes";
+import { regionsOfFight } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
 import { recordEnergy } from "./energy";
@@ -385,6 +386,7 @@ export const attempt = mutation({
         genes,
         origin: "captured",
         parentIds: [],
+        regionIds: regionsOfFight(fight),
         breedCount: 0,
         createdAt: now,
       };

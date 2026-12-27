@@ -49,6 +49,8 @@ export default defineSchema({
     genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
+    // The regions it comes from (#429). Left out only until `creatureRegions:fillIn` has run on an older creature.
+    regionIds: v.optional(v.array(v.string())),
     breedCount: v.number(),
     createdAt: v.number(),
     releasedAt: v.optional(v.number()),

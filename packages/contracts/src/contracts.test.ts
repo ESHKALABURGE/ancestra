@@ -101,6 +101,18 @@ describe("creatures", () => {
     expect(ok(creatureSchema, { ...creature, origin: "starter" })).toBe(false);
     expect(ok(creatureSchema, { ...creature, origin: "starter", parentIds: [] })).toBe(true);
   });
+  test("name one region when caught, none for a starter, and each region once when bred (#429)", () => {
+    const from = (origin: string, regionIds: string[]) =>
+      ok(creatureSchema, { ...creature, origin, parentIds: origin === "bred" ? ["x", "y"] : [], regionIds });
+    expect(from("captured", ["a"])).toBe(true);
+    expect(from("captured", [])).toBe(false);
+    expect(from("captured", ["a", "b"])).toBe(false);
+    expect(from("starter", [])).toBe(true);
+    expect(from("starter", ["a"])).toBe(false);
+    expect(from("bred", [])).toBe(true);
+    expect(from("bred", ["a", "b"])).toBe(true);
+    expect(from("bred", ["a", "a"])).toBe(false);
+  });
 
   const skill = {
     id: "red-arms-1",

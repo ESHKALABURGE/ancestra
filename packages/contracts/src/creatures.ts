@@ -83,6 +83,11 @@ export const creatureSchema = z
     origin: z.enum(["starter", "captured", "bred"]),
     /** Both parents of a bred creature; empty for any other. */
     parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),
+    /**
+     * The ids of the regions it comes from (#429): the one it was caught in, or every region its parents come from.
+     * Empty for a starter creature and its line. Left out only on a creature saved before #429 and not filled in yet.
+     */
+    regionIds: z.array(z.string().min(1)).optional(),
     /** How many times it has bred (pull request 214). */
     breedCount: z.number().int().min(0),
     createdAt: z.number(),
@@ -92,5 +97,13 @@ export const creatureSchema = z
   .refine((c) => (c.origin === "bred") === (c.parentIds.length === 2), {
     message: "A bred creature has two parents, and any other has none",
     path: ["parentIds"],
+  })
+  .refine((c) => !c.regionIds || c.origin === "bred" || c.regionIds.length === (c.origin === "captured" ? 1 : 0), {
+    message: "A captured creature comes from one region, and a starter creature from none",
+    path: ["regionIds"],
+  })
+  .refine((c) => !c.regionIds || new Set(c.regionIds).size === c.regionIds.length, {
+    message: "A creature names each of its regions once",
+    path: ["regionIds"],
   });
 export type Creature = z.infer<typeof creatureSchema>;
