@@ -8,13 +8,119 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as battleShape from "../battleShape.js";
+import type * as battles from "../battles.js";
+import type * as bossEncounters from "../bossEncounters.js";
+import type * as bossFights from "../bossFights.js";
+import type * as bossSettings from "../bossSettings.js";
+import type * as bosses from "../bosses.js";
+import type * as breeding from "../breeding.js";
+import type * as breedingSettings from "../breedingSettings.js";
+import type * as capture from "../capture.js";
+import type * as captureSettings from "../captureSettings.js";
+import type * as captureShape from "../captureShape.js";
+import type * as challengeSettings from "../challengeSettings.js";
+import type * as challengeShape from "../challengeShape.js";
+import type * as challenges from "../challenges.js";
+import type * as classes from "../classes.js";
+import type * as creatures from "../creatures.js";
+import type * as crons from "../crons.js";
+import type * as discovery from "../discovery.js";
+import type * as draft from "../draft.js";
+import type * as draftSettings from "../draftSettings.js";
+import type * as draftShape from "../draftShape.js";
+import type * as eggShape from "../eggShape.js";
+import type * as encounterTables from "../encounterTables.js";
+import type * as energy from "../energy.js";
+import type * as exProgress from "../exProgress.js";
+import type * as feed from "../feed.js";
+import type * as fightEnd from "../fightEnd.js";
+import type * as fights from "../fights.js";
+import type * as matchSettings from "../matchSettings.js";
+import type * as matchShape from "../matchShape.js";
+import type * as matchTimer from "../matchTimer.js";
+import type * as matches from "../matches.js";
+import type * as players from "../players.js";
+import type * as record from "../record.js";
+import type * as recordSettings from "../recordSettings.js";
+import type * as reset from "../reset.js";
+import type * as sealedFile from "../sealedFile.js";
+import type * as session from "../session.js";
+import type * as settings from "../settings.js";
+import type * as standIns from "../standIns.js";
+import type * as starter from "../starter.js";
+import type * as tasks from "../tasks.js";
+import type * as team from "../team.js";
+import type * as tournamentSettings from "../tournamentSettings.js";
+import type * as tournamentShape from "../tournamentShape.js";
+import type * as tournaments from "../tournaments.js";
+import type * as unlocks from "../unlocks.js";
+import type * as users from "../users.js";
+import type * as wagerCaps from "../wagerCaps.js";
+import type * as walk from "../walk.js";
+import type * as world from "../world.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  battleShape: typeof battleShape;
+  battles: typeof battles;
+  bossEncounters: typeof bossEncounters;
+  bossFights: typeof bossFights;
+  bossSettings: typeof bossSettings;
+  bosses: typeof bosses;
+  breeding: typeof breeding;
+  breedingSettings: typeof breedingSettings;
+  capture: typeof capture;
+  captureSettings: typeof captureSettings;
+  captureShape: typeof captureShape;
+  challengeSettings: typeof challengeSettings;
+  challengeShape: typeof challengeShape;
+  challenges: typeof challenges;
+  classes: typeof classes;
+  creatures: typeof creatures;
+  crons: typeof crons;
+  discovery: typeof discovery;
+  draft: typeof draft;
+  draftSettings: typeof draftSettings;
+  draftShape: typeof draftShape;
+  eggShape: typeof eggShape;
+  encounterTables: typeof encounterTables;
+  energy: typeof energy;
+  exProgress: typeof exProgress;
+  feed: typeof feed;
+  fightEnd: typeof fightEnd;
+  fights: typeof fights;
+  matchSettings: typeof matchSettings;
+  matchShape: typeof matchShape;
+  matchTimer: typeof matchTimer;
+  matches: typeof matches;
+  players: typeof players;
+  record: typeof record;
+  recordSettings: typeof recordSettings;
+  reset: typeof reset;
+  sealedFile: typeof sealedFile;
+  session: typeof session;
+  settings: typeof settings;
+  standIns: typeof standIns;
+  starter: typeof starter;
+  tasks: typeof tasks;
+  team: typeof team;
+  tournamentSettings: typeof tournamentSettings;
+  tournamentShape: typeof tournamentShape;
+  tournaments: typeof tournaments;
+  unlocks: typeof unlocks;
+  users: typeof users;
+  wagerCaps: typeof wagerCaps;
+  walk: typeof walk;
+  world: typeof world;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
@@ -42,4 +148,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+};

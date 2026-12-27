@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { BODY_PARTS, EFFECT_GROUPS, effectGroups, TARGETS, type EffectName } from "../skills";
+import { BODY_PARTS, creatureClassSchema, TARGETS } from "../../../contracts/src/index.ts";
+import { EFFECT_GROUPS, effectGroups, type EffectName } from "../skills";
 import { PLACEHOLDER_CLASSES, PLACEHOLDER_SKILLS } from "./placeholder-classes";
 
 const effectsUsed = PLACEHOLDER_SKILLS.flatMap((skill) => skill.effects);
@@ -105,5 +106,18 @@ describe("the placeholder classes and skills", () => {
 
   test("are plain data, the same shape a content file would hold", () => {
     expect(JSON.parse(JSON.stringify(PLACEHOLDER_CLASSES))).toEqual(PLACEHOLDER_CLASSES);
+  });
+
+  test("fit the shared class shape, the one the content checker holds real class files to", () => {
+    for (const creatureClass of PLACEHOLDER_CLASSES) {
+      const checked = creatureClassSchema.safeParse(creatureClass);
+      expect(checked.success, `${creatureClass.id}: ${checked.error?.message}`).toBe(true);
+    }
+  });
+
+  test("have an EX version of every skill, with the same effects in the same order", () => {
+    for (const skill of PLACEHOLDER_SKILLS) {
+      expect(skill.exEffects.map((effect) => effect.effect)).toEqual(skill.effects.map((effect) => effect.effect));
+    }
   });
 });

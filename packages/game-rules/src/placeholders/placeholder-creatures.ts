@@ -4,7 +4,7 @@
 // rules. The stats are invented and say nothing about Jason's stat list (#18).
 import type { BattleCreature } from "../battle/battle";
 import type { Stats } from "../battle/damage";
-import { BODY_PARTS } from "../skills";
+import { BODY_PARTS } from "../../../contracts/src/index.ts";
 import { PLACEHOLDER_SKILLS } from "./placeholder-classes";
 
 /** Made-up stats. With Attack and Defense equal, the stand-in formula deals a skill's strength as damage. */

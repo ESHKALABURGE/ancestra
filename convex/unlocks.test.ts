@@ -1,0 +1,76 @@
+// @vitest-environment edge-runtime
+import { expect, test } from "vitest";
+import { api } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import { UNLOCKS } from "./standIns";
+import { emptyGame, newPlayer } from "./test.setup";
+import { gateOf, regionsOpenTo, requireUnlock } from "./unlocks";
+import { WORLD } from "./world";
+
+type Game = ReturnType<typeof emptyGame>;
+const gate = { region: { x: 0, y: 1 }, map: { x: 1, y: 0 }, tile: { x: 7, y: 0 } };
+const player = (t: Game) => t.run(async (ctx) => (await ctx.db.query("players").first())!);
+const setPlayer = async (t: Game, change: Partial<Doc<"players">>) => {
+  const { _id } = await player(t);
+  await t.run((ctx) => ctx.db.patch(_id, change));
+};
+/** Gives the player enough running XP to have exactly this total level. */
+async function setTotalLevel(t: Game, total: number) {
+  const { levelFromXp } = await import("../packages/game-rules/src/levels.ts");
+  let xp = 0;
+  while (levelFromXp(xp).level + 4 < total) xp += 5;
+  const { _id: playerId } = await player(t);
+  await t.run(async (ctx) => {
+    const row = await ctx.db.query("playerLifeSkills").first();
+    if (row) await ctx.db.patch(row._id, { xp });
+    else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+  });
+}
+
+test("every mechanic and region in the table is shut below its level and open at it", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  for (const [id, { level, name }] of Object.entries(UNLOCKS)) {
+    const check = async () => {
+      const saved = await player(t);
+      return t.run((ctx) => requireUnlock(ctx, saved, id as keyof typeof UNLOCKS));
+    };
+    await setTotalLevel(t, level - 1);
+    await expect(check()).rejects.toThrow(`${name} opens at total level ${level}.`);
+    expect((await tala.query(api.unlocks.list, {}))!.unlocks.find((u) => u.id === id)).toMatchObject({ reached: false, level });
+    await setTotalLevel(t, level);
+    await check();
+    expect((await tala.query(api.unlocks.list, {}))!.unlocks.find((u) => u.id === id)).toMatchObject({ reached: true });
+  }
+});
+
+test("a gated region needs both the boss and the level, and shuts again if the level is lost", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const { level } = UNLOCKS["locked-region"];
+  const goIn = () => tala.mutation(api.walk.move, { direction: "up" });
+  const before = { energy: 20, position: gate, quietMovesLeft: 9 };
+
+  await setPlayer(t, { ...before, bossesBeaten: ["region-2-boss"] });
+  await setTotalLevel(t, level - 1);
+  await expect(goIn()).rejects.toThrow(`total level ${level}`);
+  await setTotalLevel(t, level);
+  await setPlayer(t, { bossesBeaten: [] });
+  await expect(goIn()).rejects.toThrow("boss");
+  await setPlayer(t, { bossesBeaten: ["region-2-boss"] });
+  await goIn();
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ regionLabel: "Region 3" });
+
+  await setPlayer(t, before);
+  await setTotalLevel(t, level - 1);
+  await expect(goIn()).rejects.toThrow("total level");
+});
+
+test("every gated region file names an unlock that has a level", async () => {
+  const t = emptyGame();
+  await newPlayer(t, "tala");
+  const saved = await player(t);
+  for (const region of WORLD) gateOf(region, saved);
+  const isOpen = await t.run((ctx) => regionsOpenTo(ctx, { ...saved, bossesBeaten: ["region-2-boss"] }).then((f) => WORLD.map(f)));
+  expect(isOpen).toEqual([true, true, false]);
+});

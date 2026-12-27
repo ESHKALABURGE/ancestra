@@ -69,20 +69,83 @@ describe("bars fill at Speed (battle.md 1.1)", () => {
   });
 });
 
-describe("the guardrail: nobody laps twice (battle.md 1.2)", () => {
-  test("a very fast creature takes two turns, then waits for the slow one", () => {
+/**
+ * Plays `count` turns and splits them into cycles the way battle.md 1.2 words it: a cycle ends
+ * each time every living creature has had a turn. It keeps its own tally, so it does not lean
+ * on the count the turn order keeps for itself.
+ */
+function playInCycles(order: TurnOrder, count: number) {
+  const cycles: Record<string, number>[] = [];
+  let turnsInCycle: Record<string, number> = {};
+  let current = order;
+  for (let i = 0; i < count; i += 1) {
+    const turn = takeNextTurn(current, settings);
+    current = turn.order;
+    turnsInCycle[turn.actorId] = (turnsInCycle[turn.actorId] ?? 0) + 1;
+    const living = current.combatants.filter((combatant) => !combatant.defeated);
+    if (living.every((combatant) => (turnsInCycle[combatant.id] ?? 0) >= 1)) {
+      cycles.push(turnsInCycle);
+      turnsInCycle = {};
+    }
+  }
+  return { cycles, unfinished: turnsInCycle, order: current };
+}
+
+describe("the guardrail: two turns in a cycle at most (battle.md 1.2)", () => {
+  test("a very fast creature takes two turns, then waits for the slow one, in every cycle", () => {
     // The fast creature's bar is full again every tick, however full it gets.
-    const { actors } = play(start(entrant("fast", 100), entrant("slow", 10)), 8);
-    expect(actors).toEqual(["fast", "fast", "slow", "fast", "slow", "fast", "slow", "fast"]);
+    const { actors } = play(start(entrant("fast", 100), entrant("slow", 10)), 9);
+    expect(actors).toEqual(["fast", "fast", "slow", "fast", "fast", "slow", "fast", "fast", "slow"]);
   });
 
-  test("no creature ever takes a third turn before every living creature has had one", () => {
-    let order = start(entrant("a", 97), entrant("b", 31), entrant("c", 12), entrant("d", 5));
-    for (let i = 0; i < 200; i += 1) {
-      order = takeNextTurn(order, settings).order;
-      const counts = order.combatants.map((combatant) => combatant.turnsTaken);
-      expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(2);
+  test("a clearly faster creature gains exactly one extra turn in each cycle, and never more", () => {
+    let order = start(entrant("fast", 100), entrant("slow", 10));
+    for (let cycle = 1; cycle <= 12; cycle += 1) {
+      // One cycle is three turns here: two for the fast creature and one for the slow one.
+      order = play(order, 3).order;
+      expect(of(order, "slow").turnsTaken).toBe(cycle);
+      expect(of(order, "fast").turnsTaken - of(order, "slow").turnsTaken).toBe(cycle);
     }
+  });
+
+  test("the extra turns add up all fight long, they are not used up at the start", () => {
+    // Counted over the whole battle, the fast creature could never be more than two turns ahead.
+    const { order } = play(start(entrant("fast", 100), entrant("slow", 10)), 30);
+    expect(of(order, "fast").turnsTaken).toBe(20);
+    expect(of(order, "slow").turnsTaken).toBe(10);
+  });
+
+  test("in a cycle nobody takes a third turn before every living creature has had one", () => {
+    const { cycles, unfinished } = playInCycles(
+      start(entrant("a", 97), entrant("b", 31), entrant("c", 12), entrant("d", 5)),
+      300,
+    );
+    expect(cycles.length).toBeGreaterThan(40);
+    for (const turnsInCycle of [...cycles, unfinished]) {
+      for (const turns of Object.values(turnsInCycle)) expect(turns).toBeLessThanOrEqual(2);
+    }
+    for (const turnsInCycle of cycles) {
+      expect(Object.keys(turnsInCycle).sort()).toEqual(["a", "b", "c", "d"]);
+      // The slowest creature is the one everybody waits for.
+      expect(turnsInCycle.a).toBe(2);
+      expect(turnsInCycle.d).toBe(1);
+    }
+  });
+
+  test("creatures of nearly the same Speed are never held, and the quicker one still pulls ahead", () => {
+    // Speed 25 acts every 4 ticks and Speed 20 every 5, as in the worked example in 1.1.
+    const { order, ticks } = play(start(entrant("quick", 25), entrant("steady", 20)), 90);
+    const clock = ticks.reduce((sum, passed) => sum + passed, 0);
+    expect(of(order, "quick").turnsTaken).toBe(Math.floor(clock / 4));
+    expect(of(order, "steady").turnsTaken).toBe(Math.floor(clock / 5));
+  });
+
+  test("the count the turn order keeps starts again from zero when a cycle ends", () => {
+    let order = play(start(entrant("fast", 100), entrant("slow", 10)), 2).order;
+    expect(of(order, "fast").turnsThisCycle).toBe(2);
+    expect(of(order, "slow").turnsThisCycle).toBe(0);
+    order = play(order, 1).order;
+    expect(order.combatants.map((combatant) => combatant.turnsThisCycle)).toEqual([0, 0]);
   });
 
   test("a bar that is held back stops at exactly full", () => {
@@ -92,10 +155,35 @@ describe("the guardrail: nobody laps twice (battle.md 1.2)", () => {
     expect(of(order, "fast").bar).toBe(settings.fullMark);
   });
 
+  test("a held creature's bar stays at exactly full for as long as it waits, in every cycle", () => {
+    let order = start(entrant("fast", 100), entrant("middle", 40), entrant("slow", 10));
+    let timesSeenHeld = 0;
+    for (let i = 0; i < 150; i += 1) {
+      order = takeNextTurn(order, settings).order;
+      for (const combatant of order.combatants) {
+        // A creature with two turns in the cycle is held. Its bar is empty just after its
+        // second turn, and from the first tick after that it sits at exactly full.
+        if (combatant.turnsThisCycle === 2 && combatant.bar > 0) {
+          expect(combatant.bar).toBe(settings.fullMark);
+          timesSeenHeld += 1;
+        }
+        expect(combatant.turnsThisCycle).toBeLessThanOrEqual(2);
+      }
+    }
+    expect(timesSeenHeld).toBeGreaterThan(30);
+  });
+
   test("a held creature acts as soon as the rule allows", () => {
     const { actors, ticks } = play(start(entrant("fast", 100), entrant("slow", 10)), 4);
     expect(actors[3]).toBe("fast");
     expect(ticks[3]).toBe(0);
+  });
+
+  test("a held bar has no lead: after the wait, the tie goes by Speed", () => {
+    // Both faster creatures are held at exactly full when the slow one ends the cycle.
+    const { actors, ticks } = play(start(entrant("fast", 100), entrant("middle", 40), entrant("slow", 10)), 7);
+    expect(actors).toEqual(["fast", "fast", "middle", "middle", "slow", "fast", "middle"]);
+    expect(ticks.slice(4)).toEqual([4, 0, 0]);
   });
 
   test("only living creatures are counted: when the slow one is defeated the fast one is free", () => {
@@ -103,6 +191,57 @@ describe("the guardrail: nobody laps twice (battle.md 1.2)", () => {
     const turn = takeNextTurn(defeat(held, "slow"), settings);
     expect(turn.actorId).toBe("fast");
     expect(turn.ticks).toBe(1);
+  });
+
+  test("a defeat part way through a cycle ends it, if that was the only creature still to act", () => {
+    // The fast creature has had two turns and the middle one has had one. Only the slow one is left.
+    const waiting = play(start(entrant("fast", 100), entrant("middle", 40), entrant("slow", 10)), 3).order;
+    expect(of(waiting, "fast").bar).toBe(settings.fullMark);
+    const after = defeat(waiting, "slow");
+    expect(after.combatants.map((combatant) => combatant.turnsThisCycle)).toEqual([0, 0, 0]);
+
+    // The held creature goes at once, and the new cycle runs without the defeated creature.
+    const { actors, ticks } = play(after, 6);
+    expect(ticks[0]).toBe(0);
+    expect(actors).toEqual(["fast", "fast", "middle", "fast", "fast", "middle"]);
+  });
+
+  test("a defeat part way through a cycle does not end it while another creature has still to act", () => {
+    // The fast creature has had two turns. The middle and slow ones have had none.
+    const waiting = play(start(entrant("fast", 100), entrant("middle", 40), entrant("slow", 10)), 2).order;
+    const after = defeat(waiting, "slow");
+    expect(of(after, "fast").turnsThisCycle).toBe(2);
+
+    // The fast creature is still held until the middle one has had its turn.
+    const { actors, order } = play(after, 1);
+    expect(actors).toEqual(["middle"]);
+    expect(of(order, "fast").bar).toBe(settings.fullMark);
+    expect(of(order, "fast").turnsThisCycle).toBe(0);
+  });
+
+  test("defeating a creature that has already acted leaves the cycle as it was", () => {
+    const waiting = play(start(entrant("fast", 100), entrant("middle", 40), entrant("slow", 10)), 3).order;
+    const after = defeat(waiting, "middle");
+    expect(of(after, "fast").turnsThisCycle).toBe(2);
+    expect(play(after, 3).actors).toEqual(["slow", "fast", "fast"]);
+  });
+
+  test("with defeats along the way, the limit still holds in every cycle", () => {
+    let order = start(entrant("a", 97), entrant("b", 31), entrant("c", 12), entrant("d", 5));
+    const survivors = ["a", "b", "c", "d"];
+    for (const leaving of ["d", "b", "c"]) {
+      const { cycles, unfinished, order: played } = playInCycles(order, 25);
+      for (const turnsInCycle of [...cycles, unfinished]) {
+        for (const turns of Object.values(turnsInCycle)) expect(turns).toBeLessThanOrEqual(2);
+      }
+      for (const turnsInCycle of cycles.slice(1)) {
+        expect(Object.keys(turnsInCycle).sort()).toEqual(survivors);
+      }
+      order = defeat(played, leaving);
+      survivors.splice(survivors.indexOf(leaving), 1);
+    }
+    // One creature left: every turn is a cycle of its own, so nothing ever holds it.
+    expect(play(order, 5).ticks).toEqual([2, 2, 2, 2, 2]);
   });
 });
 

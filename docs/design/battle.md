@@ -24,15 +24,22 @@ How the rules run it:
 
 Illustration only (these are not real stats; the real ones are Jason's): with a full mark of 100, a creature with Speed 25 acts every 4 ticks and a creature with Speed 20 acts every 5 ticks. Over 20 ticks the first acts 5 times and the second 4 times.
 
-### 1.2 The guardrail: nobody laps twice
+### 1.2 The guardrail: two turns in a cycle at most
 
-**No creature may take a third turn before every living creature in the battle has had one.**
+A **cycle** ends each time every living creature has had a turn. The next cycle starts at once, and the count of turns starts again from zero.
 
-Stated exactly: count the turns each living creature has taken in this battle. A creature may take a turn only if its count is less than the lowest count among living creatures plus two.
+**Within a cycle, no creature may take a third turn before every living creature in the battle has had one.**
+
+Stated exactly: count the turns each living creature has taken in this cycle. A creature may take a turn only if its count is less than two. As soon as every living creature's count is one or more, the cycle is over and every count goes back to zero.
 
 - A creature that is blocked by this rule holds its bar at exactly full. The bar does not fill any further while it waits, and the creature acts as soon as the rule allows.
 - A turn that is skipped (for example by an effect that makes a creature lose its turn) counts as a turn taken.
-- Only living creatures are counted. When a creature is defeated, the lowest count is worked out again without it.
+- Only living creatures are counted. When a creature is defeated, the cycle is worked out again without it. If it was the only creature that had not yet had a turn, the cycle is over at that moment.
+- A much faster creature therefore gains one extra turn in every cycle, for the whole fight, and never more than one.
+
+Illustration only (not real stats): with Speed 100 against Speed 10, every cycle runs fast, fast, slow. After ten cycles the fast creature has had 20 turns and the slow one 10.
+
+The count used to run over the whole battle, which let a fast creature get two turns ahead once and no further. Counting per cycle replaced that (`docs/decisions/2026-12-27-two-turn-limit-counts-per-cycle.md`, #267).
 
 This one rule is what stops the two classic abuses of a speed meter: one creature acting again and again, and one creature never getting to act. It applies whatever skills are used.
 
@@ -50,7 +57,7 @@ The same ladder is used in wild battles and in PvP.
 
 The battle rules support two kinds of change. Both take effect immediately, and the turn-order display updates at once.
 
-- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** There is a lowest allowed Speed above zero; Jason sets the number with the rest of the stats (#18). Without it a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
+- **Changing Speed.** An effect can raise or lower a creature's Speed. Its bar fills faster or slower from the next tick. **Speed can never be lowered to zero.** An effect can never push a creature below half of its own normal Speed (`docs/design/creatures.md` section 3.3). Without that floor a slowed creature would never act, and the guardrail in 1.2 would then hold every other creature for good.
 - **Moving a bar directly.** An effect can add to a creature's bar or take away from it.
 
 Two limits:
@@ -354,17 +361,25 @@ A skill has:
 - **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
 - **How strong it is**, and how long it lasts where that applies.
 
-The battle rules support cooldowns on skills. Whether skills have them is Jason's decision (#24).
+**Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
 
 ### 7.3 Rules the battle system applies
 
 - **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
 - **Durations are counted in the affected creature's own turns.**
+- **A turn has a start and an end.** At the start of a creature's turn, in this order:
+  1. Sudden death damage, once it has started (section 7.4).
+  2. Damage over time.
+  3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
+  4. A stunned creature loses its turn here.
+  5. Otherwise the creature chooses its move.
+
+  At the end of every turn, a lost one included, the creature's effect timers and skill waits count down. An effect that lands during a creature's own turn starts counting from its next turn.
 - **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
 - **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
 - **Invisible:**
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
-  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the cooldowns are, because an ally could otherwise keep hiding it.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the waits are, because an ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
 - **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
@@ -402,3 +417,42 @@ The wild creature styles (section 2.3) read the group of each effect: a Guardian
 | Life-steal | A two-effect skill (Strike plus Heal) already does it. |
 
 Critical hits are not an effect. If Jason's stats include a crit chance, it is handled in the damage formula (#28).
+
+### 7.8 How changes to a hit's damage combine
+
+Four things can make a hit bigger or smaller today:
+
+- **Empower** on the creature that attacks.
+- **Expose** on the creature that is hit.
+- **The class circle**, when one creature's class is strong against the other's. Which class beats which, and by how much, is Jason's decision: `docs/decisions/2026-12-27-class-circle.md`.
+- **A class's own effect**, when it is the kind that gives more damage (section 7.9).
+
+One hit is worked out in this order:
+
+1. The damage formula gives the hit's damage: strength × Attack ÷ Defense (#28).
+2. Every change that applies is **added together**, and the total is applied once. The changes are not multiplied one on top of another.
+3. It moves by up to 10% up or down, at random.
+4. A lucky hit multiplies the result, which is then rounded to a whole number. A hit always does at least 1.
+5. A shield absorbs what it can, last of all.
+
+**Example:** a 15% class advantage and a 20% Empower on the same hit give 35% more damage, not 38%.
+
+**Adding is Jason's rule too** (#28). It is one setting, so changing to multiplying would touch no other rule.
+
+**Damage over time** goes through the first two steps once, as it lands, and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
+
+### 7.9 When class effects and Thalune's healing happen in a battle (#269)
+
+Each class has one small effect of its own that works by itself, and a Thalune heals its team when its hits take Health. What they are and how big they are is Jason's: `docs/decisions/2026-12-27-class-effects.md`, and `docs/design/creatures.md` sections 3.2 and 3.4. This section only says when they happen. Every number is a setting.
+
+They happen at two moments, and at no other:
+
+- **At the start of a battle,** before anybody's first turn. An effect a creature starts with is already there on the first turn, and its timer counts down from that creature's first turn.
+- **After the creature's own turn in which it hit an enemy,** once its move has played out and before its timers count down. A chance is rolled once for the turn, however many hits the turn had, and the plain attack counts. Thalune's healing is not a chance: it happens every time the hits took Health, before the class's chance is rolled.
+
+The rules:
+
+- **A hit is a Strike, Sweep or Flurry landing on an enemy,** even when a shield absorbs all of it. Damage over time and sudden death are not hits. A turn that only helps allies sets nothing off, and neither does a lost turn or the move that ends the battle.
+- **They follow the same rules as an effect from a skill** (section 7.3). No stacking, the Stun and Invisible rules, shields and timers all hold.
+- **More damage from a class effect is one more damage adjustment.** Like the others, it applies to hits, and once to damage over time as it lands (section 7.8).
+- **The battle says when one goes off:** which creature and which effect, then what it did, told the same way as for a skill. More damage is not told separately. It is part of the hit.
