@@ -13,9 +13,13 @@ Authoritative server code powered by **Convex Free** (`D-53`):
 
 A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.
 
-1. **Once per deployment, make the key and store it.** This never shows it on screen. Do not repeat it later: a new key cannot open bosses sealed with the old one.
+1. **Make the key once, for the whole project.** This never shows it on screen. Do not repeat it later: a new key cannot open bosses sealed with the old one.
    ```bash
    npm run -s boss new-key | npx convex env set BOSS_FILE_KEY
+   ```
+   Then store that same key on every other deployment, so that each of them can open the same boss. For the live one:
+   ```bash
+   npx convex env get BOSS_FILE_KEY | npx convex env set BOSS_FILE_KEY --prod
    ```
 2. **Seal a boss.** Keep the readable file outside this folder; the tool refuses it otherwise.
    ```bash
