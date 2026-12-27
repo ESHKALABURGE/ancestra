@@ -3,8 +3,9 @@
 //
 // Built here: the three damage effects (Strike, Sweep, Flurry). The other effects on the menu,
 // and sudden death, are card #99. The wild side's choices are card #100. Running away is card #199.
+import type { CreatureSkill } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
-import { EFFECT_GROUPS, type EffectName, type Skill } from "../skills";
+import { EFFECT_GROUPS, type EffectName } from "../skills";
 import type { DamageFormula, Stats } from "./damage";
 import {
   defeat,
@@ -25,7 +26,7 @@ export interface BattleCreature {
   /** The team it fights for. A battle has exactly two. */
   side: string;
   stats: Stats;
-  skills: readonly Skill[];
+  skills: readonly CreatureSkill[];
 }
 
 /** A creature during a battle. */
@@ -201,7 +202,7 @@ function currentActor(battle: Battle): Fighter {
   return battle.fighters.find((fighter) => fighter.id === battle.actorId)!;
 }
 
-function skillOf(fighter: Fighter, skillId: string): Skill {
+function skillOf(fighter: Fighter, skillId: string): CreatureSkill {
   const skill = fighter.skills.find((candidate) => candidate.id === skillId);
   if (!skill) throw new Error(`Creature ${fighter.id} does not have the skill ${skillId}.`);
   return skill;

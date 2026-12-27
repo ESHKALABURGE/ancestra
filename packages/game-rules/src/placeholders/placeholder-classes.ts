@@ -5,14 +5,14 @@
 // number are invented, and none of it says anything about Jason's classes.
 //
 // Card #109 swaps these for Jason's first real class. Nothing a player sees may ever use this file.
-import type { BodyPart, CreatureClass, Skill, SkillEffect, Target } from "../skills";
+import type { BodyPart, CreatureClass, CreatureSkill, SkillEffect } from "../../../contracts/src/index.ts";
 
 function placeholderSkill(
   colour: "Red" | "Blue" | "Green",
   part: BodyPart,
   number: number,
-  details: { tier: number; rare?: boolean; target: Target; effects: Skill["effects"] },
-): Skill {
+  details: { tier: number; rare?: boolean; target: CreatureSkill["target"]; effects: CreatureSkill["effects"] },
+): CreatureSkill {
   const classId = `placeholder-${colour.toLowerCase()}`;
   return {
     id: `${classId}-${part}-${number}`,
@@ -23,7 +23,18 @@ function placeholderSkill(
     rare: details.rare ?? false,
     target: details.target,
     effects: details.effects,
+    exEffects: madeUpExVersion(details.effects),
   };
+}
+
+/**
+ * An invented EX version: the same effects, with every strength a fifth higher. It only fills the shape.
+ * What an EX version really adds is Jason's to design, skill by skill (#24).
+ */
+function madeUpExVersion(effects: CreatureSkill["effects"]): CreatureSkill["exEffects"] {
+  return effects.map((effect) =>
+    "strength" in effect ? { ...effect, strength: Math.round(effect.strength * 1.2) } : effect,
+  ) as CreatureSkill["exEffects"];
 }
 
 const strike = (strength: number): SkillEffect => ({ effect: "strike", strength });
@@ -34,6 +45,9 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
   {
     id: "placeholder-red",
     name: "Placeholder Red",
+    theme: "Placeholder",
+    // No bonus: the placeholder classes are plain.
+    bonus: {},
     skills: [
       placeholderSkill("Red", "crown", 1, { tier: 1, target: "oneEnemy", effects: [{ effect: "stun" }] }),
       placeholderSkill("Red", "crown", 2, { tier: 2, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
@@ -74,6 +88,9 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
   {
     id: "placeholder-blue",
     name: "Placeholder Blue",
+    theme: "Placeholder",
+    // No bonus: the placeholder classes are plain.
+    bonus: {},
     skills: [
       placeholderSkill("Blue", "crown", 1, {
         tier: 1,
@@ -103,6 +120,9 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
   {
     id: "placeholder-green",
     name: "Placeholder Green",
+    theme: "Placeholder",
+    // No bonus: the placeholder classes are plain.
+    bonus: {},
     skills: [
       // Only one skill on this part, so a gene here has nowhere to mutate to.
       placeholderSkill("Green", "crown", 1, { tier: 1, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
@@ -148,4 +168,4 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
 ];
 
 /** Every placeholder skill in one list. */
-export const PLACEHOLDER_SKILLS: Skill[] = PLACEHOLDER_CLASSES.flatMap((creatureClass) => creatureClass.skills);
+export const PLACEHOLDER_SKILLS: CreatureSkill[] = PLACEHOLDER_CLASSES.flatMap((creatureClass) => creatureClass.skills);
