@@ -135,6 +135,7 @@ const DID_NOTHING: Record<DidNothingReason, (target: string) => string> = {
   cannotBeStunnedYet: (target) => `${target} cannot be stunned again until it has taken a turn`,
   lastTargetable: (target) => `${target} is the last creature on its side that can be targeted`,
   mustBeSeenFirst: (target) => `${target} must be seen for a full turn of its own before it can hide again`,
+  strongerAlreadyThere: (target) => `${target} already has a stronger one`,
   nothingToRemove: (target) => `${target} has nothing harmful on it`,
   fullHealth: (target) => `${target} is at full Health`,
   targetDefeated: (target) => `${target} was already defeated`,
