@@ -14,6 +14,9 @@ build/
 # Convex local state
 .convex/
 
+# Test reports
+.vitest/
+
 # OS & editor junk
 .DS_Store
 Thumbs.db
