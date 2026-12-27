@@ -169,6 +169,17 @@ test("a forfeited secret draft does not say anything about the other player's hi
   expect(words(view)).not.toContain("team so far");
 });
 
+test("each skill in a draft that may be read says what it does in its own words, and an EX one what EX adds", () => {
+  const effects = [{ effect: "strike" as const, strength: 30 }];
+  const mine = draftCreature("a1", "Alder", { arms: { skill: { name: "Made-up Drizzle", description: "It rains.", effects } } });
+  const theirs = draftCreature("b1", "Birch", {
+    arms: { ex: true, skill: { name: "Made-up Pour", description: "It pours.", exDescription: "It floods.", effects } },
+  });
+  const said = words(draftGoing({ canPick: [mine], theirPicks: [theirs] }));
+  expect(said).toContain("Arms: Made-up Drizzle. Strike, strength 30. It rains.");
+  expect(said).toContain("Arms: Made-up Pour (EX). Strike, strength 30. It pours. EX: It floods.");
+});
+
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
   const birch = draftCreature("b1", "Birch");
   const withHidden = { ...birch, parts: [hiddenCard("b1", "crown"), ...birch.parts.slice(1)] } as unknown as DraftCreature;

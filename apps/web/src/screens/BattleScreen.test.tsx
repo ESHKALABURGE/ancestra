@@ -215,6 +215,19 @@ test("on the player's turn the screen says whose turn it is and lists its moves,
   expect(text).toContain("Made-up Mend Cleanse plus Heal 15. Target: one ally.");
 });
 
+test("each move and each discovered wild skill says what it does in its own words, and an EX one what EX adds", () => {
+  const drizzle = skill("Drizzle", { description: "It rains." });
+  const pour = skill("Pour", { description: "It pours.", exDescription: "It floods.", ex: true });
+  const view = going({
+    creatures: [creature("mine-a", "player", "Alder", { skills: [drizzle, pour] }), creature("wild-1", "wild", "Cedar", { skills: [pour, hidden("wild-1", "tail")] })],
+    turn: { creatureId: "mine-a", moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
+  });
+  const text = words(view);
+  expect(text).toContain("Made-up Drizzle Strike, strength 30. Target: one enemy. It rains. Made-up Pour EX");
+  expect(text).toContain("It cannot be used right now. It pours. EX: It floods. Plain attack");
+  expect(text).toContain("Arms: Made-up Pour (EX). Strike, strength 30. Target: one enemy. It pours. EX: It floods. Tail: ?");
+});
+
 test("only an EX skill has the EX mark", () => {
   expect(page(going()).match(/anc-badge--ex/g)).toHaveLength(1);
 });

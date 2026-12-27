@@ -572,7 +572,7 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   const plainStrength = 30;
   const shownTo = async (person: Person) =>
     (await view(person)).creatures.map((creature) => creature.skills.find((skill) => skill.part === "arms")!);
-  const plain = { skillId: "placeholder-red-arms-1", ex: false, effects: [{ effect: "strike", strength: plainStrength }] };
+  const plain = { skillId: "placeholder-red-arms-1", description: "Made-up words of Placeholder Red Arms 1.", ex: false, effects: [{ effect: "strike", strength: plainStrength }] };
   // Luis has a red creature of his own, so he knows the plain version. The EX version is discovered separately
   // (#197), so until it is used he is sent a "?" for it.
   expect(await shownTo(game.luis.person)).toEqual([
@@ -581,7 +581,7 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   ]);
   const bothShown = async (person: Person) =>
     expect(await shownTo(person)).toMatchObject([
-      { skillId: "placeholder-red-arms-1", name: "Placeholder Red Arms 1", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }] },
+      { skillId: "placeholder-red-arms-1", name: "Placeholder Red Arms 1", exDescription: "Made-up EX words of Placeholder Red Arms 1.", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }] },
       plain,
     ]);
   await bothShown(game.tala.person);
@@ -1430,6 +1430,8 @@ test("a skill a player has not discovered never reaches their browser, at any st
       if (used.has(`${gene.skillId} true`) || used.has(`${gene.skillId} false`)) continue;
       expect(text).not.toContain(gene.skillId);
       expect(text).not.toContain(skills.get(gene.skillId)!.name);
+      expect(text).not.toContain(skills.get(gene.skillId)!.description);
+      expect(text).not.toContain(skills.get(gene.skillId)!.exDescription);
       hiddenChecked += 1;
     }
   };

@@ -6,7 +6,7 @@ import {
   type EffectKind,
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
-import { skillPhrase } from "./effectPhrase";
+import { skillPhrase, withDescription, type SkillWordsToSay } from "./effectPhrase";
 
 // Everything the PvP screens say about the battle inside a live match, in a player's words. Nothing here works
 // anything out: each function only puts what the server sent into a sentence. The effects are the menu in
@@ -172,7 +172,7 @@ export const UNDISCOVERED = "?";
 export const hiddenCardWords = (card: HiddenCard, partNames: Record<BodyPart, string>) => `${partNames[card.part]}: ${UNDISCOVERED}`;
 
 /** One of a creature's skills in a match as the server sends it, as far as saying it goes. */
-export interface SkillCardToSay {
+export interface SkillCardToSay extends SkillWordsToSay {
   name: string;
   part: BodyPart | null;
   ex: boolean;
@@ -182,20 +182,23 @@ export interface SkillCardToSay {
 
 /**
  * One skill card of a creature in a match as a line, starting with its body part. A card the player may read
- * says what the skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy."
- * A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in a
- * player's words.
+ * says what the skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy.",
+ * then the skill's own words. A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body
+ * parts in a player's words.
  */
 export function skillCardWords(card: SkillCardToSay | HiddenCard, partNames: Record<BodyPart, string>): string {
   if (isHiddenCard(card)) return hiddenCardWords(card, partNames);
   const part = card.part === null ? "" : `${partNames[card.part]}: `;
-  return `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
+  return withDescription(
+    `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`,
+    card,
+  );
 }
 
 /** One body part of a creature in a draft as the server sends it, as far as saying it goes. */
 export interface DraftPartToSay {
   part: BodyPart;
-  skill: { name: string; effects: readonly SkillEffect[] } | null;
+  skill: ({ name: string; effects: readonly SkillEffect[] } & SkillWordsToSay) | null;
   ex: boolean;
 }
 
@@ -206,7 +209,10 @@ export interface DraftPartToSay {
 export function draftPartWords(part: DraftPartToSay | HiddenCard, partNames: Record<BodyPart, string>): string {
   if (isHiddenCard(part)) return hiddenCardWords(part, partNames);
   if (!part.skill) return `${partNames[part.part]}: Unknown skill. This skill is missing from the game right now.`;
-  return `${partNames[part.part]}: ${part.skill.name}${part.ex ? " (EX)" : ""}. ${skillPhrase(part.skill.effects)}.`;
+  return withDescription(
+    `${partNames[part.part]}: ${part.skill.name}${part.ex ? " (EX)" : ""}. ${skillPhrase(part.skill.effects)}.`,
+    part.skill,
+  );
 }
 
 /** What a battle's events are put into words with: what each creature, each skill and each side is called. */

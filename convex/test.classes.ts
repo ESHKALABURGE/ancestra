@@ -29,6 +29,8 @@ export const TEST_CLASSES: CreatureClass[] = PLACEHOLDER_CLASSES.map((placeholde
     bonus: {},
     skills: placeholder.skills.map((skill) => ({
       ...skill,
+      description: `Made-up words of ${skill.name}.`,
+      exDescription: `Made-up EX words of ${skill.name}.`,
       exEffects: skill.effects.map(stronger),
       ...(skill.effects.some(({ effect }) => effect === "strike" || effect === "sweep" || effect === "flurry") && { strongerIf: NEVER_TRUE }),
     })),

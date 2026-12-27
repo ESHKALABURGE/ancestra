@@ -6,7 +6,7 @@ import {
   type EffectKind,
   type RemovedReason,
 } from "../../../../packages/game-rules/src/battle/state.ts";
-import { skillPhrase } from "./effectPhrase";
+import { skillPhrase, withDescription, type SkillWordsToSay } from "./effectPhrase";
 
 // Everything the battle screen says about a fight, in a player's words. Nothing here works anything out: each
 // function only puts what the server sent into a sentence. The effects are the menu in docs/design/battle.md
@@ -179,18 +179,22 @@ export const UNDISCOVERED = "?";
 
 /** One of a creature's skill cards as the server sends it: one the player may read, or a "?" card. */
 export type SkillCardToSay =
-  | { hidden?: false; name: string; part: BodyPart | null; ex: boolean; target: CreatureSkill["target"]; effects: readonly SkillEffect[] }
+  | ({ hidden?: false; name: string; part: BodyPart | null; ex: boolean; target: CreatureSkill["target"]; effects: readonly SkillEffect[] } & SkillWordsToSay)
   | { hidden: true; part: BodyPart };
 
 /**
  * One skill card of a creature as a line, starting with its body part. A card the player may read says what the
- * skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy." A skill they
- * have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in a player's words.
+ * skill is called and what it does: "Arms: Lash (EX). Strike, strength 30. Target: one enemy.", then the skill's
+ * own words. A skill they have not discovered shows only its part: "Crown: ?". `partNames` are the body parts in
+ * a player's words.
  */
 export function skillCardWords(card: SkillCardToSay, partNames: Record<BodyPart, string>): string {
   const part = card.part === null ? "" : `${partNames[card.part]}: `;
   if (card.hidden) return `${part}${UNDISCOVERED}`;
-  return `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
+  return withDescription(
+    `${part}${card.name}${card.ex ? " (EX)" : ""}. ${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`,
+    card,
+  );
 }
 
 /** A class's own effect is sent as a name in lower case with dashes, such as "venom-touch". This reads "Venom Touch". */

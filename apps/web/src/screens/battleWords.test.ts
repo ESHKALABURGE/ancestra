@@ -367,6 +367,7 @@ test("a skill card the player may read says its part, its name, what it does and
   const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };
   expect(skillCardWords(lash, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy.");
   expect(skillCardWords({ ...lash, ex: true, part: "tail" }, PARTS)).toBe("Tail: Made-up Lash (EX). Strike, strength 30. Target: one enemy.");
+  expect(skillCardWords({ ...lash, description: "It rains." }, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   // The plain attack is not a part, so it has none to name.
   expect(skillCardWords({ ...lash, name: "Plain attack", part: null }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
 });

@@ -639,6 +639,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
   expect(first.skills.find((skill) => skill.part === "arms")).toEqual({
     skillId: "placeholder-blue-arms-1",
     name: "Placeholder Blue Arms 1",
+    description: "Made-up words of Placeholder Blue Arms 1.",
+    exDescription: "Made-up EX words of Placeholder Blue Arms 1.",
     part: "arms",
     ex: true,
     target: "oneEnemy",
@@ -664,6 +666,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     effects: [{ effect: "strike", strength: STARTING_BATTLE_RULES.settings.plainAttackStrength }],
     targets: ["wild-1"],
   });
+  // Each of its skills says what it does in its own words. The plain attack has none.
+  for (const move of moves.slice(0, -1)) expect(move.description).toBe(`Made-up words of ${move.name}.`);
   const targetsOf = (part: string) => moves.find((move) => move.part === part)!.targets;
   expect(targetsOf("arms")).toEqual(["wild-1"]);
   expect(targetsOf("eyes")).toEqual(fight.creatureIds);
