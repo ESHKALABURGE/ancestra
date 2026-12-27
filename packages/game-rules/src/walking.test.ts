@@ -95,7 +95,7 @@ test("a step starts a fight one time in ten, but never on an entrance or a boss'
   expect(step(walker(at(0, 1, 7, 6, 0)), "up", 0)).toMatchObject({ encounterRef: null });
 });
 
-test("the five moves after a fight are quiet, and the sixth is not", () => {
+test("quiet moves after a fight are a setting: with five, only the sixth move can start one", () => {
   let now = walker(at(1, 1, 0, 0), { quietMovesLeft: 5 });
   const fights = Array.from({ length: 6 }, () => {
     const result = step(now, "right", 0);
@@ -104,6 +104,12 @@ test("the five moves after a fight are quiet, and the sixth is not", () => {
     return result.encounterRef !== null;
   });
   expect(fights).toEqual([false, false, false, false, false, true]);
+});
+
+test("with no quiet moves, the very next step after a fight can start another", () => {
+  const settings = { ...rules.settings, quietMovesAfterFight: 0 };
+  const after = afterFight(walker(at(1, 1, 7, 7)), "win", { ...rules, settings })!.walker;
+  expect(step(after, "up", 0)).toMatchObject({ encounterRef: "region-1-land" });
 });
 
 test("winning keeps your place, losing sends you to the entrance, running away costs two moves", () => {

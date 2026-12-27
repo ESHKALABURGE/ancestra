@@ -52,7 +52,7 @@ test("a player without a team never meets a fight", async () => {
 test("the stand-in battle always wins: you stay put, and the fight cannot be finished twice", async () => {
   const { tala, player, fights } = await inAFight();
   expect(await tala.mutation(api.fights.fight, {})).toBe("win");
-  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 5 });
+  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   expect((await fights())[0].outcome).toMatchObject({ result: "win", endedBy: "played" });
   await expect(tala.mutation(api.fights.fight, {})).rejects.toThrow("no fight");
   await tala.mutation(api.walk.move, { direction: "up" });

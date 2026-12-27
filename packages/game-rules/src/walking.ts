@@ -17,7 +17,7 @@ export const DIRECTIONS = Object.keys(STEP) as Direction[];
 export interface WalkSettings {
   /** How many moves one energy buys. They are paid for in batches (D-69). */
   movesPerEnergy: number;
-  /** Moves after a fight in which no new one can start. */
+  /** Moves after a fight in which no new one can start. The game uses 0 (#365). */
   quietMovesAfterFight: number;
   /** What running away costs, in moves. */
   runAwayMoves: number;
