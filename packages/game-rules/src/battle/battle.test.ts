@@ -149,7 +149,8 @@ describe("it uses the turn order", () => {
       { skillId: SHIELD },
     ];
     for (const move of moves) {
-      battle = play(battle, move).battle;
+      // No skill waits here, so a creature can shield itself on every turn it has.
+      battle = playMove(battle, move, noWaits, seededRandom(1)).battle;
       actors.push(battle.actorId);
     }
     expect(of(battle, "weak").defeated).toBe(true);
