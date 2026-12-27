@@ -80,7 +80,7 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. They come from a creature's class and purity.
+Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.4).
 
 ### 3.2 Each class has one bonus
 
@@ -108,3 +108,4 @@ An effect can never push a creature below **half of its own normal Speed**. Its 
 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether each class also has its own effect (#195).
+- Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
