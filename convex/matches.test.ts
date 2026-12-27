@@ -1419,9 +1419,10 @@ test("a skill a player has not discovered never reaches their browser, at any st
     new Set((((await allMatches(t))[0]?.events ?? []) as BattleEvent[]).flatMap((event) => (event.type === "skillUsed" ? [`${event.skillId} ${event.ex}`] : [])));
 
   let hiddenChecked = 0;
+  // Read once after each step, not before each check: reading the whole match again is what takes the time.
+  let used = await usedSoFar();
   /** Checks one answer sent to one player's browser, whatever it is, against what has been used so far. */
-  const check = async (viewer: Name, answer: unknown) => {
-    const used = await usedSoFar();
+  const check = (viewer: Name, answer: unknown) => {
     const text = JSON.stringify(answer);
     for (const gene of team[other[viewer]].flatMap((one) => BODY_PARTS.map((part) => one[part]))) {
       if (used.has(`${gene.skillId} true`) || used.has(`${gene.skillId} false`)) continue;
@@ -1437,22 +1438,21 @@ test("a skill a player has not discovered never reaches their browser, at any st
   const checkViews = async ({ all }: { all: boolean }) => {
     for (const viewer of ["tala", "luis"] as const) {
       const { person } = game[viewer];
-      await check(viewer, await person.query(api.draft.mine, {}));
+      check(viewer, await person.query(api.draft.mine, {}));
       if (all) {
-        await check(viewer, await person.query(api.challenges.mine, {}));
-        await check(viewer, await person.query(api.challenges.challengeable, {}));
-        await check(viewer, await person.query(api.record.mine, {}));
-        await check(viewer, await person.query(api.record.ofPlayer, { playerId: game[other[viewer]].id }));
-        await check(viewer, await person.query(api.tournaments.current, {}));
-        await check(viewer, await person.query(api.creatures.list, {}));
-        await check(viewer, await person.query(api.players.me, {}));
+        check(viewer, await person.query(api.challenges.mine, {}));
+        check(viewer, await person.query(api.challenges.challengeable, {}));
+        check(viewer, await person.query(api.record.mine, {}));
+        check(viewer, await person.query(api.record.ofPlayer, { playerId: game[other[viewer]].id }));
+        check(viewer, await person.query(api.tournaments.current, {}));
+        check(viewer, await person.query(api.creatures.list, {}));
+        check(viewer, await person.query(api.players.me, {}));
       }
       // Each card of the other player's is exactly the real one once that version has been used, and until then
       // exactly a "?" card. A player's own creatures never show a "?".
       const shown = (await person.query(api.matches.view, {})) as MatchView;
-      await check(viewer, shown);
+      check(viewer, shown);
       if (shown.status === "notStarted") continue;
-      const used = await usedSoFar();
       for (const creature of shown.creatures) {
         const place = game.teams[creature.yours ? viewer : other[viewer]].indexOf(creature.id as Id<"creatures">);
         const own = team[creature.yours ? viewer : other[viewer]][place];
@@ -1473,7 +1473,8 @@ test("a skill a player has not discovered never reaches their browser, at any st
     const moves = shown.turn!.moves!;
     const chosen = moves[turn % moves.length];
     const answer = await game[mover].person.mutation(api.matches.move, { skillId: chosen.skillId, targetId: chosen.targets?.[0] });
-    await check(mover, answer);
+    used = await usedSoFar();
+    check(mover, answer);
     // The move just used is in the answer by its own id: it is discovered the moment it is used.
     expect(answer.events).toContainEqual(expect.objectContaining({ type: "skillUsed", skillId: chosen.skillId }));
     await checkViews({ all: turn % 10 === 0 });
@@ -1482,5 +1483,5 @@ test("a skill a player has not discovered never reaches their browser, at any st
   expect((await view(game.tala.person)).status).toBe("over");
   // The test is only worth something if there was a lot to hide, and if some of it was discovered on the way.
   expect(hiddenChecked).toBeGreaterThan(200);
-  expect([...(await usedSoFar())].filter((used) => used.includes("placeholder-")).length).toBeGreaterThan(5);
-});
+  expect([...used].filter((used) => used.includes("placeholder-")).length).toBeGreaterThan(5);
+}, 30_000);
