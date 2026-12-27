@@ -12,6 +12,7 @@ import { DRAFT_SETTINGS } from "./draftSettings";
 import type { MatchView } from "./matches";
 import type { RecordView } from "./record";
 import { emptyGame, newPlayer } from "./test.setup";
+import { asIfStillWaiting } from "./test.waitingMatch";
 import type { FixtureView, PastTournament, TournamentView } from "./tournaments";
 import { TOURNAMENT_SETTINGS } from "./tournamentSettings";
 import { tournamentSchema } from "./tournamentShape";
@@ -130,13 +131,14 @@ async function drafting(starter: Contender, other: Contender) {
   return { fixture, draftId };
 }
 
-/** The same, with every pick made, oldest creature first. The draft is complete and nobody has started the match. */
+/** The same, with every pick made, oldest creature first. The last pick has begun the match. */
 async function drafted(starter: Contender, other: Contender) {
   const ids = await drafting(starter, other);
   const { size } = await current(starter);
   const bySide = { A: starter, B: other };
   const order = orderFor(size, DRAFT_SETTINGS);
   const picked = { A: 0, B: 0 };
+  vi.spyOn(Math, "random").mockReturnValue(SEED / 2 ** 32);
   for (const side of order === "together" ? (["A", "B"] as const) : order) {
     await bySide[side].person.mutation(api.draft.pick, { creatureId: bySide[side].creatures[picked[side]] });
     picked[side] += 1;
@@ -325,16 +327,14 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
   expectAt((await current(luis)).fixtures[0].startedAt, NOON + MINUTE);
   // The two players are told about it by the ordinary draft, which either of them opens.
   expect(await luis.person.query(api.draft.mine, {})).toMatchObject({ state: "notBegun", opponent: shownAs(tala), size: 1, wager: 0 });
+  vi.setSystemTime(NOON + 5 * MINUTE);
   vi.spyOn(Math, "random").mockReturnValue(0.1);
   const { draftId } = await luis.person.mutation(api.draft.check, {});
   expect((await current(mira)).fixtures[0]).toMatchObject({ status: "drafting", draftId, matchId: null });
+  vi.spyOn(Math, "random").mockReturnValue(SEED / 2 ** 32);
   await tala.person.mutation(api.draft.pick, { creatureId: tala.creatures[0] });
   await luis.person.mutation(api.draft.pick, { creatureId: luis.creatures[0] });
-  expect((await current(mira)).fixtures[0]).toMatchObject({ status: "playing", draftId, matchId: null });
-  // The clock is moved before the match starts: a turn has 30 seconds (#127), so a move five minutes into a
-  // turn would be refused as late.
-  vi.setSystemTime(NOON + 5 * MINUTE);
-  vi.spyOn(Math, "random").mockReturnValue(SEED / 2 ** 32);
+  // The last pick has begun the match. Asking to start it only says which match it is.
   const { matchId } = await luis.person.mutation(api.matches.start, {});
   expect((await current(mira)).fixtures[0]).toMatchObject({ status: "playing", draftId, matchId, result: null });
   await play(tala, luis);
@@ -843,8 +843,9 @@ test("a player who cannot field a full team forfeits that match, whoever starts 
   expect((await fixtureBetween(luis, mira)).result).toMatchObject({ how: "draftForfeited", winnerId: luis.id, forfeitedBy: [{ playerId: mira.id, reason: "cannotField" }] });
   expect((await record(mira)).total).toEqual({ wins: 0, losses: 2 });
 
-  // A creature released after it was drafted: the match is forfeited as it starts.
+  // A creature released after it was drafted, in a draft that was left waiting: the match is forfeited as it starts.
   await drafted(tala, luis);
+  await asIfStillWaiting(t);
   await release(t, luis.creatures[1]);
   await tala.person.mutation(api.matches.start, {});
   expect((await fixtureBetween(tala, luis)).result).toMatchObject({ how: "matchForfeited", winnerId: tala.id, forfeitedBy: [{ playerId: luis.id, reason: "cannotField" }] });

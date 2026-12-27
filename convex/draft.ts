@@ -40,6 +40,7 @@ import { knownTo, skillCardsFromGenes, type HiddenSkillCard, type Known } from "
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
+import { beginDraftedMatch } from "./matches";
 import { findPlayer, moveToToday, playerForChange } from "./session";
 
 // The team draft before a PvP match (card #200). The design is docs/design/pvp.md section 2.5, with 2.4 and
@@ -58,8 +59,7 @@ import { findPlayer, moveToToday, playerForChange } from "./session";
 // - A forfeit pays the two held wagers at once and removes the accepted challenge, so both players are free
 //   to challenge again (2.1). The draft's own row is kept as the record of who forfeited.
 // - This card ends when the last pick is made. The draft is then "complete" and its accepted challenge stays,
-//   so both players still count as in a match. The match (#63) starts from `draftedMatchOf`, at the bottom of
-//   this file. Nothing starts by itself.
+//   so both players still count as in a match. The last pick begins the match in the same step (#328).
 
 type Reader = Pick<QueryCtx, "db">;
 type Draft = Doc<"drafts">;
@@ -333,6 +333,8 @@ export const pick = mutation({
         : ({ ...kept, picks, state: "going", pickBy: after.pickBy } satisfies Saved);
     draftSchema.parse(picked);
     await ctx.db.replace(draft._id, picked);
+    // "When the last pick is made the match begins" (2.5), in this same step, with its first turn's timer running.
+    if (picked.state === "complete") await beginDraftedMatch(ctx, you._id, now);
     return { draftId: draft._id, state: picked.state, forfeitedBy: [] };
   },
 });

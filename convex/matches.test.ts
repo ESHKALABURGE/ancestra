@@ -24,6 +24,7 @@ import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema } from "./matchShape";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayer } from "./test.setup";
+import { asIfStillWaiting } from "./test.waitingMatch";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -114,10 +115,10 @@ interface SetUp {
 
 /**
  * Tala, Luis and Mira (green), each with three creatures and 50 energy. Tala challenges Luis, Luis accepts,
- * and both draft their creatures oldest first, in the order the size asks for. The draft is complete and
- * nobody has started the match. `teams` are each player's picks, in pick order.
+ * and both draft their creatures oldest first, in the order the size asks for. The last pick has begun the
+ * match, with a known number as its seed. `teams` are each player's picks, in pick order.
  */
-async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTeam, luisTeam }: SetUp = {}) {
+async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTeam, luisTeam, seed = 20261227 }: SetUp = {}) {
   const tala = await contender(t, "tala", talaTeam ?? ["red", "red", "red"]);
   const luis = await contender(t, "luis", luisTeam ?? ["blue", "blue", "blue"]);
   const mira = await contender(t, "mira", ["green", "green", "green"]);
@@ -130,6 +131,8 @@ async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTe
   const bySide: Record<DraftSide, typeof tala> = playerA === "tala" ? { A: tala, B: luis } : { A: luis, B: tala };
   const order = orderFor(size, DRAFT_SETTINGS);
   const picked = { A: 0, B: 0 };
+  // The seed is what the server's own dice give as the match begins: here, a known number.
+  vi.spyOn(Math, "random").mockReturnValue(seed / 2 ** 32);
   for (const side of order === "together" ? (["A", "B"] as const) : order) {
     await bySide[side].person.mutation(api.draft.pick, { creatureId: bySide[side].creatures[picked[side]] });
     picked[side] += 1;
@@ -138,12 +141,10 @@ async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTe
   return { t, tala, luis, mira, challengeId, draftId, teams, playerA, bySide };
 }
 
-/** The same, with the match started by Tala. The seed is what the server's own dice gave: here, a known number. */
+/** The same, with the id of the match. Nobody has to start it. */
 async function started(t: Game, setUp: SetUp = {}) {
   const game = await drafted(t, setUp);
-  vi.spyOn(Math, "random").mockReturnValue((setUp.seed ?? 20261227) / 2 ** 32);
-  const { matchId } = await game.tala.person.mutation(api.matches.start, {});
-  return { ...game, matchId };
+  return { ...game, matchId: (await saved(t))._id };
 }
 type InPlay = Awaited<ReturnType<typeof started>>;
 
@@ -207,8 +208,9 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
   const t = emptyGame();
   const game = await drafted(t, { size: 1, wager: 20 });
   const { tala, luis, mira } = game;
+  await asIfStillWaiting(t);
 
-  // The draft is complete and nobody has started the match: both are told so, and nothing is saved.
+  // A draft that was completed before the last pick began the match: both are told so, and nothing is saved.
   expect(await tala.person.query(api.matches.view, {})).toEqual({
     status: "notStarted",
     opponent: { playerId: luis.id, displayName: "luis" },
@@ -602,6 +604,7 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
 test("starting twice, by either player or both at once, makes one match and draws one seed", async () => {
   const t = emptyGame();
   const game = await drafted(t, { size: 2 });
+  await asIfStillWaiting(t);
   vi.spyOn(Math, "random").mockReturnValue(1234 / 2 ** 32);
   const both = await Promise.all([game.luis.person.mutation(api.matches.start, {}), game.tala.person.mutation(api.matches.start, {})]);
   expect(both[0]).toEqual(both[1]);
@@ -824,7 +827,8 @@ test("a player whose drafted creature was released before the match starts forfe
   const t = emptyGame();
   const game = await drafted(t, { size: 2 });
   const { tala, luis } = game;
-  // Tala lets a creature she drafted go after the last pick. Until someone starts the match nothing happens.
+  // A draft that was left waiting. Tala lets a creature she drafted go. Until someone starts the match nothing happens.
+  await asIfStillWaiting(t);
   await release(t, game.teams.tala[1]);
   expect(await luis.person.query(api.matches.view, {})).toMatchObject({ status: "notStarted" });
   expect(await energyBook(t)).toEqual({ tala: HELD, luis: HELD, mira: UNTOUCHED });
@@ -858,6 +862,7 @@ test("a drafted creature the game can no longer read forfeits the same way, and 
   // A skill of Luis's drafted creature is taken out of the game between the draft and the match.
   const t = emptyGame();
   const game = await drafted(t, { size: 1 });
+  await asIfStillWaiting(t);
   await t.run((ctx) => ctx.db.patch(game.teams.luis[0], { genes: UNKNOWN_GENES }));
   expect(await game.luis.person.mutation(api.matches.start, {})).toMatchObject({
     status: "over",
@@ -868,12 +873,14 @@ test("a drafted creature the game can no longer read forfeits the same way, and 
   // A creature given away counts the same as one released: it is no longer theirs.
   const u = emptyGame();
   const given = await drafted(u, { size: 1 });
+  await asIfStillWaiting(u);
   await u.run((ctx) => ctx.db.patch(given.teams.tala[0], { ownerId: given.mira.id }));
   expect(await given.luis.person.mutation(api.matches.start, {})).toMatchObject({ result: { winnerId: given.luis.id, loserId: given.tala.id } });
 
   // Neither can field their team: both forfeit at the same moment, nobody wins, and each gets their own wager back.
   const w = emptyGame();
   const neither = await drafted(w, { size: 3 });
+  await asIfStillWaiting(w);
   await release(w, neither.teams.tala[2]);
   await release(w, neither.teams.luis[0]);
   const answer = await neither.tala.person.mutation(api.matches.start, {});
@@ -1014,21 +1021,25 @@ describe("the turn timer (pvp.md section 1)", () => {
   const count = (game: Pick<InPlay, "playerA">, tala: number, luis: number) =>
     game.playerA === "tala" ? { A: tala, B: luis } : { A: luis, B: tala };
 
-  test("no timer runs before a match starts, and starting it sets one for the end of the first turn", async () => {
+  test("the last pick begins the match and sets a timer for the end of its first turn, with nobody pressing anything", async () => {
     const t = emptyGame();
     const game = await drafted(t, { size: 1 });
-    expect(await timers(t)).toEqual([]);
-    await pass(t, 10 * TURN);
-    expect(await allMatches(t)).toEqual([]);
-    expect(await game.tala.person.query(api.matches.view, {})).toMatchObject({ status: "notStarted" });
-
-    await game.luis.person.mutation(api.matches.start, {});
     const row = await saved(t);
+    expect(row).toMatchObject({ draftId: game.draftId, playerAId: game.tala.id, playerBId: game.luis.id, seed: 20261227 });
+    expect(row.result).toBeUndefined();
+    expect(row.startedAt).toBe((await t.run((ctx) => ctx.db.get(game.draftId)))!.completedAt);
+    for (const person of [game.tala.person, game.luis.person]) expect((await view(person)).status).toBe("going");
     expect(row.timedOutInARow).toEqual({ A: 0, B: 0 });
     expect(await timers(t)).toEqual([{ turn: row.battle.turnsStarted, at: row.turnBeganAt! + TURN, state: "pending" }]);
-    // Starting again sets no second timer.
-    await game.tala.person.mutation(api.matches.start, {});
+    // A screen that still asks to start it gets the same match, and sets no second timer.
+    expect((await game.tala.person.mutation(api.matches.start, {})).matchId).toBe(row._id);
+    expect(await allMatches(t)).toEqual([row]);
     expect(await timers(t)).toHaveLength(1);
+
+    // If neither player ever comes back, the timer alone ends it: no wager can sit held for good.
+    for (let turns = 0; turns < 12 && !(await saved(t)).result; turns += 1) await pass(t, TURN);
+    expect((await saved(t)).result).toMatchObject({ how: "forfeited", forfeitedBy: [{ reason: "timedOut" }] });
+    expect(await allChallenges(t)).toEqual([]);
   });
 
   test("each player is told when the turn ends, how long a turn is, and both counts of timed-out turns", async () => {
@@ -1455,9 +1466,6 @@ test("a skill a player has not discovered never reaches their browser, at any st
     }
   };
 
-  await checkViews({ all: true });
-  vi.spyOn(Math, "random").mockReturnValue(20261227 / 2 ** 32);
-  await game.tala.person.mutation(api.matches.start, {});
   await checkViews({ all: true });
   // Each turn uses a different one of the moves allowed, so that skills are discovered through the match.
   for (let turn = 0; turn < 400 && (await view(game.tala.person)).status === "going"; turn += 1) {

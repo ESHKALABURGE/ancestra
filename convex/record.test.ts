@@ -10,6 +10,7 @@ import type { MatchView } from "./matches";
 import { contestOfDraft, contestOfMatch, finishedContestOfDraft, finishedContestsOf, type RecordView } from "./record";
 import { RECENT_CONTESTS_SENT, RECORD_SETTINGS } from "./recordSettings";
 import schema from "./schema";
+import { asIfStillWaiting } from "./test.waitingMatch";
 import { emptyGame, newPlayer, signUp } from "./test.setup";
 
 // The real class list is empty until Jason's first class is merged, so these tests use the made-up classes.
@@ -86,12 +87,13 @@ async function drafting(challenger: Contender, challenged: Contender, terms: Ter
   return draftId;
 }
 
-/** The same, with every pick made, oldest creature first. The draft is complete and nobody has started the match. */
+/** The same, with every pick made, oldest creature first. The last pick has begun the match. */
 async function drafted(challenger: Contender, challenged: Contender, terms: Terms = {}) {
   const draftId = await drafting(challenger, challenged, terms);
   const bySide = { A: challenger, B: challenged };
   const order = orderFor(terms.size ?? 1, DRAFT_SETTINGS);
   const picked = { A: 0, B: 0 };
+  vi.spyOn(Math, "random").mockReturnValue(SEED / 2 ** 32);
   for (const side of order === "together" ? (["A", "B"] as const) : order) {
     await bySide[side].person.mutation(api.draft.pick, { creatureId: bySide[side].creatures[picked[side]] });
     picked[side] += 1;
@@ -238,6 +240,7 @@ test("a player who cannot field their team as the match starts forfeits it, and 
   const t = emptyGame();
   const { tala, luis } = await threePlayers(t);
   const draftId = await drafted(tala, luis, { size: 2 });
+  await asIfStillWaiting(t);
   await t.run((ctx) => ctx.db.patch(tala.creatures[1], { releasedAt: Date.now() }));
   const { matchId } = await luis.person.mutation(api.matches.start, {});
 
@@ -318,6 +321,7 @@ test("when both forfeit at once each has a loss and nobody has a win (the stand-
   // A match that neither can field a team for as it starts.
   vi.setSystemTime(NOON + 10 * MINUTE);
   const second = await drafted(tala, luis, { size: 2 });
+  await asIfStillWaiting(t);
   await t.run((ctx) => ctx.db.patch(tala.creatures[0], { releasedAt: Date.now() }));
   await t.run((ctx) => ctx.db.patch(luis.creatures[1], { releasedAt: Date.now() }));
   const { matchId } = await tala.person.mutation(api.matches.start, {});

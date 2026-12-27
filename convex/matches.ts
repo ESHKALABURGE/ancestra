@@ -54,8 +54,9 @@ import { findPlayer, playerForChange } from "./session";
 // - The server holds the match. The browser sends only a skill and a target. Which player is asking is always
 //   whoever is signed in, and which creature is to move is whatever the battle says. Every result is worked out
 //   here by the battle rules in packages/game-rules/src/battle/.
-// - A match starts from a complete draft (`draftedMatchOf` in convex/draft.ts), the first time either player
-//   asks for it (`start`), and never twice. Nothing starts by itself.
+// - A match starts from a complete draft (`draftedMatchOf` in convex/draft.ts), in the same step as the
+//   last pick (`beginDraftedMatch`, card #328), and never twice. `start` is kept for a draft that was completed
+//   before that was built.
 // - Nothing is played for anyone. After a move it is simply the next creature's turn, which may belong to either
 //   player, and the same player may move several times in a row.
 // - Both players watch one query, `view`. It reads the match's row, so when either player moves it runs again
@@ -414,6 +415,16 @@ export const start = mutation({
 });
 
 /**
+ * Begins the match of the draft this player has just completed. The last pick calls it (`pick` in
+ * convex/draft.ts, card #328), so no player has to start a match and none can sit waiting with wagers held.
+ * A draft never has two matches: if this one has its match already, nothing happens.
+ */
+export async function beginDraftedMatch(ctx: MutationCtx, playerId: PlayerId, now: number): Promise<void> {
+  const drafted = await draftedMatchOf(ctx, playerId);
+  if (drafted && !(await matchOfDraft(ctx, drafted.draftId))) await beginMatch(ctx, drafted, now);
+}
+
+/**
  * Plays the move the signed-in player chose for their creature whose turn it is. The browser sends only the
  * skill and, when the skill needs one, the target. Nothing is played for the other player: afterwards it is
  * the next creature's turn, whoever it belongs to. Returns what happened.
@@ -539,7 +550,7 @@ export interface MatchCreatureView {
 
 /** Everything the match screen is told. */
 export type MatchView =
-  /** The draft is complete and neither player has started the match yet. The screen calls `start`. */
+  /** The draft was completed before the last pick began the match (#328). The screen calls `start`. */
   | { status: "notStarted"; opponent: MatchPlayer; size: number; wager: number }
   | {
       status: "going" | "over";
