@@ -80,7 +80,7 @@ Every creature has the same five stats.
 
 **A lucky hit does one and a half times its normal damage.** A creature with no Luck bonus lands one on 1 hit in 10.
 
-Creatures have no levels (`D-25`), so stats never grow. For now they come only from a creature's class and purity (see 3.4).
+Creatures have no levels (`D-25`), so stats never grow. They come only from a creature's class and purity (see 3.4).
 
 ### 3.2 Each class has one bonus
 
@@ -105,8 +105,24 @@ The bonus is on top of what a plain creature has. It grows by the same amount wi
 
 An effect can never push a creature below **half of its own normal Speed**. Its normal Speed includes its class bonus.
 
-### 3.4 Not decided here
+### 3.4 Where one creature's stats come from (`docs/decisions/2026-12-27-where-creature-stats-come-from.md`, settles #19)
+
+**A creature's stats come only from its class and how many of its parts match that class.** Nothing else changes them.
+
+- **Every creature starts from the same plain stats**, then gets its class bonus from 3.2. A Wanderyn gets no bonus, so every Wanderyn has the same stats.
+- **Parts that do not match add no stats.** They still bring their own skill.
+- **Nothing is random.** Being caught or bred never makes a creature's stats a little higher or lower.
+- **Two creatures of the same class and purity therefore have the same stats.** What makes them different is their five parts and the skills those parts bring.
+
+| Example | Attack |
+|---|---|
+| Emberoth with 3 Emberoth parts and 2 Gravorn parts | Plain Attack +10% |
+| Emberoth with 3 Emberoth parts and 2 Zephyrn parts | Plain Attack +10%, the same |
+| Emberoth with 4 Emberoth parts and 1 Gravorn part | Plain Attack +20% |
+
+The Gravorn parts above add no Defense. Skills can still raise or lower a stat for a while during a battle.
+
+### 3.5 Not decided here
 
 - The actual number each stat starts from, and how stats and a skill become damage (#28).
 - Whether each class also has its own effect (#195).
-- Whether anything besides class and purity gives one creature its own stats (#19). Until then, two creatures of the same class and purity have the same stats.
