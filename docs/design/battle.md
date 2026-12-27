@@ -126,7 +126,7 @@ Each wild creature in an encounter table has one **style**. The style says what 
 
 ### 3.1 What a boss is
 
-A boss is a **hand-made group that fights by the normal battle rules**. Justin writes its exact creatures, genes, styles and sharpness in the encounter file.
+A boss is a **specially written group that fights by the normal battle rules**. Its exact creatures, genes, styles and sharpness are written once and kept sealed, so that none of the four knows them before the fight (section 3.5).
 
 - A boss group is one **boss** plus **escorts**, within the usual limit of three creatures a side.
 - **The boss cannot be captured** (`D-18`). It may carry skills no player can ever have, so it can be as strange or as strong as the fight needs.
@@ -139,7 +139,7 @@ A boss is a **hand-made group that fights by the normal battle rules**. Justin w
 The escorts carry the rare genes. A player beats the boss group, rolls to capture an escort, then breeds its genes onto their own team.
 
 - This uses only what already exists: battles, the capture roll, the energy gamble and breeding. No items, no new mechanic (`D-29`).
-- Rare genes are ordinary player skills. Jason designs them, and which ones are rare and where they appear is agreed in #136.
+- Rare genes are ordinary player skills. The ones a boss's escorts carry are written in the sealed session (section 3.5), inside the limits Jason sets for a rare gene (#136).
 
 ### 3.3 Fighting it, and fighting it again
 
@@ -155,6 +155,49 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 - **Free retries.** Closed by charging on entry and not on a win.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
+
+### 3.5 Who writes a boss, and where it is kept (settles #201)
+
+None of the four should know a boss before fighting it, Justin included. So no person writes one.
+
+**Who writes it.**
+
+- An AI writes the boss and its escorts in one separate session, run once before launch. No AI runs inside the game.
+- It works inside **public limits** that Justin writes in the repo: how strong the group may be in total, how many escorts it has, which styles and sharpness are allowed, and which effects its skills may use.
+- Anything unusual a boss does is built from the menu of skill effects (#22). New battle code cannot be secret in the repo, so a boss never needs any.
+- The escorts' rare genes are written in the same session, inside the limits Jason sets for a rare gene (#136).
+- The session saves only the sealed file, and says only whether the automatic check passed.
+
+**Where it is kept.**
+
+- In `content/encounters/` like every other encounter, as a **sealed file**: scrambled, so that it cannot be read by opening it.
+- The key is kept in the server's private settings and never in the repo. The server unseals the file when a fight starts.
+- The browser is never sent a skill the player has not discovered (`D-75`), so the boss cannot be read from what the screen receives either.
+- The escorts are sealed with the boss.
+
+**What "secret" means here.** Nobody can read a boss by accident. Whoever holds the server's private settings could unseal it on purpose, and whoever ran the writing session has its history on their computer and agrees not to read it. Among four relatives that is accepted.
+
+**Checking a boss nobody has read.**
+
+- An automatic check confirms that the sealed boss fits the public limits and the content rules. It reports pass or fail and nothing else.
+- The person approving the pull request cannot read the file, and relies on that check.
+- A plain stand-in boss is used for building and testing, so nobody meets the real one early.
+- If the real boss turns out to be broken once it has been fought, a new one is written the same way and replaces it.
+
+**Checked for abuse.**
+
+- **Peeking.** Possible only on purpose, for whoever holds the key or ran the session. Accepted.
+- **Reading it from the browser.** Closed by `D-75`.
+- **Telling the others after the first fight.** Allowed, as with any discovered skill.
+- **A boss that is far too strong or too weak.** Held by the strength limit, and replaced if it is broken.
+- **Padding, double counting, judgement calls:** none. The one human step, approving the pull request, relies on the automatic check.
+- **Is it more than version 1 needs.** No new game feature. It needs a small sealing tool and a check.
+
+**What this needs from the others.**
+
+- **Kristian:** the sealing tool, the key in the server's private settings, and unsealing when a fight starts.
+- **Jasper:** how a boss looks. Art in the repo can be seen by anyone, so the look needs its own answer. A proposal is on #201.
+- **Jason:** the limits for a rare gene (#136).
 
 ## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 
