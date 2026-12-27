@@ -208,6 +208,11 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Invisible did nothing: Your Alder 1 must be seen for a full turn of its own before it can hide again.",
   ],
   [
+    "a burn on a creature that already has a stronger one",
+    { type: "effectDidNothing", ...from, targetId: "wild-1", effect: "burn", reason: "strongerAlreadyThere" },
+    "Burn did nothing: Wild Cedar 1 already has a stronger one.",
+  ],
+  [
     "a Cleanse with nothing to remove",
     { type: "effectDidNothing", ...from, targetId: "mine-b", effect: "cleanse", reason: "nothingToRemove" },
     "Cleanse did nothing: Your Birch 2 has nothing harmful on it.",
@@ -298,6 +303,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     cannotBeStunnedYet: true,
     lastTargetable: true,
     mustBeSeenFirst: true,
+    strongerAlreadyThere: true,
     nothingToRemove: true,
     fullHealth: true,
     targetDefeated: true,
@@ -394,4 +400,18 @@ test("a ? card names no skill, and an event that points at one still reads as a 
   expect(withHidden.skill("hidden:wild-1:crown")).toBeNull();
   const sentence = eventSentence({ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:crown", ex: false, targetId: "mine-a" }, withHidden);
   expect(sentence).toBe("Wild Cedar 1 used a skill on Your Alder 1.");
+});
+
+test("a creature with a name of its own is called by it, with its class, and two with the same name are still told apart", () => {
+  const mossy = (id: string, className: string) => ({ ...creature(id, "player", className), name: "Mossy" });
+  const team = [mossy("a", "Alder"), mossy("b", "Alder"), creature("c", "player", "Alder"), creature("wild-1", "wild", "Alder")];
+  expect(creatureNames(team)).toEqual({
+    a: "Your Mossy (Alder) 1",
+    b: "Your Mossy (Alder) 2",
+    c: "Your Alder 3",
+    "wild-1": "Wild Alder 1",
+  });
+  expect(eventSentence({ type: "turnLost", creatureId: "b", reason: "stun" }, battleNames(team))).toBe(
+    "Your Mossy (Alder) 2 is stunned and lost its turn.",
+  );
 });

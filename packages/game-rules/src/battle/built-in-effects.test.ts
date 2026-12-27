@@ -86,7 +86,7 @@ describe("at the start of a battle", () => {
         ? { effectId: `test-shield-${size}`, actions: [{ do: "addEffect", targetId: "me", effect: { kind: "shield", size, turns: 2 } }] }
         : null;
     const { battle, events } = startBattleWithEvents(pair(), withHooks({ atBattleStart: [shield(20), shield(10)] }), seededRandom(1));
-    expect(events.map((event) => event.type)).toEqual(["builtInEffect", "effectApplied", "builtInEffect", "effectRefreshed"]);
+    expect(events.map((event) => event.type)).toEqual(["builtInEffect", "effectApplied", "builtInEffect", "effectDidNothing"]);
     expect(of(battle, "me").effects).toMatchObject([{ kind: "shield", size: 20 }]);
   });
 

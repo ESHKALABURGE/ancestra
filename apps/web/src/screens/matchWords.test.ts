@@ -171,6 +171,7 @@ test("every reason an effect did nothing has a sentence", () => {
     cannotBeStunnedYet: "Stun did nothing: Bea's Birch 1 cannot be stunned again until it has taken a turn.",
     lastTargetable: "Stun did nothing: Bea's Birch 1 is the last creature on its side that can be targeted.",
     mustBeSeenFirst: "Stun did nothing: Bea's Birch 1 must be seen for a full turn of its own before it can hide again.",
+    strongerAlreadyThere: "Stun did nothing: Bea's Birch 1 already has a stronger one.",
     nothingToRemove: "Stun did nothing: Bea's Birch 1 has nothing harmful on it.",
     fullHealth: "Stun did nothing: Bea's Birch 1 is at full Health.",
     targetDefeated: "Stun did nothing: Bea's Birch 1 was already defeated.",
@@ -209,4 +210,12 @@ test("damage at the start of a turn says what it was and what is left", () => {
 test("the end of the battle says whose team won, for either side", () => {
   expect(say({ type: "ended", winner: "A" })).toBe("The battle is over. Your team won.");
   expect(say({ type: "ended", winner: "B" })).toBe("The battle is over. Bea's team won.");
+});
+
+test("a creature with a name of its own is called by it, with its class, and two with the same name are still told apart", () => {
+  const twins = ["b1", "b2"].map((id) => ({ id, side: "B", name: "Mossy", className: "Birch", skills: [] }));
+  expect(creatureNames(twins, SIDES)).toEqual({ b1: "Bea's Mossy (Birch) 1", b2: "Bea's Mossy (Birch) 2" });
+  expect(eventSentence({ type: "turnLost", creatureId: "b2", reason: "timedOut" }, battleNames(twins, SIDES))).toBe(
+    "Time ran out, so Bea's Mossy (Birch) 2's turn was skipped.",
+  );
 });
