@@ -4,6 +4,7 @@ import { afterFight } from "../packages/game-rules/src/walking.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { recordEnergy } from "./energy";
+import { leaveLockedRegion } from "./lockedRegion";
 import { WALKING } from "./standIns";
 import { WORLD } from "./world";
 
@@ -34,4 +35,6 @@ export async function finishFight(
   await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, bossesBeaten });
   await recordEnergy(ctx, player, { spent: after.energySpent });
   await ctx.db.patch(fight._id, { outcome: { result, endedBy, endedAt: Date.now() } });
+  // A region that locked during the fight lets the player finish it first.
+  await leaveLockedRegion(ctx, player._id);
 }
