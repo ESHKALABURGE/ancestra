@@ -127,6 +127,21 @@ export default defineSchema({
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
 
+  // One try at capturing one wild creature of a won fight (card #54). A wild creature with a row here has had
+  // its one roll. Its shape is the stand-in in convex/captureShape.ts.
+  captureAttempts: defineTable({
+    encounterId: v.id("encounters"),
+    playerId: v.id("players"),
+    // The wild creature's id inside the battle, as `wild` on the saved battle names it.
+    wildId: v.string(),
+    boosts: v.number(),
+    energySpent: v.number(),
+    caught: v.boolean(),
+    // The creature it became. Set when the capture succeeded, and only then.
+    creatureId: v.optional(v.id("creatures")),
+    triedAt: v.number(),
+  }).index("by_encounter_wild", ["encounterId", "wildId"]),
+
   encounters: defineTable({
     playerId: v.id("players"),
     kind: v.union(v.literal("wild"), v.literal("boss")),

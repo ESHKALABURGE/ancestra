@@ -1,0 +1,700 @@
+// @vitest-environment edge-runtime
+import { afterEach, expect, test, vi } from "vitest";
+import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
+import { PLAIN_ATTACK_ID, type Move } from "../packages/game-rules/src/battle/battle.ts";
+import { captureChance, HINT_WORDS, hintFor, STARTING_CAPTURE_SETTINGS } from "../packages/game-rules/src/capture/capture.ts";
+import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { api, internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { BattleView } from "./battles";
+import type { CaptureView } from "./capture";
+import { TEST_TABLE_IDS } from "./test.encounterTables";
+import { emptyGame, newPlayer } from "./test.setup";
+
+// The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
+vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
+// Two more made-up tables: the three Hunters again, once with a capture modifier of plus 20 points and once
+// with minus 20. Nothing else about them differs, so the same seed gives the same fight on all three.
+const MODIFIER_TABLES = vi.hoisted(() => ({ plus20: "test-capture-plus-20", minus20: "test-capture-minus-20" }));
+vi.mock("./encounterTables", async () => {
+  const { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS: ids } = await import("./test.encounterTables");
+  const threeHunters = TEST_ENCOUNTER_TABLES.find((table) => table.id === ids.threeHunters)!;
+  return {
+    ENCOUNTER_TABLES: [
+      ...TEST_ENCOUNTER_TABLES,
+      { ...threeHunters, id: MODIFIER_TABLES.plus20, captureModifier: 0.2 },
+      { ...threeHunters, id: MODIFIER_TABLES.minus20, captureModifier: -0.2 },
+    ],
+  };
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+type Game = ReturnType<typeof emptyGame>;
+type Person = Awaited<ReturnType<typeof newPlayer>>;
+type Colour = "red" | "blue" | "green";
+type Genes = Creature["genes"];
+type Going = Extract<BattleView, { status: "going" | "over" }>;
+
+// The sentences a player is told. Written out here, so a change to any of them is a change someone chose.
+const SIGN_IN = "Please sign in again.";
+const NO_WON_FIGHT = "You have no won fight to capture from.";
+const NOT_YOUR_FIGHT = "That fight is not yours.";
+const NOT_OVER = "That fight is not over yet.";
+const NOT_WON = "You can only capture after a fight you won.";
+const BOSS_FIGHT = "Nothing can be captured from a boss fight yet.";
+const NOTHING_TO_CAPTURE = "There was nothing to capture in that fight.";
+const LEFT_BEHIND = "Those creatures were left behind when your day ended.";
+const NOT_IN_THE_FIGHT = "That creature was not in this fight.";
+const ALREADY_TRIED = "You have already tried to capture that creature. Each one gets one try.";
+const WRONG_BOOSTS = "A capture takes from 0 to 3 boosts.";
+
+/** Three made-up red creatures win the fight against three Hunters with this seed, and lose it with the other. */
+const WINNING_SEED = 1;
+const LOSING_SEED = 2;
+
+/** Five genes: skill number 1 of one made-up class on every part. */
+function genes(colour: Colour, change: Partial<Genes> = {}): Genes {
+  const entries = BODY_PARTS.map((part) => [part, { skillId: `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }]);
+  return { ...(Object.fromEntries(entries) as Genes), ...change };
+}
+
+// The three made-up rare skills, each on a different part.
+const RARE_SKILLS = [
+  ["arms", "placeholder-red-arms-4"],
+  ["eyes", "placeholder-blue-eyes-3"],
+  ["tail", "placeholder-green-tail-3"],
+] as const;
+/** A made-up red creature with this many rare parts, from none to three: Easy, Normal, Hard, Very hard. */
+const withRareParts = (count: number): Genes =>
+  genes("red", Object.fromEntries(RARE_SKILLS.slice(0, count).map(([part, skillId]) => [part, { skillId, ex: false, exPoints: 0 }])));
+const LEVELS = ["easy", "normal", "hard", "veryHard"] as const;
+
+/** The chance the capture rule gives. Only ever used here to check the server against the rule. */
+const chanceOf = (rareParts: number, boosts = 0, modifier = 0) =>
+  captureChance({ difficulty: LEVELS[rareParts], modifier, boosts }, STARTING_CAPTURE_SETTINGS);
+const hintsOf = (rareParts: number, modifier = 0) =>
+  [0, 1, 2, 3].map((boosts) => hintFor({ difficulty: LEVELS[rareParts], modifier, boosts }, STARTING_CAPTURE_SETTINGS));
+
+/** The number in one place of a seed's run of random numbers, counted from 0. */
+function numberAt(seed: number, place: number) {
+  const random = seededRandom(seed);
+  for (let skipped = 0; skipped < place; skipped += 1) random();
+  return random();
+}
+
+const REGION_1 = { x: 1, y: 1 };
+const place = { region: REGION_1, map: { x: 1, y: 1 }, tile: { x: 2, y: 2 } };
+
+async function playerOf(t: Game, displayName: string) {
+  const players = await t.run((ctx) => ctx.db.query("players").collect());
+  return players.find((player) => player.displayName === displayName)!;
+}
+
+/** Puts a creature straight into the database for a player, as their team to fight with. */
+async function give(t: Game, displayName: string, creatureGenes: Genes) {
+  const { _id: ownerId } = await playerOf(t, displayName);
+  return t.run((ctx) =>
+    ctx.db.insert("creatures", { ownerId, genes: creatureGenes, origin: "starter", parentIds: [], breedCount: 0, createdAt: 1 }),
+  );
+}
+
+interface FightSetUp {
+  /** Which made-up encounter table the fight uses. */
+  table?: string;
+  seed?: number;
+  name?: string;
+}
+
+/** Walks a player into a fight the real way: one step with the dice at 0. Then points the fight at a table and a seed. */
+async function stepIntoAFight(t: Game, person: Person, name: string, setUp: FightSetUp = {}) {
+  const { _id } = await playerOf(t, name);
+  await t.run((ctx) => ctx.db.patch(_id, { energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  await person.mutation(api.walk.move, { direction: "right" });
+  vi.restoreAllMocks();
+  return t.run(async (ctx) => {
+    const fights = await ctx.db.query("encounters").collect();
+    const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
+    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? WINNING_SEED });
+    return fight._id;
+  });
+}
+
+/** Starts the battle of the player's open fight and plays it to its end, always attacking the first enemy. */
+async function playToTheEnd(person: Person, encounterId: Id<"encounters">) {
+  await person.mutation(api.battles.start, {});
+  for (let count = 0; count < 300; count += 1) {
+    const view = (await person.query(api.battles.view, { encounterId })) as Going;
+    if (view.status === "over") return view.result;
+    const moves = view.turn!.moves;
+    const chosen = moves.find((move) => move.skillId.endsWith("-arms-1")) ?? moves.find((move) => move.skillId === PLAIN_ATTACK_ID)!;
+    const move: Move = { skillId: chosen.skillId, targetId: chosen.targets![0] };
+    const { result } = await person.mutation(api.battles.move, move);
+    if (result) return result;
+  }
+  return null;
+}
+
+/** A new player with a team of three made-up red creatures, standing in an open fight that has not started. */
+async function inAFight(setUp: FightSetUp = {}, t: Game = emptyGame()) {
+  const name = setUp.name ?? "tala";
+  const person = await newPlayer(t, name);
+  const teamIds: Id<"creatures">[] = [];
+  for (let count = 0; count < 3; count += 1) teamIds.push(await give(t, name, genes("red")));
+  await person.mutation(api.team.choose, { creatureIds: teamIds });
+  const encounterId = await stepIntoAFight(t, person, name, setUp);
+
+  const player = () => playerOf(t, name);
+  const fight = () => t.run(async (ctx) => (await ctx.db.get(encounterId))!);
+  const saved = async () => (await t.run((ctx) => ctx.db.query("battles").collect())).find((battle) => battle.encounterId === encounterId)!;
+  /** What the capture screen is told about this fight. */
+  const view = () => person.query(api.capture.view, { encounterId });
+  const attempt = (wildId: string, boosts = 0) => person.mutation(api.capture.attempt, { encounterId, wildId, boosts });
+  /** Every capture try saved for this fight. */
+  const attempts = async () => (await t.run((ctx) => ctx.db.query("captureAttempts").collect())).filter((row) => row.encounterId === encounterId);
+  /** The creatures this player owns that are not in the team they fight with. */
+  const caught = async () => {
+    const { _id } = await player();
+    const rows = await t.run((ctx) => ctx.db.query("creatures").collect());
+    return rows.filter((row) => row.ownerId === _id && !teamIds.includes(row._id));
+  };
+  const setEnergy = async (energy: number) => {
+    const { _id } = await player();
+    await t.run((ctx) => ctx.db.patch(_id, { energy }));
+  };
+  /** The energy this player is recorded as having spent today. */
+  const spentToday = async () => {
+    const { _id, day } = await player();
+    const days = await t.run((ctx) => ctx.db.query("playerDays").collect());
+    return days.find((row) => row.playerId === _id && row.day === day)?.energySpent ?? 0;
+  };
+  /** What each wild creature will roll: the numbers of the fight's seed straight after the ones the battle used. */
+  const rolls = async () => {
+    const { seed } = await fight();
+    const { wild, randomDraws } = await saved();
+    return wild.map((_, index) => numberAt(seed, randomDraws + index));
+  };
+  /**
+   * Gives a finished fight the first seed whose capture rolls fit, so a test knows what each creature will roll.
+   * Once a battle is over only the capture rolls read the seed, so the battle itself stays as it was played.
+   */
+  const withRolls = async (fits: (rolls: number[]) => boolean) => {
+    const { wild, randomDraws } = await saved();
+    for (let seed = 1; seed < 200000; seed += 1) {
+      if (!fits(wild.map((_, index) => numberAt(seed, randomDraws + index)))) continue;
+      await t.run((ctx) => ctx.db.patch(encounterId, { seed }));
+      return;
+    }
+    throw new Error("No seed gives those rolls.");
+  };
+  /**
+   * Changes what was fought, after the fight: each wild creature becomes a red one with this many rare parts.
+   * The made-up tables hardly ever send a rare part, so this is how a test meets each capture level.
+   */
+  const setRareParts = async (rareParts: number[]) => {
+    const row = await saved();
+    const wild = row.wild.map((creature, index) => ({ ...creature, genes: withRareParts(rareParts[index]) }));
+    await t.run((ctx) => ctx.db.patch(row._id, { wild }));
+  };
+  return { t, person, name, teamIds, encounterId, player, fight, saved, view, attempt, attempts, caught, setEnergy, spentToday, rolls, withRolls, setRareParts };
+}
+
+/** A new player who has just won a real fight against three wild creatures, played move by move. */
+async function afterAWin(setUp: FightSetUp = {}, t: Game = emptyGame()) {
+  const fight = await inAFight(setUp, t);
+  expect(await playToTheEnd(fight.person, fight.encounterId)).toBe("win");
+  return fight;
+}
+
+test("a whole capture step: read it, try with and without boosts, a hit saves the creature and a miss saves nothing", async () => {
+  const won = await afterAWin();
+  await won.setEnergy(45);
+  const spentBefore = await won.spentToday();
+
+  // What the capture screen is told first: every wild creature of the fight, one word for each number of boosts,
+  // and what each boost costs. Three plain red creatures are Easy, which is 60%: Good, then Strong with any boost.
+  const untried = {
+    classId: "placeholder-red",
+    className: "Placeholder Red",
+    attempt: null,
+    choices: [
+      { boosts: 0, hint: "Good", energy: 0, canPay: true },
+      { boosts: 1, hint: "Strong", energy: 5, canPay: true },
+      { boosts: 2, hint: "Strong", energy: 15, canPay: true },
+      { boosts: 3, hint: "Strong", energy: 35, canPay: true },
+    ],
+  };
+  const first = await won.view();
+  expect(first).toEqual({
+    encounterId: won.encounterId,
+    leftBehind: false,
+    boostPrices: [5, 10, 20],
+    creatures: ["wild-1", "wild-2", "wild-3"].map((id) => ({ id, ...untried })),
+  });
+  // With no fight named it is the last fight the player won.
+  expect(await won.person.query(api.capture.view, {})).toEqual(first);
+
+  // The first creature will miss even with one boost, the second will be caught by a plain try, and the third
+  // rolls a number that a plain try misses and three boosts catch.
+  await won.withRolls(([one, two, three]) => one >= chanceOf(0, 1) && two < chanceOf(0) && three >= chanceOf(0) && three < chanceOf(0, 3));
+  const wild = (await won.saved()).wild;
+
+  // A miss with a boost: the energy is gone, and nothing is saved.
+  expect(await won.attempt("wild-1", 1)).toEqual({
+    encounterId: won.encounterId,
+    wildId: "wild-1",
+    boosts: 1,
+    energySpent: 5,
+    caught: false,
+    creatureId: null,
+  });
+  expect(await won.caught()).toEqual([]);
+  expect((await won.player()).energy).toBe(40);
+  expect(await won.spentToday()).toBe(spentBefore + 5);
+
+  // A plain try is free, and this one is caught.
+  const plain = await won.attempt("wild-2");
+  expect(plain).toMatchObject({ wildId: "wild-2", boosts: 0, energySpent: 0, caught: true });
+  expect((await won.player()).energy).toBe(40);
+  expect(await won.spentToday()).toBe(spentBefore + 5);
+
+  // Three boosts cost 5, 10 and 20, and here they make the difference.
+  const boosted = await won.attempt("wild-3", 3);
+  expect(boosted).toMatchObject({ wildId: "wild-3", boosts: 3, energySpent: 35, caught: true });
+  expect((await won.player()).energy).toBe(5);
+  expect(await won.spentToday()).toBe(spentBefore + 40);
+
+  // The two caught creatures are the player's now: captured, no parents, never bred, the genes they had in the wild.
+  const { _id: ownerId, discovered } = await won.player();
+  const kept = await won.caught();
+  expect(kept.map((row) => row._id).sort()).toEqual([plain.creatureId, boosted.creatureId].sort());
+  for (const [result, from] of [[plain, wild[1]], [boosted, wild[2]]] as const) {
+    const row = kept.find((one) => one._id === result.creatureId)!;
+    expect(row).toMatchObject({ ownerId, origin: "captured", parentIds: [], breedCount: 0, genes: from.genes });
+    expect(row.releasedAt).toBeUndefined();
+  }
+  // They show in the collection, readable and outside the team. Health is never saved, so they are at full Health.
+  const collection = (await won.person.query(api.creatures.list, {}))!;
+  expect(collection).toHaveLength(5);
+  for (const result of [plain, boosted]) {
+    expect(collection.find((creature) => creature.id === result.creatureId)).toMatchObject({
+      origin: "captured",
+      readable: true,
+      className: "Placeholder Red",
+      teamPosition: null,
+    });
+  }
+  expect(Object.keys(kept[0]).sort()).toEqual(["_creationTime", "_id", "breedCount", "createdAt", "genes", "origin", "ownerId", "parentIds"]);
+  // Their parts count as discovered from now on, each listed once (capture.md 1).
+  const caughtSkills = [...new Set([wild[1], wild[2]].flatMap((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId)))];
+  expect(discovered.map((entry) => entry.skillId).sort()).toEqual(caughtSkills.sort());
+  expect(discovered.every((entry) => entry.ex === false)).toBe(true);
+
+  // One saved try for each creature, and the screen is told what happened to each.
+  expect((await won.attempts()).map((row) => [row.wildId, row.boosts, row.energySpent, row.caught, row.creatureId ?? null])).toEqual([
+    ["wild-1", 1, 5, false, null],
+    ["wild-2", 0, 0, true, plain.creatureId],
+    ["wild-3", 3, 35, true, boosted.creatureId],
+  ]);
+  expect((await won.view())!.creatures.map((creature) => [creature.id, creature.attempt, creature.choices])).toEqual([
+    ["wild-1", { boosts: 1, energySpent: 5, caught: false, creatureId: null }, null],
+    ["wild-2", { boosts: 0, energySpent: 0, caught: true, creatureId: plain.creatureId }, null],
+    ["wild-3", { boosts: 3, energySpent: 35, caught: true, creatureId: boosted.creatureId }, null],
+  ]);
+  // The win itself is untouched.
+  expect((await won.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
+});
+
+test("a caught creature arrives with no EX, whatever it had in the wild", async () => {
+  const won = await afterAWin({ table: TEST_TABLE_IDS.oneExHunter });
+  // Every gene of this wild creature is EX. Here it is given EX points too, which no wild creature has.
+  const row = await won.saved();
+  const wildGenes = Object.fromEntries(BODY_PARTS.map((part) => [part, { ...row.wild[0].genes[part], exPoints: 70 }])) as Genes;
+  expect(BODY_PARTS.every((part) => wildGenes[part].ex)).toBe(true);
+  await won.t.run((ctx) => ctx.db.patch(row._id, { wild: [{ ...row.wild[0], genes: wildGenes }] }));
+
+  // EX does not change the capture level: it is Easy, like any creature with no rare part.
+  expect((await won.view())!.creatures[0].choices!.map((choice) => choice.hint)).toEqual(hintsOf(0));
+  await won.withRolls(([roll]) => roll < chanceOf(0));
+  const { caught, creatureId } = await won.attempt("wild-1");
+  expect(caught).toBe(true);
+
+  const [kept] = await won.caught();
+  expect(kept._id).toBe(creatureId);
+  for (const part of BODY_PARTS) {
+    expect(kept.genes[part]).toEqual({ skillId: wildGenes[part].skillId, ex: false, exPoints: 0 });
+  }
+  // Only the plain versions are discovered: the player owns no EX version.
+  expect((await won.player()).discovered).toEqual(BODY_PARTS.map((part) => ({ skillId: wildGenes[part].skillId, ex: false })));
+});
+
+test("a try is refused in plain words, and a refused try changes nothing", async () => {
+  const won = await afterAWin();
+  await won.setEnergy(10);
+  const before = { player: await won.player(), spent: await won.spentToday() };
+  const { t, encounterId } = won;
+
+  // Signed out.
+  await expect(t.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 0 })).rejects.toThrow(SIGN_IN);
+  // A player who has won nothing.
+  const nobody = await newPlayer(t, "nobody");
+  await expect(nobody.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).rejects.toThrow(NO_WON_FIGHT);
+  // Someone else's fight.
+  await expect(nobody.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 0 })).rejects.toThrow(NOT_YOUR_FIGHT);
+  // A creature that was not in the fight: one that never existed, and one of the player's own.
+  await expect(won.attempt("wild-4")).rejects.toThrow(NOT_IN_THE_FIGHT);
+  await expect(won.attempt(won.teamIds[0])).rejects.toThrow(NOT_IN_THE_FIGHT);
+  // Too many boosts, fewer than none, and half a boost.
+  for (const boosts of [4, -1, 1.5]) await expect(won.attempt("wild-1", boosts)).rejects.toThrow(WRONG_BOOSTS);
+  // Boosts the player cannot pay for. A plain try stays free.
+  await expect(won.attempt("wild-1", 2)).rejects.toThrow("Those boosts cost 15 energy and you have 10.");
+  await expect(won.attempt("wild-1", 3)).rejects.toThrow("Those boosts cost 35 energy and you have 10.");
+  expect((await won.view())!.creatures[0].choices!.map((choice) => choice.canPay)).toEqual([true, true, false, false]);
+
+  expect(await won.attempts()).toEqual([]);
+  expect(await won.caught()).toEqual([]);
+  expect(await won.player()).toEqual(before.player);
+  expect(await won.spentToday()).toBe(before.spent);
+
+  // A second try on the same creature, with the same boosts or with more.
+  await won.attempt("wild-1", 1);
+  const after = { player: await won.player(), attempts: await won.attempts(), caught: await won.caught() };
+  await expect(won.attempt("wild-1", 1)).rejects.toThrow(ALREADY_TRIED);
+  await expect(won.attempt("wild-1", 0)).rejects.toThrow(ALREADY_TRIED);
+  await expect(won.person.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).rejects.toThrow(ALREADY_TRIED);
+  expect({ player: await won.player(), attempts: await won.attempts(), caught: await won.caught() }).toEqual(after);
+});
+
+test("only a fight that was won as a real battle offers anything", async () => {
+  /** Nothing is shown, and a try is refused with this sentence. Asking without naming the fight finds no won fight. */
+  const offersNothing = async (fight: Awaited<ReturnType<typeof inAFight>>, sentence: string) => {
+    expect(await fight.view()).toBeNull();
+    expect(await fight.person.query(api.capture.view, {})).toBeNull();
+    await expect(fight.attempt("wild-1")).rejects.toThrow(sentence);
+    await expect(fight.person.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).rejects.toThrow(NO_WON_FIGHT);
+    expect(await fight.attempts()).toEqual([]);
+    expect(await fight.caught()).toEqual([]);
+  };
+
+  // A fight that has not started, and one still going.
+  const going = await inAFight();
+  await offersNothing(going, NOT_OVER);
+  await going.person.mutation(api.battles.start, {});
+  await offersNothing(going, NOT_OVER);
+
+  // A fight that was lost.
+  const lost = await inAFight({ seed: LOSING_SEED });
+  expect(await playToTheEnd(lost.person, lost.encounterId)).toBe("loss");
+  await offersNothing(lost, NOT_WON);
+
+  // A fight the player ran from.
+  const fled = await inAFight();
+  await fled.person.mutation(api.battles.start, {});
+  await fled.person.mutation(api.fights.runAway, {});
+  await offersNothing(fled, NOT_WON);
+
+  // A fight still going at the daily reset, which ends as a loss.
+  vi.useFakeTimers({ now: Date.parse("2026-12-27T20:00:00+08:00"), toFake: ["Date"] });
+  const reset = await inAFight();
+  await reset.person.mutation(api.battles.start, {});
+  vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
+  await reset.t.mutation(internal.reset.endFinishedDays, {});
+  expect((await reset.fight()).outcome).toMatchObject({ result: "loss", endedBy: "reset" });
+  await offersNothing(reset, NOT_WON);
+  vi.useRealTimers();
+
+  // A boss fight, even one that was won as a battle (D-18).
+  const boss = await afterAWin();
+  await boss.t.run((ctx) => ctx.db.patch(boss.encounterId, { kind: "boss", encounterRef: "region-2-boss" }));
+  await offersNothing(boss, BOSS_FIGHT);
+
+  // A fight the walking stand-in won: there was no battle, so there are no wild creatures.
+  const standIn = await inAFight({ table: "no-such-table" });
+  expect(await standIn.person.mutation(api.fights.fight, {})).toBe("win");
+  await offersNothing(standIn, NOTHING_TO_CAPTURE);
+});
+
+test("the same seed gives the same captures", async () => {
+  // Two games, the same seed, the same moves: the fight is the same, so the capture rolls are too.
+  const once = await afterAWin();
+  const again = await afterAWin();
+  expect((await again.saved()).randomDraws).toBe((await once.saved()).randomDraws);
+  expect(await again.rolls()).toEqual(await once.rolls());
+
+  const results = async (won: typeof once) => {
+    const caught: boolean[] = [];
+    for (const wildId of ["wild-1", "wild-2", "wild-3"]) caught.push((await won.attempt(wildId)).caught);
+    return caught;
+  };
+  const first = await results(once);
+  expect(await results(again)).toEqual(first);
+  // And each is what the capture rule gives for the number that follows the battle's last one.
+  expect(first).toEqual((await once.rolls()).map((roll) => roll < chanceOf(0)));
+});
+
+test("a creature's roll is fixed by the fight: no order, wait, refusal or second try can change it", async () => {
+  const won = await afterAWin();
+  await won.setEnergy(100);
+  // The first creature rolls a number a plain try misses and three boosts would catch.
+  await won.withRolls(([one]) => one >= chanceOf(0) && one < chanceOf(0, 3));
+  const rolls = await won.rolls();
+  const battleBefore = await won.saved();
+
+  // Tried last to first, after a refused try and after asking the screen again: each gets its own number.
+  await expect(won.attempt("wild-3", 9)).rejects.toThrow(WRONG_BOOSTS);
+  await won.view();
+  expect((await won.attempt("wild-3", 2)).caught).toBe(rolls[2] < chanceOf(0, 2));
+  expect((await won.attempt("wild-2", 1)).caught).toBe(rolls[1] < chanceOf(0, 1));
+  expect((await won.attempt("wild-1", 0)).caught).toBe(false);
+
+  // The miss stands. Trying again with the boosts that would have caught it is refused, and costs nothing.
+  const after = { player: await won.player(), attempts: await won.attempts(), caught: await won.caught() };
+  await expect(won.attempt("wild-1", 3)).rejects.toThrow(ALREADY_TRIED);
+  await expect(won.attempt("wild-1", 3)).rejects.toThrow(ALREADY_TRIED);
+  expect({ player: await won.player(), attempts: await won.attempts(), caught: await won.caught() }).toEqual(after);
+  expect((await won.view())!.creatures[0]).toMatchObject({ attempt: { boosts: 0, energySpent: 0, caught: false, creatureId: null }, choices: null });
+  // The saved battle is as the fight left it: the capture rolls did not move its count of numbers used.
+  expect(await won.saved()).toEqual(battleBefore);
+});
+
+test("two tries at once on one creature give one result", async () => {
+  const won = await afterAWin();
+  await won.setEnergy(100);
+  const rolls = await won.rolls();
+
+  const settled = await Promise.allSettled([won.attempt("wild-1", 0), won.attempt("wild-1", 3), won.attempt("wild-1", 3)]);
+  const made = settled.flatMap((one) => (one.status === "fulfilled" ? [one.value] : []));
+  const refused = settled.flatMap((one) => (one.status === "rejected" ? [one.reason as unknown] : []));
+  expect(made).toHaveLength(1);
+  expect(refused).toHaveLength(2);
+  for (const reason of refused) expect(String(reason)).toContain(ALREADY_TRIED);
+
+  // One saved try, paid for once, with the result its boosts give for the creature's one number.
+  const [row] = await won.attempts();
+  expect(await won.attempts()).toHaveLength(1);
+  expect(made[0]).toMatchObject({ boosts: row.boosts, energySpent: row.energySpent, caught: row.caught });
+  expect(row.caught).toBe(rolls[0] < chanceOf(0, row.boosts));
+  expect((await won.player()).energy).toBe(100 - row.energySpent);
+  expect(await won.caught()).toHaveLength(row.caught ? 1 : 0);
+});
+
+test("over many seeds a capture succeeds about as often as its chance, for every capture level", { timeout: 120_000 }, async () => {
+  const won = await afterAWin();
+  await won.setEnergy(1_000_000);
+  const fight = await won.fight();
+  const battle = await won.saved();
+  const FIGHTS = 120;
+
+  /** Many copies of the won fight, each with its own seed, a table and three wild creatures of one capture level. */
+  const copies = (firstSeed: number, table: string, rareParts: number) =>
+    won.t.run(async (ctx) => {
+      const made: { encounterId: Id<"encounters">; seed: number }[] = [];
+      const { _id: _fightId, _creationTime: _fightTime, ...fightFields } = fight;
+      const { _id: _battleId, _creationTime: _battleTime, ...battleFields } = battle;
+      for (let seed = firstSeed; seed < firstSeed + FIGHTS; seed += 1) {
+        const encounterId = await ctx.db.insert("encounters", { ...fightFields, encounterRef: table, seed });
+        const wild = battle.wild.map((creature) => ({ ...creature, genes: withRareParts(rareParts) }));
+        await ctx.db.insert("battles", { ...battleFields, encounterId, wild });
+        made.push({ encounterId, seed });
+      }
+      return made;
+    });
+
+  const cases = [
+    { name: "Easy", rareParts: 0, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.6 },
+    { name: "Normal", rareParts: 1, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.4 },
+    { name: "Hard", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.25 },
+    { name: "Very hard", rareParts: 3, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.1 },
+    // The table's capture modifier moves the chance: Hard with 20 points added is 45%.
+    { name: "Hard on a kinder table", rareParts: 2, table: MODIFIER_TABLES.plus20, modifier: 0.2, boosts: 0, chance: 0.45 },
+    // Boosts move it too: Hard with three boosts is the design's worked example, 62.6%.
+    { name: "Hard with three boosts", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 3, chance: 0.62578125 },
+  ];
+  for (const [index, one] of cases.entries()) {
+    // The chance written above is the one the capture rule gives.
+    const chance = chanceOf(one.rareParts, one.boosts, one.modifier);
+    expect(chance, one.name).toBeCloseTo(one.chance);
+    let caught = 0;
+    let tries = 0;
+    let unlikeTheRule = 0;
+    for (const { encounterId, seed } of await copies(index * 10_000 + 1, one.table, one.rareParts)) {
+      for (const [wildPlace, wildId] of ["wild-1", "wild-2", "wild-3"].entries()) {
+        const result = await won.person.mutation(api.capture.attempt, { encounterId, wildId, boosts: one.boosts });
+        tries += 1;
+        if (result.caught) caught += 1;
+        // Every single result is what the capture rule gives for that fight's own number.
+        if (result.caught !== numberAt(seed, battle.randomDraws + wildPlace) < chance) unlikeTheRule += 1;
+      }
+    }
+    expect(tries, one.name).toBe(FIGHTS * 3);
+    expect(unlikeTheRule, one.name).toBe(0);
+    expect(caught / tries, one.name).toBeGreaterThan(one.chance - 0.06);
+    expect(caught / tries, one.name).toBeLessThan(one.chance + 0.06);
+  }
+});
+
+test("the word follows the capture level, the table's capture modifier and the boosts", async () => {
+  const hints = (view: CaptureView | null) => view!.creatures.map((creature) => creature.choices!.map((choice) => choice.hint));
+
+  // Easy is 60%, Normal 40% and Hard 25%, and each boost closes a quarter of the gap to 90%.
+  const won = await afterAWin();
+  await won.setRareParts([0, 1, 2]);
+  expect(hints(await won.view())).toEqual([
+    ["Good", "Strong", "Strong", "Strong"],
+    ["Fair", "Good", "Good", "Strong"],
+    ["Fair", "Fair", "Good", "Good"],
+  ]);
+  // Very hard is 10%, and three or more rare parts are all Very hard.
+  await won.setRareParts([3, 3, 0]);
+  const veryHard = hints(await won.view());
+  expect(veryHard[0]).toEqual(hintsOf(3));
+  expect(veryHard[0][0]).toBe("Slim");
+  expect(veryHard[1]).toEqual(veryHard[0]);
+
+  // A table with 20 points added: Easy becomes 80%. With 20 taken away it becomes 40%, the same as Normal.
+  const kinder = await afterAWin({ table: MODIFIER_TABLES.plus20 });
+  expect(hints(await kinder.view())).toEqual([0, 1, 2].map(() => ["Strong", "Strong", "Strong", "Strong"]));
+  const harsher = await afterAWin({ table: MODIFIER_TABLES.minus20 });
+  expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Fair", "Good", "Good", "Strong"]));
+  // The modifier moves every level on its table, and the answer is always the capture rule's own word.
+  await kinder.setRareParts([1, 2, 3]);
+  expect(hints(await kinder.view())).toEqual([hintsOf(1, 0.2), hintsOf(2, 0.2), hintsOf(3, 0.2)]);
+});
+
+test("nothing sent to the browser gives away the chance or the roll", async () => {
+  // Every capture level, on a plain table and on one with a capture modifier, before and after the tries.
+  const sent: unknown[] = [];
+  for (const [table, modifier, rareParts] of [
+    [TEST_TABLE_IDS.threeHunters, 0, [0, 1, 2]],
+    [MODIFIER_TABLES.plus20, 0.2, [3, 2, 0]],
+  ] as const) {
+    const won = await afterAWin({ table });
+    await won.setEnergy(100);
+    await won.setRareParts([...rareParts]);
+    // The first creature is tried plain and caught, and the second is tried with one boost and missed, so both
+    // answers are in what was sent.
+    await won.withRolls(([one, two]) => one < chanceOf(rareParts[0], 0, modifier) && two >= chanceOf(rareParts[1], 1, modifier));
+    sent.push(await won.view(), await won.person.query(api.capture.view, {}));
+    for (const [boosts, wildId] of ["wild-1", "wild-2", "wild-3"].entries()) {
+      sent.push(await won.attempt(wildId, boosts), await won.view());
+    }
+  }
+  const text = JSON.stringify(sent);
+  expect(text).toContain('"caught":true');
+  expect(text).toContain('"caught":false');
+
+  // Only these fields are ever sent.
+  const fields = new Set<string>();
+  const numbers = new Set<number>();
+  const walk = (value: unknown) => {
+    if (typeof value === "number") numbers.add(value);
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") {
+      for (const [field, inside] of Object.entries(value)) {
+        fields.add(field);
+        walk(inside);
+      }
+    }
+  };
+  walk(sent);
+  expect([...fields].sort()).toEqual(
+    ["attempt", "boostPrices", "boosts", "canPay", "caught", "choices", "classId", "className", "creatureId", "creatures", "encounterId", "energy", "energySpent", "hint", "id", "leftBehind", "wildId"].sort(),
+  );
+  // Every number sent is a count of boosts or a price in energy: 0 to 3 boosts, and 5, 10 and 20 with their sums.
+  expect([...numbers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 5, 10, 15, 20, 35]);
+  // The only words about the chance are the four hint words.
+  const hints = new Set<string>();
+  for (const view of sent as (CaptureView | null)[]) {
+    for (const creature of view?.creatures ?? []) for (const choice of creature.choices ?? []) hints.add(choice.hint);
+  }
+  expect([...hints].every((hint) => (HINT_WORDS as readonly string[]).includes(hint))).toBe(true);
+  // And none of the words the server keeps to itself.
+  for (const word of ["chance", "roll", "level", "difficult", "modifier", "seed", "random", "draw", "genes", "skill", "rare", "easy", "normal", "hard", "style", "sharp"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+  expect(text).not.toMatch(/\d\.\d/);
+});
+
+test("another player sees nothing of someone's capture step and cannot try it", async () => {
+  const won = await afterAWin();
+  const { t, encounterId } = won;
+  const mine = await won.view();
+
+  const other = await newPlayer(t, "other");
+  expect(await other.query(api.capture.view, { encounterId })).toBeNull();
+  expect(await other.query(api.capture.view, {})).toBeNull();
+  await expect(other.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 0 })).rejects.toThrow(NOT_YOUR_FIGHT);
+  await expect(other.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).rejects.toThrow(NO_WON_FIGHT);
+  // Nor does someone who is signed out.
+  expect(await t.query(api.capture.view, { encounterId })).toBeNull();
+  expect(await t.query(api.capture.view, {})).toBeNull();
+  expect(await won.attempts()).toEqual([]);
+
+  // Once the other player wins a fight of their own, each still sees only their own.
+  const theirs = await afterAWin({ name: "third" }, t);
+  expect((await theirs.person.query(api.capture.view, {}))!.encounterId).toBe(theirs.encounterId);
+  expect(await theirs.person.query(api.capture.view, { encounterId })).toBeNull();
+  await theirs.attempt("wild-1");
+  expect(await won.person.query(api.capture.view, {})).toEqual(mine);
+  expect(await won.attempts()).toEqual([]);
+});
+
+test("a capture step waits for the player through walking and other fights, and the last won fight is the one shown", async () => {
+  const first = await afterAWin();
+  const { t, person, name } = first;
+  const shown = async () => (await person.query(api.capture.view, {}))?.encounterId ?? null;
+  expect(await shown()).toBe(first.encounterId);
+
+  // Walking on does not end it.
+  await person.mutation(api.walk.move, { direction: "up" });
+  expect(await shown()).toBe(first.encounterId);
+
+  // Nor does a new fight, while it is open or after it is lost: the first is still the last one won.
+  const secondId = await stepIntoAFight(t, person, name, { seed: LOSING_SEED });
+  expect(await shown()).toBe(first.encounterId);
+  expect(await person.query(api.capture.view, { encounterId: secondId })).toBeNull();
+  await first.attempt("wild-1");
+  expect(await playToTheEnd(person, secondId)).toBe("loss");
+  expect(await shown()).toBe(first.encounterId);
+
+  // After another win, that fight is the one shown. The earlier one is still there when it is named.
+  const thirdId = await stepIntoAFight(t, person, name);
+  expect(await playToTheEnd(person, thirdId)).toBe("win");
+  expect(await shown()).toBe(thirdId);
+  await first.attempt("wild-2");
+  expect((await first.view())!.creatures.map((creature) => creature.attempt !== null)).toEqual([true, true, false]);
+  expect((await person.query(api.capture.view, { encounterId: thirdId }))!.creatures.map((creature) => creature.attempt)).toEqual([null, null, null]);
+  // With no fight named, a try is for the last fight won.
+  expect(await person.mutation(api.capture.attempt, { wildId: "wild-1", boosts: 0 })).toMatchObject({ encounterId: thirdId });
+});
+
+test("at the player's daily reset any creature not yet tried is left behind, and the win stands", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-27T20:00:00+08:00"), toFake: ["Date"] });
+  const won = await afterAWin();
+  const tried = await won.attempt("wild-1");
+  expect((await won.view())!.leftBehind).toBe(false);
+
+  // One minute before the reset it still waits.
+  vi.setSystemTime(Date.parse("2026-12-28T02:59:00+08:00"));
+  expect((await won.view())!.creatures.map((creature) => creature.choices !== null)).toEqual([false, true, true]);
+
+  vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
+  // The fight can still be looked at by name: what was tried still shows, and nothing is left to choose.
+  const after = (await won.view())!;
+  expect(after.leftBehind).toBe(true);
+  expect(after.creatures.map((creature) => creature.choices)).toEqual([null, null, null]);
+  expect(after.creatures[0].attempt).toEqual({ boosts: 0, energySpent: 0, caught: tried.caught, creatureId: tried.creatureId });
+  expect(after.creatures.slice(1).map((creature) => creature.attempt)).toEqual([null, null]);
+  // It is no longer today's last won fight.
+  expect(await won.person.query(api.capture.view, {})).toBeNull();
+
+  await expect(won.attempt("wild-2")).rejects.toThrow(LEFT_BEHIND);
+  await expect(won.person.mutation(api.capture.attempt, { wildId: "wild-2", boosts: 0 })).rejects.toThrow(NO_WON_FIGHT);
+  expect(await won.attempts()).toHaveLength(1);
+  expect(await won.caught()).toHaveLength(tried.caught ? 1 : 0);
+  expect((await won.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
+});
