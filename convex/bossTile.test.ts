@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import lockedRegion from "../content/regions/locked-region.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
@@ -192,13 +193,15 @@ test("winning from the tile is saved, and opens the way into region 3 for a play
 
   await set({ position: wayIntoRegion3 });
   await step("up");
-  expect((await here()).regionLabel).toBe("Region 3");
+  expect((await here()).regionLabel).toBe(lockedRegion.label);
 });
 
 test("losing to the boss saves no win, keeps the price and leaves region 3 shut", async () => {
   const { player, set, here, step, fight, play } = await belowTheBoss({ team: 1 });
   await step("up");
-  expect(await play((await fight()).encounterId)).toBe("loss");
+  const { encounterId } = await fight();
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  expect(await play(encounterId)).toBe("loss");
   expect(await player()).toMatchObject({ bossesBeaten: [], energy: 50 - PRICE, position: { tile: { x: 7, y: 7 } } });
   expect((await here()).bossOffer).toBeNull();
   await set({ position: wayIntoRegion3 });
