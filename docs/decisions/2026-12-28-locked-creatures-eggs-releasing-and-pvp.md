@@ -3,6 +3,7 @@ date: 2026-12-28
 owner: Kristian and Justin
 status: accepted
 issues: [#379]
+replaces: 2026-12-28-creatures-lock-with-their-region.md (only the part that left releasing, drafts and matches open)
 title: How a locked creature affects eggs, releasing, drafts and matches
 summary: An egg whose child would be locked stops its timer until the level is back. A player always keeps one creature that can never lock. A locked creature cannot be drafted, but picks already made and matches already going are played to the end.
 ---
