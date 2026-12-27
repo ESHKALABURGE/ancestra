@@ -30,11 +30,3 @@ export const CHALLENGE_SETTINGS: ChallengeSettings = {
    */
   perDayCap: 60,
 };
-
-/**
- * STAND-IN, not a decision. Section 2.1 says only a player who is online can be challenged (D-33), but the
- * game does not yet know who is online: nothing saved says when a player was last here, and that would be new
- * shared data (Kristian's). Until it exists every player counts as online. The cost is small: a challenge to
- * someone who is away gets no answer and lapses after `offerSeconds`, at no cost to anyone (2.3).
- */
-export const STAND_IN_EVERYONE_IS_ONLINE = true;
