@@ -121,6 +121,17 @@ describe("creatures", () => {
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
   });
+  test("damage over time may say whether it is burn or poison, and nothing else", () => {
+    const withKind = (kind?: string) => ({
+      ...creatureClass,
+      skills: [{ ...skill, effects: [{ effect: "damageOverTime", strength: 30, turns: 3, ...(kind && { kind }) }] }],
+    });
+    expect(ok(creatureClassSchema, withKind())).toBe(true);
+    expect(ok(creatureClassSchema, withKind("burn"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("poison"))).toBe(true);
+    expect(ok(creatureClassSchema, withKind("rot"))).toBe(false);
+    expect(creatureClassSchema.parse(withKind("burn")).skills[0].effects[0]).toMatchObject({ kind: "burn" });
+  });
   test("a skill may say in plain words what it and its EX version do", () => {
     const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
     expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
