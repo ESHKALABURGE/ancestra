@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
-/** The five body parts, one gene each (D-23). Names from Jason's pull request 190, still to be merged. */
+/** The five body parts, one gene each (D-23). Names from Jason (pull request 190). */
 export const BODY_PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
 export const bodyPart = z.enum(BODY_PARTS);
 export type BodyPart = z.infer<typeof bodyPart>;
@@ -13,7 +13,7 @@ export const TARGETS = ["oneEnemy", "allEnemies", "oneAlly", "allAllies", "self"
 const strength = z.number().positive();
 const turns = z.number().int().positive();
 
-/** The menu of skill effects, from Justin's pull request 215, still to be merged. */
+/** The menu of skill effects, from Justin (docs/design/battle.md section 7). */
 export const skillEffectSchema = z.discriminatedUnion("effect", [
   z.object({ effect: z.literal("strike"), strength }),
   z.object({ effect: z.literal("sweep"), strength }),
@@ -72,16 +72,21 @@ export type Gene = z.infer<typeof geneSchema>;
  * One creature a player owns. Its class, purity and stats are worked out from its genes (D-22) and never saved,
  * so they can never disagree with them.
  */
-export const creatureSchema = z.object({
-  ownerId: z.string(),
-  genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
-  origin: z.enum(["starter", "captured", "bred"]),
-  /** Both parents of a bred creature; empty for any other. */
-  parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),
-  /** How many times it has bred (pull request 214). */
-  breedCount: z.number().int().min(0),
-  createdAt: z.number(),
-  /** Set when the player lets it go. The row is kept, so its offspring still know their parent. */
-  releasedAt: z.number().optional(),
-});
+export const creatureSchema = z
+  .object({
+    ownerId: z.string(),
+    genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
+    origin: z.enum(["starter", "captured", "bred"]),
+    /** Both parents of a bred creature; empty for any other. */
+    parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),
+    /** How many times it has bred (pull request 214). */
+    breedCount: z.number().int().min(0),
+    createdAt: z.number(),
+    /** Set when the player lets it go. The row is kept, so its offspring still know their parent. */
+    releasedAt: z.number().optional(),
+  })
+  .refine((c) => (c.origin === "bred") === (c.parentIds.length === 2), {
+    message: "A bred creature has two parents, and any other has none",
+    path: ["parentIds"],
+  });
 export type Creature = z.infer<typeof creatureSchema>;
