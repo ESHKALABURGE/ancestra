@@ -1,4 +1,4 @@
-// Starter kit of screen pieces (#38, D-48). Screens import from here only.
+// Starter kit of screen pieces (#38, #39, #196, #207, D-48). Screens import from here only.
 export { ThemeStyles } from "./ThemeStyles";
 export { PageFrame, type PageFrameProps } from "./PageFrame";
 export {
@@ -10,12 +10,19 @@ export {
 } from "./NavBar";
 export {
   AppShell,
+  AppShellView,
   APP_MENU,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
+  attachSidebarShortcut,
   destinationLabel,
+  isSidebarToggleShortcut,
   type AppShellProps,
+  type AppShellViewProps,
   type AppStatus,
+  type SidebarKeyEventLike,
+  type SidebarKeyEventTargetLike,
+  type SidebarKeydownHostLike,
 } from "./AppShell";
 export {
   StatusBar,
@@ -59,9 +66,71 @@ export {
   CreatureLayers,
   snapScale,
   toPixel,
+  type CreatureAnimation,
+  type CreatureFacing,
   type CreatureLayer,
   type CreatureLayersProps,
 } from "./CreatureLayers";
+export {
+  ROOT_CLASS_IDS,
+  CREATURE_CLASS_IDS,
+  CREATURE_PART_SLOTS,
+  CREATURE_Z_ORDER,
+  CLASS_META,
+  PART_SLOT_META,
+  CREATURE_SOCKETS,
+  isRootClassId,
+  isCreatureClassId,
+  getClassMeta,
+  getClassSockets,
+  resolveCreatureShadowPath,
+  resolveCreatureBodyPath,
+  resolveCreaturePartPath,
+  resolveCreatureMantleBackPath,
+  buildCreatureLayers,
+  type RootClassId,
+  type CreatureClassId,
+  type CreaturePartSlot,
+  type CreatureZSlot,
+  type ClassMetadata,
+  type PartSlotMeta,
+  type CreatureSocket,
+  type ClassSocketMap,
+  type CreaturePartSpec,
+} from "./creatureRegistry";
+export { CreatureSprite, type CreatureSpritePart, type CreatureSpriteProps } from "./CreatureSprite";
+export { CreatureAvatar, type CreatureAvatarProps, type CreatureAvatarSize } from "./CreatureAvatar";
+export {
+  SkillVfx,
+  ELEMENT_VFX_CONFIG,
+  VFX_CANVAS_WIDTH,
+  VFX_CANVAS_HEIGHT,
+  VFX_DURATION_MS,
+  createVfxParticles,
+  type ElementVfxConfig,
+  type SkillVfxProps,
+  type VfxDirection,
+  type VfxParticle,
+} from "./SkillVfx";
+export { MysterySkillCard, type MysterySkillCardProps } from "./MysterySkillCard";
+export {
+  RegionModifierBanner,
+  formatModifierPercent,
+  formatRegionModifierHeadline,
+  type RegionModifierBannerProps,
+} from "./RegionModifierBanner";
+export { ClassBadge, type ClassBadgeProps, type ClassBadgeSize } from "./ClassBadge";
+export { RpgModal, type RpgModalProps, type RpgModalSize } from "./RpgModal";
+export {
+  RpgField,
+  RpgInput,
+  RpgSelect,
+  RpgTextarea,
+  type RpgFieldProps,
+  type RpgInputProps,
+  type RpgSelectProps,
+  type RpgTextareaProps,
+} from "./RpgInput";
 export {
   colors,
   space,
@@ -75,3 +144,5 @@ export {
   type ColorToken,
   type PixelScale,
 } from "./tokens";
+
+export { DEFAULT_CLASS_PARTS, lookupSkillVisual, SKILL_VISUAL_LOOKUP, type SkillVisualInfo } from "./skillLookup";
