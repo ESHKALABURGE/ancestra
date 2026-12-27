@@ -1,10 +1,12 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
 import { encounterSchema } from "../packages/contracts/src/index.ts";
+import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { finishFight, openFight } from "./fightEnd";
 import { emptyGame, playerWithStarter } from "./test.setup";
+import { WORLD } from "./world";
 
 // These tests are about the stand-in battle, which only wins a fight that has no real encounter table.
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
@@ -52,17 +54,21 @@ test("a player without a team never meets a fight", async () => {
 test("the stand-in battle always wins: you stay put, and the fight cannot be finished twice", async () => {
   const { tala, player, fights } = await inAFight();
   expect(await tala.mutation(api.fights.fight, {})).toBe("win");
-  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 5 });
+  expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   expect((await fights())[0].outcome).toMatchObject({ result: "win", endedBy: "played" });
   await expect(tala.mutation(api.fights.fight, {})).rejects.toThrow("no fight");
   await tala.mutation(api.walk.move, { direction: "up" });
 });
 
-test("a loss sends you to the entrance", async () => {
-  const { t, player } = await inAFight();
-  const saved = await player();
-  await t.run(async (ctx) => finishFight(ctx, saved, (await openFight(ctx, saved._id))!, "loss", "played"));
-  expect(await player()).toMatchObject({ position: { ...place, tile: { x: 7, y: 7 } }, energy: 19 });
+test("a loss sends you to one of the map's entrances, and the server's dice pick which (#371)", async () => {
+  const { entrance, sideEntrances } = findMap(WORLD, place);
+  for (const [roll, tile] of [[0, entrance], [0.3, sideEntrances[0]], [0.99, sideEntrances.at(-1)]] as const) {
+    const { t, player } = await inAFight();
+    const saved = await player();
+    vi.spyOn(Math, "random").mockReturnValue(roll);
+    await t.run(async (ctx) => finishFight(ctx, saved, (await openFight(ctx, saved._id))!, "loss", "played"));
+    expect(await player()).toMatchObject({ position: { ...place, tile }, energy: 19 });
+  }
 });
 
 test("running away costs two moves, and is refused without the energy", async () => {

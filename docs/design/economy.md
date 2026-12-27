@@ -60,14 +60,64 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 
 ---
 
-## 3. Season 1 Total-Level Unlocks (Settles `#36`)
+## 3. Pattern Skill: Running (Settles `#13`)
+
+Decision log: `docs/decisions/2026-12-27-running-skill-template.md`. Running is the **template skill** copied by Tennis (`#14`), Golf (`#76`), Survival (`#77`) and Cooking (`#78`). Energy amounts below match today's `100`-Energy `D-59` pricing guidepost (`×5` whole-number equivalents for `#37` / PR `#255` are shown in parentheses).
+
+### 3.1 Activities (`D-04`)
+1. **Running Sessions** — tracked in **minutes** (no GPS watch or running app required; approximate km equivalents shown for guidance). Splitting a day into two safe shorter sessions (e.g., 15m morning + 20m evening = 35m) combines into **one** matching daily effort tier.
+2. **Mobility & Stretch** — daily warm-up, cooldown, or dedicated stretching session to support injury-free consistency.
+
+### 3.2 Tasks, Rhythms, XP & Energy
+
+#### Daily Tasks (`XP + Energy`, `D-52`)
+*Rule for Running Sessions: **pick at most ONE run tier per day** (mutually exclusive — ticking a higher tier replaces a lower one rather than stacking).*
+
+| Activity | Task (Yes/No Minimum) | Reference Distance | XP | Energy *(5× equiv.)* | Daily Limit |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| Running Sessions | **Easy Run** — run/jog at least 20 minutes | ~2.5–3 km | `40` | `10` *(50)* | Pick **1** run/day |
+| Running Sessions | **Steady Run** — run at least 35 minutes (or combined split day) | ~5 km | `70` | `18` *(90)* | Pick **1** run/day |
+| Running Sessions | **Intervals / Tempo** — 30+ min structured fast/recovery workout | ~4–5 km | `70` | `18` *(90)* | Pick **1** run/day |
+| Mobility & Stretch | **Daily Stretch** — at least 10 minutes of mobility/stretching | — | `25` | `5` *(25)* | 1 / day |
+
+- **Running daily per-skill cap:** **`95 XP`** and **`23` Energy** (`18 + 5`; scales cleanly to `115` under `×5`).
+- **Overall account daily Energy cap:** **None / uncapped (`D-59`)** — logging all 5 skills at `23` Energy each earns up to `115` Energy/day, hitting the `100` Energy typical active-day guidepost cleanly at ~85% across 5 skills.
+
+#### Weekly Tasks (`XP Only · 0 Energy`, `D-52`) — Progressive Level Milestones
+*Base weekly tasks are open from Lv 1. Higher-level volume milestones unlock automatically as your Running level grows, giving fitter players extra **XP-only** progression without forcing heavier daily mileage or inflating daily Energy.*
+
+| Unlocks At | Weekly Task (Yes/No Minimum) | XP | Energy | Limit |
+| :---: | :--- | :---: | :---: | :---: |
+| **Lv 1** | **Weekly Long Run** — one continuous run of 50+ minutes (~8 km) | `175` | `0` | 1 / week |
+| **Lv 1** | **Weekly Consistency** — complete 3+ runs in the calendar week | `125` | `0` | 1 / week |
+| **Lv 10** *(optional)* | **Strong Week** — accumulate 150+ total running minutes (~20 km) in the week | `120` | `0` | 1 / week |
+| **Lv 25** *(optional)* | **Endurance Week** — accumulate 225+ total running minutes (~30 km) in the week | `180` | `0` | 1 / week |
+| **Lv 50** *(optional)* | **Veteran Week** — accumulate 300+ total running minutes (~40 km) in the week | `250` | `0` | 1 / week |
+
+#### Monthly Tasks (`XP Only · 0 Energy`, `D-52`)
+
+| Monthly Task (Yes/No Minimum) | XP | Energy | Limit |
+| :--- | :---: | :---: | :---: |
+| **Monthly Consistency** — log 12+ runs in the calendar month | `400` | `0` | 1 / month |
+| **Monthly Volume** — accumulate 500+ running minutes (~65 km) in the month | `350` | `0` | 1 / month |
+
+*Effective XP pace:* Daily tasks cap at `95 XP/day` (`70` Steady/Intervals + `25` Stretch). Adding Lv 1 weekly (`~43 XP/day` averaged) and monthly (`~25 XP/day` averaged) milestones gives a dedicated daily runner up to `~150–163 XP/day` (and `~80–115 XP/day` for a realistic 3–5 runs/week player), fitting the `D-60` level curve cleanly.
+
+### 3.3 Anti-Padding & Abuse Check (`CLAUDE.md` Rule 4)
+1. **Clear yes/no fact with minimum?** Yes — every task specifies exact minutes (20m, 35m, 30m, 10m, 50m, 150m+, etc.) or count (3+ runs, 12+ runs).
+2. **Can one workout be ticked twice?** No — the three daily run tiers are mutually exclusive (only one counts per day), preventing a single run from stacking Easy + Steady + Intervals.
+3. **Can splitting a run cheese extra XP or Energy?** No — split sessions combine into one daily tier, and higher-level weekly tiers require full cumulative weekly minutes (`150+ / 225+ / 300+ min`) and pay XP only (`0` Energy).
+4. **Does it overlap Tennis, Golf, Survival, or Cooking?** No — dedicated running + running mobility only.
+5. **Can someone tick with almost no effort?** No — shortest daily run requires 20 continuous minutes; stretch requires 10 full minutes; shared honesty feed (`D-11`) covers verification.
+
+## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
 Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the provisional placeholder `50` in `D-66`). Calibrated to Round `#359`'s **2–3 month Season 1 timeline** (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Exact numbers live as named tunable settings in `content/economy.json` (`D-47`, `#37`).
 
-### 3.1 Always Open on Day 1 (Total Level `5`)
+### 4.1 Always Open on Day 1 (Total Level `5`)
 - **Starter creature, Regions 1 AND 2** (Region 2 has **zero** Total-Level or Energy gate — walkable from Day 1), **wild battles, capture, live PvP, wagers, and tournaments** are open immediately so family members can explore and battle together from minute one.
 
-### 3.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
+### 4.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
 
 *Simulation uses the exact `D-60` XP formula (`packages/game-rules/src/levels.ts`) with Running-template task XP (`#13`: up to `95 XP/day` daily + progressive XP-only weekly `300 / 420 / 600` + monthly `750`), yielding `~135–180 XP/day` per active skill for 80%–100% play (`~95 XP/day` at 60% casual). All thresholds are named settings tunable after playtests (`#137`).*
 
@@ -78,7 +128,7 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 | **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | **Day 14** | **Day 20** | **Day 21** | Day 29 | Day 8 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
 | **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | **Day 30** *(+ Boss prep → ~D35–42)* | **Day 42** *(Week 6)* | **Day 49** | Day 67 | Day 20 *(+ Boss prep)* | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-### 3.3 Exact `D-60` Season 1 Progression Simulation (Day 1 → Month 3)
+### 4.3 Exact `D-60` Season 1 Progression Simulation (Day 1 → Month 3)
 
 | Player Archetype | Real-World Activity Profile | Day 1 | Week 1 (D7) | Week 2 (D14) | Week 3 (D21) | Week 6 / 1.5 Mo (D42) | Month 2 (D60) | Month 3 / Tournament (D90) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -102,8 +152,7 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 
 ---
 
-## 4. Upcoming Economy Sections (Tracked on GitHub Issues)
-- **Running (Pattern Skill):** `#13`
-- **Tennis, Golf, Survival, Cooking:** `#14`, `#76`, `#77`, `#78`
+## 5. Upcoming Economy Sections (Tracked on GitHub Issues)
+- **Tennis, Golf, Survival, Cooking (copying Running template):** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
 - **Single Economy File & Season 1 Energy Prices (`#62` & `#151` folded in):** `#37`

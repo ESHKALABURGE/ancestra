@@ -15,10 +15,15 @@ export async function totalLevelOf(ctx: QueryCtx, player: Doc<"players">): Promi
   return totalLevel(rows.map((row) => row.xp), LIFE_SKILL_IDS.length);
 }
 
-/** Call this first in anything that is unlocked by total level, for example starting to breed. */
+/** Whether a player has the level for an unlock now. For what simply does not happen yet, like meeting rare creatures. */
+export async function hasUnlock(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<boolean> {
+  return (await totalLevelOf(ctx, player)) >= UNLOCKS[id].level;
+}
+
+/** Call this first in anything a player does that is unlocked by total level, for example starting to breed. */
 export async function requireUnlock(ctx: QueryCtx, player: Doc<"players">, id: UnlockId) {
   const { name, level } = UNLOCKS[id];
-  if ((await totalLevelOf(ctx, player)) < level) throw new ConvexError(`${name} opens at total level ${level}.`);
+  if (!(await hasUnlock(ctx, player, id))) throw new ConvexError(`${name} opens at total level ${level}.`);
 }
 
 const levelFor = (unlockId: string): number => {
