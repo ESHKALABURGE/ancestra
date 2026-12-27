@@ -3,6 +3,7 @@ import {
   activityLogSchema,
   creatureClassSchema,
   creatureSchema,
+  LONGEST_CREATURE_NAME,
   encounterSchema,
   playerSchema,
   regionSchema,
@@ -94,6 +95,15 @@ describe("creatures", () => {
     expect(ok(creatureSchema, { ...creature, parentIds: ["x"] })).toBe(false);
     const { tail: _tail, ...four } = creature.genes;
     expect(ok(creatureSchema, { ...creature, genes: four })).toBe(false);
+  });
+  test("may have a name of their own, which is never blank or too long", () => {
+    const named = (name: unknown) => ok(creatureSchema, { ...creature, name });
+    expect(named(undefined)).toBe(true);
+    expect(named("Sir Rocksalot")).toBe(true);
+    expect(named("a".repeat(LONGEST_CREATURE_NAME))).toBe(true);
+    expect(named("a".repeat(LONGEST_CREATURE_NAME + 1))).toBe(false);
+    expect(named("")).toBe(false);
+    expect(named("   ")).toBe(false);
   });
   test("have parents only when they were bred", () => {
     expect(ok(creatureSchema, { ...creature, parentIds: [] })).toBe(false);
