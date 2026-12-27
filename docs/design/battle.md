@@ -122,6 +122,30 @@ Each wild creature in an encounter table has one **style**. The style says what 
 - **Does it need a judge.** No. Every rule above is something the server can work out.
 - **Is it more than V1 needs.** A style is a different target preference on the same picker, so the cost over one fixed behaviour is small.
 
+### 2.5 A new player's first day (settles #52)
+
+A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no special first-day rule**: no free creatures, no capture that is certain, and no tutorial.
+
+The first day is made gentler the same way any map is made easier or harder, through the encounter tables of the starting maps:
+
+- **Better capture odds.** Each encounter table has a capture modifier, and the starting maps' tables raise the chance of a capture. The rule belongs to the capture design (#53).
+- **Fights one creature can win.** How many wild creatures a starting table sends, and how sharp they are, is set in the table like any other (sections 2.1 to 2.3) when the tables are written (#67).
+
+Both apply to every player on those maps, new or not. Nothing is saved per player.
+
+**Checked for abuse.**
+
+- **An experienced player farming the starting maps.** Allowed. A starting map gives the lowest EX value (`D-65`), and what can appear there is set in its table (#67).
+- **Padding, double counting, judgement calls:** none.
+- **Is it more than version 1 needs.** It adds nothing of its own. The one number it uses belongs to the capture design.
+
+**Left out of version 1.**
+
+| Left out | Why |
+|---|---|
+| Captures that always succeed for a new player | Needs a number saved per player and a special case in the roll. The capture modifier does the same job with neither. |
+| A guided tutorial that hands out creatures | A screen flow of its own. |
+
 ## 3. Bosses (`D-63`, settles #97)
 
 ### 3.1 What a boss is
