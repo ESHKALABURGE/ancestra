@@ -25,16 +25,22 @@ const ARROWS: ArrowSpec[] = [
 export interface ArrowPadProps {
   disabled: boolean;
   onMove: (direction: Direction) => void;
+  /** When true, docks as a sleek semi-translucent floating control cluster inside the overworld viewport. */
+  floating?: boolean;
 }
 
 /** Carved-stone & gilded 8-way Compass Rose D-Pad around the central traveler jewel (D-69, #294). */
-export function ArrowPad({ disabled, onMove }: ArrowPadProps) {
+export function ArrowPad({ disabled, onMove, floating = false }: ArrowPadProps) {
+  const compassClassName = [
+    "anc-compass",
+    floating ? "anc-compass--floating" : "",
+    disabled ? "anc-compass--disabled" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div
-      role="group"
-      aria-label="Walk"
-      className={disabled ? "anc-compass anc-compass--disabled" : "anc-compass"}
-    >
+    <div role="group" aria-label="Walk" className={compassClassName}>
       {ARROWS.map(({ direction, label, row, column, turn, cardinal }) => (
         <span key={direction} className="anc-compass__slot" style={{ gridRow: row, gridColumn: column }}>
           <Button
@@ -49,8 +55,8 @@ export function ArrowPad({ disabled, onMove }: ArrowPadProps) {
           >
             <svg
               aria-hidden="true"
-              width={cardinal ? "22" : "18"}
-              height={cardinal ? "22" : "18"}
+              width={cardinal ? "20" : "16"}
+              height={cardinal ? "20" : "16"}
               viewBox="0 0 24 24"
               fill="currentColor"
               style={{ display: "block", transform: `rotate(${turn}deg)` }}
@@ -65,7 +71,7 @@ export function ArrowPad({ disabled, onMove }: ArrowPadProps) {
         </span>
       ))}
       <span aria-hidden="true" className="anc-compass__jewel" style={{ gridRow: 2, gridColumn: 2 }}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ display: "block" }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ display: "block" }}>
           <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="currentColor" />
           <circle cx="12" cy="12" r="3" fill="#1E172E" />
           <circle cx="12" cy="12" r="1.5" fill="#FFE17D" />

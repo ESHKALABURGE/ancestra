@@ -8,8 +8,15 @@ import { Grid } from "./Grid";
 import { useAction } from "./useAction";
 import { BIOME_META, PLAYER_SPRITE_SRC, resolveBiomeId, tileImageSrc } from "./worldScreenStyles";
 
+export interface WorldMapCardProps {
+  /** Renders without the outer Card chrome when mounted inside the floating in-world Island Atlas overlay. */
+  embedded?: boolean;
+  /** Optional callback invoked after a fast-travel mutation completes cleanly. */
+  onTraveled?: () => void;
+}
+
 /** One-island Cartographer's Atlas: 3x3 region chart, 3x3 visited-map mini-grid, and fast-travel routes (#95, #294). */
-export function WorldMapCard() {
+export function WorldMapCard({ embedded = false, onTraveled }: WorldMapCardProps = {}) {
   const world = useQuery(api.walk.worldMap);
   const [chosen, setChosen] = useState<string | null>(null);
   const travel = useMutation(api.walk.travel);
@@ -17,14 +24,13 @@ export function WorldMapCard() {
   const { message, run } = useAction();
 
   if (!world) {
-    return (
-      <Card title="The world">
-        <p className="anc-world-loading">
-          <PixelIcon name="world" scale={2} />
-          <span>Loading…</span>
-        </p>
-      </Card>
+    const loading = (
+      <p className="anc-world-loading">
+        <PixelIcon name="world" scale={2} />
+        <span>Loading…</span>
+      </p>
     );
+    return embedded ? loading : <Card title="The world">{loading}</Card>;
   }
 
   const current = world.regions.find((region) => sameCell(region.cell, world.at.region))!;
@@ -43,9 +49,8 @@ export function WorldMapCard() {
     y: Math.floor(i / WORLD_SIZE.regions),
   }));
 
-  return (
-    <Card title="The world">
-      <div className="anc-atlas-layout">
+  const content = (
+    <div className="anc-atlas-layout">
         <div className="anc-atlas-chart">
           <div className="anc-atlas-chart__head">
             <span className="anc-atlas-chart__caption">Island Cartographer&apos;s Atlas</span>
@@ -237,7 +242,10 @@ export function WorldMapCard() {
                 onClick={() => {
                   const { region, map } = going;
                   setGoing(null);
-                  void run(async () => void (await travel({ region, map })));
+                  void run(async () => {
+                    await travel({ region, map });
+                    onTraveled?.();
+                  });
                 }}
               >
                 Travel
@@ -261,6 +269,7 @@ export function WorldMapCard() {
           )}
         </div>
       </div>
-    </Card>
   );
+
+  return embedded ? content : <Card title="The world">{content}</Card>;
 }

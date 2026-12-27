@@ -1,8 +1,9 @@
 import { createElement } from "react";
 
 // Daylight Shrine Overworld & Cartographer's Atlas styles and biome helpers (#95, #294, D-82, D-83).
-// Mounted once inside WorldScreen so the 15x15 pixel overworld, 8-way compass rose, and island atlas
-// share the exact Artsy Option 3 sunlit shrine aesthetic without colliding with ui-kit classes.
+// Mounted once inside WorldScreen so the full-screen 15x15 pixel overworld, floating in-world HUD,
+// semi-translucent 8-way compass rose, Terrain Key popover, and Island Atlas overlay share the
+// exact Artsy Option 3 sunlit shrine aesthetic without colliding with ui-kit classes.
 
 export type BiomeId = "region-1" | "region-2" | "locked-region";
 
@@ -31,8 +32,8 @@ export const PLAYER_SPRITE_SRC = "/assets/ui/player-overworld.png";
 export const BIOME_META: Record<BiomeId, BiomeVisualMeta> = {
   "region-1": {
     id: "region-1",
-    islandTitle: "Awakening Coast",
-    terrainTag: "Sunlit Coast · Meadow & Sea",
+    islandTitle: "Sunlit Coast",
+    terrainTag: "Coastal Meadow & Sea",
     deepKind: "water",
     wildKind: "grass",
     accentVar: "var(--anc-color-moss)",
@@ -40,8 +41,8 @@ export const BIOME_META: Record<BiomeId, BiomeVisualMeta> = {
   },
   "region-2": {
     id: "region-2",
-    islandTitle: "Volcano Slopes",
-    terrainTag: "Ashen Ridge · Basalt & Lava",
+    islandTitle: "Volcanic Ridge",
+    terrainTag: "Ashen Slopes & Basalt",
     deepKind: "lava",
     wildKind: "cinder",
     accentVar: "var(--anc-color-ember)",
@@ -49,8 +50,8 @@ export const BIOME_META: Record<BiomeId, BiomeVisualMeta> = {
   },
   "locked-region": {
     id: "locked-region",
-    islandTitle: "Inside the Volcano",
-    terrainTag: "Volcanic Core · Obsidian & Magma",
+    islandTitle: "Magma Caldera",
+    terrainTag: "Obsidian Core & Lava",
     deepKind: "lava",
     wildKind: "magma",
     accentVar: "var(--anc-color-plum)",
@@ -82,7 +83,9 @@ export function tileImageSrc(biome: BiomeId, asset: TileAssetName): string {
 
 /**
  * Resolves the active biome folder (`region-1`, `region-2`, or `locked-region`) from region id,
- * region label, or world region grid cell so every map always loads the matching biome tileset.
+ * region label, or world region grid cell. Supports both Kristian's #400 region names
+ * (Wakeshore, Cinderback, Underglow) and current develop names (Awakening Coast, Volcano Slopes,
+ * Inside the Volcano, Region 1/2/3).
  */
 export function resolveBiomeId(input: {
   regionId?: string | null;
@@ -90,14 +93,15 @@ export function resolveBiomeId(input: {
   regionCell?: { x: number; y: number } | null;
 }): BiomeId {
   const { regionId, regionLabel, regionCell } = input;
-  if (regionId === "region-1" || regionId === "region-2" || regionId === "locked-region") {
-    return regionId;
-  }
+  const id = (regionId ?? "").trim().toLowerCase();
+  if (id === "region-1" || id === "wakeshore" || id === "awakening-coast") return "region-1";
+  if (id === "region-2" || id === "cinderback" || id === "volcano-slopes") return "region-2";
+  if (id === "locked-region" || id === "underglow" || id === "inside-the-volcano") return "locked-region";
 
   const label = (regionLabel ?? "").toLowerCase();
-  if (/locked|region\s*3|inside|caldera|core|obsidian|depths/.test(label)) return "locked-region";
-  if (/region\s*2|slope|ash|volcano|basalt|cinder/.test(label)) return "region-2";
-  if (/region\s*1|coast|awakening|beach|shore|grove/.test(label)) return "region-1";
+  if (/underglow|locked|region\s*3|inside|caldera|core|obsidian|depths/.test(label)) return "locked-region";
+  if (/cinderback|region\s*2|slope|ash|volcano|basalt|cinder/.test(label)) return "region-2";
+  if (/wakeshore|region\s*1|coast|awakening|beach|shore|grove/.test(label)) return "region-1";
 
   if (regionCell) {
     if (regionCell.x === 0 && regionCell.y === 0) return "locked-region";
@@ -112,35 +116,76 @@ const ink = "var(--anc-color-ink)";
 
 export const worldScreenCss = `
 /* ==========================================================================
-   World Screen Stack & Overworld Shrine Card
+   Full-Screen Immersive RPG Overworld Viewport & Atmospheric Biome Framing
    ========================================================================== */
-.anc-world-stack {
-  display: grid;
-  gap: var(--anc-space-lg);
-  max-width: 1120px;
-  margin: 0 auto;
-}
-
-.anc-world-card {
+.anc-frame__main:has(> .anc-world-viewport) {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
-.anc-world-card--region-1 {
-  box-shadow:
-    inset 0 4px 0 var(--anc-color-moss),
-    inset 0 -2px 0 var(--anc-color-parchment-deep),
-    0 4px 0 var(--anc-color-stone-shadow);
+
+.anc-world-viewport {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
 }
-.anc-world-card--region-2 {
-  box-shadow:
-    inset 0 4px 0 var(--anc-color-ember),
-    inset 0 -2px 0 var(--anc-color-parchment-deep),
-    0 4px 0 var(--anc-color-stone-shadow);
+.anc-world-viewport *,
+.anc-world-viewport *::before,
+.anc-world-viewport *::after {
+  box-sizing: border-box;
 }
-.anc-world-card--locked-region {
-  box-shadow:
-    inset 0 4px 0 var(--anc-color-plum),
-    inset 0 -2px 0 var(--anc-color-parchment-deep),
-    0 4px 0 var(--anc-color-stone-shadow);
+
+@media (max-width: 767px) {
+  .anc-frame:has(.anc-frame__nav) .anc-world-viewport {
+    min-height: calc(100dvh - 116px);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .anc-frame:has(.anc-frame__nav) .anc-world-viewport {
+    min-height: calc(100dvh - 112px);
+  }
+}
+
+.anc-world-viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(90deg, rgba(251, 243, 222, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(251, 243, 222, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.anc-world-viewport--region-1 {
+  background:
+    radial-gradient(ellipse 74% 64% at 50% 46%, rgba(242, 179, 61, 0.22) 0%, transparent 66%),
+    radial-gradient(circle at 16% 84%, rgba(63, 122, 51, 0.36) 0%, transparent 52%),
+    radial-gradient(circle at 84% 22%, rgba(59, 110, 168, 0.42) 0%, transparent 56%),
+    linear-gradient(180deg, #1F4E69 0%, #245B56 50%, #1B3B34 100%);
+}
+.anc-world-viewport--region-2 {
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 60%, rgba(242, 138, 61, 0.26) 0%, transparent 62%),
+    radial-gradient(circle at 18% 82%, rgba(181, 64, 47, 0.4) 0%, transparent 54%),
+    radial-gradient(circle at 82% 20%, rgba(110, 74, 46, 0.38) 0%, transparent 52%),
+    linear-gradient(180deg, #2A2026 0%, #3E2422 52%, #23151B 100%);
+}
+.anc-world-viewport--locked-region {
+  background:
+    radial-gradient(ellipse 70% 62% at 50% 50%, rgba(145, 92, 224, 0.3) 0%, transparent 64%),
+    radial-gradient(circle at 22% 80%, rgba(255, 166, 61, 0.24) 0%, transparent 50%),
+    radial-gradient(circle at 80% 24%, rgba(107, 79, 160, 0.44) 0%, transparent 54%),
+    linear-gradient(180deg, #1B152A 0%, #2B1D42 52%, #181024 100%);
 }
 
 .anc-world-loading {
@@ -152,197 +197,86 @@ export const worldScreenCss = `
   font-weight: 800;
   color: var(--anc-color-ink-soft);
 }
-
-/* Explorer HUD Header Strip */
-.anc-world-hud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--anc-space-sm);
-  margin: 0 0 var(--anc-space-md);
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid var(--anc-color-stone-dark);
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, rgba(251, 243, 222, 0.92) 0%, rgba(234, 211, 160, 0.72) 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
-}
-.anc-world-hud__badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--anc-space-xs);
-  margin: 0;
-}
-.anc-world-hud__biome {
+.anc-world-loading-card {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px var(--anc-space-sm);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-  font-family: var(--anc-font-pixel);
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: ${ink};
-  box-shadow: 0 2px 0 var(--anc-color-stone-shadow);
-}
-.anc-world-hud__biome-swatch {
-  width: 16px;
-  height: 16px;
-  border: 1px solid ${ink};
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  display: block;
-}
-
-/* Live Explorer Feedback Ticker */
-.anc-world-status {
-  margin: 0;
-  min-height: 1.45em;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--anc-color-ink-soft);
-}
-.anc-world-status:not(:empty) {
-  padding: var(--anc-space-xs) var(--anc-space-sm);
-  border: 2px solid var(--anc-color-timber);
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-  color: ${ink};
-  box-shadow: inset 3px 0 0 var(--anc-color-sunlight);
-}
-
-/* Exciting RPG Wild Encounter Banner */
-.anc-encounter-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--anc-space-md);
-  margin: 0 0 var(--anc-space-md);
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, #FFF3E1 0%, #FBE0D4 100%);
-  box-shadow:
-    inset 0 0 0 2px var(--anc-color-ember),
-    inset 0 0 0 4px var(--anc-color-sunlight),
-    0 4px 0 ${ink};
-}
-.anc-encounter-banner__lead {
-  display: flex;
-  align-items: center;
   gap: var(--anc-space-sm);
-  flex: 1 1 260px;
-  min-width: 0;
-}
-.anc-encounter-banner__crest {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
+  padding: var(--anc-space-md) var(--anc-space-lg);
   border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, #D3513D 0%, var(--anc-color-ember) 100%);
-  color: var(--anc-color-gold-bright);
-  box-shadow: inset 0 2px 0 rgba(255, 225, 125, 0.35), 0 2px 0 ${ink};
-  animation: anc-encounter-pulse 1.4s steps(2) infinite;
-}
-.anc-encounter-banner__copy {
-  margin: 0;
+  border-radius: var(--anc-radius-md);
+  background: rgba(251, 243, 222, 0.94);
   color: ${ink};
-  font-size: 0.94rem;
-  line-height: 1.4;
-}
-.anc-encounter-banner__copy strong {
   font-family: var(--anc-font-heading);
-  color: var(--anc-color-ember);
-}
-.anc-encounter-banner__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--anc-space-sm);
-  margin: 0;
-}
-
-@keyframes anc-encounter-pulse {
-  0%, 100% { transform: scale(1); filter: brightness(1); }
-  50% { transform: scale(1.04); filter: brightness(1.12); }
+  font-weight: 800;
+  box-shadow:
+    inset 0 2px 0 var(--anc-color-white),
+    inset 0 -2px 0 var(--anc-color-parchment-deep),
+    0 6px 20px rgba(15, 10, 26, 0.45);
 }
 
 /* ==========================================================================
-   Side-by-Side 16-Bit Overworld Layout (Map Left, Explorer Deck Right)
+   Edge-to-Edge 15x15 Pixel World Stage & Slim Gilded Shrine Bezel
    ========================================================================== */
-.anc-overworld-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--anc-space-lg);
-  align-items: start;
-}
-
-@media (min-width: 920px) {
-  .anc-overworld-layout {
-    grid-template-columns: minmax(0, 512px) minmax(260px, 1fr);
-  }
-}
-
-/* Ornate Carved-Timber & Gilded Shrine Map Frame (510px outer = exact 480px inner = 15 x 32px) */
-.anc-map-stage {
+.anc-world-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: size;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  width: 100%;
-  min-width: 0;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
 }
 
-.anc-map-frame {
+.anc-world-board {
   position: relative;
-  width: 100%;
-  max-width: 510px;
-  padding: 10px;
-  border: 3px solid ${ink};
+  width: min(100%, calc(100dvh - 76px));
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 5px;
+  border: 2px solid ${ink};
   border-radius: var(--anc-radius-md);
   background: linear-gradient(
     180deg,
     var(--anc-color-timber-light) 0%,
-    var(--anc-color-timber) 14%,
+    var(--anc-color-timber) 20%,
     var(--anc-color-timber-dark) 100%
   );
   box-shadow:
-    inset 0 2px 0 rgba(255, 225, 125, 0.35),
-    inset 0 0 0 2px var(--anc-color-gold-border),
-    inset 0 -3px 0 rgba(30, 23, 46, 0.45),
-    0 5px 0 var(--anc-color-stone-shadow);
+    inset 0 0 0 2px var(--anc-color-sunlight),
+    0 14px 40px rgba(15, 10, 26, 0.58),
+    0 0 0 1px rgba(255, 225, 125, 0.24);
 }
-.anc-map-frame::before,
-.anc-map-frame::after {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  height: 6px;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 3px 3px, var(--anc-color-gold-bright) 0 2px, ${ink} 2px 3px, transparent 3px),
-    radial-gradient(circle at calc(100% - 3px) 3px, var(--anc-color-gold-bright) 0 2px, ${ink} 2px 3px, transparent 3px);
-}
-.anc-map-frame::before { top: 5px; }
-.anc-map-frame::after { bottom: 5px; }
-
-.anc-map-frame__inner {
+.anc-world-board__inner {
   position: relative;
+  width: 100%;
+  height: 100%;
   border: 2px solid ${ink};
   border-radius: 2px;
   background: ${ink};
-  box-shadow:
-    0 0 0 2px var(--anc-color-sunlight),
-    inset 0 0 0 1px rgba(255, 225, 125, 0.25);
   overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .anc-world-stage {
+    padding: 0;
+  }
+  .anc-world-board {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    padding: 3px 0;
+  }
+  .anc-world-board__inner {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
 }
 
 /* ==========================================================================
@@ -354,6 +288,7 @@ export const worldScreenCss = `
 }
 .anc-grid--overworld {
   width: 100%;
+  height: 100%;
   aspect-ratio: 1;
 }
 .anc-grid--art .anc-grid__cell {
@@ -537,65 +472,237 @@ export const worldScreenCss = `
 }
 
 /* ==========================================================================
-   Right Explorer Control Deck (Compass Rose + Visual Tile Legend)
+   In-World Floating Minimalist RPG HUD Topbar & Action Dock
    ========================================================================== */
-.anc-overworld-deck {
-  display: grid;
-  gap: var(--anc-space-md);
-}
-
-.anc-deck-panel {
-  padding: var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-stone) 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 0 var(--anc-color-stone-dark),
-    0 3px 0 var(--anc-color-stone-shadow);
-}
-.anc-deck-panel--parchment {
-  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
-  box-shadow:
-    inset 0 2px 0 var(--anc-color-white),
-    inset 0 -2px 0 var(--anc-color-parchment-deep),
-    0 3px 0 var(--anc-color-stone-shadow);
-}
-.anc-deck-panel__title {
+.anc-world-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: flex;
-  align-items: center;
-  gap: var(--anc-space-xs);
-  margin: 0 0 var(--anc-space-sm);
-  padding-bottom: var(--anc-space-xs);
-  border-bottom: 2px solid var(--anc-color-stone-dark);
-  font-family: var(--anc-font-heading);
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: ${ink};
-}
-.anc-deck-panel--parchment .anc-deck-panel__title {
-  border-bottom-color: var(--anc-color-parchment-deep);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  pointer-events: none;
 }
 
-.anc-deck-compass-wrap {
+.anc-world-hud-float {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  max-width: min(410px, 100%);
+  padding: 7px 10px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-md);
+  background: rgba(251, 243, 222, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    0 4px 12px rgba(15, 10, 26, 0.36);
+}
+.anc-world-hud-float--region-1 {
+  border-top: 4px solid var(--anc-color-moss);
+}
+.anc-world-hud-float--region-2 {
+  border-top: 4px solid var(--anc-color-ember);
+}
+.anc-world-hud-float--locked-region {
+  border-top: 4px solid var(--anc-color-plum);
+}
+
+.anc-world-hud__title-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--anc-space-sm);
+  gap: 6px;
+}
+.anc-world-hud__region {
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: ${ink};
+}
+.anc-world-hud__biome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: ${ink};
+  box-shadow: 0 2px 0 rgba(30, 23, 46, 0.32);
+}
+.anc-world-hud__biome-swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid ${ink};
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  flex: none;
+}
+
+.anc-world-hud__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.anc-world-hud__badges .anc-badge {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+}
+
+/* Top-Right Floating In-World Tool Dock */
+.anc-world-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.anc-world-toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--anc-tap);
+  min-width: var(--anc-tap);
+  padding: 6px 10px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: rgba(251, 243, 222, 0.9);
+  backdrop-filter: blur(8px);
+  color: ${ink};
+  font-family: var(--anc-font-heading);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 var(--anc-color-parchment-deep),
+    0 3px 0 ${ink},
+    0 5px 12px rgba(15, 10, 26, 0.34);
+  transition: transform 60ms steps(1), background-color 90ms ease, opacity 120ms ease;
+}
+.anc-world-toolbtn--subtle {
+  background: rgba(246, 231, 193, 0.78);
+  color: var(--anc-color-ink-soft);
+}
+.anc-world-toolbtn--active {
+  background: linear-gradient(
+    180deg,
+    var(--anc-color-gold-bright) 0%,
+    var(--anc-color-sunlight) 64%,
+    var(--anc-color-sunlight-deep) 100%
+  );
+  color: ${ink};
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -2px 0 rgba(163, 106, 18, 0.48),
+    0 3px 0 ${ink};
+}
+@media (hover: hover) {
+  .anc-world-toolbtn:hover {
+    background: var(--anc-color-parchment-light);
+    color: ${ink};
+    transform: translateY(-1px);
+  }
+  .anc-world-toolbtn--active:hover {
+    background: linear-gradient(
+      180deg,
+      var(--anc-color-gold-bright) 0%,
+      var(--anc-color-sunlight) 64%,
+      var(--anc-color-sunlight-deep) 100%
+    );
+  }
+}
+.anc-world-toolbtn:active {
+  transform: translateY(1px);
+}
+.anc-world-toolbtn:focus-visible {
+  outline: 3px solid var(--anc-color-gold-bright);
+  outline-offset: 2px;
+}
+
+.anc-world-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid ${ink};
+  border-radius: 3px;
+  background: rgba(30, 23, 46, 0.84);
+  color: var(--anc-color-gold-bright);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 520px) {
+  .anc-world-topbar {
+    padding: 8px;
+    gap: 6px;
+  }
+  .anc-world-hud-float {
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 8px;
+  }
+  .anc-world-hud__region {
+    font-size: 0.9rem;
+  }
+  .anc-world-toolbtn {
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+  .anc-world-kbd {
+    display: none;
+  }
 }
 
 /* ==========================================================================
-   Carved-Stone & Gilded 8-Way Compass Rose D-Pad (ArrowPad)
+   Floating In-World Compass Rose (ArrowPad) & Bottom-Left Status / Hint Bar
    ========================================================================== */
+.anc-world-pad-dock {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .anc-compass {
   position: relative;
   display: inline-grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 52px);
-  gap: 6px;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(3, 48px);
+  gap: 5px;
   place-items: center;
-  padding: 12px;
+  padding: 10px;
   border: 3px solid ${ink};
   border-radius: 16px;
   background: radial-gradient(
@@ -609,25 +716,65 @@ export const worldScreenCss = `
     inset 0 0 0 4px var(--anc-color-timber-dark),
     0 4px 0 var(--anc-color-stone-shadow);
 }
+.anc-compass--floating {
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+  padding: 8px;
+  border-width: 2px;
+  border-radius: 18px;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(251, 243, 222, 0.84) 0%,
+    rgba(226, 218, 203, 0.72) 52%,
+    rgba(110, 74, 46, 0.78) 100%
+  );
+  backdrop-filter: blur(6px);
+  box-shadow:
+    inset 0 0 0 2px rgba(242, 179, 61, 0.85),
+    0 6px 18px rgba(15, 10, 26, 0.42);
+  opacity: 0.74;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+@media (hover: hover) {
+  .anc-compass--floating:hover,
+  .anc-compass--floating:focus-within {
+    opacity: 1;
+  }
+}
+@media (hover: none) {
+  .anc-compass--floating {
+    opacity: 0.9;
+  }
+}
 .anc-compass--disabled {
-  filter: saturate(0.6);
+  filter: saturate(0.55);
+  opacity: 0.52;
 }
 
 .anc-compass__slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
+}
+.anc-compass--floating .anc-compass__slot {
+  width: 44px;
+  height: 44px;
 }
 
 .anc-button.anc-compass__btn {
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
   min-width: var(--anc-tap);
   min-height: var(--anc-tap);
   padding: 0;
   border-radius: 8px;
+}
+.anc-compass--floating .anc-button.anc-compass__btn {
+  width: 44px;
+  height: 44px;
 }
 .anc-button.anc-compass__btn--cardinal {
   background: linear-gradient(
@@ -640,11 +787,11 @@ export const worldScreenCss = `
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.72),
     inset 0 -3px 0 rgba(163, 106, 18, 0.45),
-    0 3px 0 ${ink};
+    0 2px 0 ${ink};
 }
 .anc-button.anc-compass__btn--diagonal {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   background: linear-gradient(
     180deg,
@@ -665,8 +812,8 @@ export const worldScreenCss = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border: 2px solid ${ink};
   border-radius: 999px;
   background: radial-gradient(
@@ -684,12 +831,243 @@ export const worldScreenCss = `
   color: var(--anc-color-ember);
 }
 
-.anc-compass__hint {
+/* Bottom-Left RPG Toast Status & Keyboard Hint */
+.anc-world-bottom-left {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(360px, calc(100% - 196px));
+  pointer-events: none;
+}
+.anc-world-bottom-left--wide {
+  max-width: min(460px, calc(100% - 24px));
+}
+
+.anc-world-status {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.4;
+  min-height: 1.45em;
+  font-size: 0.86rem;
+  font-weight: 700;
   color: var(--anc-color-ink-soft);
-  text-align: center;
+}
+.anc-world-status:not(:empty) {
+  padding: var(--anc-space-xs) var(--anc-space-sm);
+  border: 2px solid var(--anc-color-timber);
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  color: ${ink};
+  box-shadow: inset 3px 0 0 var(--anc-color-sunlight);
+}
+.anc-world-status--toast {
+  pointer-events: auto;
+  min-height: 0;
+}
+.anc-world-status--toast:empty {
+  visibility: hidden;
+  height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.anc-world-status--toast:not(:empty) {
+  padding: 7px 11px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: rgba(251, 243, 222, 0.94);
+  backdrop-filter: blur(6px);
+  color: ${ink};
+  box-shadow:
+    inset 4px 0 0 var(--anc-color-sunlight),
+    0 4px 12px rgba(15, 10, 26, 0.42);
+}
+
+.anc-world-hint {
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 225, 125, 0.35);
+  border-radius: var(--anc-radius-sm);
+  background: rgba(30, 23, 46, 0.72);
+  backdrop-filter: blur(4px);
+  color: var(--anc-color-parchment-light);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-shadow: 0 1px 0 ${ink};
+}
+
+@media (max-width: 520px) {
+  .anc-world-pad-dock {
+    right: 8px;
+    bottom: 10px;
+  }
+  .anc-world-bottom-left {
+    left: 8px;
+    bottom: 10px;
+    max-width: calc(100% - 184px);
+  }
+  .anc-world-hint {
+    font-size: 0.68rem;
+    padding: 3px 7px;
+  }
+}
+
+/* ==========================================================================
+   Dramatic Floating Wild Encounter Banner
+   ========================================================================== */
+.anc-world-encounter-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 15;
+  width: min(560px, calc(100% - 20px));
+}
+
+.anc-encounter-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--anc-space-md);
+  margin: 0;
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-md);
+  background: linear-gradient(180deg, rgba(255, 243, 225, 0.97) 0%, rgba(251, 224, 212, 0.96) 100%);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 2px var(--anc-color-ember),
+    inset 0 0 0 4px var(--anc-color-sunlight),
+    0 4px 0 ${ink},
+    0 12px 30px rgba(15, 10, 26, 0.55);
+}
+.anc-encounter-banner__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.anc-encounter-banner__crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, #D3513D 0%, var(--anc-color-ember) 100%);
+  color: var(--anc-color-gold-bright);
+  box-shadow: inset 0 2px 0 rgba(255, 225, 125, 0.35), 0 2px 0 ${ink};
+  animation: anc-encounter-pulse 1.4s steps(2) infinite;
+}
+.anc-encounter-banner__copy {
+  margin: 0;
+  color: ${ink};
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.anc-encounter-banner__copy strong {
+  font-family: var(--anc-font-heading);
+  color: var(--anc-color-ember);
+}
+.anc-encounter-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  margin: 0;
+}
+
+@keyframes anc-encounter-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.04); filter: brightness(1.12); }
+}
+
+/* ==========================================================================
+   Floating Translucent Terrain Key Popover
+   ========================================================================== */
+.anc-world-key-popover {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  z-index: 16;
+  width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 84px);
+  overflow-y: auto;
+  padding: var(--anc-space-md);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-md);
+  background: linear-gradient(180deg, rgba(251, 243, 222, 0.95) 0%, rgba(246, 231, 193, 0.94) 100%);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 2px 0 var(--anc-color-white),
+    inset 0 -2px 0 var(--anc-color-parchment-deep),
+    0 4px 0 ${ink},
+    0 12px 28px rgba(15, 10, 26, 0.48);
+}
+
+@media (max-width: 520px) {
+  .anc-world-key-popover {
+    top: 112px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(100% - 124px);
+  }
+}
+
+.anc-world-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--anc-space-xs);
+  margin: 0 0 var(--anc-space-sm);
+  padding-bottom: var(--anc-space-xs);
+  border-bottom: 2px solid var(--anc-color-parchment-deep);
+}
+.anc-world-popover__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--anc-space-xs);
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: ${ink};
+}
+
+.anc-world-closebtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  color: ${ink};
+  cursor: pointer;
+  box-shadow: 0 2px 0 ${ink};
+}
+@media (hover: hover) {
+  .anc-world-closebtn:hover {
+    background: var(--anc-color-gold-bright);
+  }
+}
+.anc-world-closebtn:focus-visible {
+  outline: 3px solid var(--anc-color-gold-bright);
+  outline-offset: 2px;
 }
 
 /* Visual Tile Legend with Real Mini Tile Thumbnails */
@@ -729,12 +1107,12 @@ export const worldScreenCss = `
   padding: 4px 6px;
   border: 2px solid var(--anc-color-parchment-deep);
   border-radius: var(--anc-radius-sm);
-  background: rgba(251, 243, 222, 0.82);
+  background: rgba(251, 243, 222, 0.88);
   min-width: 0;
 }
 .anc-legend__item--blocked {
   border-color: var(--anc-color-stone-dark);
-  background: rgba(207, 198, 180, 0.45);
+  background: rgba(207, 198, 180, 0.5);
 }
 .anc-legend__thumb {
   width: 24px;
@@ -777,6 +1155,95 @@ export const worldScreenCss = `
 }
 
 /* ==========================================================================
+   Floating In-World Island Atlas Overlay (WorldMapCard)
+   ========================================================================== */
+.anc-world-atlas-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(30, 23, 46, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.anc-world-atlas-panel {
+  width: min(940px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 3px solid ${ink};
+  border-radius: var(--anc-radius-md);
+  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
+  box-shadow:
+    inset 0 0 0 2px var(--anc-color-sunlight),
+    0 18px 46px rgba(15, 10, 26, 0.62);
+}
+
+.anc-world-atlas-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--anc-space-sm);
+  padding: 10px 14px;
+  background: linear-gradient(
+    180deg,
+    var(--anc-color-timber-light) 0%,
+    var(--anc-color-timber) 20%,
+    var(--anc-color-timber-dark) 100%
+  );
+  color: var(--anc-color-parchment-light);
+  border-bottom: 2px solid ${ink};
+  box-shadow: inset 0 -2px 0 var(--anc-color-sunlight);
+}
+.anc-world-atlas-panel__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--anc-color-parchment-light);
+  text-shadow: 0 2px 0 ${ink};
+}
+.anc-world-atlas-panel__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+}
+.anc-world-atlas-panel__shortcut {
+  font-family: var(--anc-font-pixel);
+  font-size: 0.62rem;
+  color: var(--anc-color-gold-bright);
+  opacity: 0.9;
+}
+.anc-world-atlas-panel__body {
+  padding: var(--anc-space-md);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media (max-width: 520px) {
+  .anc-world-atlas-backdrop {
+    padding: 8px;
+  }
+  .anc-world-atlas-panel__header {
+    padding: 8px 10px;
+  }
+  .anc-world-atlas-panel__body {
+    padding: var(--anc-space-sm);
+  }
+  .anc-world-atlas-panel__shortcut {
+    display: none;
+  }
+}
+
+/* ==========================================================================
    One-Island Cartographer's Atlas (WorldMapCard)
    ========================================================================== */
 .anc-atlas-layout {
@@ -785,7 +1252,7 @@ export const worldScreenCss = `
   gap: var(--anc-space-lg);
   align-items: start;
 }
-@media (min-width: 860px) {
+@media (min-width: 820px) {
   .anc-atlas-layout {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
@@ -845,6 +1312,7 @@ export const worldScreenCss = `
   justify-content: space-between;
   gap: 4px;
   min-height: 92px;
+  min-width: 0;
   width: 100%;
   padding: 8px;
   text-align: left;
@@ -927,8 +1395,11 @@ export const worldScreenCss = `
   gap: 4px;
 }
 @media (max-width: 520px) {
+  .anc-atlas-chart {
+    padding: 10px;
+  }
   .anc-atlas-grid { gap: 6px; }
-  .anc-button.anc-atlas-cell { padding: 6px; min-height: 82px; }
+  .anc-button.anc-atlas-cell { padding: 6px; min-height: 80px; }
   .anc-button.anc-atlas-cell--region-1::before { left: -8px; width: 8px; }
   .anc-button.anc-atlas-cell--region-2::before { top: -8px; height: 8px; }
 }
@@ -944,8 +1415,8 @@ export const worldScreenCss = `
 }
 .anc-atlas-cell__seal {
   font-family: var(--anc-font-pixel);
-  font-size: 0.6rem;
-  padding: 1px 5px;
+  font-size: 0.58rem;
+  padding: 1px 4px;
   border: 1px solid ${ink};
   border-radius: 2px;
   line-height: 1.3;
@@ -960,16 +1431,18 @@ export const worldScreenCss = `
 }
 .anc-atlas-cell__name {
   font-family: var(--anc-font-heading);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
   line-height: 1.2;
   color: ${ink};
+  overflow-wrap: break-word;
 }
 .anc-atlas-cell__sub {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--anc-color-ink-soft);
   line-height: 1.2;
+  overflow-wrap: break-word;
 }
 .anc-atlas-cell__you {
   display: inline-flex;

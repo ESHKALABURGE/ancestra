@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, type CSSProperties } from "react";
+import type { FunctionReturnType } from "convex/server";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Badge, Button, Card, PixelIcon } from "../ui-kit";
+import { Badge, Button, PixelIcon } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow } from "./BattleScreen";
 import { Grid } from "./Grid";
@@ -17,13 +18,23 @@ import {
   tileAssetForSymbol,
   tileImageSrc,
   WorldScreenStyles,
+  type BiomeId,
+  type BiomeVisualMeta,
 } from "./worldScreenStyles";
 
-const KEYS: Record<string, Direction> = {
+const MOVE_KEYS: Record<string, Direction> = {
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
   ArrowRight: "right",
+  w: "up",
+  W: "up",
+  s: "down",
+  S: "down",
+  a: "left",
+  A: "left",
+  d: "right",
+  D: "right",
 };
 
 const RESULTS = {
@@ -31,21 +42,432 @@ const RESULTS = {
   loss: "You lost, and woke up at the entrance of this map.",
 };
 
-/** The map the player is on, then the whole world. A fight that can really be fought is shown in their place. */
-export function WorldScreen() {
+export type WorldOverlay = "none" | "atlas" | "key";
+export type WorldOverlayKind = Exclude<WorldOverlay, "none">;
+
+export type WorldKeyIntent =
+  | { type: "move"; direction: Direction }
+  | { type: "toggleOverlay"; overlay: WorldOverlayKind }
+  | { type: "closeOverlay" }
+  | null;
+
+export interface WorldScreenProps {
+  /** Optional initial floating overlay panel ("none", "atlas", or "key"). Defaults to "none". */
+  initialOverlay?: WorldOverlay;
+  /** Whether the floating in-world Compass Rose D-pad starts visible. Defaults to true. */
+  initialShowControls?: boolean;
+}
+
+/** Toggles an in-world overlay panel: pressing an open panel closes it, pressing another switches cleanly. */
+export function toggleWorldOverlay(current: WorldOverlay, target: WorldOverlayKind): WorldOverlay {
+  return current === target ? "none" : target;
+}
+
+/** True when a keyboard event originated inside a text field or editable control. */
+export function isTypingTarget(target: EventTarget | null | undefined): boolean {
+  if (!target || typeof target !== "object") return false;
+  const element = target as { tagName?: string; isContentEditable?: boolean };
+  const tag = (element.tagName ?? "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(element.isContentEditable);
+}
+
+/** Maps a keyboard event on the overworld to walking, toggling Map (M) / Terrain Key (K), or closing via Escape. */
+export function resolveWorldKeyIntent(
+  event: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean; target?: EventTarget | null },
+  state: { inFight: boolean; overlay: WorldOverlay },
+): WorldKeyIntent {
+  if (event.metaKey || event.ctrlKey || event.altKey) return null;
+  if (isTypingTarget(event.target)) return null;
+
+  if (event.key === "Escape") {
+    return state.overlay === "none" ? null : { type: "closeOverlay" };
+  }
+  if (event.key === "m" || event.key === "M") {
+    return { type: "toggleOverlay", overlay: "atlas" };
+  }
+  if (event.key === "k" || event.key === "K") {
+    return { type: "toggleOverlay", overlay: "key" };
+  }
+
+  const direction = MOVE_KEYS[event.key];
+  if (!direction) return null;
+  if (state.inFight || state.overlay === "atlas") return null;
+  return { type: "move", direction };
+}
+
+/** Full-screen 16-bit RPG overworld with floating HUD, D-pad, Terrain Key, and Island Atlas overlay. */
+export function WorldScreen({ initialOverlay = "none", initialShowControls = true }: WorldScreenProps = {}) {
   const fight = useFightToShow();
   if (fight) return <BattleScreen view={fight.view} onLeave={fight.leave} />;
+  return <MapCard initialOverlay={initialOverlay} initialShowControls={initialShowControls} />;
+}
+
+type HereData = NonNullable<FunctionReturnType<typeof api.walk.here>>;
+
+export interface OverworldViewportProps {
+  here: HereData;
+  biome: BiomeId;
+  biomeMeta: BiomeVisualMeta;
+  inFight: boolean;
+  message: string | null;
+  overlay: WorldOverlay;
+  showControls: boolean;
+  onMove: (direction: Direction) => void;
+  onFight: () => void;
+  onRunAway: () => void;
+  onToggleOverlay: (target: WorldOverlayKind) => void;
+  onCloseOverlay: () => void;
+  onToggleControls: () => void;
+}
+
+/** Sunlit 16-bit full-viewport overworld canvas with floating HUD, in-world D-pad, and overlays (D-69, #95, #294). */
+export function OverworldViewport({
+  here,
+  biome,
+  biomeMeta,
+  inFight,
+  message,
+  overlay,
+  showControls,
+  onMove,
+  onFight,
+  onRunAway,
+  onToggleOverlay,
+  onCloseOverlay,
+  onToggleControls,
+}: OverworldViewportProps) {
+  const { map, tile } = here.position;
+  const atlasOpen = overlay === "atlas";
+  const keyOpen = overlay === "key";
+  const hasSafePath = !Object.hasOwn(TILE_TYPES, "+") && here.tiles.some((row) => row.includes("+"));
+
   return (
-    <div className="anc-world-stack">
+    <div className={`anc-world-viewport anc-world-viewport--${biome}`} data-world-viewport="">
       <WorldScreenStyles />
-      <MapCard />
-      <WorldMapCard />
+
+      {/* Full-viewport edge-to-edge 15x15 pixel tile stage */}
+      <div className="anc-world-stage">
+        <div className="anc-world-board">
+          <div className="anc-world-board__inner">
+            <Grid
+              size={WORLD_SIZE.tiles}
+              tile="minmax(0, 1fr)"
+              className="anc-grid--overworld"
+              label={`Map of ${WORLD_SIZE.tiles} by ${WORLD_SIZE.tiles} tiles. You are on tile ${tile.x + 1}, ${tile.y + 1}.`}
+              renderCell={(at) => {
+                const symbol = here.tiles[at.y]?.[at.x] ?? ".";
+                const asset = tileAssetForSymbol(symbol);
+                const isPlayer = sameCell(at, tile);
+                const isEntrance = sameCell(at, here.entrance);
+                const isBoss = Boolean(here.boss && sameCell(at, here.boss));
+                const delaySec = -(((at.x * 3 + at.y * 5) % 6) * 0.42).toFixed(2);
+                const tileStyle = { "--anc-tile-delay": `${delaySec}s` } as CSSProperties;
+
+                const tileClasses = [
+                  "anc-tile",
+                  !isEntrance && asset === "wild" ? `anc-tile--wild anc-tile--wild-${biomeMeta.wildKind}` : "",
+                  !isEntrance && asset === "shallow" ? "anc-tile--shallow" : "",
+                  !isEntrance && asset === "deep" ? `anc-tile--deep-${biomeMeta.deepKind}` : "",
+                  isEntrance ? "anc-tile--entrance" : "",
+                  isBoss ? "anc-tile--boss" : "",
+                  isPlayer ? "anc-tile--player" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <span className={tileClasses} style={tileStyle}>
+                    <img
+                      src={tileImageSrc(biome, isEntrance ? "landmark" : asset)}
+                      alt=""
+                      aria-hidden="true"
+                      className="anc-tile__img"
+                    />
+                    {isEntrance && <span aria-hidden="true" className="anc-tile__entrance-rim" />}
+                    {isBoss && (
+                      <span aria-hidden="true" className="anc-tile__boss-aura">
+                        <span className="anc-tile__boss-crest">
+                          <PixelIcon name="crown" scale={1} />
+                        </span>
+                      </span>
+                    )}
+                    {isPlayer && (
+                      <>
+                        <span aria-hidden="true" className="anc-tile__player-ring" />
+                        <img
+                          src={PLAYER_SPRITE_SRC}
+                          alt=""
+                          aria-hidden="true"
+                          className="anc-tile__player-sprite"
+                        />
+                      </>
+                    )}
+                  </span>
+                );
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Top floating HUD bar + top-right action button dock */}
+      <div className="anc-world-topbar">
+        <div className={`anc-world-hud-float anc-world-hud-float--${biome}`}>
+          <div className="anc-world-hud__title-row">
+            <h2 className="anc-world-hud__region">{here.regionLabel}</h2>
+            <span className="anc-world-hud__biome">
+              <img
+                src={tileImageSrc(biome, "open")}
+                alt=""
+                aria-hidden="true"
+                className="anc-world-hud__biome-swatch"
+              />
+              <span>{biomeMeta.islandTitle}</span>
+            </span>
+          </div>
+          <p className="anc-world-hud__badges">
+            <Badge>
+              Map {map.x + 1}, {map.y + 1}
+            </Badge>{" "}
+            <Badge>
+              Tile {tile.x + 1}, {tile.y + 1}
+            </Badge>{" "}
+            <Badge tone="energy">{here.movesLeft} paid moves left</Badge>
+          </p>
+        </div>
+
+        <div className="anc-world-dock" role="toolbar" aria-label="World tools">
+          <button
+            type="button"
+            className={atlasOpen ? "anc-world-toolbtn anc-world-toolbtn--active" : "anc-world-toolbtn"}
+            aria-label="Map"
+            aria-expanded={atlasOpen}
+            aria-controls={atlasOpen ? "anc-world-atlas-overlay" : undefined}
+            aria-keyshortcuts="M"
+            data-world-action="map"
+            onClick={() => onToggleOverlay("atlas")}
+          >
+            <PixelIcon name="world" scale={1} />
+            <span>Map</span>
+            <kbd className="anc-world-kbd" aria-hidden="true">
+              M
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            className={keyOpen ? "anc-world-toolbtn anc-world-toolbtn--active" : "anc-world-toolbtn"}
+            aria-label="Terrain Key"
+            aria-expanded={keyOpen}
+            aria-controls={keyOpen ? "anc-world-key-popover" : undefined}
+            aria-keyshortcuts="K"
+            data-world-action="key"
+            onClick={() => onToggleOverlay("key")}
+          >
+            <PixelIcon name="region" scale={1} />
+            <span>Terrain Key</span>
+            <kbd className="anc-world-kbd" aria-hidden="true">
+              K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            className={
+              showControls
+                ? "anc-world-toolbtn anc-world-toolbtn--subtle"
+                : "anc-world-toolbtn anc-world-toolbtn--active"
+            }
+            aria-pressed={showControls}
+            aria-label={showControls ? "Hide walk controls" : "Show walk controls"}
+            data-world-action="controls"
+            onClick={onToggleControls}
+          >
+            <svg width="14" height="14" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+              <path fill="currentColor" d="M4 1h4v3h3v4H8v3H4V8H1V4h3V1z" />
+            </svg>
+            <span>Controls</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom-left RPG status toast & subtle keyboard shortcut hint */}
+      <div className={showControls ? "anc-world-bottom-left" : "anc-world-bottom-left anc-world-bottom-left--wide"}>
+        <p role="status" className="anc-world-status anc-world-status--toast">
+          {message}
+        </p>
+        <p className="anc-world-hint">Arrow keys work too (or WASD). M map, K key.</p>
+      </div>
+
+      {/* In-world floating 8-way Compass Rose D-pad docked bottom-right */}
+      {showControls && (
+        <div className="anc-world-pad-dock" data-world-pad-dock="">
+          <ArrowPad floating disabled={inFight} onMove={onMove} />
+        </div>
+      )}
+
+      {/* Dramatic floating wild encounter overlay */}
+      {here.fight && (
+        <div className="anc-world-encounter-dock">
+          <div className="anc-encounter-banner">
+            <div className="anc-encounter-banner__lead">
+              <span className="anc-encounter-banner__crest" aria-hidden="true">
+                <PixelIcon name="pvp" scale={2} />
+              </span>
+              <p className="anc-encounter-banner__copy">
+                <strong>A wild creature appears!</strong> Battles are not built yet, so for now fighting always wins.
+              </p>
+            </div>
+            <p className="anc-encounter-banner__actions">
+              <Button variant="primary" onClick={onFight}>
+                Fight
+              </Button>{" "}
+              <Button onClick={onRunAway}>Run away</Button>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Floating translucent Terrain Key popover (K hotkey) */}
+      {keyOpen && (
+        <aside id="anc-world-key-popover" className="anc-world-key-popover" role="region" aria-label="Terrain Key">
+          <div className="anc-world-popover__header">
+            <h3 className="anc-world-popover__title">
+              <PixelIcon name="region" scale={1} />
+              <span>Terrain Key</span>
+            </h3>
+            <button
+              type="button"
+              className="anc-world-closebtn"
+              aria-label="Close terrain key"
+              onClick={onCloseOverlay}
+            >
+              <PixelIcon name="close" scale={1} />
+            </button>
+          </div>
+
+          <ul className="anc-legend-markers" aria-label="Map markers">
+            <li className="anc-legend-markers__chip">
+              <img
+                src={PLAYER_SPRITE_SRC}
+                alt=""
+                aria-hidden="true"
+                className="anc-legend__thumb anc-legend__thumb--sprite"
+              />
+              <span>Traveler</span>
+            </li>
+            <li className="anc-legend-markers__chip">
+              <img
+                src={tileImageSrc(biome, "landmark")}
+                alt=""
+                aria-hidden="true"
+                className="anc-legend__thumb"
+              />
+              <span>Entrance</span>
+            </li>
+            {here.boss && (
+              <li className="anc-legend-markers__chip">
+                <span aria-hidden="true" className="anc-legend__thumb anc-legend__thumb--boss">
+                  <PixelIcon name="crown" scale={1} />
+                </span>
+                <span>Boss</span>
+              </li>
+            )}
+          </ul>
+
+          <ul className="anc-legend-grid" aria-label="Terrain tiles">
+            {Object.entries(TILE_TYPES).map(([symbol, { label, walk }]) => {
+              const displayLabel =
+                biome === "region-1"
+                  ? label.toLowerCase()
+                  : symbol === "."
+                    ? "basalt ground"
+                    : symbol === "*"
+                      ? "cinder field"
+                      : symbol === "="
+                        ? "lava"
+                        : symbol === "T"
+                          ? "volcanic barriers"
+                          : label.toLowerCase();
+              return (
+                <li key={symbol} className={walk ? "anc-legend__item" : "anc-legend__item anc-legend__item--blocked"}>
+                  <img
+                    src={tileImageSrc(biome, tileAssetForSymbol(symbol))}
+                    alt=""
+                    aria-hidden="true"
+                    className="anc-legend__thumb"
+                  />
+                  <span className="anc-legend__text">
+                    <span className="anc-legend__symbol">{symbol}</span> {displayLabel}
+                    {walk ? "" : <span className="anc-legend__blocked"> (blocked)</span>}
+                  </span>
+                </li>
+              );
+            })}
+            {hasSafePath && (
+              <li className="anc-legend__item">
+                <img
+                  src={tileImageSrc(biome, "safe_path")}
+                  alt=""
+                  aria-hidden="true"
+                  className="anc-legend__thumb"
+                />
+                <span className="anc-legend__text">
+                  <span className="anc-legend__symbol">+</span> safe path
+                </span>
+              </li>
+            )}
+          </ul>
+        </aside>
+      )}
+
+      {/* Floating Island Atlas overlay (M hotkey) */}
+      {atlasOpen && (
+        <div
+          className="anc-world-atlas-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onCloseOverlay();
+          }}
+        >
+          <div
+            id="anc-world-atlas-overlay"
+            className="anc-world-atlas-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Island Cartographer's Atlas"
+          >
+            <header className="anc-world-atlas-panel__header">
+              <h2 className="anc-world-atlas-panel__title">
+                <PixelIcon name="world" scale={2} />
+                <span>Island Atlas</span>
+              </h2>
+              <div className="anc-world-atlas-panel__actions">
+                <span className="anc-world-atlas-panel__shortcut" aria-hidden="true">
+                  M or Esc
+                </span>
+                <button
+                  type="button"
+                  className="anc-world-closebtn"
+                  aria-label="Close map"
+                  onClick={onCloseOverlay}
+                >
+                  <PixelIcon name="close" scale={1} />
+                </button>
+              </div>
+            </header>
+            <div className="anc-world-atlas-panel__body">
+              <WorldMapCard embedded onTraveled={onCloseOverlay} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-/** Sunlit 16-bit overworld exploration card with pixel tiles, carved shrine frame, and 8-way compass rose (D-69, #294). */
-function MapCard() {
+/** Stateful container connecting Convex walk/fight queries and keyboard shortcuts to the full-screen overworld. */
+function MapCard({ initialOverlay, initialShowControls }: Required<WorldScreenProps>) {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
@@ -62,32 +484,60 @@ function MapCard() {
   const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
   const { message, run } = useAction(3);
+  const [overlay, setOverlay] = useState<WorldOverlay>(initialOverlay);
+  const [showControls, setShowControls] = useState<boolean>(initialShowControls);
   const inFight = Boolean(here?.fight);
 
-  useEffect(() => {
-    if (inFight) return;
-    const onKey = (event: KeyboardEvent) => {
-      const direction = KEYS[event.key];
-      if (!direction) return;
-      event.preventDefault();
+  const handleMove = useCallback(
+    (direction: Direction) => {
       void run(async () => void (await move({ direction })));
+    },
+    [move, run],
+  );
+
+  const handleToggleOverlay = useCallback((target: WorldOverlayKind) => {
+    setOverlay((current) => toggleWorldOverlay(current, target));
+  }, []);
+
+  const handleCloseOverlay = useCallback(() => {
+    setOverlay("none");
+  }, []);
+
+  const handleToggleControls = useCallback(() => {
+    setShowControls((visible) => !visible);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const intent = resolveWorldKeyIntent(event, { inFight, overlay });
+      if (!intent) return;
+      event.preventDefault();
+      if (intent.type === "closeOverlay") {
+        setOverlay("none");
+        return;
+      }
+      if (intent.type === "toggleOverlay") {
+        setOverlay((current) => toggleWorldOverlay(current, intent.overlay));
+        return;
+      }
+      handleMove(intent.direction);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inFight, move, run]);
+  }, [inFight, overlay, handleMove]);
 
   if (!here) {
     return (
-      <Card>
-        <p className="anc-world-loading">
+      <div className="anc-world-viewport anc-world-viewport--region-1" data-world-viewport="">
+        <WorldScreenStyles />
+        <p className="anc-world-loading-card">
           <PixelIcon name="world" scale={2} />
           <span>Loading…</span>
         </p>
-      </Card>
+      </div>
     );
   }
 
-  const { map, tile } = here.position;
   const regionIdMaybe = "regionId" in here && typeof here.regionId === "string" ? here.regionId : undefined;
   const biome = resolveBiomeId({
     regionId: regionIdMaybe,
@@ -97,199 +547,20 @@ function MapCard() {
   const biomeMeta = BIOME_META[biome];
 
   return (
-    <Card title={here.regionLabel} className={`anc-world-card anc-world-card--${biome}`}>
-      <div className="anc-world-hud">
-        <p className="anc-world-hud__badges">
-          <Badge>
-            Map {map.x + 1}, {map.y + 1}
-          </Badge>{" "}
-          <Badge>
-            Tile {tile.x + 1}, {tile.y + 1}
-          </Badge>{" "}
-          <Badge tone="energy">{here.movesLeft} paid moves left</Badge>
-        </p>
-        <span className="anc-world-hud__biome">
-          <img
-            src={tileImageSrc(biome, "open")}
-            alt=""
-            aria-hidden="true"
-            className="anc-world-hud__biome-swatch"
-          />
-          <span>{biomeMeta.islandTitle}</span>
-        </span>
-      </div>
-
-      {here.fight && (
-        <div className="anc-encounter-banner">
-          <div className="anc-encounter-banner__lead">
-            <span className="anc-encounter-banner__crest" aria-hidden="true">
-              <PixelIcon name="pvp" scale={2} />
-            </span>
-            <p className="anc-encounter-banner__copy">
-              <strong>A wild creature appears!</strong> Battles are not built yet, so for now fighting always wins.
-            </p>
-          </div>
-          <p className="anc-encounter-banner__actions">
-            <Button variant="primary" onClick={() => void run(async () => RESULTS[await fight()])}>
-              Fight
-            </Button>{" "}
-            <Button onClick={() => void run(async () => (await runAway(), "You ran away."))}>Run away</Button>
-          </p>
-        </div>
-      )}
-
-      <div className="anc-overworld-layout">
-        <div className="anc-map-stage">
-          <div className="anc-map-frame">
-            <div className="anc-map-frame__inner">
-              <Grid
-                size={WORLD_SIZE.tiles}
-                tile="minmax(0, 1fr)"
-                className="anc-grid--overworld"
-                label={`Map of ${WORLD_SIZE.tiles} by ${WORLD_SIZE.tiles} tiles. You are on tile ${tile.x + 1}, ${tile.y + 1}.`}
-                renderCell={(at) => {
-                  const symbol = here.tiles[at.y]?.[at.x] ?? ".";
-                  const asset = tileAssetForSymbol(symbol);
-                  const isPlayer = sameCell(at, tile);
-                  const isEntrance = sameCell(at, here.entrance);
-                  const isBoss = Boolean(here.boss && sameCell(at, here.boss));
-                  const delaySec = -(((at.x * 3 + at.y * 5) % 6) * 0.42).toFixed(2);
-                  const tileStyle = { "--anc-tile-delay": `${delaySec}s` } as CSSProperties;
-
-                  const tileClasses = [
-                    "anc-tile",
-                    !isEntrance && asset === "wild" ? `anc-tile--wild anc-tile--wild-${biomeMeta.wildKind}` : "",
-                    !isEntrance && asset === "shallow" ? "anc-tile--shallow" : "",
-                    !isEntrance && asset === "deep" ? `anc-tile--deep-${biomeMeta.deepKind}` : "",
-                    isEntrance ? "anc-tile--entrance" : "",
-                    isBoss ? "anc-tile--boss" : "",
-                    isPlayer ? "anc-tile--player" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-
-                  return (
-                    <span className={tileClasses} style={tileStyle}>
-                      <img
-                        src={tileImageSrc(biome, isEntrance ? "landmark" : asset)}
-                        alt=""
-                        aria-hidden="true"
-                        className="anc-tile__img"
-                      />
-                      {isEntrance && <span aria-hidden="true" className="anc-tile__entrance-rim" />}
-                      {isBoss && (
-                        <span aria-hidden="true" className="anc-tile__boss-aura">
-                          <span className="anc-tile__boss-crest">
-                            <PixelIcon name="crown" scale={1} />
-                          </span>
-                        </span>
-                      )}
-                      {isPlayer && (
-                        <>
-                          <span aria-hidden="true" className="anc-tile__player-ring" />
-                          <img
-                            src={PLAYER_SPRITE_SRC}
-                            alt=""
-                            aria-hidden="true"
-                            className="anc-tile__player-sprite"
-                          />
-                        </>
-                      )}
-                    </span>
-                  );
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <aside className="anc-overworld-deck" aria-label="Explorer controls">
-          <div className="anc-deck-panel">
-            <h3 className="anc-deck-panel__title">
-              <PixelIcon name="world" scale={1} />
-              <span>Compass Rose</span>
-            </h3>
-            <div className="anc-deck-compass-wrap">
-              <ArrowPad
-                disabled={inFight}
-                onMove={(direction) => void run(async () => void (await move({ direction })))}
-              />
-              <p className="anc-compass__hint">
-                ● you, E entrance{here.boss ? ", B boss" : ""}. Arrow keys work too, except for the corners.
-              </p>
-            </div>
-          </div>
-
-          <p role="status" className="anc-world-status">
-            {message}
-          </p>
-
-          <div className="anc-deck-panel anc-deck-panel--parchment">
-            <h3 className="anc-deck-panel__title">
-              <PixelIcon name="region" scale={1} />
-              <span>Terrain Key</span>
-            </h3>
-            <ul className="anc-legend-markers" aria-label="Map markers">
-              <li className="anc-legend-markers__chip">
-                <img
-                  src={PLAYER_SPRITE_SRC}
-                  alt=""
-                  aria-hidden="true"
-                  className="anc-legend__thumb anc-legend__thumb--sprite"
-                />
-                <span>Traveler</span>
-              </li>
-              <li className="anc-legend-markers__chip">
-                <img
-                  src={tileImageSrc(biome, "landmark")}
-                  alt=""
-                  aria-hidden="true"
-                  className="anc-legend__thumb"
-                />
-                <span>Entrance</span>
-              </li>
-              {here.boss && (
-                <li className="anc-legend-markers__chip">
-                  <span aria-hidden="true" className="anc-legend__thumb anc-legend__thumb--boss">
-                    <PixelIcon name="crown" scale={1} />
-                  </span>
-                  <span>Boss</span>
-                </li>
-              )}
-            </ul>
-            <ul className="anc-legend-grid" aria-label="Terrain tiles">
-              {Object.entries(TILE_TYPES).map(([symbol, { label, walk }]) => {
-                const displayLabel =
-                  biome === "region-1"
-                    ? label.toLowerCase()
-                    : symbol === "."
-                      ? "basalt ground"
-                      : symbol === "*"
-                        ? "cinder field"
-                        : symbol === "="
-                          ? "lava"
-                          : symbol === "T"
-                            ? "volcanic barriers"
-                            : label.toLowerCase();
-                return (
-                  <li key={symbol} className={walk ? "anc-legend__item" : "anc-legend__item anc-legend__item--blocked"}>
-                    <img
-                      src={tileImageSrc(biome, tileAssetForSymbol(symbol))}
-                      alt=""
-                      aria-hidden="true"
-                      className="anc-legend__thumb"
-                    />
-                    <span className="anc-legend__text">
-                      <span className="anc-legend__symbol">{symbol}</span> {displayLabel}
-                      {walk ? "" : <span className="anc-legend__blocked"> (blocked)</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </aside>
-      </div>
-    </Card>
+    <OverworldViewport
+      here={here}
+      biome={biome}
+      biomeMeta={biomeMeta}
+      inFight={inFight}
+      message={message}
+      overlay={overlay}
+      showControls={showControls}
+      onMove={handleMove}
+      onFight={() => void run(async () => RESULTS[await fight()])}
+      onRunAway={() => void run(async () => (await runAway(), "You ran away."))}
+      onToggleOverlay={handleToggleOverlay}
+      onCloseOverlay={handleCloseOverlay}
+      onToggleControls={handleToggleControls}
+    />
   );
 }
