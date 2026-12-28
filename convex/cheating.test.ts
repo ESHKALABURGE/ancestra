@@ -39,6 +39,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
+  // Skips the wait of the player's own egg, on purpose, while RUSH_HATCH_ON is true (convex/testingHelp.ts).
+  "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "wildId"],
   "capture.leaveRest": ["encounterId"],
@@ -54,6 +56,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "challenges.withdraw": ["challengeId"],
   "creatures.list": [],
   "creatures.rename": ["creatureId", "name"],
+  "creatures.skillBook": [],
   "disputed.mine": [],
   "disputed.ofPlayer": ["playerId"],
   "draft.check": [],

@@ -121,8 +121,8 @@ export const teamScreenCss = `
   .anc-team { min-height: 0; }
   .anc-team[data-page="team"] { min-height: 560px; }
   .anc-team__tabs { width: auto; margin: 12px 16px 0; }
-  .anc-stage > .anc-fig { --anc-fig: min(250, 215 / var(--anc-reach, 1)); left: 223px; bottom: -20px; }
-  .anc-faces { --anc-face: 58; left: 16px; top: 12px; gap: 9px; }
+  .anc-stage > .anc-fig { --anc-fig: min(250, 200 / var(--anc-reach, 1)); left: 223px; bottom: -20px; }
+  .anc-faces { --anc-face: 52; left: 16px; top: 10px; gap: 7px; }
   .anc-stage__prev, .anc-stage__next { display: none; }
   .anc-teamsheet { padding: 16px 18px 28px; }
   .anc-teamsheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px; margin: 0; }
