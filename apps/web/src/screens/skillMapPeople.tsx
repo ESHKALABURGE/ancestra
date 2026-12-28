@@ -1,6 +1,5 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
-import { cx } from "../ui-kit/cx";
 import type { RoadView } from "./SkillMapScreen";
 import type { SkillItem, TaskListView } from "./tasksView";
 
@@ -22,9 +21,9 @@ export const roadOf = (road: RoadView, { total, reached }: Person): RoadView => 
   unlocks: road.unlocks.map((stop) => ({ ...stop, reached: reached.includes(stop.id) })),
 });
 
-/** A player as a round face with their first letter, as everywhere in the game. */
-export const Face = ({ name, you }: { name: string; you?: boolean }) => (
-  <span className={cx("anc-map-face", you && "anc-map-face--you")} aria-hidden="true">
+/** A player as a round face, in the colour they have everywhere (PlayerFace.tsx). */
+export const Face = ({ name, turn }: { name: string; turn: number }) => (
+  <span className="anc-who anc-map-face" data-turn={turn % 4} aria-hidden="true">
     {name.trim().charAt(0).toUpperCase() || "?"}
   </span>
 );
@@ -33,11 +32,11 @@ export const Face = ({ name, you }: { name: string; you?: boolean }) => (
 export function Faces({ people, shown, onShow }: { people: readonly Person[]; shown: string | null; onShow: (id: string | null) => void }) {
   return (
     <nav className="anc-map-faces" aria-label="Players">
-      {people.map(({ playerId, displayName, you }) => {
+      {people.map(({ playerId, displayName, you }, turn) => {
         const chosen = shown === null ? you : playerId === shown;
         return (
           <button key={playerId} type="button" aria-pressed={chosen} aria-label={you ? "Your map" : `${displayName}'s map`} title={you ? "You" : displayName} onClick={() => onShow(you ? null : playerId)}>
-            <Face name={displayName} you={you} />
+            <Face name={displayName} turn={turn} />
             {chosen && <span aria-hidden="true">{you ? "You" : displayName}</span>}
           </button>
         );

@@ -45,8 +45,7 @@ export const skillMapCss = `
 @keyframes anc-covered-glint { 0%, 88%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); } 94% { opacity: 0.55; transform: scale(1) rotate(24deg); } }
 
 /* everybody who plays, and somebody else's map */
-.anc-map-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #E58A63, #A5402A 52%, #4A160D); box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(20, 8, 46, 0.6), 0 0 0 2px #C79A5A, 0 0 0 3.5px #2A1505, 0 3px 6px rgba(0, 0, 0, 0.6); color: #FFF4E2; font: 800 1.1rem/1 var(--anc-font-heading); text-shadow: 0 1px 2px rgba(20, 8, 46, 0.8); }
-.anc-map-face--you { background: radial-gradient(circle at 36% 28%, #A98AE0, var(--anc-color-plum) 52%, #33205C); }
+.anc-map-face { width: 38px; height: 38px; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -4px 7px rgba(20, 8, 46, 0.6), 0 0 0 2px #C79A5A, 0 0 0 3.5px #2A1505, 0 3px 6px rgba(0, 0, 0, 0.6); color: #FFF4E2; font: 800 1.1rem/1 var(--anc-font-heading); text-shadow: 0 1px 2px rgba(20, 8, 46, 0.8); }
 .anc-map-faces { display: flex; gap: 6px; }
 .anc-map-faces button { display: flex; align-items: center; gap: 9px; min-width: 44px; height: 44px; margin: 0; padding: 0 3px; border: 0; border-radius: 99px; background: none; color: #F3E3C0; font: 800 1.05rem/1 var(--anc-font-heading); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .anc-map-faces button:not([aria-pressed="true"]) .anc-map-face { opacity: 0.72; }
@@ -121,6 +120,8 @@ export const skillMapCss = `
   .anc-map--whole .anc-map__head { grid-row: 1; grid-column: 1; padding-bottom: 22px; background: linear-gradient(rgba(0, 0, 0, 0.72) 45%, transparent); }
   .anc-map--whole .anc-map__foot { grid-row: 3; grid-column: 1; background: linear-gradient(transparent, rgba(0, 0, 0, 0.72) 55%); }
   .anc-map--whole .anc-map__head, .anc-map--whole .anc-map__foot { pointer-events: none; }
+  .anc-map__foot { transition: opacity 200ms ease-out; }
+  .anc-map__foot--away { opacity: 0; }
   .anc-map--whole .anc-map__head > :not(h2) { pointer-events: auto; }
   .anc-map__board--tall { width: calc(min(100cqw, (100cqh - 200px) * 590 / 760) * 2); height: auto; aspect-ratio: 1180 / 1520; overflow: hidden; background: url("${stone}") center / cover; }
   .anc-map__board--tall > .anc-covered { width: 100%; aspect-ratio: auto; height: 100%; }

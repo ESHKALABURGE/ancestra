@@ -401,6 +401,10 @@ const WIDE_STONE: Region = [-1356, -840, 2712, 1680];
 
 /** The words below a narrow map take more room than those above it, so it opens this much higher than its middle. */
 const LIFT = 37;
+/** Where a map that is larger than its pane is moved to when it opens. */
+const middleOf = (stage: Element) => ({ left: (stage.scrollWidth - stage.clientWidth) / 2, top: (stage.scrollHeight - stage.clientHeight) / 2 + LIFT });
+/** Moved this far, in pixels, something of the map lies where the words are. */
+const AWAY = 40;
 
 /** All skills at once. A wide screen shows every line, a narrow one the medallions: their lines open one skill at a time. */
 function WholeMap({ list, mine, person, road, total, tall, onOpen, onCovered, ...reading }: { list: TaskListView; mine?: TaskListView; person?: Person; road: RoadView; total: number; tall: boolean; onOpen: (id: string) => void; onCovered: () => void } & Reading) {
@@ -417,7 +421,7 @@ function WholeMap({ list, mine, person, road, total, tall, onOpen, onCovered, ..
   // It opens on the middle, where the skills are.
   useLayoutEffect(() => {
     const stage = box.current?.parentElement;
-    stage?.scrollTo?.((stage.scrollWidth - stage.clientWidth) / 2, (stage.scrollHeight - stage.clientHeight) / 2 + LIFT);
+    stage?.scrollTo?.(middleOf(stage));
   }, [medals]);
   const press = (event: MouseEvent) => {
     const map = box.current?.querySelector("svg");
@@ -613,6 +617,8 @@ export function SkillMapView({ list: own, road: ownRoad, open, pick, tall, from,
     const timer = setTimeout(() => setHush(0), HUSH);
     return () => clearTimeout(timer);
   }, [hush]);
+  // A narrow map lies under its words. When it is moved a skill can be there, and the words go until it is back.
+  const [moved, setMoved] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const swipe = {
     onTouchStart: ({ touches }: TouchEvent) => {
@@ -646,7 +652,7 @@ export function SkillMapView({ list: own, road: ownRoad, open, pick, tall, from,
           <Chevron to="left" />
         </button>
         {/* A narrow screen has no room for all the faces beside a skill, so it says whose it is and how to get back. */}
-        {skill && person && tall && <Face name={person.displayName} />}
+        {skill && person && tall && <Face name={person.displayName} turn={people.indexOf(person)} />}
         <h2 id="anc-map-title">
           {person && <span className={cx(skill && "anc-map__owner")}>{person.displayName}</span>}
           {skill ? skillName(skill.id) : <span className={cx(person && "anc-sr-only")}> Skill map</span>}
@@ -663,14 +669,21 @@ export function SkillMapView({ list: own, road: ownRoad, open, pick, tall, from,
           </Button>
         )}
       </header>
-      <div className="anc-map__stage" {...swipe}>
+      <div
+        className="anc-map__stage"
+        onScroll={({ currentTarget: stage }) => {
+          const { left, top } = middleOf(stage);
+          setMoved(Math.hypot(stage.scrollLeft - left, stage.scrollTop - top) > AWAY);
+        }}
+        {...swipe}
+      >
         {skill ? (
           <OneMap key={skill.id} list={list} mine={mine} skill={skill} tall={tall} {...reading} />
         ) : (
           <WholeMap key="all" list={list} mine={mine} person={person} road={road} total={ownRoad.total} tall={tall} onOpen={onOpen} onCovered={() => setHush((was) => was + 1)} {...reading} />
         )}
       </div>
-      <footer className="anc-map__foot">
+      <footer className={cx("anc-map__foot", moved && !skill && hush === 0 && "anc-map__foot--away")}>
         {skill && skills.length > 1 && (
           <button type="button" className="anc-round" aria-label="Previous skill" onClick={() => next(-1)}>
             <Chevron to="left" />
