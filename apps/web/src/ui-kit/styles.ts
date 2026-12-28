@@ -1764,20 +1764,22 @@ button.anc-skill-card {
 }
 
 .anc-skill-card--dock {
-  flex: 0 1 clamp(112px, 14.8vw, 186px);
-  width: min(100%, clamp(112px, 14.8vw, 186px));
-  height: clamp(150px, 23vh, 224px);
+  flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px);
+  width: min(100%, clamp(104px, min(14.8vw, 19.5dvh), 164px));
+  height: auto;
 }
 .anc-skill-card--inspector {
-  flex: 0 1 206px;
+  flex: 0 0 auto;
   width: min(100%, 206px);
-  min-height: clamp(202px, 27vh, 248px);
+  height: auto;
+  max-height: none;
+  min-height: 0;
   padding: 6px;
 }
 .anc-skill-card--compact {
-  flex: 0 1 clamp(104px, 12vw, 146px);
+  flex: 0 0 auto;
   width: min(100%, clamp(104px, 12vw, 146px));
-  height: clamp(130px, 18.5vh, 170px);
+  height: auto;
   padding: 4px;
 }
 
@@ -1788,7 +1790,8 @@ button.anc-skill-card {
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  height: 100%;
+  height: auto;
+  flex: 1 0 auto;
   min-width: 0;
   min-height: 0;
 }
@@ -1893,12 +1896,14 @@ button.anc-skill-card {
   display: block;
 }
 
-/* Center Illustrated Art Window */
+/* Center Illustrated Art Window (strict 4:3 matching 280x210 PNGs) */
 .anc-skill-card__art {
   position: relative;
-  flex: 1 1 0;
-  min-height: 48px;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
   width: 100%;
+  height: auto;
+  min-height: 0;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
   overflow: hidden;
@@ -2839,7 +2844,7 @@ button.anc-skill-card {
     flex: 1 1 0;
     width: 100%;
     max-width: clamp(112px, 31vw, 156px);
-    height: clamp(126px, 19vh, 166px);
+    height: auto;
     padding: 3px;
   }
   .anc-skill-card--dock .anc-skill-card__inner {
@@ -2857,7 +2862,7 @@ button.anc-skill-card {
     height: 16px;
   }
   .anc-skill-card--dock .anc-skill-card__art {
-    min-height: 36px;
+    min-height: 0;
   }
   .anc-skill-card--dock .anc-skill-card__metrics {
     padding: 2px 3px;

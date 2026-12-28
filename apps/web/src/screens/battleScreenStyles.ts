@@ -252,7 +252,7 @@ export const battleScreenCss = `
 
 @media (min-width: 1024px) {
   .anc-frame--sidebar-collapsed .anc-b-topbar {
-    padding-left: 112px;
+    padding-left: 168px;
   }
 }
 
@@ -974,6 +974,8 @@ export const battleScreenCss = `
 
 /* ---- Individual 16-Bit Arena Combatant Figure & Slim Sleek Floating Nameplate ---- */
 .anc-b-figure {
+  --anc-class-scale: 1;
+  --anc-boss-scale: 1;
   position: relative;
   min-width: 0;
   width: min(100%, 168px);
@@ -984,6 +986,16 @@ export const battleScreenCss = `
   transition: opacity 120ms steps(2), transform 100ms steps(2);
 }
 
+/* Lore-accurate relative creature class scales anchored at the feet */
+.anc-b-figure--gravorn { --anc-class-scale: 1.24; }
+.anc-b-figure--briaroth { --anc-class-scale: 1.18; }
+.anc-b-figure--emberoth { --anc-class-scale: 1.15; }
+.anc-b-figure--noctharn { --anc-class-scale: 0.98; }
+.anc-b-figure--thalune { --anc-class-scale: 0.92; }
+.anc-b-figure--zephyrn { --anc-class-scale: 0.85; }
+.anc-b-figure--wanderyn { --anc-class-scale: 0.82; }
+.anc-b-figure--boss { --anc-boss-scale: 1.12; }
+
 .anc-b-figure:hover,
 .anc-b-figure:focus-within {
   z-index: 10 !important;
@@ -992,13 +1004,13 @@ export const battleScreenCss = `
 @media (min-width: 680px) {
   .anc-b-figure {
     width: 100%;
-    max-width: 184px;
+    max-width: 204px;
   }
 }
 
 @media (min-width: 1024px) {
   .anc-b-figure {
-    max-width: 196px;
+    max-width: 224px;
   }
 }
 
@@ -1144,17 +1156,19 @@ export const battleScreenCss = `
   transform: translateY(1px);
 }
 
-/* Dynamic Viewport-Responsive Bigger 3v3 Ancestral Character Scaling */
+/* Dynamic Viewport-Responsive Lore-Scaled 3v3 Ancestral Character Scaling */
 .anc-b-figure__sprite-wrap {
   --anc-fighter-size: clamp(76px, 21vw, 108px);
+  --anc-scaled-fighter-size: calc(var(--anc-fighter-size) * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  width: var(--anc-fighter-size);
-  height: var(--anc-fighter-size);
+  width: var(--anc-scaled-fighter-size);
+  height: var(--anc-scaled-fighter-size);
   flex: none;
+  transform-origin: center bottom;
   filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42));
 }
 
@@ -1173,27 +1187,27 @@ export const battleScreenCss = `
 .anc-b-figure__sprite {
   display: block;
   flex: none;
-  transform-origin: center center;
+  transform-origin: center bottom;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  transform: scale(0.92);
+  transform: scale(calc(0.92 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
 }
 
 @media (min-width: 680px) {
   .anc-b-figure__sprite {
-    transform: scale(1.32);
+    transform: scale(calc(1.24 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
   }
 }
 
 @media (min-width: 1024px) {
   .anc-b-figure__sprite {
-    transform: scale(1.66);
+    transform: scale(calc(1.48 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
   }
 }
 
 @supports (transform: scale(tan(atan2(128px, 96px)))) {
   .anc-b-figure__sprite {
-    transform: scale(tan(atan2(var(--anc-fighter-size), 96px)));
+    transform: scale(tan(atan2(var(--anc-scaled-fighter-size), 96px)));
   }
 }
 
@@ -1594,8 +1608,9 @@ export const battleScreenCss = `
 .anc-b-inspector__card {
   width: 100%;
   max-width: none;
-  flex: 1 1 auto;
-  min-height: clamp(184px, 26vh, 232px);
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 0;
 }
 
 /* ==========================================================================
@@ -1760,33 +1775,35 @@ export const battleScreenCss = `
   width: 100%;
   max-width: none;
   flex: 1 1 auto;
-  height: clamp(132px, 19vh, 158px);
+  height: auto !important;
   filter: drop-shadow(0 8px 14px rgba(10, 7, 16, 0.6));
 }
 
 @media (min-width: 680px) {
   .anc-b-card-hand {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: clamp(6px, 0.8vw, 12px);
     overflow: visible;
     padding: 4px 0 0;
     margin-top: 0;
   }
 
   .anc-b-card-slot {
-    flex: initial;
-    width: 100%;
+    flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px);
+    width: clamp(104px, min(14.8vw, 19.5dvh), 164px);
+    min-width: 0;
   }
 
   .anc-b-dock-skill-card {
-    height: clamp(134px, 21dvh, 184px);
+    height: auto !important;
   }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {
   .anc-b-card-hand {
-    gap: 10px;
+    gap: clamp(8px, 0.8vw, 12px);
   }
 }
 
@@ -2053,7 +2070,7 @@ export const battleScreenCss = `
     padding: 12px 16px 4px;
   }
   .anc-b-figure__sprite-wrap {
-    --anc-fighter-size: clamp(90px, 15.5dvh, 134px);
+    --anc-fighter-size: clamp(86px, 14.5dvh, 122px);
   }
   .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1,
   .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
@@ -2071,23 +2088,20 @@ export const battleScreenCss = `
     padding: 4px 12px 8px;
   }
   .anc-b-dock-skill-card {
-    height: clamp(132px, 21.5dvh, 160px);
+    height: auto !important;
   }
 }
 
 @media (max-height: 700px) {
   .anc-b-figure__sprite-wrap {
-    --anc-fighter-size: clamp(78px, 14dvh, 114px);
+    --anc-fighter-size: clamp(74px, 13dvh, 104px);
   }
   .anc-b-dock-skill-card {
-    height: clamp(126px, 21dvh, 148px);
+    height: auto !important;
     padding: 4px;
   }
   .anc-b-dock-skill-card .anc-skill-card__inner {
     gap: 3px;
-  }
-  .anc-b-dock-skill-card .anc-skill-card__art {
-    min-height: 36px;
   }
   .anc-b-dock-skill-card .anc-skill-card__metrics {
     padding: 3px;
