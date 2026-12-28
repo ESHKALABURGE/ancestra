@@ -14,7 +14,7 @@ import { PLACEHOLDER_CLASSES } from "../packages/game-rules/src/placeholders/pla
 export const TEST_EX_EXTRA_STRENGTH = 5;
 
 const stronger = (effect: SkillEffect): SkillEffect =>
-  "strength" in effect ? { ...effect, strength: effect.strength + TEST_EX_EXTRA_STRENGTH } : effect;
+  "strength" in effect && effect.effect !== "mana" ? { ...effect, strength: effect.strength + TEST_EX_EXTRA_STRENGTH } : effect;
 
 /**
  * A combo on every attack, so the tests of what a browser is sent can look for it. It never changes a fight: a

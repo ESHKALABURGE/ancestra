@@ -32,6 +32,15 @@ export interface BattleSettings {
     /** A rare skill with Invisible. */
     invisibleOnRare: number;
   };
+  /** Mana (7.3). Every creature has its own, and pays for its skills with it. */
+  mana: {
+    /** What a creature holds as the battle starts. The bar holds `FULL_MANA` at most. */
+    start: number;
+    /** What it gains at the start of each of its turns. A boss may gain more. */
+    eachTurn: number;
+    /** What Rest gives on top of that. */
+    rest: number;
+  };
   /**
    * Owner: Jason (#136, creatures.md section 8). A skill carries a whole-number tier and a rare mark, not a
    * named rarity: 1 is Common, 2 is Uncommon and 3 is Rare. A skill marked rare is always rare.
@@ -85,6 +94,8 @@ export const STARTING_BATTLE_SETTINGS: BattleSettings = {
     invisible: 2,
     invisibleOnRare: 4,
   },
+  // With the gain of its first turn, a creature has 5 to spend at once.
+  mana: { start: 3, eachTurn: 2, rest: 2 },
   // Jason's levels (#136): tier 1 is common, tier 2 is uncommon, tier 3 or a rare mark is rare.
   rarityByTier: { uncommonFromTier: 2, rareFromTier: 3 },
   // Half of an ordinary skill, which has a strength of 30 (creatures.md 4.3 and 6.2).
