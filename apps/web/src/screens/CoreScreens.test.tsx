@@ -81,6 +81,7 @@ const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-27",
   energy: 60,
+  resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
 
@@ -248,6 +249,15 @@ describe("coreScreenStyles", () => {
 });
 
 describe("Game shell & Sunlit Shrine Loading Screen", () => {
+  test("the top bar counts down to the moment the server gave", () => {
+    vi.useFakeTimers({ now: SAMPLE_ME.resetsAt - (4 * 60 + 5) * 60_000, toFake: ["Date"] });
+    serverSays({ me: SAMPLE_ME, tasks: null, feed: [], unlocks: null });
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*4h 05m/);
+    vi.setSystemTime(SAMPLE_ME.resetsAt);
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*now/);
+    vi.useRealTimers();
+  });
+
   test("renders Sunlit Shrine Loading Screen with animated CreatureSprite while me loads", () => {
     serverSays({ me: undefined });
     const html = renderToStaticMarkup(<Game />);
