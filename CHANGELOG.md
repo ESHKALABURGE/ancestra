@@ -2,6 +2,14 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 1.1.2: Upright on an iPhone
+
+29 December 2026
+
+### Fixed
+
+- **Upright on an iPhone.** In fights on an iPhone, creatures stood upside down or had the wrong size. They stand on their feet again.
+
 ## 1.1.1: Season 0, for real
 
 29 December 2026

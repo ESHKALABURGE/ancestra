@@ -1066,7 +1066,7 @@ test("fighters keep their size next to each other: each class by its story, and 
   }
   expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.35;");
   expect(cssRule(".anc-b-figure")).toContain("--scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));");
-  expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(tan(atan2(calc(var(--fighter) * var(--scale)), 96px)));");
+  expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(var(--fit, 1));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform-origin: center bottom;");
 });
 
