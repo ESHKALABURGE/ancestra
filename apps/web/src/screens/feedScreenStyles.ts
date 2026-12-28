@@ -7,7 +7,7 @@ export const feedScreenCss = `
 .anc-fd h2 { margin: 0; padding: 10px 0 8px; color: var(--anc-heading); font: 800 1.35rem/1.35 var(--anc-font-heading); }
 .anc-fd section + section h2 { padding-top: 22px; }
 .anc-fd ol { margin: 0; padding: 0; list-style: none; }
-.anc-fd li { background: linear-gradient(90deg, transparent, var(--anc-line) 6% 94%, transparent) top / 100% 1px no-repeat; }
+.anc-fd li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: start; column-gap: 6px; background: linear-gradient(90deg, transparent, var(--anc-line) 6% 94%, transparent) top / 100% 1px no-repeat; }
 
 .anc-fd-row { display: grid; grid-template: "medal who task xp more" minmax(54px, auto) / 38px 240px minmax(0, 1fr) auto 30px; align-items: center; column-gap: 16px; width: 100%; margin: 0; padding: 0 6px; border: 0; border-radius: 14px; background: none; color: inherit; font: 700 1.12rem/1.3 var(--anc-font-body); text-align: left; }
 button.anc-fd-row { cursor: pointer; touch-action: manipulation; }
@@ -36,12 +36,33 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-fd-talk b { display: block; color: var(--anc-heading); font-size: 1rem; }
 .anc-fd-entry > .anc-button, .anc-fd-talk > .anc-button { justify-self: start; min-width: 150px; }
 
+/* the photo of an entry: a camera at the end of its row, gold once there is one, and the photo in the opened entry */
+.anc-photo-mark { display: grid; place-items: center; width: 44px; height: 54px; margin: 0; padding: 0; border: 0; background: none; color: var(--anc-quiet); cursor: pointer; touch-action: manipulation; }
+.anc-photo-mark__in { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 1.5px var(--anc-rim-dark), 0 2px 4px rgba(0, 0, 0, 0.35); color: var(--anc-rim); }
+.anc-photo-mark--add .anc-photo-mark__in { background: none; box-shadow: inset 0 0 0 1.5px var(--anc-line); color: var(--anc-quiet); }
+.anc-photo-mark:disabled { opacity: 0.5; cursor: default; }
+.anc-photo-mark:focus-visible { outline: 0; }
+.anc-photo-mark:focus-visible .anc-photo-mark__in { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
+.anc-photo-error { color: #8A3518; font-weight: 700; }
+.anc-fd li > .anc-photo-error { grid-column: 1 / -1; padding: 0 6px 10px 60px; }
+.anc-photo { display: grid; gap: 14px; }
+.anc-photo__frame { display: grid; place-items: center; min-height: 200px; overflow: hidden; border-radius: 16px; background: var(--anc-hole); box-shadow: 0 0 0 1px #1B1226, 0 0 0 3px #C08A3A, 0 4px 6px rgba(0, 0, 0, 0.4); color: #FBEBC4; }
+.anc-photo__frame img { display: block; max-width: 100%; max-height: min(52vh, 460px); }
+.anc-photo__change { display: flex; flex-wrap: wrap; gap: 12px; }
+.anc-photo__change > .anc-button { min-width: 150px; gap: 8px; }
+@media (hover: hover) { .anc-photo-mark--add:hover .anc-photo-mark__in { color: var(--anc-heading); box-shadow: inset 0 0 0 1.5px var(--anc-heading); } }
+
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-fd { padding: 8px 14px 12px; }
   .anc-fd h2 { padding: 8px 0 6px; font-size: 1.12rem; }
   .anc-fd section + section h2 { padding-top: 12px; }
   .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 20px; column-gap: 10px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
   .anc-fd-row .anc-medal { width: 34px; height: 34px; }
+  .anc-fd li { grid-template-columns: minmax(0, 1fr) 40px; column-gap: 2px; }
+  .anc-photo-mark { width: 40px; height: 50px; }
+  .anc-photo-mark__in { width: 30px; height: 30px; }
+  .anc-fd li > .anc-photo-error { padding: 0 0 8px 44px; font-size: 0.88rem; }
+  .anc-photo__change > .anc-button { flex: 1; min-width: 0; padding: 0 10px; }
   .anc-fd-row__who { align-self: start; font-size: 0.88rem; font-weight: 600; }
   .anc-fd-row__said { grid-column: 2 / -1; padding: 4px 0 2px; font-size: 0.88rem; }
   .anc-fd-entry { gap: 12px; padding: 18px 16px; font-size: 1rem; }

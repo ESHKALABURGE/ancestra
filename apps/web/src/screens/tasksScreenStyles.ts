@@ -162,9 +162,13 @@ export const tasksScreenCss = `
 .anc-tk-later .anc-plate__label { max-width: 100%; }
 .anc-tk-skill__foot { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 10px 6px 4px 0; }
 .anc-tk-skill__foot p { flex: 1; margin: 0; color: var(--anc-quiet); font-weight: 700; line-height: 1.35; }
-.anc-tk-logged { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
-.anc-tk-logged > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-tk-logged { flex: 1; display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; font-weight: 700; }
+.anc-tk-logged li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.anc-tk-logged__label { flex: 0 1 auto; min-width: 0; }
 .anc-tk-logged .anc-plate__tick { flex: none; background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
+.anc-photo-add { flex: none; gap: 7px; white-space: nowrap; }
+.anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: #3B6A22; white-space: nowrap; }
+.anc-tk-logged .anc-photo-error { flex: 1 0 100%; color: #8A3518; }
 .anc-tk-log { min-width: 230px; height: 54px; font-size: 1.3rem; gap: 12px; }
 .anc-tk-log small { font: 800 1.06rem/1 var(--anc-font-body); }
 .anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }

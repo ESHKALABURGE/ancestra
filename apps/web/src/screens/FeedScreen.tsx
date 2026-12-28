@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { EntryPhoto, PhotoMark } from "../photo/EntryPhoto";
 import { Button, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { AskText } from "./AskText";
@@ -96,8 +97,9 @@ export function byDay(feed: readonly FeedEntry[], now: number): { day: string; e
   return days;
 }
 
-/** Whether there is more to an entry than its row: something to do with it, or an objection to read in full. */
-export const hasMore = ({ mine, removed, canObject, objections }: FeedEntry) => (mine && !removed) || canObject || objections.length > 0;
+/** Whether there is more to an entry than its row: something to do with it, a photo, or an objection to read in full. */
+export const hasMore = ({ mine, removed, canObject, objections, photoAddedAt }: FeedEntry) =>
+  (mine && !removed) || canObject || objections.length > 0 || photoAddedAt !== undefined;
 
 const Time = ({ at }: { at: number }) => <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>;
 
@@ -137,7 +139,7 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
 
 export interface EntryPageProps {
   entry: FeedEntry;
-  /** The place for "See photo". */
+  /** The place for its photo. */
   photo?: ReactNode;
   sending: boolean;
   onRemove: () => void;
@@ -240,6 +242,7 @@ export function FeedView({ feed, now, onOpen }: { feed: readonly FeedEntry[]; no
             {entries.map((entry) => (
               <li key={entry.id}>
                 <Row entry={entry} onOpen={() => onOpen(entry.id)} />
+                <PhotoMark entry={entry} onOpen={() => onOpen(entry.id)} />
               </li>
             ))}
           </ol>
@@ -269,6 +272,7 @@ export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] |
           <EntryPage
             key={entry.id}
             entry={entry}
+            photo={<EntryPhoto entry={entry} />}
             sending={sending}
             onRemove={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)}
             onObject={(reason) => send(() => object({ entryId: entry.id, reason }), "Your objection was sent.")}

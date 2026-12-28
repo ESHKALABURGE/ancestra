@@ -21,6 +21,7 @@ import { FeedScreen, RemoveEntry, type FeedEntry } from "./FeedScreen";
 import { TasksScreen } from "./TasksScreen";
 
 vi.mock("convex/react", () => ({
+  useAction: vi.fn(),
   useQuery: vi.fn(),
   useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));

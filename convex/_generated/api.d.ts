@@ -56,6 +56,7 @@ import type * as matchShape from "../matchShape.js";
 import type * as matchTimer from "../matchTimer.js";
 import type * as matches from "../matches.js";
 import type * as objections from "../objections.js";
+import type * as photos from "../photos.js";
 import type * as pictures from "../pictures.js";
 import type * as players from "../players.js";
 import type * as presence from "../presence.js";
@@ -141,6 +142,7 @@ declare const fullApi: ApiFromModules<{
   matchTimer: typeof matchTimer;
   matches: typeof matches;
   objections: typeof objections;
+  photos: typeof photos;
   pictures: typeof pictures;
   players: typeof players;
   presence: typeof presence;

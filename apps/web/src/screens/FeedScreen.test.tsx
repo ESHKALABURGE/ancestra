@@ -6,7 +6,7 @@ import { buttonsIn, read } from "./pvpTestKit";
 import { when } from "./when";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
-vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
+vi.mock("convex/react", () => ({ useAction: vi.fn(), useQuery: vi.fn(), useMutation: vi.fn() }));
 const entry = (details: Partial<FeedEntry> = {}): FeedEntry => ({
   id: "entry-1" as FeedEntry["id"],
   who: "Ada",

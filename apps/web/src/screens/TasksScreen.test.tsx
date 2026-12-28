@@ -7,7 +7,7 @@ import { RoadBar } from "./RoadBar";
 import { placeholderPainting } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { SkillPane, TasksScreen, TasksView, type TasksViewProps } from "./TasksScreen";
-import { branchesOf, logPicks, pickKey, picksAfterPress, skillView, weekWords, xpOf, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
+import { branchesOf, logPicks, pickKey, picksAfterPress, skillView, weekWords, xpOf, type Logged, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
 import { tasksScreenCss } from "./tasksScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
@@ -279,19 +279,19 @@ describe("logging", () => {
   const picks = [LIST.tasks[0]!, LIST.tasks[3]!, LIST.quests![0]!];
 
   test("sends the ids of tasks and quests one after the other", async () => {
-    const tick = vi.fn().mockResolvedValue(null);
+    const tick = vi.fn().mockImplementation(async ({ taskId }) => `entry of ${taskId}`);
     const onLogged = vi.fn();
     await logPicks(picks, tick, onLogged);
     expect(tick.mock.calls).toEqual([[{ taskId: "run-1" }], [{ taskId: "stretch" }], [{ taskId: "route" }]]);
-    expect(onLogged).toHaveBeenCalledTimes(3);
+    expect(onLogged.mock.calls).toEqual(picks.map((item) => [{ item, entryId: `entry of ${item.id}` }]));
   });
 
   test("stops at one the server refuses, so that one and the rest stay picked", async () => {
-    const tick = vi.fn().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("no"));
+    const tick = vi.fn().mockResolvedValueOnce("entry-1").mockRejectedValueOnce(new Error("no"));
     const onLogged = vi.fn();
     await expect(logPicks(picks, tick, onLogged)).rejects.toThrow("no");
     expect(tick).toHaveBeenCalledTimes(2);
-    expect(onLogged.mock.calls).toEqual([[picks[0]]]);
+    expect(onLogged.mock.calls).toEqual([[{ item: picks[0], entryId: "entry-1" }]]);
   });
 });
 
@@ -350,11 +350,11 @@ describe("an activity with branches", () => {
 });
 
 test("what was logged shows with the place for a photo right after it, until something else is picked", () => {
-  const logged = [LIST.tasks[1]!];
-  const afterLog = vi.fn(() => <button type="button">Add photo</button>);
+  const logged = [LIST.tasks[1]!, LIST.tasks[3]!].map((item) => ({ item, entryId: `entry of ${item.id}` as Logged["entryId"] }));
+  const afterLog = vi.fn((_logged: Logged) => <button type="button">Add photo</button>);
   const words = (more: Partial<TasksViewProps>) => say(<TasksView {...viewProps({ logged, afterLog, ...more })} />);
-  expect(words({})).toContain("Logged Label of run-3 Add photo");
-  expect(afterLog).toHaveBeenCalledWith(logged);
+  expect(words({})).toContain("Logged Label of run-3 Add photo Logged Label of stretch Add photo");
+  expect(afterLog.mock.calls).toEqual(logged.map((one) => [one]));
   expect(words({ picks: [LIST.tasks[0]!] })).not.toContain("Add photo");
   expect(words({ logged: [] })).not.toContain("Add photo");
 });

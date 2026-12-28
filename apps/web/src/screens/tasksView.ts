@@ -105,14 +105,17 @@ export function xpOf(picks: readonly Loggable[], tasks: readonly TaskItem[]): nu
 
 export const replaces = (item: Loggable): boolean => isTask(item) && item.tickedInstead !== undefined;
 
+/** Something that was just logged, with the entry it became. */
+export interface Logged {
+  item: Loggable;
+  entryId: FunctionReturnType<typeof api.tasks.tick>;
+}
+
 /** Logs the picks one after the other: each is its own entry. If the server refuses one, that one and the rest stay picked. */
 export async function logPicks(
   picks: readonly Loggable[],
-  tick: (args: { taskId: string }) => Promise<unknown>,
-  onLogged: (item: Loggable) => void,
+  tick: (args: { taskId: string }) => Promise<Logged["entryId"]>,
+  onLogged: (logged: Logged) => void,
 ): Promise<void> {
-  for (const item of picks) {
-    await tick({ taskId: item.id });
-    onLogged(item);
-  }
+  for (const item of picks) onLogged({ item, entryId: await tick({ taskId: item.id }) });
 }

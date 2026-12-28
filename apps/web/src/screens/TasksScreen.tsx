@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { AddPhoto } from "../photo/EntryPhoto";
 import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
@@ -21,6 +22,7 @@ import {
   xpOf,
   type Activity,
   type Loggable,
+  type Logged,
   type QuestItem,
   type SkillItem,
   type SkillView,
@@ -226,9 +228,9 @@ export interface SkillPaneProps {
   view: SkillView;
   picks: readonly Loggable[];
   /** What was logged just now. It shows beside the button until something else is picked. */
-  logged: readonly Loggable[];
-  /** Goes right after what was logged: the place for "Add photo". */
-  afterLog?: (logged: readonly Loggable[]) => ReactNode;
+  logged: readonly Logged[];
+  /** Goes right after each thing that was logged: the place for "Add photo". */
+  afterLog?: (logged: Logged) => ReactNode;
   sending: boolean;
   onPress: (item: Loggable) => void;
   onLog: () => void;
@@ -317,13 +319,17 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
       <footer className="anc-tk-skill__foot">
         {quest && <p>{quest.whatCounts}</p>}
         {picks.length === 0 && logged.length > 0 && (
-          <div className="anc-tk-logged">
-            <span className="anc-plate__tick" aria-hidden="true">
-              <CorePixelIcon name="check" scale={1} />
-            </span>
-            <span role="status">Logged {logged.map((item) => item.label).join(", ")}</span>
-            {afterLog?.(logged)}
-          </div>
+          <ul className="anc-tk-logged">
+            {logged.map((one) => (
+              <li key={one.entryId}>
+                <span className="anc-plate__tick" aria-hidden="true">
+                  <CorePixelIcon name="check" scale={1} />
+                </span>
+                <span className="anc-tk-logged__label" role="status">Logged {one.item.label}</span>
+                {afterLog?.(one)}
+              </li>
+            ))}
+          </ul>
         )}
         <Button variant="primary" className="anc-tk-log" disabled={picks.length === 0 || sending} onClick={onLog}>
           {sending ? "Saving…" : picks.length > 1 ? `Log ${picks.length}` : picks.some(replaces) ? "Change" : "Log"}
@@ -378,7 +384,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const { message, run } = useAction();
   const [open, setOpen] = useState<string | null>(initialSkill);
   const [picks, setPicks] = useState<readonly Loggable[]>([]);
-  const [logged, setLogged] = useState<readonly Loggable[]>([]);
+  const [logged, setLogged] = useState<readonly Logged[]>([]);
   const [sending, setSending] = useState(false);
   const [map, setMap] = useState<{ from: string | null } | null>(null);
 
@@ -407,9 +413,9 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
       setSending(true);
       setLogged([]);
       try {
-        await logPicks(picks, tick, (item) => {
-          setPicks((left) => left.filter((one) => one.id !== item.id));
-          setLogged((done) => [...done, item]);
+        await logPicks(picks, tick, (one) => {
+          setPicks((left) => left.filter(({ id }) => id !== one.item.id));
+          setLogged((done) => [...done, one]);
         });
       } finally {
         setSending(false);
@@ -422,6 +428,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
       open={open}
       picks={picks}
       logged={logged}
+      afterLog={({ item, entryId }) => <AddPhoto entryId={entryId} task={item.label} />}
       sending={sending}
       message={message}
       onOpen={openSkill}
