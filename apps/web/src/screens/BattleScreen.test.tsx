@@ -1064,7 +1064,7 @@ test("fighters keep their size next to each other: each class by its story, and 
   for (const [who, scale] of Object.entries({ gravorn: 1.24, briaroth: 1.18, emberoth: 1.15, noctharn: 0.98, thalune: 0.92, zephyrn: 0.85, wanderyn: 0.82 })) {
     expect(fightScreenCss).toContain(`.anc-b-figure--${who} { --anc-class-scale: ${scale}; }`);
   }
-  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.12; }");
+  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.35;");
   expect(cssRule(".anc-b-figure")).toContain("--scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(tan(atan2(calc(var(--fighter) * var(--scale)), 96px)));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform-origin: center bottom;");

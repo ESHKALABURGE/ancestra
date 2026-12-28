@@ -677,6 +677,7 @@ export function BattleScreen({
           creatures={view.creatures}
           partsById={partsById}
           words={`${first.id === view.bossId ? "The boss" : first.side === "wild" ? `Wild ${first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
+          boss={view.creatures.find(({ id }) => id === view.bossId)}
           onSkip={skipOpening}
         />
       )}

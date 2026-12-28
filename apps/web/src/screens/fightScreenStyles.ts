@@ -63,7 +63,10 @@ export const fightScreenCss = `
 .anc-b-figure--thalune { --anc-class-scale: 0.92; }
 .anc-b-figure--zephyrn { --anc-class-scale: 0.85; }
 .anc-b-figure--wanderyn { --anc-class-scale: 0.82; }
-.anc-b-figure--boss { --anc-boss-scale: 1.12; }
+/* The boss is the biggest one there, in front of its helpers, and its name is over its bars. */
+.anc-b-figure--boss { --anc-boss-scale: 1.35; z-index: 3; }
+.anc-b-figure--boss[data-slot="0"] { --over: 186px; }
+.anc-b-team[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: 14cqw; }
 .anc-b-figure__hit { position: absolute; inset: 0; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .anc-b-figure__hit:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; border-radius: 28px; }
 .anc-b-figure__sprite-wrap { position: absolute; z-index: 2; left: 50%; bottom: 0; display: flex; align-items: flex-end; justify-content: center; width: calc(var(--fighter) * var(--scale)); height: calc(var(--fighter) * var(--scale)); margin-left: calc(var(--fighter) * var(--scale) / -2); transform-origin: center bottom; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.5)); }
@@ -80,7 +83,10 @@ export const fightScreenCss = `
 
 /* The bars stand on the head, or on a crown that is taller than the picture (--anc-reach). */
 .anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) + 4px); display: grid; justify-items: center; gap: 5px; width: 86%; transform: translateX(-50%); pointer-events: none; }
-.anc-b-plate__crown { position: absolute; left: -20px; top: -12px; z-index: 2; color: var(--anc-color-gold-bright); filter: drop-shadow(0 2px 0 var(--anc-color-ink)); }
+/* A long name goes past the bar on both sides and does not make it longer. */
+.anc-b-figure--boss .anc-b-plate { grid-template-columns: minmax(0, 1fr); }
+.anc-b-plate__boss { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--anc-color-gold-bright); font: 800 1rem/1.2 var(--anc-font-heading); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
+.anc-b-plate__boss > svg { flex: none; filter: drop-shadow(0 2px 0 var(--anc-color-ink)); }
 .anc-b-hp { position: relative; width: 100%; height: 22px; padding: 2px; overflow: hidden; border-radius: 99px; background: #24150C; box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 0 3.5px #A0713A, 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-hp > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#9BE06A, #4A8F2E 60%, #33691C); transition: width 420ms var(--anc-soft-ease); }
 .anc-b-hp[data-low] > i { background: linear-gradient(#FF9A6E, #C2452F 60%, #7D1C10); }
@@ -311,12 +317,15 @@ export const fightScreenCss = `
   .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); }
   .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: calc(33cqh - 13px - max(-13px, var(--rise))); z-index: 2; }
   .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
+  /* The boss stands in the middle of its side, where nothing is above it, and its first helper goes up into the corner. */
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss[data-slot="0"] { --anc-boss-scale: 1.5; --in: 23cqw; --up: 6cqh; z-index: 2; }
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); z-index: 1; }
   .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) + max(-13px, var(--rise))); gap: 3px; width: 88px; }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-hp > b { font-size: 0.8rem; }
   .anc-b-mana { gap: 1px; width: calc(100% - 10px); height: 8px; margin-top: -4px; padding: 1.5px 2px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-mana > b { font-size: 1.06rem; }
-  .anc-b-plate__crown { left: -16px; top: -10px; }
+  .anc-b-plate__boss { gap: 5px; font-size: 0.94rem; }
   /* next to the bar, on the side of the middle: there is no room above the first one */
   .anc-b-effects { bottom: 0; left: calc(100% + 7px); gap: 5px; }
   .anc-b-figure--wild .anc-b-effects { left: auto; right: calc(100% + 7px); flex-direction: row-reverse; }

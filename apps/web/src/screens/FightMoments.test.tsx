@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
 import { FightOpening, metWords, TurnCall, useFightOpening } from "./FightMoments";
-import { useFightPlayback, type Playable } from "./fightPlayback";
+import { FIGHT_PACE, signLasts, useFightPlayback, type Playable } from "./fightPlayback";
 import type { Fighter } from "./FightStage";
 import { heard } from "./fightTestKit";
 
@@ -47,6 +47,19 @@ test("the sign says who goes first, shows who comes after, and a press takes it 
   expect(html).toContain('<h2 role="status">Wild Cedar goes first</h2>');
   expect(html.match(/<li /g)).toHaveLength(3);
   expect(html).toContain('aria-label="Skip"');
+});
+
+test("in a boss fight the sign is the entrance of the boss: its name on top, and who goes first under it", () => {
+  const boss = { ...wild, name: "Made-up Boss" };
+  const html = renderToStaticMarkup(<FightOpening order={["mine", "wild"]} creatures={[mine, boss]} partsById={noParts} words="Alder goes first" boss={boss} onSkip={() => {}} />);
+  expect(heard(html)).toMatch(/Made-up Boss.*Alder goes first/);
+  expect(html.match(/<li /g)).toHaveLength(2);
+});
+
+test("a sign that was up while the last effect faded is not waited for twice", () => {
+  expect(signLasts()).toBe(FIGHT_PACE.announce);
+  expect(signLasts(300)).toBe(FIGHT_PACE.announce - 300);
+  expect(signLasts(5000)).toBe(FIGHT_PACE.gain);
 });
 
 test("a turn is called with who acts, the card and on whom; a card nobody knows stays a question mark", () => {

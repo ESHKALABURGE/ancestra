@@ -88,12 +88,13 @@ export function useFightOpening(fightId: string | null, begins: boolean, ordinar
 /** As many turns as stand on the sign: the first one large, and these after it. */
 const NEXT_ON_THE_SIGN = 5;
 
-/** The sign that says who goes first, and who comes after. A press anywhere takes it away. */
+/** The sign that says who goes first, and who comes after. In a boss fight it is the entrance of the boss: its face and its name stand on top. A press anywhere takes it away. */
 export function FightOpening({
   order,
   creatures,
   partsById,
   words,
+  boss,
   onSkip,
 }: {
   /** Whose turns come, from the first one on. */
@@ -102,18 +103,22 @@ export function FightOpening({
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
   /** "Wild Zephyrn goes first". */
   words: string;
+  boss?: Fighter & { name?: string };
   onSkip: () => void;
 }) {
-  const [first, ...next] = order.slice(0, NEXT_ON_THE_SIGN + 1).map((id) => creatures.find((creature) => creature.id === id));
-  if (!first) return null;
+  const turns = order.slice(0, NEXT_ON_THE_SIGN + 1).map((id) => creatures.find((creature) => creature.id === id));
+  if (!turns[0]) return null;
+  const first = boss ?? turns[0];
+  const next = boss ? turns.slice(0, NEXT_ON_THE_SIGN) : turns.slice(1);
   const face = (creature: Fighter) => <FighterFace classId={creature.classId} parts={partsById.get(creature.id) ?? []} />;
   return (
     <div className="anc-b-open">
-      <div className="anc-b-open__sign" data-side={first.side}>
+      <div className="anc-b-open__sign" data-side={first.side} data-boss={boss ? "" : undefined}>
         <span className="anc-b-open__first" aria-hidden="true">
           {face(first)}
         </span>
-        <h2 role="status">{words}</h2>
+        <h2 role={boss?.name ? undefined : "status"}>{boss?.name ?? words}</h2>
+        {boss?.name && <p role="status">{words}</p>}
         <ol aria-hidden="true">
           {next.map((creature, place) => creature && <li key={place} data-side={creature.side} style={{ "--place": place } as CSSProperties}>{face(creature)}</li>)}
         </ol>

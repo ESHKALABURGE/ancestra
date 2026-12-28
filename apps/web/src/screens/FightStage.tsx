@@ -344,7 +344,12 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     <span className="anc-sr-only">
                       <strong>{name}</strong> {boss && <span>{BOSS_WORD}</span>} {creature.defeated && "Defeated"}
                     </span>
-                    {boss && <PixelIcon name="crown" scale={2} className="anc-b-plate__crown" />}{" "}
+                    {boss && (
+                      <span className="anc-b-plate__boss" aria-hidden="true">
+                        <PixelIcon name="crown" scale={2} />
+                        <b>{name}</b>
+                      </span>
+                    )}{" "}
                     <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
                     <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} spends={creature.id === turnId ? spends : 0} gain={gains?.[creature.id]} />{" "}
                     <Effects effects={creature.effects} />{" "}

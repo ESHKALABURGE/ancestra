@@ -28,6 +28,7 @@ export const fightMomentsCss = `
 .anc-b-open__skip { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .anc-b-open__sign { position: relative; display: grid; justify-items: center; gap: 12px; min-width: 380px; padding: 62px 40px 22px; border-radius: 26px; background: ${WOOD}; box-shadow: ${FRAME}; animation: anc-b-sign 420ms cubic-bezier(0.2, 1.2, 0.4, 1) 260ms both; }
 .anc-b-open__sign h2 { margin: 0; color: var(--anc-color-gold-bright); font: 800 1.9rem/1.2 var(--anc-font-heading); text-align: center; text-shadow: 0 2px 0 var(--anc-color-ink); }
+.anc-b-open__sign p { margin: -8px 0 0; color: var(--anc-color-parchment-light); font-weight: 700; }
 .anc-b-open__first { --anc-face: 104; position: absolute; top: -56px; }
 .anc-b-open__sign .anc-face { box-shadow: 0 0 0 4px ${YOURS}, 0 0 0 7px var(--anc-rim-dark), 0 4px 8px rgba(0, 0, 0, 0.5); }
 .anc-b-open__sign[data-side="wild"] .anc-b-open__first .anc-face, .anc-b-open li[data-side="wild"] .anc-face { box-shadow: 0 0 0 4px ${THEIRS}, 0 0 0 7px var(--anc-rim-dark), 0 4px 8px rgba(0, 0, 0, 0.5); }

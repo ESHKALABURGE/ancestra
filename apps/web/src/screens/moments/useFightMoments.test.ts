@@ -80,6 +80,10 @@ test("a boss is a boss only the first time", () => {
   noteFirstWin(true);
   look({ ...over, bossId: "w" });
   expect(all()).toMatchObject([{ kind: "boss", boss: { name: "Thalune" } }]);
+  look({ ...going, bossId: "w", fightId: "h" });
+  noteFirstWin(true);
+  look({ ...over, bossId: "w", fightId: "h", creatures: [mine, { ...wild(), name: "Made-up Boss" }] });
+  expect(all()).toMatchObject([{ kind: "boss", boss: { name: "Made-up Boss" } }]);
   look({ ...going, bossId: "w", fightId: "g" });
   look({ ...over, bossId: "w", fightId: "g" });
   expect(all()).toMatchObject([{ kind: "win" }]);
