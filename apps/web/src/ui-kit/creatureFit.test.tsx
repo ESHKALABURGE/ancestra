@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { BODY_FIT, DEFAULT_PART_FIT, PART_FIT, fitPart, partFit, type Piece, type Point } from "./creatureFit";
+import { BODY_FIT, CROWN_TOP, DEFAULT_PART_FIT, PART_FIT, crownReach, fitPart, partFit, type Piece, type Point } from "./creatureFit";
 import { CreatureSprite, buildCreatureLayers, type CreatureLayer, type CreaturePartSlot, type CreatureSpritePart } from "./index";
 import { CREATURE_CLASS_IDS, CREATURE_PART_SLOTS } from "./creatureRegistry";
 
@@ -96,6 +96,21 @@ describe("eyes", () => {
 });
 
 describe("crowns", () => {
+  test("every crown says how high it is painted, so that what stands above a creature starts over it", () => {
+    expect(Object.keys(CROWN_TOP).sort()).toEqual(Object.keys(PART_FIT.crown).sort());
+    // Two tall pairs of horns on the body with the highest head go past its picture. A band of dew does not.
+    for (const horns of ["furnace-horns", "gale-horns"]) expect(crownReach(BODY_FIT.gravorn, horns), horns).toBeCloseTo(1.11, 1);
+    expect(crownReach(BODY_FIT.thalune, "dew-drops")).toBeLessThan(0.95);
+    // Never lower than the head itself, and a crown without a line counts too.
+    for (const id of CREATURE_CLASS_IDS) {
+      for (const crown of ["made-tomorrow", ...Object.keys(CROWN_TOP)]) {
+        const reach = crownReach(BODY_FIT[id], crown);
+        expect(reach, `${crown} on ${id}`).toBeGreaterThanOrEqual(1 - BODY_FIT[id].top.at[1] / 512);
+        expect(reach, `${crown} on ${id}`).toBeLessThan(1.2);
+      }
+    }
+  });
+
   test("a band rests on the brow, with its back behind the head", () => {
     for (const id of CREATURE_CLASS_IDS) {
       const pieces = fitPart(BODY_FIT[id], "crown", "ember-circlet");

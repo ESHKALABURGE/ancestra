@@ -113,6 +113,7 @@ export {
   resolveCreatureArmRightPath,
   resolveCreatureMantleBackPath,
   buildCreatureLayers,
+  creatureReach,
   type RootClassId,
   type CreatureClassId,
   type CreaturePartSlot,

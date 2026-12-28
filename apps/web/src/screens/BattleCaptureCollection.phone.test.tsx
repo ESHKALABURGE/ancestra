@@ -440,7 +440,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
   test("three against three stand on the painting without touching, and their Health can be read", () => {
     const at = (slot: number) => {
       const body = rule(phoneCss, `.anc-b-team[data-team-size="3"] > [data-slot="${slot}"]`);
-      return { x: Number(/--in: ([\d.]+)cqw/.exec(body)![1]), y: Number(/--up: ([\d.]+)cqh/.exec(body)![1]) };
+      return { x: Number(/--in: ([\d.]+)cqw/.exec(body)![1]), y: Number(/--up: (?:calc\()?([\d.]+)cqh/.exec(body)![1]) };
     };
     const places = [0, 1, 2].map(at);
     // Each is at most 30% wide, so one side ends before the middle of the screen.

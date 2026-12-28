@@ -89,7 +89,8 @@ export const teamScreenCss = `
 @container anc-team (max-width: 345px) { .anc-coll { --anc-face: 52; } }
 
 .anc-stage { position: relative; min-height: 0; overflow-x: clip; overflow-y: visible; }
-.anc-stage > .anc-fig { --anc-fig: 440; position: absolute; z-index: 11; left: 50%; bottom: -26px; margin-left: -220px; pointer-events: none; }
+/* A tall crown (--anc-reach) stays under the top of the stage. */
+.anc-stage > .anc-fig { --anc-fig: min(440, 405 / var(--anc-reach, 1)); position: absolute; z-index: 11; left: 50%; bottom: -26px; margin-left: calc(var(--anc-fig) * -0.5px); pointer-events: none; }
 .anc-faces { --anc-face: 88; position: absolute; z-index: 9; left: 48px; top: 18px; display: grid; gap: 14px; }
 .anc-faces:hover, .anc-faces:focus-within { z-index: 20; }
 .anc-facebtn { position: relative; border-radius: 50%; }
@@ -120,7 +121,7 @@ export const teamScreenCss = `
   .anc-team { min-height: 0; }
   .anc-team[data-page="team"] { min-height: 560px; }
   .anc-team__tabs { width: auto; margin: 12px 16px 0; }
-  .anc-stage > .anc-fig { --anc-fig: 250; left: 98px; bottom: -20px; margin-left: 0; }
+  .anc-stage > .anc-fig { --anc-fig: min(250, 215 / var(--anc-reach, 1)); left: 223px; bottom: -20px; }
   .anc-faces { --anc-face: 58; left: 16px; top: 12px; gap: 9px; }
   .anc-stage__prev, .anc-stage__next { display: none; }
   .anc-teamsheet { padding: 16px 18px 28px; }

@@ -2,7 +2,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { CSSProperties, ReactNode } from "react";
 import type { api } from "../../../../convex/_generated/api";
-import { ClassEmblemIcon, CreatureSprite, getClassMeta, isCreatureClassId, SkillMetricIcon, type SkillMetricKind } from "../ui-kit";
+import { ClassEmblemIcon, creatureReach, CreatureSprite, getClassMeta, isCreatureClassId, SkillMetricIcon, type SkillMetricKind } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveCollectionCreatureParts, type CollectionVisualPart } from "./battleScreenStyles";
 import { creatureName, type Called } from "./creatureName";
@@ -23,11 +23,12 @@ export const shortName = ({ name, className }: Called): string => name ?? classN
 /** A standing creature. Its size comes from the page's own styles, as `--anc-fig` in pixels without a unit. */
 export function CreatureFigure({ creature, facing = "right", still, className }: { creature: Drawn; facing?: "right" | "left"; still?: boolean; className?: string }) {
   const classId = classOf(creature);
+  const parts = resolveCollectionCreatureParts(classId, creature.parts);
   return (
-    <div className={cx("anc-fig", className)}>
+    <div className={cx("anc-fig", className)} style={{ "--anc-reach": creatureReach(classId, parts) } as CSSProperties}>
       <CreatureSprite
         classId={classId}
-        parts={resolveCollectionCreatureParts(classId, creature.parts)}
+        parts={parts}
         facing={facing}
         scale={4}
         animate={still ? "none" : "idle"}

@@ -1,6 +1,6 @@
 // Canonical creature class metadata, 5-part anatomy, z-order layers, and calibrated per-class
 // Cartoon Cel-Shaded anchor sockets (#39, #523, D-23, amends D-83).
-import { BODY_FIT, DEFAULT_PART_FIT, fitPart, type BodyFit, type Piece, type Point } from "./creatureFit";
+import { BODY_FIT, DEFAULT_PART_FIT, crownReach, fitPart, type BodyFit, type Piece, type Point } from "./creatureFit";
 import type { CreatureLayer } from "./CreatureLayers";
 import type { PixelIconName } from "./PixelIcon";
 import { colors, CREATURE_NATIVE_SIZE } from "./tokens";
@@ -345,6 +345,15 @@ function mirrorLayerX(x: number, width: number, flipX: boolean): number {
 /** The name a picture is measured by: its file in the game, or the skill's own when the server sent the picture. */
 function pictureName(src: string, assetKey: string): string {
   return /^\/assets\/creatures\/[^/]+\/[^/]+\/([^/]+?)(?:-left|-right|-back)?\.png$/.exec(src)?.[1] ?? assetKey;
+}
+
+/** How high a creature stands with its crown on, as a share of the height of its picture. What stands above it starts there. */
+export function creatureReach(classId: string, parts: readonly CreaturePartSpec[]): number {
+  const crown = parts.find(({ part }) => part === "crown");
+  if (!crown) return 1 - getBodyFit(classId).top.at[1] / CREATURE_ART_CANVAS_SIZE;
+  const assetKey = crown.artAssetKey?.trim() || crown.skillId;
+  const src = crown.rarePartArtUrl?.trim() || crown.partArtUrl?.trim() || crown.artUrl?.trim() || "";
+  return crownReach(getBodyFit(classId), pictureName(src, assetKey));
 }
 
 /** Which layer a piece of a part is: the start of its id, and how far to the front it lies. */

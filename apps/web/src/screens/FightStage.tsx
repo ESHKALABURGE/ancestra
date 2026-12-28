@@ -7,6 +7,7 @@ import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/sr
 import {
   Button,
   CreatureSprite,
+  creatureReach,
   isUndiscoveredSkillCard,
   MysteryBattleCard,
   PixelIcon,
@@ -302,6 +303,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
             <h3 className="anc-sr-only">{side === "player" ? "Your team" : theirTitle}</h3>
             {team.map((creature, slot) => {
               const name = nameOf(creature.id);
+              const parts = [...(partsById.get(creature.id) ?? [])];
               const boss = creature.id === bossId;
               const targetable = Boolean(aiming?.targets.includes(creature.id));
               const struck = fx?.targetIds.includes(creature.id);
@@ -324,6 +326,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     fx?.attackerId === creature.id && "anc-b-figure--casting",
                     struck && (popups?.some((pop) => pop.tone === "damage") ? "anc-b-figure--hit-impact" : "anc-b-figure--buff-impact"),
                   )}
+                  style={{ "--anc-reach": creatureReach(creature.classId, parts) } as CSSProperties}
                   data-slot={slot}
                   data-fighter-id={creature.id}
                   data-fighter-side={side}
@@ -364,7 +367,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     <span className="anc-b-figure__sprite-wrap">
                       <CreatureSprite
                         classId={creature.classId}
-                        parts={[...(partsById.get(creature.id) ?? [])]}
+                        parts={parts}
                         facing={side === "wild" ? "left" : "right"}
                         scale={1}
                         animate={animation}

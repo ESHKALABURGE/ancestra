@@ -74,7 +74,8 @@ export const fightScreenCss = `
 @keyframes anc-b-aim { from { transform: scale(0.94); } to { transform: scale(1.05); } }
 @media (hover: hover) { .anc-b-figure:hover { z-index: 3; } .anc-b-figure__hit:hover .anc-b-figure__sprite-wrap { filter: drop-shadow(0 0 10px rgba(255, 225, 125, 0.95)); } }
 
-.anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--scale) * 0.95 + 4px); display: grid; justify-items: center; gap: 5px; width: 86%; transform: translateX(-50%); pointer-events: none; }
+/* The bars stand on the head, or on a crown that is taller than the picture (--anc-reach). */
+.anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) + 4px); display: grid; justify-items: center; gap: 5px; width: 86%; transform: translateX(-50%); pointer-events: none; }
 .anc-b-plate__crown { position: absolute; left: -20px; top: -12px; z-index: 2; color: var(--anc-color-gold-bright); filter: drop-shadow(0 2px 0 var(--anc-color-ink)); }
 .anc-b-hp { position: relative; width: 100%; height: 22px; padding: 2px; overflow: hidden; border-radius: 99px; background: #24150C; box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 0 3.5px #A0713A, 0 4px 6px rgba(0, 0, 0, 0.5); }
 .anc-b-hp > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#9BE06A, #4A8F2E 60%, #33691C); transition: width 420ms var(--anc-soft-ease); }
@@ -287,14 +288,15 @@ export const fightScreenCss = `
   .anc-b-met__cost { font-size: 0.94rem; }
 
   .anc-b-arena { grid-row: 2; }
-  .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc((1 + var(--anc-class-scale, 1)) / 2 * var(--anc-boss-scale, 1)); }
+  .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc((1 + var(--anc-class-scale, 1)) / 2 * var(--anc-boss-scale, 1)); --rise: calc(var(--fighter) * var(--scale) * (var(--anc-reach, 0) - 1) + 3px); }
   .anc-b-team > .anc-b-figure, .anc-b-team > [data-slot="0"]:not(:last-child) { --in: 5cqw; --up: 34cqh; }
   .anc-b-team > [data-slot="0"]:not(:last-child) { --up: 55cqh; }
   .anc-b-team > [data-slot="1"] { --in: 9cqw; --up: 12cqh; }
-  .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: 63.5cqh; }
+  /* There is no room above the first one: with a tall crown it stands that much lower. */
+  .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); }
   .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: 33cqh; z-index: 2; }
   .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
-  .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) - 13px); gap: 3px; width: 88px; }
+  .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) + max(-13px, var(--rise))); gap: 3px; width: 88px; }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-hp > b { font-size: 0.8rem; }
   .anc-b-mana { gap: 1px; width: calc(100% - 10px); height: 8px; margin-top: -4px; padding: 1.5px 2px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }

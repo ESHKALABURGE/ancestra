@@ -443,6 +443,54 @@ export const PART_FIT: { [Slot in CreaturePartSlot]: Record<string, FitBySlot[Sl
   },
 };
 
+/** The highest painted point of every crown, in the pixels of its 256 picture. */
+export const CROWN_TOP: Record<string, Point> = {
+  "spark-tuft": [157, 21],
+  "ember-circlet": [158, 59],
+  "flame-crest": [219, 40],
+  "furnace-horns": [54, 34],
+  "sunfire-halo": [135, 35],
+  "pebble-ring": [127, 67],
+  "slate-visor": [127, 52],
+  "boulder-brow": [136, 59],
+  "cliff-horns": [61, 48],
+  "mountain-crown": [129, 33],
+  "dew-drops": [127, 59],
+  "stream-fins": [86, 41],
+  "river-crest": [163, 21],
+  "tide-crown": [126, 47],
+  "ocean-halo": [123, 35],
+  "breath-plume": [157, 21],
+  "breeze-feathers": [80, 36],
+  "gust-crest": [135, 31],
+  "gale-horns": [91, 38],
+  "storm-crown": [127, 30],
+  "dusk-ears": [35, 42],
+  "shadow-horns": [76, 38],
+  "midnight-plume": [171, 29],
+  "venom-crest": [147, 23],
+  "eclipse-crown": [99, 59],
+  "seed-cap": [189, 32],
+  "sprout-leaves": [233, 57],
+  "vine-crown": [93, 69],
+  "bramble-horns": [45, 52],
+  "elderwood-antlers": [76, 63],
+};
+/** For a crown nobody has measured yet. */
+const USUAL_CROWN_TOP: Point = [PART_SIZE / 2, 24];
+
+/** How high a body with this crown stands, as a share of the height of its picture. A tall crown goes past 1. */
+export function crownReach(body: BodyFit, picture: string): number {
+  const [x, y] = Object.hasOwn(CROWN_TOP, picture) ? CROWN_TOP[picture] : USUAL_CROWN_TOP;
+  const tops = fitPart(body, "crown", picture).map((piece) => {
+    const angle = ((piece.rotate ?? 0) * Math.PI) / 180;
+    const dx = (x / PART_SIZE - 0.5) * piece.width * (piece.flip ? -1 : 1);
+    const dy = (y / PART_SIZE - 0.5) * piece.height;
+    return piece.y + piece.height / 2 + dx * Math.sin(angle) + dy * Math.cos(angle);
+  });
+  return 1 - Math.min(body.top.at[1], ...tops) / BODY_SIZE;
+}
+
 /** The measurements of a part picture, by the name of its file, or the usual ones for a picture that is not listed. */
 export function partFit<Slot extends CreaturePartSlot>(slot: Slot, picture: string): FitBySlot[Slot] {
   const fits: Record<string, FitBySlot[Slot]> = PART_FIT[slot];
