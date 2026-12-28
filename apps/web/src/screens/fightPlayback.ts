@@ -4,6 +4,8 @@
 //
 // Mana goes along with it. A creature's turn begins with what it gains, then its move starts and is paid for, then the
 // move lands and may give mana to others. Rest is a move that only gives mana.
+//
+// A burn does its damage as a turn begins. It gets a number of its own there, apart from the hit that started it.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STARTING_BATTLE_SETTINGS } from "../../../../packages/game-rules/src/battle/settings.ts";
 import type { BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
@@ -41,10 +43,16 @@ export interface Playable {
 type Amounts = Readonly<Record<string, number>>;
 type Healths = Amounts;
 
-/** Mana that changes at one moment: what each creature holds after it, and how much of that is new. */
+/** Damage that a burn, a poison or the like does to a creature as its turn begins. */
+export interface Tick {
+  kind: "burn" | "poison" | null;
+  amount: number;
+}
+/** What changes at one moment: the mana each creature holds after it, how much of that is new, and what burns did. */
 export interface ManaMoment {
   mana: Amounts;
   gained: Amounts;
+  ticks?: Readonly<Record<string, readonly Tick[]>>;
 }
 /** The mana of one move: gained as turns begin on the way to it, held once it is paid for, and given by it. */
 export interface ManaStep {
@@ -71,6 +79,9 @@ export interface ManaGain {
   amount: number;
 }
 
+/** The burns of each creature that are seen last, once. New ones have another key. */
+export type Ticks = Readonly<Record<string, { key: number; list: readonly Tick[] }>>;
+
 export interface Play<Beat, Creature> {
   fightId: string | null;
   eventCount: number;
@@ -87,6 +98,8 @@ export interface Play<Beat, Creature> {
   mana: Amounts;
   after: ManaMoment;
   gains: Readonly<Record<string, ManaGain>>;
+  ticks: Ticks;
+  /** Counts the gains and burns that were seen, for their keys. */
   lastGain: number;
   /** What the server said last: each creature's mana, and whose turn it is. */
   serverMana: Amounts;
@@ -108,6 +121,7 @@ export const nothingToPlay = <Beat, Creature extends Playable>(fightId: string |
   mana: manaOf(creatures),
   after: NO_MANA,
   gains: {},
+  ticks: {},
   lastGain: 0,
   serverMana: manaOf(creatures),
   turnId,
@@ -159,6 +173,7 @@ export function manaSteps(
   interface Moment {
     mana: Record<string, number>;
     gained: Record<string, number>;
+    ticks?: Record<string, Tick[]>;
   }
   const moment = (): Moment => ({ mana: {}, gained: {} });
   type Change = { at: Moment; id: string } & ({ is: "turn" } | { is: "paid"; cost: number } | { is: "given"; amount: number; left: number });
@@ -172,6 +187,7 @@ export function manaSteps(
     first = false;
   };
   for (const event of events as readonly BattleEvent[]) {
+    if (event.type === "damageOverTime") ((coming.ticks ??= {})[event.targetId] ??= []).push({ kind: event.kind ?? null, amount: event.amount });
     if (event.type === "turnLost") turnOf(event.creatureId);
     if (event.type === "skillUsed" || event.type === "rested") {
       const id = event.type === "rested" ? event.creatureId : event.byId;
@@ -216,13 +232,16 @@ export function manaSteps(
 const together = (one: ManaMoment, next: ManaMoment): ManaMoment => ({
   mana: { ...one.mana, ...next.mana },
   gained: Object.entries(next.gained).reduce<Amounts>((sum, [id, amount]) => ({ ...sum, [id]: (sum[id] ?? 0) + amount }), one.gained),
+  ...((one.ticks || next.ticks) && { ticks: { ...one.ticks, ...next.ticks } }),
 });
 
-const manaChanges = <Beat, Creature>(play: Play<Beat, Creature>, { mana, gained }: ManaMoment): Play<Beat, Creature> => {
+const manaChanges = <Beat, Creature>(play: Play<Beat, Creature>, { mana, gained, ticks: burns = {} }: ManaMoment): Play<Beat, Creature> => {
   let { lastGain } = play;
   const gains = { ...play.gains };
   for (const [id, amount] of Object.entries(gained)) if (amount > 0) gains[id] = { key: (lastGain += 1), amount };
-  return { ...play, mana: { ...play.mana, ...mana }, gains, lastGain };
+  const ticks = { ...play.ticks };
+  for (const [id, list] of Object.entries(burns)) ticks[id] = { key: (lastGain += 1), list };
+  return { ...play, mana: { ...play.mana, ...mana }, gains, ticks, lastGain };
 };
 
 /** The first move of a line begins: what happened on the way to it is seen now. Without one, the next turn has begun. */
@@ -230,7 +249,7 @@ const begin = <Beat, Creature>(play: Play<Beat, Creature>): Play<Beat, Creature>
   const [step] = play.steps;
   if (!step) return { ...manaChanges(play, play.after), after: NO_MANA, started: false, landed: false };
   const begun = manaChanges({ ...play, started: false, landed: false, health: { ...play.health, ...step.before } }, step.mana.before);
-  // With nothing gained there is nothing to wait for.
+  // With nothing gained and nothing burned there is nothing to wait for.
   return begun.lastGain === play.lastGain ? moveStarts(begun) : begun;
 };
 
@@ -362,5 +381,5 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
-  return { fx: (started && step?.beat) || null, shown, gains: now.gains, playing: !still && step !== undefined, done, skip };
+  return { fx: (started && step?.beat) || null, shown, gains: now.gains, ticks: now.ticks, playing: !still && step !== undefined, done, skip };
 }

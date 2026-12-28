@@ -152,6 +152,20 @@ describe("mana goes along with the moves", () => {
     expect(manaSteps([ranOut], [holds("mine", 5), holds("wild", 5)], { mana: { mine: 5, wild: 3 }, turnId: "mine" }, "wild").after.gained).toEqual({ wild: 2 });
   });
 
+  test("a burn has a number of its own, as the turn begins and apart from the hit that lit it", () => {
+    const burns = (targetId: string, kind?: "burn" | "poison"): BattleEvent => ({ type: "damageOverTime", byId: "mine", skillId: "blow", targetId, ...(kind && { kind }), amount: 14, absorbed: 0, healthLost: 14, healthLeft: 60, defeated: false }) as BattleEvent;
+    const hit = { type: "damage", byId: "mine", skillId: "blow", targetId: "wild", amount: 15, lucky: false, absorbed: 0, healthLost: 15, healthLeft: 74, defeated: false } as BattleEvent;
+    const after = [holds("mine", 3), holds("wild", 1)];
+    const play = arrive([uses("mine"), hit, burns("wild", "burn"), uses("wild"), burns("mine", "poison")], [holds("mine", 5), holds("wild", 3)], after, "mine");
+    expect(moveLands(play).ticks).toEqual({});
+    const turn = moveEnds(play);
+    expect(turn.ticks.wild.list).toEqual([{ kind: "burn", amount: 14 }]);
+    const done = moveEnds(turn);
+    expect(done.ticks.mine.list).toEqual([{ kind: "poison", amount: 14 }]);
+    // The first one is not shown a second time.
+    expect(done.ticks.wild.key).toBe(turn.ticks.wild.key);
+  });
+
   test("the first creature of a new fight is seen gaining its mana too", () => {
     expect(manaSteps([], [holds("mine", 5), holds("wild", 3)], { mana: {}, turnId: null }, "mine").after).toEqual({ mana: { mine: 5 }, gained: { mine: 2 } });
   });

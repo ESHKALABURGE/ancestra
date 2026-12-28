@@ -88,6 +88,9 @@ export const fightScreenCss = `
 .anc-b-mana > i[data-spends] { box-shadow: 0 0 7px 1px #BFF0FF; }
 .anc-b-mana > i[data-spends]::before { background: linear-gradient(#FFF, #8FE0FF 60%, #3FA8EA); }
 .anc-b-mana > b { position: absolute; z-index: 2; left: clamp(12%, 100% * var(--mana) / var(--full), 90%); bottom: 2px; color: #C9F5FF; font: 800 1.3rem/1 var(--anc-font-body); text-shadow: 0 0 3px #04142E, 0 0 3px #04142E, 0 2px 3px #04142E, 0 0 8px #04142E; opacity: 0; animation: anc-b-gain 1100ms ease-out; pointer-events: none; }
+.anc-b-tick { --anc-hit-delay: 0ms; }
+.anc-b-say .anc-cause { color: #B4F29C; }
+.anc-b-say .anc-cause--less { color: #FFB3A6; }
 @keyframes anc-b-gain { 0% { opacity: 0; transform: translate(-50%, 4px); } 18% { opacity: 1; transform: translate(-50%, -8px); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -36px); } }
 @keyframes anc-b-gain-still { 0%, 100% { opacity: 0; transform: translate(-50%, -14px); } 20%, 75% { opacity: 1; transform: translate(-50%, -14px); } }
 .anc-b-effects { position: absolute; bottom: calc(100% + 8px); display: flex; justify-content: center; gap: 7px; pointer-events: auto; }

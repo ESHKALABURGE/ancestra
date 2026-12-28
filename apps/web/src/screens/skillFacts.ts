@@ -13,6 +13,14 @@ export interface SkillBadge {
   icon: SkillMetricKind;
 }
 
+/** Which way something on the creature moves the number on the badge, or nothing while it is the creature's normal one. */
+export type Trend = "up" | "down" | null;
+export function badgeTrend({ effects: [now], changed }: Pick<SkillToSay, "effects"> & { changed?: { normal: readonly SkillEffect[] } }): Trend {
+  const normal = changed?.normal[0];
+  if (!now || !normal || !("strength" in now) || !("strength" in normal) || now.strength === normal.strength) return null;
+  return now.strength > normal.strength ? "up" : "down";
+}
+
 /** What a skill costs, for those who listen: the crystal on a card is only a picture. */
 export const costWords = (cost: number) => `Costs ${cost} mana.`;
 

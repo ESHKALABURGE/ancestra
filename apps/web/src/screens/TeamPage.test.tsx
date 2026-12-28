@@ -183,6 +183,16 @@ describe("what a skill does, in words", () => {
 });
 
 describe("about a creature", () => {
+test("one place says why its numbers are not those of the same skill on another creature, and nothing when they are the same", () => {
+  const said = (ownNumbers: unknown, attack = 136.5) =>
+    read(details({ creature: { ...madeUpCreature, className: "Emberoth", matchingParts: 5, stats: { ...madeUpCreature.stats, attack }, ownNumbers } as never }));
+  expect(said({ attackBonus: 30, example: { from: 10, to: 14 } })).toContain("Emberoth parts 5 of 5: +30% attack. With 136.5 attack, 10 on a skill becomes 14.");
+  const soft = said({ attackBonus: 0, example: { from: 10, to: 9 } }, 90);
+  expect(soft).toContain("With 90 attack, 10 on a skill becomes 9.");
+  expect(soft).not.toContain("parts 5 of 5: +");
+  expect(said({ attackBonus: 0, example: null }, 100)).not.toContain("on a skill becomes");
+});
+
   test("says its class, where it came from, its class story, and that a healer heals its team", () => {
     const text = read(details({ creature: { ...madeUpCreature, teamHealingShare: 0.12 } }));
     expect(text).toContain("Emberoth");

@@ -1,3 +1,5 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../../../convex/_generated/api";
 import type { BodyPart, CreatureSkill, EncounterResult, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
@@ -61,6 +63,24 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   empower: "Empower",
   expose: "Expose",
 };
+
+type Fight = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
+type ChangeCause = NonNullable<Extract<Fight["creatures"][number]["skills"][number], { hidden?: false }>["changed"]>["causes"][number];
+
+/** Why a number on a card is not the creature's normal one: "Empower +20%, from Warm Up". */
+export function causeWords(cause: ChangeCause): string {
+  const by = `${cause.percent < 0 ? "-" : "+"}${tidy(Math.abs(cause.percent))}%`;
+  switch (cause.kind) {
+    case "empower":
+      return `${EFFECT_NAMES.empower} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "combo":
+      return `${EFFECT_NAMES[cause.has]} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "classEffect":
+      return `${builtInName(cause.effectId)} ${by}`;
+    case "region":
+      return `This region ${by}`;
+  }
+}
 
 /** An effect with its size, such as "Shield 20" or "Speed down 20%". The server says what the size means. */
 function effectWithSize(kind: EffectKind, size: number): string {

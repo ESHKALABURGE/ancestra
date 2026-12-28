@@ -416,7 +416,7 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
-  const { fx, shown, gains, playing, done, skip } = useFightPlayback({
+  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -631,6 +631,7 @@ export function BattleScreen({
         aiming={awaiting}
         spends={manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
+        ticks={ticks}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}

@@ -26,14 +26,14 @@ import {
 import { cx } from "../ui-kit/cx";
 import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
-import { BOSS_WORD, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
+import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
-import type { ManaGain } from "./fightPlayback";
+import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
 import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
-import { costWords, fullWords, shortWords, skillBadge } from "./skillFacts";
+import { badgeTrend, costWords, fullWords, shortWords, skillBadge } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -42,7 +42,7 @@ type KnownSkill = Extract<FightSkill, { hidden?: false }>;
 
 /** One creature in a fight. Whoever watches is always `player`, on the left. */
 export type Fighter = Omit<BattleCreature, "side"> & { side: "player" | "wild" };
-type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "cost" | "target" | "effects"> & { description?: string; exDescription?: string };
+type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "cost" | "target" | "effects" | "changed"> & { description?: string; exDescription?: string };
 
 /* ---------- a skill, ready to show ---------- */
 
@@ -59,6 +59,9 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
     classId: plain ? "wanderyn" : look.classId,
     level: plain ? null : rarityLevel(look.rarity, look.rare),
     badge: skillBadge(skill),
+    trend: badgeTrend(skill),
+    /** What on the creature changes its numbers for now. */
+    causes: (skill.changed?.causes ?? []).map((cause) => ({ words: causeWords(cause), less: cause.percent < 0 })),
     short: shortWords(skill),
     full: fullWords(skill),
     own: descriptionPhrase(skill),
@@ -66,8 +69,20 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
 }
 type FightCard = ReturnType<typeof fightCardOf>;
 
+/** One line for each thing that changes the numbers of a card right now. */
+const Causes = ({ causes }: { causes: FightCard["causes"] }) => (
+  <>
+    {causes.map(({ words, less }) => (
+      <span key={words} className={cx("anc-cause", less && "anc-cause--less")}>
+        <i aria-hidden="true">{less ? "▼" : "▲"}&nbsp;</i>
+        {words}.
+      </span>
+    ))}
+  </>
+);
+
 /** The big card, the small one a phone shows, and the words that open when it is pointed at. */
-function CardFaces({ card }: { card: FightCard }) {
+function CardFaces({ card, fresh }: { card: FightCard; fresh?: boolean }) {
   const { skill, look } = card;
   return (
     <>
@@ -86,15 +101,16 @@ function CardFaces({ card }: { card: FightCard }) {
           interactive={false}
           size="inspector"
         />
-        <SkillBadge badge={card.badge} />
+        <SkillBadge badge={card.badge} trend={card.trend} fresh={fresh} />
         <ManaCost cost={skill.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} cost={skill.cost} level={card.level} ex={skill.ex} />
+        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} cost={skill.cost} level={card.level} ex={skill.ex} trend={card.trend} fresh={fresh} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
         <span>{card.full}</span>
+        <Causes causes={card.causes} />
         {card.own && <span className="anc-quiet">{card.own}</span>}
       </span>
     </>
@@ -242,6 +258,9 @@ export function TurnOrder({
 
 /* ---------- the two teams ---------- */
 
+/** What stands on the number that a burn or a poison does, so it is never taken for a part of a hit. */
+const TICK_NAMES = { burn: "Burn", poison: "Poison", damageOverTime: "Hurt" };
+
 export interface ArenaProps {
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
@@ -257,6 +276,8 @@ export interface ArenaProps {
   spends?: number;
   /** The last mana each creature gained, by its id. */
   gains?: Readonly<Record<string, ManaGain>>;
+  /** The last damage of a burn on each creature: its own number rises once. */
+  ticks?: Ticks;
   inspectedId?: string | null;
   disabled?: boolean;
   onFighter: (id: string) => void;
@@ -266,7 +287,7 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   return (
     <div
       ref={arenaRef}
@@ -329,6 +350,11 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     onClick={() => onFighter(creature.id)}
                   >
                     <span className="anc-b-figure__ring" aria-hidden="true" />
+                    {(ticks?.[creature.id]?.list ?? []).map((tick, index) => (
+                      <span key={`${ticks![creature.id].key}-${index}`} className="anc-float-pop anc-float-pop--damage anc-b-tick" style={{ top: `${6 - index * 26}px` }}>
+                        {`${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
+                      </span>
+                    ))}
                     {fx &&
                       popups?.slice(0, 2).map((pop, index) => (
                         <span key={`${fx.key}-${index}`} className={cx("anc-float-pop", `anc-float-pop--${pop.tone}`)} style={{ top: `${6 - index * 26}px` }}>
@@ -397,6 +423,23 @@ export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToSho
   ];
 }
 
+const NOTHING_NEW: ReadonlySet<string> = new Set();
+/** The cards whose number is not what it was when this creature's cards were last seen. They pulse once. */
+function useFreshNumbers(creatureId: string, cards: readonly { card: FightCard }[]): ReadonlySet<string> {
+  const seen = useRef(new Map<string, string>());
+  const last = useRef("");
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(NOTHING_NEW);
+  const said = JSON.stringify([creatureId, ...cards.map(({ card }) => [card.skill.skillId, `${card.badge?.number}${card.trend}`])]);
+  useEffect(() => {
+    if (last.current === said) return;
+    last.current = said;
+    const [id, ...numbers] = JSON.parse(said) as [string, ...[string, string][]];
+    const changed = numbers.filter(([skillId, number]) => (seen.current.get(`${id} ${skillId}`) ?? number) !== number);
+    for (const [skillId, number] of numbers) seen.current.set(`${id} ${skillId}`, number);
+    setFresh(changed.length > 0 ? new Set(changed.map(([skillId]) => skillId)) : NOTHING_NEW);
+  }, [said]);
+  return fresh;
+}
 const restWords = (gives: number) => (gives > 0 ? `Rest. Gives ${gives} more mana.` : "Rest. Its mana is full already.");
 
 /** What to do next with the move that was picked. */
@@ -439,6 +482,7 @@ export function Hand({
   over?: boolean;
 }) {
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
+  const fresh = useFreshNumbers(actor.id, cards);
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
   const lookAt = (event: SyntheticEvent) => onLook?.((event.target as Element).closest<HTMLElement>("[data-dock-skill]")?.dataset.dockSkill ?? null);
   return (
@@ -453,7 +497,7 @@ export function Hand({
           <h2>{reading.card.name}</h2>{" "}
           <p>
             <span>
-              {reading.card.full} <span className="anc-b-say__own">{reading.card.own}</span>
+              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{reading.card.own}</span>
             </span>{" "}
             <strong>{NEXT[reading.choice.skill.target]}</strong>
           </p>
@@ -489,6 +533,7 @@ export function Hand({
               aria-label={[
                 `${skill.name}${rarityName(card.level) ? `, ${rarityName(card.level)}` : ""}${skill.ex ? ", EX" : ""}.`,
                 `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}. ${tooMuch ? tooMuchWords(skill.cost) : costWords(skill.cost)}`,
+                ...card.causes.map(({ words }) => `${words}.`),
                 card.own,
               ]
                 .filter(Boolean)
@@ -496,7 +541,7 @@ export function Hand({
               data-dock-skill={skill.skillId}
               onClick={() => move && onPress(move)}
             >
-              <CardFaces card={card} />
+              <CardFaces card={card} fresh={fresh.has(skill.skillId)} />
             </button>
           );
         })}

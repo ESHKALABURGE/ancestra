@@ -28,6 +28,16 @@ export const creatureLookCss = `
 .anc-shape > svg + svg { inset: 24%; width: 52%; height: 52%; }
 .anc-shape > b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--anc-color-white); font: 800 35cqw/1 var(--anc-font-body); text-shadow: 0 2px 2px rgba(0, 0, 0, 0.8), 0 0 3px #000; }
 .anc-shape > b[data-long] { font-size: 27cqw; }
+/* A number that something on the creature changes for now: its color, and an arrow on the badge that says it without color. */
+.anc-shape--up > b { color: #A8FF8E; }
+.anc-shape--down > b { color: #FFB3A6; }
+.anc-shape__trend { position: absolute; right: -4cqw; bottom: -4cqw; display: grid; place-items: center; width: max(15px, 36cqw); aspect-ratio: 1; border: 2px solid var(--anc-rim-dark); border-radius: 50%; background: #2F8A2B; color: #FFF; font: 800 max(8px, 18cqw)/1 var(--anc-font-body); }
+.anc-shape--down > .anc-shape__trend { background: #B3261E; }
+.anc-shape--fresh { animation: anc-shape-fresh 420ms ease-out; }
+@keyframes anc-shape-fresh { 40% { transform: scale(1.22); } }
+.anc-cause { color: #2B6B22; font-weight: 700; }
+.anc-cause--less { color: #A3241A; }
+.anc-cause > i { font-style: normal; font-size: 0.8em; }
 .anc-shape--burn > b, .anc-shape--poison > b { padding-top: 18cqw; }
 .anc-shape--heal > b { padding-bottom: 8cqw; }
 /* what a skill costs: the crystal on the other corner. Its size is in one place; the number follows it. */
@@ -95,5 +105,5 @@ export const creatureLookCss = `
   :is(.anc-slots, .anc-skillpage__row, .anc-pv-reader__cards, .anc-sr-hand) .anc-mini .anc-shape { --anc-shape: 33px; left: -7px; }
   :is(.anc-slots, .anc-skillpage__row, .anc-pv-reader__cards, .anc-sr-hand) .anc-mini .anc-mana { --anc-mana: 26px; right: -3px; top: -11px; }
 }
-@media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip { transition: none; } .anc-shape--fresh { animation: none; } }
 `;

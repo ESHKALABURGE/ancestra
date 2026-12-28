@@ -414,6 +414,8 @@ A skill has:
 
 **Costs and the plain attack** (`docs/design/creatures.md` sections 4.2 and 4.3): every skill costs mana, and none has a waiting time. Every creature also has a plain attack on one enemy that costs nothing, so it can always move. How much mana a creature starts with and gains are settings.
 
+**The numbers on a card** (`docs/decisions/2026-12-29-a-card-shows-what-the-creature-really-does.md`): on a creature, a card shows what that creature really does with the skill: the strength with its own Attack, against a Defense of 100, rounded, before chance and luck. While something on the creature changes that (Empower, its class effect, the region, or its own combo), the card shows the changed number with an arrow, and says what changed it and by how much. What sits on the enemy never changes the card. The rules work this out with the same functions as a real hit (`packages/game-rules/src/battle/real-numbers.ts`). A burn or poison is shown as its total, which can differ by a point or two from what it does, because each turn of it is rounded.
+
 ### 7.3 Rules the battle system applies
 
 - **The same effect does not stack.** If an effect lands on a creature that already has it, a stronger one takes its place, and one just as strong restarts the timer. **A weaker one changes nothing,** not even the timer, and the battle says so. Different effects sit side by side. (`docs/decisions/2026-12-28-a-weak-effect-does-not-restart-a-stronger-one.md`)

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LONGEST_CREATURE_NAME, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { Button } from "../ui-kit";
 import { ClassLine, CreatureStats, shortName, type OwnCreature } from "./CreatureLook";
+import { tidy } from "./battleWords";
 import { lookupClassStory } from "./classLore";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
@@ -38,6 +39,18 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
   );
 }
 
+/** Why the damage on its cards is not what the same skill does on another creature. Nothing when it is the same. */
+function OwnNumbers({ creature }: { creature: OwnCreature }) {
+  if (!creature.readable || !creature.ownNumbers?.example) return null;
+  const { attackBonus, example } = creature.ownNumbers;
+  return (
+    <p>
+      {attackBonus > 0 && `${creature.className} parts ${creature.matchingParts} of ${creature.parts.length}: +${tidy(attackBonus)}% attack. `}
+      With {tidy(creature.stats.attack)} attack, {example.from} on a skill becomes {example.to}.
+    </p>
+  );
+}
+
 export interface CreatureDetailsProps {
   creature: OwnCreature;
   /** Whether its stats are shown too: not on the Team page, where they are right behind this. */
@@ -66,6 +79,7 @@ export function CreatureDetails({ creature, stats, full, sending, message, onTea
       {stats && <CreatureStats creature={creature} />}
       {!creature.readable && <p>{UNREADABLE}</p>}
       {creature.locked && <p className="anc-details__locked">{creature.locked}</p>}
+      <OwnNumbers creature={creature} />
       {creature.readable && creature.teamHealingShare > 0 && (
         <p>Heals its team for {Math.round(creature.teamHealingShare * 100)}% of the damage it deals.</p>
       )}
