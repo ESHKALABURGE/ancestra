@@ -1,7 +1,6 @@
 // Notifications pane (#122, D-13): new objections, replies and challenges, with unread ones highlighted.
 // Display only: the server says what is new and what is read; this never decides either.
 import { useEffect, useId, type ReactNode } from "react";
-import { Badge, type BadgeTone } from "./Badge";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { PixelIcon, type PixelIconName } from "./PixelIcon";
@@ -31,11 +30,11 @@ export interface NotificationView {
 }
 
 export const NOTIFICATION_KIND_META: Readonly<
-  Record<NotificationKind, { label: string; icon: PixelIconName; tone: BadgeTone }>
+  Record<NotificationKind, { label: string; icon: PixelIconName }>
 > = {
-  objection: { label: "Objection", icon: "feed", tone: "danger" },
-  reply: { label: "Reply", icon: "feed", tone: "info" },
-  challenge: { label: "Challenge", icon: "pvp", tone: "energy" },
+  objection: { label: "Objection", icon: "mystery" },
+  reply: { label: "Reply", icon: "feed" },
+  challenge: { label: "Challenge", icon: "pvp" },
 };
 
 const MINUTE = 60_000;
@@ -105,26 +104,24 @@ export interface NotificationItemProps {
   onSelect?: (item: NotificationView) => void;
 }
 
-/** One row: kind badge, what happened, the reason or reply in quotes, and its age. */
+/** One row: a seal for its kind, what happened, the reason or reply in quotes, and its age. */
 export function NotificationItem({ item, now, onSelect }: NotificationItemProps) {
-  const meta = NOTIFICATION_KIND_META[item.kind];
   const ago = formatAgo(item.at, now);
   const text = item.text?.trim();
   const wager = item.kind === "challenge" ? formatWager(item.wager) : null;
   const body = (
     <>
       <span className="anc-notif__icon" aria-hidden="true">
-        <PixelIcon name={meta.icon} />
+        <PixelIcon name={NOTIFICATION_KIND_META[item.kind].icon} />
       </span>
       <span className="anc-notif__content">
-        <span className="anc-notif__meta">
-          <Badge tone={meta.tone}>{meta.label}</Badge>
-          {item.unread && <span className="anc-notif__dot">New</span>}
-          {ago && <span className="anc-notif__ago">{ago}</span>}
-        </span>
         <span className="anc-notif__headline">{notificationHeadline(item)}</span>
         {text && <span className="anc-notif__text">“{text}”</span>}
         {wager && <span className="anc-notif__text">{wager}</span>}
+      </span>
+      <span className="anc-notif__meta">
+        {item.unread && <span className="anc-notif__dot">New</span>}
+        {ago && <span className="anc-notif__ago">{ago}</span>}
       </span>
     </>
   );
@@ -155,7 +152,7 @@ export interface NotificationsPaneProps {
   className?: string;
 }
 
-/** The notifications list as a parchment panel: header with unread count, then newest first. */
+/** The notifications list as a parchment panel: the title, then newest first. */
 export function NotificationsPane({
   items,
   now,
@@ -169,25 +166,20 @@ export function NotificationsPane({
   const unread = countUnread(items);
   const unreadText = formatUnread(unread);
   return (
-    <section className={cx("anc-notifs", className)} aria-labelledby={titleId}>
+    <section className={cx("anc-pn anc-notifs", className)} aria-labelledby={titleId}>
       <header className="anc-notifs__header">
         <h2 id={titleId} className="anc-notifs__title">
-          <PixelIcon name="bell" />
-          <span>{title}</span>
-          {unreadText && (
-            <Badge tone="danger" aria-label={`${unreadText} unread`}>
-              {unreadText}
-            </Badge>
-          )}
+          {title}
+          {unreadText && <span className="anc-sr-only">, {unreadText} unread</span>}
         </h2>
         <span className="anc-notifs__actions">
           {onMarkAllRead && unread > 0 && (
-            <Button size="small" variant="ghost" onClick={onMarkAllRead}>
+            <Button size="small" onClick={onMarkAllRead}>
               Mark all read
             </Button>
           )}
           {onClose && (
-            <button type="button" className="anc-modal__close" aria-label="Close notifications" onClick={onClose}>
+            <button type="button" className="anc-round" aria-label="Close notifications" onClick={onClose}>
               <PixelIcon name="close" scale={1} />
             </button>
           )}
@@ -267,7 +259,7 @@ export interface ChallengeAlertProps {
 export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss, className }: ChallengeAlertProps) {
   const details = [formatWager(wager), formatAnswerBy(answerInMs)].filter(Boolean).join(" · ");
   return (
-    <div className={cx("anc-challenge-alert", className)} role="alert">
+    <div className={cx("anc-pn anc-challenge-alert", className)} role="alert">
       <span className="anc-challenge-alert__icon" aria-hidden="true">
         <PixelIcon name="pvp" scale={2} />
       </span>
@@ -282,7 +274,7 @@ export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss
           </Button>
         )}
         {onDismiss && (
-          <button type="button" className="anc-modal__close" aria-label="Dismiss challenge alert" onClick={onDismiss}>
+          <button type="button" className="anc-round" aria-label="Dismiss challenge alert" onClick={onDismiss}>
             <PixelIcon name="close" scale={1} />
           </button>
         )}

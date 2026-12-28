@@ -480,7 +480,6 @@ describe("Notifications wiring (#122, D-13)", () => {
     expect(allReadHtml).toContain("Justin replied to your objection on Cook a real meal");
 
     const paneHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
-    expect(paneHtml).toContain("Shrine Bell &amp; Notices");
     expect(paneHtml).toContain("Kristian objected to your Run 5km");
   });
 });
@@ -496,7 +495,7 @@ describe("Copy hygiene (zero em dashes)", () => {
     expect(read(renderToStaticMarkup(<ShrineLoadingScreen />))).not.toContain("\u2014");
     const noticesHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
     const mainNotices = noticesHtml.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
-    expect(mainNotices).toContain("Shrine Bell");
+    expect(mainNotices).toContain("anc-notifs--page");
     expect(read(mainNotices.replace(/<style[\s\S]*?<\/style>/g, ""))).not.toContain("\u2014");
   });
 });

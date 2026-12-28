@@ -28,7 +28,6 @@ import { FeedScreen } from "./FeedScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
-import { NotificationsScreenStyles } from "./notificationsScreenStyles";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -138,8 +137,6 @@ export function GameShellView({
         now={now}
         onSelect={onSelectNotification}
         onMarkAllRead={onMarkAllRead}
-        onOpenFeed={() => onNavigate("feed")}
-        onBack={() => onNavigate(DEFAULT_DESTINATION)}
       />
     ) : (
       <Card tone="stone" className="anc-core-notice-card">
@@ -168,13 +165,11 @@ export function GameShellView({
       }}
     >
       <CoreScreenStyles />
-      <NotificationsScreenStyles />
       <EndedFights />
       {activeView}
       <NotificationsDrawer
         open={notificationsOpen}
         onClose={onCloseNotifications}
-        className="anc-notifs--drawer"
         items={notifications}
         now={now}
         onSelect={onSelectNotification}
