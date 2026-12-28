@@ -34,6 +34,7 @@ import { MISSING_SKILL } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useDraftCheck } from "./useDraftCheck";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // The draft: both players pick their creatures in turn (cards #130, #131, docs/design/pvp.md 2.5, screen 9).
 //
@@ -136,6 +137,8 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
   const { message, sending, send } = useSending();
   const [pressed, setPressed] = useState<string | null>(null);
 
+  // A second pick can follow at once, and this same button then picks somebody else.
+  const settled = useSettled(view.state === "going" ? view.picksMade[view.youAre] : null);
   useDraftCheck(checkIsDue(view, now), now);
 
   const name = view.opponent.displayName;
@@ -307,7 +310,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
       {shown && (
         <Reader key={shown.creature.id} shown={shown}>
           {canPickShown && (
-            <Button variant="primary" disabled={sending || !view.yourPick} onClick={() => send(() => pick({ creatureId: shown.creature.id }))}>
+            <Button variant="primary" disabled={sending || !view.yourPick} onClick={() => settled() && send(() => pick({ creatureId: shown.creature.id }))}>
               Pick {creatureName(shown.creature)}
             </Button>
           )}

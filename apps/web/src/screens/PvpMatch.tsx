@@ -62,6 +62,7 @@ import {
 import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // A live match against another player (cards #130 and #131, docs/design/pvp.md sections 1 and 2.6, screen 6).
 //
@@ -434,6 +435,10 @@ export function PvpMatch({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [logOpen, inspectedId, waiting]);
 
+  // The next turn can be this player's again, with other cards in the same places.
+  const turnSettled = useSettled(turnKey);
+  const pickSettled = useSettled(waiting);
+
   const name = view.opponent.displayName;
   const shell = {
     style: { "--anc-b-painting": `url("${picture(PVP_ARENA_BACKDROP_SRC)}")` } as CSSProperties,
@@ -524,16 +529,19 @@ export function PvpMatch({
   const press = (move: MoveToShow) => {
     if (!turn) return;
     const does = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
+    if ("send" in does ? !turnSettled() : does.wait === null && !pickSettled()) return;
     playUiClick("soft");
     if ("send" in does) play(does.send.skillId);
     else setWaiting(does.wait);
   };
   const rest = () => {
+    if (!turnSettled()) return;
     playUiClick("confirm");
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
+    if (!turnSettled()) return;
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);

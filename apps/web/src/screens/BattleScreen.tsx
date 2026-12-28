@@ -48,6 +48,7 @@ import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
 import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
+import { useSettled } from "./useSettled";
 import { watchedEndings } from "./keptIds";
 
 // A fight against wild creatures (docs/design/battle.md, and screen 6 of docs/design/screens.md).
@@ -446,6 +447,9 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
+  // The next turn is this player's again, with other cards in the same places.
+  const turnSettled = useSettled(activeTurnKey);
+  const pickSettled = useSettled(waiting);
   // A fight opens when the player has just started it, and not when they come back to it.
   const startedHere = useRef(false);
   if (view.status === "notStarted") startedHere.current = true;
@@ -615,16 +619,19 @@ export function BattleScreen({
   const press = (move: MoveToShow) => {
     if (!turn) return;
     const next = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
+    if ("send" in next ? !turnSettled() : next.wait === null && !pickSettled()) return;
     playUiClick("soft");
     if ("send" in next) play(next.send.skillId);
     else setWaiting(next.wait);
   };
   const rest = () => {
+    if (!turnSettled()) return;
     playUiClick("confirm");
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
+    if (!turnSettled()) return;
     const next = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in next) {
       if (!sending) play(next.play.skillId, next.play.targetId);
