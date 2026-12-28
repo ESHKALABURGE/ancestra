@@ -9,6 +9,7 @@ export const teamScreenCss = `
 .anc-team .anc-over { position: absolute; }
 .anc-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.anc-details .anc-stats { flex-wrap: wrap; gap: 6px 22px; }
 .anc-details [role="status"]:empty { display: none; }
 .anc-details__locked { color: var(--anc-alarm); font-weight: 700; }
 .anc-nameform { display: flex; align-items: center; gap: 12px; }
@@ -92,7 +93,7 @@ export const teamScreenCss = `
 .anc-stage { position: relative; min-height: 0; overflow-x: clip; overflow-y: visible; }
 /* A tall crown (--anc-reach) stays under the top of the stage. */
 .anc-stage > .anc-fig { --anc-fig: min(440, 405 / var(--anc-reach, 1)); position: absolute; z-index: 11; left: 50%; bottom: -26px; margin-left: calc(var(--anc-fig) * -0.5px); pointer-events: none; }
-.anc-faces { --anc-face: 88; position: absolute; z-index: 9; left: 48px; top: 18px; display: grid; gap: 14px; }
+.anc-faces { --anc-face: 88; position: absolute; z-index: 0; left: 48px; top: 18px; display: grid; gap: 14px; }
 .anc-faces:hover, .anc-faces:focus-within { z-index: 20; }
 .anc-facebtn { position: relative; border-radius: 50%; }
 .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 3px #FFD35A, 0 0 14px #FFB93A; }
@@ -101,7 +102,8 @@ export const teamScreenCss = `
 .anc-stage > .anc-stage__tree { position: absolute; z-index: 12; right: 48px; top: 18px; width: 52px; height: 52px; }
 .anc-stage__prev { left: calc(50% - 300px); }
 .anc-stage__next { left: calc(50% + 252px); }
-.anc-teamsheet { z-index: 10; padding: 24px 48px 36px; }
+/* No layer of its own: the feet stand in front of the sheet, and the words of a card in front of the feet. */
+.anc-teamsheet { z-index: auto; padding: 24px 48px 36px; }
 .anc-teamsheet > header { display: flex; align-items: center; gap: 16px; height: 56px; margin-bottom: 20px; }
 .anc-teamsheet h2 { margin: 0; overflow: hidden; color: var(--anc-heading); font: 800 1.75rem/1.25 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-teamsheet header > p { flex: 1; margin: 0; }
@@ -110,6 +112,7 @@ export const teamScreenCss = `
 /* The round "i" looks small, but a finger has the full 44px. */
 .anc-teamsheet__info::after, .anc-coll__info::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .anc-slots { display: flex; justify-content: space-between; padding: 0 28px 0 38px; }
+.anc-teamsheet .anc-slot:is(:hover, :focus-visible) { position: relative; z-index: 60; }
 .anc-slot:first-child .anc-tip { margin-left: -100px; }
 .anc-slot:last-child .anc-tip { margin-left: -230px; }
 .anc-strip { display: none; }
