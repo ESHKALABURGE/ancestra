@@ -34,7 +34,7 @@ import {
   type Move,
 } from "./state";
 import { upcomingTurns } from "./turn-order";
-import { caresOf, mindAt, noticedBy, SMALL_SKILL_COST, WILD_STYLES, type WildCares, type WildNotice, type WildStyle } from "./wild-mind";
+import { caresOf, mindAt, noticedBy, SMALL_SKILL_MANA, WILD_STYLES, type WildCares, type WildNotice, type WildStyle } from "./wild-mind";
 
 export { WILD_STYLES, type WildStyle };
 
@@ -156,7 +156,7 @@ export function pickWildMove(
   });
 
   const { notices } = seen;
-  const uses = notices.bigSkills ? seen.actor.mana : Math.min(seen.actor.mana, SMALL_SKILL_COST);
+  const uses = notices.bigSkills ? seen.actor.mana : Math.min(seen.actor.mana, SMALL_SKILL_MANA);
   const payable = weighed.filter((option) => option.cost <= uses);
   const ahead = notices.saving ? planner(seen, weighed, mind.turnsAhead) : () => 0;
   let best = payable[0];

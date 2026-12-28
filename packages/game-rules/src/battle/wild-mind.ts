@@ -73,7 +73,7 @@ export const WILD_MINDS: readonly WildMind[] = [
 ];
 
 /** What a skill may cost and still be a small one. */
-export const SMALL_SKILL_COST = 2;
+export const SMALL_SKILL_MANA = 2;
 
 /** The mind that belongs to a sharpness from 0 to 1. */
 export function mindAt(sharpness: number, minds: readonly WildMind[] = WILD_MINDS): WildMind {

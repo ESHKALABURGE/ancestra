@@ -21,9 +21,9 @@ In fights played by the computer, with a good team that plays well:
 
 | | Wins in 100 before | Wins in 100 now |
 |---|---|---|
-| First map, a first creature alone | 79 to 95 | 79 to 94 |
-| Region 2, three wild creatures | 89 | 68 |
-| The locked region, three wild creatures | 87 | 70 |
+| First map, a first creature alone | 80 to 94 | 81 to 95 |
+| Region 2, three wild creatures | 89 | 67 |
+| The locked region, three wild creatures | 88 | 68 |
 
 This changes how `2026-12-27-encounter-tables.md` and `D-62` describe the smart choice. If the fights further on turn out too hard, sharpness in `content/encounters/` is the one number to lower.
 
