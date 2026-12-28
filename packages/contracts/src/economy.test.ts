@@ -17,10 +17,10 @@ test("a price of a whole day or more is refused, and so is one that is not a who
   for (const wrong of [0, -1, 1.5, undefined]) expect(problems(withCosts({ breedingEgg: wrong }))).toHaveLength(1);
 });
 
-test("a task reward is whole numbers, and a file without rewards is still fine", () => {
+test("a task reward is whole numbers, and the file cannot leave the rewards out", () => {
   const withReward = (reward: object) => ({ ...real, taskRewards: { "run-1": reward } });
   expect(problems(withReward({ xp: 50, energy: 0 }))).toEqual([]);
-  expect(problems({ ...real, taskRewards: undefined })).toEqual([]);
+  expect(problems({ ...real, taskRewards: undefined })).toHaveLength(1);
   for (const wrong of [{ xp: 1.5, energy: 0 }, { xp: 50, energy: -1 }, { xp: 50 }]) expect(problems(withReward(wrong))).toHaveLength(1);
 });
 

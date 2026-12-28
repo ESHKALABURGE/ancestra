@@ -9,7 +9,7 @@
     "maxFiveSkillDailyEnergy": 575,
     "morningResetEnergy": 0,
     "newAccountOneTimeWelcomeEnergy": 0,
-    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills. IMPORTANT: Kristian's server task rewards (convex/standIns.ts) and step cost (1 move = 1 Energy) must switch to this 5x scale simultaneously when PR #255 merges."
+    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills."
   },
   "energyCosts": {
     "walkStep": 1,

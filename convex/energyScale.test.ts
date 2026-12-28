@@ -12,7 +12,7 @@ test("a player saved on the old scale keeps the same worth of energy, moves, deb
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   await newPlayer(t, "luis");
-  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   // As it was saved before the change: a task paid 20, one energy bought five moves, and one had been walked.
   await t.run(async (ctx) => {
     const [old, fresh] = await ctx.db.query("players").collect();

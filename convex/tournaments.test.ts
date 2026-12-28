@@ -16,10 +16,10 @@ import { asIfStillWaiting } from "./test.waitingMatch";
 import type { FixtureView, PastTournament, TournamentView } from "./tournaments";
 import { TOURNAMENT_SETTINGS } from "./tournamentSettings";
 import { tournamentSchema } from "./tournamentShape";
-import { rewardFor, TASKS } from "./standIns";
+import { findTask } from "./lifeSkills";
 
 /** What the one task everybody ticks pays. */
-const ONE_TASK = rewardFor(TASKS[0]).energy;
+const ONE_TASK = findTask("running-1km")!.energy;
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -73,7 +73,7 @@ const release = (t: Game, creatureId: Id<"creatures">) => t.run((ctx) => ctx.db.
  */
 async function contender(t: Game, name: string, colour: Colour, count = 3) {
   const person = await newPlayer(t, name);
-  await person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await person.mutation(api.tasks.tick, { taskId: "running-1km" });
   const id = (await t.run((ctx) => ctx.db.query("players").collect())).find((player) => player.displayName === name)!._id;
   await t.run((ctx) => ctx.db.patch(id, { energy: 50 }));
   const creatures: Id<"creatures">[] = [];

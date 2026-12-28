@@ -12,7 +12,7 @@
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
 - **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap; lean per-skill target = `115` Energy/skill, `5 × 115 = 575` max theoretical), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
-- **Simultaneous server switch on `#37` merge:** Kristian's server task rewards (`convex/standIns.ts`), movement costs (`energyCosts.walkStep = 1`, `energyCosts.runAway = 2`, paired with Kristian's quiet-step removal in `#365`), fast travel (`energyCosts.fastTravelPerMap = 5`), and Justin's stand-in capture/breeding/boss/wager settings switch to this `×5` scale simultaneously when PR `#255` merges.
+- **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
 ### 1.1 Single Economy File & Season 1 Unit Economics (`#37`, `D-47`)
@@ -91,7 +91,7 @@ Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It rep
 5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
 6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
 7. **A full day pays 115 energy in every skill,** split over its activities. That is the amount the prices in section 1 are built on.
-8. **A smaller tick that is replaced is not a removed tick.** Swapping up on the same day costs nothing and never closes a region (`D-68`).
+8. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP and no more energy, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
 
 ### 3.2 Running
 
@@ -220,6 +220,8 @@ The same six for every skill. They pay **XP only** (`D-52`). Any daily task of t
 | Monthly | 18 | 18 days this month | 350 |
 
 These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. When the week and the month turn over is settled in `#89`.
+
+The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. The server names those before the player confirms, so the screen can warn them.
 
 ### 3.8 One thing is never ticked twice
 

@@ -89,7 +89,7 @@ async function startFight(t: Game, name: string) {
  */
 async function contender(t: Game, name: string, energy = 50) {
   const person = await newPlayer(t, name);
-  await person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await person.mutation(api.tasks.tick, { taskId: "running-1km" });
   await setEnergy(t, name, energy);
   for (let count = 0; count < 3; count += 1) await give(t, name);
   return { person, id: await idOf(t, name) };

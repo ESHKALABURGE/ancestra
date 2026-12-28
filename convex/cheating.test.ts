@@ -7,6 +7,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { ENERGY_COSTS } from "./economy";
+import { findTask } from "./lifeSkills";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
@@ -193,7 +194,7 @@ async function intoAMatch(from: Contender, to: Contender) {
 
 /** Tala ticks a run, and Luis objects to it. */
 async function tickedAndObjectedTo(t: Game, tala: Contender, luis: Contender) {
-  await tala.person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await tala.person.mutation(api.tasks.tick, { taskId: "running-1km" });
   const entryId = (await t.run((ctx) => ctx.db.query("activityLogs").collect())).at(-1)!._id;
   await luis.person.mutation(api.objections.object, { entryId, reason: "You were at home." });
   const objectionId = (await t.run((ctx) => ctx.db.query("objections").collect())).at(-1)!._id;
@@ -245,7 +246,7 @@ async function busyGame() {
     size: 1,
     skillId: PLAIN_ATTACK_ID,
     targetId: "wild-1",
-    taskId: "sample-running",
+    taskId: "running-1km",
     text: "I ran indoors.",
     timeZone: "Asia/Manila",
     tournamentId,
@@ -312,9 +313,9 @@ describe("made-up XP or energy", () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     for (const day of ["2026-12-26", "2026-12-28", "9999-12-31", "", "today"]) {
-      await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId: "sample-running", day }), "on the day you did it", `day "${day}"`);
+      await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId: "running-1km", day }), "on the day you did it", `day "${day}"`);
     }
-    for (const taskId of ["", "SAMPLE-RUNNING", "sample-running ", "__proto__", "0"]) {
+    for (const taskId of ["", "RUNNING-1KM", "running-1km ", "sample-running", "__proto__", "0"]) {
       await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId }), "does not exist", `task "${taskId}"`);
     }
   });
@@ -322,7 +323,7 @@ describe("made-up XP or energy", () => {
   test("ticking and removing the same task over and over never leaves more than one tick gives", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
-    const tick = () => tala.person.mutation(api.tasks.tick, { taskId: "sample-running" });
+    const tick = () => tala.person.mutation(api.tasks.tick, { taskId: "running-1km" });
     const entries = () => t.run((ctx) => ctx.db.query("activityLogs").collect());
     const has = async () => {
       const { energy } = (await t.run((ctx) => ctx.db.get(tala.id)))!;
@@ -347,6 +348,71 @@ describe("made-up XP or energy", () => {
     await tala.setEnergy(0);
     await tala.person.mutation(api.tasks.remove, { entryId: (await entries()).at(-1)!._id });
     expect((await has()).energy).toBe(before.energy - once.energy);
+  });
+
+  test("a locked task, and a weekly or monthly one without its days, is refused", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
+    for (const taskId of ["running-marathon", "tennis-tournament", "golf-9-holes", "golf-week-4"]) {
+      await expectRefused(t, tick(taskId), "opens at", taskId);
+    }
+    await tala.person.mutation(api.tasks.tick, { taskId: "running-1km" });
+    await tala.person.mutation(api.tasks.tick, { taskId: "running-stretch" }); // the same day, so still one day
+    for (const taskId of ["running-week-3", "running-week-6", "running-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
+  });
+
+  test("two tasks of one activity never pay twice, in any order and also when they are sent at once", async () => {
+    const taken = async (order: string[][]) => {
+      const t = emptyGame();
+      const tala = await contender(t, "tala");
+      const before = (await t.run((ctx) => ctx.db.query("playerLifeSkills").first()))!.xp;
+      for (const atOnce of order) await Promise.allSettled(atOnce.map((taskId) => tala.person.mutation(api.tasks.tick, { taskId })));
+      const logs = await t.run((ctx) => ctx.db.query("activityLogs").collect());
+      const { energy } = (await t.run((ctx) => ctx.db.get(tala.id)))!;
+      const [day] = await t.run((ctx) => ctx.db.query("playerDays").collect());
+      const { xp } = (await t.run((ctx) => ctx.db.query("playerLifeSkills").first()))!;
+      return { entries: logs.map((log) => log.taskId), energy: energy - 100, earned: day.energyEarned, xp: xp - before };
+    };
+    const { xp, energy } = findTask("running-10km")!;
+    const once = { entries: ["running-10km"], energy, earned: energy, xp };
+    expect(await taken([["running-10km"]])).toEqual(once);
+    expect(await taken([["running-1km"], ["running-5km"], ["running-10km"]])).toEqual(once);
+    expect(await taken([["running-10km"], ["running-5km"], ["running-1km"]])).toEqual(once);
+    expect(await taken([["running-1km", "running-10km", "running-5km"]])).toEqual(once);
+  });
+
+  test("a tick cannot be changed to a bigger one after the day is over: that starts a new entry for the new day", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const tick = (taskId: string, day?: string) => tala.person.mutation(api.tasks.tick, { taskId, day });
+    const entries = async () => (await t.run((ctx) => ctx.db.query("activityLogs").collect())).map(({ day, taskId, xp, energy, swaps }) => ({ day, taskId, xp, energy, swaps }));
+    const entry = (day: string, taskId: string) => {
+      const { xp, energy } = findTask(taskId)!;
+      return { day, taskId, xp, energy, swaps: undefined };
+    };
+    vi.setSystemTime(Date.parse("2026-12-28T02:59:00+08:00")); // a minute before the reset
+    await tick("running-1km");
+    vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
+    await expectRefused(t, () => tick("running-5km", "2026-12-27"), "on the day you did it");
+    await tick("running-5km");
+    expect(await entries()).toEqual([entry("2026-12-27", "running-1km"), entry("2026-12-28", "running-5km")]);
+    // Yesterday's energy is gone, and only today's tick paid new energy.
+    expect((await t.run((ctx) => ctx.db.get(tala.id)))!.energy).toBe(findTask("running-5km")!.energy);
+  });
+
+  test("changing a tick cannot clear energy that is owed, shake off an objection or open a closed region", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const { objectionId } = await tickedAndObjectedTo(t, tala, luis);
+    const closedRegions = [{ regionId: "locked-region", until: Date.now() + 1000 }];
+    await t.run((ctx) => ctx.db.patch(tala.id, { energy: -40, closedRegions }));
+    const before = await t.run((ctx) => ctx.db.get(tala.id));
+    await tala.person.mutation(api.tasks.tick, { taskId: "running-10km" });
+    expect(await t.run((ctx) => ctx.db.get(tala.id))).toEqual(before);
+    expect(await t.run((ctx) => ctx.db.get(objectionId))).not.toHaveProperty("withdrawnAt");
+    expect((await luis.person.query(api.feed.latest, {}))![0]).toMatchObject({ task: "Ran 10 km", objections: [{ id: objectionId }] });
   });
 
   test("fast travel to a place that is not on the map is refused", async () => {
