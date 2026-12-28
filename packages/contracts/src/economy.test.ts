@@ -39,3 +39,10 @@ test("the step and running costs cannot say two different things, and may be lef
   expect(problems(twice)).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);
   expect(problems({ ...twice, worldMovement: undefined })).toEqual([]);
 });
+
+test("a task reward is whole numbers, and a file without rewards is still fine", () => {
+  const withReward = (reward: object) => ({ ...real, taskRewards: { "run-1": reward } });
+  expect(problems(withReward({ xp: 50, energy: 0 }))).toEqual([]);
+  expect(problems({ ...real, taskRewards: undefined })).toEqual([]);
+  for (const wrong of [{ xp: 1.5, energy: 0 }, { xp: 50, energy: -1 }, { xp: 50 }]) expect(problems(withReward(wrong))).toHaveLength(1);
+});
