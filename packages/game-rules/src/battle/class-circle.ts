@@ -4,9 +4,8 @@
 // first. A creature of the strong class deals more damage to a creature of the weak class, and
 // the weak class deals less damage back.
 //
-// The circle and both numbers are Jason's (#181). His decision,
-// docs/decisions/2026-12-27-class-circle.md, is STILL IN REVIEW, so they may change before it is
-// merged. They are settings: change them in `STARTING_CLASS_CIRCLE_SETTINGS` and nowhere else.
+// The circle and both numbers are Jason's (#181), from docs/decisions/2026-12-27-class-circle.md.
+// They are settings: change them in `STARTING_CLASS_CIRCLE_SETTINGS` and nowhere else.
 //
 // It is one damage adjustment (`damage.ts`). It reads the class of the creature that attacks and
 // the class of the creature that is hit, and never the class of the skill. The battle rules have
@@ -38,7 +37,7 @@ export interface ClassCircleSettings {
   weakClassLoses: number;
 }
 
-/** Jason's starting circle and numbers (#181), to be tuned after playing (#138). His decision is still in review. */
+/** Jason's starting circle and numbers (#181), to be tuned after playing (#138). */
 export const STARTING_CLASS_CIRCLE_SETTINGS: ClassCircleSettings = {
   circle: ["thalune", "emberoth", "briaroth", "gravorn", "zephyrn", "noctharn"],
   strongClassAdds: 0.15,

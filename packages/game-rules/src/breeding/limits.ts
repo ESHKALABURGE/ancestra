@@ -14,11 +14,8 @@ export interface BreedingSettings {
   hatchHoursCommonest: number;
   /** How long an egg takes when all ten of the parents' genes are of the rarest level, in hours (3.4). */
   hatchHoursRarest: number;
-  /**
-   * The number of the rarest level, where 1 is the commonest (3.4).
-   * Null while the levels do not exist: every egg then takes the commonest time.
-   */
-  rarestLevel: number | null;
+  /** The number of the rarest level, where 1 is the commonest (3.4). */
+  rarestLevel: number;
   /** The mutation chance per part from which the player is told "Medium" in place of "Low" (3.2). */
   mutationMediumFrom: number;
   /** The mutation chance per part from which the player is told "High" (3.2). */
@@ -94,12 +91,11 @@ export function breedRefusal(
  * `parentGeneLevels` is the rarity level of each of the two parents' ten genes, where 1 is the commonest.
  * All commonest gives the shortest time, all rarest the longest, and in between it is in proportion.
  * It reads only the parents' genes, which the player can see, so the timer never gives away the egg.
- * While the levels do not exist (`rarestLevel` is null) every egg takes the shortest time.
  */
 export function hatchHours(parentGeneLevels: readonly number[], settings: BreedingSettings): number {
   checkSettings(settings);
   const { hatchHoursCommonest, hatchHoursRarest, rarestLevel } = settings;
-  if (rarestLevel === null || rarestLevel === 1 || parentGeneLevels.length === 0) return hatchHoursCommonest;
+  if (rarestLevel === 1 || parentGeneLevels.length === 0) return hatchHoursCommonest;
 
   let rareShare = 0;
   for (const level of parentGeneLevels) {
@@ -128,8 +124,8 @@ function checkSettings(settings: BreedingSettings): void {
   if (!(settings.hatchHoursCommonest > 0 && settings.hatchHoursRarest >= settings.hatchHoursCommonest)) {
     throw new Error("The hatch times must be above zero, and the rarest cannot be shorter than the commonest.");
   }
-  if (settings.rarestLevel !== null && !wholeAndAboveZero(settings.rarestLevel)) {
-    throw new Error("The rarest level must be a whole number above zero, or null while there are no levels.");
+  if (!wholeAndAboveZero(settings.rarestLevel)) {
+    throw new Error("The rarest level must be a whole number above zero.");
   }
   const { mutationMediumFrom, mutationHighFrom } = settings;
   if (!(mutationMediumFrom >= 0 && mutationHighFrom >= mutationMediumFrom && mutationHighFrom <= 1)) {

@@ -376,7 +376,7 @@ A skill has:
 
   The EX version has the same combo.
 
-**Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
+**Waits and the plain attack** (Jason's, `docs/design/creatures.md` sections 4.2 and 4.3, #24): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. The waits are settings.
 
 ### 7.3 Rules the battle system applies
 

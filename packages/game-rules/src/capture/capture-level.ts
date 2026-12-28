@@ -1,9 +1,7 @@
 // A wild creature's capture level: how hard it is to capture, from how many of its five parts are rare.
 //
-// BUILT TO A DECISION STILL IN REVIEW. The rule is Jason's (card #47). It is written down in
-// docs/decisions/2026-12-27-capture-difficulty-levels.md and docs/design/creatures.md section 5, which were
-// in pull request 262 and not yet merged when this was built. If the rule changes before it merges, change
-// the settings below to match it.
+// The rule is Jason's (card #47): docs/decisions/2026-12-27-capture-difficulty-levels.md and
+// docs/design/creatures.md section 5.
 //
 // What the rule says:
 // - count how many of the creature's five parts carry a rare skill: 0 is Easy, 1 is Normal, 2 is Hard,
@@ -27,7 +25,7 @@ export interface CaptureLevelSettings {
   levelByRareParts: readonly CaptureLevel[];
 }
 
-/** Jason's rule as it stood in review: 0 is Easy, 1 is Normal, 2 is Hard, 3 or more is Very hard. */
+/** Jason's rule: 0 is Easy, 1 is Normal, 2 is Hard, 3 or more is Very hard. */
 export const STARTING_CAPTURE_LEVEL_SETTINGS: CaptureLevelSettings = {
   levelByRareParts: ["easy", "normal", "hard", "veryHard"],
 };

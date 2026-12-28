@@ -66,9 +66,8 @@ export type ClassEffectSetting = MoreDamageWhile | ChanceOnHit | AtBattleStart;
 export type ClassEffectSettings = Readonly<Record<string, ClassEffectSetting>>;
 
 /**
- * STAND-IN for card #28 (the damage formula, Jason). Jason's decision says Noctharn's poison is
- * "small" and that over its 4 turns it is worth a little under half of an ordinary attack. It
- * gives no number. This is its strength over all its turns together, as on a skill
+ * STAND-IN, for Jason to set. Jason's rule says Noctharn's poison is "small" and that over its 4 turns it is
+ * worth a little under half of an ordinary attack (creatures.md 3.4). It gives no number. This is its strength over all its turns together, as on a skill
  * (`STRENGTH_MEANINGS`): 12 is 3 a turn, against an ordinary attack of 30.
  */
 export const STAND_IN_SMALL_POISON_STRENGTH = 12;
@@ -126,8 +125,8 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
 export const TEAM_HEALING_ID = "team-healing";
 
 /**
- * STAND-IN: the stat decision gives the share and no rounding. Health is kept in whole numbers, so
- * the healing is the share of the Health taken, rounded to the nearest whole number. A turn whose
+ * STAND-IN, for Jason to confirm: the stat decision gives the share and no rounding. Health is kept in whole
+ * numbers, so the healing is the share of the Health taken, rounded to the nearest whole number. A turn whose
  * share rounds to nothing heals nothing.
  */
 export const STAND_IN_TEAM_HEALING_AMOUNT = (healthTaken: number, share: number): number =>

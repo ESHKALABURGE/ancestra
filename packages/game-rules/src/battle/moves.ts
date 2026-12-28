@@ -52,7 +52,7 @@ export function skillInForce(fighter: Fighter, skillId: string, rules: BattleRul
 
 export type Rarity = "common" | "uncommon" | "rare";
 
-/** STAND-IN for card #136: a skill's rarity, read from its tier and its rare mark. */
+/** A skill's rarity, read from its tier and its rare mark (creatures.md section 8). */
 export function rarityOf(skill: Pick<CreatureSkill, "tier" | "rare">, settings: BattleSettings): Rarity {
   if (skill.rare || skill.tier >= settings.rarityByTier.rareFromTier) return "rare";
   return skill.tier >= settings.rarityByTier.uncommonFromTier ? "uncommon" : "common";

@@ -15,10 +15,10 @@ export const BREEDING_SETTINGS: BreedingSettings = {
   /** An egg takes 72 hours when all ten are of the rarest level (3.4). */
   hatchHoursRarest: 72,
   /**
-   * STAND-IN for card #136 (Jason): the rarity levels do not exist yet, so every egg takes 24 hours (3.4).
-   * When they do, put the number of the rarest level here. The timer then reads each skill's `tier`.
+   * The number of the rarest level (3.4). Jason's three levels are Common 1, Uncommon 2 and Rare 3 (creatures.md
+   * section 8), and each skill carries its own as `tier`.
    */
-  rarestLevel: null,
+  rarestLevel: 3,
   /**
    * STAND-INS, not decided: section 3.2 says the player sees Low, Medium or High, but not where the lines are.
    * Justin to set them. With today's mutation settings the chance per part runs from 2% (two pure parents

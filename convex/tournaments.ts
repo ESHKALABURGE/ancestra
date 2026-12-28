@@ -554,10 +554,8 @@ export const startMatch = mutation({
  * forfeit: the other player has the win, and the player who conceded counts as having lost every creature.
  * A match that has been started is forfeited in the draft (`draft.leave`) or in the match (`matches.forfeit`).
  *
- * STAND-IN, not a decision. Section 3.3 says a tournament match counts on the ordinary win and loss record,
- * and that a conceded one "counts as a forfeit", but not whether a match that was never started is on that
- * record. The record is worked out only from saved drafts and matches (convex/record.ts), and a conceded
- * match has neither. So here it counts in the tournament and is left off the ordinary record.
+ * It counts in the tournament and on both players' ordinary win and loss record (3.3). It has no draft and no
+ * match, so the record reads it from the tournament itself (`concededContestsIn` in convex/record.ts).
  */
 export const concede = mutation({
   args: { tournamentId: v.string(), fixture: v.number() },

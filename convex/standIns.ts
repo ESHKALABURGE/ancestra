@@ -35,9 +35,6 @@ export const rewardFor = (task: Task): Reward => REWARDS[task.rhythm];
 // Until Jasper sets when weekly and monthly tasks reopen: Mondays, and the 1st of the month.
 export const ROLLOVER: RolloverSettings = { weekStartsOn: 1, monthStartsOn: 1 };
 
-// Until Justin's battles are joined on: every fight that is fought is won.
-export const standInBattle = (): "win" | "loss" => "win";
-
 // Until Jasper settles the unlock table (#36): PLACEHOLDER levels, kept low so they can be tried. Total level starts at 5.
 export const UNLOCKS = {
   breeding: { name: "Breeding", level: 8 },

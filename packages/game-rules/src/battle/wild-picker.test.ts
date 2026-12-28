@@ -149,8 +149,13 @@ describe("sharpness (2.1, 2.2)", () => {
 
 describe("Hunter (2.3): attacks the enemy with the least Health left", () => {
   test("it goes for the enemy with the least Health left, with its strongest ready attack", () => {
-    // The Flurry is worth 3 hits of 18, which beats the Strike of 30.
+    // The Flurry is worth 54 in all, shared by its 3 hits, which beats the Strike of 30.
     expect(smart(scene([HEAL, STRIKE, FLURRY]), "hunter")).toEqual({ skillId: FLURRY, targetId: "p2" });
+  });
+
+  test("several small hits count for what they do together, not for each hit again (creatures.md 6.4)", () => {
+    const small = testSkill("small", { target: "oneEnemy", effects: [{ effect: "flurry", strength: 24, hits: 3 }] });
+    expect(smart(scene([small, STRIKE]), "hunter")).toMatchObject({ skillId: STRIKE });
   });
 
   test("the least Health left is counted as it stands now, not as each creature started", () => {

@@ -5,7 +5,7 @@ import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { REGION_CLOSURE_MS } from "./settings";
 import { rewardFor, TASKS, UNLOCKS } from "./standIns";
-import { emptyGame, playerWithStarter, setTotalLevel } from "./test.setup";
+import { emptyGame, playerWithStarter, setTotalLevel, winOpenFight } from "./test.setup";
 import { WORLD } from "./world";
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse("2026-12-28T12:00:00+08:00"), toFake: ["Date"] }));
@@ -77,7 +77,7 @@ test("a fight that is going is finished first, and the player is moved when it e
     await startFight(t);
     await remove();
     expect((await player(t)).position).toEqual(INSIDE);
-    if (end === "won") await tala.mutation(api.fights.fight, {});
+    if (end === "won") await winOpenFight(t, "tala");
     else {
       vi.setSystemTime(Date.parse("2026-12-29T12:00:00+08:00"));
       await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
@@ -145,7 +145,7 @@ test("before removing, the player is told which region closes and where they go,
   expect(await tala.query(api.tasks.removalEffects, { entryId })).toEqual({ closes, locks: [], stopsEggs: [] });
   await startFight(t);
   expect(await tala.query(api.tasks.removalEffects, { entryId })).toMatchObject({ closes: { ...closes, afterFight: true } });
-  await tala.mutation(api.fights.fight, {});
+  await winOpenFight(t, "tala");
   await remove();
   expect((await player(t)).position).toEqual(OUTSIDE);
 

@@ -550,24 +550,27 @@ test("after a fight the team starts the next one at full Health with nothing on 
   for (const creature of untouched) expect(creature).toMatchObject({ health: STARTING_PLAIN_STATS.health, effects: [] });
 });
 
-test("the stand-in that wins at once still works with nothing real to fight, and is refused once a real battle can be made", async () => {
+test("no fight is ever won without playing it: not one with nothing real to fight, not a boss, not a real one", async () => {
   // No encounter table has this name, so there is nothing real to fight yet.
-  const standIn = await inAFight({ table: "no-such-table" });
-  expect(await standIn.person.query(api.battles.view, {})).toMatchObject({ status: "notStarted", canStart: false });
-  await expect(standIn.person.mutation(api.battles.start, {})).rejects.toThrow("There is nothing to fight here yet.");
-  expect(await standIn.person.mutation(api.fights.fight, {})).toBe("win");
-  expect((await standIn.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
-  expect(await standIn.battles()).toEqual([]);
-  // A fight the stand-in won has no battle to show.
-  expect(await standIn.view()).toBeNull();
+  const nothing = await inAFight({ table: "no-such-table" });
+  expect(await nothing.person.query(api.battles.view, {})).toMatchObject({ status: "notStarted", canStart: false });
+  await expect(nothing.person.mutation(api.battles.start, {})).rejects.toThrow("There is nothing to fight here yet.");
+  await expect(nothing.person.mutation(api.fights.fight, {})).rejects.toThrow("There is nothing to fight here yet.");
+  expect((await nothing.fight()).outcome).toBeUndefined();
+  expect(await nothing.battles()).toEqual([]);
+  // The way out is to run. A fight that ended without a battle has none to show.
+  await nothing.person.mutation(api.fights.runAway, {});
+  expect((await nothing.fight()).outcome).toMatchObject({ result: "fled" });
+  expect(await nothing.view()).toBeNull();
 
-  // A boss fight has no real battle yet either (#115), so the stand-in still ends it.
+  // A boss that is not in the game has no battle either.
   const boss = await inAFight();
   await boss.t.run((ctx) => ctx.db.patch(boss.encounterId, { kind: "boss", encounterRef: "region-2-boss" }));
   await expect(boss.person.mutation(api.battles.start, {})).rejects.toThrow("Boss fights cannot be fought yet.");
-  expect(await boss.person.mutation(api.fights.fight, {})).toBe("win");
+  await expect(boss.person.mutation(api.fights.fight, {})).rejects.toThrow("There is nothing to fight here yet.");
+  expect((await boss.fight()).outcome).toBeUndefined();
 
-  // The table exists: the free win is refused, before the battle has started and after.
+  // The table exists: the player is told to play it, before the battle has started and after.
   const real = await inAFight();
   const refusal = "This fight has to be played. Start the battle to fight it.";
   await expect(real.person.mutation(api.fights.fight, {})).rejects.toThrow(refusal);
@@ -629,7 +632,7 @@ test("a player with no team is told so in plain words and is not left stuck", as
   await expect(fight.person.mutation(api.battles.start, {})).rejects.toThrow(sentence);
   expect(await fight.battles()).toEqual([]);
   expect((await fight.fight()).outcome).toBeUndefined();
-  // The free win stays shut, or leaving the team empty would be a way to win every fight.
+  // Leaving the team empty is no way to win.
   await expect(fight.person.mutation(api.fights.fight, {})).rejects.toThrow("This fight has to be played.");
 
   // One way out: choose a team now, and the same fight can be fought.

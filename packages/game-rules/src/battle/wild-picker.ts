@@ -67,9 +67,9 @@ export interface WildPickerSettings {
    */
   disruptorReachesFor: readonly EffectName[];
   /**
-   * STAND-IN for card #28 (the damage formula, Jason). How much an attack is worth when a creature
-   * compares its ready attacks: the highest wins. It is given the skill's effects in force. An
-   * effect that does not hurt an enemy is worth nothing.
+   * STAND-IN. How much an attack is worth when a creature compares its ready attacks: the highest wins. It is
+   * given the skill's effects in force. An effect that does not hit an enemy is worth nothing, so for now a
+   * burn or a poison is not counted.
    */
   attackPower: (effects: readonly SkillEffect[]) => number;
 }
@@ -81,13 +81,13 @@ export const STARTING_WILD_PICKER_SETTINGS: WildPickerSettings = {
   guardianReachesFor: ["heal", "shield", "recovery"],
   // Stun first, because it costs the enemy a whole turn. Then Speed down.
   disruptorReachesFor: ["stun", "speed"],
-  // The strengths of its Damage effects (7.1) added up. A Flurry counts every one of its hits.
+  // The strengths of its hits (7.1) added up. A Flurry's strength is already its total: it shares it between
+  // its hits (creatures.md 6.4).
   // It reads the skill only, never the enemy's stats, which a player could not see.
   attackPower: (effects) =>
     effects.reduce((total, effect) => {
-      if (effect.effect === "strike" || effect.effect === "sweep") return total + effect.strength;
-      if (effect.effect === "flurry") return total + effect.strength * effect.hits;
-      return total;
+      const hits = effect.effect === "strike" || effect.effect === "sweep" || effect.effect === "flurry";
+      return hits ? total + effect.strength : total;
     }, 0),
 };
 
