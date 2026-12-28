@@ -34,6 +34,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 | Opening | The error page is designed, for laptop and phone | #510 |
 | Opening | A skill's origin shows on its card | #501 |
 | Opening | A new player can read a short guide on how to play | #526 |
+| Opening | The theme song plays on the sign-in screen, and the live screens have their sounds and music | #494, #527 |
 
 **The art is Jasper's call.** The order of Jasper's Seed lines, and what the seed needs from them, is in `docs/design/season-seed.md` section 5.
 
@@ -58,7 +59,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 
 ## Good to have, but Season 1 does not wait for it
 
-The theme song (#494), the sounds in the live screens (#527), the test server updating itself (#506) and the laptop steps (#74). They are on the list, so their owners may build them.
+The test server updating itself (#506) and the laptop steps (#74). They are on the list, so their owners may build them.
 
 ## The card lock
 
