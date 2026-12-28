@@ -45,6 +45,29 @@ test("a number that is higher for now has a color and an arrow, and says why whe
   expect(label(html)).toContain("Empower +20%, from Warm Up.");
 });
 
+test("Rest says what it gives, and with a full bar that it gives nothing: then it is only for a creature that can do nothing else", () => {
+  const rest = (gives: number, moves: MoveToShow[] = [{ ...PLAIN, targets: ["b1"] }]) => {
+    const choices = handOf({ skills: [NORMAL as FightSkill] }, moves);
+    const html = renderToStaticMarkup(
+      <Hand actor={{ id: "a1", classId: "emberoth", className: "Emberoth" }} actorName="Yours" choices={choices} picked={null} disabled={false} onPress={vi.fn()} rest={{ gives }} />,
+    );
+    return /<button[^>]*anc-b-rest[\s\S]*?<\/button>/.exec(html)![0];
+  };
+  expect(rest(24)).toContain("+24");
+  expect(rest(24)).not.toContain("disabled");
+  expect(rest(0)).toContain("Mana is full");
+  expect(rest(0)).not.toContain("+0");
+  expect(rest(0)).toContain("disabled");
+  expect(rest(0, [])).not.toContain("disabled");
+});
+
+test("the plain attack stands in the hand before the turn begins too, once, and cannot be pressed yet", () => {
+  const actor = { skills: [NORMAL as FightSkill], plainAttack: PLAIN };
+  expect(handOf(actor, []).map(({ skill, move }) => [skill.skillId, move])).toEqual([[NORMAL.skillId, undefined], [PLAIN.skillId, undefined]]);
+  const move = { ...PLAIN, targets: ["b1"] };
+  expect(handOf(actor, [move])).toEqual([{ skill: NORMAL, move: undefined }, { skill: move, move }]);
+});
+
 test("a lower one has the other arrow", () => {
   const html = hand(WEAKER);
   expect(html.match(/anc-shape__trend">▼/g)).toHaveLength(2);

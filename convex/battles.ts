@@ -548,14 +548,24 @@ export const restOffer = (actor: Pick<Fighter, "mana">, { settings: { mana } }: 
 /** One move of the creature whose turn it is: the card, and whom it may be aimed at. */
 export type MoveView = BattleSkillView & { targets: string[] | null };
 
+/** The plain attack as a card, with what this creature does with it. */
+export const plainAttackCard = (rules: BattleRules, creatureId: string, numbers: NumbersInBattle): BattleSkillView => ({
+  skillId: PLAIN_ATTACK_ID,
+  name: PLAIN_ATTACK_NAME,
+  part: null,
+  ex: false,
+  cost: 0,
+  target: plainAttack(rules.settings).target,
+  ...numbers(creatureId, PLAIN_ATTACK_ID),
+});
+
 /** What the creature whose turn it is may play: each skill it can pay for, then the plain attack. A PvP match uses it too (convex/matches.ts). */
 export function movesOf(battle: Battle, rules: BattleRules, actor: Fighter, links: PictureLinks, numbers: NumbersInBattle): MoveView[] {
   return legalMoves(battle, rules).map(({ skillId, targets }) => {
     const own = actor.skills.find((skill) => skill.id === skillId);
-    const real = numbers(actor.id, skillId);
-    const skill: BattleSkillView = own
-      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links, real)
-      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, cost: 0, target: plainAttack(rules.settings).target, ...real };
+    const skill = own
+      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links, numbers(actor.id, skillId))
+      : plainAttackCard(rules, actor.id, numbers);
     return { ...skill, targets };
   });
 }

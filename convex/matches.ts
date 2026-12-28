@@ -33,11 +33,13 @@ import {
   MOVE_NOT_ALLOWED,
   moveRefusal,
   movesOf,
+  plainAttackCard,
   restOffer,
   withMana,
   type RestOffer,
   PLAYER_SIDE,
   UPCOMING_TURNS_SENT,
+  type BattleSkillView,
   type MoveView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
@@ -553,6 +555,8 @@ export interface MatchCreatureView {
    * it is, and not what it costs (#197).
    */
   skills: SkillCard[];
+  /** The plain attack as this creature does it, to plan with while the other player chooses. Only for the player's own. */
+  plainAttack?: BattleSkillView;
 }
 
 /** Everything the match screen is told. */
@@ -650,6 +654,7 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
     skills: skillCards(known, fighter, yours, links, numbers),
+    ...(yours ? { plainAttack: plainAttackCard(MATCH_RULES, fighter.id, numbers) } : {}),
   };
 }
 

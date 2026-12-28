@@ -389,7 +389,7 @@ test("each player sees the other's move in the one view both watch, without doin
     const moverBefore = turn.view;
     // Before the move both are told the same match: the same creatures, turn order and events.
     const shared = ({ creatures, upcomingTurns, tieBreakOrder, events, eventCount }: Started) => ({
-      creatures: creatures.map(({ yours, skills, ...rest }) => rest),
+      creatures: creatures.map(({ yours, skills, plainAttack, ...rest }) => rest),
       upcomingTurns,
       tieBreakOrder,
       events,
@@ -448,7 +448,6 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
     expect(forOther).not.toContain('"targets"');
     expect(forOther).toContain('"moves":null');
     expect(forOther).toContain('"rest":null');
-    expect(forOther).not.toContain("Plain attack");
 
     // Each is sent five cards for every creature, as the draft showed them, and everyone's mana. A "?" card does not say what it costs.
     for (const shown of [turn.view, await view(game[turn.other].person)]) {
@@ -456,8 +455,10 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
         expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
         expect(creature.skills.every((skill) => "cost" in skill === !skill.hidden)).toBe(true);
         expect(Object.keys(creature).sort()).toEqual(
-          ["className", "classId", "defeated", "effects", "fullHealth", "fullMana", "health", "id", "mana", "side", "skills", "yours"].sort(),
+          ["className", "classId", "defeated", "effects", "fullHealth", "fullMana", "health", "id", "mana", "side", "skills", "yours", ...(creature.yours ? ["plainAttack"] : [])].sort(),
         );
+        // Both know the plain attack of their own creatures before their turn: the same card the turn then has as a move.
+        if (creature.yours) expect(creature.plainAttack).toMatchObject({ skillId: PLAIN_ATTACK_ID, cost: 0 });
       }
     }
     const answer = await game[turn.mover].person.mutation(api.matches.move, attack(turn.view));

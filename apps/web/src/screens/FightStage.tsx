@@ -414,12 +414,16 @@ export interface HandChoice {
   move?: MoveToShow;
 }
 
-/** The creature's own skills in their fixed order, payable now or not, then any other move the server allows: the plain attack. */
-export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToShow[]): HandChoice[] {
+/**
+ * The creature's own skills in their fixed order, payable now or not, then any other move the server allows: the plain
+ * attack. While nothing can be played yet it stands there all the same, so the row is as long as it will be.
+ */
+export function handOf(actor: Pick<Fighter, "skills"> & { plainAttack?: SkillToShow }, moves: readonly MoveToShow[]): HandChoice[] {
   const own = actor.skills.filter((card): card is KnownSkill => !card.hidden);
   return [
     ...own.map((skill) => ({ skill, move: moves.find(({ skillId }) => skillId === skill.skillId) })),
     ...moves.filter(({ skillId }) => !own.some((skill) => skill.skillId === skillId)).map((move) => ({ skill: move, move })),
+    ...(moves.length === 0 && actor.plainAttack ? [{ skill: actor.plainAttack }] : []),
   ];
 }
 
@@ -546,11 +550,16 @@ export function Hand({
           );
         })}
         {rest && !over && (
-          <Button className="anc-b-rest" disabled={disabled} aria-label={restWords(rest.gives)} onClick={onRest}>
+          // With a full bar it gives nothing, so it is only there for a creature that can do nothing else.
+          <Button className="anc-b-rest" disabled={disabled || (rest.gives === 0 && choices.some(({ move }) => move))} aria-label={restWords(rest.gives)} onClick={onRest}>
             <span>Rest</span>
-            <span className="anc-b-rest__gives" aria-hidden="true">
-              +{rest.gives}
-            </span>
+            {rest.gives > 0 ? (
+              <span className="anc-b-rest__gives" aria-hidden="true">
+                +{rest.gives}
+              </span>
+            ) : (
+              <small aria-hidden="true">Mana is full</small>
+            )}
           </Button>
         )}
       </div>
