@@ -120,6 +120,21 @@ export {
   type RegionModifierBannerProps,
 } from "./RegionModifierBanner";
 export { ClassBadge, type ClassBadgeProps, type ClassBadgeSize } from "./ClassBadge";
+export {
+  ErrorPage,
+  ErrorPageView,
+  ERROR_PAGE_TEXT,
+  ERROR_GLYPH_ROWS,
+  ERROR_GLYPH_GRID,
+  copyErrorDetails,
+  errorDetailsText,
+  glyphRowsFor,
+  type ClipboardLike,
+  type ErrorCopyState,
+  type ErrorPageAudience,
+  type ErrorPageProps,
+  type ErrorPageViewProps,
+} from "./ErrorPage";
 export { RpgModal, type RpgModalProps, type RpgModalSize } from "./RpgModal";
 export {
   RpgField,
