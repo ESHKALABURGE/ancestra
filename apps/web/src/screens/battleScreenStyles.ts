@@ -232,6 +232,7 @@ export const battleScreenCss = `
   height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -729,23 +730,28 @@ export const battleScreenCss = `
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  padding: 26px 8px 24px;
+  padding: 12px 8px 8px;
   background: transparent;
+  overflow: hidden;
+}
+
+.anc-b-stage--ended .anc-b-arena {
+  flex: 1 1 auto;
   overflow: visible;
 }
 
 @media (min-width: 680px) {
   .anc-b-arena {
-    padding: 30px 14px 28px;
+    padding: 16px 18px 8px;
   }
 }
 
 @media (min-width: ${breakpoints.laptop}px) {
   .anc-b-arena {
-    padding: 30px 24px 30px;
+    padding: 16px 18px 8px;
   }
 }
 
@@ -768,7 +774,7 @@ export const battleScreenCss = `
 .anc-b-arena__field {
   position: relative;
   z-index: 2;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   width: 100%;
   max-width: 1280px;
@@ -795,6 +801,7 @@ export const battleScreenCss = `
   position: relative;
   min-width: 0;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -855,7 +862,7 @@ export const battleScreenCss = `
 @media (min-width: 680px) {
   .anc-b-formation__label {
     position: absolute;
-    top: -26px;
+    top: 0;
     left: 0;
     margin: 0;
     z-index: 6;
@@ -886,6 +893,11 @@ export const battleScreenCss = `
   .anc-b-formation__slots--n1 .anc-b-figure--slot-0 {
     transform: translateY(-10px);
     z-index: 3;
+  }
+
+  .anc-b-formation__slots--n2 > .anc-b-figure,
+  .anc-b-formation__slots--n3 > .anc-b-figure {
+    grid-row: 1;
   }
 
   .anc-b-formation__slots--n2 {
@@ -1591,17 +1603,17 @@ export const battleScreenCss = `
    ========================================================================== */
 .anc-b-deck {
   position: relative;
-  flex: none;
+  flex: 0 0 auto;
   z-index: 12;
-  padding: 6px 10px 8px;
+  padding: 4px 14px 10px;
   border: 0;
   background: linear-gradient(to top, rgba(16, 12, 8, 0.54) 0%, rgba(16, 12, 8, 0.26) 68%, transparent 100%);
   overflow: visible;
 }
 
-@media (min-width: ${breakpoints.tablet}px) {
+@media (max-width: 679px) {
   .anc-b-deck {
-    padding: 6px 16px 10px;
+    padding: 4px 10px 8px;
   }
 }
 
@@ -1768,7 +1780,7 @@ export const battleScreenCss = `
   }
 
   .anc-b-dock-skill-card {
-    height: clamp(138px, 21.5vh, 190px);
+    height: clamp(134px, 21dvh, 184px);
   }
 }
 
@@ -2027,6 +2039,70 @@ export const battleScreenCss = `
 .anc-b-log-scroll > ol > li:last-child {
   background: rgba(242, 179, 61, 0.28);
   font-weight: 700;
+}
+
+/* ---- Short-Viewport Laptop Protection (1280x720, MacBook & Compact Browsers, #560) ---- */
+@media (max-height: 820px) {
+  .anc-b-topbar {
+    padding: 3px 8px;
+  }
+  .anc-b-layout--viewport .anc-b-log-anchor {
+    padding: 3px 8px;
+  }
+  .anc-b-arena {
+    padding: 12px 16px 4px;
+  }
+  .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(90px, 15.5dvh, 134px);
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1,
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    transform: translateY(-10px);
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0,
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    transform: translateY(-6px);
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2,
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
+    transform: translateY(0px);
+  }
+  .anc-b-deck {
+    padding: 4px 12px 8px;
+  }
+  .anc-b-dock-skill-card {
+    height: clamp(132px, 21.5dvh, 160px);
+  }
+}
+
+@media (max-height: 700px) {
+  .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(78px, 14dvh, 114px);
+  }
+  .anc-b-dock-skill-card {
+    height: clamp(126px, 21dvh, 148px);
+    padding: 4px;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__inner {
+    gap: 3px;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__art {
+    min-height: 36px;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__metrics {
+    padding: 3px;
+    gap: 2px;
+  }
+}
+
+@media (max-width: 679px) and (max-height: 820px) {
+  .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(64px, 18vw, 90px);
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure,
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure {
+    transform: none;
+  }
 }
 
 /* ==========================================================================

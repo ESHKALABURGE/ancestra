@@ -986,3 +986,24 @@ test("parseEventCastBeats wires each cast beat to its generic battle effectType 
     { skillName: "Skill", effectType: "stun", effectKind: undefined, direction: "to-left" },
   ]);
 });
+
+test("battleScreenCss pins formations to a single grounded grid row and prevents skill card clipping on short laptop viewports", () => {
+  expect(battleScreenCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--viewport\)\s*\{[^}]*min-height:\s*0;/);
+  expect(battleScreenCss).toMatch(
+    /\.anc-b-arena\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/,
+  );
+  expect(battleScreenCss).toMatch(/\.anc-b-arena__field\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*align-items:\s*stretch;/);
+  expect(battleScreenCss).toMatch(/\.anc-b-formation\s*\{[^}]*height:\s*100%;[^}]*justify-content:\s*flex-end;/);
+  expect(battleScreenCss).toMatch(/\.anc-b-formation__label\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;/);
+  expect(battleScreenCss).toMatch(
+    /\.anc-b-formation__slots--n2\s*>\s*\.anc-b-figure,\s*\.anc-b-formation__slots--n3\s*>\s*\.anc-b-figure\s*\{[^}]*grid-row:\s*1;/,
+  );
+  expect(battleScreenCss).toMatch(/\.anc-b-deck\s*\{[^}]*flex:\s*0 0 auto;[^}]*padding:\s*4px 14px 10px;/);
+  expect(battleScreenCss).toContain("height: clamp(134px, 21dvh, 184px);");
+  expect(battleScreenCss).toContain("@media (max-height: 820px)");
+  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(90px, 15.5dvh, 134px);");
+  expect(battleScreenCss).toContain("height: clamp(132px, 21.5dvh, 160px);");
+  expect(battleScreenCss).toContain("@media (max-height: 700px)");
+  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(78px, 14dvh, 114px);");
+  expect(battleScreenCss).toContain("height: clamp(126px, 21dvh, 148px);");
+});

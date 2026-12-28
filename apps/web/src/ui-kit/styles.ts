@@ -1142,71 +1142,71 @@ html, body {
   transform-origin: center;
 }
 .anc-vfx__delay-1 {
-  animation-delay: 55ms;
+  animation-delay: 95ms;
 }
 .anc-vfx__delay-2 {
-  animation-delay: 110ms;
+  animation-delay: 190ms;
 }
 .anc-vfx__anim-slash {
-  animation: anc-vfx-slash 480ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+  animation: anc-vfx-slash 900ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
 }
 .anc-vfx__anim-pop {
-  animation: anc-vfx-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+  animation: anc-vfx-pop 860ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
 }
 .anc-vfx__anim-sweep {
-  animation: anc-vfx-sweep 500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: anc-vfx-sweep 920ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 .anc-vfx__anim-flurry {
-  animation: anc-vfx-flurry 320ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+  animation: anc-vfx-flurry 620ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
 }
 .anc-vfx__anim-flurry--1 {
   animation-delay: 0ms;
 }
 .anc-vfx__anim-flurry--2 {
-  animation-delay: 85ms;
+  animation-delay: 150ms;
 }
 .anc-vfx__anim-flurry--3 {
-  animation-delay: 170ms;
+  animation-delay: 300ms;
 }
 .anc-vfx__anim-rise {
-  animation: anc-vfx-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-rise 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-ring {
-  animation: anc-vfx-ring 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-ring 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-shield {
-  animation: anc-vfx-shield 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-shield 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-pulse {
-  animation: anc-vfx-pulse 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-orbit {
-  animation: anc-vfx-orbit 510ms cubic-bezier(0.25, 0.9, 0.35, 1) both;
+  animation: anc-vfx-orbit 900ms cubic-bezier(0.25, 0.9, 0.35, 1) both;
 }
 .anc-vfx__anim-dash {
-  animation: anc-vfx-dash 460ms cubic-bezier(0.2, 0.9, 0.32, 1) both;
+  animation: anc-vfx-dash 880ms cubic-bezier(0.2, 0.9, 0.32, 1) both;
 }
 .anc-vfx__anim-drop {
-  animation: anc-vfx-drop 490ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-drop 880ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-veil {
-  animation: anc-vfx-veil 510ms ease-out both;
+  animation: anc-vfx-veil 900ms ease-out both;
 }
 .anc-vfx__anim-bloom {
-  animation: anc-vfx-bloom 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: anc-vfx-bloom 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .anc-vfx__anim-expose {
-  animation: anc-vfx-expose 480ms cubic-bezier(0.2, 0.92, 0.32, 1) both;
+  animation: anc-vfx-expose 900ms cubic-bezier(0.2, 0.92, 0.32, 1) both;
 }
 .anc-vfx__anim-sparkle {
-  animation: anc-vfx-sparkle 500ms ease-out both;
+  animation: anc-vfx-sparkle 920ms ease-out both;
 }
 .anc-vfx__burst {
   position: absolute;
   inset: 0;
   z-index: 1;
   opacity: 0;
-  animation: anc-vfx-flash 460ms ease-out 1 both;
+  animation: anc-vfx-flash 880ms ease-out 1 both;
 }
 .anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.24), transparent 58%); }
 .anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.26), transparent 58%); }
@@ -1246,7 +1246,7 @@ html, body {
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 3px 0 ${ink};
-  animation: anc-vfx-banner-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  animation: anc-vfx-banner-pop 960ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 .anc-vfx--ex .anc-vfx__banner {
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-ex-gleam) 100%);
