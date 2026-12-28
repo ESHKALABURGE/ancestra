@@ -76,6 +76,8 @@ export const creatureSkillSchema = z
     description: z.string().min(1).optional(),
     /** What the EX version adds, in plain words. */
     exDescription: z.string().min(1).optional(),
+    /** Where the skill comes from: a short story, flavor only. Optional, so files without one still pass. */
+    originStory: z.string().min(1).optional(),
     /** A whole number; 1 is the most common. The levels are Jason's (#136). */
     tier: z.number().int().min(1),
     /** A rare skill is found only in particular regions (D-28). */

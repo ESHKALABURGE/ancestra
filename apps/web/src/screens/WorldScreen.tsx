@@ -5,7 +5,16 @@ import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Badge, Button, PixelIcon } from "../ui-kit";
+import {
+  Badge,
+  Button,
+  PixelIcon,
+  playBattleOutcome,
+  playCardDisabled,
+  playUiClick,
+  resolveWorldAmbientScene,
+  useAmbientScene,
+} from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
 import { entryCostWords } from "./battleWords";
@@ -662,25 +671,45 @@ function MapCard({
 
   const handleMove = useCallback(
     (direction: Direction) => {
+      if (here && here.canMove && !inFight && !inContest && !needsTeam) {
+        const nextPos = neighbour(here.position, direction);
+        let blocked = !nextPos;
+        if (nextPos && mapKey(nextPos) === mapKey(here.position)) {
+          const canStand = ({ tile }: typeof nextPos) => tileAt(here, tile).walk;
+          const beside = tilesBeside(here.position, direction);
+          blocked = !canStand(nextPos) || (beside.length > 0 && !beside.some(canStand));
+        }
+        if (blocked) {
+          playCardDisabled();
+        } else {
+          playUiClick("soft");
+        }
+      }
       void run(async () => void (await move({ direction })));
     },
-    [move, run],
+    [here, inFight, inContest, needsTeam, move, run],
   );
 
-  const handleToggleOverlay = useCallback((target: WorldOverlayKind) => {
-    setOverlay((current) => {
-      const next = toggleWorldOverlay(current, target);
+  const handleToggleOverlay = useCallback(
+    (target: WorldOverlayKind) => {
+      const next = toggleWorldOverlay(overlay, target);
+      playUiClick(next === "none" ? "back" : "tab");
+      setOverlay(next);
       if (next !== "atlas") setAtlasRegionId(null);
-      return next;
-    });
-  }, []);
+    },
+    [overlay],
+  );
 
   const handleCloseOverlay = useCallback(() => {
+    if (overlay !== "none") {
+      playUiClick("back");
+    }
     setOverlay("none");
     setAtlasRegionId(null);
-  }, []);
+  }, [overlay]);
 
   const handleToggleControls = useCallback(() => {
+    playUiClick("soft");
     setShowControls((visible) => !visible);
   }, []);
 
@@ -696,6 +725,7 @@ function MapCard({
       if (!intent) return;
       event.preventDefault();
       if (intent.type === "atlasBack") {
+        playUiClick("back");
         setAtlasRegionId(null);
         return;
       }
@@ -720,6 +750,7 @@ function MapCard({
     regionCell: here?.position.region,
   });
   const biomeMeta = BIOME_META[biome];
+  useAmbientScene(here ? resolveWorldAmbientScene(biome) : "none");
 
   // Memoize connected 4-neighbor autotile grid per map so stepping within a map stays 60fps.
   const regionX = here?.position.region.x ?? 0;
@@ -762,9 +793,18 @@ function MapCard({
       showControls={showControls}
       autotileCells={autotileCells}
       onMove={handleMove}
-      onFight={() => void run(async () => RESULTS[await fight()])}
-      onRunAway={() => void run(async () => (await runAway(), "You ran away."))}
-      onBossFight={() => void run(async () => onBossFight((await fightBoss()).encounterId))}
+      onFight={() => {
+        playUiClick("confirm");
+        void run(async () => RESULTS[await fight()]);
+      }}
+      onRunAway={() => {
+        playBattleOutcome("escaped");
+        void run(async () => (await runAway(), "You ran away."));
+      }}
+      onBossFight={() => {
+        playUiClick("confirm");
+        void run(async () => onBossFight((await fightBoss()).encounterId));
+      }}
       onToggleOverlay={handleToggleOverlay}
       onCloseOverlay={handleCloseOverlay}
       onAtlasRegionChange={setAtlasRegionId}

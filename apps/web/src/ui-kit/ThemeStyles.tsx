@@ -1,3 +1,4 @@
+import { howToPlayCss } from "./howToPlayStyles";
 import { kitCss } from "./styles";
 
 /**
@@ -5,5 +6,5 @@ import { kitCss } from "./styles";
  * The CSS is a fixed string built from tokens.ts (no player input), so inserting it raw is safe.
  */
 export function ThemeStyles() {
-  return <style data-ancestra-ui-kit="" dangerouslySetInnerHTML={{ __html: kitCss }} />;
+  return <style data-ancestra-ui-kit="" dangerouslySetInnerHTML={{ __html: `${kitCss}\n${howToPlayCss}` }} />;
 }

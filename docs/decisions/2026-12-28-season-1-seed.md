@@ -10,15 +10,15 @@ summary: Everything built so far is the practice world. Just before launch an AI
 
 ## Decision
 
-**This is a proposal.** Justin and Jasper chose the direction, and it changes things the whole group agreed on. All four settle it in one sitting after we have played (#507), together with the limits the AI works inside. Until then every earlier decision stands, and the generator does not run. Building the parts that are useful either way can start.
+**This is a proposal.** Justin and Jasper chose the direction, and it changes things the whole group agreed on. All four settle it in one sitting before the generator runs (#507), together with the limits the AI works inside. Until then every earlier decision stands, and the generator does not run. Building the parts that are useful either way can start.
 
-Everything in the game today is the **practice world**. We build, test and tune on it in the open. Just before launch, an AI generates the **Season 1 world** in one separate session, inside public limits, and saves it sealed. An automatic check reports only pass or fail.
+Everything in the game today is the **practice world**. We build, test and tune on it in the open. Just before launch, an AI generates the **Season 1 world** in secret sessions, inside public limits, and saves it sealed. An automatic check reports only pass or fail.
 
 **Generated:** all 150 skills (name, power, EX version, story, and which 30 are rare), new card art and part art for those 30 rare skills, the layout of all 27 maps, where the start tile, crossings, boss and landmarks are, which wild creatures live where and how they fight, which class region 2 favours, the boss, and a few strong combinations to discover.
 
 **Not generated:** the rules, the 13 skill effects, the classes with their core effects and stories, the three regions with their names and themes, the tile types, every other picture, and the whole real-life side (tasks, XP, energy, prices, unlock levels).
 
-**The only new art is for the 30 rare skills**, one card picture and one body part each, made grander than the rest. An AI makes it in the same sealed session, and nobody sees a picture before it is found in the game. Every other skill uses a picture that exists, and new maps use the tiles that exist.
+**The only new art is for the 30 rare skills**, one card picture and one body part each, made grander than the rest. An AI makes it in a secret session of its own, and nobody sees a picture before it is found in the game. Every other skill uses a picture that exists, and new maps use the tiles that exist.
 
 **What this would change in earlier decisions.** Only once all four agree, and only for the live Season 1 world. The practice world keeps every one of them.
 
@@ -35,4 +35,4 @@ It builds on the blind rebalance from the merge review of round #359 and on the 
 
 ## Why
 
-The four players are also the four designers. By launch they would know every rare skill, every map and where the boss stands, and most of the fun of discovering them would be gone. The trade-off is that no person will have played the final world before launch, so the practice world has to be played properly first, and the automatic check has to be strict.
+The four players are also the four designers. By launch they would know every rare skill, every map and where the boss stands, and most of the fun of discovering them would be gone. The trade-off is that no person will have played the final world before launch, so the automatic check has to be strict, and small patches fix what it misses while we play.

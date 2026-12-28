@@ -211,6 +211,13 @@ describe("creatures", () => {
     expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
     expect(ok(creatureClassSchema, withWords({ description: "" }))).toBe(false);
   });
+  test("a skill may carry its origin story, which is kept when the file is read", () => {
+    const withOrigin = (originStory: string) => ({ ...creatureClass, skills: [{ ...skill, originStory }] });
+    const story = "The first campfire was lit here.";
+    expect(creatureClassSchema.parse(withOrigin(story)).skills[0]?.originStory).toBe(story);
+    expect(ok(creatureClassSchema, creatureClass)).toBe(true);
+    expect(ok(creatureClassSchema, withOrigin(""))).toBe(false);
+  });
   test("a class file holds only its own skills", () => {
     expect(ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, classId: "blue" }] })).toBe(false);
   });

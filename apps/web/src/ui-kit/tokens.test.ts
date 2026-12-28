@@ -67,9 +67,11 @@ describe("stylesheet", () => {
     for (const name of used) expect(defined, name).toContain(name);
   });
 
-  test("pixel art renders crisp", () => {
+  test("pixel UI accents stay crisp while cel-shaded creature layers render smooth HD (#523)", () => {
     expect(kitCss).toContain("image-rendering: pixelated");
     expect(kitCss).toContain("image-rendering: crisp-edges");
+    expect(kitCss).toMatch(/\.anc-creature__layer \{[^}]*image-rendering: auto/);
+    expect(kitCss).toMatch(/\.anc-creature \{[^}]*overflow: visible/);
   });
 
   test("layout switches at the tablet and laptop breakpoints", () => {
