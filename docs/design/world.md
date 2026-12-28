@@ -143,7 +143,7 @@ The running cost is an exception to `D-44` (a wild battle costs no energy beyond
 | `encounterRef` | Which encounter table or which boss to use |
 | `team` | The player's one to three creatures (`D-45`) |
 
-The battle side picks the actual wild creatures from the table, using its own seeded randomness.
+The battle side picks the actual wild creatures from the table, using its own seeded randomness. The seed is drawn when the encounter appears, so the player already sees these creatures before pressing Fight (`docs/design/battle.md` section 1.5).
 
 **Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
 
@@ -383,7 +383,7 @@ Each region has two encounter tables: one for **land** (open ground and wild gro
 
 **Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
 
-- The server checks the level once, when the battle starts and the wild creatures are drawn. XP gained or lost after that never changes the fight.
+- The server checks the level once, when the encounter appears, because the player sees the wild creatures from then on. XP gained or lost after that never changes them.
 - The player is not told that a skill was changed.
 - Every table must have an ordinary skill for each part of each of its classes. The server refuses a table that does not.
 - Boss fights are not affected. A boss's escorts carry their rare skills at any level (`D-63`).

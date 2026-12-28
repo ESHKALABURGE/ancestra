@@ -42,6 +42,7 @@ const page = (
   initialInspectedId?: string | null,
   regionModifier?: BattleRegionModifier | null,
   initialActiveFx?: CastBeat | null,
+  initialLogOpen?: boolean,
 ) =>
   renderToStaticMarkup(
     <BattleScreen
@@ -51,6 +52,7 @@ const page = (
       initialInspectedId={initialInspectedId}
       regionModifier={regionModifier}
       initialActiveFx={initialActiveFx}
+      initialLogOpen={initialLogOpen}
     />,
   );
 const read = heard;
@@ -63,8 +65,10 @@ const choices = (view: FightView, startWith?: WaitingMove) => buttons(view, star
 const nameOnly = (label: string) => label.replace(/(, [^.]*)?\. .*$/, "");
 /** The moves that can be pressed right now. */
 const ready = (view: FightView, startWith?: WaitingMove) => choices(view, startWith).filter(({ disabled }) => !disabled).map(({ label }) => nameOnly(label));
-/** What the list of what happened says once it is opened. */
-const happened = (view: FightView) => read(page(view).replace(/(anc-b-log__sheet") hidden=""/, "$1"));
+/** What happened, opened: one row for each turn. */
+const log = (view: FightView) => /<div class="anc-pn anc-b-log__sheet">[\s\S]*?(<\/ol>|<\/p>)/.exec(page(view, undefined, null, null, null, true))![0];
+/** What it says to somebody who listens. The name of a card is a button there, after the sentence. */
+const happened = (view: FightView) => read(log(view));
 const cssRule = (selector: string) => {
   const at = fightScreenCss.indexOf(`\n${selector} {`);
   return at < 0 ? "" : fightScreenCss.slice(at + 1, fightScreenCss.indexOf("}", at));
@@ -150,20 +154,24 @@ const going = (details: Partial<Battle> = {}): Battle => ({
 });
 const over = (result: Battle["result"], endedBy: Battle["endedBy"], details: Partial<Battle> = {}): Battle =>
   going({ status: "over", turn: null, upcomingTurns: [], result, endedBy, runAway: null, ...details });
+const wildLook = (id: string, className: string) => ({ id, classId: `made-up-${className.toLowerCase()}`, className, parts: [] });
 const notStarted = (canStart: boolean, runAway: RunAway = CAN_RUN): Waiting => ({
   status: "notStarted",
   encounterId,
   kind: "wild",
   canStart,
   runAway,
+  wild: [wildLook("wild-1", "Cedar"), wildLook("wild-2", "Dune")],
 });
 /** A boss fight that has not started, with what entering it costs. */
-const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kind: "boss", entryCost: { energy: 20, canPay } });
+const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kind: "boss", wild: undefined, entryCost: { energy: 20, canPay } });
 
 test("a fight that can be fought and has not started offers Fight and Run away, and nothing else", () => {
   const text = words(notStarted(true));
-  expect(text).toContain("Wild creatures! Fight Run away");
-  expect(words({ ...notStarted(true), alone: true })).toContain("Wild creature! Fight Run away");
+  // They stand there, each with the name of its class, and one that is alone is named in the title.
+  expect(text).toContain("Cedar Dune 2 wild creatures! Fight Run away");
+  expect(words({ ...notStarted(true), wild: [wildLook("wild-1", "Cedar")] })).toContain("A wild Cedar! Fight Run away");
+  expect(page(notStarted(true)).match(/data-wild-id="wild-\d"/g)).toHaveLength(2);
   expect(buttons(notStarted(true))).toEqual([
     { label: "Fight", disabled: false },
     { label: "Run away", disabled: false },
@@ -186,7 +194,7 @@ test("a player who cannot pay to run away is not shown the button, and is told w
   const hasRunAway = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).some((button) => button.label === "Run away");
 
   const before = notStarted(true, CANNOT_RUN);
-  expect(words(before)).toContain(`Wild creatures! Fight ${why}`);
+  expect(words(before)).toContain(`2 wild creatures! Fight ${why}`);
   // The reason is there to be seen, not only to be heard.
   expect(page(before)).toContain(`<p>${why}</p>`);
   expect(buttons(before)).toEqual([{ label: "Fight", disabled: false }]);
@@ -393,7 +401,7 @@ test("two creatures of the same class are named apart, the same way everywhere o
   for (const name of ["Your Alder 1", "Your Alder 2", "Wild Cedar 1", "Wild Cedar 2"]) expect(text).toContain(name);
   expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Look at Your Alder 1 Your Alder 2 Health 64.5 / 110 Nothing on it. Look at Your Alder 2");
   expect(text).toContain("Wild creatures Wild Cedar 1 Health 110 / 110 Nothing on it. Look at Wild Cedar 1 Wild Cedar 2 ");
-  expect(happened(view)).toContain("What happened Your Alder 2 used its plain attack on Wild Cedar 2. Wild Cedar 2 was hit for 20 damage. It has 90 Health left.");
+  expect(happened(view)).toContain("Your Alder 2 used its plain attack on Wild Cedar 2. Wild Cedar 2 was hit for 20 damage. It has 90 Health left.");
 });
 
 test("each creature's Health and mana are bars, named for a screen reader, the wild ones' too", () => {
@@ -440,25 +448,33 @@ test("what is on a creature is told in plain words", () => {
   expect(text).toContain("Wild Cedar 1 Health 110 / 110 On it: Stunned.");
 });
 
-test("what happened is a list, oldest first and newest last, and says so when nothing has happened", () => {
-  // It is closed until somebody opens it.
+test("what happened is a row for every turn, newest first, and says so when nothing has happened", () => {
+  // It is closed until somebody opens it, and then nothing of it is on the page.
   expect(words(going())).not.toContain("Nothing yet.");
+  expect(page(going())).not.toContain('class="anc-b-turn"');
   expect(happened(going())).toContain("What happened Nothing yet.");
   const view = going({
     events: [
       { type: "builtInEffect", byId: "wild-1", effectId: "standing-stones" },
       { type: "effectApplied", byId: "wild-1", skillId: null, targetId: "wild-1", effect: "shield", size: 12, turns: 3 },
+      { type: "skillUsed", byId: "mine-a", skillId: LASH.skillId, ex: false, targetId: "wild-1" },
+      { type: "damage", byId: "mine-a", skillId: LASH.skillId, targetId: "wild-1", amount: 30, lucky: false, absorbed: 0, healthLost: 30, healthLeft: 80, defeated: false },
       { type: "turnLost", creatureId: "wild-2", reason: "stun" },
     ],
-    eventCount: 3,
+    eventCount: 5,
   });
-  expect(happened(view)).toContain(
-    "What happened Wild Cedar 1's own effect went off: Standing Stones. Wild Cedar 1 now has Shield 12 for 3 turns. Wild Cedar 2 is stunned and lost its turn.",
-  );
-  const list = /<ol start="1">([\s\S]*?)<\/ol>/.exec(page(view))![1];
-  expect(list.match(/<li>/g)).toHaveLength(3);
-  // The server sends only the newest ones of a long fight, and the list goes on counting from there.
-  expect(page({ ...view, eventsFrom: 40, eventCount: 43 })).toContain('<ol start="41">');
+  const said = happened(view);
+  const inOrder = ["Wild Cedar 2 is stunned and lost its turn.", "Your Alder 1 used Made-up Lash on Wild Cedar 1. Wild Cedar 1 was hit for 30 damage.", "Wild Cedar 1's own effect went off: Standing Stones."];
+  const at = inOrder.map((sentence) => said.indexOf(sentence));
+  expect(at).not.toContain(-1);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  const html = log(view);
+  // Two turns are drawn. What a class does by itself before the first turn is only heard.
+  expect(html.match(/class="anc-b-turn"/g)).toHaveLength(2);
+  expect(html).toContain('class="anc-b-turn" data-side="player"');
+  expect(html).toContain('class="anc-b-turn" data-side="wild"');
+  expect(html).toContain('data-kind="stunned"');
+  expect(html).toMatch(/<b>-30<\/b>/);
 });
 
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
@@ -561,14 +577,14 @@ test("a move that has just been discovered reads by its name in what happened, a
     eventCount: 2,
   });
   expect(words(after)).toContain("Arms: Made-up Bite. Strike, strength 30. Target: one enemy.");
-  expect(happened(after)).toContain("What happened Wild Cedar 1 used Made-up Bite on Your Alder 1. Your Alder 1 was hit for 30 damage. It has 80 Health left.");
+  expect(happened(after)).toContain("Wild Cedar 1 used Made-up Bite on Your Alder 1. Your Alder 1 was hit for 30 damage. It has 80 Health left.");
   // If an event ever pointed at a "?" card, it would name no skill and show no id.
   const pointing = going({
     creatures: before.creatures,
     events: [{ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:arms", ex: false, targetId: "mine-a" }],
     eventCount: 1,
   });
-  expect(happened(pointing)).toContain("What happened Wild Cedar 1 used a skill on Your Alder 1.");
+  expect(happened(pointing)).toContain("Wild Cedar 1 used a skill on Your Alder 1.");
   expect(page(pointing)).not.toContain("hidden:");
 });
 

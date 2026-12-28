@@ -45,6 +45,7 @@ const page = (
   onLeave?: () => void,
   initialInspectedId?: string | null,
   initialActiveFx?: PvpCastBeat | null,
+  initialLogOpen?: boolean,
 ) =>
   renderToStaticMarkup(
     <PvpMatch
@@ -54,6 +55,7 @@ const page = (
       onLeave={onLeave}
       initialInspectedId={initialInspectedId}
       initialActiveFx={initialActiveFx}
+      initialLogOpen={initialLogOpen}
     />,
   );
 const words = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) => heard(page(view, startWith, onLeave));
@@ -62,7 +64,7 @@ const choices = (html: string) => heardButtons(html).filter(({ label }) => !/^(L
 /** The ones that can be pressed, by name only. */
 const pressable = (html: string) => choices(html).filter(({ disabled }) => !disabled).map(({ label }) => label.replace(/(, EX)?\..*$/, ""));
 /** What the list of what happened says once it is opened. */
-const happened = (view: MatchView) => heard(page(view).replace(/(anc-b-log__sheet") hidden=""/, "$1"));
+const happened = (view: MatchView) => heard(page(view, undefined, undefined, null, null, true));
 const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
 
 test("a match that has not started shows the wager, a Start button, and Give up with what it costs", () => {
@@ -157,7 +159,7 @@ test("the upcoming turn order is the server's, with the creature moving now mark
   expect(words(matchGoing())).toContain("Turn order Your Alder 1 Moving now Bea's Birch 1 Your Alder 2 Your Alder 1");
 });
 
-test("what happened is listed in words, a turn skipped because time ran out included", () => {
+test("what happened is a row for every turn, newest first, a turn skipped because time ran out included", () => {
   const view = matchGoing({
     eventsFrom: 4,
     events: [
@@ -167,11 +169,10 @@ test("what happened is listed in words, a turn skipped because time ran out incl
     ],
     eventCount: 7,
   });
-  const html = page(view);
-  expect(happened(view)).toContain(
-    "What happened Bea's Birch 1 used Made-up Hush on Your Alder 2. Time ran out, so Your Alder 1's turn was skipped. Bea's Birch 1 used its plain attack on Your Alder 1.",
-  );
-  expect(html).toContain('<ol start="5">');
+  const said = happened(view);
+  const at = ["Bea's Birch 1 used its plain attack on Your Alder 1.", "Time ran out, so Your Alder 1's turn was skipped.", "Bea's Birch 1 used Made-up Hush on Your Alder 2."].map((sentence) => said.indexOf(sentence));
+  expect(at).not.toContain(-1);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
   expect(happened(matchGoing())).toContain("What happened Nothing yet.");
 });
 
