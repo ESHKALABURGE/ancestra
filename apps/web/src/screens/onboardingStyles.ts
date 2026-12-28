@@ -145,6 +145,39 @@ export const onboardingCss = `
     0 2px 8px rgba(16, 11, 26, 0.32);
 }
 
+.anc-ob-music-pill {
+  color: var(--anc-color-gold-bright);
+  border-color: rgba(255, 225, 125, 0.42);
+  gap: 5px;
+}
+
+.anc-ob-music-pill--muted {
+  opacity: 0.62;
+  color: rgba(251, 243, 222, 0.72);
+}
+
+.anc-ob-music-pill__icon {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.anc-ob-music-pill--playing .anc-ob-music-pill__icon {
+  animation: anc-ob-music-note-bob 2.4s ease-in-out infinite;
+}
+
+.anc-ob-music-pill__title {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+  .anc-ob-music-pill {
+    display: none;
+  }
+}
+
 .anc-sound-toggle.anc-ob-sound-toggle {
   min-height: 34px;
   border-color: rgba(255, 225, 125, 0.55);
@@ -1602,10 +1635,16 @@ export const onboardingCss = `
   100% { transform: translate3d(14px, -36px, 0) scale(0.5); opacity: 0; }
 }
 
+@keyframes anc-ob-music-note-bob {
+  0%, 100% { transform: translateY(0); opacity: 0.88; }
+  50% { transform: translateY(-1.5px); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anc-ob-sunbeams,
   .anc-ob-mote,
-  .anc-ob-ambient-mote {
+  .anc-ob-ambient-mote,
+  .anc-ob-music-pill--playing .anc-ob-music-pill__icon {
     animation: none;
   }
   .anc-ob-ambient-mote {

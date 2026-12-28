@@ -14,10 +14,13 @@ import {
   ClassBadge,
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
+  MUSIC_PLAYLISTS,
   PageFrame,
   PixelIcon,
   RpgInput,
   SoundToggleButton,
+  useMusicState,
+  useZoneMusic,
   type RootClassId,
 } from "../ui-kit";
 import { OnboardingStyles } from "./onboardingStyles";
@@ -43,6 +46,10 @@ const SHOWCASE_COMPANIONS: readonly { classId: RootClassId; facing: "right" | "l
 ];
 
 export function SignInScreen() {
+  useZoneMusic("signin");
+  const musicState = useMusicState();
+  const signInTrack =
+    musicState.zone === "signin" && musicState.track ? musicState.track : MUSIC_PLAYLISTS.signin[0];
   const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth);
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth);
   const [isNew, setIsNew] = useState(false);
@@ -86,6 +93,37 @@ export function SignInScreen() {
           <span className="anc-ob-header-pill anc-ob-header-pill--glass">
             <PixelIcon name="sparkle" scale={1} />
             Daylight Shrine
+          </span>
+          <span
+            className={`anc-ob-header-pill anc-ob-header-pill--glass anc-ob-music-pill${
+              musicState.muted
+                ? " anc-ob-music-pill--muted"
+                : musicState.playing
+                  ? " anc-ob-music-pill--playing"
+                  : ""
+            }`}
+            data-music-indicator="signin"
+            data-music-track={signInTrack.title}
+            title={musicState.muted ? `Theme muted: ${signInTrack.title}` : `Theme song: ${signInTrack.title}`}
+            aria-label={
+              musicState.muted ? `Theme song muted: ${signInTrack.title}` : `Theme song: ${signInTrack.title}`
+            }
+          >
+            <svg
+              width={12}
+              height={12}
+              viewBox="0 0 12 12"
+              shapeRendering="crispEdges"
+              aria-hidden="true"
+              focusable="false"
+              className="anc-ob-music-pill__icon"
+            >
+              <path
+                fill="currentColor"
+                d="M4 1h7v2H4zM4 3h1v5H4zM10 3h1v4h-1zM2 7h3v1H2zM1 8h4v2H1zM2 10h3v1H2zM8 6h3v1H8zM7 7h4v2H7zM8 9h3v1H8z"
+              />
+            </svg>
+            <span className="anc-ob-music-pill__title">{signInTrack.title}</span>
           </span>
           <SoundToggleButton compact className="anc-ob-sound-toggle" />
         </div>

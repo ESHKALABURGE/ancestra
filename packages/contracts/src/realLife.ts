@@ -33,6 +33,22 @@ export type Task = z.infer<typeof taskSchema>;
 export const lifeSkillFileSchema = z.object({ id: lifeSkillId, name: z.string().min(1), tasks: z.array(taskSchema).min(1) });
 export type LifeSkillFile = z.infer<typeof lifeSkillFileSchema>;
 
+/** A quest: a real-life first that can be ticked once ever (docs/design/economy.md section 3.8). It pays XP only (D-52). */
+export const questSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  lifeSkillId,
+  label: z.string().min(1),
+  /** In plain words, for the player: the least that is enough, and what is fine as well. */
+  whatCounts: z.string().min(1),
+  /** The level in this life skill that opens the quest. */
+  opensAtLevel: z.number().int().min(1).max(99),
+});
+export type Quest = z.infer<typeof questSchema>;
+
+/** One file in content/quests/: the quests of one life skill. */
+export const questFileSchema = z.object({ id: lifeSkillId, quests: z.array(questSchema).min(1) });
+export type QuestFile = z.infer<typeof questFileSchema>;
+
 /** What one task pays. Only daily tasks pay energy (D-52). */
 export const rewardSchema = z.object({ xp: z.number().int().min(0), energy: z.number().int().min(0) });
 export type Reward = z.infer<typeof rewardSchema>;

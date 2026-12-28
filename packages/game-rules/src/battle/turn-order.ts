@@ -18,9 +18,13 @@ export interface TurnOrderSettings {
 /** The most turns one creature may take in a cycle (1.2). */
 const MOST_TURNS_IN_A_CYCLE = 2;
 
-/** Starting settings. The full mark is to be tuned after playing (1.7). */
+/**
+ * Starting settings (#138). The full mark is far above any creature's Speed on purpose. Speeds are around 100, so a bar
+ * takes about 100 ticks to fill and 1% more Speed really is about 1% more turns. With a full mark of 100 every bar was
+ * full after one tick or two: more Speed never gave an extra turn, and being slowed by 1% halved a creature's turns.
+ */
 export const STARTING_TURN_ORDER_SETTINGS: TurnOrderSettings = {
-  fullMark: 100,
+  fullMark: 10_000,
   lowestSpeedShare: 0.5,
 };
 

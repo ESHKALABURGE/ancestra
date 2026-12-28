@@ -4,14 +4,17 @@ import {
   changeSpeed,
   defeat,
   startTurnOrder,
-  STARTING_TURN_ORDER_SETTINGS as settings,
+  STARTING_TURN_ORDER_SETTINGS,
   takeNextTurn,
   upcomingTurns,
   type BattleEntrant,
   type TurnOrder,
+  type TurnOrderSettings,
 } from "./turn-order";
 
-// Made-up creatures for these tests only. None of these Speeds are real stats.
+// Made-up creatures for these tests only. None of these Speeds are real stats. The full mark is a small one, so the
+// sums can be followed by hand. The last tests use the real one.
+const settings: TurnOrderSettings = { ...STARTING_TURN_ORDER_SETTINGS, fullMark: 100 };
 const entrant = (id: string, speed: number): BattleEntrant => ({ id, speed });
 const start = (...entrants: BattleEntrant[]) => startTurnOrder(entrants, seededRandom(1));
 const of = (order: TurnOrder, id: string) => order.combatants.find((combatant) => combatant.id === id)!;
@@ -370,5 +373,31 @@ describe("bad input is refused", () => {
     const order = start(entrant("a", 10));
     expect(() => defeat(order, "ghost")).toThrow("ghost");
     expect(() => changeSpeed(order, "ghost", 5, settings)).toThrow("ghost");
+  });
+});
+
+describe("what Speed does with the real full mark (battle.md 1.1, #138)", () => {
+  /** How many turns a creature takes for each turn of five creatures with a Speed of 100. */
+  function turnsAgainst100(normalSpeed: number, speedNow = normalSpeed): number {
+    let order = start(entrant("me", normalSpeed), ...["a", "b", "c", "d", "e"].map((id) => entrant(id, 100)));
+    order = changeSpeed(order, "me", speedNow, STARTING_TURN_ORDER_SETTINGS);
+    for (let turn = 0; turn < 1200; turn += 1) order = takeNextTurn(order, STARTING_TURN_ORDER_SETTINGS).order;
+    return of(order, "me").turnsTaken / of(order, "a").turnsTaken;
+  }
+
+  test("a little more Speed gives a few more turns: the smallest and the largest class bonus", () => {
+    expect(turnsAgainst100(104)).toBeCloseTo(1.04, 1);
+    expect(turnsAgainst100(112)).toBeCloseTo(1.12, 1);
+    expect(turnsAgainst100(104)).toBeGreaterThan(1.01);
+    expect(turnsAgainst100(112)).toBeGreaterThan(turnsAgainst100(104));
+  });
+
+  test("an effect of 20% or 50% changes the turns by about that much, up or down", () => {
+    expect(turnsAgainst100(100, 120)).toBeCloseTo(1.2, 1);
+    expect(turnsAgainst100(100, 150)).toBeCloseTo(1.5, 1);
+    expect(turnsAgainst100(100, 80)).toBeCloseTo(0.8, 1);
+    expect(turnsAgainst100(100, 50)).toBeCloseTo(0.5, 1);
+    // A slow of 1% used to cost half of all turns.
+    expect(turnsAgainst100(100, 99)).toBeGreaterThan(0.95);
   });
 });

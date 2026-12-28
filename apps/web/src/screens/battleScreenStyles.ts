@@ -4,25 +4,33 @@ import { useEffect, useLayoutEffect } from "react";
 import {
   breakpoints,
   DEFAULT_CLASS_PARTS,
+  getDefaultPartForSlot,
   isCreatureClassId,
   isRootClassId,
+  isSafeArtUrl,
+  isUndiscoveredSkillCard,
   lookupSkillVisual,
+  resolveHiddenPartVisual,
+  resolveSidedPartArtUrls,
+  resolveSkillCardVisual,
   type CreaturePartSlot,
   type CreatureSpritePart,
   type RootClassId,
+  type ServerPartLook,
+  type ServerSkillMetadata,
 } from "../ui-kit";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const STYLE_ELEMENT_ID = "anc-battle-screens-css";
 
-/** Curated multi-element travel kit for Wanderyn when no explicit skill parts are provided. */
-const WANDERYN_DEFAULT_PARTS: readonly CreatureSpritePart[] = [
-  { skillId: "breath-plume", classId: "zephyrn", part: "crown" },
-  { skillId: "spark-glance", classId: "emberoth", part: "eyes" },
-  { skillId: "pebble-knuckles", classId: "gravorn", part: "arms" },
-  { skillId: "seed-husk", classId: "briaroth", part: "mantle" },
-  { skillId: "dew-trail", classId: "thalune", part: "tail" },
+/** Multi-element slot recipe for Wanderyn when no explicit skill parts are provided (zero hardcoded practice skill IDs). */
+const WANDERYN_DEFAULT_SLOTS: readonly { classId: RootClassId; part: CreaturePartSlot }[] = [
+  { classId: "zephyrn", part: "crown" },
+  { classId: "emberoth", part: "eyes" },
+  { classId: "gravorn", part: "arms" },
+  { classId: "briaroth", part: "mantle" },
+  { classId: "thalune", part: "tail" },
 ];
 
 /** Default 5-part visual rig for a class when skills are omitted (e.g. capture cards or empty test fixtures). */
@@ -32,52 +40,142 @@ export function resolveDefaultClassParts(classId: string): CreatureSpritePart[] 
     return DEFAULT_CLASS_PARTS[key].map((part) => ({ ...part }));
   }
   if (key === "wanderyn") {
-    return WANDERYN_DEFAULT_PARTS.map((part) => ({ ...part }));
+    return WANDERYN_DEFAULT_SLOTS.flatMap(({ classId: slotClass, part }) => {
+      const def = getDefaultPartForSlot(slotClass, part);
+      return def ? [def] : [];
+    });
   }
   return [];
 }
 
-/** Input shape for a creature's skill list on BattleScreen. */
+/** Input shape for a creature's skill list on BattleScreen (accepts optional Season 1 server visual fields on both revealed and undiscovered "?" slots). */
 export type BattleVisualSkill =
-  | { hidden: true; part: CreaturePartSlot }
-  | { hidden?: false; skillId: string; part: CreaturePartSlot | null; ex?: boolean };
+  | ({ hidden: true; part: CreaturePartSlot; key?: string; partVisual?: Partial<ServerPartLook> | null } & Omit<
+      Partial<ServerPartLook>,
+      "part"
+    >)
+  | ({ hidden?: false; skillId: string; part: CreaturePartSlot | null; ex?: boolean } & Omit<
+      Partial<ServerSkillMetadata>,
+      "skillId" | "part" | "hidden"
+    >);
 
 /**
- * Resolves layered 96x96 visual parts for a battle creature.
- * - Revealed skills resolve to their exact genetic root class PNG (so a Thalune with a Noctharn skill wears the Noctharn part).
- * - Undiscovered "?" wild slots fall back safely to the class default part (never leaking any hidden key).
+ * Resolves layered 96x96 visual parts for a battle creature (Season 1 Seed server-first contract, battle.md §5.2).
+ * - Server-supplied `partArtUrl`/`rarePartArtUrl`, `artAssetKey`, and `classId` always win first.
+ * - Undiscovered "?" wild slots STILL draw their server-supplied body-part look on the creature sprite
+ *   (so players can visually spot rare parts in the wild before discovering the skill card), while using an
+ *   opaque non-leaking layer key and falling back to the class default slot part only when no server look is sent.
  */
 export function resolveBattleCreatureParts(
   classId: string,
   skills: readonly BattleVisualSkill[],
+  creaturePartLooks?: readonly ServerPartLook[],
 ): CreatureSpritePart[] {
   const key = classId.trim().toLowerCase();
   const rootFallback: RootClassId | null = isRootClassId(key) ? key : null;
+  const lookBySlot = new Map<CreaturePartSlot, ServerPartLook>();
+  if (creaturePartLooks) {
+    for (const look of creaturePartLooks) {
+      lookBySlot.set(look.part, look);
+    }
+  }
 
   if (skills.length === 0) {
+    if (lookBySlot.size > 0) {
+      const fromLooks: CreatureSpritePart[] = [];
+      for (const look of lookBySlot.values()) {
+        const partSpec = resolveHiddenPartVisual(look, classId, look);
+        if (partSpec) fromLooks.push(partSpec);
+      }
+      if (fromLooks.length > 0) return fromLooks;
+    }
     return resolveDefaultClassParts(classId);
   }
 
   const resolved: CreatureSpritePart[] = [];
   for (const card of skills) {
-    if (card.hidden) {
-      if (rootFallback) {
-        const def = DEFAULT_CLASS_PARTS[rootFallback].find((entry) => entry.part === card.part);
-        if (def) resolved.push({ ...def });
-      }
+    if (card.part === null) continue;
+    const slotLook = lookBySlot.get(card.part);
+    if (card.hidden || isUndiscoveredSkillCard(card)) {
+      const hiddenSpec = resolveHiddenPartVisual(
+        {
+          ...(card as Partial<ServerPartLook> & { partVisual?: Partial<ServerPartLook> | null }),
+          part: card.part,
+        },
+        classId,
+        slotLook,
+      );
+      if (hiddenSpec) resolved.push(hiddenSpec);
       continue;
     }
-    if (card.part === null) continue;
-    const visual = lookupSkillVisual(card.skillId);
-    if (visual) {
+    const nested = card.partVisual ?? undefined;
+    const serverPartUrl = isSafeArtUrl(slotLook?.rarePartArtUrl)
+      ? slotLook.rarePartArtUrl.trim()
+      : isSafeArtUrl(slotLook?.partArtUrl)
+        ? slotLook.partArtUrl.trim()
+        : isSafeArtUrl(nested?.rarePartArtUrl)
+          ? nested.rarePartArtUrl.trim()
+          : isSafeArtUrl(nested?.partArtUrl)
+            ? nested.partArtUrl.trim()
+            : isSafeArtUrl(card.rarePartArtUrl)
+              ? card.rarePartArtUrl.trim()
+              : isSafeArtUrl(card.partArtUrl)
+                ? card.partArtUrl.trim()
+                : undefined;
+    const explicitAssetKey =
+      slotLook?.artAssetKey?.trim() ||
+      slotLook?.assetKey?.trim() ||
+      nested?.artAssetKey?.trim() ||
+      nested?.assetKey?.trim() ||
+      card.artAssetKey?.trim() ||
+      card.assetKey?.trim() ||
+      undefined;
+    const explicitServerClass = (
+      slotLook?.classId ??
+      slotLook?.rootClassId ??
+      nested?.classId ??
+      nested?.rootClassId ??
+      card.classId ??
+      card.rootClassId ??
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    const sided = resolveSidedPartArtUrls(card.part, slotLook, nested, card);
+    const hasServerVisual = Boolean(
+      serverPartUrl ||
+        explicitAssetKey ||
+        sided.left ||
+        sided.right ||
+        (explicitServerClass && isCreatureClassId(explicitServerClass)),
+    );
+    const practiceVisual = lookupSkillVisual(card.skillId);
+
+    if (hasServerVisual || practiceVisual) {
+      const visual = resolveSkillCardVisual(
+        {
+          ...card,
+          ...(nested ?? {}),
+          ...(slotLook ?? {}),
+          skillId: card.skillId,
+          part: card.part,
+        },
+        rootFallback,
+      );
       resolved.push({
-        skillId: visual.skillId,
-        classId: visual.classId,
-        part: visual.part,
+        skillId: card.skillId,
+        classId: visual.rootClassId ?? visual.classId ?? (key || "wanderyn"),
+        part: visual.part ?? card.part,
         ex: Boolean(card.ex),
+        ...(card.hasBackLayer || nested?.hasBackLayer || slotLook?.hasBackLayer ? { hasBackLayer: true } : {}),
+        ...(explicitAssetKey ? { artAssetKey: explicitAssetKey } : {}),
+        ...(serverPartUrl ? { artUrl: serverPartUrl } : {}),
+        ...(visual.partBackArtUrl ? { backArtUrl: visual.partBackArtUrl } : {}),
+        ...(sided.left ? { artUrlLeft: sided.left } : {}),
+        ...(sided.right ? { artUrlRight: sided.right } : {}),
       });
     } else if (rootFallback) {
-      const def = DEFAULT_CLASS_PARTS[rootFallback].find((entry) => entry.part === card.part);
+      const def = getDefaultPartForSlot(rootFallback, card.part);
       if (def) resolved.push({ ...def, ex: Boolean(card.ex) });
     } else {
       resolved.push({
@@ -91,11 +189,12 @@ export function resolveBattleCreatureParts(
   return resolved;
 }
 
-/** Input shape for a creature's five genes on CollectionScreen & BreedingScreen. */
-export interface CollectionVisualPart {
+/** Input shape for a creature's five genes on CollectionScreen & BreedingScreen (Season 1 server-aware). */
+export interface CollectionVisualPart extends Partial<ServerSkillMetadata> {
   part: CreaturePartSlot;
   skillId: string;
   ex: boolean;
+  skill?: (Partial<ServerSkillMetadata> & { name?: string }) | null;
 }
 
 /** Resolves exact cross-class layered parts + EX gleam for an owned creature in Collection / Team / Breeding. */
@@ -107,17 +206,46 @@ export function resolveCollectionCreatureParts(
   const rootFallback: RootClassId | null = isRootClassId(key) ? key : null;
 
   return parts.map((gene) => {
-    const visual = lookupSkillVisual(gene.skillId);
-    if (visual) {
+    const merged: ServerSkillMetadata = {
+      ...gene,
+      ...(gene.skill ?? {}),
+      skillId: gene.skillId,
+      part: gene.part,
+    };
+    const serverPartUrl = isSafeArtUrl(merged.rarePartArtUrl)
+      ? merged.rarePartArtUrl.trim()
+      : isSafeArtUrl(merged.partArtUrl)
+        ? merged.partArtUrl.trim()
+        : undefined;
+    const explicitAssetKey = merged.artAssetKey?.trim() || merged.assetKey?.trim() || undefined;
+    const explicitServerClass = (merged.classId ?? merged.rootClassId ?? "").trim().toLowerCase();
+    const sided = resolveSidedPartArtUrls(gene.part, merged);
+    const hasServerVisual = Boolean(
+      serverPartUrl ||
+        explicitAssetKey ||
+        sided.left ||
+        sided.right ||
+        (explicitServerClass && isCreatureClassId(explicitServerClass)),
+    );
+    const practiceVisual = lookupSkillVisual(gene.skillId);
+
+    if (hasServerVisual || practiceVisual) {
+      const visual = resolveSkillCardVisual(merged, rootFallback);
       return {
-        skillId: visual.skillId,
-        classId: visual.classId,
+        skillId: gene.skillId,
+        classId: visual.rootClassId ?? visual.classId ?? (key || "wanderyn"),
         part: gene.part,
         ex: gene.ex,
+        ...(merged.hasBackLayer ? { hasBackLayer: true } : {}),
+        ...(explicitAssetKey ? { artAssetKey: explicitAssetKey } : {}),
+        ...(serverPartUrl ? { artUrl: serverPartUrl } : {}),
+        ...(visual.partBackArtUrl ? { backArtUrl: visual.partBackArtUrl } : {}),
+        ...(sided.left ? { artUrlLeft: sided.left } : {}),
+        ...(sided.right ? { artUrlRight: sided.right } : {}),
       };
     }
     if (rootFallback) {
-      const def = DEFAULT_CLASS_PARTS[rootFallback].find((entry) => entry.part === gene.part);
+      const def = getDefaultPartForSlot(rootFallback, gene.part);
       if (def) return { ...def, ex: gene.ex };
     }
     return {
@@ -129,20 +257,27 @@ export function resolveCollectionCreatureParts(
   });
 }
 
-/** Resolves the elemental root class & rarity for a cast skill's Battle VFX (#207). */
+/** Resolves the elemental root class & rarity for a cast skill's Battle VFX (server metadata wins first, #207, #522). */
 export function resolveSkillVfxMeta(
   skillId: string,
   casterClassId: string,
+  serverSkill?: ServerSkillMetadata | null,
 ): { rootClassId: RootClassId; rare: boolean } {
-  const visual = lookupSkillVisual(skillId);
-  if (visual) {
-    return { rootClassId: visual.classId, rare: visual.rare };
+  const visual = resolveSkillCardVisual(
+    {
+      ...(serverSkill ?? {}),
+      skillId: serverSkill?.skillId ?? skillId,
+    },
+    casterClassId,
+  );
+  if (visual.rootClassId) {
+    return { rootClassId: visual.rootClassId, rare: visual.rare };
   }
   const key = casterClassId.trim().toLowerCase();
   if (isRootClassId(key)) {
-    return { rootClassId: key, rare: false };
+    return { rootClassId: key, rare: visual.rare };
   }
-  return { rootClassId: "gravorn", rare: false };
+  return { rootClassId: "gravorn", rare: visual.rare };
 }
 
 /** CSS class modifier for an Ancestra creature class id (safe for unknown test classes). */

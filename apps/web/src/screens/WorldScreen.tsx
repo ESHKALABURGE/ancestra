@@ -12,8 +12,10 @@ import {
   playBattleOutcome,
   playCardDisabled,
   playUiClick,
+  resolveMusicZoneForRegion,
   resolveWorldAmbientScene,
   useAmbientScene,
+  useZoneMusic,
 } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
@@ -29,6 +31,14 @@ import {
   resolveAdjacentStep,
   type AutotileCell,
 } from "./worldAutotile";
+import {
+  extractServerMapAtmosphere,
+  MapSectorTag,
+  resolveMapAtmosphere,
+  WorldLandmarkOverlay,
+  type MapLandmarkPlacement,
+  type ServerMapAtmosphere,
+} from "./worldLandmarks";
 import { WorldMapCard } from "./WorldMapCard";
 import {
   BIOME_META,
@@ -77,6 +87,14 @@ export interface WorldScreenProps {
   initialAtlasRegionId?: string | null;
   /** Whether the floating in-world Compass Rose D-pad starts visible. Defaults to true. */
   initialShowControls?: boolean;
+  /**
+   * Optional Season 1 Seed server-supplied landmark placements for the current map (docs/design/season-seed.md §5).
+   * When provided (or when `api.walk.here` attaches server placements via `landmarks` / `map.landmarks`),
+   * these placements strictly override the practice-world fallback registry (`getMapLandmarks`).
+   */
+  serverLandmarks?: readonly MapLandmarkPlacement[];
+  /** Optional Season 1 Seed server-supplied atmosphere metadata override for the current map. */
+  serverAtmosphere?: ServerMapAtmosphere;
 }
 
 /** Toggles an in-world overlay panel: pressing an open panel closes it, pressing another switches cleanly. */
@@ -127,6 +145,8 @@ export function WorldScreen({
   initialOverlay = "none",
   initialAtlasRegionId = null,
   initialShowControls = true,
+  serverLandmarks,
+  serverAtmosphere,
 }: WorldScreenProps = {}) {
   const { view, leave, show } = useFightToShow();
   if (view) return <BattleScreen view={view} onLeave={leave} />;
@@ -136,6 +156,8 @@ export function WorldScreen({
       initialOverlay={initialOverlay}
       initialAtlasRegionId={initialAtlasRegionId}
       initialShowControls={initialShowControls}
+      serverLandmarks={serverLandmarks}
+      serverAtmosphere={serverAtmosphere}
     />
   );
 }
@@ -192,6 +214,13 @@ export interface OverworldViewportProps {
   showControls: boolean;
   /** Optional memoized autotile cells for 60fps movement inside the same map. */
   autotileCells?: readonly AutotileCell[];
+  /**
+   * Optional Season 1 Seed server-supplied landmark placements (docs/design/season-seed.md §5).
+   * Always takes priority over practice-world fallback coordinates (`getMapLandmarks`).
+   */
+  serverLandmarks?: readonly MapLandmarkPlacement[];
+  /** Optional Season 1 Seed server-supplied map atmosphere metadata. */
+  serverAtmosphere?: ServerMapAtmosphere;
   onMove: (direction: Direction) => void;
   onFight: () => void;
   onRunAway: () => void;
@@ -214,6 +243,8 @@ export function OverworldViewport({
   atlasRegionId = null,
   showControls,
   autotileCells,
+  serverLandmarks,
+  serverAtmosphere,
   onMove,
   onFight,
   onRunAway,
@@ -236,6 +267,18 @@ export function OverworldViewport({
     computeAutotileGrid(here.tiles, terrainSeed, {
       pathConnectors: [here.entrance, ...here.sideEntrances],
     });
+  const hereServerAtmosphere = extractServerMapAtmosphere(here);
+  const mergedServerAtmosphere: ServerMapAtmosphere | undefined =
+    hereServerAtmosphere || serverAtmosphere
+      ? { ...hereServerAtmosphere, ...serverAtmosphere }
+      : undefined;
+  const resolvedMapAtmosphere = resolveMapAtmosphere({
+    regionId: biome,
+    mapX: map.x,
+    mapY: map.y,
+    serverLandmarks: serverLandmarks ?? mergedServerAtmosphere?.landmarks,
+    serverAtmosphere: mergedServerAtmosphere,
+  });
   const boardInnerStyle = { "--anc-board-backdrop": palette.boardBackdrop } as CSSProperties;
 
   return (
@@ -339,6 +382,17 @@ export function OverworldViewport({
                 );
               }}
             />
+            {resolvedMapAtmosphere && (
+              <WorldLandmarkOverlay
+                regionId={biome}
+                mapX={map.x}
+                mapY={map.y}
+                playerX={tile.x}
+                playerY={tile.y}
+                atmosphere={resolvedMapAtmosphere.atmosphere}
+                landmarkSource={resolvedMapAtmosphere.landmarkSource}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -352,6 +406,12 @@ export function OverworldViewport({
               <TerrainTileSwatch biome={biome} symbol="." className="anc-world-hud__biome-swatch" />
               <span>{biomeMeta.islandTitle}</span>
             </span>
+            {resolvedMapAtmosphere?.atmosphere.sectorName && (
+              <MapSectorTag
+                atmosphere={resolvedMapAtmosphere.atmosphere}
+                className="anc-world-hud__sector-tag"
+              />
+            )}
           </div>
           <p className="anc-world-hud__badges">
             <Badge>
@@ -644,7 +704,16 @@ function MapCard({
   initialOverlay,
   initialAtlasRegionId,
   initialShowControls,
-}: Required<WorldScreenProps> & { onBossFight: (encounterId: FightView["encounterId"]) => void }) {
+  serverLandmarks,
+  serverAtmosphere,
+}: {
+  initialOverlay: WorldOverlay;
+  initialAtlasRegionId: string | null;
+  initialShowControls: boolean;
+  serverLandmarks?: readonly MapLandmarkPlacement[];
+  serverAtmosphere?: ServerMapAtmosphere;
+  onBossFight: (encounterId: FightView["encounterId"]) => void;
+}) {
   const here = useQuery(api.walk.here);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
@@ -751,6 +820,15 @@ function MapCard({
   });
   const biomeMeta = BIOME_META[biome];
   useAmbientScene(here ? resolveWorldAmbientScene(biome) : "none");
+  const musicZone = here
+    ? resolveMusicZoneForRegion({
+        regionId: regionIdMaybe,
+        regionLabel: here.regionLabel,
+        regionCell: here.position.region,
+        biome,
+      })
+    : null;
+  useZoneMusic(musicZone);
 
   // Memoize connected 4-neighbor autotile grid per map so stepping within a map stays 60fps.
   const regionX = here?.position.region.x ?? 0;
@@ -792,6 +870,8 @@ function MapCard({
       atlasRegionId={atlasRegionId}
       showControls={showControls}
       autotileCells={autotileCells}
+      serverLandmarks={serverLandmarks}
+      serverAtmosphere={serverAtmosphere}
       onMove={handleMove}
       onFight={() => {
         playUiClick("confirm");

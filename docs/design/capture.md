@@ -23,7 +23,7 @@ Already fixed by the group: after a win, each wild creature that can be captured
 - The server draws a number; the capture succeeds if the number is under the chance.
 - Boss escorts use the same table of base chances as any other wild creature (`D-63`).
 
-Starting numbers, to be tuned after playing (#138): easy 35%, normal 25%, hard 17%, very hard 10%. So an ordinary creature is caught about 1 time in 3 and one with two rare parts about 1 time in 6 (`docs/decisions/2026-12-28-catching-is-rarer.md`). On the starting maps, where the modifier is plus 20, an ordinary creature is caught a little over half the time.
+The numbers, checked with a simulated season (#138): easy 35%, normal 25%, hard 17%, very hard 10%. So an ordinary creature is caught about 1 time in 3 and one with two rare parts about 1 time in 6 (`docs/decisions/2026-12-28-catching-is-rarer.md`). On the starting maps, where the modifier is plus 20, an ordinary creature is caught a little over half the time.
 
 ## 3. The energy gamble
 

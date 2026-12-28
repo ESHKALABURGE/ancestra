@@ -168,6 +168,8 @@ Before breeding, the player sees **one word** for the mutation chance: **Low, Me
 - The rarity levels are Jason's (`docs/design/creatures.md` section 8): Common, Uncommon and Rare. A pair with ten uncommon genes takes 48 hours, and each rare gene in place of a common one adds almost 5 hours.
 - Nothing shortens the timer. It pauses while breeding is locked (`D-68`).
 
+**How long good breeding takes.** In a simulated season for a player with three skills (#138), five wanted ordinary parts of one class came together about a week after breeding opens. With two rare parts among them it took until about day 45, and with all five rare until about day 75. By catching alone it did not happen within 90 days. So the limits, the timer and the mutation chance stay as they are.
+
 ### 3.5 What it costs
 
 Breeding costs energy, paid when breeding starts and not given back. The amount, and whether it is the same for every egg, is Justin's, set in the economy file together with every other energy price (#37).
