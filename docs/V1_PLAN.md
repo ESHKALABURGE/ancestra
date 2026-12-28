@@ -9,9 +9,9 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 ## 2. What V1 contains
 
 **Real life (Justin)**
-- Five skills: Tennis, Golf, Running, Survival, Cooking. Each has several activities.
+- Six skills: Tennis, Golf, Running, Survival, Cooking, Strength. Each has several activities. Built this way; Strength and the rebuilt tasks are proposed and the group has not agreed yet (`docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`).
 - Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (there is no overall daily cap, `D-59`); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
-- Quests: 25 one-time real-life firsts, five for each skill, XP only. No perks in V1 (Justin, 28 December).
+- Quests: 30 one-time real-life firsts, five for each skill, XP only. The last one of each skill is its goal for the season. No perks in V1 (Justin, 28 December).
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
 - Same-day logging. Each player's day resets at their own reset time, chosen once at sign-up (`D-78`).
 
@@ -50,11 +50,11 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 **Look (Jasper)**
 - Layered creature art: class base body plus five part layers. EX shown as a shiny effect.
-- Screens: home and tasks, feed and notifications, world map, region, battle, collection, breeding, PvP, profile.
+- Screens: home (the first page), tasks, feed and notifications, world map, region, battle, collection, breeding, PvP, profile.
 
 ## 3. Not in V1
 
-Shop, crafting, town, trading, story, boss raids, items, found eggs, creature levels, any automatic battling for players, any LLM in the game, Reading and Weightlifting, scheduled seasons (Season 1 is only the name of the first real world), extra-time requests in PvP.
+Shop, crafting, town, trading, story, boss raids, items, found eggs, creature levels, any automatic battling for players, any LLM in the game, Reading, scheduled seasons (Season 1 is only the name of the first real world), extra-time requests in PvP.
 
 ## 4. Roles
 

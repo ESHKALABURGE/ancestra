@@ -318,6 +318,9 @@ export const fightScreenCss = `
   /* next to the bar, on the side of the middle: there is no room above the first one */
   .anc-b-effects { bottom: 0; left: calc(100% + 7px); gap: 5px; }
   .anc-b-figure--wild .anc-b-effects { left: auto; right: calc(100% + 7px); flex-direction: row-reverse; }
+  /* Beside the bar of the one in front stands the middle one, so its effects are down at its own feet. */
+  .anc-b-team[data-team-size="3"] > [data-slot="2"] .anc-b-effects { bottom: auto; top: calc(100% + var(--fighter) * var(--scale) + max(-13px, var(--rise)) - 28px); left: 4px; }
+  .anc-b-team--wild[data-team-size="3"] > [data-slot="2"] .anc-b-effects { left: auto; right: 4px; }
   .anc-b-effect { width: 24px; height: 24px; }
   .anc-b-effect svg { width: 15px; height: 15px; }
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }

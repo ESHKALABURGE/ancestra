@@ -21,7 +21,7 @@ export const NOTHING_LEFT = "There is nothing left to capture from this fight.";
 /** Try, or leave it (1). The player cannot walk on until they have decided on each one. */
 export const TRY_OR_LEAVE = "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.";
 /** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */
-export const LEAVE_REST = "Leave the rest and go back to the map";
+export const LEAVE_REST = "Leave and go back to the map";
 export const leaveRestSureWords = (names: readonly string[]) =>
   `Are you sure? You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
 export const LEAVE_REST_YES = "Yes, leave them";

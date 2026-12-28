@@ -2,7 +2,7 @@
 
 A family-built real-life habit RPG by **Kristian, Jasper, Justin, and Jason** (`ESHKALABURGE`).
 
-Tick off real-life habits (Tennis, Golf, Running, Survival, Cooking) -> earn XP and daily Energy -> explore a 2D world -> battle, capture, and breed 5-gene creatures -> challenge each other in live 3v3 PvP and tournaments.
+Tick off real-life habits (Tennis, Golf, Running, Survival, Cooking, Strength) -> earn XP and daily Energy -> explore a 2D world -> battle, capture, and breed 5-gene creatures -> challenge each other in live 3v3 PvP and tournaments.
 
 ## Start Here (Single Source of Truth Map — `D-57`)
 
