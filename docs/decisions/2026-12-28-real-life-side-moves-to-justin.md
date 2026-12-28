@@ -1,9 +1,9 @@
 ---
 date: 2026-12-28
-owner: Justin and Jasper (propose), all four confirm
-status: proposed
+owner: Justin and Jasper, confirmed by all four
+status: accepted
 issues: [#508]
-replaces: Once all four agree, and only for who decides, D-46 (the real-life side), D-47 (the economy file), D-35 and D-73 (the caps on wagers), D-37 (perks), D-63 and D-81 (the boss cost and the energy benchmark), D-66 (the unlock level), D-67 (the cost of running away), D-69 and 2026-12-27-step-cost-and-encounter-rate.md (the cost of a step, and every amount in the economy file) and D-78 (when weekly and monthly tasks roll over). What those decisions say about the game itself stays.
+replaces: Only for who decides, D-46 (the real-life side), D-47 (the economy file), D-35 and D-73 (the caps on wagers), D-37 (perks), D-63 and D-81 (the boss cost and the energy benchmark), D-66 (the unlock level), D-67 (the cost of running away), D-69 and 2026-12-27-step-cost-and-encounter-rate.md (the cost of a step, and every amount in the economy file) and D-78 (when weekly and monthly tasks roll over). What those decisions say about the game itself stays.
 title: The real-life side moves from Jasper to Justin
 summary: Justin gets the final say on the real-life skills, tasks, quests, perks, XP and energy amounts, energy costs, the level curve, unlock levels and the economy file. Jasper keeps every screen and all the art.
 ---
