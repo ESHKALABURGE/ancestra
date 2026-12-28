@@ -2,7 +2,7 @@ import type { ActivityLog, Quest, Reward, Task } from "../../contracts/src/index
 import { periodOf, type RolloverSettings } from "./period.ts";
 
 // What may be ticked (docs/design/economy.md section 3): a task opens at a level, one tick counts for each activity a
-// day and the biggest one wins, and weekly and monthly tasks count the days a skill was practised on.
+// day and the biggest one wins, some branches count only on so many days a week, and weekly and monthly tasks count days.
 
 type Tick = Pick<ActivityLog, "taskId" | "lifeSkillId" | "rhythm" | "day" | "period" | "xp">;
 type PaidTask = Task & Reward;
@@ -20,6 +20,12 @@ function daysPractised(
   return new Set(daily.map((tick) => tick.day).filter((day) => periodOf(day, rhythm, rollover) === period)).size;
 }
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Why a branch is used up for this week, and when it opens again. */
+const usedUp = ({ activity, branch, perWeek }: Task, { weekStartsOn }: RolloverSettings) =>
+  `"${branch ?? activity}" counts on ${perWeek} ${perWeek === 1 ? "day" : "days"} a week, and this week is full. It opens again on ${WEEKDAYS[weekStartsOn]}.`;
+
 const opensLater = (skillName: string, opensAt: number, level: number) => `This opens at ${skillName} level ${opensAt}. You are at level ${level}.`;
 
 export interface TaskState<T extends Tick> {
@@ -29,6 +35,8 @@ export interface TaskState<T extends Tick> {
   other: T | undefined;
   /** For weekly and monthly tasks: how many days count so far. */
   daysDone: number | undefined;
+  /** For a task with `perWeek`: on how many days of this week its branch counts already, this day included. */
+  usedThisWeek: number | undefined;
   /** Why it cannot be ticked, in plain words. Null when it can. */
   refusal: string | null;
 }
@@ -57,12 +65,25 @@ export function taskState<T extends Tick>(task: PaidTask, { ticks, day, level, s
   const other = done || task.rhythm !== "daily" ? undefined : inPeriod.find(sameActivity);
   const daysDone = task.days === undefined ? undefined : daysPractised(ticks, task, period, rollover);
 
+  // The ticks of this branch in this week. The one of this day is left out of the limit: changing it uses no second day.
+  const week = periodOf(day, "weekly", rollover);
+  const branchTicks =
+    task.perWeek === undefined
+      ? []
+      : ticks.filter((tick) => {
+          if (tick.rhythm !== "daily" || !sameActivity(tick) || periodOf(tick.day, "weekly", rollover) !== week) return false;
+          return taskOf(tick)!.branch === task.branch;
+        });
+  const usedThisWeek = task.perWeek === undefined ? undefined : branchTicks.length;
+  const weekIsFull = task.perWeek !== undefined && branchTicks.filter((tick) => tick.day !== day).length >= task.perWeek;
+
   let refusal: string | null = null;
   if (done) refusal = "You already ticked this. It opens again after it resets.";
   else if (level < levelToOpen(task)) refusal = opensLater(skillName, levelToOpen(task), level);
   else if (other && other.xp >= task.xp) refusal = `You already ticked "${taskOf(other)!.label}" that day. Only the biggest one counts.`;
+  else if (weekIsFull) refusal = usedUp(task, rollover);
   else if (daysDone !== undefined && daysDone < task.days!) refusal = `This needs ${task.days} days. You have ${daysDone} so far.`;
-  return { done, other, daysDone, refusal };
+  return { done, other, daysDone, usedThisWeek, refusal };
 }
 
 /** Why a player at this level cannot finish a quest, in plain words. Null when they can. */

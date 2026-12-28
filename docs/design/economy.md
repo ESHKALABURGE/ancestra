@@ -133,7 +133,8 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
 6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
 7. **A full day pays 115 energy in every skill,** split over its activities. That is the amount the prices in section 1 are built on.
-8. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP and no more energy, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
+8. **Some branches count only on so many days a week,** for what the body or the wallet cannot do every day, such as one race or two matches. When the week is full the task says when it opens again. Changing the tick of a day into another task of the same branch uses no second day, and removing it, or changing it into another branch, gives the day back.
+9. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP and no more energy, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
 
 ### 3.2 Running
 

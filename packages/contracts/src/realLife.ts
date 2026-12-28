@@ -29,6 +29,12 @@ export const taskSchema = z.object({
    * "One muscle group". Each branch has its own steps. They still share the one tick a day of the activity.
    */
   branch: z.string().min(1).optional(),
+  /**
+   * Daily tasks only: on how many days of a week the branch can count, for things the body or the wallet cannot do every
+   * day, such as a race. Without a branch it is about the activity's tasks that have none. Every task of the same branch
+   * says the same number. Left out: every day.
+   */
+  perWeek: z.number().int().min(1).max(6).optional(),
   label: z.string().min(1),
   rhythm,
   /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */

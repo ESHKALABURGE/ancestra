@@ -51,6 +51,17 @@ describe("the rules for tasks", () => {
     ]);
   });
 
+  test("the tasks of a branch say the same perWeek, and only daily ones say it", () => {
+    const race = (id: string, perWeek?: number, more: Partial<Task> = {}) => task(id, { branch: "Race", perWeek, ...more });
+    expect(problems([race("r1", 1), race("r2", 1), task("d", { branch: "Distance" })])).toEqual([]);
+    expect(problems([race("r1", 1), race("r2", 2), race("r3")])).toEqual(
+      ["r2", "r3"].map((id) => `skills/running.json: task "${id}": perWeek must be the same as on "r1", which is in the same branch`),
+    );
+    expect(problems([task("a"), task("w", { rhythm: "weekly", days: 3, perWeek: 1 })])).toEqual([
+      'skills/running.json: task "w": only a daily task can have perWeek',
+    ]);
+  });
+
   test("weekly and monthly tasks pay no energy, and a later one may pay less XP", () => {
     const tasks = [task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
     expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 0 } })).toEqual([]);

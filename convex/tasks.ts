@@ -64,6 +64,8 @@ export type TaskView = PaidTask & {
   locked?: boolean;
   /** For weekly and monthly tasks: how many of their `days` count so far. */
   daysDone?: number;
+  /** For a task with `perWeek`: on how many days of this week its branch counts already, today included. */
+  usedThisWeek?: number;
   /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP. */
   tickedInstead?: string;
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
@@ -90,12 +92,13 @@ export const list = query({
     const ticks = await ticksAround(ctx, player._id, player.day);
     const tasks = TASKS.map((task): TaskView => {
       const level = levelIn(task.lifeSkillId);
-      const { done, other, daysDone, refusal } = stateOf(task, ticks, player.day, level);
+      const { done, other, daysDone, usedThisWeek, refusal } = stateOf(task, ticks, player.day, level);
       return {
         ...task,
         done: done !== undefined,
         locked: level < levelToOpen(task),
         daysDone,
+        usedThisWeek,
         tickedInstead: other?.taskId,
         whyNot: refusal ?? undefined,
       };

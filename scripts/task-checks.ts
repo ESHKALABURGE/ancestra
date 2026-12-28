@@ -2,6 +2,7 @@
 import type { Economy, LifeSkillFile, QuestFile, Task } from "../packages/contracts/src/index.ts";
 
 const levelOf = (task: Task) => task.opensAtLevel ?? 1;
+const sameBranch = (a: Task, b: Task) => a.activity === b.activity && a.branch === b.branch;
 
 export function taskProblems(skills: { path: string; data: LifeSkillFile }[], economy?: Economy): string[] {
   const problems: string[] = [];
@@ -14,6 +15,12 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
     for (const task of data.tasks) {
       const isDaily = task.rhythm === "daily";
       if (!isDaily && task.branch !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have a branch`);
+      if (!isDaily && task.perWeek !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have perWeek`);
+      // The limit is one for the whole branch, so its tasks cannot say different things.
+      const first = data.tasks.find((other) => other.rhythm === "daily" && sameBranch(other, task))!;
+      if (isDaily && first.perWeek !== task.perWeek) {
+        problems.push(`${path}: task "${task.id}": perWeek must be the same as on "${first.id}", which is in the same branch`);
+      }
       if (isDaily && task.days !== undefined) problems.push(`${path}: task "${task.id}": a daily task cannot have days`);
       if (!isDaily && task.days === undefined) problems.push(`${path}: task "${task.id}": a ${task.rhythm} task has to say how many days`);
     }
@@ -42,8 +49,7 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
       const better = data.tasks.find(
         (other) =>
           other.rhythm === "daily" &&
-          other.activity === task.activity &&
-          other.branch === task.branch &&
+          sameBranch(other, task) &&
           levelOf(other) < levelOf(task) &&
           Object.hasOwn(rewards, other.id) &&
           rewards[other.id].xp >= xp,
