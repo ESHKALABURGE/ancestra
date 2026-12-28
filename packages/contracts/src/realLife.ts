@@ -41,6 +41,8 @@ export const taskSchema = z.object({
   opensAtLevel: z.number().int().min(1).max(99).optional(),
   /** Weekly and monthly tasks only: on how many days of that week or month a daily task of this skill has to be ticked. */
   days: z.number().int().min(1).max(28).optional(),
+  /** Weekly and monthly tasks only: the ids of the daily tasks that make a day count. Left out: any daily task of this skill. */
+  counts: z.array(z.string()).min(1).optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 

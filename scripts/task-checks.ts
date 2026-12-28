@@ -1,8 +1,32 @@
 // The rules for real-life tasks and quests that need more than one task or more than one file (docs/design/economy.md section 3).
 import type { Economy, LifeSkillFile, QuestFile, Task } from "../packages/contracts/src/index.ts";
 
+/** Whole weeks that fit in the shortest month. */
+const WEEKS_IN_A_MONTH = 4;
+
 const levelOf = (task: Task) => task.opensAtLevel ?? 1;
 const sameBranch = (a: Task, b: Task) => a.activity === b.activity && a.branch === b.branch;
+
+/** What is wrong with a weekly or monthly task, in the skill it belongs to. */
+function goalProblems(goal: Task, tasks: Task[]): string[] {
+  const daily = tasks.filter((task) => task.rhythm === "daily");
+  const unknown = (goal.counts ?? []).filter((id) => !daily.some((task) => task.id === id));
+  if (unknown.length) return unknown.map((id) => `counts "${id}", which is not a daily task of this skill`);
+  const counted = daily.filter((task) => goal.counts?.includes(task.id) ?? true);
+  const problems: string[] = [];
+  // Changing a day into a harder step may not take the day away from the goal.
+  for (const task of daily) {
+    const easier = counted.find((one) => sameBranch(one, task) && levelOf(one) < levelOf(task));
+    if (easier && !counted.includes(task)) problems.push(`counts "${easier.id}", so it also has to count the harder "${task.id}"`);
+  }
+  if (!counted.some((task) => levelOf(task) <= levelOf(goal))) problems.push("opens before any task it counts");
+  // With a limit on every branch it counts, there are only so many days it can ever reach.
+  const branches = counted.filter((task, index) => counted.findIndex((other) => sameBranch(other, task)) === index);
+  const inAWeek = Math.min(7, branches.reduce((days, { perWeek = 7 }) => days + perWeek, 0));
+  const most = goal.rhythm === "weekly" ? inAWeek : inAWeek * WEEKS_IN_A_MONTH;
+  if (goal.days !== undefined && goal.days > most) problems.push(`asks for ${goal.days} days, and only ${most} can count`);
+  return problems;
+}
 
 export function taskProblems(skills: { path: string; data: LifeSkillFile }[], economy?: Economy): string[] {
   const problems: string[] = [];
@@ -23,6 +47,8 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
       }
       if (isDaily && task.days !== undefined) problems.push(`${path}: task "${task.id}": a daily task cannot have days`);
       if (!isDaily && task.days === undefined) problems.push(`${path}: task "${task.id}": a ${task.rhythm} task has to say how many days`);
+      if (isDaily && task.counts) problems.push(`${path}: task "${task.id}": only a weekly or monthly task can have counts`);
+      if (!isDaily) problems.push(...goalProblems(task, data.tasks).map((problem) => `${path}: task "${task.id}": ${problem}`));
     }
   }
   // Without the economy file, or without any skill file, there is nothing to compare.

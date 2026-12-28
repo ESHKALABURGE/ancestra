@@ -62,10 +62,27 @@ describe("the rules for tasks", () => {
     ]);
   });
 
+  test("a goal counts daily tasks of its own skill, with every harder step, and can be reached", () => {
+    const night = (id: string, opensAtLevel: number) => task(id, { activity: "Sleep", opensAtLevel });
+    const race = task("race", { activity: "Out", branch: "Race", perWeek: 1 });
+    const goal = (counts: string[] | undefined, more: Partial<Task> = {}) => task("w", { rhythm: "weekly", days: 1, activity: "Goal", counts, ...more });
+    const wrong = (one: Task) => problems([night("n6", 1), night("n7", 5), night("n8", 9), race, one]).map((line) => line.replace('skills/running.json: task "w": ', ""));
+    expect(wrong(goal(["n7", "n8", "race"], { days: 5, opensAtLevel: 5 }))).toEqual(['skills/running.json: "Goal" has no task that is open from level 1']);
+    expect(wrong(goal(["n6", "n7", "n8"], { days: 7 }))).toEqual([]);
+    expect(wrong(goal(["race"]))).toEqual([]);
+    expect(wrong(goal(["gone", "w"]))).toEqual(["gone", "w"].map((id) => `counts "${id}", which is not a daily task of this skill`));
+    expect(wrong(goal(["n6", "n8"]))).toEqual(['counts "n6", so it also has to count the harder "n7"']);
+    expect(wrong(goal(["n8"]))).toEqual(["opens before any task it counts"]);
+    expect(wrong(goal(["race"], { days: 2 }))).toEqual(["asks for 2 days, and only 1 can count"]);
+    expect(wrong(goal(["race"], { rhythm: "monthly", days: 5 }))).toEqual(["asks for 5 days, and only 4 can count"]);
+    expect(problems([task("a", { counts: ["a"] })])).toEqual(['skills/running.json: task "a": only a weekly or monthly task can have counts']);
+  });
+
   test("weekly and monthly tasks pay no energy, and a later one may pay less XP", () => {
-    const tasks = [task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
-    expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 0 } })).toEqual([]);
-    expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 5 } })).toEqual([
+    const d = { d: { xp: 1, energy: 1 } };
+    const tasks = [task("d"), task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
+    expect(problems(tasks, { ...d, m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 0 } })).toEqual([]);
+    expect(problems(tasks, { ...d, m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 5 } })).toEqual([
       "economy.json: taskRewards.m2: only daily tasks pay energy (D-52)",
     ]);
   });

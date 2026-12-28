@@ -86,6 +86,33 @@ test("a week and a month count each day once, only in their own skill and time",
   expect(state(month, newYear, 99, "2027-01-01").daysDone).toBe(1);
 });
 
+test("a goal can count only certain tasks, and each goal of a week counts its own", () => {
+  const six = task("sleep-6", 10, { activity: "Sleep" });
+  const seven = task("sleep-7", 20, { activity: "Sleep" });
+  const eight = task("sleep-8", 30, { activity: "Sleep" });
+  const any = task("any", 50, { activity: "Weekly goal", rhythm: "weekly", days: 2 });
+  const well = task("well", 60, { activity: "Weekly goal", rhythm: "weekly", days: 2, counts: ["sleep-7", "sleep-8"] });
+  const all = [six, seven, eight, any, well, stretch];
+  const [tuesday, wednesday] = ["2026-12-29", "2026-12-30"];
+  const ticks = [ticked(six, MONDAY), ticked(seven, tuesday), ticked(stretch, tuesday)];
+  const on = (one: Task & Reward, given = ticks) => state(one, given, 99, wednesday, all);
+  expect(on(any)).toMatchObject({ daysDone: 2, refusal: null });
+  expect(on(well)).toMatchObject({ daysDone: 1, refusal: "This needs 2 days. You have 1 so far." });
+  const night = ticked(eight, wednesday);
+  expect(on(well, [...ticks, night])).toMatchObject({ daysDone: 2, refusal: null });
+
+  // Only a tick that counted can take the goal away.
+  const goal = ticked(well, wednesday, MONDAY);
+  const lost = (gone: typeof night, others: (typeof night)[]) => ticksLostWith(gone, others, all, rollover);
+  expect(lost(ticks[0], [ticks[1], ticks[2], night, goal])).toEqual([]);
+  expect(lost(ticks[2], [ticks[0], ticks[1], night, goal])).toEqual([]);
+  expect(lost(night, [...ticks, goal])).toEqual([goal]);
+  // A day that was changed into something else after the goal was ticked leaves it, until a day that counted goes.
+  const changed = ticked(stretch, wednesday);
+  expect(lost(changed, [...ticks, goal])).toEqual([]);
+  expect(lost(ticks[1], [ticks[0], changed, goal])).toEqual([goal]);
+});
+
 test("a removed tick takes the weekly and monthly ones with it that no longer have their days", () => {
   const monday = ticked(small, MONDAY);
   const tuesday = ticked(small, "2026-12-29");

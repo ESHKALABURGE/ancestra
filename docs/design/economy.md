@@ -282,7 +282,7 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.7 Weekly and monthly tasks
 
-The same for every skill, except that **6 days this week is only for Survival and Cooking**. Running, tennis, golf and strength stop at 5, so rest never costs XP. They pay **XP only** (`D-52`). Any daily task of that skill makes the day count, so 10 push-ups or a meal prepared for tomorrow is enough.
+The same for every skill, except that **6 days this week is only for Survival and Cooking**. Running, tennis, golf and strength stop at 5, so rest never costs XP. They pay **XP only** (`D-52`). Any daily task of that skill makes the day count, so 10 push-ups or a meal prepared for tomorrow is enough, unless the goal says otherwise.
 
 | Rhythm | Opens at level | Task | XP |
 | :--- | :---: | :--- | :---: |
@@ -295,7 +295,9 @@ The same for every skill, except that **6 days this week is only for Survival an
 
 These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. **A week starts on Monday and a month on the 1st** (Justin, 28 December, `#89`), at each player's own reset time (`D-78`).
 
-The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. The server names those before the player confirms, so the screen can warn them.
+**A goal can ask for something certain,** such as 8 hours of sleep on 5 days. Then only days with one of those tasks count, and every harder step of it counts too. Goals may ask for a different number of days in each skill.
+
+The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. Changing a day into a bigger task never takes away a goal that was ticked already. The server names those before the player confirms, so the screen can warn them.
 
 ### 3.8 Quests (`#16`, `#84`)
 

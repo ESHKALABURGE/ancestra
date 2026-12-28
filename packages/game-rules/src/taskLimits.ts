@@ -9,14 +9,14 @@ type PaidTask = Task & Reward;
 
 export const levelToOpen = (task: Task) => task.opensAtLevel ?? 1;
 
-/** On how many days of a period at least one daily task of a skill is ticked. */
-function daysPractised(
-  ticks: readonly Tick[],
-  { lifeSkillId, rhythm }: Pick<Tick, "lifeSkillId" | "rhythm">,
-  period: string,
-  rollover: RolloverSettings,
-): number {
-  const daily = ticks.filter((tick) => tick.rhythm === "daily" && tick.lifeSkillId === lifeSkillId);
+/** Whether a tick makes its day count for a weekly or monthly task. */
+const countsFor = ({ lifeSkillId, counts }: Task, tick: Tick) =>
+  tick.rhythm === "daily" && tick.lifeSkillId === lifeSkillId && (!counts || counts.includes(tick.taskId));
+
+/** On how many days of a period something is ticked that counts for a weekly or monthly task. */
+function daysPractised(ticks: readonly Tick[], goal: Task, period: string, rollover: RolloverSettings): number {
+  const { rhythm } = goal;
+  const daily = ticks.filter((tick) => countsFor(goal, tick));
   return new Set(daily.map((tick) => tick.day).filter((day) => periodOf(day, rhythm, rollover) === period)).size;
 }
 
@@ -92,7 +92,10 @@ export function questRefusal({ opensAtLevel }: Quest, { done, level, skillName }
   return level < opensAtLevel ? opensLater(skillName, opensAtLevel, level) : null;
 }
 
-/** The weekly and monthly ticks that no longer have enough days once this tick is gone. They go with it. */
+/**
+ * The weekly and monthly ticks that no longer have enough days once this tick is gone. They go with it. One that this tick
+ * did not count for stays, also when a day of it was changed into another task since it was ticked.
+ */
 export function ticksLostWith<T extends Tick>(
   gone: T,
   /** The player's other ticks that were not removed, at least those of its week and month. */
@@ -103,7 +106,9 @@ export function ticksLostWith<T extends Tick>(
   if (gone.rhythm !== "daily") return [];
   return others.filter((tick) => {
     if (tick.lifeSkillId !== gone.lifeSkillId || tick.period !== periodOf(gone.day, tick.rhythm, rollover)) return false;
-    const days = tasks.find((task) => task.id === tick.taskId)?.days;
-    return days !== undefined && daysPractised(others, tick, tick.period, rollover) < days;
+    const goal = tasks.find((task) => task.id === tick.taskId);
+    if (goal?.days === undefined || !countsFor(goal, gone)) return false;
+    const left = daysPractised(others, goal, tick.period, rollover);
+    return left < goal.days && left < daysPractised([...others, gone], goal, tick.period, rollover);
   });
 }

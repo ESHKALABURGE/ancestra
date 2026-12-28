@@ -62,7 +62,7 @@ export type TaskView = PaidTask & {
   done: boolean;
   /** True while the player's level in this skill is below `opensAtLevel`. */
   locked?: boolean;
-  /** For weekly and monthly tasks: how many of their `days` count so far. */
+  /** For weekly and monthly tasks: how many of their `days` count so far, of the tasks in `counts` if it has one. */
   daysDone?: number;
   /** For a task with `perWeek`: on how many days of this week its branch counts already, today included. */
   usedThisWeek?: number;
