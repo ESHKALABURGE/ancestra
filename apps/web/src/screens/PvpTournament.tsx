@@ -5,7 +5,7 @@ import { Button, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
 import { Crest, Pills } from "./PvpBits";
-import { hasPassed, sureWords, timeOfDay, versus, type ChallengeablePlayer } from "./pvpWords";
+import { hasPassed, secondsLeft, sureWords, versus, type ChallengeablePlayer } from "./pvpWords";
 import {
   cancelWords,
   concedeWarning,
@@ -34,6 +34,7 @@ import {
   type Tournament,
 } from "./tournamentWords";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // The tournament (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10), on the PvP sheet.
 //
@@ -79,6 +80,7 @@ function Choice({
   /** For a choice that cannot be undone: what is asked first, and what going ahead says. */
   sure?: { question: string; yes: string };
 }) {
+  const settled = useSettled(label);
   if (!may.allowed) return may.reason ? <p className={quietly === "all" ? "anc-sr-only" : "anc-pv-small"}>{may.reason}</p> : null;
   const disabled = sending;
   const beside = may.reason ?? note;
@@ -87,7 +89,7 @@ function Choice({
       {sure ? (
         <ConfirmButton variant={variant} label={label} {...sure} disabled={disabled} onConfirm={onChoose} />
       ) : (
-        <Button variant={variant} disabled={disabled} onClick={onChoose}>
+        <Button variant={variant} disabled={disabled} onClick={() => settled() && onChoose()}>
           {label}
         </Button>
       )}{" "}
@@ -217,7 +219,7 @@ function standsAt(fixture: Fixture, state: Tournament["state"]): string {
 /** Who has pressed Ready, while it still counts. */
 function readyNow(ready: Fixture["ready"], now: number): string | null {
   if (!ready || hasPassed(ready.until, now)) return null;
-  return `${ready.yours ? "You are" : `${ready.displayName} is`} ready, until ${timeOfDay(ready.until)}`;
+  return `${ready.yours ? "You are" : `${ready.displayName} is`} ready, ${secondsLeft(ready.until, now)} s left`;
 }
 
 /** One match, with what the player may do about it when it is theirs and not over. */
@@ -235,6 +237,8 @@ function Match({
   const other = opponent?.displayName ?? "the other player";
   const { result } = fixture;
   const toPlay = view.state === "running" && fixture.yours && result === null;
+  // Pressed, and still counting. When the minute is over the button is there to be pressed again.
+  const youWait = fixture.ready !== null && fixture.ready.yours && !hasPassed(fixture.ready.until, now);
 
   return (
     <li className={cx("anc-pv-match", fixture.stage === "final" && "anc-pv-match--final")} data-yours={toPlay || undefined}>
@@ -261,10 +265,10 @@ function Match({
       {toPlay && (
         <div className="anc-pv-match__do">
           <Choice
-            label="Ready"
+            label={youWait ? `Waiting for ${other}` : "Ready"}
             variant="primary"
             may={startNow(fixture.start, opponent, now)}
-            sending={sending}
+            sending={sending || youWait}
             onChoose={() => send(() => startMatch(which))}
             note={readyWords(fixture.ready, other, view.readySeconds, now)}
             quietly="note"

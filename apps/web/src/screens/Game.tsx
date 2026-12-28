@@ -39,6 +39,7 @@ import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
+import type { PvpPage } from "./PvpPages";
 import { ReportButton } from "./ReportButton";
 import { heardServerTimeOnce, useServerNow } from "./serverTime";
 import { teamIn } from "./teamChoice";
@@ -51,7 +52,7 @@ const SCREENS = {
   world: page(() => import("./WorldScreen").then((code) => code.WorldScreen)),
   tasks: page(() => import("./TasksScreen").then((code) => code.TasksScreen)),
   team: page(() => import("./TeamScreen").then((code) => code.TeamScreen)),
-  pvp: page(() => import("./PvpScreen").then((code) => code.PvpScreen)),
+  pvp: page<{ startOn?: PvpPage }>(() => import("./PvpScreen").then((code) => code.PvpScreen)),
   feed: page<{ onRecords?: () => void }>(() => import("./FeedScreen").then((code) => code.FeedScreen)),
   profile: page<{ onRecords?: () => void }>(() => import("./ProfileScreen").then((code) => code.ProfileScreen)),
   records: page(() => import("./FamilyRecords").then((code) => code.FamilyRecords)),
@@ -107,6 +108,8 @@ export interface GameShellViewProps {
   screen: string;
   /** The page before this one, for a page that leads back. */
   cameFrom?: string;
+  /** The page of PvP to open on. */
+  pvpPage?: PvpPage;
   me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -129,6 +132,7 @@ export interface GameShellViewProps {
 export function GameShellView({
   screen,
   cameFrom = "feed",
+  pvpPage,
   me,
   notifications,
   notificationsOpen,
@@ -150,6 +154,8 @@ export function GameShellView({
     <SCREENS.feed onRecords={() => onNavigate(RECORDS)} />
   ) : screen === "profile" ? (
     <SCREENS.profile onRecords={() => onNavigate(RECORDS)} />
+  ) : screen === "pvp" ? (
+    <SCREENS.pvp startOn={pvpPage} />
   ) : screen === RECORDS ? (
     <SCREENS.records onBack={() => onNavigate(cameFrom)} />
   ) : Screen ? (
@@ -216,6 +222,7 @@ export function Game({
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [screen, setScreen] = useState(initialScreen);
   const [cameFrom, setCameFrom] = useState("feed");
+  const [pvpPage, setPvpPage] = useState<PvpPage>();
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
@@ -294,7 +301,7 @@ export function Game({
   // Fights and matches are played on the World and PvP pages, and their results are read there.
   const quiet = Boolean(here && !here.fight && !here.contest) && screen !== "world" && screen !== "pvp" && !notificationsOpen;
 
-  const handleNavigate = (nextScreen: string) => {
+  const handleNavigate = (nextScreen: string, pvpOn?: PvpPage) => {
     if (nextScreen === "notifications") {
       if (!notificationsOpen) {
         playUiClick("tab");
@@ -308,6 +315,7 @@ export function Game({
     setNotificationsOpen(false);
     if (nextScreen !== screen && updateOnTheWay(nextScreen)) return;
     if (nextScreen === RECORDS) setCameFrom(screen);
+    setPvpPage(pvpOn);
     setScreen(nextScreen);
   };
 
@@ -341,6 +349,7 @@ export function Game({
       <GameShellView
         screen={screen}
         cameFrom={cameFrom}
+        pvpPage={pvpPage}
         me={{ ...me, resetInMs }}
         notifications={notifications}
         notificationsOpen={notificationsOpen}
@@ -348,7 +357,7 @@ export function Game({
         placeName={here?.regionLabel}
         now={now}
         quiet={quiet}
-        onNavigate={handleNavigate}
+        onNavigate={(to) => handleNavigate(to)}
         onOpenNotifications={handleToggleNotifications}
         onCloseNotifications={handleCloseNotifications}
         onSelectNotification={handleSelectNotification}
@@ -358,7 +367,7 @@ export function Game({
       <Openings key={me.displayName} player={me.displayName} />
       {screen === "pvp" && <Champion player={me.displayName} />}
       <MomentStage />
-      <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
+      <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} />
     </>
   );
 }

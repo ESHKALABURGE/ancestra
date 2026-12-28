@@ -114,6 +114,7 @@ const serverSays = (feed: Feed | undefined) =>
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return { lifeSkills: [], tasks: [] };
     if (name === "creatures:list") return [];
+    if (name === "tournaments:current") return null;
     if (name === "unlocks:list") return { total: 19, unlocks: [] };
     if (name === "walk:worldMap") return null;
     throw new Error(`Unexpected query in NotificationsScreen.test.tsx: ${name}`);

@@ -107,12 +107,12 @@ export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
           <PvpLobby challenges={at.challenges} now={now} />
         </PvpPages>
       )}
-      {/* A draft or a match takes the whole page by itself. An offer is on the first tab only, so the others call. */}
+      {/* A draft or a match takes the whole page by itself. An offer or a waiting opponent is on one tab only, so the others call. */}
       <ChallengeCall
-        quiet={page === "challenges"}
-        onView={() => {
+        on={onMap ? undefined : page}
+        onView={(to) => {
           setOnMap(false);
-          setPage("challenges");
+          setPage(to);
         }}
       />
     </>

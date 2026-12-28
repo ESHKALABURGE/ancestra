@@ -60,6 +60,7 @@ const serverSays = (state: ServerState) => {
     if (name === "record:mine") return null;
     if (name === "disputed:mine") return null;
     if (name === "challenges:mine") return state.challenges ?? null;
+    if (name === "tournaments:current") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
