@@ -28,11 +28,12 @@ export const creatureLookCss = `
 .anc-shape > svg + svg { inset: 24%; width: 52%; height: 52%; }
 .anc-shape > b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--anc-color-white); font: 800 35cqw/1 var(--anc-font-body); text-shadow: 0 2px 2px rgba(0, 0, 0, 0.8), 0 0 3px #000; }
 .anc-shape > b[data-long] { font-size: 27cqw; }
-/* A number that something on the creature changes for now: its color, and an arrow on the badge that says it without color. */
-.anc-shape--up > b { color: #A8FF8E; }
-.anc-shape--down > b { color: #FFB3A6; }
-.anc-shape__trend { position: absolute; right: -4cqw; bottom: -4cqw; display: grid; place-items: center; width: max(15px, 36cqw); aspect-ratio: 1; border: 2px solid var(--anc-rim-dark); border-radius: 50%; background: #2F8A2B; color: #FFF; font: 800 max(8px, 18cqw)/1 var(--anc-font-body); }
-.anc-shape--down > .anc-shape__trend { background: #B3261E; }
+/* A number that something on the creature changes for now: a colored rim around the badge, and an arrow that says it without color. */
+.anc-shape--up { --anc-trend: #4FE04A; --anc-trend-dark: #1F7A1C; }
+.anc-shape--down { --anc-trend: #FF4A3D; --anc-trend-dark: #B3261E; }
+.anc-shape--up > svg, .anc-shape--down > svg { overflow: visible; }
+.anc-shape__rim { fill: var(--anc-trend); stroke: var(--anc-trend); }
+.anc-shape__trend { position: absolute; left: 66cqw; top: 70cqw; display: grid; place-items: center; width: max(17px, 40cqw); aspect-ratio: 1; border: 2px solid #1E172E; border-radius: 50%; background: var(--anc-trend-dark); color: #FFF; font: 800 max(10px, 21cqw)/1 var(--anc-font-body); }
 .anc-shape--fresh { animation: anc-shape-fresh 420ms ease-out; }
 @keyframes anc-shape-fresh { 40% { transform: scale(1.22); } }
 .anc-cause { color: #2B6B22; font-weight: 700; }

@@ -32,14 +32,15 @@ const label = (html: string) => heardButtons(html)[0].label;
 test("the creature's normal number is plain: no color, no arrow and no reason", () => {
   const html = hand(NORMAL);
   expect(html).toContain(">14</b>");
-  expect(html).not.toMatch(/anc-shape--(up|down|fresh)|anc-cause|▲|▼/);
+  expect(html).not.toMatch(/anc-shape--(up|down|fresh)|anc-shape__rim|anc-cause|▲|▼/);
   expect(label(html)).toContain("strength 14.");
 });
 
-test("a number that is higher for now has a color and an arrow, and says why where it is pointed at and to a screen reader", () => {
+test("a number that is higher for now has a colored rim and an arrow, and says why where it is pointed at and to a screen reader", () => {
   const html = hand(STRONGER);
   // On the big card and on the small one of a phone.
   expect(html.match(/anc-shape--up/g)).toHaveLength(2);
+  expect(html.match(/anc-shape__rim/g)).toHaveLength(2);
   expect(html.match(/anc-shape__trend">▲/g)).toHaveLength(2);
   expect(html).toContain("Empower +20%, from Warm Up.");
   expect(label(html)).toContain("Empower +20%, from Warm Up.");
@@ -69,6 +70,10 @@ test("only the number on the badge gets the arrow: a change of the second effect
   const shield = { effect: "shield" as const, strength: 15, turns: 2 };
   expect(badgeTrend({ effects: [shield, ...strike(20)], changed: { normal: [shield, ...strike(10)] } })).toBeNull();
   expect(badgeTrend({ effects: strike(14) })).toBeNull();
+});
+
+test("the digits keep their color on a changed number, so they are read on every badge", () => {
+  expect(creatureLookCss).not.toMatch(/\.anc-shape--(up|down)[^{]*> b/);
 });
 
 test("the pulse plays once, and not at all with reduced motion", () => {

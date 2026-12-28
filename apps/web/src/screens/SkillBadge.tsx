@@ -23,7 +23,8 @@ const SHAPES: Record<BadgeShape, readonly [path: string, light: string, dark: st
 
 /**
  * The shape on the corner of a card, with the number of the skill's first effect. The words say it too, so it is quiet.
- * `trend` marks a number that something on the creature changes for now, with a color and an arrow. `fresh` is true right
+ * `trend` marks a number that something on the creature changes for now, with a colored rim and an arrow; the digits stay as
+ * they are, because they have to be read on every color of badge. `fresh` is true right
  * after it changed: then it pulses once.
  */
 export function SkillBadge({ badge, trend = null, fresh = false }: { badge: Badge | null; trend?: Trend; fresh?: boolean }) {
@@ -39,6 +40,7 @@ export function SkillBadge({ badge, trend = null, fresh = false }: { badge: Badg
             <stop offset="1" stopColor={dark} />
           </linearGradient>
         </defs>
+        {trend && <path className="anc-shape__rim" d={path} strokeWidth="24" strokeLinejoin="round" />}
         <path d={path} stroke="#1E172E" strokeWidth="9" strokeLinejoin="round" />
         <path d={path} fill={`url(#${id})`} stroke="#F7D27A" strokeWidth="4" strokeLinejoin="round" />
         {badge.shape === "exposed" && <path d="M52 5 42 30l14 10-10 18 8 38" fill="none" stroke="#1E172E" strokeOpacity="0.6" strokeWidth="4" />}
