@@ -32,3 +32,20 @@ A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it b
    ```
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
+
+## Errors players ran into
+
+When the game breaks for a player, the error page tells the server, which saves what failed (`convex/errors.ts`). The list is on the profile page, for the players named in a private setting only. Without the setting nobody sees it, but the errors are still saved.
+
+1. **Say who may read them:** the names they sign in with, with commas between them. For the live server add `--prod`.
+   ```bash
+   npx convex env set ERROR_READERS "first,second,third,fourth"
+   ```
+2. **During the trial only,** let a saved error name skills and maps:
+   ```bash
+   npx convex env set ERROR_NAMES trial
+   ```
+3. **Before the secret world goes live,** take that away again (`docs/design/season-seed.md` section 4), and empty the `errors` table together with the rest of the trial:
+   ```bash
+   npx convex env remove ERROR_NAMES
+   ```

@@ -17,6 +17,20 @@ export interface ErrorReport {
   at: string;
   /** Everything above and the technical part, for "Copy details". */
   details: string;
+  /** The same in separate pieces, for the server to save (#511). */
+  toSave: ErrorToSave;
+}
+
+export interface ErrorToSave {
+  part: FailedPart;
+  page: string;
+  serverFunction?: string;
+  kind: string;
+  places: string[];
+  requestId?: string;
+  siteVersion?: string;
+  /** What the error said, when that is safe to repeat. The server keeps it during the trial only. */
+  words?: string;
 }
 
 /** Said on the page itself: a lost connection comes back, so it does not take the game away. */
@@ -34,9 +48,8 @@ const MISMATCH = "The website and its server do not match. The server probably n
 
 const LEFT_OUT = "(its words are left out, because they can hold a name)";
 
-/** What an error said, when that is safe to repeat. */
-const wordsOf = (kind: string, message: string) =>
-  `${/^\w{1,40}$/.test(kind) ? kind : "Error"}: ${LANGUAGE_ERRORS.includes(kind) ? cleanMessage(message) : LEFT_OUT}`;
+/** What an error said, or nothing when that is not safe to repeat. */
+const wordsOf = (kind: string, message: string) => (LANGUAGE_ERRORS.includes(kind) ? cleanMessage(message) || undefined : undefined);
 
 /** Takes out everything that could be private. When in doubt it takes out too much. */
 export function cleanMessage(message: string): string {
@@ -87,7 +100,10 @@ export function describeError(error: unknown, where: { page: string; now: Date; 
 
   let part: FailedPart = "page";
   let reason: string;
-  let said: string | null;
+  let kind = /^\w{1,40}$/.test(name) ? name : "Error";
+  let words: string | undefined;
+  /** For the details: null when there is nothing to say about it. */
+  let said: string | null = null;
   if (fromServer) {
     part = "server";
     const answer = message.slice(fromServer[0].length).replace(/^Server Error\s*/, "");
@@ -95,22 +111,28 @@ export function describeError(error: unknown, where: { page: string; now: Date; 
     const thrown = /^Uncaught (\w+): (.*)/.exec(answer);
     if (/could not find (?:public )?function/i.test(answer)) {
       reason = MISMATCH;
+      kind = "MissingFunction";
       said = `The server has no function called ${serverFunction}.`;
     } else if (/ArgumentValidationError|ReturnsValidationError/.test(answer)) {
       // These repeat everything that was sent or found, so nothing of the message is kept.
       reason = MISMATCH;
+      kind = "WrongShape";
       said = `The server refused the shape of what ${serverFunction} was sent or gave back.`;
     } else {
       reason = `The server failed while running ${serverFunction}.`;
       // The live server never says what was thrown.
-      said = thrown && wordsOf(thrown[1], thrown[2]);
+      if (thrown) {
+        kind = thrown[1].slice(0, 40);
+        words = wordsOf(kind, thrown[2]);
+        said = `${kind}: ${words ?? LEFT_OUT}`;
+      }
     }
   } else if (isConnectionProblem(error)) {
     part = "connection";
     reason = "The game could not reach its server. The internet may be down.";
-    said = null;
   } else {
-    said = wordsOf(name, message);
+    words = wordsOf(kind, message);
+    said = `${kind}: ${words ?? LEFT_OUT}`;
     reason = /(?:of|is) (?:undefined|null)|(?:undefined|null) is not/.test(message)
       ? "The page was missing something it needed. If the website was just updated, its server may be behind."
       : "The page itself broke.";
@@ -131,5 +153,16 @@ export function describeError(error: unknown, where: { page: string; now: Date; 
   ]
     .filter(Boolean)
     .join("\n");
-  return { reason, part, ...(serverFunction ? { serverFunction } : {}), page: where.page, at, details };
+  const requestId = fromServer?.[2];
+  const toSave: ErrorToSave = {
+    part,
+    page: where.page,
+    kind,
+    places,
+    ...(serverFunction ? { serverFunction } : {}),
+    ...(requestId ? { requestId } : {}),
+    ...(where.version ? { siteVersion: where.version } : {}),
+    ...(words ? { words } : {}),
+  };
+  return { reason, part, ...(serverFunction ? { serverFunction } : {}), page: where.page, at, details, toSave };
 }
