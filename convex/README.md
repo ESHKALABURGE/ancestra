@@ -9,30 +9,6 @@ Authoritative server code powered by **Convex Free** (`D-53`):
 - Automatic real-time updates across players
 - Scheduled server timers (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and each player's own daily reset (`D-78`).
 
-## Sealed boss files
-
-A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.
-
-1. **Make the key once, for the whole project.** This never shows it on screen. Do not repeat it later: a new key cannot open bosses sealed with the old one.
-   ```bash
-   npm run -s boss new-key | npx convex env set BOSS_FILE_KEY
-   ```
-   Then store that same key on every other deployment, so that each of them can open the same boss. For the live one:
-   ```bash
-   npx convex env get BOSS_FILE_KEY | npx convex env set BOSS_FILE_KEY --prod
-   ```
-2. **Seal a boss.** Keep the readable file outside this folder; the tool refuses it otherwise.
-   ```bash
-   BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal ~/boss.json content/encounters/region-2-boss.sealed.json
-   ```
-3. **Delete the readable file**, and add the sealed one to the list in `convex/bosses.ts`, under the name the region file gives its boss (`bossRef`).
-4. **Check that the server can open it.** This answers only "opens" or "does not open".
-   ```bash
-   npx convex run bosses:check
-   ```
-
-From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
-
 ## The sealed world
 
 The same code runs two worlds (`docs/design/season-seed.md` section 4). The **practice world** is the open files in `content/`. A **sealed world** is one sealed file with everything a season keeps secret: the classes with their skills, the maps with their landmarks, the wild creatures and the boss. It uses the same key as the sealed bosses.
@@ -64,3 +40,27 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
    ```
 
 **In code,** ask `convex/theWorld.ts` for skills, maps and wild creatures, and never import a content file. A function that uses neither `findPlayer` nor `requireUserId` calls `openWorld()` first. A skill goes to a browser only through `convex/discovery.ts`, and a picture that could give something away only through `convex/pictures.ts`.
+
+## Sealed boss files
+
+A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.
+
+1. **Make the key once, for the whole project.** This never shows it on screen. Do not repeat it later: a new key cannot open bosses sealed with the old one.
+   ```bash
+   npm run -s boss new-key | npx convex env set BOSS_FILE_KEY
+   ```
+   Then store that same key on every other deployment, so that each of them can open the same boss. For the live one:
+   ```bash
+   npx convex env get BOSS_FILE_KEY | npx convex env set BOSS_FILE_KEY --prod
+   ```
+2. **Seal a boss.** Keep the readable file outside this folder; the tool refuses it otherwise.
+   ```bash
+   BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal ~/boss.json content/encounters/region-2-boss.sealed.json
+   ```
+3. **Delete the readable file**, and add the sealed one to the list in `convex/bosses.ts`, under the name the region file gives its boss (`bossRef`).
+4. **Check that the server can open it.** This answers only "opens" or "does not open".
+   ```bash
+   npx convex run bosses:check
+   ```
+
+From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
