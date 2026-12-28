@@ -61,6 +61,7 @@ const serverSays = (state: ServerState) =>
     }
     if (name === "feed:latest") return [];
     if (name === "fights:endedWithoutYou") return [];
+    if (name === "errors:latest") return null;
     throw new Error(`Unexpected query in ProfileScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
 
@@ -89,6 +90,7 @@ const LIVE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 140,
+  resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
 

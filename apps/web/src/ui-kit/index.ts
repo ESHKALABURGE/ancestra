@@ -251,6 +251,7 @@ export {
   type MysteryBattleCardProps,
   type PartSlot,
   type SkillCardSize,
+  type SkillCardMode,
 } from "./SkillCard";
 export {
   ClassEmblemIcon,

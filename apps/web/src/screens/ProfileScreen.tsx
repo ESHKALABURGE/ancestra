@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
 import { Card, ProfilePanel, type DisputedView, type ProfileView } from "../ui-kit";
+import { SavedErrors } from "./SavedErrors";
 import { SKILL_NAMES } from "./TasksScreen";
 
 /** One live skill row from `api.tasks.list`. */
@@ -176,5 +177,10 @@ export function ProfileScreen({ playerId, player: otherPlayer, lifeSkills: other
     record: myRecord,
   });
 
-  return <ProfileScreenView profile={profile} onSignOut={resolvedIsOwn ? () => void signOut() : undefined} />;
+  return (
+    <>
+      <ProfileScreenView profile={profile} onSignOut={resolvedIsOwn ? () => void signOut() : undefined} />
+      <SavedErrors />
+    </>
+  );
 }

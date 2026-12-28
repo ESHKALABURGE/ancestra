@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { ErrorPage, type ErrorPageAudience } from "../ui-kit";
 import { ERROR_AUDIENCE, SITE_VERSION } from "./audience";
-import { currentPage, isHarmless, onCrash } from "./crash";
+import { currentPage, isHarmless, onCrash, saveError } from "./crash";
 import { describeError, type ErrorReport } from "./errorReport";
 
 interface Props {
@@ -21,9 +21,18 @@ const report = (error: unknown) => describeError(error, { page: currentPage(), n
 export class CrashGuard extends Component<Props, State> {
   state: State = { report: null };
   private stopListening?: () => void;
+  /** The first error is the one to tell and to save. Others are often only its echo. */
+  private told = false;
 
   static getDerivedStateFromError(error: unknown): State {
     return { report: report(error) };
+  }
+
+  // React calls this before it signs the broken game out, so the server still knows whose error it is.
+  componentDidCatch() {
+    if (this.told || !this.state.report) return;
+    this.told = true;
+    saveError(this.state.report.toSave);
   }
 
   componentDidMount() {
@@ -41,8 +50,13 @@ export class CrashGuard extends Component<Props, State> {
     this.stopListening?.();
   }
 
-  // The first error is the one to tell. Others are often only its echo.
-  private show = (error: unknown) => this.setState((now) => (now.report ? null : { report: report(error) }));
+  private show = (error: unknown) => {
+    if (this.told) return;
+    this.told = true;
+    const next = report(error);
+    saveError(next.toSave);
+    this.setState({ report: next });
+  };
   private onWindowError = (event: ErrorEvent) => {
     if (!isHarmless(event.error, event.message)) this.show(event.error);
   };
