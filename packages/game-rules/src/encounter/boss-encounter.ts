@@ -24,7 +24,7 @@ import {
   type CreatureClass,
   type CreatureSkill,
 } from "../../../contracts/src/index.ts";
-import { PLAIN_ATTACK_ID } from "../battle/state";
+import { PLAIN_ATTACK_ID, REST_ID } from "../battle/state";
 import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
 import { MOST_WILD_CREATURES, type WildCreature } from "./wild-group";
 
@@ -62,6 +62,11 @@ export interface BossEncounter {
   id: string;
   /** The chance, from 0 to 1, that each creature of the group makes its smart choice on a turn (battle.md 2.1). */
   sharpness: number;
+  /**
+   * The mana the boss itself gains at the start of each of its turns (battle.md 7.2). Left out, it gains what every
+   * creature gains, as its escorts always do.
+   */
+  manaGain?: number;
   /**
    * Added to the capture chance of every escort (capture.md 2). 0 leaves it alone, 0.2 adds 20 points,
    * -0.1 takes 10 away. The boss itself is never rolled for.
@@ -104,6 +109,9 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
   if (!(isNumber(entry.sharpness) && entry.sharpness >= 0 && entry.sharpness <= 1)) {
     problems.push("A boss entry needs a sharpness from 0 to 1.");
   }
+  if (entry.manaGain !== undefined && !(isNumber(entry.manaGain) && Number.isInteger(entry.manaGain) && entry.manaGain >= 0)) {
+    problems.push("A boss entry's mana gain must be a whole number of 0 or more.");
+  }
   if (!isNumber(entry.captureModifier)) problems.push("A boss entry needs a capture modifier that is a number.");
   if (!(isNumber(entry.exValue) && entry.exValue >= 0)) problems.push("A boss entry needs an EX value of 0 or more.");
   if (entry.specialRules !== undefined && !(Array.isArray(entry.specialRules) && entry.specialRules.length === 0)) {
@@ -128,6 +136,7 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
       }
       const skill = read.data;
       if (skill.id === PLAIN_ATTACK_ID) problems.push(`${name} has the id of the plain attack.`);
+      if (skill.id === REST_ID) problems.push(`${name} has the id of Rest.`);
       if (classSkills.has(skill.id)) problems.push(`${name} has the id of a skill a player can have: ${skill.id}.`);
       if (ownSkills.has(skill.id)) problems.push(`${name} has the same id as another of the boss's own skills: ${skill.id}.`);
       if (!classIds.has(skill.classId)) problems.push(`${name} belongs to the class ${skill.classId}, which does not exist.`);

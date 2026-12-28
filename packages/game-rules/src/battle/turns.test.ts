@@ -5,6 +5,7 @@ import {
   applyEffect,
   legalMoves,
   PLAIN_ATTACK_ID,
+  REST_ID,
   playMove,
   startBattle,
   suddenDeathShare,
@@ -19,7 +20,7 @@ import {
   eventsOf,
   frozen,
   noSuddenDeath,
-  noWaits,
+  plentyOfMana,
   of,
   play,
   rest,
@@ -212,7 +213,7 @@ describe("the start of a turn", () => {
     for (let move = 0; move < 30 && battle.winner === null; move += 1) {
       expect(legalMoves(battle, rules).length).toBeGreaterThan(0);
       expect(effectsOn(battle, battle.actorId!)).not.toContain("stun");
-      battle = play(battle, STUN, battle.actorId === "me" ? "foe" : "me", noWaits).battle;
+      battle = play(battle, STUN, battle.actorId === "me" ? "foe" : "me", plentyOfMana).battle;
     }
   });
 });
@@ -233,8 +234,8 @@ describe("it is repeatable and safe", () => {
     let battle = frozen(startBattle(teams(), rules, random));
     const events: BattleEvent[] = [];
     while (battle.winner === null) {
-      const legal = legalMoves(battle, rules);
-      expect(legal.length).toBeGreaterThan(0);
+      expect(legalMoves(battle, rules).length).toBeGreaterThan(0);
+      const legal = [...legalMoves(battle, rules), { skillId: REST_ID, targets: null }];
       const move = legal[randomIndex(random, legal.length)];
       const targetId = move.targets === null ? undefined : move.targets[randomIndex(random, move.targets.length)];
       const result = playMove(battle, { skillId: move.skillId, targetId }, rules, random);
@@ -256,7 +257,8 @@ describe("it is repeatable and safe", () => {
       expect(kinds.includes("invisible") && kinds.includes("provoke"), "Invisible with Provoke").toBe(false);
       if (fighter.defeated) expect(kinds).toEqual([]);
       for (const effect of fighter.effects) if (effect.turnsLeft !== null) expect(effect.turnsLeft).toBeGreaterThan(0);
-      for (const wait of Object.values(fighter.waits)) expect(wait).toBeGreaterThan(0);
+      expect(fighter.mana).toBeGreaterThanOrEqual(0);
+      expect(fighter.mana).toBeLessThanOrEqual(rules.settings.mana.full);
     }
     if (battle.winner !== null) return;
     for (const side of battle.sides) {
@@ -294,7 +296,9 @@ describe("it is repeatable and safe", () => {
         "effectRemoved",
         "ended",
         "heal",
+        "manaGained",
         "recovery",
+        "rested",
         "skillUsed",
         "suddenDeathDamage",
         "turnLost",

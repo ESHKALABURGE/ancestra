@@ -35,7 +35,7 @@ import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWord
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
-import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand } from "./FightStage";
+import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
@@ -558,7 +558,7 @@ export function BattleScreen({
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
   };
-  const press = (move: TurnMove) => {
+  const press = (move: MoveToShow) => {
     if (!turn) return;
     const next = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
     playUiClick("soft");

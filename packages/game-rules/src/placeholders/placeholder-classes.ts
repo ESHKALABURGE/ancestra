@@ -11,7 +11,7 @@ function placeholderSkill(
   colour: "Red" | "Blue" | "Green",
   part: BodyPart,
   number: number,
-  details: { tier: number; rare?: boolean; target: CreatureSkill["target"]; effects: CreatureSkill["effects"] },
+  details: { tier: number; cost?: number; rare?: boolean; target: CreatureSkill["target"]; effects: CreatureSkill["effects"] },
 ): CreatureSkill {
   const classId = `placeholder-${colour.toLowerCase()}`;
   return {
@@ -21,6 +21,7 @@ function placeholderSkill(
     part,
     tier: details.tier,
     rare: details.rare ?? false,
+    ...(details.cost !== undefined && { cost: details.cost }),
     target: details.target,
     effects: details.effects,
     exEffects: madeUpExVersion(details.effects),
@@ -37,6 +38,8 @@ function madeUpExVersion(effects: CreatureSkill["effects"]): CreatureSkill["exEf
   ) as CreatureSkill["exEffects"];
 }
 
+/** Mana for a strong placeholder skill that is still less than the 5 a creature holds on its first turn. */
+const PAYABLE_AT_ONCE = 4;
 const strike = (strength: number): SkillEffect => ({ effect: "strike", strength });
 const heal = (strength: number): SkillEffect => ({ effect: "heal", strength });
 const shield = (strength: number, turns: number): SkillEffect => ({ effect: "shield", strength, turns });
@@ -66,6 +69,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
         effects: [strike(40), { effect: "empowerExpose", kind: "expose", strength: 15, turns: 2 }],
       }),
       placeholderSkill("Red", "arms", 4, {
+        cost: PAYABLE_AT_ONCE,
         tier: 3,
         rare: true,
         target: "oneEnemy",
@@ -126,7 +130,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
     skills: [
       // Only one skill on this part, so a gene here has nowhere to mutate to.
       placeholderSkill("Green", "crown", 1, { tier: 1, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
-      placeholderSkill("Green", "eyes", 1, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }] }),
+      placeholderSkill("Green", "eyes", 1, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "mana", strength: 1 }] }),
       placeholderSkill("Green", "eyes", 2, {
         tier: 2,
         target: "allAllies",

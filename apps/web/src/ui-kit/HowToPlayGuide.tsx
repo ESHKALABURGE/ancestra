@@ -62,9 +62,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         icon: "world",
       },
       {
-        id: "skills-and-cooldowns",
-        heading: "Skills, Targets, and Cooldowns",
-        body: "Pick a skill, then pick a target. Strong skills have turn cooldowns before you can use them again.",
+        id: "skills-and-mana",
+        heading: "Skills, Targets, and Mana",
+        body: "Skills cost mana, and strong ones cost more. A creature gains 2 mana each turn. Rest gives 2 more.",
         icon: "pvp",
       },
       {

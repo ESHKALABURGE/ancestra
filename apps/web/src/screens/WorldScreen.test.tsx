@@ -93,13 +93,14 @@ const going: Battle = {
   encounterId,
   kind: "wild",
   creatures: [
-    { id: "mine-a", side: "player", classId: "made-up-alder", className: "Alder", health: 110, fullHealth: 110, defeated: false, effects: [], skills: [] },
-    { id: "wild-1", side: "wild", classId: "made-up-cedar", className: "Cedar", health: 90, fullHealth: 100, defeated: false, effects: [], skills: [] },
+    { id: "mine-a", side: "player", classId: "made-up-alder", className: "Alder", health: 110, fullHealth: 110, mana: 5, fullMana: 10, defeated: false, effects: [], skills: [] },
+    { id: "wild-1", side: "wild", classId: "made-up-cedar", className: "Cedar", health: 90, fullHealth: 100, mana: 3, fullMana: 10, defeated: false, effects: [], skills: [] },
   ],
   turn: {
     creatureId: "mine-a",
+    rest: { gives: 2 },
     moves: [
-      { skillId: "plain-attack", name: "Plain attack", part: null, ex: false, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], targets: ["wild-1"] },
+      { skillId: "plain-attack", name: "Plain attack", part: null, cost: 0, ex: false, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], targets: ["wild-1"] },
     ],
   },
   upcomingTurns: ["mine-a", "wild-1"],

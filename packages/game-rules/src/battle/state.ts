@@ -15,6 +15,9 @@ export const LARGEST_TEAM = 3;
 /** The id of the plain attack every creature has (#24). It is not a gene, so no skill may use this id. */
 export const PLAIN_ATTACK_ID = "plain-attack";
 
+/** The id of Rest: the move that does nothing but gain mana (7.2). Like the plain attack, no skill may use this id. */
+export const REST_ID = "rest";
+
 /** A creature as it enters a battle. */
 export interface BattleCreature {
   id: string;
@@ -34,6 +37,8 @@ export interface BattleCreature {
    * Whoever builds the creature fills it in. `class-effects.ts` reads it.
    */
   teamHealingShare?: number;
+  /** The mana it gains at the start of each of its turns, when it is not the usual amount. Only a boss may have one (3.1). */
+  manaGain?: number;
 }
 
 /**
@@ -94,10 +99,10 @@ export interface Fighter extends BattleCreature {
   /** Health left. It starts at the creature's Health stat. */
   health: number;
   defeated: boolean;
+  /** The mana it holds, from 0 to a full bar. Its skills are paid from it (7.2). */
+  mana: number;
   /** What is on it right now. Never two of the same kind (7.3). */
   effects: readonly ActiveEffect[];
-  /** For each skill that is waiting, how many of the creature's own turns until it is ready (#24). A ready skill is not listed. */
-  waits: Readonly<Record<string, number>>;
   /** True from the moment it is stunned until it has taken a real turn. It cannot be stunned again meanwhile (7.3). */
   cannotBeStunned: boolean;
   /** How many more full turns of its own it must be targetable before it can be invisible again (7.3, Invisible rule 2). */
@@ -187,7 +192,7 @@ export interface Battle {
   winner: string | null;
 }
 
-/** What the creature whose turn it is does: one of its skills, and a target if the skill needs one chosen. */
+/** What the creature whose turn it is does: one of its skills, and a target if the skill needs one chosen. Or Rest, by its id. */
 export interface Move {
   skillId: string;
   targetId?: string;
@@ -214,6 +219,8 @@ export type DidNothingReason =
   | "nothingToRemove"
   /** Heal: the target is at full Health. */
   | "fullHealth"
+  /** Mana: the target's bar is already full. */
+  | "fullMana"
   /** The target was defeated earlier in the same move. */
   | "targetDefeated"
   /** A harmful effect on a skill aimed at allies or at the creature itself: no enemy was chosen. */
@@ -255,6 +262,10 @@ export type BattleEvent =
     }
   /** A Heal. `amount` is the Health really restored. `skillId` is nothing when a built-in effect did it. */
   | { type: "heal"; byId: string; skillId: string | null; targetId: string; amount: number; healthLeft: number }
+  /** A skill gave a creature mana. `amount` is what it really gained, and `manaLeft` what it now holds. */
+  | { type: "manaGained"; byId: string; skillId: string; targetId: string; amount: number; manaLeft: number }
+  /** A creature rested (7.2). `amount` is the mana it really gained by it: 0 when its bar was full. */
+  | { type: "rested"; creatureId: string; amount: number; manaLeft: number }
   /** A new effect landed on a creature. */
   | {
       type: "effectApplied";
@@ -340,7 +351,6 @@ export interface MoveResult {
  */
 export interface WorkingFighter extends Fighter {
   effects: ActiveEffect[];
-  waits: Record<string, number>;
 }
 export interface WorkingBattle extends Battle {
   fighters: WorkingFighter[];
@@ -353,7 +363,6 @@ export function workingCopy(battle: Battle): WorkingBattle {
     fighters: battle.fighters.map((fighter) => ({
       ...fighter,
       effects: fighter.effects.map((effect) => ({ ...effect })),
-      waits: { ...fighter.waits },
     })),
   };
 }

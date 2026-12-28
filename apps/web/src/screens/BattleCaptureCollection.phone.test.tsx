@@ -80,7 +80,7 @@ const makeSkill = (skillId: string, name: string, overrides: Partial<BattleSkill
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 30 }],
-  waitTurns: 0,
+  cost: 2,
   ...overrides,
 });
 
@@ -88,13 +88,13 @@ const makeHidden = (creatureId: string, part: HiddenSkill["part"]): HiddenSkill 
   hidden: true,
   key: `hidden:${creatureId}:${part}`,
   part,
-  waitTurns: null,
 });
 
 const asMove = (skill: BattleSkill, targets: string[] | null): TurnMove => ({
   skillId: skill.skillId,
   name: skill.name,
   part: skill.part,
+  cost: skill.cost,
   ex: skill.ex,
   target: skill.target,
   effects: skill.effects,
@@ -116,7 +116,7 @@ const OCEAN_MANTLE = makeSkill("ocean-mantle", "Ocean Mantle", {
   part: "mantle",
   target: "self",
   effects: [{ effect: "shield", strength: 26, turns: 2 }],
-  waitTurns: 2,
+  cost: 8,
 });
 const SPARK_GLANCE = makeSkill("spark-glance", "Spark Glance", {
   part: "eyes",
@@ -127,6 +127,7 @@ const PLAIN_MOVE: TurnMove = {
   skillId: "plain-attack",
   name: "Plain attack",
   part: null,
+  cost: 0,
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 15 }],
@@ -146,6 +147,8 @@ const makeFighter = (
   className,
   health: 110,
   fullHealth: 110,
+  mana: 5,
+  fullMana: 10,
   defeated: false,
   effects: [],
   skills: [],
@@ -181,6 +184,7 @@ const ACTIVE_3V3_BATTLE: Battle = {
   ],
   turn: {
     creatureId: "mine-a",
+    rest: { gives: 2 },
     moves: [
       asMove(SUNFIRE, null),
       asMove(SPARK_GLANCE, ["wild-1", "wild-2", "wild-3"]),

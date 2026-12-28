@@ -23,6 +23,7 @@ export const SKILL_METRIC_KINDS = [
   "cleanse",
   "empower",
   "expose",
+  "mana",
   "target",
 ] as const;
 
@@ -516,6 +517,26 @@ const SKILL_METRIC_SPECS: Readonly<Record<SkillMetricKind, PixelSpriteSpec>> = {
       "..............",
     ],
   },
+  // Blue mana crystal (Mana)
+  mana: {
+    palette: { o: INK, a: "#1F5FC4", b: "#4FA8F5", c: "#D6F1FF" },
+    rows: [
+      "......oo......",
+      ".....occo.....",
+      "....occbbo....",
+      "...occbbbao...",
+      "...ocbbbbao...",
+      "...ocbbbbao...",
+      "...ocbbbbao...",
+      "...ocbbbbao...",
+      "...obbbbaao...",
+      "....obbaao....",
+      ".....obao.....",
+      "......oo......",
+      "..............",
+      "..............",
+    ],
+  },
   // Gold up-sword (Empower)
   empower: {
     palette: { o: INK, a: "#D98A1B", b: "#FFD84D", c: "#FFFBE0" },
@@ -604,6 +625,7 @@ const COMPILED_METRIC_ICONS: Readonly<Record<SkillMetricKind, readonly ColorRunP
   speedDown: compileSpritePaths(SKILL_METRIC_SPECS.speedDown),
   invisible: compileSpritePaths(SKILL_METRIC_SPECS.invisible),
   cleanse: compileSpritePaths(SKILL_METRIC_SPECS.cleanse),
+  mana: compileSpritePaths(SKILL_METRIC_SPECS.mana),
   empower: compileSpritePaths(SKILL_METRIC_SPECS.empower),
   expose: compileSpritePaths(SKILL_METRIC_SPECS.expose),
   target: compileSpritePaths(SKILL_METRIC_SPECS.target),

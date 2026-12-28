@@ -1,7 +1,7 @@
 // The stage both kinds of fight stand on: against wild creatures (BattleScreen) and against another player (PvpMatch).
 // It shows what the server sent and says what was pressed. It decides nothing.
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
@@ -40,7 +40,7 @@ type KnownSkill = Extract<FightSkill, { hidden?: false }>;
 
 /** One creature in a fight. Whoever watches is always `player`, on the left. */
 export type Fighter = Omit<BattleCreature, "side"> & { side: "player" | "wild" };
-type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "target" | "effects"> & { description?: string; exDescription?: string };
+type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "cost" | "target" | "effects"> & { description?: string; exDescription?: string };
 
 /* ---------- a skill, ready to show ---------- */
 
@@ -65,7 +65,7 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
 type FightCard = ReturnType<typeof fightCardOf>;
 
 /** The big card, the small one a phone shows, and the words that open when it is pointed at. */
-function CardFaces({ card, children }: { card: FightCard; children?: ReactNode }) {
+function CardFaces({ card }: { card: FightCard }) {
   const { skill, look } = card;
   return (
     <>
@@ -89,7 +89,6 @@ function CardFaces({ card, children }: { card: FightCard; children?: ReactNode }
       <span className="anc-slot__mini">
         <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} level={card.level} ex={skill.ex} />
       </span>
-      {children}
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
         <span>{card.full}</span>
@@ -158,11 +157,14 @@ function HealthBar({ name, health, fullHealth }: { name: string; health: number;
   );
 }
 
+const costWords = (cost: number) => `Costs ${cost} mana.`;
+const tooMuchWords = (cost: number) => `Not enough mana. It costs ${cost}.`;
+
 /** Every skill of a creature in words, the ones nobody has seen yet as a "?". For screen readers. */
 const skillsInWords = (creature: Fighter) =>
   creature.skills
     .map((card) => {
-      if (!isHidden(card)) return `${skillCardWords(card, PART_NAMES)}${card.waitTurns ? ` Waiting, ${turnsLeft(card.waitTurns)} left.` : ""}`;
+      if (!isHidden(card)) return `${skillCardWords(card, PART_NAMES)} ${costWords(card.cost)}`;
       return card.part === null ? "?" : skillCardWords({ hidden: true, part: card.part }, PART_NAMES);
     })
     .join(" ");
@@ -350,23 +352,18 @@ export interface MoveToShow extends SkillToShow {
 }
 export interface HandChoice {
   skill: SkillToShow;
-  /** The move the server allows, or nothing while the skill is still waiting. */
+  /** The move the server allows, or nothing while the creature cannot pay for the skill. */
   move?: MoveToShow;
-  waitTurns: number;
 }
 
-/** The creature's own skills in their fixed order, ready or waiting, then any other move the server allows: the plain attack. */
+/** The creature's own skills in their fixed order, payable now or not, then any other move the server allows: the plain attack. */
 export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToShow[]): HandChoice[] {
   const own = actor.skills.filter((card): card is KnownSkill => !card.hidden);
   return [
-    ...own.map((skill) => ({ skill, move: moves.find(({ skillId }) => skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 })),
-    ...moves.filter(({ skillId }) => !own.some((skill) => skill.skillId === skillId)).map((move) => ({ skill: move, move, waitTurns: 0 })),
+    ...own.map((skill) => ({ skill, move: moves.find(({ skillId }) => skillId === skill.skillId) })),
+    ...moves.filter(({ skillId }) => !own.some((skill) => skill.skillId === skillId)).map((move) => ({ skill: move, move })),
   ];
 }
-
-const turnsLeft = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
-const waitingWords = ({ move, waitTurns }: HandChoice) =>
-  move ? "" : waitTurns > 0 ? ` Waiting, ${turnsLeft(waitTurns)} left.` : " It cannot be used right now.";
 
 /** What to do next with the move that was picked. */
 const NEXT: Record<KnownSkill["target"], string> = {
@@ -428,17 +425,18 @@ export function Hand({
       )}
       <div className="anc-b-hand anc-b-card-hand" role="group" aria-label="Moves" data-picked={reading ? true : undefined}>
         {cards.map(({ choice, card }) => {
-          const { skill, move, waitTurns } = choice;
+          const { skill, move } = choice;
+          const tooMuch = !move && waitingFor === undefined;
           return (
             <button
               key={skill.skillId}
               type="button"
-              className={cx("anc-slot anc-b-move", !move && "anc-b-move--waiting", skill.skillId === picked && "anc-slot--read")}
+              className={cx("anc-slot anc-b-move", tooMuch && "anc-b-move--costly", skill.skillId === picked && "anc-slot--read")}
               disabled={disabled || !move}
               aria-pressed={skill.skillId === picked}
               aria-label={[
                 `${skill.name}${rarityName(card.level) ? `, ${rarityName(card.level)}` : ""}${skill.ex ? ", EX" : ""}.`,
-                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.${waitingFor === undefined || waitTurns > 0 ? waitingWords(choice) : ""}`,
+                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}. ${tooMuch ? tooMuchWords(skill.cost) : costWords(skill.cost)}`,
                 card.own,
               ]
                 .filter(Boolean)
@@ -446,19 +444,7 @@ export function Hand({
               data-dock-skill={skill.skillId}
               onClick={() => move && onPress(move)}
             >
-              <CardFaces card={card}>
-                {!move && (waitingFor === undefined || waitTurns > 0) && (
-                  <span className="anc-b-wait" aria-hidden="true">
-                    {waitTurns > 0 ? (
-                      <>
-                        <b>{waitTurns}</b> {waitTurns === 1 ? "turn" : "turns"}
-                      </>
-                    ) : (
-                      "Not now"
-                    )}
-                  </span>
-                )}
-              </CardFaces>
+              <CardFaces card={card} />
             </button>
           );
         })}
@@ -521,13 +507,7 @@ export function Inspector({
                 </li>
               ) : (
                 <li key={card.skillId} className="anc-slot" data-inspect-skill={card.skillId}>
-                  <CardFaces card={fightCardOf(card, creature.classId)}>
-                    {(card.waitTurns ?? 0) > 0 && (
-                      <span className="anc-b-wait">
-                        <b>{card.waitTurns}</b> {card.waitTurns === 1 ? "turn" : "turns"}
-                      </span>
-                    )}
-                  </CardFaces>
+                  <CardFaces card={fightCardOf(card, creature.classId)} />
                 </li>
               ),
             )}

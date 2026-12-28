@@ -98,11 +98,9 @@ export const fightScreenCss = `
 .anc-b-hand .anc-slot { width: var(--card); height: calc(var(--card) * 1.365); }
 .anc-b-hand .anc-slot:disabled { cursor: default; }
 .anc-b-hand .anc-slot__card, .anc-b-hand .anc-mini { transition: filter 150ms, opacity 150ms; }
-.anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--waiting .anc-slot__card, .anc-b-move--waiting .anc-mini { filter: brightness(0.5) saturate(0.6); }
+.anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--costly .anc-slot__card, .anc-b-move--costly .anc-mini { filter: brightness(0.5) saturate(0.6); }
 .anc-b-hand .anc-slot--read { transform: translateY(-10px); }
 .anc-b-hand .anc-slot--read .anc-skill-card { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 22px 4px #FFAB2E; }
-.anc-b-wait { position: absolute; z-index: 9; left: 50%; top: 42%; display: grid; place-items: center; align-content: center; width: 78px; height: 78px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 38% 28%, #6D5A44, #221509 75%); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 0 0 3px #A9927A, 0 0 0 5.5px var(--anc-rim-dark), 0 6px 10px rgba(0, 0, 0, 0.6); color: #F6E3BC; font: 700 0.88rem/1.1 var(--anc-font-body); pointer-events: none; }
-.anc-b-wait > b { font-size: 1.7rem; line-height: 1; }
 
 /* ---------- top right: what happened, and running away ---------- */
 .anc-b-log { position: absolute; z-index: 32; right: 236px; top: 16px; }
@@ -306,8 +304,6 @@ export const fightScreenCss = `
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 68px; aspect-ratio: auto; }
   .anc-b-hand .anc-mini__name { height: 26px; white-space: nowrap; }
   .anc-b-hand .anc-slot:nth-child(3n + 1) .anc-shape { left: -5px; }
-  .anc-b-wait { top: 40%; width: 58px; height: 58px; font-size: 0.75rem; }
-  .anc-b-wait > b { font-size: 1.25rem; }
 
   .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
   .anc-b-clock b { font-size: 1.25rem; }
@@ -327,7 +323,6 @@ export const fightScreenCss = `
   .anc-b-look__cards .anc-mini img, .anc-b-look__cards .anc-mini__none { height: 62px; aspect-ratio: auto; }
   .anc-b-look__cards .anc-tip { position: static; display: flex; gap: 2px; width: auto; margin: 0; padding: 0; background: none; box-shadow: none; font-size: 0.94rem; line-height: 1.3; opacity: 1; visibility: visible; }
   .anc-b-look__cards .anc-tip > b { font-size: 1rem; }
-  .anc-b-look__cards .anc-b-wait { left: 37px; top: 50%; }
 
   .anc-b-shell--ended .anc-b-log { right: 14px; top: 12px; }
   .anc-b-shell--ended .anc-b-log__sheet { right: -7px; }

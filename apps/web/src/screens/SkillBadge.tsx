@@ -17,6 +17,7 @@ const SHAPES: Record<BadgeShape, readonly [path: string, light: string, dark: st
   slower: ["M4 50 46 8v22h12L36 50l22 20H46v22ZM44 50 86 8v84Z", "#8193A5", "#3E4C5A"],
   faster: ["M96 50 54 8v22H42l22 20-22 20h12v22ZM56 50 14 8v84Z", "#3FA79B", "#17544F"],
   stronger: ["M50 2 95 46H74v50H26V46H5Z", "#D98B1E", "#8A5512"],
+  mana: ["M50 2 88 25v50L50 98 12 75V25Z", "#2FA8E8", "#0B3F86"],
   plain: ["M50 3a47 47 0 1 1-.1 0Z", "#6D4A2F", "#2D1B10"],
 };
 

@@ -69,13 +69,15 @@ export interface BossSide {
     place: number;
     /** The class list the boss itself is read with: the real one, with the boss's own skills added (3.1). */
     classes: readonly CreatureClass[];
+    /** The mana the boss gains each turn, when its entry says one (battle.md 7.2). */
+    manaGain?: number;
   };
 }
 
 export const bossSideOf = (boss: BossEncounter): BossSide => ({
   group: bossGroup(boss),
   sharpness: boss.sharpness,
-  boss: { place: bossPlace(boss), classes: classesForBoss(classList(), boss) },
+  boss: { place: bossPlace(boss), classes: classesForBoss(classList(), boss), ...(boss.manaGain !== undefined && { manaGain: boss.manaGain }) },
 });
 
 /** What entering a boss fight costs this player, as the battle screen is told before they press Fight. */

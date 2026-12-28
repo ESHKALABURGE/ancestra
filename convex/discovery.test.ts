@@ -228,12 +228,12 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
       const { skill, ex, own } = held[index];
       if (own || known.has(keyOf({ skillId: skill.id, ex }))) {
         // The real card, whole: its name and what this version does.
-        expect(card).toEqual({ ...shownSkillCard(skill, ex), waitTurns: own ? expect.any(Number) : null });
+        expect(card).toEqual(shownSkillCard(skill, ex));
         for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : []), ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
         if (!own) shownWild.push(keyOf({ skillId: skill.id, ex }));
       } else {
         // A "?" card: its body part and how that looks, a stand-in made of the creature and the part, and nothing else.
-        expect(card).toEqual({ ...hiddenCard(creature.id, skill), waitTurns: null });
+        expect(card).toEqual(hiddenCard(creature.id, skill));
         hiddenCards += 1;
       }
     });
@@ -660,7 +660,7 @@ test("a ? card carries the body part and a stand-in made of the creature and the
 test("the real card is sent when the viewer has discovered that version, or the creature is their own", () => {
   const rake = skillOf("thorn-rake");
   const look = { classId: "test-veil", rare: false, artAssetKey: "thorn-rake" };
-  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, target: "oneEnemy", effects: rake.effects, ...look };
+  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, cost: 2, target: "oneEnemy", effects: rake.effects, ...look };
   // The EX card says what EX adds as well. The plain card does not.
   const realEx = { ...real, ex: true, exDescription: rake.exDescription, effects: rake.exEffects };
   const on = { creatureId: "wild-1", own: false };

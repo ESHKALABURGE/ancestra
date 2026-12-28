@@ -7,6 +7,7 @@
 //
 // Nothing a player sees may ever use this file.
 import { BODY_PARTS, type Creature, type CreatureSkill } from "../../../contracts/src/index.ts";
+import { STARTING_BATTLE_SETTINGS } from "../battle/settings.ts";
 import type { BossEncounter } from "../encounter/boss-encounter";
 
 type Genes = Creature["genes"];
@@ -17,6 +18,9 @@ function placeholderGenes(colour: "red" | "blue" | "green", change: Partial<Reco
     BODY_PARTS.map((part) => [part, { skillId: change[part] ?? `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }]),
   ) as Genes;
 }
+
+/** The mana a creature gains each turn, so the boss can use its own skill on every one of them. */
+const EVERY_TURN = STARTING_BATTLE_SETTINGS.mana.eachTurn;
 
 /**
  * The one skill only the placeholder boss carries. No placeholder class has it, so no creature a player could
@@ -29,6 +33,7 @@ export const PLACEHOLDER_BOSS_SKILL: CreatureSkill = {
   part: "arms",
   tier: 3,
   rare: true,
+  cost: EVERY_TURN,
   target: "allEnemies",
   effects: [{ effect: "sweep", strength: 20 }],
   exEffects: [{ effect: "sweep", strength: 24 }],

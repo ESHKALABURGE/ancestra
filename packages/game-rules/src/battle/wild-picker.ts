@@ -6,9 +6,13 @@
 // always a move.
 //
 // The picker reads only what a player could see on the battle screen: which creatures are
-// standing, the Health they have left, the effects on them, the upcoming turn order (1.5) and what
-// has happened so far. Beyond that it reads only the skills of the wild creature it is choosing for.
-// It never reads an enemy's skills, waits or stats.
+// standing, the Health and the mana they have left, the effects on them, the upcoming turn order (1.5) and
+// what has happened so far. Beyond that it reads only the skills of the wild creature it is choosing for.
+// It never reads an enemy's skills or stats.
+//
+// A random choice is any skill the creature can pay for, or its plain attack, and never Rest. A smart choice
+// thinks about mana as well: it weighs how strong an attack is against what it costs, and rests when saving up
+// for a stronger one is worth more than what it could do now (2.3).
 //
 // A new player's first day (2.5) asks nothing more of the picker. There is no special first-day
 // rule and nothing is saved per player: a starting map is gentler only through its encounter
@@ -17,12 +21,13 @@ import type { SkillEffect } from "../../../contracts/src/index.ts";
 import { randomIndex, type Random } from "../random";
 import { EFFECT_GROUPS, type EffectGroup, type EffectName } from "../skills";
 import { comboShare } from "./combos";
-import { effectSide, legalMoves, legalTargets, skillInForce, type BattleSkill } from "./moves";
+import { costOf, effectSide, legalMoves, legalTargets, skillInForce, type BattleSkill } from "./moves";
 import {
   effectOn,
   fighterOf,
   living,
   PLAIN_ATTACK_ID,
+  REST_ID,
   type Battle,
   type BattleEvent,
   type BattleRules,
@@ -56,17 +61,17 @@ export interface WildPickerSettings {
    */
   hurtBelowHealthShare: number;
   /**
-   * Guardian: when more than one of its ready skills would help the ally, the skill
+   * Guardian: when more than one of the skills it can pay for would help the ally, the skill
    * with the effect listed first here is used. Any Survival effect (7.5) not listed comes last.
    */
   guardianReachesFor: readonly EffectName[];
   /**
-   * Disruptor: when more than one of its ready skills would slow or stop the enemy, the
+   * Disruptor: when more than one of the skills it can pay for would slow or stop the enemy, the
    * skill with the effect listed first here is used. Any Tempo or Control effect (7.5) not listed comes last.
    */
   disruptorReachesFor: readonly EffectName[];
   /**
-   * How much an attack is worth when a creature compares its ready attacks: the highest wins. It is given the
+   * How strong an attack is when a creature compares its attacks. It is given the
    * skill's effects in force. Hits, burn and poison count, and any other effect is worth nothing.
    */
   attackPower: (effects: readonly SkillEffect[]) => number;
@@ -74,7 +79,8 @@ export interface WildPickerSettings {
 
 /** Starting settings, to be tuned after playing (#138). */
 export const STARTING_WILD_PICKER_SETTINGS: WildPickerSettings = {
-  hurtBelowHealthShare: 1,
+  // Every skill costs mana, so a Guardian helps an ally that needs it and fights on for one that is only scratched.
+  hurtBelowHealthShare: 0.7,
   // Heal first, because it gives Health back at once. Then Shield, then Recovery.
   guardianReachesFor: ["heal", "shield", "recovery"],
   // Stun first, because it costs the enemy a whole turn. Then Speed down.
@@ -175,7 +181,7 @@ function randomChoice({ options }: Seen, random: Random): Move {
 
 /**
  * Hunter (2.3): attacks the enemy with the least Health left.
- * It is always possible, because the plain attack is always ready and always has a target.
+ * It is always possible, because the plain attack costs nothing and always has a target.
  */
 function hunterChoice(seen: Seen): Move {
   const enemies = seen.choosable.map((id) => fighterOf(seen.battle, id));
@@ -183,10 +189,10 @@ function hunterChoice(seen: Seen): Move {
 }
 
 /**
- * Guardian (2.3): if an ally is hurt and it has a skill that helps an ally, uses it on the ally who
+ * Guardian (2.3): if an ally is hurt and it has a skill that would help that ally, uses it on the ally who
  * needs it most. Otherwise attacks the enemy that last hit one of its allies.
  *
- * "A skill that helps an ally" is a ready skill aimed at its own side that has a Survival effect (7.5).
+ * "A skill that helps an ally" is a skill it can pay for, aimed at its own side that has a Survival effect (7.5).
  * "An ally" is any creature standing on its side, itself included, as for a skill that targets one ally.
  * Returns nothing when neither half is possible.
  */
@@ -196,19 +202,24 @@ function guardianChoice(seen: Seen): Move | null {
   const helping = seen.options.filter(
     (option) => option.skill.target !== "oneEnemy" && option.skill.target !== "allEnemies" && option.skill.effects.some(helps),
   );
+  // A Shield or a Recovery that is still on the ally would only be renewed, which is not worth its mana.
+  const needs = (option: Option, ally: Fighter) =>
+    option.skill.effects.some(
+      (effect) => helps(effect) && !((effect.effect === "shield" || effect.effect === "recovery") && effectOn(ally, effect.effect)),
+    );
   const reaches = (option: Option, allyId: string) =>
     option.skill.target === "allAllies" ||
     (option.skill.target === "oneAlly" && (option.targets ?? []).includes(allyId)) ||
     (option.skill.target === "self" && allyId === actor.id);
   const canBeHelped = living(battle, actor.side).filter(
     (ally) =>
-      ally.health < ally.stats.health * settings.hurtBelowHealthShare && helping.some((option) => reaches(option, ally.id)),
+      ally.health < ally.stats.health * settings.hurtBelowHealthShare && helping.some((option) => reaches(option, ally.id) && needs(option, ally)),
   );
   if (canBeHelped.length > 0) {
     // The ally who "needs it most" is the one with the smallest share of its full Health left.
     const neediest = lowest(canBeHelped, (ally) => ally.health / ally.stats.health);
     const option = firstReachedFor(
-      helping.filter((candidate) => reaches(candidate, neediest.id)),
+      helping.filter((candidate) => reaches(candidate, neediest.id) && needs(candidate, neediest)),
       helps,
       settings.guardianReachesFor,
     );
@@ -242,7 +253,7 @@ const DISRUPTING_GROUPS: readonly EffectGroup[] = ["tempo", "control"];
  * Disruptor (2.3): goes after the enemy whose turn is coming soonest, using a skill that slows it
  * or knocks its bar back if it has one. Without such a skill it attacks that enemy.
  *
- * "A skill that slows it or knocks its bar back" is a ready skill with a Tempo or Control effect (7.5)
+ * "A skill that slows it or knocks its bar back" is a skill it can pay for, with a Tempo or Control effect (7.5)
  * that lands on an enemy: Speed down or Stun. No version 1 effect moves a bar directly (7.3).
  */
 function disruptorChoice(seen: Seen): Move | null {
@@ -259,7 +270,9 @@ function disruptorChoice(seen: Seen): Move | null {
   const disrupts = (effect: SkillEffect) =>
     DISRUPTING_GROUPS.includes(EFFECT_GROUPS[effect.effect]) &&
     effectSide(effect) === "enemy" &&
-    !(effect.effect === "stun" && cannotBeStunned);
+    !(effect.effect === "stun" && cannotBeStunned) &&
+    // An enemy that is slowed already would only be slowed for longer, which is not worth the mana.
+    !(effect.effect === "speed" && effectOn(soonest, "speedDown") !== undefined);
   const disrupting = seen.options.filter((option) => reachesEnemy(option, soonestId) && option.skill.effects.some(disrupts));
   if (disrupting.length === 0) return attackOn(seen, soonestId);
   return moveWith(firstReachedFor(disrupting, disrupts, settings.disruptorReachesFor), soonestId);
@@ -271,22 +284,89 @@ function reachesEnemy(option: Option, enemyId: string): boolean {
 }
 
 /**
- * The creature's strongest ready attack that would land on this enemy. When two are worth the
- * same, the one listed first on the creature is used, and the plain attack comes last.
- * Returns nothing when no attack can reach the enemy.
+ * The creature's best move against this enemy: the attack worth the most, once its cost is counted.
+ *
+ * What a point of mana is worth to a creature is what its own best attack makes of one: how much stronger that
+ * attack is than the plain attack, for each point it costs. An attack is then worth its strength, and the mana the
+ * creature would hold afterwards. So a skill that costs little wins over a slightly stronger one that costs much,
+ * and a nearly full bar is spent and not wasted.
+ *
+ * It rests when the attack it wants most is one it cannot pay for yet, and saving up is worth more than anything it
+ * could do now. If one of its skills gives at least as much mana as resting would, it uses that instead.
+ *
+ * When two are worth the same the stronger is used, then the one listed first on the creature. The plain attack
+ * comes last. Returns nothing when no attack can reach the enemy.
  */
 function attackOn(seen: Seen, enemyId: string): Move | null {
-  const attacks = seen.options
-    .filter((option) => reachesEnemy(option, enemyId))
-    .map(({ skill, targets }) => {
+  const { actor, rules, settings } = seen;
+  const { mana } = rules.settings;
+  const costs = new Map(actor.skills.map((skill) => [skill.id, costOf(skill, rules.settings)]));
+  const costOfThis = (skill: BattleSkill) => costs.get(skill.id) ?? 0;
+  const enemy = fighterOf(seen.battle, enemyId);
+  const payable = new Map(seen.options.map((option) => [option.skill.id, option]));
+
+  // Every attack that would land on this enemy, the ones it cannot pay for yet included.
+  const attacks = [...actor.skills.map(({ id }) => skillInForce(actor, id, rules)), skillInForce(actor, PLAIN_ATTACK_ID, rules)]
+    .filter((skill) => skill.target === "allEnemies" || (skill.target === "oneEnemy" && seen.choosable.includes(enemyId)))
+    .map((skill) => {
       // A combo that would work on this enemy counts. Both creatures' effects are on the screen for everyone.
-      const onEnemy = { actorId: seen.actor.id, skill, landsOnId: enemyId, chosenId: enemyId };
+      const onEnemy = { actorId: actor.id, skill, landsOnId: enemyId, chosenId: enemyId };
       const share = Math.max(...skill.effects.map((effect) => (EFFECT_GROUPS[effect.effect] === "damage" ? comboShare(seen.battle, { ...onEnemy, effect }) : 0)));
-      return { option: { skill, targets }, power: seen.settings.attackPower(skill.effects) * (1 + share) };
+      // One that hits every enemy is worth its strength on each of them. A burn or a poison that is still on the enemy
+      // would only be renewed, so it counts for nothing.
+      const reached = skill.target === "allEnemies" ? living(seen.battle, enemy.side).length : 1;
+      const lands = skill.effects.filter((effect) => effect.effect !== "damageOverTime" || !effectOn(enemy, effect.kind ?? effect.effect));
+      const plainPower = settings.attackPower(lands) * reached;
+      return { skill, plainPower, power: plainPower * (1 + share), cost: costOfThis(skill) };
     })
     .filter((attack) => attack.power > 0);
   if (attacks.length === 0) return null;
-  return moveWith(lowest(attacks, (attack) => -attack.power).option, enemyId);
+
+  const free = Math.max(0, ...attacks.filter((attack) => attack.cost === 0).map((attack) => attack.plainPower));
+  const worthOfMana = Math.max(0, ...attacks.filter(({ cost }) => cost > 0).map(({ plainPower, cost }) => (plainPower - free) / cost));
+  const nextTurn = actor.manaGain ?? mana.eachTurn;
+  const holding = (left: number) => worthOfMana * Math.min(mana.full, left + nextTurn);
+  const worthOf = ({ skill, power, cost }: (typeof attacks)[number]) =>
+    power + holding(Math.min(mana.full, actor.mana - cost + manaForUser(skill)));
+  const better = (best: (typeof attacks)[number], attack: (typeof attacks)[number]) => {
+    const more = worthOf(attack) - worthOf(best);
+    return more > 0 || (more === 0 && attack.power > best.power) ? attack : best;
+  };
+
+  const now = attacks.filter((attack) => payable.has(attack.skill.id));
+  const wanted = attacks.reduce(better);
+  const best = now.length > 0 ? now.reduce(better) : null;
+  const restGives = Math.min(mana.rest, mana.full - actor.mana);
+  if (!payable.has(wanted.skill.id) && restGives > 0 && (best === null || holding(actor.mana + restGives) > worthOf(best))) {
+    return gainManaBySkill(seen, costOfThis, restGives) ?? { skillId: REST_ID };
+  }
+  return best && moveWith(payable.get(best.skill.id)!, enemyId);
+}
+
+/** The mana a skill gives to each creature it gives any. */
+const manaIn = (skill: BattleSkill): number =>
+  skill.effects.reduce((total, effect) => (effect.effect === "mana" ? total + effect.strength : total), 0);
+
+/** The mana a skill gives the creature using it. One aimed at its friends gives it none (7.3). */
+const manaForUser = (skill: BattleSkill): number => (skill.target === "oneAlly" || skill.target === "allAllies" ? 0 : manaIn(skill));
+
+/**
+ * A skill that does what Rest does and more: after its cost it leaves the creature, or its friends with room on their
+ * bars, at least as much better off as Rest would. A friend it chooses is the one holding the least mana.
+ */
+function gainManaBySkill({ battle, actor, options, rules }: Seen, costOfThis: (skill: BattleSkill) => number, restGives: number): Move | null {
+  const own = options.find((option) => option.targets === null && manaForUser(option.skill) - costOfThis(option.skill) >= restGives);
+  if (own) return { skillId: own.skill.id };
+  const friends = living(battle, actor.side).filter((ally) => ally.id !== actor.id);
+  if (friends.length === 0) return null;
+  const neediest = lowest(friends, (friend) => friend.mana);
+  const received = ({ skill }: Option, friend: Fighter) => Math.min(rules.settings.mana.full - friend.mana, manaIn(skill));
+  const gift = options.find((option) => {
+    if (option.skill.target !== "oneAlly" && option.skill.target !== "allAllies") return false;
+    const to = option.skill.target === "allAllies" ? friends : [neediest];
+    return to.reduce((total, friend) => total + received(option, friend), 0) - costOfThis(option.skill) >= restGives;
+  });
+  return gift ? moveWith(gift, neediest.id) : null;
 }
 
 /**

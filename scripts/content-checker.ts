@@ -1,6 +1,7 @@
 import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
 import { BODY_PARTS, creatureClassSchema, type Economy, economySchema, lifeSkillFileSchema, questFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { manaProblems } from "../packages/game-rules/src/creature/mana-limits.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { sideEntranceProblems } from "./entrance-checks.ts";
 import { questProblems, taskProblems } from "./task-checks.ts";
@@ -114,6 +115,8 @@ export function checkContent(files: ContentFile[]): CheckResult {
     for (const part of BODY_PARTS) {
       if (!starterSkills(data, part).length) problems.push(`${path}: no common skill (tier 1) for the ${part}, so a starter cannot be drawn`);
     }
+    // What a skill costs, and the most mana it may give (docs/design/battle.md 7.2).
+    for (const skill of data.skills) problems.push(...manaProblems(skill).map((problem) => `${path}: ${skill.id} ${problem}`));
   }
   return { problems, unchecked };
 }

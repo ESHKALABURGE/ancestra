@@ -158,6 +158,18 @@ describe("creatures", () => {
     expect(ok(creatureClassSchema, withEffects([{ effect: "stun" }, { effect: "stun" }, { effect: "stun" }]))).toBe(false);
     expect(ok(creatureClassSchema, withEffects([{ effect: "teleport" }]))).toBe(false);
   });
+  test("a skill costs from 0 to 10 mana, and one made before mana says nothing", () => {
+    const costing = (cost?: unknown) => ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, cost }] });
+    for (const cost of [undefined, 0, 4, 10]) expect(costing(cost)).toBe(true);
+    for (const cost of [-1, 11, 2.5, "2"]) expect(costing(cost)).toBe(false);
+  });
+
+  test("Mana gives from 1 to 4, and nothing takes mana away", () => {
+    const giving = (strength: number) => ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, effects: [{ effect: "mana", strength }] }] });
+    for (const strength of [1, 2, 3, 4]) expect(giving(strength)).toBe(true);
+    for (const strength of [-1, 0, 5, 1.5]) expect(giving(strength)).toBe(false);
+  });
+
   test("a rare skill may have up to four effects, in its normal and its EX version", () => {
     const stuns = (count: number) => Array(count).fill({ effect: "stun" });
     const allowed = (rare: boolean, effects: unknown[], exEffects: unknown[]) =>

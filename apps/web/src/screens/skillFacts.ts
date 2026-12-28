@@ -4,7 +4,7 @@ import type { CreatureSkill, SkillEffect } from "../../../../packages/contracts/
 import type { SkillMetricKind } from "../ui-kit/SkillCardIcons";
 
 /** The shapes a badge can have. `plain` is a round one with a picture instead of a number. */
-export type BadgeShape = "damage" | "heal" | "burn" | "poison" | "shield" | "faster" | "slower" | "exposed" | "stronger" | "plain";
+export type BadgeShape = "damage" | "heal" | "burn" | "poison" | "shield" | "faster" | "slower" | "exposed" | "stronger" | "mana" | "plain";
 
 export interface SkillBadge {
   shape: BadgeShape;
@@ -53,6 +53,8 @@ export function skillBadge({ effects }: SkillToSay): SkillBadge | null {
       return first.kind === "empower"
         ? { shape: "stronger", number: `${first.strength}%`, icon: "empower" }
         : { shape: "exposed", number: `${first.strength}%`, icon: "expose" };
+    case "mana":
+      return { shape: "mana", number: `+${first.strength}`, icon: "mana" };
     case "stun":
     case "provoke":
     case "invisible":
@@ -125,6 +127,8 @@ function sentence(effect: SkillEffect, who: string, numbers: boolean, more: bool
         `${many || !self ? `Makes ${who} take` : "Takes"} ${effect.strength}% more damage for ${turns(effect.turns)}.`,
       );
     }
+    case "mana":
+      return say(`Gives ${who} mana.`, `Gives ${who} ${effect.strength} mana.`);
     default: {
       const missing: never = effect;
       return missing;

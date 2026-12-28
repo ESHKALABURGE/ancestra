@@ -204,7 +204,7 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
       "Do something real, then tick it to earn XP and Energy.",
       "Energy lets you walk and explore, and resets to zero every day, so spend it.",
       "Almost any step can trigger a wild fight: wild growth starts more fights, and safe paths start none.",
-      "Pick a skill, then pick a target. Strong skills have turn cooldowns before you can use them again.",
+      "Skills cost mana, and strong ones cost more. A creature gains 2 mana each turn. Rest gives 2 more.",
       "A ? card is a skill you have not discovered yet. It reveals once you see it used or own a creature with it.",
       "After a win, try to catch what you beat (one roll each; optional energy boosts raise your odds, though it can still escape).",
       "Bring up to three creatures and mix your classes around the class advantage circle.",

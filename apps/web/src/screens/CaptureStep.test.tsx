@@ -46,6 +46,8 @@ const fighter = (id: string, side: Fighter["side"], className: string): Fighter 
   className,
   health: side === "wild" ? 0 : 110,
   fullHealth: 110,
+  mana: 5,
+  fullMana: 10,
   defeated: side === "wild",
   effects: [],
   skills: [],
@@ -165,8 +167,8 @@ test("a wild creature shows the skills the player has seen, and a ? for each one
       onLeave={() => {}}
       wildSkillsById={{
         "wild-1": [
-          { hidden: true, key: "hidden:wild-1:crown", part: "crown", waitTurns: null },
-          { skillId: "made-up-bite", name: "Made-up Bite", part: "arms", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: 30 }], waitTurns: null, ...({ rarity: "uncommon" } as object) },
+          { hidden: true, key: "hidden:wild-1:crown", part: "crown" },
+          { skillId: "made-up-bite", name: "Made-up Bite", part: "arms", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: 30 }], ...({ rarity: "uncommon" } as object) },
         ],
       }}
     />,
@@ -390,6 +392,8 @@ test("BattleScreen passes the wild creatures' actual resolved battle parts into 
         className: "Thalune",
         health: 0,
         fullHealth: 110,
+        mana: 5,
+        fullMana: 10,
         defeated: true,
         effects: [],
         skills: [
@@ -400,7 +404,7 @@ test("BattleScreen passes the wild creatures' actual resolved battle parts into 
             ex: true,
             target: "allEnemies",
             effects: [{ effect: "sweep", strength: 22 }],
-            waitTurns: null,
+            cost: 2,
           },
           {
             skillId: "eclipse-scythes",
@@ -409,7 +413,7 @@ test("BattleScreen passes the wild creatures' actual resolved battle parts into 
             ex: false,
             target: "oneEnemy",
             effects: [{ effect: "strike", strength: 30 }],
-            waitTurns: null,
+            cost: 2,
           },
         ],
       },

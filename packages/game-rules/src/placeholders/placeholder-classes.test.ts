@@ -6,8 +6,8 @@ import { PLACEHOLDER_CLASSES, PLACEHOLDER_SKILLS } from "./placeholder-classes";
 const effectsUsed = PLACEHOLDER_SKILLS.flatMap((skill) => skill.effects);
 
 describe("the menu of skill effects (battle.md 7.1)", () => {
-  test("has 13 effects, each in a group", () => {
-    expect(Object.keys(EFFECT_GROUPS)).toHaveLength(13);
+  test("has 14 effects, each in a group", () => {
+    expect(Object.keys(EFFECT_GROUPS)).toHaveLength(14);
   });
 
   test("a skill's groups are read from its effects, without repeats", () => {
