@@ -11,11 +11,12 @@ import {
   ClassBadge,
   CreatureSprite,
   isCreatureClassId,
-  lookupSkillVisual,
   PixelIcon,
+  resolveSkillCardVisual,
   SkillCard,
   StatBar,
   type CreatureClassId,
+  type ServerSkillMetadata,
 } from "../ui-kit";
 import {
   classColorKey,
@@ -66,9 +67,15 @@ const barPct = (value: number, ceiling: number) => `${Math.min(100, Math.max(12,
 
 function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClassId: string }) {
   const name = PART_NAMES[part.part];
-  const visual = lookupSkillVisual(part.skillId);
-  const cardRootClassId =
-    visual?.classId ?? (isCreatureClassId(creatureClassId) ? creatureClassId : undefined);
+  const serverSkill: ServerSkillMetadata = {
+    ...(part as Partial<ServerSkillMetadata>),
+    ...(part.skill ? (part.skill as Partial<ServerSkillMetadata>) : {}),
+    skillId: part.skillId,
+    part: part.part,
+    name: part.skill?.name,
+  };
+  const visual = resolveSkillCardVisual(serverSkill, creatureClassId);
+  const cardRootClassId = visual.classId;
   const effectText = part.skill
     ? skillPhrase(part.skill.effects)
     : "This skill is missing from the game right now.";
@@ -78,7 +85,11 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
 
   return (
     <div
-      className={cx("anc-col-part", visual && `anc-col-part--${visual.classId}`, part.ex && "anc-col-part--ex")}
+      className={cx(
+        "anc-col-part",
+        visual.rootClassId && `anc-col-part--${visual.rootClassId}`,
+        part.ex && "anc-col-part--ex",
+      )}
       data-collection-part={part.part}
     >
       {/* Collectible 16-bit SkillCard with full readable plain-English text and dedicated Origin plaque (#501) */}
@@ -90,7 +101,10 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
         mode="lore"
         rootClassId={cardRootClassId}
         partSlot={part.part}
-        rare={visual?.rare}
+        rarity={part.skill ? visual.rarity : undefined}
+        rare={part.skill ? visual.rare : false}
+        artAssetKey={part.skill ? visual.artAssetKey : undefined}
+        artUrl={part.skill ? visual.artUrl : undefined}
         ex={part.ex}
         interactive={false}
         size="inspector"
