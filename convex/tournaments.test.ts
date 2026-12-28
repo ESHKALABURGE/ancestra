@@ -294,11 +294,11 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
   expect(begun.entrants.map((entrant) => entrant.displayName)).toEqual(["luis", "tala", "mira", "noel"]);
   expect(begun.fixtures.map((fixture) => [fixture.fixture, fixture.stage, fixture.status, ...fixture.players.map((player) => player.displayName)])).toEqual([
     [0, "group", "notStarted", "luis", "tala"],
-    [1, "group", "notStarted", "luis", "mira"],
-    [2, "group", "notStarted", "luis", "noel"],
-    [3, "group", "notStarted", "tala", "mira"],
-    [4, "group", "notStarted", "tala", "noel"],
-    [5, "group", "notStarted", "mira", "noel"],
+    [1, "group", "notStarted", "mira", "noel"],
+    [2, "group", "notStarted", "luis", "mira"],
+    [3, "group", "notStarted", "tala", "noel"],
+    [4, "group", "notStarted", "luis", "noel"],
+    [5, "group", "notStarted", "tala", "mira"],
   ]);
   expect(begun.fixtures[0]).toEqual({
     fixture: 0,
@@ -318,7 +318,7 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
     concede: allowed,
   });
   // A match of two other players can be seen by everyone, and started or conceded only by its own two.
-  expect(begun.fixtures[5]).toMatchObject({
+  expect(begun.fixtures[1]).toMatchObject({
     yours: false,
     start: refused("Only the two players of a match can start it."),
     concede: refused("You can only concede your own match."),
