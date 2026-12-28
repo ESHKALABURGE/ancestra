@@ -260,9 +260,7 @@ export function OverworldViewport({
   const terrainSeed = `${biome}:${here.position.region.x},${here.position.region.y}:${map.x},${map.y}`;
   const cells =
     autotileCells ??
-    computeAutotileGrid(here.tiles, terrainSeed, {
-      pathConnectors: [here.entrance, ...here.sideEntrances],
-    });
+    computeAutotileGrid(here.tiles, terrainSeed);
   const hereServerAtmosphere = extractServerMapAtmosphere(here);
   const mergedServerAtmosphere: ServerMapAtmosphere | undefined =
     hereServerAtmosphere || serverAtmosphere
@@ -738,15 +736,11 @@ function MapCard({
   const mapX = here?.position.map.x ?? 0;
   const mapY = here?.position.map.y ?? 0;
   const tiles = here?.tiles;
-  const entrance = here?.entrance;
-  const sideEntrances = here?.sideEntrances;
   const autotileCells = useMemo(() => {
-    if (!tiles || !entrance || !sideEntrances) return undefined;
+    if (!tiles) return undefined;
     const seed = `${biome}:${regionX},${regionY}:${mapX},${mapY}`;
-    return computeAutotileGrid(tiles, seed, {
-      pathConnectors: [entrance, ...sideEntrances],
-    });
-  }, [tiles, biome, regionX, regionY, mapX, mapY, entrance, sideEntrances]);
+    return computeAutotileGrid(tiles, seed);
+  }, [tiles, biome, regionX, regionY, mapX, mapY]);
 
   if (!here) {
     return (
