@@ -7,8 +7,9 @@
 //
 // A burn does its damage as a turn begins. It gets a number of its own there, apart from the hit that started it.
 //
-// A move of the other side is announced first: who acts, with which card and on whom. And nothing at all is played while
-// the fight still opens (`opening`): everybody stands there as they arrived.
+// A move of the other side is announced first: who acts, with which card and on whom. The sign does not wait until the
+// effect of the blow before it is gone, so there is as much time to read and less to wait. And nothing at all is played
+// while the fight still opens (`opening`): everybody stands there as they arrived.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STARTING_BATTLE_SETTINGS } from "../../../../packages/game-rules/src/battle/settings.ts";
 import type { BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
@@ -19,6 +20,8 @@ export const FIGHT_PACE = {
   gain: 420,
   /** The same for the other side, with the time to read what is coming. */
   announce: 850,
+  /** After a blow, when a move of the other side comes next: its sign is up this long after the hit, while the effect fades. */
+  tellAhead: 450,
   /** A creature rests. */
   rest: 900,
 };
@@ -403,17 +406,30 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   const key = step?.key;
   const impactMs = step?.beat?.impactMs;
   const announced = step?.announced;
-  const { started } = now;
+  const { started, landed } = now;
+  // The move that is announced while the one before it still fades, and since when.
+  const [told, setTold] = useState<{ key: number; since: number } | null>(null);
+  const coming = now.steps[1]?.announced ? now.steps[1] : undefined;
+  const comingKey = coming?.key;
+  useEffect(() => {
+    if (!landed || comingKey === undefined) return;
+    const timer = setTimeout(() => setTold({ key: comingKey, since: performance.now() }), FIGHT_PACE.tellAhead);
+    return () => clearTimeout(timer);
+  }, [key, landed, comingKey]);
+  const toldSince = told?.key === key ? told?.since : undefined;
+  const onSign = coming && told?.key === coming.key ? coming : step;
   useEffect(() => {
     if (key === undefined) return;
+    // What was read already is not waited for again, but mana that is gained is still seen.
+    const announce = toldSince === undefined ? FIGHT_PACE.announce : Math.max(FIGHT_PACE.gain, FIGHT_PACE.announce - (performance.now() - toldSince));
     const next = !started
-      ? ([moveStarts, announced ? FIGHT_PACE.announce : FIGHT_PACE.gain] as const)
+      ? ([moveStarts, announced ? announce : FIGHT_PACE.gain] as const)
       : impactMs === undefined
         ? ([moveEnds, FIGHT_PACE.rest] as const)
         : ([moveLands, impactMs] as const);
     const timer = setTimeout(() => setPlay(next[0]), next[1]);
     return () => clearTimeout(timer);
-  }, [key, started, impactMs, announced]);
+  }, [key, started, impactMs, announced, toldSince]);
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
@@ -423,9 +439,9 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
     /** Who is resting on the stage now. */
     resting,
     /** The move that is on the stage, from the moment it is announced. Without a beat it is Rest. */
-    move: step?.byId === undefined ? null : { key: step.key, byId: step.byId, beat: step.beat },
+    move: onSign?.byId === undefined ? null : { key: onSign.key, byId: onSign.byId, beat: onSign.beat },
     /** Who still has to be seen moving, before whoever the server says is next. While the fight opens, that is everybody who has moved. */
-    ahead: (opening ? events.filter(isMove).map(moverOf) : now.steps.map(({ byId }) => byId)).filter((id) => id !== undefined),
+    ahead: (opening ? events.filter(isMove).map(moverOf) : now.steps.slice(onSign === step ? 0 : 1).map(({ byId }) => byId)).filter((id) => id !== undefined),
     shown,
     gains: now.gains,
     ticks: now.ticks,
