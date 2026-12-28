@@ -66,7 +66,7 @@ import {
   tidy,
 } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
-import { PART_NAMES } from "./CollectionScreen";
+import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillEffectsToMetrics, skillPhrase, targetShortLabel } from "./effectPhrase";
 import { useAction } from "./useAction";
 import { watchedEndings } from "./keptIds";

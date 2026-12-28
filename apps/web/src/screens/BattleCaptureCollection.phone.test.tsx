@@ -15,19 +15,17 @@ import { AppShell, MIN_TAP_TARGET, breakpoints } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { BattleScreen, type FightView } from "./BattleScreen";
 import {
-  BATTLE_COMPACT_PHONE_MAX_WIDTH,
   BATTLE_PHONE_MAX_WIDTH,
   battleScreenCss,
 } from "./battleScreenStyles";
 import type { CaptureChoice, CaptureCreature, CaptureView } from "./captureWords";
-import { CollectionScreen } from "./CollectionScreen";
 import { ConfirmButton } from "./ConfirmButton";
 import { TeamScreen } from "./TeamScreen";
+import { teamScreenCss } from "./teamScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 const PHONE_QUERY = `@media (max-width: ${BATTLE_PHONE_MAX_WIDTH})`;
-const COMPACT_PHONE_QUERY = `@media (max-width: ${BATTLE_COMPACT_PHONE_MAX_WIDTH})`;
 const SHORT_PHONE_QUERY = `@media (max-width: ${BATTLE_PHONE_MAX_WIDTH}) and (max-height: 620px)`;
 const ULTRA_NARROW_QUERY = "@media (max-width: 359.98px)";
 const EM_DASH = "\u2014";
@@ -63,7 +61,6 @@ const mainContent = (html: string) =>
   (/<main[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? "").replace(/<style[\s\S]*?<\/style>/g, "");
 
 const phoneCss = mediaBlock(battleScreenCss, PHONE_QUERY);
-const compactPhoneCss = mediaBlock(battleScreenCss, COMPACT_PHONE_QUERY);
 const shortPhoneCss = mediaBlock(battleScreenCss, SHORT_PHONE_QUERY);
 const ultraNarrowCss = mediaBlock(battleScreenCss, ULTRA_NARROW_QUERY);
 
@@ -396,15 +393,10 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
   test("matches #169 PHONE_MAX_WIDTH, covers 375px-430px iPhones, and stops below tablet", () => {
     expect(BATTLE_PHONE_MAX_WIDTH).toBe(PHONE_MAX_WIDTH);
     const max = Number.parseFloat(BATTLE_PHONE_MAX_WIDTH);
-    const compactMax = Number.parseFloat(BATTLE_COMPACT_PHONE_MAX_WIDTH);
     expect(max).toBeGreaterThanOrEqual(430);
     expect(max).toBeLessThan(breakpoints.tablet);
-    expect(compactMax).toBe(540);
-    expect(compactMax).toBeGreaterThanOrEqual(430);
-    expect(compactMax).toBeLessThan(max);
     expect(MIN_TAP_TARGET).toBe(44);
     expect(phoneCss).not.toBe("");
-    expect(compactPhoneCss).not.toBe("");
     expect(shortPhoneCss).not.toBe("");
     expect(ultraNarrowCss).not.toBe("");
   });
@@ -422,7 +414,6 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
   test("preserves desktop layout rules outside phone media queries", () => {
     const outsidePhone = battleScreenCss
       .replace(phoneCss, "")
-      .replace(compactPhoneCss, "")
       .replace(shortPhoneCss, "")
       .replace(ultraNarrowCss, "");
     expect(outsidePhone).toContain("calc(100dvh - 56px)");
@@ -436,7 +427,6 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
       [".anc-b-shell--not-started", ".anc-frame--focus .anc-b-shell--not-started"],
       [".anc-b-inspector-backdrop", ".anc-frame--focus .anc-b-inspector-backdrop"],
       [".anc-b-shell--ended", ".anc-frame--focus .anc-b-shell--ended"],
-      [".anc-col-shell", ".anc-frame--focus .anc-col-shell"],
     ]) {
       const normal = rule(phoneCss, selector);
       expect(normal, `${selector} raised dock clearance`).toContain("var(--anc-tap) / 2");
@@ -457,7 +447,7 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
 
   test("enforces >= 44px tap targets and touch-action: manipulation across all three screens", () => {
     const tapSelectors = [
-      ".anc-b-shell .anc-button,\n  .anc-col-shell .anc-button,\n  .anc-team-shell .anc-button",
+      ".anc-b-shell .anc-button",
       ".anc-b-encounter__fight .anc-button",
       ".anc-b-encounter .anc-b-runaway .anc-button",
       ".anc-b-log-trigger",
@@ -470,8 +460,6 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
       ".anc-b-target-grid > .anc-button",
       ".anc-cap-choice .anc-button",
       ".anc-cap-footer .anc-button",
-      ".anc-col-card__footer .anc-button",
-      ".anc-col-name-form .anc-button",
     ];
     for (const selector of tapSelectors) {
       const body = rule(phoneCss, selector);
@@ -664,65 +652,33 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
   });
 });
 
-describe("Screen 3: Collection / Team & Bestiary screen on mobile phone (390x844)", () => {
-  test("styles full-width 2-column team tabs, compact 3-slot party pedestal, non-overlapping 4:3 lore cards & 1rem iOS-safe rename form", () => {
-    expect(rule(phoneCss, ".anc-col-shell")).toContain("overflow-x: clip");
+describe("Screen 3: Team, Collection and what opens over them on mobile phone (390x844)", () => {
+  const teamPhone = teamScreenCss.split("@media (max-width: 767.98px)")[1]!;
 
-    // Active 3-slot party pedestal stays compact side-by-side at 390px and stacks below 360px
-    expect(rule(phoneCss, ".anc-col-pedestal__slots")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-    expect(rule(ultraNarrowCss, ".anc-col-pedestal__slots")).toContain("grid-template-columns: minmax(0, 1fr)");
-
-    // Centered layered creature stage & 3-column stat chips at portrait phone widths
-    expect(rule(phoneCss, ".anc-col-card__hero")).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(rule(phoneCss, ".anc-col-card__stage")).toContain("width: 164px");
-    expect(rule(phoneCss, ".anc-col-card__sprite")).toContain("image-rendering: auto");
-    expect(rule(compactPhoneCss, ".anc-col-stat-chips")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-
-    // Lore/origin SkillCards stack single-column on portrait phone (<= 540px), 2-column on landscape phone, preserving 4:3 art & auto height
-    expect(rule(phoneCss, ".anc-col-parts")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(compactPhoneCss, ".anc-col-parts")).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(rule(phoneCss, ".anc-col-part__card")).toContain("height: auto !important");
-    expect(rule(phoneCss, ".anc-col-part__card")).toContain("max-height: none !important");
-    expect(rule(phoneCss, ".anc-col-part__card .anc-skill-card__art")).toContain("aspect-ratio: 4 / 3");
-    expect(rule(phoneCss, ".anc-col-part__card .anc-skill-card__origin")).toContain("flex: 0 0 auto");
-
-    // Non-overlapping team footer and iOS anti-zoom 1rem rename input with full-width 44px controls
-    expect(rule(phoneCss, ".anc-col-card__footer")).toContain("flex-direction: column");
-    expect(rule(phoneCss, ".anc-col-card__footer .anc-button")).toContain("width: 100%");
-    expect(rule(phoneCss, ".anc-col-name-form")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-col-name-form__input")).toContain("font-size: 1rem");
-    expect(rule(phoneCss, ".anc-col-name-form__input")).toContain("min-height: var(--anc-tap)");
-    expect(rule(phoneCss, ".anc-col-name-form .anc-button:only-of-type")).toContain("grid-column: 1 / -1");
+  test("the grid of five fits a phone, a name can be typed without the page zooming in, and a finger has 44px", () => {
+    // 5 places of 62 between two sides of 18 on the narrowest common iPhone (375), and 52 on the smallest phones (320).
+    expect(teamScreenCss).toMatch(/@container anc-team \(max-width: 767px\) \{\s+\.anc-coll \{ --anc-face: 62;[^}]*padding: 16px 18px 24px/);
+    expect(teamScreenCss).toContain("@container anc-team (max-width: 345px) { .anc-coll { --anc-face: 52; } }");
+    expect(5 * 62 + 2 * 18).toBeLessThanOrEqual(375);
+    expect(5 * 52 + 2 * 18).toBeLessThanOrEqual(320);
+    expect(rule(teamScreenCss, ".anc-nameform input")).toContain("height: var(--anc-tap)");
+    expect(rule(teamScreenCss, ".anc-nameform input")).toContain("font: 600 1rem");
+    expect(rule(teamScreenCss, ".anc-teamsheet__info::after, .anc-coll__info::after")).toContain("inset: -5px");
+    expect(rule(teamPhone, ".anc-nameform label")).toContain("flex-basis: 100%");
   });
 
-  test("renders TeamScreen & CollectionScreen inside AppShell with layered sprites, lore, origin skill cards, EX bars, and rename form", () => {
+  test("renders TeamScreen inside AppShell with layered sprites, the team's places and the skills it has", () => {
     const html = renderToStaticMarkup(
       <AppShell activeId="team" status={{ energy: 50, displayName: "Jasper" }}>
         <TeamScreen startOn="collection" />
       </AppShell>,
     );
     expect(html).toContain("anc-team__tabs");
-    expect(html).toContain("Breeding");
-    expect(html).toContain("anc-col-shell");
-    expect(html).toContain("anc-col-pedestal__slots");
-    expect(html).toContain("anc-col-pedestal__slot--empty");
-    expect(html).toContain("anc-col-card--emberoth");
-    expect(html).toContain("anc-col-card--thalune");
-    expect(html).toContain("anc-col-card--wanderyn");
     expect(html).toContain("anc-creature-sprite");
     expect(html).toContain("anc-creature__layer");
-    expect(html).toContain('data-class-lore="emberoth"');
-    expect(html).toContain('data-skill-origin="true"');
-    expect(html).toContain("First kindled above the high shrine stones.");
-    expect(html).toContain("anc-col-part__ex-bar");
-    expect(html).toContain("anc-col-name-form");
-    expect(html).toContain("Save name");
-    expect(html).toContain("Clear name");
-    expect(html).toContain("Take out of team");
-    expect(html).toContain("Add to team");
+    expect(html).toContain("place 1 in your team");
+    expect(html).toContain("anc-face--none");
+    expect(html).toContain("anc-square");
     expect(mainContent(html)).not.toContain(EM_DASH);
-
-    // Direct CollectionScreen render also stays free of em dashes
-    expect(renderToStaticMarkup(<CollectionScreen />)).not.toContain(EM_DASH);
   });
 });

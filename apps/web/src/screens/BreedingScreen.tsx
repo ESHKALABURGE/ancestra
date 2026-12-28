@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, colors, CreatureAvatar, CreatureSprite, PixelIcon } from "../ui-kit";
 import { resolveBreedingCreatureParts, useBreedingScreenStyles } from "./breedingScreenStyles";
-import { ORIGIN_NAMES } from "./CollectionScreen";
+import { ORIGIN_NAMES } from "./CreatureDetails";
 import { creatureName } from "./creatureName";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords } from "./hatchTime";
 import { useAction } from "./useAction";

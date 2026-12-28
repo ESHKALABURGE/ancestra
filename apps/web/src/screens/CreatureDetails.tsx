@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LONGEST_CREATURE_NAME, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { Button } from "../ui-kit";
-import { ClassLine, shortName, type OwnCreature } from "./CreatureLook";
+import { ClassLine, CreatureStats, shortName, type OwnCreature } from "./CreatureLook";
 import { lookupClassStory } from "./classLore";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
@@ -40,6 +40,8 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
 
 export interface CreatureDetailsProps {
   creature: OwnCreature;
+  /** Whether its stats are shown too: not on the Team page, where they are right behind this. */
+  stats?: boolean;
   /** True when the team has no room for another one. */
   full: boolean;
   sending: boolean;
@@ -51,7 +53,7 @@ export interface CreatureDetailsProps {
 }
 
 /** Everything about one creature that its picture, stats and cards do not say, and what the player can do with it. */
-export function CreatureDetails({ creature, full, sending, message, onTeam, onName, onClose }: CreatureDetailsProps) {
+export function CreatureDetails({ creature, stats, full, sending, message, onTeam, onName, onClose }: CreatureDetailsProps) {
   const inTeam = creature.teamPosition !== null;
   const story = creature.readable ? lookupClassStory(creature.classId) : null;
   return (
@@ -61,6 +63,7 @@ export function CreatureDetails({ creature, full, sending, message, onTeam, onNa
         <ClassLine creature={creature} />
         <span className="anc-quiet">{ORIGIN_NAMES[creature.origin]}</span>
       </p>
+      {stats && <CreatureStats creature={creature} />}
       {!creature.readable && <p>{UNREADABLE}</p>}
       {creature.locked && <p className="anc-details__locked">{creature.locked}</p>}
       {creature.readable && creature.teamHealingShare > 0 && (

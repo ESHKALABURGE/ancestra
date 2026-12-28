@@ -14,7 +14,7 @@ import {
   type CreatureFacing,
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
-import { PART_NAMES } from "./CollectionScreen";
+import { PART_NAMES } from "./CreatureDetails";
 import { creatureName } from "./creatureName";
 import { draftPartWords, isHiddenCard } from "./matchWords";
 import { countdownPercent, partsForDraftCreature, usePvpScreenStyles } from "./pvpScreenStyles";

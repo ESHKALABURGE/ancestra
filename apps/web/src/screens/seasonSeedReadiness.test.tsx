@@ -13,8 +13,11 @@ import {
   resolveDefaultClassParts,
   resolveSkillVfxMeta,
 } from "./battleScreenStyles";
-import { CreatureCard } from "./CollectionScreen";
+import { CollectionView } from "./CollectionScreen";
+import { firstShown } from "./collectionView";
 import type { Starter } from "./CreatePlayerScreen";
+import { cardOf } from "./skillCardOf";
+import { SkillPage } from "./SkillPage";
 import { PvpMatch } from "./PvpMatch";
 import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpScreenStyles";
 import { resolveStarterParts, resolveStarterSkillCards, StarterScreen } from "./StarterScreen";
@@ -202,15 +205,20 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ],
     } as unknown as CollectionCreature;
 
-    const html = renderToStaticMarkup(<CreatureCard creature={creature} />);
+    const collection = renderToStaticMarkup(
+      <CollectionView creatures={[creature]} shown={{ ...firstShown([creature]), classId: "thalune" }} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />,
+    );
+    expect(collection).toContain('aria-label="Starlit Bough"');
+    expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-card.png"');
+    expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-part.png"');
+
+    const card = cardOf(creature, creature.parts[0]!);
+    expect(card).toMatchObject({ classId: "thalune", rare: true });
+    const html = renderToStaticMarkup(<SkillPage cards={[card]} open={0} onOpen={vi.fn()} onClose={vi.fn()} />);
     expect(html).toContain("Starlit Bough");
-    expect(html).toContain("anc-col-part--thalune");
-    expect(html).toContain("anc-skill-card--thalune");
-    expect(html).toContain("anc-skill-card--rare");
     expect(html).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-card.png"');
-    expect(html).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-part.png"');
     expect(html).toContain("Blooms only under winter tides.");
-    expect(html).not.toContain("\u2014");
+    expect(html + collection).not.toContain("\u2014");
   });
 
   test("StarterScreen resolves Season 1 generated starters without practice skill-name matching", () => {

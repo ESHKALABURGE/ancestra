@@ -40,7 +40,7 @@ import {
   type VfxDirection,
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
-import { PART_NAMES } from "./CollectionScreen";
+import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillEffectsToMetrics, skillPhrase, targetShortLabel } from "./effectPhrase";
 import {
   battleNames,
