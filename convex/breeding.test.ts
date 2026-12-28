@@ -558,7 +558,7 @@ test("the mutation word rises for mixed parents and for parents that have bred b
   expect(await word(pure)).toBe("Low");
   expect(await word(bred)).toBe("Medium");
   expect(await word(mixed)).toBe("High");
-  // The number itself is never sent.
+  // The number itself is not part of this answer.
   expect(Object.keys((await tala.query(api.breeding.pair, pure))!).sort()).toEqual(
     ["energyCost", "hatchHours", "mayBreed", "mutationChance", "reason"].sort(),
   );

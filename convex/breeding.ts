@@ -310,7 +310,7 @@ export interface PairCheck {
   energyCost: number;
   /** How long the egg takes, in hours (3.4). Null unless both creatures are the player's own, different and readable. */
   hatchHours: number | null;
-  /** The one word for the mutation chance (3.2). The number is never sent. Null when `hatchHours` is. */
+  /** The one word for the mutation chance (3.2). The numbers are in `preview`. Null when `hatchHours` is. */
   mutationChance: MutationWord | null;
 }
 
