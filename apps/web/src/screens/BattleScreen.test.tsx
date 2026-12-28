@@ -1,6 +1,20 @@
+import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { afterMovePress, BattleScreen, fightToShow, moveAwaitingTarget, type FightView, type WaitingMove } from "./BattleScreen";
+import {
+  afterFighterPress,
+  afterMovePress,
+  BattleScreen,
+  fightToShow,
+  moveAwaitingTarget,
+  resolveBattleBackdrop,
+  skillEffectsToMetrics,
+  targetShortLabel,
+  type BattleRegionModifier,
+  type FightView,
+  type WaitingMove,
+} from "./BattleScreen";
+import { battleScreenCss } from "./battleScreenStyles";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -15,8 +29,21 @@ type Turn = NonNullable<Battle["turn"]>;
 type TurnMove = Turn["moves"][number];
 type RunAway = NonNullable<Battle["runAway"]>;
 
-const page = (view: FightView, startWith?: WaitingMove) =>
-  renderToStaticMarkup(<BattleScreen view={view} onLeave={() => {}} startWith={startWith} />);
+const page = (
+  view: FightView,
+  startWith?: WaitingMove,
+  initialInspectedId?: string | null,
+  regionModifier?: BattleRegionModifier | null,
+) =>
+  renderToStaticMarkup(
+    <BattleScreen
+      view={view}
+      onLeave={() => {}}
+      startWith={startWith}
+      initialInspectedId={initialInspectedId}
+      regionModifier={regionModifier}
+    />,
+  );
 /** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 const words = (view: FightView, startWith?: WaitingMove) => read(page(view, startWith));
@@ -496,4 +523,427 @@ test("a move that has just been discovered reads by its name in what happened, a
   });
   expect(words(pointing)).toContain("What happened Wild Cedar 1 used a skill on Your Alder 1.");
   expect(page(pointing)).not.toContain("hidden:");
+});
+
+test("the bottom command dock shows only the active attacking creature's skills, not all six fighters' lists", () => {
+  const flare = skill("Flare", { part: "crown" });
+  const fang = skill("Fang", { part: "arms", waitTurns: null });
+  const threeVthree = going({
+    creatures: [
+      creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
+      creature("mine-b", "player", "Birch", { skills: [flare, MEND] }),
+      creature("mine-c", "player", "Elm", { skills: [SHELL] }),
+      creature("wild-1", "wild", "Cedar", { skills: [fang, hidden("wild-1", "crown")] }),
+      creature("wild-2", "wild", "Cedar", { skills: [hidden("wild-2", "eyes")] }),
+      creature("wild-3", "wild", "Dune", { skills: [hidden("wild-3", "tail")] }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(LASH, ["wild-1", "wild-2", "wild-3"]), asMove(WAVE, null), PLAIN],
+    },
+  });
+
+  const html = page(threeVthree);
+  // 3v3 faceoff arena renders left-facing wild figures and right-facing player figures with no visible enemy inspector open.
+  expect(html).toContain('data-arena="3v3-faceoff"');
+  expect(html).toContain('data-formation-side="player" data-team-size="3"');
+  expect(html).toContain('data-formation-side="wild" data-team-size="3"');
+  expect(html).not.toContain('data-inspector="');
+  expect(html).toContain('data-command-dock="mine-a"');
+
+  // Extract only the command dock markup to confirm only mine-a's skills are rendered there.
+  const dockMatch = /data-command-dock="mine-a"[\s\S]*?<\/section>/.exec(html);
+  expect(dockMatch).not.toBeNull();
+  const dockText = read(dockMatch![0]);
+  expect(dockText).toContain("Made-up Lash");
+  expect(dockText).toContain("Made-up Wave");
+  expect(dockText).toContain("Plain attack");
+  expect(dockText).not.toContain("Made-up Flare");
+  expect(dockText).not.toContain("Made-up Mend");
+  expect(dockText).not.toContain("Made-up Shell");
+  expect(dockText).not.toContain("Made-up Fang");
+});
+
+test("clicking an enemy figure opens the Enemy Skill Inspector with revealed skills and ? cards, and clicking another enemy switches it", () => {
+  const bite = skill("Bite", { part: "arms", waitTurns: null });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
+      creature("mine-b", "player", "Birch", { skills: [MEND, SHELL] }),
+      creature("wild-1", "wild", "Cedar", {
+        skills: [hidden("wild-1", "crown"), hidden("wild-1", "eyes"), bite, hidden("wild-1", "mantle"), gust],
+      }),
+      creature("wild-2", "wild", "Cedar", {
+        skills: [hidden("wild-2", "crown"), hidden("wild-2", "eyes"), hidden("wild-2", "arms"), hidden("wild-2", "mantle"), hidden("wild-2", "tail")],
+      }),
+    ],
+  });
+
+  // Pure figure-click state transitions when not awaiting target:
+  expect(afterFighterPress("wild-1", null, null)).toEqual({ inspect: "wild-1" });
+  expect(afterFighterPress("wild-2", null, "wild-1")).toEqual({ inspect: "wild-2" });
+  expect(afterFighterPress("wild-2", null, "wild-2")).toEqual({ inspect: null });
+
+  // Enemy 1 inspected: displays revealed Bite & Gust (EX) cards alongside 3 MysterySkillCard "?" cards.
+  const inspectWild1 = page(view, undefined, "wild-1");
+  expect(inspectWild1).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
+  expect(inspectWild1).toContain('data-inspect-skill="made-up-bite"');
+  expect(inspectWild1).toContain('data-inspect-skill="made-up-gust"');
+  expect(inspectWild1.match(/data-mystery="true"/g)).toHaveLength(3);
+  expect(read(inspectWild1)).toContain("Wild Cedar 1 Enemy skills");
+  expect(read(inspectWild1)).toContain("Close");
+  expect(inspectWild1).not.toContain("hidden:");
+
+  // Switching to Enemy 2 replaces the inspector with Enemy 2's 5 MysterySkillCard "?" cards.
+  const inspectWild2 = page(view, undefined, "wild-2");
+  expect(inspectWild2).toContain('data-inspector="enemy" data-inspected-id="wild-2"');
+  expect(inspectWild2).not.toContain('data-inspect-skill="made-up-bite"');
+  expect(inspectWild2.match(/data-mystery="true"/g)).toHaveLength(5);
+
+  // Clicking a non-active ally opens the Ally Inspector with Inspecting badge and Back to active attacker button.
+  const inspectAlly = page(view, undefined, "mine-b");
+  expect(inspectAlly).toContain('data-inspector="ally" data-inspected-id="mine-b"');
+  expect(inspectAlly).toContain('data-inspect-skill="made-up-mend"');
+  expect(inspectAlly).toContain('data-inspect-skill="made-up-shell"');
+  expect(read(inspectAlly)).toContain("Inspecting");
+  expect(read(inspectAlly)).toContain("Back to active attacker");
+});
+
+test("clicking a legal enemy figure while awaiting target sends the move with that enemy's targetId", () => {
+  const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
+  const view = going();
+  const awaiting = moveAwaitingTarget(view.turn, picked);
+  expect(awaiting).not.toBeNull();
+
+  // Clicking a legal target figure directly on the 3v3 stage dispatches play with its targetId.
+  expect(afterFighterPress("wild-2", awaiting, null)).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-2" },
+  });
+  expect(afterFighterPress("wild-1", awaiting, "wild-2")).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-1" },
+  });
+
+  // Clicking a figure that is NOT a legal target (e.g. Provoke narrowed targets to wild-2 only) never sends an illegal move.
+  const provoked = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  const provokedAwaiting = moveAwaitingTarget(provoked.turn, picked);
+  expect(afterFighterPress("wild-1", provokedAwaiting, null)).toEqual({ inspect: "wild-1" });
+  expect(afterFighterPress("wild-2", provokedAwaiting, null)).toEqual({
+    play: { skillId: "made-up-lash", targetId: "wild-2" },
+  });
+
+  // Rendered arena highlights only legal targets with targetable attributes and accessible targeting labels.
+  const html = page(provoked, picked);
+  expect(html).toContain('aria-label="Target Wild Cedar 2 with Made-up Lash"');
+  expect(html).toContain('data-fighter-btn="wild-2" data-targetable="true"');
+  expect(html).not.toContain('data-fighter-btn="wild-1" data-targetable="true"');
+  expect(html).toContain("anc-b-figure__reticle");
+});
+
+test("battle screen user-facing copy contains zero em dashes", () => {
+  const samples = [
+    words(notStarted(true)),
+    words(bossNotStarted(true)),
+    words(going()),
+    words(going(), { creatureId: "mine-a", skillId: "made-up-lash" }),
+    read(page(going(), undefined, "wild-1")),
+    read(page(going(), undefined, "wild-1", { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 })),
+    words(over("win", "played")),
+  ];
+  for (const sample of samples) {
+    expect(sample).not.toContain("\u2014");
+  }
+});
+
+test("resolveBattleBackdrop maps Wakeshore, Cinderback, and Underglow names and canonical content/regions cells to painted 16-bit backdrops", () => {
+  expect(resolveBattleBackdrop("Wakeshore")).toEqual({
+    id: "wakeshore",
+    src: "/assets/battle/bg-wakeshore.png",
+    label: "Wakeshore",
+  });
+  expect(resolveBattleBackdrop("Awakening Coast")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop("Region 1")).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop(null, { x: 1, y: 1 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+  expect(resolveBattleBackdrop(undefined, undefined)).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+
+  expect(resolveBattleBackdrop("Cinderback")).toEqual({
+    id: "cinderback",
+    src: "/assets/battle/bg-cinderback.png",
+    label: "Cinderback",
+  });
+  expect(resolveBattleBackdrop("Volcano Slopes")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop("Region 2")).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop(null, { x: 0, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+
+  expect(resolveBattleBackdrop("Underglow")).toEqual({
+    id: "underglow",
+    src: "/assets/battle/bg-underglow.png",
+    label: "Underglow",
+  });
+  expect(resolveBattleBackdrop("Inside the Volcano")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop("Region 3")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop("locked-region")).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+  expect(resolveBattleBackdrop(null, { x: 0, y: 0 })).toMatchObject({ id: "underglow", src: "/assets/battle/bg-underglow.png" });
+
+  // Explicit regionName always takes precedence over regionCell.
+  expect(resolveBattleBackdrop("Cinderback", { x: 1, y: 1 })).toMatchObject({ id: "cinderback", src: "/assets/battle/bg-cinderback.png" });
+  expect(resolveBattleBackdrop("Wakeshore", { x: 0, y: 0 })).toMatchObject({ id: "wakeshore", src: "/assets/battle/bg-wakeshore.png" });
+});
+
+test("active battle renders zero-scroll viewport container, painted region backdrop, bigger sprites, floating log, and collectible SkillCards", () => {
+  const sunfire = skill("Sunfire Halo", {
+    skillId: "sunfire-halo",
+    name: "Sunfire Halo",
+    part: "crown",
+    ex: true,
+    effects: [{ effect: "sweep", strength: 25 }],
+    target: "allEnemies",
+  });
+  const flameWhip = skill("Flame Whip", {
+    skillId: "flame-whip",
+    name: "Flame Whip",
+    part: "arms",
+    effects: [{ effect: "strike", strength: 30 }],
+  });
+  const oceanMantle = skill("Ocean Mantle", {
+    skillId: "ocean-mantle",
+    name: "Ocean Mantle",
+    part: "mantle",
+    target: "self",
+    effects: [{ effect: "shield", strength: 28, turns: 2 }],
+    waitTurns: 2,
+  });
+
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", {
+        classId: "emberoth",
+        skills: [sunfire, flameWhip, oceanMantle],
+      }),
+      creature("wild-1", "wild", "Thalune", { classId: "thalune" }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(sunfire, null), asMove(flameWhip, ["wild-1"]), PLAIN],
+    },
+  });
+
+  const html = page(view, undefined, null, { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 });
+  // Zero-scroll viewport shell + painted region backdrop
+  expect(html).toContain("anc-b-shell--viewport");
+  expect(html).toContain('data-battle-viewport="true"');
+  expect(html).toContain('data-backdrop-id="cinderback"');
+  expect(html).toContain('data-backdrop-src="/assets/battle/bg-cinderback.png"');
+  expect(html).toContain("/assets/battle/bg-cinderback.png");
+  // Pre-battle also uses the zero-scroll viewport backdrop shell, while ended battle allows clean capture scrolling
+  expect(page(notStarted(true))).toContain("anc-b-shell--viewport");
+  expect(page(over("win", "played"))).toContain("anc-b-shell--ended");
+  expect(page(over("win", "played"))).not.toContain("anc-b-shell--viewport");
+
+  // Collectible SkillCard instances in bottom command dock with illustrated 16-bit artwork & root-class frames
+  expect(html).toContain("anc-b-card-hand");
+  expect(html).toContain('data-skill-card="true"');
+  expect(html).toContain("anc-skill-card--dock");
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).toContain('src="/assets/skill-cards/thalune/ocean-mantle.png"');
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("Wait 2t");
+
+  // Floating collapsed top-right Log (N) drawer out of vertical flow
+  expect(html).toContain('data-log-drawer="true" data-log-open="false"');
+  expect(html).toContain('data-log-toggle="true"');
+  expect(html).toContain("Log (0)");
+
+  // Stylesheet enforces zero-scroll viewport lock, dedicated topbar/log columns, grounded 3v3 floor stagger, bigger sprite scaling, and zero CSS tile grid on arena
+  expect(battleScreenCss).toContain(".anc-frame__main:has(> .anc-b-shell--viewport)");
+  expect(battleScreenCss).toContain('"topbar log"');
+  expect(battleScreenCss).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+  expect(battleScreenCss).toContain("calc(100dvh - 56px)");
+  expect(battleScreenCss).toContain("calc(100dvh - 116px)");
+  expect(battleScreenCss).toContain("clamp(128px, 19vh, 184px)");
+  expect(battleScreenCss).toContain("clamp(108px, 16vh, 148px)");
+  expect(battleScreenCss).toContain("clamp(76px, 21vw, 108px)");
+  expect(battleScreenCss).not.toContain("anc-b-arena__scenery");
+  expect(read(html)).not.toContain("\u2014");
+});
+
+test("BattleScreen reads current region from walk:here when regionModifier is absent and falls back safely to Wakeshore", () => {
+  vi.mocked(useQuery).mockReturnValueOnce({
+    regionLabel: "Underglow",
+    position: { region: { x: 0, y: 0 }, map: { x: 0, y: 0 }, tile: { x: 0, y: 0 } },
+  } as never);
+  const underglowHtml = page(going());
+  expect(underglowHtml).toContain('data-backdrop-id="underglow"');
+  expect(underglowHtml).toContain("/assets/battle/bg-underglow.png");
+
+  vi.mocked(useQuery).mockImplementationOnce(() => {
+    throw new Error("walk:here not mocked");
+  });
+  const fallbackHtml = page(going());
+  expect(fallbackHtml).toContain('data-backdrop-id="wakeshore"');
+  expect(fallbackHtml).toContain("/assets/battle/bg-wakeshore.png");
+});
+
+test("Enemy Skill Inspector renders matching collectible SkillCard art and MysteryBattleCard ? slots in a floating overlay", () => {
+  const eclipse = skill("Eclipse Crown", {
+    skillId: "eclipse-crown",
+    name: "Eclipse Crown",
+    part: "crown",
+    ex: true,
+    target: "oneEnemy",
+    effects: [{ effect: "stun" }],
+    waitTurns: null,
+  });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [LASH] }),
+      creature("wild-1", "wild", "Noctharn", {
+        classId: "noctharn",
+        skills: [eclipse, hidden("wild-1", "eyes"), hidden("wild-1", "arms"), hidden("wild-1", "mantle"), hidden("wild-1", "tail")],
+      }),
+    ],
+  });
+
+  const html = page(view, undefined, "wild-1");
+  expect(html).toContain("anc-b-inspector-backdrop");
+  expect(html).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
+  expect(html).toContain('data-inspect-skill="eclipse-crown"');
+  expect(html).toContain("anc-skill-card--inspector");
+  expect(html).toContain("anc-skill-card--noctharn");
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-crown.png"');
+  expect(html.match(/anc-skill-card--mystery/g)).toHaveLength(4);
+  expect(html.match(/data-mystery="true"/g)).toHaveLength(4);
+  expect(html).toContain(">?<");
+  expect(html).not.toContain("hidden:");
+  expect(read(html)).not.toContain("\u2014");
+});
+
+test("skillEffectsToMetrics and targetShortLabel convert every SkillEffect variant and target into 16-bit SkillCard metrics", () => {
+  expect(targetShortLabel("oneEnemy")).toBe("1 Enemy");
+  expect(targetShortLabel("allEnemies")).toBe("All Enemies");
+  expect(targetShortLabel("oneAlly")).toBe("1 Ally");
+  expect(targetShortLabel("allAllies")).toBe("All Allies");
+  expect(targetShortLabel("self")).toBe("Self");
+
+  const converted = skillEffectsToMetrics([
+    { effect: "strike", strength: 30 },
+    { effect: "sweep", strength: 18 },
+    { effect: "flurry", strength: 36, hits: 3 },
+    { effect: "heal", strength: 22 },
+    { effect: "shield", strength: 25, turns: 2 },
+    { effect: "recovery", strength: 24, turns: 3 },
+    { effect: "damageOverTime", kind: "burn", strength: 18, turns: 2 },
+    { effect: "damageOverTime", kind: "poison", strength: 15, turns: 3 },
+    { effect: "stun" },
+    { effect: "provoke", turns: 2 },
+    { effect: "speed", direction: "up", strength: 25, turns: 2 },
+    { effect: "speed", direction: "down", strength: 20, turns: 1 },
+    { effect: "invisible" },
+    { effect: "cleanse" },
+    { effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 },
+    { effect: "empowerExpose", kind: "expose", strength: 15, turns: 2 },
+  ]);
+
+  expect(converted).toEqual([
+    { kind: "strike", value: "30", label: "Strike, strength 30" },
+    { kind: "sweep", value: "18", sub: "ALL", label: "Sweep, strength 18" },
+    { kind: "flurry", value: "36", sub: "3x", label: "Flurry, strength 36 shared over 3 hits" },
+    { kind: "heal", value: "+22", label: "Heal 22" },
+    { kind: "shield", value: "25", sub: "2T", label: "Shield 25 for 2 turns" },
+    { kind: "recovery", value: "+24", sub: "3T", label: "Recovery 24 shared over 3 turns" },
+    { kind: "burn", value: "18", sub: "2T", label: "Burn, strength 18 shared over 2 turns" },
+    { kind: "poison", value: "15", sub: "3T", label: "Poison, strength 15 shared over 3 turns" },
+    { kind: "stun", value: "STUN", label: "Stun" },
+    { kind: "provoke", value: "TAUNT", sub: "2T", label: "Provoke for 2 turns" },
+    { kind: "speedUp", value: "+25%", sub: "2T", label: "Speed up 25% for 2 turns" },
+    { kind: "speedDown", value: "-20%", sub: "1T", label: "Speed down 20% for 1 turn" },
+    { kind: "invisible", value: "STEALTH", label: "Invisible" },
+    { kind: "cleanse", value: "CLEANSE", label: "Cleanse" },
+    { kind: "empower", value: "+20%", sub: "2T", label: "Empower 20% for 2 turns" },
+    { kind: "expose", value: "-15%", sub: "2T", label: "Expose 15% for 2 turns" },
+  ]);
+
+  // Untagged legacy damageOverTime infers burn for Emberoth, poison for Noctharn, and dot otherwise
+  // (Briaroth thorns are neither burn nor poison), while always honoring an explicit server effect.kind first.
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("burn");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "noctharn")[0]?.kind).toBe("poison");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "briaroth")[0]?.kind).toBe("dot");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", strength: 16, turns: 2 }], "gravorn")[0]?.kind).toBe("dot");
+  expect(skillEffectsToMetrics([{ effect: "damageOverTime", kind: "poison", strength: 16, turns: 2 }], "emberoth")[0]?.kind).toBe("poison");
+});
+
+test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/metrics, and Inspector metrics cleanly with zero em dashes", () => {
+  const furnaceHorns = skill("Furnace Horns", {
+    skillId: "furnace-horns",
+    name: "Furnace Horns",
+    part: "crown",
+    target: "allEnemies",
+    effects: [
+      { effect: "sweep", strength: 22 },
+      { effect: "damageOverTime", strength: 14, turns: 2 },
+    ],
+  });
+  const venomClaws = skill("Venom Claws", {
+    skillId: "venom-claws",
+    name: "Venom Claws",
+    part: "arms",
+    target: "oneEnemy",
+    effects: [
+      { effect: "flurry", strength: 28, hits: 3 },
+      { effect: "damageOverTime", kind: "poison", strength: 12, turns: 2 },
+    ],
+    waitTurns: null,
+  });
+
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [furnaceHorns] }),
+      creature("wild-1", "wild", "Noctharn", {
+        classId: "noctharn",
+        skills: [venomClaws, hidden("wild-1", "tail")],
+      }),
+    ],
+    turn: {
+      creatureId: "mine-a",
+      moves: [asMove(furnaceHorns, null), PLAIN],
+    },
+  });
+
+  const html = page(view, undefined, "wild-1");
+  // Bottom dock renders root-class skin, class emblem medallion, metric icons (sweep + burn + plain strike), and target pills
+  expect(html).toContain('data-has-metrics="true"');
+  expect(html).toContain('data-skill-metrics="true"');
+  expect(html).toContain('data-class-emblem-badge="emberoth"');
+  expect(html).toContain('data-metric-kind="sweep"');
+  expect(html).toContain('data-metric-kind="burn"');
+  expect(html).toContain('data-metric-kind="strike"');
+  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
+  expect(html).toContain("All Enemies");
+  expect(html).toContain("1 Enemy");
+
+  // Floating Enemy Inspector also renders full dark Noctharn skin + flurry + poison visual metrics alongside ? mystery card
+  expect(html).toContain('data-class-emblem-badge="noctharn"');
+  expect(html).toContain('data-metric-kind="flurry"');
+  expect(html).toContain('data-metric-kind="poison"');
+  expect(html).toContain("3x");
+  expect(html).toContain('data-mystery="true"');
+
+  // Plain Attack uses neutral wanderyn emblem matching its sunlit parchment theme rather than the attacker's class emblem
+  expect(html).toContain('data-class-emblem-badge="wanderyn"');
+
+  // Seamless full-bleed stage wraps both 3v3 arena and translucent overlay dock (no opaque beige bottom panel)
+  expect(html).toContain('data-seamless-stage="true"');
+  expect(html).toContain('data-overlay-dock="true"');
+  expect(html).toContain("anc-b-dock__bar-bg");
+  expect(battleScreenCss).toContain("rgba(26, 18, 12, 0.78)");
+  expect(battleScreenCss).toContain("backdrop-filter: blur(6px)");
+  // Rear and foreground fighters sit solidly grounded on the stone courtyard path with lower-center cue pill above the dock
+  expect(battleScreenCss).toContain("transform: translateY(-20px)");
+  expect(battleScreenCss).toContain("bottom: 4px");
+  expect(read(html)).not.toContain("\u2014");
 });

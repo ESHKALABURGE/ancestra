@@ -83,7 +83,7 @@ export function targetShortLabel(target: CreatureSkill["target"]): string {
 /**
  * Converts server-provided `SkillEffect[]` into scannable 16-bit `SkillCardMetric[]` badges.
  * Strictly honors `effect.kind` when provided by the server; for untagged legacy `damageOverTime`,
- * uses `rootClassId` to show Fire (`burn`) vs Night/Bramble (`poison`) icons.
+ * uses `rootClassId` to show Fire (`burn`) vs Night (`poison`) icons.
  */
 export function skillEffectsToMetrics(
   effects: readonly SkillEffect[],
@@ -113,7 +113,7 @@ export function skillEffectsToMetrics(
               ? "poison"
               : classKey === "emberoth"
                 ? "burn"
-                : classKey === "noctharn" || classKey === "briaroth"
+                : classKey === "noctharn"
                   ? "poison"
                   : "dot";
         return { kind, value: String(effect.strength), sub: `${effect.turns}T`, label };

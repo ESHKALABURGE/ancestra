@@ -1,5 +1,6 @@
-import { Fragment, useState } from "react";
-import { Button } from "../ui-kit";
+import { useState } from "react";
+import { Button, PixelIcon } from "../ui-kit";
+import { useBattleScreenStyles } from "./battleScreenStyles";
 import { BreedingScreen } from "./BreedingScreen";
 import { CollectionScreen } from "./CollectionScreen";
 
@@ -10,21 +11,28 @@ export const TEAM_PAGES = [
 ] as const;
 export type TeamPage = (typeof TEAM_PAGES)[number]["id"];
 
-/** The Team destination: a plain switch between its two pages. How the switch looks is Jasper's to decide. */
+const TAB_ICONS: Record<TeamPage, "team" | "sparkle"> = {
+  roster: "team",
+  breeding: "sparkle",
+};
+
+/** The Team destination: Daylight Shrine carved-timber tab switch between Roster & Team and Breeding (#111, #117). */
 export function TeamScreen({ startOn = "roster" }: { startOn?: TeamPage }) {
+  useBattleScreenStyles();
   const [page, setPage] = useState<TeamPage>(startOn);
   return (
-    <>
-      <p>
+    <div className="anc-team-shell">
+      <div className="anc-team-tabs" role="navigation" aria-label="Team pages">
         {TEAM_PAGES.map(({ id, label }) => (
-          <Fragment key={id}>
+          <span key={id} className="anc-team-tabs__item">
+            <PixelIcon name={TAB_ICONS[id]} scale={1} />
             <Button variant={page === id ? "primary" : "secondary"} size="small" aria-pressed={page === id} onClick={() => setPage(id)}>
               {label}
             </Button>{" "}
-          </Fragment>
+          </span>
         ))}
-      </p>
+      </div>
       {page === "roster" ? <CollectionScreen /> : <BreedingScreen />}
-    </>
+    </div>
   );
 }

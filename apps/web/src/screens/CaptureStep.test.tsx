@@ -305,3 +305,93 @@ test("a creature the player chose to leave says so, not that their day ended", (
   expect(resultWords()).not.toContain("your day ended");
   expect(buttonsIn(page())).toEqual([BACK]);
 });
+
+test("CaptureStep renders passed custom wild battle parts instead of default class parts", () => {
+  serverSays({
+    capture: capture([
+      { id: "wild-mixed", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20) },
+    ]),
+    me: me(20),
+  });
+
+  const customParts = {
+    "wild-mixed": [
+      { skillId: "sunfire-halo", classId: "emberoth" as const, part: "crown" as const, ex: true },
+      { skillId: "eclipse-scythes", classId: "noctharn" as const, part: "arms" as const, ex: false },
+    ],
+  };
+
+  const withCustom = renderToStaticMarkup(
+    <CaptureStep
+      encounterId={encounterId}
+      nameOf={() => "Wild Thalune 1"}
+      sending={false}
+      send={() => {}}
+      onLeave={() => {}}
+      wildPartsById={customParts}
+    />,
+  );
+  expect(withCustom).toContain("/assets/creatures/emberoth/crown/sunfire-halo.png");
+  expect(withCustom).toContain("/assets/creatures/noctharn/arms/eclipse-scythes.png");
+  expect(withCustom).toContain("anc-creature-avatar__ex");
+  expect(withCustom).not.toContain("/assets/creatures/thalune/crown/dew-drops.png");
+
+  // Without wildPartsById, standalone CaptureStep falls back cleanly to default class parts.
+  const fallback = renderToStaticMarkup(
+    <CaptureStep encounterId={encounterId} nameOf={() => "Wild Thalune 1"} sending={false} send={() => {}} onLeave={() => {}} />,
+  );
+  expect(fallback).toContain("/assets/creatures/thalune/crown/dew-drops.png");
+  expect(fallback).not.toContain("sunfire-halo");
+});
+
+test("BattleScreen passes the wild creatures' actual resolved battle parts into CaptureStep after a win", () => {
+  serverSays({
+    capture: capture([
+      { id: "wild-1", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20) },
+    ]),
+    me: me(20),
+  });
+  const wonFightWithMixedWild: Battle = {
+    ...fight("win"),
+    creatures: [
+      fighter("mine-a", "player", "Alder"),
+      {
+        id: "wild-1",
+        side: "wild",
+        classId: "thalune",
+        className: "Thalune",
+        health: 0,
+        fullHealth: 110,
+        defeated: true,
+        effects: [],
+        skills: [
+          {
+            skillId: "sunfire-halo",
+            name: "Sunfire Halo",
+            part: "crown",
+            ex: true,
+            target: "allEnemies",
+            effects: [{ effect: "sweep", strength: 22 }],
+            waitTurns: null,
+          },
+          {
+            skillId: "eclipse-scythes",
+            name: "Eclipse Scythes",
+            part: "arms",
+            ex: false,
+            target: "oneEnemy",
+            effects: [{ effect: "strike", strength: 30 }],
+            waitTurns: null,
+          },
+        ],
+      },
+    ],
+  };
+
+  const html = renderToStaticMarkup(<BattleScreen view={wonFightWithMixedWild} onLeave={() => {}} />);
+  const captureSection = html.split("</section>")[0];
+  expect(captureSection).toContain("/assets/creatures/emberoth/crown/sunfire-halo.png");
+  expect(captureSection).toContain("/assets/creatures/noctharn/arms/eclipse-scythes.png");
+  expect(captureSection).toContain("anc-creature-avatar__ex");
+  expect(captureSection).not.toContain("/assets/creatures/thalune/crown/dew-drops.png");
+});
