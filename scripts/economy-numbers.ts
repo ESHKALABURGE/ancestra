@@ -10,9 +10,7 @@ export interface CodeFile {
  * Files that may still hold such numbers, each with the card that takes them out. Take a line away when its card is
  * done. Do not add one to get past this check: put the number in content/economy.json.
  */
-export const NOT_YET: Record<string, string> = {
-  "convex/standIns.ts": "the sample tasks' rewards (#76 to #78) and the unlock levels (#36)",
-};
+export const NOT_YET: Record<string, string> = {};
 
 /** Words in a name that mean XP, energy or a price. */
 const NAME = "[A-Za-z_]*(?:energy|cost|price|wager|reward|xp(?![a-z]))[A-Za-z_]*";
