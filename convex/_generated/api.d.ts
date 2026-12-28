@@ -40,6 +40,8 @@ import type * as eggShape from "../eggShape.js";
 import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
 import type * as energyScale from "../energyScale.js";
+import type * as errorSettings from "../errorSettings.js";
+import type * as errors from "../errors.js";
 import type * as exProgress from "../exProgress.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
@@ -120,6 +122,8 @@ declare const fullApi: ApiFromModules<{
   encounterTables: typeof encounterTables;
   energy: typeof energy;
   energyScale: typeof energyScale;
+  errorSettings: typeof errorSettings;
+  errors: typeof errors;
   exProgress: typeof exProgress;
   feed: typeof feed;
   fightEnd: typeof fightEnd;

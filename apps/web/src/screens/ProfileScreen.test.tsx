@@ -61,6 +61,7 @@ const serverSays = (state: ServerState) =>
     }
     if (name === "feed:latest") return [];
     if (name === "fights:endedWithoutYou") return [];
+    if (name === "errors:latest") return null;
     throw new Error(`Unexpected query in ProfileScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
 

@@ -57,6 +57,7 @@ const serverSays = (state: ServerState) =>
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
+    if (name === "errors:latest") return null;
     if (name === "record:mine") return null;
     if (name === "disputed:mine") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
