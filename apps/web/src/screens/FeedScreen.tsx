@@ -61,8 +61,8 @@ export function RemoveEntry({ entry, sending, onRemove, asking }: { entry: FeedE
   const question = [removeSureWords(entry), ...(effects ? removalEffectsWords(effects, Date.now()) : [])].join(" ");
   return (
     <ConfirmButton
-      label="Remove"
-      spokenName={`Remove ${entry.task}`}
+      label="Remove log"
+      spokenName={`Remove log: ${entry.task}`}
       question={waiting ? "Checking what you would lose…" : question}
       yes="Yes, remove it"
       variant="danger"
@@ -218,7 +218,11 @@ export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdra
           onSend={onObject}
         />
       )}
-      {mine && !removed && <RemoveEntry entry={entry} sending={sending} onRemove={onRemove} />}
+      {mine && !removed && (
+        <div className="anc-fd-entry__remove">
+          <RemoveEntry entry={entry} sending={sending} onRemove={onRemove} />
+        </div>
+      )}
     </>
   );
 }

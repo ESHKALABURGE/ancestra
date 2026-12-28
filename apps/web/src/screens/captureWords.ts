@@ -15,7 +15,7 @@ export type CaptureResult = NonNullable<CaptureCreature["attempt"]>;
 type Hint = CaptureChoice["hint"];
 
 /** The step's opening line while something can still be tried (1). */
-export const CAPTURE_LEAD = "You can try to capture the wild creatures you beat.";
+export const captureLead = (beaten: number): string => `You can try to capture the wild ${beaten === 1 ? "creature" : "creatures"} you beat.`;
 /** The step's opening line once every creature has been tried or left behind. */
 export const NOTHING_LEFT = "There is nothing left to capture from this fight.";
 /** Try, or leave it (1). The player cannot walk on until they have decided on each one. */

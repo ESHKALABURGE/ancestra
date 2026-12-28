@@ -157,8 +157,8 @@ function inTwo(text: string): string[] {
   return middle === undefined ? [text] : [text.slice(0, middle), text.slice(middle + 1)];
 }
 
-/** The one goal of a skill: a sun of metal with a crown. */
-function GoalSun({ goal, skillId, at, scale, name, pick, onPick, onPoint }: { goal: QuestItem; skillId: string; at: Point; scale?: number; name?: boolean } & Reading) {
+/** The one goal of a skill: a sun of metal with a crown. Its name goes `inward` where the jewels beyond it need the room. */
+function GoalSun({ goal, skillId, at, scale, name, inward, pick, onPick, onPoint }: { goal: QuestItem; skillId: string; at: Point; scale?: number; name?: boolean; inward?: boolean } & Reading) {
   const own: MapPick = { kind: "goal", id: goal.id };
   const open = goal.done || !goal.locked;
   const lines = inTwo(goal.label);
@@ -184,7 +184,7 @@ function GoalSun({ goal, skillId, at, scale, name, pick, onPick, onPoint }: { go
         lines.map((line, index) => (
           <text
             key={line}
-            x={side * 64}
+            x={side * (inward ? -45 : 64)}
             y={at[1] < 0 ? -84 - (lines.length - 1 - index) * 27 : 100 + index * 27}
             textAnchor={side === 0 ? "middle" : side < 0 ? "start" : "end"}
           >
@@ -277,8 +277,8 @@ interface ArmProps extends Reading {
 }
 
 function Arm({ list, skill, lay, from, scale = 1, named, signs, onOpen, ...reading }: ArmProps) {
-  const arm = armOf(tasksOf(list, skill.id), lay);
   const goal = goalOf(list, skill.id);
+  const arm = armOf(tasksOf(list, skill.id), lay, goal?.opensAtLevel);
   return (
     <g style={{ "--c": skillColor(skill.id) } as CSSProperties}>
       <Lines arm={arm} lay={lay} from={from} />
@@ -292,7 +292,7 @@ function Arm({ list, skill, lay, from, scale = 1, named, signs, onOpen, ...readi
           );
         })}
       {goal ? (
-        <GoalSun goal={goal} skillId={skill.id} at={lay.goal} scale={scale} name={named} {...reading} />
+        <GoalSun goal={goal} skillId={skill.id} at={lay.goal} scale={scale} name={named} inward={arm.beyond.length > 2} {...reading} />
       ) : (
         <circle className="anc-map-met" r={14 * scale} cx={lay.goal[0]} cy={lay.goal[1]} />
       )}
@@ -397,7 +397,7 @@ function OneMap({ list, skill, tall, ...reading }: { list: TaskListView; skill: 
   const tasks = tasksOf(list, skill.id);
   const between = Math.max(1, linesOf(tasks).length - 1);
   // Room above the goal only when something lies beyond it.
-  const top = tasks.some((task) => task.rhythm === "daily" && (task.opensAtLevel ?? 1) > GOAL_LEVEL) ? 600 : 540;
+  const top = tasks.some((task) => task.rhythm === "daily" && (task.opensAtLevel ?? 1) > (goalOf(list, skill.id)?.opensAtLevel ?? GOAL_LEVEL)) ? 600 : 540;
   const lay: Lay = tall
     ? { hub: [0, 0], goal: [0, -470], gap: Math.min(125, 350 / between), start: 0.16, step: 0.09, end: 0.85 }
     : { hub: [0, 0], goal: [1160, 0], gap: Math.min(190, 480 / between), start: 0.17, step: 0.075, end: 0.89 };

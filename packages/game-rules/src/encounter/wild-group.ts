@@ -137,6 +137,9 @@ export function tableOnMap(table: EncounterTable, place: MapPlace): EncounterTab
   return mapKey(place) === mapKey(START_MAP) ? { ...table, groupSizes: [{ size: 1, weight: 1 }] } : table;
 }
 
+/** How many wild creatures a fight has. It is the first thing drawn from the fight's seed, so it can be known before the group is made. */
+export const wildGroupSize = (table: EncounterTable, random: Random): number => pickByWeight(table.groupSizes, random).size;
+
 /**
  * Makes the wild group for one fight: one to three wild creatures, each with five genes.
  *
@@ -163,7 +166,7 @@ export function makeWildGroup(
   checkEncounterTable(table, classes);
 
   const mixedPartChance = table.mixedPartChance ?? settings.mixedPartChance;
-  const size = pickByWeight(table.groupSizes, random).size;
+  const size = wildGroupSize(table, random);
   const group: WildCreature[] = [];
   for (let count = 0; count < size; count += 1) {
     const entry = pickByWeight(table.creatures, random);

@@ -29,6 +29,7 @@ import {
   makeWildGroup,
   STARTING_WILD_GROUP_SETTINGS,
   tableOnMap,
+  wildGroupSize,
   type EncounterTable,
   type WildCreature,
 } from "../packages/game-rules/src/encounter/wild-group.ts";
@@ -553,8 +554,9 @@ export type BattleView =
    * `entryCost` is what starting the battle of a boss fight costs, whether the player can pay it now, and when
    * the boss opens again if they have had today's fight with it (battle.md 3.3). It is taken when the battle
    * starts. Left out for a wild fight, which costs nothing.
+   * `alone` is whether a wild fight has one wild creature. Left out for a boss fight, and when there is nothing to fight.
    */
-  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost }
+  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost; alone?: boolean }
   | {
       status: "going" | "over";
       encounterId: Id<"encounters">;
@@ -643,6 +645,7 @@ export const view = query({
     if (!saved) {
       // A fight that ended with no battle (the player ran, or the day was over) has nothing to show.
       if (fight.outcome) return null;
+      const table = fight.kind === "wild" ? encounterTableFor(fight) : null;
       return {
         status: "notStarted",
         encounterId: fight._id,
@@ -650,6 +653,7 @@ export const view = query({
         canStart: await realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
         ...(fight.kind === "boss" ? { entryCost: await bossEntryCostFor(ctx, player, fight.encounterRef) } : {}),
+        ...(table ? { alone: wildGroupSize(tableOnMap(table, fight.position), fightRandom(fight.seed).next) === 1 } : {}),
       };
     }
 

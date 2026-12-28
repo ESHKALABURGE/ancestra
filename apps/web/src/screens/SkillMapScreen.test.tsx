@@ -86,6 +86,18 @@ describe("the lines come from the tasks", () => {
     expect(armOf([task("shut", 20)], LAY).lines[0]!.lit).toBe("");
   });
 
+  test("a goal stands where it opens: what opens with it is before it, what opens later is beyond it", () => {
+    const steps = [task("one", 1), task("with", 20), task("later", 30), task("last", 40)];
+    const { lines, beyond } = armOf(steps, LAY, 20);
+    expect(lines[0]!.nodes.map(({ task: { id } }) => id)).toEqual(["one", "with"]);
+    expect(lines[0]!.nodes[1]!.at[0]).toBeCloseTo(880, 0);
+    expect(beyond.map(({ task: { id } }) => id)).toEqual(["later", "last"]);
+    // The map reads the level from the goal itself: of the running tasks, 25 and 70 are after 20.
+    const early = render({ open: "running", list: { ...LIST, quests: [{ ...GOAL, opensAtLevel: 20 }] } });
+    expect(early.match(/class="[^"]*anc-map-cord--far/g)).toHaveLength(2);
+    expect(render({ open: "running" }).match(/class="[^"]*anc-map-cord--far/g)).toHaveLength(1);
+  });
+
   test("however many tasks a line has, they stay in order, apart, and clear of the goal", () => {
     const many = Array.from({ length: 12 }, (_, index) => task(`t${index}`, 1 + index * 3));
     const across = armOf(many, LAY).nodes.map(({ at }) => at[0]);

@@ -10,7 +10,7 @@ import {
   boostSureWords,
   boostYesWords,
   cannotPayWords,
-  CAPTURE_LEAD,
+  captureLead,
   CAUGHT,
   choiceSpokenName,
   energyWords,
@@ -130,7 +130,7 @@ export function CaptureStep({
     <div className="anc-cap">
       {open ? (
         <div className="anc-cap__lead">
-          <p>{CAPTURE_LEAD}</p>
+          <p>{captureLead(view.creatures.length)}</p>
           {energy !== null && (
             <span className="anc-cap__energy">
               <PixelIcon name="energy" scale={2} />

@@ -225,6 +225,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     kind: "wild",
     canStart: true,
     runAway: { offered: true, energy: 2 },
+    alone: true,
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
@@ -423,8 +424,11 @@ test("a wild creature carries a rare skill only for a player with the level, rea
 test("on the first map a wild group is always one creature, and one map further it is what the table says", async () => {
   const wildOn = async (map: { x: number; y: number }) => {
     const fight = await inAFight({ map, table: TEST_TABLE_IDS.threeHunters });
+    const told = await fight.person.query(api.battles.view, {});
     await fight.person.mutation(api.battles.start, {});
     const [battle] = await fight.t.run((ctx) => ctx.db.query("battles").collect());
+    // What the screen is told before the battle starts is what stands there after it.
+    expect(told).toMatchObject({ alone: battle.wild.length === 1 });
     return battle.wild.length;
   };
   expect(await wildOn(START_MAP.map)).toBe(1);

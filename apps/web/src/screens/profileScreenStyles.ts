@@ -44,23 +44,23 @@ export const profileScreenCss = `
 .anc-saved-errors__meta { margin: 0; padding-left: 18px; font-size: 0.92rem; }
 
 @media (max-width: ${PROFILE_PHONE_MAX_WIDTH}) {
-  .anc-profile { gap: 14px; padding: 16px 16px 18px; }
+  .anc-profile { gap: 10px; padding: 12px 16px; }
   .anc-profile__head { gap: 12px; }
-  .anc-profile__avatar { width: 52px; height: 52px; font-size: 1.4rem; box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -5px 9px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 4px #6E4517; }
+  .anc-profile__avatar { width: 46px; height: 46px; font-size: 1.3rem; box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -5px 9px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 4px #6E4517; }
   .anc-profile__name { font-size: 1.35rem; }
   .anc-profile__total { font-size: 0.85rem; }
   .anc-profile__total b { font-size: 1.7rem; }
-  .anc-profile__skills { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: 14px 16px; }
+  .anc-profile__skills { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: 8px 16px; }
   .anc-profile__skills li { gap: 5px; }
-  .anc-profile__skill-art { width: 66px; margin: 0 auto; padding: 3px; border-radius: 18px; }
+  .anc-profile__skill-art { width: 58px; margin: 0 auto; padding: 3px; border-radius: 18px; }
   .anc-profile__skill-art > img, .anc-profile__skill-art > .anc-skillpic { border-radius: 15px; }
   .anc-profile__skill-art b { bottom: -7px; min-width: 38px; padding: 1px 8px; font-size: 0.95rem; }
   .anc-profile__skill-name { padding-top: 5px; font-size: 0.92rem; }
-  .anc-profile__facts > div { padding: 8px 4px; }
+  .anc-profile__facts > div { padding: 5px 4px; }
   .anc-profile__facts dt { font-size: 0.85rem; }
   .anc-profile__facts dd { font-size: 1.25rem; }
   .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
-  .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 10px; }
+  .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 12px; }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
   .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
   .anc-profile__tools > .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }

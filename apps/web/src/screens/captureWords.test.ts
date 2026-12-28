@@ -3,7 +3,7 @@ import {
   attemptWords,
   boostPricesWords,
   cannotPayWords,
-  CAPTURE_LEAD,
+  captureLead,
   CAUGHT,
   choiceLabel,
   choiceSpokenName,
@@ -21,7 +21,8 @@ import {
 } from "./captureWords";
 
 test("the step opens by saying what can be done: try each creature once, or leave it", () => {
-  expect(CAPTURE_LEAD).toBe("You can try to capture the wild creatures you beat.");
+  expect(captureLead(1)).toBe("You can try to capture the wild creature you beat.");
+  expect(captureLead(2)).toBe("You can try to capture the wild creatures you beat.");
   expect(TRY_OR_LEAVE).toBe(
     "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.",
   );
@@ -97,7 +98,7 @@ test("a creature that was left behind says so in one sentence", () => {
 
 test("no sentence has a number for the chance", () => {
   const said = [
-    CAPTURE_LEAD,
+    captureLead(1),
     TRY_OR_LEAVE,
     GAMBLE_RULES,
     HINT_RULE,

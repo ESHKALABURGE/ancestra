@@ -18,6 +18,7 @@ export function ConfirmButton({
   question,
   yes,
   variant,
+  size,
   disabled,
   waiting = false,
   onAsk,
@@ -29,6 +30,8 @@ export function ConfirmButton({
   question: string;
   yes: string;
   variant?: "primary" | "danger";
+  /** The size of the first button. */
+  size?: "small";
   disabled: boolean;
   waiting?: boolean;
   onAsk?: () => void;
@@ -40,6 +43,7 @@ export function ConfirmButton({
     return (
       <Button
         variant={variant}
+        size={size}
         disabled={disabled}
         aria-label={spokenName}
         onClick={() => {

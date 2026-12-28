@@ -518,7 +518,7 @@ export function BattleScreen({
               <PixelIcon name="crown" scale={3} />
             </span>
           )}
-          <h1>{boss ? "A boss!" : "Wild creatures!"}</h1>
+          <h1>{boss ? "A boss!" : view.alone ? "Wild creature!" : "Wild creatures!"}</h1>
           {view.entryCost && <p className="anc-b-met__cost">{entryCostWords(view.entryCost)}</p>}
           <div className="anc-b-met__choices">
             <Button

@@ -289,6 +289,7 @@ test("a player may run away before the battle has started, for the same cost, an
     kind: "wild",
     canStart: true,
     runAway: { offered: true, energy: COST },
+    alone: false,
   });
 
   await fight.runAway();

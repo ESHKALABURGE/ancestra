@@ -80,7 +80,7 @@ export interface MapArm {
   nodes: MapNode[];
 }
 
-/** This level stands right before the goal. What opens later lies beyond it. */
+/** Where a skill without a goal ends. A goal stands at its own level, and what opens later lies beyond it. */
 export const GOAL_LEVEL = 40;
 const REACH = 0.88;
 const BEYOND = 104;
@@ -89,7 +89,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
 const pathOf = (points: readonly Point[]) => `M${points.map(([x, y]) => `${round(x)} ${round(y)}`).join("L")}`;
 
 /** One skill as an arm: every line leaves the skill, bends out and comes together with the others at the goal. */
-export function armOf(tasks: readonly TaskItem[], { hub, goal, gap, start, step, end }: Lay): MapArm {
+export function armOf(tasks: readonly TaskItem[], { hub, goal, gap, start, step, end }: Lay, goalLevel = GOAL_LEVEL): MapArm {
   const [dx, dy] = [goal[0] - hub[0], goal[1] - hub[1]];
   const length = Math.hypot(dx, dy);
   const [nx, ny] = [-dy / length, dx / length];
@@ -105,11 +105,11 @@ export function armOf(tasks: readonly TaskItem[], { hub, goal, gap, start, step,
     const spots: { task: TaskItem; level: number; along: number }[] = [];
     for (const task of own) {
       const level = task.opensAtLevel ?? 1;
-      if (level > GOAL_LEVEL) {
+      if (level > goalLevel) {
         late.push({ task, line: name, level });
         continue;
       }
-      const wish = start + ((REACH - start) * (level - 1)) / (GOAL_LEVEL - 1);
+      const wish = start + ((REACH - start) * (level - 1)) / Math.max(1, goalLevel - 1);
       spots.push({ task, level, along: Math.max(wish, (spots.at(-1)?.along ?? -1) + step) });
     }
     // Too many for the line: they move closer together, so the last one keeps clear of the goal.

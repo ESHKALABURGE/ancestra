@@ -57,7 +57,7 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
 .anc-challenge-alert--small { left: auto; max-width: calc(100vw - 24px); padding: 6px 18px 6px 8px; border: 0; border-radius: 99px; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .anc-challenge-alert--small:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 6px; }
 .anc-challenge-alert__content { display: grid; flex: 1; gap: 1px; min-width: 0; }
-.anc-challenge-alert__headline { display: -webkit-box; overflow: hidden; color: var(--anc-heading); font: 800 1rem/1.2 var(--anc-font-heading); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anc-challenge-alert__headline { display: -webkit-box; overflow: hidden; color: var(--anc-heading); font: 800 1rem/1.2 var(--anc-font-heading); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
 .anc-challenge-alert__details { color: var(--anc-quiet); font-size: 0.92rem; font-weight: 600; line-height: 1.3; }
 .anc-challenge-alert__actions { display: inline-flex; flex: none; align-items: center; gap: 10px; }
 @media (max-width: ${PHONE_MAX_WIDTH}) {

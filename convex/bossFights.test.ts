@@ -738,9 +738,9 @@ test("a browser is sent nothing about a boss group that it would not be sent abo
   const entry = entryOf(TEST_BOSS_IDS.bossAndTwoEscorts);
   const groupSkills = entry.creatures.map((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId));
 
-  // Before the battle: the same fields as a wild fight, and the entry cost.
+  // Before the battle: the same fields as a wild fight, and the entry cost. Only a wild fight says whether it has one creature.
   const keys = (answer: object | null) => Object.keys(answer!).sort();
-  expect(keys(await fight.view())).toEqual([...keys(await wild.view()), "entryCost"].sort());
+  expect(keys(await fight.view())).toEqual([...keys(await wild.view()).filter((key) => key !== "alone"), "entryCost"].sort());
   expect(JSON.stringify(await fight.view())).not.toContain("placeholder");
 
   const { sent } = await playToTheEnd(fight);

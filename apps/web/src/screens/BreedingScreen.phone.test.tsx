@@ -151,7 +151,8 @@ describe("the page on a phone", () => {
   test("everything that can be pressed has room for a finger", () => {
     for (const face of [58, 54, 50]) expect(face).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
     expect(rule(phone, ".anc-breed .anc-breed__go")).toContain("min-height: 48px");
-    expect(rule(phone, ".anc-breed .anc-breed__go")).toContain("width: 100%");
+    // Narrower than its place by the width of its rim, which would be cut off there.
+    expect(rule(phone, ".anc-breed .anc-breed__go")).toContain("width: calc(100% - 8px)");
   });
 
   test("many creatures scroll in their own box, so the nests stay where they are", () => {

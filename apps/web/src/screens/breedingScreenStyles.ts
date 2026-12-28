@@ -17,7 +17,7 @@ export const breedingScreenCss = `
 .anc-breed__middle--waiting .anc-egg { filter: grayscale(1); opacity: 0.4; }
 .anc-breed__say, .anc-breed__go { grid-column: 1 / -1; justify-self: center; }
 .anc-breed__say { min-height: 1.4em; margin: 0; font-size: 1.06rem; font-weight: 700; line-height: 1.4; }
-.anc-breed .anc-breed__go { width: min(100%, 380px); min-height: 64px; font-size: 1.4rem; }
+.anc-breed .anc-breed__go { width: min(100% - 8px, 380px); min-height: 64px; margin-bottom: 6px; font-size: 1.4rem; }
 .anc-breed__cost { font: 800 1em/1 var(--anc-font-body); }
 .anc-breed__side { display: flex; flex-direction: column; padding-left: 44px; background: linear-gradient(transparent, var(--anc-line) 12% 88%, transparent) left / 1px 100% no-repeat; }
 .anc-breed h2 { margin: 0 0 12px; }
@@ -47,7 +47,7 @@ export const breedingScreenCss = `
   .anc-breed__creatures { max-height: 420px; }
 }
 @container anc-team (max-width: 767px) {
-  .anc-breed { gap: 8px; margin-top: 12px; padding: 16px 18px 24px; }
+  .anc-breed { gap: 8px; margin-top: 12px; padding: 16px 18px 18px; }
   .anc-breed__pair { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 4px 0; }
   .anc-parent { --anc-fig: 106; gap: 0; font-size: 0.94rem; }
   .anc-parent > b { font-size: 1rem; }
@@ -59,7 +59,7 @@ export const breedingScreenCss = `
   .anc-breed__middle { gap: 2px; font-size: 0.88rem; line-height: 1.2; }
   .anc-breed__middle .anc-egg { width: 42px; height: 54px; margin-bottom: 4px; }
   .anc-breed__say { font-size: 0.94rem; line-height: 1.3; }
-  .anc-breed .anc-breed__go { width: 100%; min-height: 48px; font-size: 1.12rem; }
+  .anc-breed .anc-breed__go { width: calc(100% - 8px); min-height: 48px; font-size: 1.12rem; }
   .anc-breed .anc-breed__go:not(:has(.anc-breed__cost)) { padding: 0 10px; font-size: 0.88rem; }
   .anc-breed h2 { margin: 6px 0; font-size: 1.06rem; }
   .anc-breed .anc-five { --anc-face: 58; gap: 6px 0; }

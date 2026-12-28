@@ -149,13 +149,14 @@ export function EntryPhoto({ entry }: { entry: PhotoEntry }) {
       )}
       {mayChange && (
         <div className="anc-photo__change">
-          <PickPhoto name={`${has ? "Replace the photo of" : "Add a photo to"} ${task}`} disabled={busy} onChoose={adding.choose}>
+          <PickPhoto name={`${has ? "Replace the photo of" : "Add a photo to"} ${task}`} className="anc-button anc-button--secondary anc-button--small" disabled={busy} onChoose={adding.choose}>
             <Camera />
             {adding.sending ? "Saving…" : has ? "Replace" : "Add photo"}
           </PickPhoto>
           {has && (
             <ConfirmButton
               label="Delete photo"
+              size="small"
               spokenName={`Delete the photo of ${task}`}
               question="Delete this photo for everyone? The task stays."
               yes="Yes, delete it"

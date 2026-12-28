@@ -36,6 +36,10 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-fd-talk b { display: block; color: var(--anc-heading); font-size: 1rem; }
 .anc-fd-entry > .anc-button, .anc-fd-talk > .anc-button { justify-self: start; min-width: 150px; }
 
+/* taking the whole log back stands apart from everything above it */
+.anc-fd-entry__remove { margin-top: 6px; padding-top: 20px; background: linear-gradient(90deg, transparent, var(--anc-line) 6% 94%, transparent) top / 100% 1px no-repeat; }
+.anc-fd-entry__remove > .anc-button { min-width: 150px; }
+
 /* the photo of an entry: a camera at the end of its row, gold once there is one, and the photo in the opened entry */
 .anc-photo-mark { display: grid; place-items: center; width: 44px; height: 54px; margin: 0; padding: 0; border: 0; background: none; color: var(--anc-quiet); cursor: pointer; touch-action: manipulation; }
 .anc-photo-mark__in { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 1.5px var(--anc-rim-dark), 0 2px 4px rgba(0, 0, 0, 0.35); color: var(--anc-rim); }
@@ -50,7 +54,7 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-photo__frame:not(:has(img)) { min-height: 200px; }
 .anc-photo__frame img { display: block; max-width: 100%; max-height: min(52vh, 460px); }
 .anc-photo__change { display: flex; flex-wrap: wrap; gap: 12px; }
-.anc-photo__change > .anc-button { min-width: 150px; gap: 8px; }
+.anc-photo__change > .anc-button { gap: 8px; }
 @media (hover: hover) { .anc-photo-mark--add:hover .anc-photo-mark__in { color: var(--anc-heading); box-shadow: inset 0 0 0 1.5px var(--anc-heading); } }
 
 @media (max-width: ${PHONE_MAX_WIDTH}) {
@@ -64,7 +68,6 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
   .anc-photo-mark { width: 40px; height: 50px; }
   .anc-photo-mark__in { width: 30px; height: 30px; }
   .anc-fd li > .anc-photo-error { padding: 0 0 8px 44px; font-size: 0.88rem; }
-  .anc-photo__change > .anc-button { flex: 1; min-width: 0; padding: 0 10px; }
   .anc-fd-row__who { align-self: start; font-size: 0.88rem; font-weight: 600; }
   .anc-fd-row__said { grid-column: 2 / -1; padding: 4px 0 2px; font-size: 0.88rem; }
   .anc-fd-entry { gap: 12px; padding: 18px 16px; font-size: 1rem; }

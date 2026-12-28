@@ -160,6 +160,7 @@ const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kin
 test("a fight that can be fought and has not started offers Fight and Run away, and nothing else", () => {
   const text = words(notStarted(true));
   expect(text).toContain("Wild creatures! Fight Run away");
+  expect(words({ ...notStarted(true), alone: true })).toContain("Wild creature! Fight Run away");
   expect(buttons(notStarted(true))).toEqual([
     { label: "Fight", disabled: false },
     { label: "Run away", disabled: false },

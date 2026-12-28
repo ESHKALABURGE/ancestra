@@ -71,7 +71,7 @@ test("an opened entry has the place for its photo, and shows nothing else before
 
 test("only your own entries can be removed", () => {
   expect(buttonsIn(page(entry()))).toEqual([]);
-  expect(buttonsIn(page(entry({ mine: true })))).toEqual([{ label: "Remove", name: "Remove Sample run", disabled: false }]);
+  expect(buttonsIn(page(entry({ mine: true })))).toEqual([{ label: "Remove log", name: "Remove log: Sample run", disabled: false }]);
 });
 
 test("a removed entry says so, shows no XP and has no button", () => {
@@ -154,8 +154,8 @@ test("an objection shows on its entry with who and why, and only the objector ca
 
 test("only the player who ticked it can reply, once, and everyone sees the reply", () => {
   const mine = entry({ mine: true, objections: [objection()] });
-  expect(buttonsIn(page(mine)).map((button) => button.name)).toEqual(["Reply to Bea about Sample run", "Remove Sample run"]);
+  expect(buttonsIn(page(mine)).map((button) => button.name)).toEqual(["Reply to Bea about Sample run", "Remove log: Sample run"]);
   const answered = [objection({ reply: "I ran indoors." })];
-  expect(buttonsIn(page({ ...mine, objections: answered })).map((button) => button.label)).toEqual(["Remove"]);
+  expect(buttonsIn(page({ ...mine, objections: answered })).map((button) => button.label)).toEqual(["Remove log"]);
   expect(read(page(entry({ objections: answered })))).toContain("Ada replied I ran indoors.");
 });
