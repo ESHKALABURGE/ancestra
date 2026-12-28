@@ -1,5 +1,5 @@
-// The rules for real-life tasks that need more than one task or more than one file (docs/design/economy.md section 3).
-import type { Economy, LifeSkillFile, Task } from "../packages/contracts/src/index.ts";
+// The rules for real-life tasks and quests that need more than one task or more than one file (docs/design/economy.md section 3).
+import type { Economy, LifeSkillFile, QuestFile, Task } from "../packages/contracts/src/index.ts";
 
 const levelOf = (task: Task) => task.opensAtLevel ?? 1;
 
@@ -46,6 +46,36 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
           rewards[other.id].xp >= xp,
       );
       if (better) problems.push(`economy.json: taskRewards.${task.id}: must pay more XP than "${better.id}", which opens earlier`);
+    }
+  }
+  return problems;
+}
+
+export function questProblems(files: { path: string; data: QuestFile }[], economy?: Economy): string[] {
+  const problems: string[] = [];
+  for (const { path, data } of files) {
+    for (const quest of data.quests) {
+      if (quest.lifeSkillId !== data.id) problems.push(`${path}: quest "${quest.id}" belongs to "${quest.lifeSkillId}"`);
+    }
+    if (!data.quests.some((quest) => quest.opensAtLevel === 1)) problems.push(`${path}: no quest is open from level 1`);
+  }
+  if (!economy || !files.length) return problems;
+  const rewards = economy.questRewards;
+  const ids = new Set(files.flatMap(({ data }) => data.quests.map((quest) => quest.id)));
+  for (const id of Object.keys(rewards)) {
+    if (!ids.has(id)) problems.push(`economy.json: questRewards.${id}: no file in quests/ has this quest`);
+  }
+  for (const { path, data } of files) {
+    for (const quest of data.quests) {
+      if (!Object.hasOwn(rewards, quest.id)) {
+        problems.push(`${path}: quest "${quest.id}" has no reward in economy.json, under questRewards`);
+        continue;
+      }
+      // A quest that opens later is a harder one.
+      const better = data.quests.find(
+        ({ id, opensAtLevel }) => opensAtLevel < quest.opensAtLevel && Object.hasOwn(rewards, id) && rewards[id] >= rewards[quest.id],
+      );
+      if (better) problems.push(`economy.json: questRewards.${quest.id}: must pay more XP than "${better.id}", which opens earlier`);
     }
   }
   return problems;

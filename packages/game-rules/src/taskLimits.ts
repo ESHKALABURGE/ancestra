@@ -1,4 +1,4 @@
-import type { ActivityLog, Reward, Task } from "../../contracts/src/index.ts";
+import type { ActivityLog, Quest, Reward, Task } from "../../contracts/src/index.ts";
 import { periodOf, type RolloverSettings } from "./period.ts";
 
 // What may be ticked (docs/design/economy.md section 3): a task opens at a level, one tick counts for each activity a
@@ -12,13 +12,15 @@ export const levelToOpen = (task: Task) => task.opensAtLevel ?? 1;
 /** On how many days of a period at least one daily task of a skill is ticked. */
 function daysPractised(
   ticks: readonly Tick[],
-  { lifeSkillId, rhythm }: Pick<Task, "lifeSkillId" | "rhythm">,
+  { lifeSkillId, rhythm }: Pick<Tick, "lifeSkillId" | "rhythm">,
   period: string,
   rollover: RolloverSettings,
 ): number {
   const daily = ticks.filter((tick) => tick.rhythm === "daily" && tick.lifeSkillId === lifeSkillId);
   return new Set(daily.map((tick) => tick.day).filter((day) => periodOf(day, rhythm, rollover) === period)).size;
 }
+
+const opensLater = (skillName: string, opensAt: number, level: number) => `This opens at ${skillName} level ${opensAt}. You are at level ${level}.`;
 
 export interface TaskState<T extends Tick> {
   /** The tick of this very task that already fills the day, week or month. */
@@ -57,10 +59,16 @@ export function taskState<T extends Tick>(task: PaidTask, { ticks, day, level, s
 
   let refusal: string | null = null;
   if (done) refusal = "You already ticked this. It opens again after it resets.";
-  else if (level < levelToOpen(task)) refusal = `This opens at ${skillName} level ${levelToOpen(task)}. You are at level ${level}.`;
+  else if (level < levelToOpen(task)) refusal = opensLater(skillName, levelToOpen(task), level);
   else if (other && other.xp >= task.xp) refusal = `You already ticked "${taskOf(other)!.label}" that day. Only the biggest one counts.`;
   else if (daysDone !== undefined && daysDone < task.days!) refusal = `This needs ${task.days} days. You have ${daysDone} so far.`;
   return { done, other, daysDone, refusal };
+}
+
+/** Why a player at this level cannot finish a quest, in plain words. Null when they can. */
+export function questRefusal({ opensAtLevel }: Quest, { done, level, skillName }: { done: boolean; level: number; skillName: string }): string | null {
+  if (done) return "You already finished this quest. It can only be done once.";
+  return level < opensAtLevel ? opensLater(skillName, opensAtLevel, level) : null;
 }
 
 /** The weekly and monthly ticks that no longer have enough days once this tick is gone. They go with it. */

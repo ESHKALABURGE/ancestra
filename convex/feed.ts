@@ -1,6 +1,6 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
-import { findTask } from "./lifeSkills";
+import { findQuest, findTask } from "./lifeSkills";
 import { isOpen, objectionsTo, objectRefusal } from "./objections";
 import { findPlayer } from "./session";
 
@@ -28,7 +28,7 @@ export const latest = query({
         id: log._id,
         who: nameOf(log.playerId),
         lifeSkillId: log.lifeSkillId,
-        task: findTask(log.taskId)?.label ?? "A task that is no longer in the game",
+        task: (findTask(log.taskId) ?? findQuest(log.taskId))?.label ?? "A task that is no longer in the game",
         xp: log.xp,
         energy: log.energy,
         loggedAt: log.loggedAt,

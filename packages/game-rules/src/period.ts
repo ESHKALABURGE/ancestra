@@ -1,4 +1,4 @@
-import type { Rhythm } from "../../contracts/src/index.ts";
+import type { LogRhythm } from "../../contracts/src/index.ts";
 
 export interface RolloverSettings {
   /** The first day of a week: 0 is Sunday, 1 is Monday. */
@@ -7,8 +7,9 @@ export interface RolloverSettings {
   monthStartsOn: number;
 }
 
-/** Which day, week or month a tick fills, named by its first day. A task can be ticked once in each. */
-export function periodOf(day: string, rhythm: Rhythm, { weekStartsOn, monthStartsOn }: RolloverSettings): string {
+/** Which day, week or month a tick fills, named by its first day. A task can be ticked once in each. A quest has only one. */
+export function periodOf(day: string, rhythm: LogRhythm, { weekStartsOn, monthStartsOn }: RolloverSettings): string {
+  if (rhythm === "once") return "once";
   if (rhythm === "daily") return day;
   const date = new Date(`${day}T00:00:00Z`);
   if (rhythm === "weekly") {

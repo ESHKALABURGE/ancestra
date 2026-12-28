@@ -77,7 +77,7 @@ export default defineSchema({
     playerId: v.id("players"),
     taskId: v.string(),
     lifeSkillId,
-    rhythm: v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly")),
+    rhythm: v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly"), v.literal("once")),
     day: v.string(),
     period: v.string(),
     xp: v.number(),

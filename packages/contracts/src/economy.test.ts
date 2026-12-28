@@ -24,6 +24,13 @@ test("a task reward is whole numbers, and the file cannot leave the rewards out"
   for (const wrong of [{ xp: 1.5, energy: 0 }, { xp: 50, energy: -1 }, { xp: 50 }]) expect(problems(withReward(wrong))).toHaveLength(1);
 });
 
+test("a quest reward is XP only, a whole number above zero", () => {
+  const withQuest = (reward: unknown) => ({ ...real, questRewards: { q: reward } });
+  expect(problems(withQuest(40))).toEqual([]);
+  expect(problems({ ...real, questRewards: undefined })).toHaveLength(1);
+  for (const wrong of [0, 1.5, -1, { xp: 40, energy: 5 }]) expect(problems(withQuest(wrong))).toHaveLength(1);
+});
+
 test("a total level that opens something is one a player still has to reach, and can", () => {
   const withUnlocks = (change: object) => ({ ...real, totalLevelUnlocks: { ...real.totalLevelUnlocks, ...change } });
   const { startingTotalLevel: start, maxTotalLevel: max } = real.totalLevelUnlocks;

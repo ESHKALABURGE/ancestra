@@ -2,20 +2,20 @@ import { ConvexError, v } from "convex/values";
 import { LIFE_SKILL_IDS, type LifeSkillId } from "../packages/contracts/src/index.ts";
 import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
-import { levelToOpen, taskState, ticksLostWith } from "../packages/game-rules/src/taskLimits.ts";
+import { levelToOpen, questRefusal, taskState, ticksLostWith } from "../packages/game-rules/src/taskLimits.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { classOf, eggsStoppedByRemoving } from "./breeding";
+import { ROLLOVER } from "./calendar";
 import { creaturesLockedByRemoving, dropLockedFromTeam, levelToUse } from "./creatureLock";
 import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
-import { findTask, type PaidTask, skillName, TASKS } from "./lifeSkills";
+import { findQuest, findTask, type PaidQuest, type PaidTask, QUESTS, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
-import { ROLLOVER } from "./standIns";
 import { regionList } from "./theWorld";
 
 /** The player's ticks that were not removed, from the start of this day's week or month on, whichever is earlier. */
@@ -37,6 +37,26 @@ const skillRow = (ctx: QueryCtx, playerId: Id<"players">, lifeSkillId: LifeSkill
 const stateOf = (task: PaidTask, ticks: Doc<"activityLogs">[], day: string, level: number) =>
   taskState(task, { ticks, day, level, skillName: skillName(task.lifeSkillId), tasks: TASKS, rollover: ROLLOVER });
 
+/** Whether this player finished a quest and did not remove it since. */
+async function questDone(ctx: QueryCtx, playerId: Id<"players">, questId: string) {
+  const logs = await ctx.db
+    .query("activityLogs")
+    .withIndex("by_player_task_period", (q) => q.eq("playerId", playerId).eq("taskId", questId))
+    .collect();
+  return logs.some((log) => log.removedAt === undefined);
+}
+
+/** One quest as the screens get it. It is ticked and removed like a task, and pays XP once and never energy. */
+export type QuestView = PaidQuest & {
+  done: boolean;
+  /** True while the player's level in this skill is below `opensAtLevel`. */
+  locked: boolean;
+  /** Why it cannot be ticked now, in plain words. Left out when it can. */
+  whyNot?: string;
+};
+
+type LifeSkillView = { id: LifeSkillId; xp: number } & ReturnType<typeof levelFromXp>;
+
 /** One task as the screens get it. The optional fields came with the real tasks (#502). */
 export type TaskView = PaidTask & {
   done: boolean;
@@ -50,10 +70,11 @@ export type TaskView = PaidTask & {
   whyNot?: string;
 };
 
-/** The signed-in player's XP in each life skill, and every task with whether it is done. */
+/** The signed-in player's XP in each life skill, and every task and quest with whether it is done. */
 export const list = query({
   args: {},
-  handler: async (ctx) => {
+  // `quests` came later (#89). It is always sent, and optional only so that older screens still fit.
+  handler: async (ctx): Promise<{ lifeSkills: LifeSkillView[]; tasks: TaskView[]; quests?: QuestView[] } | null> => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const player = asOfToday(saved, Date.now());
@@ -65,9 +86,10 @@ export const list = query({
       const xp = xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0;
       return { id, xp, ...levelFromXp(xp) };
     });
+    const levelIn = (id: LifeSkillId) => lifeSkills.find((skill) => skill.id === id)!.level;
     const ticks = await ticksAround(ctx, player._id, player.day);
     const tasks = TASKS.map((task): TaskView => {
-      const { level } = lifeSkills.find((skill) => skill.id === task.lifeSkillId)!;
+      const level = levelIn(task.lifeSkillId);
       const { done, other, daysDone, refusal } = stateOf(task, ticks, player.day, level);
       return {
         ...task,
@@ -78,27 +100,41 @@ export const list = query({
         whyNot: refusal ?? undefined,
       };
     });
-    return { lifeSkills, tasks };
+    const quests = await Promise.all(
+      QUESTS.map(async (quest): Promise<QuestView> => {
+        const level = levelIn(quest.lifeSkillId);
+        const done = await questDone(ctx, player._id, quest.id);
+        const refusal = questRefusal(quest, { done, level, skillName: skillName(quest.lifeSkillId) });
+        return { ...quest, done, locked: level < quest.opensAtLevel, whyNot: refusal ?? undefined };
+      }),
+    );
+    return { lifeSkills, tasks, quests };
   },
 });
 
 /**
- * Ticks a task. The browser only says which one; what it pays is decided here.
+ * Ticks a task or a quest. The browser only says which one; what it pays is decided here.
  * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
  * objections, and nothing is removed: the player gets the difference in XP and no more energy.
+ * A quest pays its XP once ever. It may be the same outing as a task, and does not count as a day for a weekly one.
  */
 export const tick = mutation({
   args: { taskId: v.string(), day: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const player = await playerForChange(ctx);
     const task = findTask(args.taskId);
-    if (!task) throw new ConvexError("That task does not exist.");
+    const quest = findQuest(args.taskId);
+    const ticked = task ?? quest;
+    if (!ticked) throw new ConvexError("That task does not exist.");
     const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
     if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
-    const { id: taskId, lifeSkillId, rhythm, xp, energy } = task;
+    const { id: taskId, lifeSkillId, xp } = ticked;
+    const { rhythm, energy } = task ?? { rhythm: "once" as const, energy: 0 };
     const skill = await skillRow(ctx, player._id, lifeSkillId);
-    const ticks = await ticksAround(ctx, player._id, day);
-    const { other, refusal } = stateOf(task, ticks, day, levelFromXp(skill?.xp ?? 0).level);
+    const { level } = levelFromXp(skill?.xp ?? 0);
+    const { other, refusal } = task
+      ? stateOf(task, await ticksAround(ctx, player._id, day), day, level)
+      : { other: undefined, refusal: questRefusal(quest!, { done: await questDone(ctx, player._id, taskId), level, skillName: skillName(lifeSkillId) }) };
     if (refusal) throw new ConvexError(refusal);
 
     const now = Date.now();

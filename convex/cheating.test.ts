@@ -367,6 +367,17 @@ describe("made-up XP or energy", () => {
     for (const taskId of ["running-week-3", "running-week-6", "running-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
   });
 
+  test("a locked quest and a finished one are refused, also when it is sent many times at once", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
+    for (const taskId of ["running-first-new-town", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
+    const quest = tick("running-first-new-route");
+    const sent = await Promise.allSettled([quest(), quest(), quest(), quest()]);
+    expect(sent.filter((one) => one.status === "fulfilled")).toHaveLength(1);
+    await expectRefused(t, quest, "only be done once", "finished quest");
+  });
+
   test("two tasks of one activity never pay twice, in any order and also when they are sent at once", async () => {
     const taken = async (order: string[][]) => {
       const t = emptyGame();

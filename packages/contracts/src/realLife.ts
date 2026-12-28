@@ -11,6 +11,10 @@ export type LifeSkillId = z.infer<typeof lifeSkillId>;
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
 export type Rhythm = z.infer<typeof rhythm>;
 
+/** How often something in the activity log can be ticked. A quest is "once": it never opens again. */
+export const logRhythm = z.enum([...rhythm.options, "once"]);
+export type LogRhythm = z.infer<typeof logRhythm>;
+
 /**
  * A tick-box task (D-05). It names its reward; the amounts live in the economy file (D-47).
  * Daily tasks of the same skill and activity share one tick a day: the biggest one counts and replaces a smaller one
@@ -33,6 +37,22 @@ export type Task = z.infer<typeof taskSchema>;
 export const lifeSkillFileSchema = z.object({ id: lifeSkillId, name: z.string().min(1), tasks: z.array(taskSchema).min(1) });
 export type LifeSkillFile = z.infer<typeof lifeSkillFileSchema>;
 
+/** A quest: a real-life first that can be ticked once ever (docs/design/economy.md section 3.8). It pays XP only (D-52). */
+export const questSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  lifeSkillId,
+  label: z.string().min(1),
+  /** In plain words, for the player: the least that is enough, and what is fine as well. */
+  whatCounts: z.string().min(1),
+  /** The level in this life skill that opens the quest. */
+  opensAtLevel: z.number().int().min(1).max(99),
+});
+export type Quest = z.infer<typeof questSchema>;
+
+/** One file in content/quests/: the quests of one life skill. */
+export const questFileSchema = z.object({ id: lifeSkillId, quests: z.array(questSchema).min(1) });
+export type QuestFile = z.infer<typeof questFileSchema>;
+
 /** What one task pays. Only daily tasks pay energy (D-52). */
 export const rewardSchema = z.object({ xp: z.number().int().min(0), energy: z.number().int().min(0) });
 export type Reward = z.infer<typeof rewardSchema>;
@@ -43,12 +63,13 @@ export type Reward = z.infer<typeof rewardSchema>;
  */
 export const activityLogSchema = z.object({
   playerId: z.string(),
+  /** The id of a task or of a quest. The two never share one. */
   taskId: z.string(),
   lifeSkillId,
-  rhythm,
+  rhythm: logRhythm,
   /** The player's own day the tick counts for, as YYYY-MM-DD (D-78). */
   day: z.iso.date(),
-  /** Which day, week or month it fills. A task can be ticked once per period. */
+  /** Which day, week or month it fills, or "once" for a quest. A task or quest can be ticked once per period. */
   period: z.string(),
   ...rewardSchema.shape,
   loggedAt: z.number(),
