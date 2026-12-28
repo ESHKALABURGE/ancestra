@@ -22,6 +22,7 @@ export const EFFECT_GROUPS = {
   invisible: "evasion",
   cleanse: "cleanup",
   empowerExpose: "offenceSupport",
+  mana: "mana",
 } as const satisfies Record<SkillEffect["effect"], string>;
 export type EffectName = keyof typeof EFFECT_GROUPS;
 export type EffectGroup = (typeof EFFECT_GROUPS)[EffectName];

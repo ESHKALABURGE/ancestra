@@ -10,6 +10,11 @@ export type BodyPart = z.infer<typeof bodyPart>;
 /** Who a skill targets (docs/design/battle.md, the menu of skill effects). */
 export const TARGETS = ["oneEnemy", "allEnemies", "oneAlly", "allAllies", "self"] as const;
 
+/** The most mana a creature can hold, so the most a skill can cost (docs/design/battle.md section 7.3). */
+export const FULL_MANA = 10;
+/** The most mana one use of a skill gives to one creature. */
+export const MOST_MANA_GIVEN = 4;
+
 const strength = z.number().positive();
 const turns = z.number().int().positive();
 
@@ -34,6 +39,8 @@ export const skillEffectSchema = z.discriminatedUnion("effect", [
   z.object({ effect: z.literal("invisible") }),
   z.object({ effect: z.literal("cleanse") }),
   z.object({ effect: z.literal("empowerExpose"), kind: z.enum(["empower", "expose"]), strength, turns }),
+  /** Gives mana to the creature itself or to its side. Nothing takes mana away. */
+  z.object({ effect: z.literal("mana"), strength: z.number().int().min(1).max(MOST_MANA_GIVEN) }),
 ]);
 export type SkillEffect = z.infer<typeof skillEffectSchema>;
 
@@ -93,6 +100,11 @@ export const creatureSkillSchema = z
     /** A rare skill is found only in particular regions (D-28). */
     rare: z.boolean(),
     target: z.enum(TARGETS),
+    /**
+     * The mana it costs, the same for its EX version. Every file in content/classes/ says it: the content check
+     * refuses one that does not. Left out on a skill made before mana, its rarity decides (`costOf` in the battle rules).
+     */
+    cost: z.number().int().min(0).max(FULL_MANA).optional(),
     effects,
     /** The slightly stronger EX version (D-25). */
     exEffects: effects,

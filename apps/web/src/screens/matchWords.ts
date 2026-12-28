@@ -130,6 +130,7 @@ const MENU_NAMES: Record<Extract<BattleEvent, { type: "effectDidNothing" }>["eff
   invisible: "Invisible",
   cleanse: "Cleanse",
   empowerExpose: "Empower or expose",
+  mana: "Mana",
 };
 
 /** Why an effect did nothing. `target` is the name of the creature it was meant for. */

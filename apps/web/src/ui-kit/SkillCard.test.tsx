@@ -120,7 +120,7 @@ describe("ClassEmblemIcon and SkillMetricIcon", () => {
   });
 
   test("renders crisp 16-bit pixel SVG icons for every battle metric kind", () => {
-    expect(SKILL_METRIC_KINDS).toHaveLength(18);
+    expect(SKILL_METRIC_KINDS).toHaveLength(19);
     for (const kind of SKILL_METRIC_KINDS) {
       const out = html(<SkillMetricIcon kind={kind} size={14} />);
       expect(out, kind).toContain("<svg");

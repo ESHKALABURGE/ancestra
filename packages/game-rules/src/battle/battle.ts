@@ -133,6 +133,7 @@ export function startBattleWithEvents(
       ...creature,
       health: creature.stats.health,
       defeated: false,
+      mana: rules.settings.mana.start,
       effects: [],
       waits: {},
       cannotBeStunned: false,
