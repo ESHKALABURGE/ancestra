@@ -1,10 +1,11 @@
 // The stage both kinds of fight stand on: against wild creatures (BattleScreen) and against another player (PvpMatch).
 // It shows what the server sent and says what was pressed. It decides nothing.
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
+  Button,
   CreatureSprite,
   isUndiscoveredSkillCard,
   MysteryBattleCard,
@@ -25,13 +26,14 @@ import {
 import { cx } from "../ui-kit/cx";
 import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
-import { BOSS_WORD, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
+import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
+import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
-import { MiniCard, SkillBadge } from "./SkillBadge";
-import { fullWords, shortWords, skillBadge } from "./skillFacts";
+import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
+import { badgeTrend, costWords, fullWords, shortWords, skillBadge } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -40,7 +42,7 @@ type KnownSkill = Extract<FightSkill, { hidden?: false }>;
 
 /** One creature in a fight. Whoever watches is always `player`, on the left. */
 export type Fighter = Omit<BattleCreature, "side"> & { side: "player" | "wild" };
-type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "target" | "effects"> & { description?: string; exDescription?: string };
+type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "cost" | "target" | "effects" | "changed"> & { description?: string; exDescription?: string };
 
 /* ---------- a skill, ready to show ---------- */
 
@@ -57,6 +59,9 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
     classId: plain ? "wanderyn" : look.classId,
     level: plain ? null : rarityLevel(look.rarity, look.rare),
     badge: skillBadge(skill),
+    trend: badgeTrend(skill),
+    /** What on the creature changes its numbers for now. */
+    causes: (skill.changed?.causes ?? []).map((cause) => ({ words: causeWords(cause), less: cause.percent < 0 })),
     short: shortWords(skill),
     full: fullWords(skill),
     own: descriptionPhrase(skill),
@@ -64,8 +69,20 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
 }
 type FightCard = ReturnType<typeof fightCardOf>;
 
+/** One line for each thing that changes the numbers of a card right now. */
+const Causes = ({ causes }: { causes: FightCard["causes"] }) => (
+  <>
+    {causes.map(({ words, less }) => (
+      <span key={words} className={cx("anc-cause", less && "anc-cause--less")}>
+        <i aria-hidden="true">{less ? "▼" : "▲"}&nbsp;</i>
+        {words}.
+      </span>
+    ))}
+  </>
+);
+
 /** The big card, the small one a phone shows, and the words that open when it is pointed at. */
-function CardFaces({ card, children }: { card: FightCard; children?: ReactNode }) {
+function CardFaces({ card, fresh }: { card: FightCard; fresh?: boolean }) {
   const { skill, look } = card;
   return (
     <>
@@ -84,15 +101,16 @@ function CardFaces({ card, children }: { card: FightCard; children?: ReactNode }
           interactive={false}
           size="inspector"
         />
-        <SkillBadge badge={card.badge} />
+        <SkillBadge badge={card.badge} trend={card.trend} fresh={fresh} />
+        <ManaCost cost={skill.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} level={card.level} ex={skill.ex} />
+        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} cost={skill.cost} level={card.level} ex={skill.ex} trend={card.trend} fresh={fresh} />
       </span>
-      {children}
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
         <span>{card.full}</span>
+        <Causes causes={card.causes} />
         {card.own && <span className="anc-quiet">{card.own}</span>}
       </span>
     </>
@@ -158,11 +176,37 @@ function HealthBar({ name, health, fullHealth }: { name: string; health: number;
   );
 }
 
+const tooMuchWords = (cost: number) => `Not enough mana. It costs ${cost}.`;
+
+/** Its mana, a notch for each. `spends` is what the skill being looked at would take, and `gain` rises off the bar once. */
+function ManaBar({ name, mana, fullMana, spends = 0, gain }: { name: string; mana: number; fullMana: number; spends?: number; gain?: ManaGain }) {
+  return (
+    <div
+      className="anc-b-mana"
+      style={{ "--mana": mana, "--full": fullMana } as CSSProperties}
+      role="progressbar"
+      aria-label={`${name} mana`}
+      aria-valuemin={0}
+      aria-valuemax={fullMana}
+      aria-valuenow={mana}
+    >
+      {Array.from({ length: fullMana }, (_, notch) => (
+        <i key={notch} style={{ "--notch": notch } as CSSProperties} data-spends={(notch < mana && notch >= mana - spends) || undefined} />
+      ))}
+      {gain && (
+        <b key={gain.key} aria-hidden="true">
+          +{gain.amount}
+        </b>
+      )}
+    </div>
+  );
+}
+
 /** Every skill of a creature in words, the ones nobody has seen yet as a "?". For screen readers. */
 const skillsInWords = (creature: Fighter) =>
   creature.skills
     .map((card) => {
-      if (!isHidden(card)) return `${skillCardWords(card, PART_NAMES)}${card.waitTurns ? ` Waiting, ${turnsLeft(card.waitTurns)} left.` : ""}`;
+      if (!isHidden(card)) return `${skillCardWords(card, PART_NAMES)} ${costWords(card.cost)}`;
       return card.part === null ? "?" : skillCardWords({ hidden: true, part: card.part }, PART_NAMES);
     })
     .join(" ");
@@ -214,6 +258,9 @@ export function TurnOrder({
 
 /* ---------- the two teams ---------- */
 
+/** What stands on the number that a burn or a poison does, so it is never taken for a part of a hit. */
+const TICK_NAMES = { burn: "Burn", poison: "Poison", damageOverTime: "Hurt" };
+
 export interface ArenaProps {
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
@@ -225,6 +272,12 @@ export interface ArenaProps {
   bossId?: string | null;
   /** The move that waits for its target, and who may be its target. */
   aiming?: { name: string; targets: readonly string[] } | null;
+  /** The mana that the skill being looked at would take from the creature whose turn it is. */
+  spends?: number;
+  /** The last mana each creature gained, by its id. */
+  gains?: Readonly<Record<string, ManaGain>>;
+  /** The last damage of a burn on each creature: its own number rises once. */
+  ticks?: Ticks;
   inspectedId?: string | null;
   disabled?: boolean;
   onFighter: (id: string) => void;
@@ -234,7 +287,7 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   return (
     <div
       ref={arenaRef}
@@ -281,7 +334,9 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                       <strong>{name}</strong> {boss && <span>{BOSS_WORD}</span>} {creature.defeated && "Defeated"}
                     </span>
                     {boss && <PixelIcon name="crown" scale={2} className="anc-b-plate__crown" />}{" "}
-                    <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} /> <Effects effects={creature.effects} />{" "}
+                    <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+                    <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} spends={creature.id === turnId ? spends : 0} gain={gains?.[creature.id]} />{" "}
+                    <Effects effects={creature.effects} />{" "}
                     {(side === "wild" || creature.id !== turnId) && creature.skills.length > 0 && <span className="anc-sr-only">{skillsInWords(creature)}</span>}
                   </div>
                   <button
@@ -295,6 +350,11 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     onClick={() => onFighter(creature.id)}
                   >
                     <span className="anc-b-figure__ring" aria-hidden="true" />
+                    {(ticks?.[creature.id]?.list ?? []).map((tick, index) => (
+                      <span key={`${ticks![creature.id].key}-${index}`} className="anc-float-pop anc-float-pop--damage anc-b-tick" style={{ top: `${6 - index * 26}px` }}>
+                        {`${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
+                      </span>
+                    ))}
                     {fx &&
                       popups?.slice(0, 2).map((pop, index) => (
                         <span key={`${fx.key}-${index}`} className={cx("anc-float-pop", `anc-float-pop--${pop.tone}`)} style={{ top: `${6 - index * 26}px` }}>
@@ -350,23 +410,37 @@ export interface MoveToShow extends SkillToShow {
 }
 export interface HandChoice {
   skill: SkillToShow;
-  /** The move the server allows, or nothing while the skill is still waiting. */
+  /** The move the server allows, or nothing while the creature cannot pay for the skill. */
   move?: MoveToShow;
-  waitTurns: number;
 }
 
-/** The creature's own skills in their fixed order, ready or waiting, then any other move the server allows: the plain attack. */
+/** The creature's own skills in their fixed order, payable now or not, then any other move the server allows: the plain attack. */
 export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToShow[]): HandChoice[] {
   const own = actor.skills.filter((card): card is KnownSkill => !card.hidden);
   return [
-    ...own.map((skill) => ({ skill, move: moves.find(({ skillId }) => skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 })),
-    ...moves.filter(({ skillId }) => !own.some((skill) => skill.skillId === skillId)).map((move) => ({ skill: move, move, waitTurns: 0 })),
+    ...own.map((skill) => ({ skill, move: moves.find(({ skillId }) => skillId === skill.skillId) })),
+    ...moves.filter(({ skillId }) => !own.some((skill) => skill.skillId === skillId)).map((move) => ({ skill: move, move })),
   ];
 }
 
-const turnsLeft = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
-const waitingWords = ({ move, waitTurns }: HandChoice) =>
-  move ? "" : waitTurns > 0 ? ` Waiting, ${turnsLeft(waitTurns)} left.` : " It cannot be used right now.";
+const NOTHING_NEW: ReadonlySet<string> = new Set();
+/** The cards whose number is not what it was when this creature's cards were last seen. They pulse once. */
+function useFreshNumbers(creatureId: string, cards: readonly { card: FightCard }[]): ReadonlySet<string> {
+  const seen = useRef(new Map<string, string>());
+  const last = useRef("");
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(NOTHING_NEW);
+  const said = JSON.stringify([creatureId, ...cards.map(({ card }) => [card.skill.skillId, `${card.badge?.number}${card.trend}`])]);
+  useEffect(() => {
+    if (last.current === said) return;
+    last.current = said;
+    const [id, ...numbers] = JSON.parse(said) as [string, ...[string, string][]];
+    const changed = numbers.filter(([skillId, number]) => (seen.current.get(`${id} ${skillId}`) ?? number) !== number);
+    for (const [skillId, number] of numbers) seen.current.set(`${id} ${skillId}`, number);
+    setFresh(changed.length > 0 ? new Set(changed.map(([skillId]) => skillId)) : NOTHING_NEW);
+  }, [said]);
+  return fresh;
+}
+const restWords = (gives: number) => (gives > 0 ? `Rest. Gives ${gives} more mana.` : "Rest. Its mana is full already.");
 
 /** What to do next with the move that was picked. */
 const NEXT: Record<KnownSkill["target"], string> = {
@@ -384,6 +458,9 @@ export function Hand({
   picked,
   disabled,
   onPress,
+  onLook,
+  rest,
+  onRest,
   waitingFor,
   over = false,
 }: {
@@ -394,13 +471,20 @@ export function Hand({
   picked: string | null;
   disabled: boolean;
   onPress: (move: MoveToShow) => void;
+  /** The move that is pointed at, or nothing. */
+  onLook?: (skillId: string | null) => void;
+  /** What resting would give now, from the server. Nothing while somebody else chooses. */
+  rest?: { gives: number } | null;
+  onRest?: () => void;
   /** Somebody else is choosing. The cards then belong to the creature that comes next, to plan with. */
   waitingFor?: string;
   /** The fight is over. The cards only keep their place. */
   over?: boolean;
 }) {
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
+  const fresh = useFreshNumbers(actor.id, cards);
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
+  const lookAt = (event: SyntheticEvent) => onLook?.((event.target as Element).closest<HTMLElement>("[data-dock-skill]")?.dataset.dockSkill ?? null);
   return (
     <section
       className={cx("anc-b-deck", waitingFor !== undefined && "anc-b-deck--waiting")}
@@ -413,7 +497,7 @@ export function Hand({
           <h2>{reading.card.name}</h2>{" "}
           <p>
             <span>
-              {reading.card.full} <span className="anc-b-say__own">{reading.card.own}</span>
+              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{reading.card.own}</span>
             </span>{" "}
             <strong>{NEXT[reading.choice.skill.target]}</strong>
           </p>
@@ -426,19 +510,30 @@ export function Hand({
           <p>{waitingFor === undefined ? "Choose a move." : `${shortName(actor)} is your next one.`}</p>
         </div>
       )}
-      <div className="anc-b-hand anc-b-card-hand" role="group" aria-label="Moves" data-picked={reading ? true : undefined}>
+      <div
+        className="anc-b-hand anc-b-card-hand"
+        role="group"
+        aria-label="Moves"
+        data-picked={reading ? true : undefined}
+        onPointerOver={lookAt}
+        onPointerLeave={() => onLook?.(null)}
+        onFocus={lookAt}
+        onBlur={() => onLook?.(null)}
+      >
         {cards.map(({ choice, card }) => {
-          const { skill, move, waitTurns } = choice;
+          const { skill, move } = choice;
+          const tooMuch = !move && waitingFor === undefined;
           return (
             <button
               key={skill.skillId}
               type="button"
-              className={cx("anc-slot anc-b-move", !move && "anc-b-move--waiting", skill.skillId === picked && "anc-slot--read")}
+              className={cx("anc-slot anc-b-move", tooMuch && "anc-b-move--costly", skill.skillId === picked && "anc-slot--read")}
               disabled={disabled || !move}
               aria-pressed={skill.skillId === picked}
               aria-label={[
                 `${skill.name}${rarityName(card.level) ? `, ${rarityName(card.level)}` : ""}${skill.ex ? ", EX" : ""}.`,
-                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.${waitingFor === undefined || waitTurns > 0 ? waitingWords(choice) : ""}`,
+                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}. ${tooMuch ? tooMuchWords(skill.cost) : costWords(skill.cost)}`,
+                ...card.causes.map(({ words }) => `${words}.`),
                 card.own,
               ]
                 .filter(Boolean)
@@ -446,22 +541,18 @@ export function Hand({
               data-dock-skill={skill.skillId}
               onClick={() => move && onPress(move)}
             >
-              <CardFaces card={card}>
-                {!move && (waitingFor === undefined || waitTurns > 0) && (
-                  <span className="anc-b-wait" aria-hidden="true">
-                    {waitTurns > 0 ? (
-                      <>
-                        <b>{waitTurns}</b> {waitTurns === 1 ? "turn" : "turns"}
-                      </>
-                    ) : (
-                      "Not now"
-                    )}
-                  </span>
-                )}
-              </CardFaces>
+              <CardFaces card={card} fresh={fresh.has(skill.skillId)} />
             </button>
           );
         })}
+        {rest && !over && (
+          <Button className="anc-b-rest" disabled={disabled} aria-label={restWords(rest.gives)} onClick={onRest}>
+            <span>Rest</span>
+            <span className="anc-b-rest__gives" aria-hidden="true">
+              +{rest.gives}
+            </span>
+          </Button>
+        )}
       </div>
     </section>
   );
@@ -491,7 +582,10 @@ export function Inspector({
             <h2>
               {boss && <PixelIcon name="crown" scale={2} />} {shortName(creature)}
             </h2>
-            <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+            <div>
+              <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+              <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} />
+            </div>
           </div>
         </header>
         {creature.effects.length > 0 && (
@@ -512,7 +606,7 @@ export function Inspector({
                     <MysteryBattleCard partSlot={card.part ?? undefined} badgeText="Hidden" size="inspector" />
                   </span>
                   <span className="anc-slot__mini">
-                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} level={null} />
+                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} cost={null} level={null} />
                   </span>
                   <span className="anc-tip">
                     <b>{card.part ? `${PART_NAMES[card.part]}: ?` : "?"}</b>
@@ -521,13 +615,7 @@ export function Inspector({
                 </li>
               ) : (
                 <li key={card.skillId} className="anc-slot" data-inspect-skill={card.skillId}>
-                  <CardFaces card={fightCardOf(card, creature.classId)}>
-                    {(card.waitTurns ?? 0) > 0 && (
-                      <span className="anc-b-wait">
-                        <b>{card.waitTurns}</b> {card.waitTurns === 1 ? "turn" : "turns"}
-                      </span>
-                    )}
-                  </CardFaces>
+                  <CardFaces card={fightCardOf(card, creature.classId)} />
                 </li>
               ),
             )}
@@ -591,6 +679,10 @@ export function FightLog({
     </div>
   );
 }
+
+/** What the skill that is pointed at, or else the one that is picked, would take. Nothing for one the server does not allow now. */
+export const manaLookedAt = (moves: readonly Pick<MoveToShow, "skillId" | "cost">[] | null | undefined, picked: string | null, pointedAt: string | null) =>
+  (moves?.find(({ skillId }) => skillId === pointedAt) ?? moves?.find(({ skillId }) => skillId === picked))?.cost ?? 0;
 
 /* ---------- the moves being played, one after the other ---------- */
 

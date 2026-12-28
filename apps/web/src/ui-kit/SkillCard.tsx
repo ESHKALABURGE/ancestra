@@ -119,9 +119,6 @@ export interface MysteryBattleCardProps {
 function resolveBadgeTone(badgeText?: string): string | undefined {
   if (!badgeText) return undefined;
   const normalized = badgeText.trim().toLowerCase();
-  if (normalized.startsWith("wait") || normalized.includes("turn") || normalized.includes("cool")) {
-    return "anc-skill-card__badge--wait";
-  }
   if (normalized === "ready") {
     return "anc-skill-card__badge--ready";
   }

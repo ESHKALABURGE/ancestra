@@ -1,6 +1,7 @@
 import { useMutation } from "convex/react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { REST_ID } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
   Button,
   isUndiscoveredSkillCard,
@@ -31,7 +32,7 @@ import { afterFighterPress, afterMovePress } from "./BattleScreen";
 import { ConfirmButton } from "./ConfirmButton";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
-import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
@@ -233,6 +234,9 @@ export function parsePvpCastBeats(
           list.push(badge);
         }
       }
+    } else if (current && event.type === "manaGained") {
+      // The "+" rises off the bar of whoever gained it (ManaBar in FightStage.tsx). Here it only is who the skill reaches.
+      if (!current.targetIds.includes(event.targetId)) current.targetIds.push(event.targetId);
     } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
       if (!current.targetIds.includes(event.targetId)) {
         current.targetIds.push(event.targetId);
@@ -325,16 +329,19 @@ export function PvpMatch({
   const giveUp = useMutation(api.matches.forfeit);
   const { message, sending, send } = useSending();
   const [waiting, setWaiting] = useState(startWith);
+  /** The move that is pointed at: its part of the mana lights up. */
+  const [pointedAt, setPointedAt] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
   const [logOpen, setLogOpen] = useState(false);
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
-  const { fx, shown, playing, done, skip } = useFightPlayback({
+  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
     creatures: view.status === "notStarted" ? [] : view.creatures,
+    turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(fresh, view.creatures, view.youAre, nextKey)),
     first: initialActiveFx,
   });
@@ -474,6 +481,7 @@ export function PvpMatch({
     if (targetId !== undefined) playTargetLock();
     skip();
     setWaiting(null);
+    setPointedAt(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
   };
@@ -483,6 +491,10 @@ export function PvpMatch({
     playUiClick("soft");
     if ("send" in does) play(does.send.skillId);
     else setWaiting(does.wait);
+  };
+  const rest = () => {
+    playUiClick("confirm");
+    play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && playing) return skip();
@@ -562,6 +574,9 @@ export function PvpMatch({
         theirTitle={`${name}'s team`}
         turnId={isEnded ? null : turn?.creatureId}
         aiming={awaiting}
+        spends={manaLookedAt(turn?.moves, picked, pointedAt)}
+        gains={gains}
+        ticks={ticks}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}
@@ -580,6 +595,9 @@ export function PvpMatch({
           waitingFor={yourMoves || !going ? undefined : name}
           over={!going}
           onPress={press}
+          onLook={setPointedAt}
+          rest={going ? turn?.rest : null}
+          onRest={rest}
         />
       )}
       {!isEnded && giveUpChoice}

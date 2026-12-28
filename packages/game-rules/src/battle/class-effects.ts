@@ -9,7 +9,7 @@
 // and `BattleRules.afterTurnThatHit`), and the rules do the rest the same way they do for a skill.
 import { skillEffectSchema, type SkillEffect } from "../../../contracts/src/index.ts";
 import { randomIndex } from "../random";
-import type { DamageAdjustment } from "./damage";
+import type { DamageAdjustment, HitToAdjust } from "./damage";
 import { newEffectFrom } from "./effects";
 import { effectSide } from "./moves";
 import {
@@ -220,12 +220,15 @@ export function classEffectRules(settings: ClassEffectSettings): ClassEffectRule
     creature.classId !== undefined && Object.hasOwn(settings, creature.classId) ? settings[creature.classId] : undefined;
 
   return {
-    damageAdjustment: ({ attacker }) => {
-      const setting = settingOf(attacker);
-      if (setting?.kind !== "moreDamageWhile") return 0;
-      const isTrue = attacker.health < attacker.stats.health * setting.condition.share;
-      return isTrue ? setting.moreDamageShare : 0;
-    },
+    damageAdjustment: Object.assign(
+      ({ attacker }: HitToAdjust) => {
+        const setting = settingOf(attacker);
+        if (setting?.kind !== "moreDamageWhile") return 0;
+        const isTrue = attacker.health < attacker.stats.health * setting.condition.share;
+        return isTrue ? setting.moreDamageShare : 0;
+      },
+      { cause: ({ attacker }: HitToAdjust) => ({ kind: "classEffect" as const, effectId: settingOf(attacker)?.id ?? "" }) },
+    ),
 
     atBattleStart: ({ creature, battle }, rules, random) => {
       const setting = settingOf(creature);

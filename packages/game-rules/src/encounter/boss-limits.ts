@@ -46,6 +46,9 @@ export interface BossLimits {
   /** The lowest and the highest sharpness the group may have, each from 0 to 1 (battle.md 2.1). */
   leastSharpness: number;
   mostSharpness: number;
+  /** The least and the most mana the boss may gain each turn, when its entry says one (battle.md 7.2). */
+  leastManaGain: number;
+  mostManaGain: number;
   /** The least and the most the whole group may be worth, in tier points. The top of this file says how they are counted. */
   leastGroupStrength: number;
   mostGroupStrength: number;
@@ -83,6 +86,9 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   // It makes its smart choice from half the time to four times in five.
   leastSharpness: 0.5,
   mostSharpness: 0.8,
+  // From what every creature gains to half as much again.
+  leastManaGain: 2,
+  mostManaGain: 3,
   // The practice boss is worth 35. Below that nearly every group is too easy. At 45 the hardest ones
   // found, without own skills, are still beaten 1 time in 5, so a boss needs no more.
   leastGroupStrength: 35,
@@ -174,6 +180,11 @@ export function bossLimitProblems(
   // Which sharpness is allowed.
   if (boss.sharpness < limits.leastSharpness || boss.sharpness > limits.mostSharpness) {
     problems.push(`The group's sharpness is ${boss.sharpness}. A boss's sharpness ${range(limits.leastSharpness, limits.mostSharpness)}.`);
+  }
+
+  // How much mana the boss may gain.
+  if (boss.manaGain !== undefined && (boss.manaGain < limits.leastManaGain || boss.manaGain > limits.mostManaGain)) {
+    problems.push(`The boss gains ${boss.manaGain} mana each turn. A boss's mana gain ${range(limits.leastManaGain, limits.mostManaGain)}.`);
   }
 
   // How strong the group may be in total.
@@ -277,12 +288,12 @@ function checkLimits(limits: BossLimits): void {
   if (!(limits.leastSharpness >= 0 && limits.leastSharpness <= limits.mostSharpness && limits.mostSharpness <= 1)) {
     throw new Error("The sharpness limits must be from 0 to 1, the least no more than the most.");
   }
-  const amounts = [limits.leastGroupStrength, limits.leastExValue, limits.exGenePoints, limits.ownSkillPoints, limits.ownSkillNumberTimes];
+  const amounts = [limits.leastManaGain, limits.leastGroupStrength, limits.leastExValue, limits.exGenePoints, limits.ownSkillPoints, limits.ownSkillNumberTimes];
   if (amounts.some((amount) => !(amount >= 0 && Number.isFinite(amount)))) {
-    throw new Error("The strength, EX and own-skill limits must each be a number of 0 or more.");
+    throw new Error("The mana, strength, EX and own-skill limits must each be a number of 0 or more.");
   }
-  if (!(limits.leastGroupStrength <= limits.mostGroupStrength && limits.leastExValue <= limits.mostExValue)) {
-    throw new Error("The strength and EX limits must be numbers, the least no more than the most.");
+  if (!(limits.leastManaGain <= limits.mostManaGain && limits.leastGroupStrength <= limits.mostGroupStrength && limits.leastExValue <= limits.mostExValue)) {
+    throw new Error("The mana, strength and EX limits must be numbers, the least no more than the most.");
   }
   if (limits.allowedOwnSkillEffects.some((effect) => !Object.hasOwn(EFFECT_GROUPS, effect))) {
     throw new Error("The boss limits may allow only effects that are on the menu.");

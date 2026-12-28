@@ -895,7 +895,7 @@ export function playCardSelect(rootClassId?: AudioClassId, ex = false): void {
 }
 
 /**
- * Soft muted double wood-knock (140Hz -> 105Hz) for cooldown or locked card feedback.
+ * Soft muted double wood-knock (140Hz -> 105Hz) for a card that cannot be pressed.
  */
 export function playCardDisabled(): void {
   const target = acquireTarget(false);

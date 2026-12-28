@@ -273,6 +273,14 @@ const SENTENCES: [string, BattleEvent, string][] = [
     { type: "recovery", byId: "mine-b", skillId: "made-up-mend", targetId: "mine-b", amount: 8, healthLeft: 98 },
     "Your Birch 2 recovered 8 Health. It has 98 Health now.",
   ],
+  ["mana given to a friend", { type: "manaGained", ...from, targetId: "mine-b", amount: 2, manaLeft: 7 }, "Your Birch 2 gained 2 mana. It has 7 mana now."],
+  [
+    "mana that found a full bar",
+    { type: "effectDidNothing", ...from, targetId: "mine-b", effect: "mana", reason: "fullMana" },
+    "Mana did nothing: Your Birch 2 already has full mana.",
+  ],
+  ["Rest", { type: "rested", creatureId: "mine-b", amount: 2, manaLeft: 7 }, "Your Birch 2 rested and gained 2 mana. It has 7 mana now."],
+  ["Rest on a full bar", { type: "rested", creatureId: "mine-b", amount: 0, manaLeft: 10 }, "Your Birch 2 rested. Its mana was already full."],
   ["the player's side winning", { type: "ended", winner: "player" }, "The fight is over. Your team won."],
   ["the wild side winning", { type: "ended", winner: "wild" }, "The fight is over. The wild creatures won."],
 ];
@@ -297,6 +305,8 @@ test("every kind of event, every reason an effect did nothing and every reason o
     suddenDeathDamage: true,
     damageOverTime: true,
     recovery: true,
+    manaGained: true,
+    rested: true,
     ended: true,
   };
   const didNothing: Record<DidNothingReason, true> = {
@@ -306,6 +316,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     strongerAlreadyThere: true,
     nothingToRemove: true,
     fullHealth: true,
+    fullMana: true,
     targetDefeated: true,
     noEnemyChosen: true,
   };
@@ -376,7 +387,7 @@ test("a skill card the player may read says its part, its name, what it does and
 test("a skill the player has not discovered shows only its body part and a ?", () => {
   expect(skillCardWords({ hidden: true, part: "crown" }, PARTS)).toBe("Crown: ?");
   // Whatever else arrived with a "?" card is never put into words.
-  const withMore = { hidden: true as const, part: "tail" as const, key: "hidden:wild-1:tail", waitTurns: null };
+  const withMore = { hidden: true as const, part: "tail" as const, key: "hidden:wild-1:tail" };
   expect(skillCardWords(withMore, PARTS)).toBe("Tail: ?");
 });
 

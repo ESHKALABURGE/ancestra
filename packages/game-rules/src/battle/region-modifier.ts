@@ -15,7 +15,7 @@
 //   `rulesForPvpFight`   a fight between two players, which never has a modifier
 import type { Region } from "../../../contracts/src/index.ts";
 import { WANDERYN_CLASS_ID } from "./class-circle";
-import type { DamageAdjustment } from "./damage";
+import type { DamageAdjustment, HitToAdjust } from "./damage";
 import type { BattleRules } from "./state";
 
 /** How much more damage the class a region favours deals there, in percent (battle.md 6.2). To be tuned after playing. */
@@ -79,7 +79,9 @@ export function regionModifierAdjustment(modifier: RegionModifier | undefined): 
   // Copied out, so changing the region's data later cannot change a fight that has started.
   const { classId } = modifier;
   const share = modifier.damagePercent / 100;
-  const adjustment: DamageAdjustment = ({ attacker }) => (attacker.classId === classId ? share : 0);
+  const adjustment: DamageAdjustment = Object.assign(({ attacker }: HitToAdjust) => (attacker.classId === classId ? share : 0), {
+    cause: () => ({ kind: "region" as const }),
+  });
   builtHere.add(adjustment);
   return adjustment;
 }

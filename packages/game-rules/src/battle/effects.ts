@@ -7,7 +7,7 @@
 import type { SkillEffect } from "../../../contracts/src/index.ts";
 import type { Random } from "../random";
 import type { EffectName } from "../skills";
-import { adjustedDamage, type DamageAdjustment } from "./damage";
+import { adjustedDamage, type DamageAdjustment, type HitToAdjust } from "./damage";
 import { STRENGTH_MEANINGS } from "./settings";
 import {
   DAMAGE_OVER_TIME_KINDS,
@@ -122,8 +122,15 @@ export function newEffectFrom(
 }
 
 /** Empower: the attacker deals more damage. The first damage adjustment. */
-export const empowerAdjustment: DamageAdjustment = ({ attacker }) =>
-  STRENGTH_MEANINGS.shareFor(effectOn(attacker, "empower")?.size ?? 0);
+export const empowerAdjustment: DamageAdjustment = Object.assign(
+  ({ attacker }: HitToAdjust) => STRENGTH_MEANINGS.shareFor(effectOn(attacker, "empower")?.size ?? 0),
+  {
+    cause: ({ attacker }: HitToAdjust) => {
+      const { byId = attacker.id, skillId = null } = effectOn(attacker, "empower") ?? {};
+      return { kind: "empower" as const, byId, skillId };
+    },
+  },
+);
 
 /** Expose: the target takes more damage. The second damage adjustment. */
 export const exposeAdjustment: DamageAdjustment = ({ target }) =>

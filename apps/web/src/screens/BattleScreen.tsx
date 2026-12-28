@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { api } from "../../../../convex/_generated/api";
-import type { BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
+import { REST_ID, type BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
   Button,
   extractCreaturePartLooks,
@@ -35,7 +35,7 @@ import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWord
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
-import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand } from "./FightStage";
+import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
@@ -237,6 +237,9 @@ export function parseEventCastBeats(
           list.push(badge);
         }
       }
+    } else if (current && event.type === "manaGained") {
+      // The "+" rises off the bar of whoever gained it (ManaBar in FightStage.tsx). Here it only is who the skill reaches.
+      if (!current.targetIds.includes(event.targetId)) current.targetIds.push(event.targetId);
     } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
       if (!current.targetIds.includes(event.targetId)) {
         current.targetIds.push(event.targetId);
@@ -400,6 +403,8 @@ export function BattleScreen({
   const [sending, setSending] = useState(false);
   /** The move that was pressed and not sent: it waits for its target, or on a phone for a second press. */
   const [waiting, setWaiting] = useState(startWith);
+  /** The move that is pointed at: its part of the mana lights up. */
+  const [pointedAt, setPointedAt] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
   const [logOpen, setLogOpen] = useState(false);
   const endedId = view.status === "over" && view.endedBy === "reset" ? view.encounterId : null;
@@ -411,11 +416,12 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
-  const { fx, shown, playing, done, skip } = useFightPlayback({
+  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
     creatures: view.status === "notStarted" ? [] : view.creatures,
+    turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parseEventCastBeats(fresh, view.creatures, namesIn(view), nextKey)),
     first: initialActiveFx,
   });
@@ -555,15 +561,20 @@ export function BattleScreen({
     if (targetId !== undefined) playTargetLock();
     skip();
     setWaiting(null);
+    setPointedAt(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
   };
-  const press = (move: TurnMove) => {
+  const press = (move: MoveToShow) => {
     if (!turn) return;
     const next = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
     playUiClick("soft");
     if ("send" in next) play(next.send.skillId);
     else setWaiting(next.wait);
+  };
+  const rest = () => {
+    playUiClick("confirm");
+    play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && playing) return skip();
@@ -618,6 +629,9 @@ export function BattleScreen({
         turnId={isEnded ? null : turn?.creatureId}
         bossId={view.bossId}
         aiming={awaiting}
+        spends={manaLookedAt(turn?.moves, picked, pointedAt)}
+        gains={gains}
+        ticks={ticks}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}
@@ -627,7 +641,20 @@ export function BattleScreen({
         arenaRef={arenaRef}
       />
       {/* When the fight is over the cards of the last turn stay where they are, so the stage does not move. */}
-      {hand && <Hand actor={hand.actor} actorName={names.creature(hand.actor.id)} choices={handOf(hand.actor, hand.moves)} picked={picked} disabled={sending || !turn} over={!turn} onPress={press} />}
+      {hand && (
+        <Hand
+          actor={hand.actor}
+          actorName={names.creature(hand.actor.id)}
+          choices={handOf(hand.actor, hand.moves)}
+          picked={picked}
+          disabled={sending || !turn}
+          over={!turn}
+          onPress={press}
+          onLook={setPointedAt}
+          rest={turn?.rest}
+          onRest={rest}
+        />
+      )}
       {runAwayChoice}
       <FightLog lines={view.events.map((event) => eventSentence(event, names))} from={view.eventsFrom} open={logOpen} onOpen={setLogOpen} />
       {inspected && (

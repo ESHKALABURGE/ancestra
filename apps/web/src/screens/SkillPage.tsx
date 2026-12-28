@@ -1,8 +1,9 @@
 import { Rarity, rarityName } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { Over } from "./Over";
-import { MiniCard, SkillBadge } from "./SkillBadge";
+import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
 import type { CardFacts } from "./skillCardOf";
+import { costWords } from "./skillFacts";
 
 /** On the card of a skill the player has met, but has on no creature. */
 export const SEEN_ONLY = "You have seen this. No creature of yours has it.";
@@ -31,13 +32,17 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
       <div className="anc-skillpage__art">
         {card.art ? <img src={card.art} alt="" /> : <span className="anc-mini__none">?</span>}
         <SkillBadge badge={card.badge} />
+        <ManaCost cost={card.cost} />
         <Rarity level={card.level} />
       </div>
       <div className="anc-skillpage__words">
         <h2>
           {card.name} {card.level !== null && <small>{rarityName(card.level)}</small>}
         </h2>
-        <p>{card.full}</p>
+        <p>
+          {card.full}
+          {card.cost !== null && <span className="anc-sr-only"> {costWords(card.cost)}</span>}
+        </p>
         {card.own && <p className="anc-quiet">{card.own}</p>}
         {card.seen ? <p className="anc-skillpage__seen">{SEEN_ONLY}</p> : card.badge && <ExMeter card={card} />}
         {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
@@ -47,7 +52,7 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         <div className="anc-skillpage__row">
           {cards.map((one, index) => (
             <button key={one.part.part} type="button" className={cx("anc-minibtn", index === open && "anc-minibtn--on")} aria-pressed={index === open} onClick={() => onOpen(index)}>
-              <MiniCard art={one.art} name={one.name} badge={one.badge} level={one.level} />
+              <MiniCard art={one.art} name={one.name} badge={one.badge} cost={one.cost} level={one.level} />
             </button>
           ))}
         </div>

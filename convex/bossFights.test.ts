@@ -723,7 +723,7 @@ test("a boss can use a skill of its own that no class has", async () => {
     ex: false,
     target: PLACEHOLDER_BOSS_SKILL.target,
     effects: PLACEHOLDER_BOSS_SKILL.effects,
-    waitTurns: null,
+    cost: expect.any(Number),
     // It is in no class file, so there is no picture of it to name.
     classId: PLACEHOLDER_BOSS_SKILL.classId,
     rare: PLACEHOLDER_BOSS_SKILL.rare,
@@ -780,12 +780,11 @@ test("a browser is sent nothing about a boss group that it would not be sent abo
             key: `hidden:${creature.id}:${BODY_PARTS[part]}`,
             part: BODY_PARTS[part],
             partVisual: { part: BODY_PARTS[part], classId: expect.any(String), rare: expect.any(Boolean) },
-            waitTurns: null,
           });
           // And a skill that has not been seen used is nowhere in the answer.
           expect(text).not.toContain(skillId);
         }
-        expect(skill.waitTurns).toBeNull();
+        expect("cost" in skill).toBe(!skill.hidden);
       });
     });
   }

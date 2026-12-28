@@ -322,21 +322,36 @@ test("a move is refused in plain words, and a refused move changes nothing", asy
   await expect(move("placeholder-red-mantle-1", mine.id)).rejects.toThrow("That skill does not take a target.");
   expect(await fight.saved()).toEqual(before);
 
-  // The made-up Stun waits five turns after it is used.
-  await move("placeholder-red-crown-1", "wild-1");
-  for (let count = 0; count < 12; count += 1) {
-    const now = await fight.view();
-    if (now.turn!.creatureId === mine.id) break;
-    await fight.person.mutation(api.battles.move, attack(now));
-  }
-  const later = await fight.view();
-  expect(later.turn!.creatureId).toBe(mine.id);
-  expect(later.creatures.find((creature) => creature.id === mine.id)!.skills.find((skill) => skill.part === "crown")).toMatchObject({
-    skillId: "placeholder-red-crown-1",
-    waitTurns: STARTING_BATTLE_RULES.settings.waits.stun,
-  });
-  expect(later.turn!.moves.map((one) => one.skillId)).not.toContain("placeholder-red-crown-1");
-  await expect(move("placeholder-red-crown-1", "wild-1")).rejects.toThrow("That skill is not ready yet.");
+  // The made-up Stun costs 3 mana. With less, it is not offered, and it is refused.
+  expect(mine).toMatchObject({ mana: 5, fullMana: 10 });
+  expect(mine.skills.find((skill) => skill.part === "crown")).toMatchObject({ skillId: "placeholder-red-crown-1", cost: 3 });
+  const [battle] = await fight.battles();
+  const poor = before.battle.fighters.map((fighter: { id: string }) => (fighter.id === mine.id ? { ...fighter, mana: 2 } : fighter));
+  await fight.t.run((ctx) => ctx.db.patch(battle._id, { battle: { ...before.battle, fighters: poor } }));
+  expect((await fight.view()).turn!.moves.map((one) => one.skillId)).not.toContain("placeholder-red-crown-1");
+  await expect(move("placeholder-red-crown-1", "wild-1")).rejects.toThrow("Your creature does not have enough mana for that skill.");
+});
+
+test("Rest is always offered: it takes no target, ends the turn and gives 2 extra mana", async () => {
+  const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
+  await fight.person.mutation(api.battles.start, {});
+  const { turn } = await fight.view();
+  expect(turn!.rest).toEqual({ gives: 2 });
+  await expect(fight.person.mutation(api.battles.move, { skillId: "rest", targetId: "wild-1" })).rejects.toThrow("That skill does not take a target.");
+  const { events } = await fight.person.mutation(api.battles.move, { skillId: "rest" });
+  expect(events[0]).toEqual({ type: "rested", creatureId: turn!.creatureId, amount: 2, manaLeft: 7 });
+});
+
+test("a fight saved before creatures had mana goes on, with the mana a fight starts with", async () => {
+  const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
+  await fight.person.mutation(api.battles.start, {});
+  const { battle } = await fight.saved();
+  const [{ _id }] = await fight.battles();
+  const without = battle.fighters.map(({ mana: _mana, ...fighter }: { mana: number }) => ({ ...fighter, waits: {} }));
+  await fight.t.run((ctx) => ctx.db.patch(_id, { battle: { ...battle, fighters: without } }));
+  const view = await fight.view();
+  expect(view.creatures.map((creature) => creature.mana)).toEqual(view.creatures.map(() => 3));
+  expect((await play(fight)).result).not.toBeNull();
 });
 
 test("a move with no fight, or after the fight is over, is refused in plain words", async () => {
@@ -525,7 +540,7 @@ test("a region's modifier reaches the fight's rules", async () => {
 test("after a fight the team starts the next one at full Health with nothing on it", async () => {
   const fight = await inAFight({ seed: 5, table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});
-  // Each creature uses its Stun when it can, which then waits five turns, so skills are waiting when the fight ends.
+  // Each creature uses its Stun when it can pay for it, so mana has been spent when the fight ends.
   const stun: Chooser = (view) =>
     view.turn!.moves.some((move) => move.skillId === "placeholder-red-crown-1")
       ? { skillId: "placeholder-red-crown-1", targetId: "wild-1" }
@@ -534,10 +549,10 @@ test("after a fight the team starts the next one at full Health with nothing on 
   expect(result).not.toBeNull();
   const after = await fight.view();
   const mine = (view: Going) => view.creatures.filter((creature) => creature.side === "player");
-  // The first fight left its mark: Health lost and skills waiting.
+  // The first fight left its mark: Health lost and mana spent or saved.
   expect(mine(after).some((creature) => creature.health < creature.fullHealth)).toBe(true);
-  expect(mine(after).some((creature) => creature.skills.some((skill) => skill.waitTurns! > 0))).toBe(true);
-  // Nothing about Health, effects or waits is ever written onto the player's creatures. (A win does add EX points
+  expect(mine(after).some((creature) => creature.mana !== STARTING_BATTLE_RULES.settings.mana.start)).toBe(true);
+  // Nothing about Health, effects or mana is ever written onto the player's creatures. (A win does add EX points
   // to a gene, card #59; that is checked in convex/exProgress.test.ts.)
   const rows = await fight.t.run((ctx) => ctx.db.query("creatures").collect());
   expect(rows.map((row) => Object.keys(row).sort())).toEqual(
@@ -557,7 +572,8 @@ test("after a fight the team starts the next one at full Health with nothing on 
     expect(creature.fullHealth).toBe(STARTING_PLAIN_STATS.health);
     expect(creature.health).toBe(creature.fullHealth - lost);
     expect(creature.defeated).toBe(false);
-    expect(creature.skills.map((skill) => skill.waitTurns)).toEqual([0, 0, 0, 0, 0]);
+    const { start, eachTurn } = STARTING_BATTLE_RULES.settings.mana;
+    expect(creature.mana).toBe(next.turn!.creatureId === creature.id ? start + eachTurn : start);
     const landedNow = next.events.filter((event) => event.type === "effectApplied" && event.targetId === creature.id);
     expect(creature.effects).toHaveLength(landedNow.length);
   }
@@ -686,7 +702,7 @@ test("a team with a creature the game cannot read is told so in plain words and 
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null });
 });
 
-test("the battle screen is told what a player may see: skills, EX versions, waits, targets and turn order", async () => {
+test("the battle screen is told what a player may see: skills, EX versions, costs, mana, targets and turn order", async () => {
   const exArms = genes("blue", { arms: { skillId: "placeholder-blue-arms-1", ex: true, exPoints: 100 } });
   const fight = await inAFight({ seed: 3, team: [exArms, "blue"], table: TEST_TABLE_IDS.oneExHunter });
   await fight.person.mutation(api.battles.start, {});
@@ -705,7 +721,7 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     ex: true,
     target: "oneEnemy",
     effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }],
-    waitTurns: 0,
+    cost: 2,
     classId: "placeholder-blue",
     rare: false,
     artAssetKey: "placeholder-blue-arms-1",
@@ -715,7 +731,7 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     effects: [{ effect: "strike", strength: plainStrength }],
   });
 
-  // The creature whose turn it is: every ready skill and the plain attack, each with who it may be aimed at.
+  // The creature whose turn it is: every skill it can pay for and the plain attack, each with who it may be aimed at.
   const actor = view.creatures.find((creature) => creature.id === view.turn!.creatureId)!;
   const moves = view.turn!.moves;
   // A player's own creature never has a "?" card (battle.md 5.2).
@@ -724,6 +740,7 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     skillId: PLAIN_ATTACK_ID,
     name: "Plain attack",
     part: null,
+    cost: 0,
     ex: false,
     target: "oneEnemy",
     effects: [{ effect: "strike", strength: STARTING_BATTLE_RULES.settings.plainAttackStrength }],
@@ -747,15 +764,16 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     turnsLeft: expect.any(Number),
   });
 
-  // A wild creature lists its five parts. Its EX skill shows as EX once it has been seen used, and how long a
-  // wild creature's skills still wait is never sent.
+  // A wild creature lists its five parts. Its EX skill shows as EX once it has been seen used. Its mana is
+  // there for everyone to see, and what a skill costs only once the skill can be read.
   await play(fight, attack, 4);
   const wild = (await fight.view()).creatures.find((creature) => creature.side === "wild")!;
   expect(wild.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
   const discovered = wild.skills.filter((skill) => !skill.hidden);
   expect(discovered.length).toBeGreaterThan(0);
   for (const skill of discovered) expect(skill).toMatchObject({ ex: true });
-  for (const skill of wild.skills) expect(skill.waitTurns).toBeNull();
+  expect(wild).toMatchObject({ mana: expect.any(Number), fullMana: 10 });
+  for (const skill of wild.skills) expect("cost" in skill).toBe(!skill.hidden);
 });
 
 test("nothing that would let a player predict the wild side is ever sent", async () => {
@@ -780,11 +798,11 @@ test("nothing that would let a player predict the wild side is ever sent", async
       for (const card of creature.skills) {
         expect(card.hidden === true).toBe(!used.has(wildGenes.get(creature.id)![card.part!].skillId));
         if (!card.hidden) continue;
-        expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual", "waitTurns"]);
+        expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual"]);
         expect(card.partVisual).toEqual({ part: card.part, classId: expect.any(String), rare: expect.any(Boolean) });
       }
       expect(Object.keys(creature).sort()).toEqual(
-        ["className", "classId", "defeated", "effects", "fullHealth", "health", "id", "side", "skills"].sort(),
+        ["className", "classId", "defeated", "effects", "fullHealth", "fullMana", "health", "id", "mana", "side", "skills"].sort(),
       );
     }
   }

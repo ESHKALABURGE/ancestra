@@ -70,7 +70,7 @@ export const fightScreenCss = `
 .anc-b-figure--targetable.anc-b-figure--player .anc-b-figure__ring { box-shadow: 0 0 0 3px #A6E48B, 0 0 14px 4px rgba(80, 170, 60, 0.85), inset 0 0 14px rgba(80, 170, 60, 0.7); }
 .anc-b-figure--safe .anc-b-figure__sprite-wrap { filter: brightness(0.6); }
 .anc-b-figure--defeated .anc-b-figure__sprite-wrap { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
-.anc-b-figure--defeated .anc-b-hp, .anc-b-figure--defeated .anc-b-effects { visibility: hidden; }
+.anc-b-figure--defeated .anc-b-hp, .anc-b-figure--defeated .anc-b-mana, .anc-b-figure--defeated .anc-b-effects { visibility: hidden; }
 @keyframes anc-b-aim { from { transform: scale(0.94); } to { transform: scale(1.05); } }
 @media (hover: hover) { .anc-b-figure:hover { z-index: 3; } .anc-b-figure__hit:hover .anc-b-figure__sprite-wrap { filter: drop-shadow(0 0 10px rgba(255, 225, 125, 0.95)); } }
 
@@ -80,6 +80,19 @@ export const fightScreenCss = `
 .anc-b-hp > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#9BE06A, #4A8F2E 60%, #33691C); transition: width 420ms var(--anc-soft-ease); }
 .anc-b-hp[data-low] > i { background: linear-gradient(#FF9A6E, #C2452F 60%, #7D1C10); }
 .anc-b-hp > b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--anc-color-white); font: 800 0.94rem/1 var(--anc-font-body); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+/* Mana hangs under Health: a notch for each point, filled as far as --mana goes. The number itself moves, so a gain runs through the notches. */
+@property --mana { syntax: "<number>"; inherits: true; initial-value: 0; }
+.anc-b-mana { position: relative; justify-self: center; display: flex; gap: 2px; width: calc(100% - 14px); height: 11px; margin: -6px auto 0; padding: 2px 3px; border-radius: 0 0 8px 8px; background: #120C1A; box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 0 3.5px #A0713A, 0 5px 6px rgba(0, 0, 0, 0.5); transition: --mana 420ms var(--anc-soft-ease); }
+.anc-b-mana > i { position: relative; flex: 1; overflow: hidden; border-radius: 1.5px; background: #26304A; }
+.anc-b-mana > i::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#A6EEFF, #2F9FE6 55%, #1658A8); transform: scaleX(clamp(0, var(--mana) - var(--notch), 1)); transform-origin: left; }
+.anc-b-mana > i[data-spends] { box-shadow: 0 0 7px 1px #BFF0FF; }
+.anc-b-mana > i[data-spends]::before { background: linear-gradient(#FFF, #8FE0FF 60%, #3FA8EA); }
+.anc-b-mana > b { position: absolute; z-index: 2; left: clamp(12%, 100% * var(--mana) / var(--full), 90%); bottom: 2px; color: #C9F5FF; font: 800 1.3rem/1 var(--anc-font-body); text-shadow: 0 0 3px #04142E, 0 0 3px #04142E, 0 2px 3px #04142E, 0 0 8px #04142E; opacity: 0; animation: anc-b-gain 1100ms ease-out; pointer-events: none; }
+.anc-b-tick { --anc-hit-delay: 0ms; }
+.anc-b-say .anc-cause { color: #B4F29C; }
+.anc-b-say .anc-cause--less { color: #FFB3A6; }
+@keyframes anc-b-gain { 0% { opacity: 0; transform: translate(-50%, 4px); } 18% { opacity: 1; transform: translate(-50%, -8px); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -36px); } }
+@keyframes anc-b-gain-still { 0%, 100% { opacity: 0; transform: translate(-50%, -14px); } 20%, 75% { opacity: 1; transform: translate(-50%, -14px); } }
 .anc-b-effects { position: absolute; bottom: calc(100% + 8px); display: flex; justify-content: center; gap: 7px; pointer-events: auto; }
 .anc-b-effect { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #6D3A2C, #2B0E09 75%); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 2px #C2452F, 0 0 0 3.5px var(--anc-rim-dark); }
 .anc-b-effect[data-good] { background: radial-gradient(circle at 38% 28%, #4F6B3C, #14240E 75%); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 2px #6FB053, 0 0 0 3.5px var(--anc-rim-dark); }
@@ -94,15 +107,17 @@ export const fightScreenCss = `
 .anc-b-say--picked { position: absolute; bottom: 100%; margin-bottom: 14px; padding: 8px 26px; border-radius: 99px; background: rgba(28, 16, 9, 0.86); box-shadow: 0 0 0 2px var(--anc-rim-gold); }
 .anc-b-say--picked, .anc-b-say--picked p { display: flex; align-items: baseline; gap: 12px; }
 .anc-b-say--picked p > span { display: none; }
-.anc-b-hand { --gap: min(32px, 2.4cqw); --card: min(192px, 23.5vh, calc((100cqw - 5 * var(--gap)) / 6 - 0.1px)); display: grid; grid-template-columns: repeat(auto-fit, var(--card)); justify-content: center; gap: var(--gap); width: 100%; }
+/* Resting stands above the last card. */
+.anc-b-rest.anc-button { position: absolute; z-index: 1; grid-column-end: -1; right: 0; bottom: calc(100% + 32px); display: inline-flex; align-items: center; gap: 9px; height: 48px; min-height: 0; padding: 0 20px 0 24px; font-size: 1.12rem; white-space: nowrap; }
+.anc-b-rest__gives { display: inline-flex; align-items: center; gap: 9px; font: 800 1.12em/1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
+.anc-b-rest__gives::before { content: ""; width: 27px; height: 31px; background: var(--anc-crystal) center / contain no-repeat; }
+.anc-b-hand { position: relative; --gap: min(32px, 2.4cqw); --card: min(192px, 23.5vh, calc((100cqw - 5 * var(--gap)) / 6 - 0.1px)); display: grid; grid-template-columns: repeat(auto-fit, var(--card)); justify-content: center; gap: var(--gap); width: 100%; }
 .anc-b-hand .anc-slot { width: var(--card); height: calc(var(--card) * 1.365); }
 .anc-b-hand .anc-slot:disabled { cursor: default; }
 .anc-b-hand .anc-slot__card, .anc-b-hand .anc-mini { transition: filter 150ms, opacity 150ms; }
-.anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--waiting .anc-slot__card, .anc-b-move--waiting .anc-mini { filter: brightness(0.5) saturate(0.6); }
+.anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--costly .anc-slot__card, .anc-b-move--costly .anc-mini { filter: brightness(0.5) saturate(0.6); }
 .anc-b-hand .anc-slot--read { transform: translateY(-10px); }
 .anc-b-hand .anc-slot--read .anc-skill-card { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 22px 4px #FFAB2E; }
-.anc-b-wait { position: absolute; z-index: 9; left: 50%; top: 42%; display: grid; place-items: center; align-content: center; width: 78px; height: 78px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 38% 28%, #6D5A44, #221509 75%); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 0 0 3px #A9927A, 0 0 0 5.5px var(--anc-rim-dark), 0 6px 10px rgba(0, 0, 0, 0.6); color: #F6E3BC; font: 700 0.88rem/1.1 var(--anc-font-body); pointer-events: none; }
-.anc-b-wait > b { font-size: 1.7rem; line-height: 1; }
 
 /* ---------- top right: what happened, and running away ---------- */
 .anc-b-log { position: absolute; z-index: 32; right: 236px; top: 16px; }
@@ -279,37 +294,43 @@ export const fightScreenCss = `
   .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: 63.5cqh; }
   .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: 33cqh; z-index: 2; }
   .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
-  .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) - 4px); gap: 3px; width: 88px; }
+  .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) - 13px); gap: 3px; width: 88px; }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-hp > b { font-size: 0.8rem; }
+  .anc-b-mana { gap: 1px; width: calc(100% - 10px); height: 8px; margin-top: -4px; padding: 1.5px 2px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
+  .anc-b-mana > b { font-size: 1.06rem; }
   .anc-b-plate__crown { left: -16px; top: -10px; }
   /* next to the bar, on the side of the middle: there is no room above the first one */
-  .anc-b-effects { bottom: -4px; left: calc(100% + 7px); gap: 5px; }
+  .anc-b-effects { bottom: 0; left: calc(100% + 7px); gap: 5px; }
   .anc-b-figure--wild .anc-b-effects { left: auto; right: calc(100% + 7px); flex-direction: row-reverse; }
   .anc-b-effect { width: 24px; height: 24px; }
   .anc-b-effect svg { width: 15px; height: 15px; }
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }
 
-  .anc-b-deck { grid-row: 3; justify-items: stretch; gap: 14px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); box-shadow: 0 -2px 0 var(--anc-color-sunlight-deep), 0 -5px 10px rgba(0, 0, 0, 0.45); }
-  /* As tall as the longest words any skill has (the name and three lines), so the cards do not jump when one is picked. */
-  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: auto; min-height: 82px; margin: 0; padding: 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
+  .anc-b-deck { grid-row: 3; justify-items: stretch; gap: 12px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); box-shadow: 0 -2px 0 var(--anc-color-sunlight-deep), 0 -5px 10px rgba(0, 0, 0, 0.45); }
+  /* As tall as the longest words any skill has (the name, what to do next, and three lines), so the cards do not jump when one is picked. */
+  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: auto; min-height: 104px; margin: 0; padding: 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
   .anc-b-say h2 { font-size: 1.06rem; }
-  /* The name and what to do next on one line, the words under them. */
-  .anc-b-deck .anc-b-say--picked { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  /* The name and what to do next beside Rest, the words under all three. */
+  .anc-b-deck .anc-b-say--picked { grid-template-rows: 22px 22px auto; align-content: start; gap: 0; }
+  .anc-b-say--picked h2, .anc-b-say--picked strong { margin-right: 156px; line-height: 22px; }
   .anc-b-say--picked h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .anc-b-say--picked p { display: contents; }
-  .anc-b-say--picked p > span { display: block; grid-row: 2; grid-column: 1 / -1; }
+  .anc-b-say--picked p > span { display: block; grid-row: 3; padding-top: 3px; line-height: 1.25; }
   /* The skill told in its own words is with the creature, a press away. Here are the numbers. */
   .anc-b-say--picked .anc-b-say__own { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-b-say--picked strong { color: var(--anc-color-gold-bright); }
   .anc-b-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
+  /* Beside the words. While a skill is read it moves up next to its name, so there is always a way to rest instead. */
+  .anc-b-rest.anc-button { bottom: calc(100% + 12px + 30px); height: 44px; padding: 0 14px 0 18px; font-size: 1rem; }
+  .anc-b-hand[data-picked] .anc-b-rest { bottom: calc(100% + 12px + 60px); }
+  .anc-b-rest__gives::before { width: 24px; height: 28px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 68px; aspect-ratio: auto; }
-  .anc-b-hand .anc-mini__name { height: 26px; white-space: nowrap; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 63px; aspect-ratio: auto; }
+  .anc-b-hand .anc-mini { --anc-mini-name: 26px; }
+  .anc-b-hand .anc-mini__name { white-space: nowrap; }
   .anc-b-hand .anc-slot:nth-child(3n + 1) .anc-shape { left: -5px; }
-  .anc-b-wait { top: 40%; width: 58px; height: 58px; font-size: 0.75rem; }
-  .anc-b-wait > b { font-size: 1.25rem; }
 
   .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
   .anc-b-clock b { font-size: 1.25rem; }
@@ -329,7 +350,6 @@ export const fightScreenCss = `
   .anc-b-look__cards .anc-mini img, .anc-b-look__cards .anc-mini__none { height: 62px; aspect-ratio: auto; }
   .anc-b-look__cards .anc-tip { position: static; display: flex; gap: 2px; width: auto; margin: 0; padding: 0; background: none; box-shadow: none; font-size: 0.94rem; line-height: 1.3; opacity: 1; visibility: visible; }
   .anc-b-look__cards .anc-tip > b { font-size: 1rem; }
-  .anc-b-look__cards .anc-b-wait { left: 37px; top: 50%; }
 
   .anc-b-shell--ended .anc-b-log { right: 14px; top: 12px; }
   .anc-b-shell--ended .anc-b-log__sheet { right: -7px; }
@@ -360,7 +380,7 @@ export const fightScreenCss = `
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 44px; }
   .anc-b-deck { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }
 `;
 
 export function FightScreenStyles() {

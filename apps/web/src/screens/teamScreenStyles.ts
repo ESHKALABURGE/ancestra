@@ -26,6 +26,7 @@ export const teamScreenCss = `
 .anc-skillpage__story { margin-top: auto; }
 .anc-ex { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .anc-skillpage__row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 118px); justify-content: center; gap: 22px; padding-top: 6px; }
+.anc-skillpage__art .anc-mana { --anc-mana: 60px; }
 .anc-skillpage__row .anc-mini img { height: 84px; aspect-ratio: auto; }
 
 /* ---------- the page ---------- */
@@ -152,7 +153,8 @@ export const teamScreenCss = `
   .anc-skillpage__row .anc-mini { padding: 3px; }
   .anc-skillpage__row .anc-mini img { height: auto; aspect-ratio: 1; }
   .anc-skillpage__row .anc-mini__name { display: none; }
-  .anc-skillpage__row .anc-mini .anc-shape { --anc-shape: 30px; }
+  .anc-skillpage__row .anc-mini .anc-shape { --anc-shape: 28px; }
+  .anc-skillpage__row .anc-mini .anc-mana { --anc-mana: 22px; }
   .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { height: 176px; }
   .anc-skillpage h2 small { font-size: 0.94rem; }
   .anc-skillpage__art .anc-shape { --anc-shape: 70px; left: -10px; top: -14px; }

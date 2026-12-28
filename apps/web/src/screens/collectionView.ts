@@ -24,7 +24,8 @@ export function ownSkills(creatures: readonly OwnCreature[]): OwnSkill[] {
   for (const creature of creatures) {
     for (const part of creature.parts) {
       if (!part.skill) continue;
-      const card = cardOf(creature, part);
+      // Here a skill stands on its own, so it has its own numbers and not those of the creature it is found on.
+      const card = cardOf(creature, { ...part, skill: { ...part.skill, effects: part.skill.basicEffects ?? part.skill.effects } });
       if (!isRootClassId(card.classId)) continue;
       const known = found.get(part.skillId);
       found.set(part.skillId, {

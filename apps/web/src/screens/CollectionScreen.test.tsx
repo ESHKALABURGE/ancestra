@@ -3,6 +3,7 @@ import { getFunctionName } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { CollectionScreen, CollectionView } from "./CollectionScreen";
+import { cardOf } from "./skillCardOf";
 import { classCounts, fill, firstShown, ownSkills, pressCreature, pressSkill, skillRows, teamFirst, type Shown } from "./collectionView";
 import { called, madeUpCreature, madeUpPart, madeUpParts } from "./creature.testkit";
 import type { OwnCreature, OwnPart } from "./CreatureLook";
@@ -157,4 +158,12 @@ describe("the Collection page", () => {
     expect(view({ grid: "skills" })).toMatch(/aria-pressed="false">Creatures<\/button><button type="button" aria-pressed="true">Skills</);
     expect(read(view())).not.toContain("\u2014");
   });
+});
+
+test("a skill on its own has its own number, and the same skill among a creature's cards has the creature's", () => {
+  const [first] = both;
+  const strike = (strength: number) => [{ effect: "strike" as const, strength }];
+  const strong = { ...first, parts: first.parts.map((part) => ({ ...part, skill: part.skill && { ...part.skill, effects: strike(14), basicEffects: strike(10) } })) } as typeof first;
+  expect(ownSkills([strong]).every(({ card }) => card.badge?.number === "10")).toBe(true);
+  expect(cardOf(strong, strong.parts[0]).badge?.number).toBe("14");
 });

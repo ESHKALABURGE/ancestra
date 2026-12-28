@@ -312,7 +312,7 @@ describe("SkillCard", () => {
     expect(out).not.toContain("\u2014");
   });
 
-  test("supports interactive button, selected glow, disabled cooldown state, and click handling", () => {
+  test("supports interactive button, selected glow, disabled state, and click handling", () => {
     const onClick = vi.fn();
 
     const selectedOut = html(
@@ -339,7 +339,6 @@ describe("SkillCard", () => {
         skillId="flame-whip"
         name="Flame Whip"
         description="Lashes one enemy with fire."
-        badgeText="Wait 1"
         interactive
         disabled
         onClick={onClick}
@@ -349,8 +348,6 @@ describe("SkillCard", () => {
     expect(disabledOut).toContain('disabled=""');
     expect(disabledOut).toContain("anc-skill-card--disabled");
     expect(disabledOut).toContain('data-disabled="true"');
-    expect(disabledOut).toContain("anc-skill-card__badge--wait");
-    expect(disabledOut).toContain("Wait 1");
   });
 
   test("renders mystery mode and MysteryBattleCard with carved ? emblem and zero secret leaks", () => {

@@ -13,7 +13,7 @@ import type { AmbientSceneId, AudioBus } from "./types";
  * Builds the global SkillCard audio hook set backed by #484 elemental card foley:
  * - Hovering an enabled card plays the pentatonic parchment brush + marimba ping.
  * - Pressing an enabled card plays the shrine wood clack + root-class elemental signature (+ EX shimmer).
- * - Pressing a disabled/cooldown card plays the muted double cedar knock.
+ * - Pressing a disabled card plays the muted double cedar knock.
  */
 export function createDefaultSkillCardAudioHooks(): SkillCardAudioHooks {
   return {

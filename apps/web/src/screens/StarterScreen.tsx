@@ -26,7 +26,8 @@ import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
 import { PART_NAMES } from "./CreatureDetails";
 import { OnboardingStyles } from "./onboardingStyles";
-import { MiniCard } from "./SkillBadge";
+import { ManaCost, MiniCard } from "./SkillBadge";
+import { costWords } from "./skillFacts";
 
 type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
 
@@ -38,6 +39,8 @@ export interface ResolvedStarterSkillCard {
   name: string;
   description: string;
   originStory?: string;
+  /** The mana it costs, when the server says it. */
+  cost?: number;
   skillId?: string;
   rootClassId: CreatureClassId;
   rarity?: SkillRarity;
@@ -151,6 +154,7 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
       name: skill.name,
       description: resolveStarterSkillDescription(skill),
       originStory,
+      cost: skill.cost,
       skillId: visual.skillId,
       rootClassId: cardClassId,
       rarity: visual.rarity,
@@ -224,7 +228,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                 type="button"
                 className="anc-slot"
                 aria-pressed={readPart === card.part}
-                aria-label={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}`}
+                aria-label={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}${card.cost === undefined ? "" : ` ${costWords(card.cost)}`}`}
                 onClick={() => setReadPart(readPart === card.part ? null : card.part)}
               >
                 <span className="anc-slot__card">
@@ -242,9 +246,10 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                     size="inspector"
                     interactive={false}
                   />
+                  <ManaCost cost={card.cost} />
                 </span>
                 <span className="anc-slot__mini">
-                  <MiniCard art={card.artUrl ?? null} name={card.name} badge={null} level={rarityLevel(card.rarity, card.rare)} />
+                  <MiniCard art={card.artUrl ?? null} name={card.name} badge={null} cost={card.cost} level={rarityLevel(card.rarity, card.rare)} />
                 </span>
               </button>
             </li>

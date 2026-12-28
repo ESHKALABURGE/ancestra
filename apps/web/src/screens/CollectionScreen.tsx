@@ -21,7 +21,9 @@ import { CreatureDetails, PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { SkillPage } from "./SkillPage";
+import { ManaCost } from "./SkillBadge";
 import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
+import { costWords } from "./skillFacts";
 import { useCreatureChoices } from "./teamChoice";
 
 const GRIDS = [
@@ -155,8 +157,9 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
             one?.kind === "hidden" ? (
               <HiddenSkill key={`${shown.classId} ${one.id}`} place={one} />
             ) : one?.kind === "seen" ? (
-              <button key={one.id} type="button" className="anc-square anc-square--seen" aria-label={`${cardLabel(one.card, false)}, seen but not yours`} aria-haspopup="dialog" onClick={() => onCard(one.id)}>
+              <button key={one.id} type="button" className="anc-square anc-square--seen" aria-label={`${cardLabel(one.card, false)}, seen but not yours${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`} aria-haspopup="dialog" onClick={() => onCard(one.id)}>
                 <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
               </button>
             ) : one ? (
@@ -164,11 +167,12 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
                 key={one.id}
                 type="button"
                 className={cx("anc-square", one.ex && "anc-square--ex")}
-                aria-label={cardLabel(one.card, one.ex)}
+                aria-label={`${cardLabel(one.card, one.ex)}${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`}
                 aria-pressed={lit(one)}
                 onClick={() => onShown(pressSkill(shown, one.id))}
               >
                 <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
               </button>
             ) : (

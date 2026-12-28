@@ -4,7 +4,7 @@ import type { CreatureSkill, SkillEffect } from "../../../../packages/contracts/
 import type { SkillMetricKind } from "../ui-kit/SkillCardIcons";
 
 /** The shapes a badge can have. `plain` is a round one with a picture instead of a number. */
-export type BadgeShape = "damage" | "heal" | "burn" | "poison" | "shield" | "faster" | "slower" | "exposed" | "stronger" | "plain";
+export type BadgeShape = "damage" | "heal" | "burn" | "poison" | "shield" | "faster" | "slower" | "exposed" | "stronger" | "mana" | "plain";
 
 export interface SkillBadge {
   shape: BadgeShape;
@@ -12,6 +12,17 @@ export interface SkillBadge {
   number: string | null;
   icon: SkillMetricKind;
 }
+
+/** Which way something on the creature moves the number on the badge, or nothing while it is the creature's normal one. */
+export type Trend = "up" | "down" | null;
+export function badgeTrend({ effects: [now], changed }: Pick<SkillToSay, "effects"> & { changed?: { normal: readonly SkillEffect[] } }): Trend {
+  const normal = changed?.normal[0];
+  if (!now || !normal || !("strength" in now) || !("strength" in normal) || now.strength === normal.strength) return null;
+  return now.strength > normal.strength ? "up" : "down";
+}
+
+/** What a skill costs, for those who listen: the crystal on a card is only a picture. */
+export const costWords = (cost: number) => `Costs ${cost} mana.`;
 
 export interface SkillToSay {
   target?: CreatureSkill["target"];
@@ -53,6 +64,8 @@ export function skillBadge({ effects }: SkillToSay): SkillBadge | null {
       return first.kind === "empower"
         ? { shape: "stronger", number: `${first.strength}%`, icon: "empower" }
         : { shape: "exposed", number: `${first.strength}%`, icon: "expose" };
+    case "mana":
+      return { shape: "mana", number: `+${first.strength}`, icon: "mana" };
     case "stun":
     case "provoke":
     case "invisible":
@@ -125,6 +138,8 @@ function sentence(effect: SkillEffect, who: string, numbers: boolean, more: bool
         `${many || !self ? `Makes ${who} take` : "Takes"} ${effect.strength}% more damage for ${turns(effect.turns)}.`,
       );
     }
+    case "mana":
+      return say(`Gives ${who} mana.`, `Gives ${who} ${effect.strength} mana.`);
     default: {
       const missing: never = effect;
       return missing;

@@ -15,7 +15,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 | | Stays the same | Generated |
 |---|---|---|
-| **Skills** | The 13 effects a skill can be built from, how combos work, how many effects a skill may have, how many skills are common, uncommon and rare | All 150 skills: name, power, EX version, story, and which ones are rare |
+| **Skills** | The 14 effects a skill can be built from, how combos and mana work, how many effects a skill may have, how many skills are common, uncommon and rare | All 150 skills: name, power, cost, EX version, story, and which ones are rare |
 | **Classes** | The six classes and Wanderyn: name, look, story, core effect, and who is strong against whom | Nothing |
 | **Regions** | Wakeshore, Cinderback and Underglow: name, theme, order, their place on the painted island, how hard each one is, and how much a favoured class gains | Which class region 2 favours |
 | **Maps** | Nine maps a region, 15 by 15 tiles, the seven tile types and the rules every map obeys | The layout of all 27 maps, the start tile, the crossings, the safe paths, the boss tile and the landmarks |
@@ -29,7 +29,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 ### 2.1 The skills
 
-- **All 150 skills are new:** a new name, power and story.
+- **All 150 skills are new:** a new name, power, cost and story.
 - **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five: four ordinary ones and a rare one. Season 1 uses the four ordinary ones, and the AI writes a skill that suits each picture, so a picture of wings gets a skill that makes sense for wings. Today's 30 rare pictures stay in the practice world. If one of them stood for a common skill, a real rare one would no longer stand out.
 - **The 30 rare skills get new pictures** (section 2.3).
 - **They follow Jason's written rules:** `content/classes/README.md` ("Rules for designing a skill") and, for the stories, `docs/design/creatures.md` section 1.6. For example, no two skills do the same thing, Emberoth's damage over time is always burn and Noctharn's is always poison.
@@ -63,7 +63,8 @@ The AI may do anything inside the limits. The limits are public, so all four can
 | Any starter | The game can be played with it | Round #359 |
 | A good team against the boss | Wins about 1 in 3 | `content/economy.json` |
 | The size of each class's bonuses | Stays as it is, unless we agree that the AI may change it | Jason's question, #507 |
-| How strong a skill of each level may be | Set from the practice world | To do |
+| How strong a skill of each level may be | **Proposed:** counted in points, a skill is worth 10 and 5 more for each mana it costs. A common is within 10 points of that, an uncommon from 0 to 20 points above it, a rare 15 to 45 above it. Common costs 0 to 5, uncommon 1 to 6, rare 4 to 8 | `content/classes/README.md`, "What a skill is worth" |
+| How much mana a skill may give | **Proposed:** after its cost, never more than Rest gives, which is 2. At most 3 to one friend and 4 to each teammate. One to three such skills in a class, and up to five in one class that feeds its team | `content/classes/README.md`, "Mana" |
 | How strong a hidden combination may be, and how many there are | Set from fights played by the computer | To do |
 | How far the boss is from the start, and how many fights a day of walking gives | Close to the practice world | To do |
 | The boss itself | The public boss limits, and the fights the computer plays against it | `docs/design/battle.md` section 3.5 |
@@ -121,7 +122,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 Until this is done, anything new that is tied to one map or one skill will have to be done again. Please build new landmarks and skill art so that they can be moved.
 
-**Skill animations need no new art for each skill, and the seed does not wait for them.** This is the way Jasper's side proposed: an animation belongs to one of the 13 effects, never to a skill. The 13 effects stay the same, so a generated skill has its animation the moment it exists, and nobody has to see the secret world first.
+**Skill animations need no new art for each skill, and the seed does not wait for them.** This is the way Jasper's side proposed: an animation belongs to one of the 14 effects, never to a skill. The 14 effects stay the same, so a generated skill has its animation the moment it exists, and nobody has to see the secret world first.
 
 - The server sends each skill's effects and whom it hits, and the screen plays the animation that fits.
 - The colours and shapes can come from the class, as they do today, and the skill's own picture can appear in it. So two skills with the same effect can still look different.
