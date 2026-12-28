@@ -4,7 +4,7 @@ import { api } from "../../../../convex/_generated/api";
 import { notePage, notePlayer } from "../errors/crash";
 import { noteTabs } from "../errors/steps";
 import { newVersionMayOpen, updateOnTheWay } from "../loading/newVersion";
-import { fetchAhead, page, picturesAhead } from "../loading/page";
+import { fetchAhead, page, picturesAhead, picturesDone } from "../loading/page";
 import {
   AppShell,
   Button,
@@ -33,8 +33,6 @@ import type { OwnCreature } from "./CreatureLook";
 import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
 import { HomeScreen } from "./HomeScreen";
-import { MomentStage } from "./moments/MomentStage";
-import { Champion, Openings } from "./moments/Openings";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -60,10 +58,13 @@ export const SignInScreen = page(() => import("./SignInScreen").then((code) => c
 const CreatePlayerScreen = page(() => import("./CreatePlayerScreen").then((code) => code.CreatePlayerScreen), ShrineLoadingScreen);
 const StarterScreen = page(() => import("./StarterScreen").then((code) => code.StarterScreen), ShrineLoadingScreen);
 
+// Nothing can be celebrated in the first moments, so this comes after everything Home shows.
+const Celebrations = page(() => import("./moments/Celebrations").then((code) => code.Celebrations), () => null);
+
 /** The pages somebody who plays can open, the likely next one first. A fight is played on the World page. */
 const NEXT_PAGES = Object.values(SCREENS);
 /** Every page there is. A test that draws the whole game waits for this first. */
-export const loadEveryPage = () => Promise.all([...NEXT_PAGES, SignInScreen, CreatePlayerScreen, StarterScreen].map((one) => one.load()));
+export const loadEveryPage = () => Promise.all([...NEXT_PAGES, Celebrations, SignInScreen, CreatePlayerScreen, StarterScreen].map((one) => one.load()));
 
 /** The family records are a page of their own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
 const RECORDS = "records";
@@ -260,8 +261,11 @@ export function Game({
   useEffect(() => newVersionMayOpen({ calm: () => calmNow.current.calm, page: () => calmNow.current.screen }), []);
 
   // Somebody who is signed in starts on Home, so everything else can come after it.
+  const [homeIsDone, setHomeIsDone] = useState(false);
   useEffect(() => {
-    if (inLiveGame) void fetchAhead(NEXT_PAGES);
+    if (!inLiveGame) return;
+    void picturesDone().then(() => setHomeIsDone(true));
+    void fetchAhead(NEXT_PAGES);
   }, [inLiveGame]);
   // And the cards of the team last: the first fight and the Team page show them all at once.
   const cards = inLiveGame && creatures ? cardPictures(teamIn(creatures)).join(" ") : "";
@@ -355,9 +359,7 @@ export function Game({
         onMarkAllRead={handleMarkAllRead}
       />
       {/* Next to the frame, so nothing that opens on a page covers it. */}
-      <Openings key={me.displayName} player={me.displayName} />
-      {screen === "pvp" && <Champion player={me.displayName} />}
-      <MomentStage />
+      {(homeIsDone || screen !== HOME_DESTINATION) && <Celebrations player={me.displayName} onPvp={screen === "pvp"} />}
       <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
     </>
   );

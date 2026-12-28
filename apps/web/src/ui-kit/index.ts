@@ -264,17 +264,14 @@ export {
   SkillCard,
   MysteryBattleCard,
   SKILL_CARD_MAX_TILT_DEG,
-  registerSkillCardAudioHooks,
-  getSkillCardAudioHooks,
   type SkillCardProps,
   type SkillCardMetric,
-  type SkillCardAudioInfo,
-  type SkillCardAudioHooks,
   type MysteryBattleCardProps,
   type PartSlot,
   type SkillCardSize,
   type SkillCardMode,
 } from "./SkillCard";
+export { getSkillCardAudioHooks, registerSkillCardAudioHooks, type SkillCardAudioHooks, type SkillCardAudioInfo } from "./skillCardSounds";
 export {
   ClassEmblemIcon,
   SkillMetricIcon,

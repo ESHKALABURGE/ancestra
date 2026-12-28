@@ -1,5 +1,5 @@
 // What the Collection page shows for what was pressed. No markup here, so every rule can be tested on its own.
-import { bodyPart, type BodyPart } from "../../../../packages/contracts/src/index.ts";
+import { BODY_PARTS, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { isRootClassId, ROOT_CLASS_IDS, type RootClassId } from "../ui-kit";
 import { classOf, type OwnCreature } from "./CreatureLook";
 import { cardOf, seenCard, type CardFacts, type SkillBook } from "./skillCardOf";
@@ -50,7 +50,7 @@ export type SkillPlace = ({ kind: "own" } & OwnSkill) | { kind: "seen"; id: stri
  * many there are. Until it has, nothing stands there.
  */
 export function skillRows(skills: readonly OwnSkill[], classId: RootClassId, book?: SkillBook | null): (SkillPlace | null)[] {
-  return bodyPart.options.flatMap((part) => {
+  return BODY_PARTS.flatMap((part) => {
     const own = skills.filter((skill) => skill.classId === classId && skill.part === part);
     const seen = (book?.discovered ?? []).filter((one) => one.part === part && one.skill.classId === classId && !own.some(({ id }) => id === one.skillId));
     const hidden = Math.max(0, (book?.count[classId]?.[part] ?? 0) - own.length - seen.length);
