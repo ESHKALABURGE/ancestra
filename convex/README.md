@@ -124,17 +124,26 @@ The button "Rush hatch" on the breeding page makes an egg ready at once, so test
 
 **Before Season 1:** set `RUSH_HATCH_ON` to `false` in `convex/testingHelp.ts` and deploy. The button is then gone from the page and the server refuses to rush an egg. Nothing else needs to change.
 
-## Reaching a level on the test server
+## Test tools, on the test server only
 
-Breeding, rare creatures and the locked region open at the total levels in `content/economy.json`, which take weeks of tasks. To try them sooner, somebody with access to the Convex project can give a player the XP. It is a command, not a button: a browser cannot call it.
+So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**, and **Make EX** is on the page of a skill (`convex/testTools.ts`).
 
-1. **Mark the test server, once.** Never do this on the live one (no `--prod`): without it, the command refuses to run.
-   ```bash
-   npx convex env set TEST_SERVER yes
-   ```
-2. **Raise a player to a total level**, by the name they have in the game:
-   ```bash
-   npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'
-   ```
+**Mark the test server, once.** The server asks for this setting at every press, and the site shows the buttons only where the server says they work. Without it there are no buttons and every call is refused. **Never do this on the live server** (no `--prod`).
+```bash
+npx convex env set TEST_SERVER yes
+```
+
+- They change only what belongs to whoever presses them.
+- **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server), and press **Fill my team**. Both windows have to stay in sight, or a player counts as away.
+- **Start over** needs new players to be able to join. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
+- **End my day** moves what you did back by one day. It does not give back energy wagered today, and eggs keep their time.
+
+### Reaching a level for somebody else
+
+The same as the button for levels, as a command, for somebody with access to the Convex project. A browser cannot call it, and it needs the setting above.
+
+```bash
+npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'
+```
 
 It gives just enough XP, to the lowest skills first, and never lowers a level. To try losing a level, tick a task first, run the command, then remove the task. The locked region also needs a win over the region 2 boss, which this does not give.

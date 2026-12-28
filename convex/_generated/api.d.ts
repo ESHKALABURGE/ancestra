@@ -76,6 +76,7 @@ import type * as starterClasses from "../starterClasses.js";
 import type * as tasks from "../tasks.js";
 import type * as team from "../team.js";
 import type * as testServer from "../testServer.js";
+import type * as testTools from "../testTools.js";
 import type * as testingHelp from "../testingHelp.js";
 import type * as tournamentSettings from "../tournamentSettings.js";
 import type * as tournamentShape from "../tournamentShape.js";
@@ -163,6 +164,7 @@ declare const fullApi: ApiFromModules<{
   tasks: typeof tasks;
   team: typeof team;
   testServer: typeof testServer;
+  testTools: typeof testTools;
   testingHelp: typeof testingHelp;
   tournamentSettings: typeof tournamentSettings;
   tournamentShape: typeof tournamentShape;

@@ -7,3 +7,10 @@
  * server refuses.
  */
 export const RUSH_HATCH_ON: boolean = true;
+
+/**
+ * Whether this server is the test server: only there do the test tools work (convex/testTools.ts). Its private setting
+ * TEST_SERVER says so (convex/README.md). It is not a line of code on purpose, so the same code does nothing on the live
+ * server, which must never have that setting.
+ */
+export const onTestServer = (): boolean => process.env.TEST_SERVER === "yes";

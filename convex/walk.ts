@@ -105,7 +105,7 @@ const CLOSED_FOR_NOW = "That region is closed to you for now, because you remove
 const DECIDE_FIRST = "Try or leave the wild creatures you beat first.";
 
 /** Refuses a player who has something to finish before they may walk or travel. */
-async function mustBeFree(ctx: MutationCtx, player: Doc<"players">) {
+export async function mustBeFree(ctx: MutationCtx, player: Doc<"players">) {
   if (await openFight(ctx, player._id)) throw new ConvexError("Finish your fight first.");
   const contest = await contestOf(ctx, player._id, Date.now());
   if (contest) throw new ConvexError(contest.reason);
