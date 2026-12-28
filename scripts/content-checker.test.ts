@@ -65,3 +65,12 @@ test("a class needs a common skill for every part, or no starter could be drawn 
     "classes/red.json: no common skill (tier 1) for the eyes, so a starter cannot be drawn",
   ]);
 });
+
+test("a quest has its own shape, and cannot share an id with a task", () => {
+  const quest = { id: "r1", lifeSkillId: "running", label: "First run", whatCounts: "Any run.", opensAtLevel: 1 };
+  const file = (change: object) => ({ path: "quests/running.json", text: JSON.stringify({ id: "running", quests: [{ ...quest, ...change }] }) });
+  const task = { id: "r1", lifeSkillId: "running", activity: "Run", label: "Ran", rhythm: "daily" };
+  expect(problems(file({}))).toEqual([]);
+  expect(problems(file({ opensAtLevel: 0 }))[0]).toMatch(/^quests\/running\.json: quests\.0\.opensAtLevel: /);
+  expect(problems(file({}), skill("running", [task])).join()).toContain("r1");
+});
