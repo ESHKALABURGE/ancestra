@@ -477,6 +477,17 @@ test("what happened is a row for every turn, newest first, and says so when noth
   expect(html).toMatch(/<b>-30<\/b>/);
 });
 
+test("a fight that has only just begun opens with who goes first, and one that is opened again does not", () => {
+  const opens = (view: FightView) => renderToStaticMarkup(<BattleScreen view={view} onLeave={() => {}} justBegun />);
+  const sign = (view: FightView) => /<h2 role="status">([^<]*)<\/h2>/.exec(opens(view))?.[1];
+  expect(sign(going())).toBe("Your Alder goes first");
+  const events: Battle["events"] = [{ type: "skillUsed", byId: "wild-1", skillId: "plain-attack", ex: false, targetId: "mine-a" }];
+  // The server has played their turn already. They still go first.
+  expect(sign(going({ events, eventCount: 1 }))).toBe("Wild Cedar goes first");
+  expect(sign(going({ events, eventCount: 1, kind: "boss", bossId: "wild-1" }))).toBe("The boss goes first");
+  expect(page(going())).not.toContain('role="status">Your Alder goes first');
+});
+
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
   ["won", "win", "played", "You won. You stay where you are."],
   ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],

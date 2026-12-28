@@ -689,7 +689,7 @@ export function BattleScreen({
           picked={picked}
           disabled={sending || !turn}
           over={!turn}
-          soon={playing}
+          soon={playing || move !== null}
           onPress={press}
           onLook={setPointedAt}
           rest={turn?.rest}

@@ -626,7 +626,7 @@ export function PvpMatch({
           disabled={sending || !yourMoves}
           waitingFor={yourMoves || !going ? undefined : name}
           over={!going}
-          soon={playing}
+          soon={playing || move !== null}
           onPress={press}
           onLook={setPointedAt}
           rest={going ? turn?.rest : null}
