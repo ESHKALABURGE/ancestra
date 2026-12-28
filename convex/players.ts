@@ -4,6 +4,7 @@ import { playerSchema } from "../packages/contracts/src/index.ts";
 import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { BLANK, HIDDEN_CHARACTERS, NOT_ALLOWED } from "./creatures";
 import { checkMayJoin, joining as howToJoin, type Joining } from "./invites";
 import { asOfToday, findPlayer, requireUserId } from "./session";
 import { newStarter } from "./starter";
@@ -77,7 +78,9 @@ export const create = mutation({
     if (await findPlayer(ctx)) throw new ConvexError("You already have a player.");
     checkMayJoin(args.inviteCode);
     const displayName = args.displayName.trim();
-    if (displayName.length < 1 || displayName.length > 24) throw new ConvexError("Use a name of 1 to 24 letters.");
+    // The same as for a creature's name: nothing that cannot be seen, and nothing that turns the words after it around.
+    if (NOT_ALLOWED.test(displayName)) throw new ConvexError(HIDDEN_CHARACTERS);
+    if (displayName.replace(BLANK, "").length < 1 || displayName.length > 24) throw new ConvexError("Use a name of 1 to 24 letters.");
     const day = dayFor(args.resetTime, args.timeZone);
     const starter = newStarter(args.classId, Math.random);
     if (!starter) throw new ConvexError("Pick a class for your first creature.");

@@ -222,18 +222,18 @@ export const skillBook = query({
 const NOT_YOURS = "You can only name your own creatures.";
 const RELEASED = "You have released that creature, so it cannot be named.";
 const TOO_LONG = `Use a name of at most ${LONGEST_CREATURE_NAME} letters.`;
-const HIDDEN_CHARACTERS = "A name has to be one line, with no hidden characters.";
+export const HIDDEN_CHARACTERS = "A name has to be one line, with no hidden characters.";
 const KEPT_CHARACTERS = "A name cannot have a question mark or round brackets in it.";
 
 /** Control characters, line breaks, and marks that cannot be seen, such as one that turns the text around. */
-const NOT_ALLOWED = /[\p{C}\p{Zl}\p{Zp}]/u;
+export const NOT_ALLOWED = /[\p{C}\p{Zl}\p{Zp}]/u;
 /**
  * What the screens themselves say things with: "?" is a skill the player has not discovered (docs/design/battle.md
  * 5.2), and the class stands in brackets after a name. A name with one of these could pass for either.
  */
 const KEPT_FOR_THE_SCREENS = /[?()\u061F\u2753\u2754]/u;
 /** Everything that takes up no ink: spaces, and letters that are drawn as nothing. */
-const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]/gu;
+export const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 /**
  * Gives one of the signed-in player's creatures a name, changes it, or takes it away: a name with nothing to see
