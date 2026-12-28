@@ -89,8 +89,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
   - `type: group vote`: all four decide. The options live in `docs/MEETING_AGENDA.md`.
   - `type: build`: code or screens, with tests, through a pull request.
   - `type: create`: content in data files or art assets, through pull requests.
-  - `type: playtest`: all four try a finished milestone for real. Done when everyone has done what the card lists and every problem found is its own issue.
-- One owner label (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`. A card has one owner, who decides or builds it. If it touches someone else's area, the body names that person under **Owner** as commenting on the pull request, and their comment there is the agreement the Merging rule asks for. Group vote and playtest cards belong to all four.
+- One owner label (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`. A card has one owner, who decides or builds it. If it touches someone else's area, the body names that person under **Owner** as commenting on the pull request, and their comment there is the agreement the Merging rule asks for. A group vote also has one owner, who prepares it, and all four decide. Playing together on the test site needs no card.
 - When the next move belongs to one person, a `waiting on: <name>` label for that person, whoever owns the card. Add it when you hand a card over (a proposal that needs their yes, a question only they can answer) and remove it when they have answered.
 - A milestone (M0 to M8).
 - A body with **Done when** (one checkable sentence), **Needs first** (only the issues that truly block this one: it cannot be done correctly until they close), where it applies **Can start before these, on a stand-in** (issues it would be better to have, each with the stand-in to use meanwhile) and **Details** (a pointer to the question in the brief, never a copy of it).
@@ -102,13 +101,13 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
-**The cards add up to version 1.** Every milestone ends with a playtest card, and the last one ("Play version 1 together, from sign-up to tournament") is the finish line. If you find work that version 1 needs and no card covers, write the card and add it to that milestone's playtest "Needs first" line.
+**The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** Make a new card only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file. Everything else, follow-ups included, goes as a comment on the one card called "After launch".
 
 **Cards point at briefs by question number.** Never renumber the questions in a brief. Mark a settled question as settled and leave its number.
 
 **Stand-ins.** A stand-in is a named setting or a clearly marked placeholder, never a number or a name buried in code. When work is merged on a stand-in, say so in the pull request and leave a comment on the card it stood in for: which card used a stand-in, what the stand-in is, and what will need updating. When that card is later settled, whoever settles it reads those comments and writes one follow-up card for each.
 
-**Writing new issues:** when a Decide issue is settled, write the Build or Create issues it unlocks, in the same shape, and a follow-up issue for each stand-in recorded against it. Split a card when it turns out to hide more than one piece of work (for example one card per class once the classes are known). Do not create an issue for something `docs/V1_PLAN.md` puts outside V1.
+**Writing new issues:** the card lock above comes first, for follow-ups and split cards too. When a Decide issue is settled, write the Build or Create issues it unlocks, in the same shape, and a follow-up issue for each stand-in recorded against it. Split a card when it turns out to hide more than one piece of work (for example one card per class once the classes are known). Do not create an issue for something `docs/V1_PLAN.md` puts outside V1.
 
 ## V1 scope
 
