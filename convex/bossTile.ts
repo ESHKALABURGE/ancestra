@@ -1,11 +1,12 @@
 import { ConvexError } from "convex/values";
 import { findMap, sameCell } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation } from "./_generated/server";
+import { mutation, type QueryCtx } from "./_generated/server";
 import { realBattleCanBeMade, startBattleOf } from "./battles";
-import { bossEntryCostFor, type BossEntryCost } from "./bossFights";
+import { bossEntryCostFor, foughtToday, type BossEntryCost } from "./bossFights";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
+import { usableTeamOf } from "./creatureLock";
 import { openFight } from "./fightEnd";
 import { playerForChange } from "./session";
 import { WORLD } from "./world";
@@ -21,9 +22,14 @@ async function bossHere({ position }: Doc<"players">): Promise<string | null> {
   return (await realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef })) ? boss.bossRef : null;
 }
 
-/** The boss fight on offer where this player stands: what it costs, and whether they can pay it now. */
-export const bossOfferFor = async (player: Doc<"players">): Promise<BossEntryCost | null> =>
-  (await bossHere(player)) ? bossEntryCostFor(player) : null;
+/**
+ * The boss fight on offer where this player stands: what it costs, whether they can pay it now, and when it opens
+ * again if they have beaten this boss and had their fight with it today.
+ */
+export async function bossOfferFor(ctx: QueryCtx, player: Doc<"players">): Promise<BossEntryCost | null> {
+  const bossRef = await bossHere(player);
+  return bossRef === null ? null : bossEntryCostFor(ctx, player, bossRef);
+}
 
 /** Takes the offer: opens the fight, charges its price and starts the battle, all at once or not at all. */
 export const fight = mutation({
@@ -36,8 +42,10 @@ export const fight = mutation({
     if (await captureWaiting(ctx, player)) throw new ConvexError("Try or leave the wild creatures you beat first.");
     const bossRef = await bossHere(player);
     if (!bossRef) throw new ConvexError("There is no boss to fight here.");
-    if (player.teamIds.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
-    const { energy, canPay } = bossEntryCostFor(player);
+    const team = await usableTeamOf(ctx, player);
+    if (team.length === 0) throw new ConvexError("You need a creature in your team to fight this boss.");
+    const { energy, canPay, opensAgainAt } = await bossEntryCostFor(ctx, player, bossRef);
+    if (opensAgainAt !== undefined) throw new ConvexError(foughtToday(opensAgainAt));
     if (!canPay) {
       throw new ConvexError(`Fighting this boss costs ${energy} energy and you have ${Math.max(0, player.energy)}. Earn more energy first.`);
     }
@@ -46,7 +54,7 @@ export const fight = mutation({
       kind: "boss",
       encounterRef: bossRef,
       position: player.position,
-      teamIds: player.teamIds,
+      teamIds: team.map((creature) => creature._id),
       seed: Math.floor(Math.random() * 2 ** 32),
       startedAt: Date.now(),
     });

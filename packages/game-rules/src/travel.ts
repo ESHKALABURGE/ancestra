@@ -1,5 +1,5 @@
 import { WORLD_SIZE, type Cell, type Region } from "../../contracts/src/index.ts";
-import { findRegion, isCrossing, mapKey, sameCell, type MapPlace } from "./worldMap.ts";
+import { findRegion, isCrossing, mapKey, sameCell, START_MAP, type MapPlace } from "./worldMap.ts";
 
 const UP_AND_DOWN = [
   { x: 0, y: -1 },
@@ -48,4 +48,26 @@ export function mapsAway(from: MapPlace, world: Region[], isOpen: (region: Regio
     }
   }
   return away;
+}
+
+/**
+ * The closest map a player is still allowed on, for one standing in a region that has locked (D-68). The world lists
+ * its regions from easy to hard, so of two maps equally close the one in the easier region is used, and in one region
+ * the one straight ahead before one around a corner. A player cut off from every open region goes back to the start.
+ */
+export function closestOpenMap(from: MapPlace, world: Region[], isOpen: (region: Region) => boolean): MapPlace {
+  const away = mapsAway(from, world, isOpen);
+  // `mapsAway` finds the maps straight ahead first.
+  const found = [...away.keys()];
+  const open = world.filter(isOpen).flatMap((region, ease) =>
+    region.maps.map(({ map }) => {
+      const place = { region: region.cell, map };
+      const key = mapKey(place);
+      return { place, order: [away.get(key) ?? Infinity, ease, found.indexOf(key)] };
+    }),
+  );
+  const [closest] = open
+    .filter(({ order: [distance] }) => distance < Infinity)
+    .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
+  return closest?.place ?? START_MAP;
 }

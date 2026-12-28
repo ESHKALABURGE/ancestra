@@ -31,7 +31,7 @@ export async function recordEnergy(ctx: MutationCtx, player: Doc<"players">, cha
 /**
  * Takes back the energy of a task its player is removing (D-68, docs/design/world.md section 3.3). What was already
  * spent becomes owed: the player's energy goes below zero, and the next energy they earn pays it off first.
- * Removing an entry (#121) calls this once, with a player from `playerForChange`.
+ * Removing an entry (`remove` in convex/tasks.ts) calls this once, with a player from `playerForChange`.
  */
 export async function takeBackEnergy(ctx: MutationCtx, player: Doc<"players">, log: Pick<ActivityLog, "day" | "energy">) {
   if (log.energy === 0) return;

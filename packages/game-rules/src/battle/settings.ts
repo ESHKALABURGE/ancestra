@@ -74,16 +74,16 @@ export interface BattleSettings {
 
 /** Starting settings. Every number here is a starting number, to be tuned after playing. */
 export const STARTING_BATTLE_SETTINGS: BattleSettings = {
-  // Jason's table (#24).
+  // Jason's table (#24). Rare was 3 turns until rare skills could have up to four effects (#373).
   waits: {
     commonSingleAttack: 0,
     common: 1,
     uncommon: 2,
-    rare: 3,
+    rare: 4,
     stun: 5,
     cleanseWholeTeam: 5,
     invisible: 2,
-    invisibleOnRare: 3,
+    invisibleOnRare: 4,
   },
   // STAND-IN for #136: tier 1 is common, tier 2 is uncommon, tier 3 or a rare mark is rare.
   rarityByTier: { uncommonFromTier: 2, rareFromTier: 3 },

@@ -540,3 +540,68 @@ test("the helpers the tournament card reuses read one draft's contest, and a pla
   expect(contestOfMatch(goingMatch, { size: 1, wager: 0 })).toBeNull();
   expect(rows.drafts.map((draft) => [draft.state, contestOfDraft(draft) !== null])).toEqual([["complete", false], ["forfeited", true], ["complete", false]]);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// What the app tells a player who was not watching (`fights.endedWithoutYou`)
+// ---------------------------------------------------------------------------------------------------------------
+
+const told = (who: Contender) => who.person.query(api.fights.endedWithoutYou, {});
+
+test("a match the turn timer ended is told to both players, with how it ended and the wager, and nothing about a creature", async () => {
+  const { t, tala, luis, mira } = await threePlayers(emptyGame());
+  const { matchId } = await started(tala, luis, { wager: 10 });
+  expect(await told(tala)).toEqual([]);
+  // Nobody plays, so the server's own timer skips turns until somebody has forfeited.
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  const { loserId } = (await savedMatch(t, matchId)).result!;
+  for (const [who, other] of [[tala, luis], [luis, tala]]) {
+    const [contest] = (await record(who)).recent;
+    expect(contest).toMatchObject({ result: who.id === loserId ? "loss" : "win", wager: 10, forfeitedBy: [{ playerId: loserId, reason: "timedOut" }] });
+    expect(contest.opponent).toEqual({ playerId: other.id, displayName: other.name });
+    expect(await told(who)).toEqual([{ about: "match", id: matchId, tournament: false, contest }]);
+  }
+  expect(await told(mira)).toEqual([]);
+});
+
+test("a match a player gave up, and a draft they left, are told to the other player and not to them", async () => {
+  const { tala, luis } = await threePlayers(emptyGame());
+  const { matchId } = await started(tala, luis);
+  await luis.person.mutation(api.matches.forfeit, {});
+  expect(await told(tala)).toMatchObject([{ id: matchId, contest: { result: "win" } }]);
+  expect(await told(luis)).toEqual([]);
+
+  // The newer contest takes the older one's place.
+  const draftId = await drafting(tala, luis);
+  expect(await told(tala)).toEqual([]);
+  await tala.person.mutation(api.draft.leave, {});
+  expect(await told(luis)).toMatchObject([{ id: draftId, contest: { result: "win", how: "draftForfeited" } }]);
+  expect(await told(tala)).toEqual([]);
+});
+
+test("a tournament match says so, and one the other player conceded is told too", async () => {
+  const { t, tala, luis, mira } = await threePlayers(emptyGame());
+  const { draftId, matchId } = await started(tala, luis);
+  await luis.person.mutation(api.matches.forfeit, {});
+  const { challengeId } = (await t.run((ctx) => ctx.db.get(draftId)))!;
+  await t.run((ctx) =>
+    ctx.db.insert("tournaments", {
+      openedById: tala.id,
+      size: 1,
+      entrantIds: [tala.id, luis.id, mira.id],
+      state: "running",
+      fixtures: [
+        { stage: "group", playerOneId: tala.id, playerTwoId: luis.id, challengeId, startedAt: NOON },
+        { stage: "group", playerOneId: mira.id, playerTwoId: tala.id, conceded: { byId: mira.id, at: NOON } },
+      ],
+      coinFlips: [],
+      cancelVotes: [],
+      openedAt: NOON,
+      startedAt: NOON,
+    }),
+  );
+  expect(await told(tala)).toMatchObject([
+    { id: matchId, tournament: true, contest: { result: "win", opponent: { displayName: "luis" } } },
+    { id: `conceded-${mira.id}-${NOON}`, tournament: true, contest: { result: "win", how: "conceded", opponent: { displayName: "mira" } } },
+  ]);
+  expect(await told(mira)).toEqual([]);
+});

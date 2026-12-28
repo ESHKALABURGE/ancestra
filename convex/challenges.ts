@@ -29,6 +29,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { canBeRead } from "./battles";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
+import { creatureLocks } from "./creatureLock";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { isOnlineNow, isShownOnline, type OnlineCheck } from "./presence";
@@ -170,6 +171,7 @@ async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number, i
     .query("creatures")
     .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
     .collect();
+  const lockOf = await creatureLocks(ctx, player);
   return {
     id: player._id,
     online: await isOnline(ctx, player._id, now),
@@ -177,9 +179,10 @@ async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number, i
     inFight: (await openFight(ctx, player._id)) !== null,
     inMatch: live?.state === "accepted",
     inChallenge: live?.state === "open",
-    // Only creatures that can fight count (2.2): theirs, not released, and readable by the game (`canBeRead`).
+    // Only creatures that can fight count (2.2): theirs, not released, not locked, and readable by the game (`canBeRead`).
     // A creature with a skill the class list does not have cannot be drafted, so it must not count here either.
-    creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes)).length,
+    creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes) && lockOf(creature) === null)
+      .length,
     energy: player.energy,
     // Counted now, from what is saved, in the player's own day (2.2, D-78). See convex/wagerCaps.ts.
     leftOfDailyCap: leftOfDailyCap(await wageredTodayBy(ctx, player, now), CHALLENGE_SETTINGS),

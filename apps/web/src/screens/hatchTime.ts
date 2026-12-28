@@ -28,6 +28,9 @@ export const hasHatched = (hatchesAt: number, now: number) => now >= hatchesAt;
 
 export const HATCHED = "Hatched and ready to collect";
 
+/** What a nest says about an egg that is paused. The server says why. */
+export const pausedWords = (left: number) => `Paused with ${durationWords(left)} left`;
+
 /** What a nest says about its egg: "Hatches in 5 hours 20 minutes", or that it has hatched. */
 export const hatchWords = (hatchesAt: number, now: number) =>
   hasHatched(hatchesAt, now) ? HATCHED : `Hatches in ${durationWords(hatchesAt - now)}`;

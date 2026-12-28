@@ -38,7 +38,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { savedBattleSchema } from "./battleShape";
 import { bossEncounterFor, bossEntryCostFor, bossSideOf, payBossEntry, type BossEntryCost, type BossSide } from "./bossFights";
 import { CLASSES } from "./classes";
-import { WANDERYN_NAME } from "./creatures";
+import { namesOf, WANDERYN_NAME } from "./creatures";
 import {
   discover,
   eventsFor,
@@ -52,10 +52,12 @@ import {
 } from "./discovery";
 import { ENCOUNTER_TABLES } from "./encounterTables";
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
+import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./standIns";
 import { teamOf } from "./team";
+import { hasUnlock } from "./unlocks";
 import { WORLD } from "./world";
 
 // The server side of a wild battle (card #103). The designs are docs/design/battle.md (sections 2, 4 and 6) and
@@ -254,7 +256,7 @@ const teamProblem = (team: Doc<"creatures">[]) =>
 export async function teamForFight(ctx: QueryCtx, player: Doc<"players">, fight: Fight): Promise<Doc<"creatures">[]> {
   const sent = await teamOf(ctx, { ...player, teamIds: fight.teamIds });
   if (teamProblem(sent) === null) return sent.slice(0, LARGEST_TEAM);
-  const now = await teamOf(ctx, player);
+  const now = await usableTeamOf(ctx, player);
   const problem = teamProblem(now);
   if (problem) throw new ConvexError(problem);
   return now.slice(0, LARGEST_TEAM);
@@ -418,7 +420,7 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
     const team = await teamForFight(ctx, player, fight);
     // The entry cost is taken here, once, when the battle starts, and never given back (3.3, 4.1). It is the
     // last thing that can refuse, so nobody pays for a battle that did not start.
-    const paid = await payBossEntry(ctx, player);
+    const paid = await payBossEntry(ctx, player, fight.encounterRef);
     await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
     return { encounterId: fight._id };
   }
@@ -427,7 +429,12 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
   const team = await teamForFight(ctx, player, fight);
   // The wild group is the first thing drawn from the fight's seed (world.md 2.2).
   const random = fightRandom(fight.seed);
-  const group = makeWildGroup(table, CLASSES, STARTING_WILD_GROUP_SETTINGS, random.next);
+  // Below the level for rare creatures, no wild creature carries a rare skill (world.md 6.2). The level is read here,
+  // once: the group is saved with the battle, so XP gained or lost later never changes it.
+  const settings = (await hasUnlock(ctx, player, "rare-creatures"))
+    ? STARTING_WILD_GROUP_SETTINGS
+    : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
+  const group = makeWildGroup(table, CLASSES, settings, random.next);
   await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
   return { encounterId: fight._id };
 }
@@ -520,6 +527,8 @@ export interface BattleCreatureView {
   /** Its id inside the battle. For the player's creature this is the creature's own id. */
   id: string;
   side: BattleSide;
+  /** The name the player gave it. Left out until they give one, and for every wild creature. */
+  name?: string;
   classId: string;
   className: string;
   /** Health left, and its full Health. */
@@ -543,8 +552,9 @@ export type BattleView =
   /**
    * The fight is open and its battle has not started. `canStart` is false while only the stand-in can end it.
    * `runAway` is whether the player can run away now, and what it costs.
-   * `entryCost` is what starting the battle of a boss fight costs, and whether the player can pay it now
-   * (battle.md 3.3). It is taken when the battle starts. Left out for a wild fight, which costs nothing.
+   * `entryCost` is what starting the battle of a boss fight costs, whether the player can pay it now, and when
+   * the boss opens again if they have had today's fight with it (battle.md 3.3). It is taken when the battle
+   * starts. Left out for a wild fight, which costs nothing.
    */
   | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost }
   | {
@@ -586,8 +596,8 @@ export type BattleView =
 export const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
 
-/** One creature as this player may see it. `known` is everything the player has discovered. */
-function creatureView(fighter: Fighter, known: Known): BattleCreatureView {
+/** One creature as this player may see it. `known` is everything the player has discovered, and `name` is its own name, if it has one. */
+function creatureView(fighter: Fighter, known: Known, name: string | undefined): BattleCreatureView {
   const own = fighter.side === PLAYER_SIDE;
   // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so it
   // cannot be read out of the page, and how long a wild creature's skills still wait is never sent.
@@ -599,6 +609,7 @@ function creatureView(fighter: Fighter, known: Known): BattleCreatureView {
   return {
     id: fighter.id,
     side: fighter.side as BattleSide,
+    name,
     classId,
     className: classNameOf(classId),
     health: fighter.health,
@@ -640,13 +651,14 @@ export const view = query({
         kind: fight.kind,
         canStart: await realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
-        ...(fight.kind === "boss" ? { entryCost: bossEntryCostFor(player) } : {}),
+        ...(fight.kind === "boss" ? { entryCost: await bossEntryCostFor(ctx, player, fight.encounterRef) } : {}),
       };
     }
 
     const battle = battleIn(saved);
     const events = eventsIn(saved);
     const known = await knownTo(ctx, player);
+    const names = await namesOf(ctx, playerCreatureIds(saved));
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
     // over even though nobody won the battle.
     const going = fight.outcome === undefined && battle.winner === null && battle.actorId !== null;
@@ -658,7 +670,7 @@ export const view = query({
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      creatures: battle.fighters.map((fighter) => creatureView(fighter, known)),
+      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id))),
       turn: actor
         ? {
             creatureId: actor.id,
