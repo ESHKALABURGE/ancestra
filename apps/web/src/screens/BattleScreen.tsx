@@ -30,6 +30,7 @@ import {
   SkillVfx,
   StatBar,
   useAmbientScene,
+  useZoneMusic,
   type BattleEffectType,
   type CreatureAnimation,
   type CreatureSpritePart,
@@ -315,6 +316,7 @@ export function BattleScreen({
   const here = useOptionalWalkHere();
   const backdrop = resolveBattleBackdrop(regionModifier?.regionName ?? here?.regionLabel, here?.position?.region);
   useAmbientScene(backdrop.id);
+  useZoneMusic(view.kind === "boss" ? "pvp" : "battle");
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(startWith);

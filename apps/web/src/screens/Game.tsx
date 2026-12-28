@@ -1,5 +1,5 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage } from "../errors/crash";
 import {
@@ -14,8 +14,11 @@ import {
   PageFrame,
   PixelIcon,
   playUiClick,
+  resolveMusicZoneForRegion,
   useGlobalAudioWiring,
+  useZoneMusic,
   type NotificationView,
+  type RegionMusicZoneId,
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
@@ -82,6 +85,15 @@ export function ShrineLoadingScreen() {
       </div>
     </PageFrame>
   );
+}
+
+/** Reads the player's current world location safely so non-world tabs keep the active region soundtrack. */
+function useOptionalWalkHere(active: boolean) {
+  try {
+    return useQuery(api.walk.here, active ? {} : "skip");
+  } catch {
+    return undefined;
+  }
 }
 
 export interface GameShellViewProps {
@@ -182,6 +194,22 @@ export function Game({
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
   const resetInMs = useTimeLeft(me?.resetsAt);
+  const inLiveGame = isAuthenticated && Boolean(me) && !starter;
+  const here = useOptionalWalkHere(inLiveGame);
+  const lastRegionZoneRef = useRef<RegionMusicZoneId | null>(null);
+
+  if (inLiveGame && here) {
+    const regionIdMaybe = "regionId" in here && typeof here.regionId === "string" ? here.regionId : undefined;
+    lastRegionZoneRef.current = resolveMusicZoneForRegion({
+      regionId: regionIdMaybe,
+      regionLabel: here.regionLabel,
+      regionCell: here.position.region,
+    });
+  } else if (!isAuthenticated && !isLoading) {
+    lastRegionZoneRef.current = null;
+  }
+
+  useZoneMusic(inLiveGame ? (lastRegionZoneRef.current ?? (here === null ? "wakeshore" : null)) : null);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
 
