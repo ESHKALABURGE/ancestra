@@ -159,19 +159,19 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 | Activity | Opens at level | Task | XP | Energy |
 | :--- | :---: | :--- | :---: | :---: |
-| Practice | 1 | Wall or footwork practice, home is fine | 85 | 60 |
-| Practice | 7 | Serve training, 30 minutes | 135 | 60 |
-| Practice | 16 | Lesson or drills, 45 minutes | 215 | 60 |
-| Practice | 27 | Tennis practice, 60 minutes | 305 | 60 |
-| Practice | 40 | Tennis practice, 90 minutes | 415 | 60 |
-| Play | 1 | Rallied with somebody | 155 | 55 |
-| Play | 5 | Played one set | 215 | 55 |
+| Practice | 1 | Wall or footwork practice, home is fine | 35 | 60 |
+| Practice | 7 | Serve training, 30 minutes | 145 | 60 |
+| Practice | 16 | Lesson or drills, 45 minutes | 210 | 60 |
+| Practice | 27 | Tennis practice, 60 minutes | 285 | 60 |
+| Practice | 40 | Tennis practice, 90 minutes | 380 | 60 |
+| Play | 1 | Rallied with somebody | 185 | 55 |
+| Play | 5 | Played one set | 235 | 55 |
 | Play | 12 | Played a doubles match | 325 | 55 |
-| Play | 20 | Played a singles match | 450 | 55 |
-| Play | 29 | Played for 90 minutes | 585 | 55 |
-| Play | 38 | Played a best-of-three match | 725 | 55 |
-| Play | 48 | Played a club or league match | 880 | 55 |
-| Play | 60 | Played in a tournament | 1065 | 55 |
+| Play | 20 | Played a singles match | 430 | 55 |
+| Play | 29 | Played for 90 minutes | 545 | 55 |
+| Play | 38 | Played a best-of-three match | 665 | 55 |
+| Play | 48 | Played a club or league match | 795 | 55 |
+| Play | 60 | Played in a tournament | 950 | 55 |
 
 - Practice at home is at least 15 minutes: hitting against a wall, footwork, or swings without a ball. Rallying is at least 30 minutes with somebody. The 60 and 90 minutes can be any mix of serves, drills and rallies.
 - A match is at least one full set. "Best of three" counts however it ends, so winning in two sets is not worse than winning in three.
@@ -181,19 +181,19 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 | Activity | Opens at level | Task | XP | Energy |
 | :--- | :---: | :--- | :---: | :---: |
-| Practice | 1 | Putting or chipping, home is fine | 115 | 60 |
-| Practice | 5 | Went to the driving range | 145 | 60 |
-| Practice | 13 | Short game practice, 30 minutes | 210 | 60 |
-| Practice | 24 | Golf practice, 60 minutes | 295 | 60 |
-| Practice | 37 | Golf practice, 90 minutes | 395 | 60 |
-| Play | 1 | Played a few holes | 210 | 55 |
-| Play | 8 | Played 6 holes or a short course | 310 | 55 |
-| Play | 17 | Played 9 holes | 435 | 55 |
-| Play | 25 | Played 9 holes and kept score | 550 | 55 |
-| Play | 34 | Played 18 holes | 675 | 55 |
-| Play | 42 | Played 18 holes and kept score | 790 | 55 |
-| Play | 50 | Played 18 holes away from my usual course | 905 | 55 |
-| Play | 60 | Played in a golf competition | 1045 | 55 |
+| Practice | 1 | Putting or chipping, home is fine | 45 | 60 |
+| Practice | 5 | Went to the driving range | 170 | 60 |
+| Practice | 13 | Short game practice, 30 minutes | 220 | 60 |
+| Practice | 24 | Golf practice, 60 minutes | 285 | 60 |
+| Practice | 37 | Golf practice, 90 minutes | 365 | 60 |
+| Play | 1 | Played a few holes | 265 | 55 |
+| Play | 8 | Played 6 holes or a short course | 340 | 55 |
+| Play | 17 | Played 9 holes | 440 | 55 |
+| Play | 25 | Played 9 holes and kept score | 530 | 55 |
+| Play | 34 | Played 18 holes | 630 | 55 |
+| Play | 42 | Played 18 holes and kept score | 715 | 55 |
+| Play | 50 | Played 18 holes away from my usual course | 805 | 55 |
+| Play | 60 | Played in a golf competition | 915 | 55 |
 
 - Putting or chipping is at least 15 minutes, on a carpet if need be. The driving range is at least one bucket. A few holes means three or more. A short course can have any number of holes.
 - The 30, 60 and 90 minutes of practice can be any mix, at home, at the range or on the course.
@@ -404,8 +404,8 @@ The computer played 900 seasons for each level below and 300 for each day someth
 | Skill | 7 | 14 | 28 | 42 | 60 | 90 | The goal opens on day |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Running | 7 / 5 / 4 | 11 / 9 / 7 | 20 / 16 / 12 | 28 / 22 / 17 | 37 / 29 / 23 | 48 / 40 / 31 | 71 |
-| Tennis | 7 / 6 / 5 | 12 / 10 / 8 | 20 / 17 / 13 | 27 / 23 / 18 | 36 / 29 / 23 | 47 / 40 / 31 | 74 |
-| Golf | 8 / 6 / 5 | 13 / 11 / 8 | 21 / 18 / 14 | 28 / 23 / 19 | 36 / 30 / 24 | 46 / 39 / 32 | 76 |
+| Tennis | 7 / 6 / 5 | 12 / 10 / 8 | 21 / 17 / 13 | 28 / 23 / 18 | 36 / 29 / 24 | 46 / 39 / 31 | 75 |
+| Golf | 8 / 6 / 5 | 14 / 11 / 8 | 22 / 18 / 14 | 29 / 24 / 19 | 36 / 30 / 24 | 46 / 39 / 32 | 76 |
 | Survival | 8 / 7 / 6 | 14 / 12 / 9 | 24 / 20 / 17 | 30 / 27 / 22 | 38 / 34 / 28 | 48 / 44 / 36 | 69 |
 | Cooking | 8 / 6 / 5 | 13 / 10 / 8 | 22 / 19 / 14 | 30 / 25 / 19 | 38 / 32 / 25 | 48 / 41 / 32 | 71 |
 | Strength | 7 / 6 / 4 | 11 / 9 / 7 | 20 / 17 / 13 | 28 / 23 / 18 | 36 / 31 / 23 | 46 / 40 / 31 | 77 |
@@ -436,7 +436,7 @@ The computer played 900 seasons for each level below and 300 for each day someth
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They do pay the full energy, which is the price of rule 6.
-- **A little of everything:** only the small home tasks of five skills, every single day: the wall, putting, a meal for tomorrow, push-ups, pull-ups and Survival. It pays about 305 energy and opens region 3 around day 21, much sooner than three skills done seriously. **Fifteen minutes of putting every day brings golf to level 51,** further than an average golfer. This is not settled yet: the first practice step of golf and tennis probably pays too much.
+- **A little of everything:** only the small home tasks of five skills, every single day: the wall, putting, a meal for tomorrow, push-ups, pull-ups and Survival. It pays about 305 energy and opens region 3 around day 27. Three skills done seriously get there around day 50, so five easy habits every day are still quick, but nobody misses a day in this check. The first practice step of golf and tennis can be done at home in a few minutes, so it keeps the XP it has in the game today (45 and 35). Putting every day brings golf to level 41 after 90 days, below an average golfer's 46.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
 - **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its activity and size, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
