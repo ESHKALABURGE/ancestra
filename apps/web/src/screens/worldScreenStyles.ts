@@ -1735,7 +1735,8 @@ button.anc-region-tile--travel {
 
   /* Full-Card Zoomed Region Atlas View (3x3 Biome Map Breakdown) on Phone */
   .anc-region-view { min-width: 0; max-width: 100%; gap: 12px; }
-  .anc-region-view__topbar { gap: 12px; }
+  .anc-region-view__topbar { gap: 10px; }
+  .anc-region-view__title { font-size: 1.16rem; }
   .anc-region-grid-stage { padding: 8px; border-width: 2px; max-width: 100%; }
   .anc-region-grid { gap: 8px; }
   .anc-region-tile { min-height: 104px; padding: 5px 4px 7px; gap: 4px; }
@@ -1743,7 +1744,7 @@ button.anc-region-tile--travel {
   .anc-region-tile__traveler-ring { width: 34px; height: 34px; }
   .anc-region-tile__footer { padding: 2px 9px; font-size: 0.94rem; }
   .anc-region-tile__footer--current { display: none; }
-  .anc-region-view:has(.anc-travel-confirm) .anc-region-tile { min-height: 88px; }
+  .anc-region-view:has(.anc-travel-confirm) .anc-region-tile { min-height: 80px; }
 }
 
 /* a phone on its side: the bar stands beside the map */

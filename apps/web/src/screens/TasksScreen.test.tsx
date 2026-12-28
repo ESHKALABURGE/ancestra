@@ -198,6 +198,24 @@ describe("one skill", () => {
     expect(say(pane())).not.toContain("Label of old");
   });
 
+  test("the one goal of a skill shows from the start with its level, and is picked once the skill opened it", () => {
+    const withGoal = (more: Partial<QuestItem>) => ({ list: { ...LIST, quests: [quest("route"), quest("half", { goal: true, xp: 300, ...more })] } });
+    const shut = pane(withGoal({ opensAtLevel: 40, locked: true, whyNot: "This opens at Running level 40. You are at level 7." }));
+    expect(say(shut)).toContain("Goal: Label of half +300 XP Level 40");
+    expect(buttonOf(shut, "Label of half").disabled).toBe(true);
+    // It stands on its own, not a second time in the list of what opens later.
+    expect(say(shut).split("Label of half")).toHaveLength(2);
+
+    const props = viewProps(withGoal({}));
+    buttonOf(TasksView(props), "Label of half").onClick();
+    expect(props.onPress).toHaveBeenCalledWith(props.list.quests![1]);
+    expect(say(pane({ ...withGoal({}), picks: [props.list.quests![1]!] }))).toContain("What counts for half");
+
+    const done = pane(withGoal({ done: true }));
+    expect(say(done)).toContain("Label of half , done");
+    expect(buttonOf(done, "Label of half").disabled).toBe(true);
+  });
+
   test("a goal counts its days, and can be pressed once there are enough", () => {
     expect(say(pane())).toContain("1/3 Label of week +125 XP");
     const ready = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3 });

@@ -19,6 +19,7 @@ import {
   xpOf,
   type Activity,
   type Loggable,
+  type QuestItem,
   type SkillItem,
   type SkillView,
   type TaskItem,
@@ -145,14 +146,33 @@ function Goal({ goal, picked, onPress }: { goal: TaskItem } & Omit<PlateProps, "
   );
 }
 
-const PickOne = ({ name, week }: { name: string; week?: string | null }) => (
-  <h3 className="anc-orn">
-    <span>
-      {name}
-      {week && <small>{week}</small>}
-    </span>
-  </h3>
-);
+/** The one goal of the skill, in gold on wood. It can be read from the start and picked once the skill opened it. */
+function BigGoal({ goal, picked, onPress }: { goal: QuestItem } & Omit<PlateProps, "item">) {
+  const shut = goal.done || goal.whyNot !== undefined;
+  return (
+    <button
+      type="button"
+      className={cx("anc-tk-aim", goal.done && "anc-tk-aim--done")}
+      aria-pressed={shut ? undefined : picked}
+      disabled={shut}
+      title={goal.done ? undefined : (goal.whyNot ?? goal.whatCounts)}
+      onClick={() => onPress(goal)}
+    >
+      <span className="anc-tk-aim__cup" aria-hidden="true">
+        <CorePixelIcon name={goal.done || picked ? "check" : "trophy"} scale={2} />
+      </span>
+      <span className="anc-tk-aim__label">
+        <span className="anc-sr-only">Goal: </span>
+        {goal.label}
+        {goal.done && <span className="anc-sr-only">, done</span>}
+      </span>
+      <span className="anc-plate__xp">
+        +{goal.xp} XP
+        {goal.locked && !goal.done && <small>Level {goal.opensAtLevel}</small>}
+      </span>
+    </button>
+  );
+}
 
 interface PlatesProps {
   name: string;
@@ -215,7 +235,7 @@ export interface SkillPaneProps {
 
 /** One skill: what counts today, what pays once, the goals, and what opens next. Nothing counts before Log. */
 export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onLog, onBack }: SkillPaneProps) {
-  const { skill, today, quests, goals, later } = view;
+  const { skill, today, goal: aim, quests, goals, later } = view;
   const isPicked = (item: Loggable) => picks.some((one) => one.id === item.id);
   const tasks = today.flatMap((activity) => activity.tasks);
   const [nearest] = later;
@@ -223,7 +243,7 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
   const single = today.filter((activity) => activity.tasks.length === 1).flatMap((activity) => activity.tasks);
   const choices = today.filter((activity) => activity.tasks.length > 1);
   // A quest says what counts for it in the server's own words, as soon as it is picked.
-  const quest = quests.find(isPicked);
+  const quest = [...quests, ...(aim ? [aim] : [])].find(isPicked);
   return (
     <section className="anc-pn anc-tk-skill" aria-labelledby="anc-tk-skill">
       <header className="anc-tk-skill__head">
@@ -241,6 +261,7 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
       </header>
 
       <div className="anc-tk-skill__list">
+        {aim && <BigGoal goal={aim} picked={isPicked(aim)} onPress={onPress} />}
         {choices.map((activity) => {
           const name = `${activity.name}, pick one`;
           const branches = branchesOf(activity);

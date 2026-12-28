@@ -12,7 +12,8 @@ export type TaskItem = TaskListView["tasks"][number] & {
   /** On how many days of this week it counts already. */
   usedThisWeek?: number;
 };
-export type QuestItem = NonNullable<TaskListView["quests"]>[number];
+/** A quest as the server sends it. `goal` marks the one goal of the skill, and is left out until the server knows it. */
+export type QuestItem = NonNullable<TaskListView["quests"]>[number] & { goal?: boolean };
 export type SkillItem = TaskListView["lifeSkills"][number];
 
 /** Anything of a skill that can be logged: a task of today, a weekly or monthly goal, or a quest. */
@@ -52,6 +53,8 @@ export const firstBranch = (branches: readonly Activity[]): string =>
 export interface SkillView {
   skill: SkillItem;
   today: Activity[];
+  /** The one goal of the skill. It shows from the start, so the player knows what the skill leads to. */
+  goal: QuestItem | undefined;
   /** Quests the player can finish now. Each pays once ever, so a finished one is gone. */
   quests: QuestItem[];
   goals: TaskItem[];
@@ -69,7 +72,9 @@ const byLevel = (a: Loggable, b: Loggable) => (a.opensAtLevel ?? 1) - (b.opensAt
 /** Everything the screen shows of one skill. */
 export function skillView(list: TaskListView, skill: SkillItem): SkillView {
   const tasks = list.tasks.filter((task) => task.lifeSkillId === skill.id);
-  const quests = (list.quests ?? []).filter((quest) => quest.lifeSkillId === skill.id);
+  const all: readonly QuestItem[] = (list.quests ?? []).filter((quest) => quest.lifeSkillId === skill.id);
+  const goal = all.find((quest) => quest.goal);
+  const quests = all.filter((quest) => quest !== goal);
   const daily = tasks.filter((task) => task.rhythm === "daily");
   const today: Activity[] = [];
   for (const task of daily.filter((one) => !one.locked)) {
@@ -81,6 +86,7 @@ export function skillView(list: TaskListView, skill: SkillItem): SkillView {
   return {
     skill,
     today,
+    goal,
     quests: quests.filter((quest) => !quest.locked && !quest.done),
     goals: tasks.filter((task) => task.rhythm !== "daily" && !task.locked),
     later: [...tasks, ...quests].filter((one) => one.locked).sort(byLevel),
