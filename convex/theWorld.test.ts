@@ -154,8 +154,8 @@ describe("what a player of the sealed world is sent", () => {
     const { person, starter } = await aPlayer();
     expect(starter.skills).toHaveLength(5);
     for (const shown of starter.skills) {
-      const { id, name, description, originStory, classId, rare, target, effects, part, artAssetKey } = allSkills.find((one) => one.id === shown.skillId)!;
-      const details = { name, description, originStory, classId, rare, target, effects, artAssetKey };
+      const { id, name, description, originStory, classId, rare, target, cost, effects, part, artAssetKey } = allSkills.find((one) => one.id === shown.skillId)!;
+      const details = { name, description, originStory, classId, rare, target, cost, effects, artAssetKey };
       expect(shown).toEqual({ skillId: id, part, ...details });
       const [creature] = (await person.query(api.creatures.list, {}))!;
       expect(creature.parts.find((one) => one.part === part)!.skill).toEqual(details);
@@ -212,7 +212,7 @@ describe("what a player of the sealed world is sent", () => {
     expect(hidden.length).toBeGreaterThan(0);
     for (const card of hidden) {
       expect(card).not.toHaveProperty("originStory");
-      expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual", "waitTurns"]);
+      expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual"]);
       if (card.part === "eyes") continue;
       const real = allSkills.find(({ artAssetKey }) => artAssetKey === card.partVisual!.artAssetKey)!;
       expect(card.partVisual).toEqual({ part: card.part, classId: real.classId, rare: false, artAssetKey: real.artAssetKey });
