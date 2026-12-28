@@ -1,5 +1,5 @@
 // @vitest-environment edge-runtime
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import {
   breedOffspring,
@@ -11,6 +11,7 @@ import { hatchHours } from "../packages/game-rules/src/breeding/limits.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { wholePercents } from "./breeding";
 import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
@@ -787,4 +788,74 @@ test("while rushing is switched off, the server refuses it and tells the screen 
   expect((await tala.query(api.breeding.nests, {}))!.rushHatch).toBe(false);
   await expect(tala.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow("Eggs cannot be rushed.");
   expect(await allEggs(t)).toEqual(before);
+});
+
+describe("the preview of an egg", () => {
+  test("each part shows both parents' skills with their chance, and the classes with their purity", async () => {
+    const t = emptyGame();
+    const { person: tala, pair } = await breeder(t, "tala");
+    const preview = (await tala.query(api.breeding.preview, pair))!;
+    expect(preview.parts.map(({ part }) => part)).toEqual([...BODY_PARTS]);
+    for (const { parents, other } of preview.parts) {
+      expect(parents.map(({ from }) => from)).toEqual(["first", "second"]);
+      expect(parents.reduce((sum, { percent }) => sum + percent, other?.percent ?? 0)).toBe(100);
+    }
+    expect(preview.parts[0]!.parents[0]).toMatchObject({ skillId: allRed.crown.skillId, name: "Placeholder Red Crown 1", look: { classId: "placeholder-red" } });
+    expect(preview.classes).toEqual(
+      expect.arrayContaining([
+        { classId: "placeholder-red", className: "Placeholder Red", percent: 50, fewestParts: 3, mostParts: 5 },
+        { classId: "placeholder-blue", className: "Placeholder Blue", percent: 50, fewestParts: 3, mostParts: 5 },
+      ]),
+    );
+    expect(Number.isInteger(preview.mutationPercent)).toBe(true);
+  });
+
+  test("a skill only a mutation can bring is named when it is discovered. Any other is not said to be there", async () => {
+    const t = emptyGame();
+    const { person: tala, red, blue, pair } = await breeder(t, "tala");
+    // The second skill of a part is a level up, so both parents can mutate back into the first one.
+    const second = (colour: string) => genes([colour, colour, colour, colour, colour] as Colour[]);
+    const up = (from: Creature["genes"]) => ({ ...from, crown: { ...from.crown, skillId: from.crown.skillId.replace("-1", "-2") } });
+    await t.run(async (ctx) => {
+      await ctx.db.patch(red, { genes: up(second("red")) });
+      await ctx.db.patch(blue, { genes: up(second("blue")) });
+    });
+    const before = (await tala.query(api.breeding.preview, pair))!.parts[0]!.other!;
+    expect(before).toMatchObject({ known: [], undiscovered: true });
+    expect(before.percent).toBeGreaterThan(0);
+    // Nothing about it reaches the browser, not even its id.
+    expect(JSON.stringify(await tala.query(api.breeding.preview, pair))).not.toContain("red-crown-1");
+
+    await give(t, "tala", { genes: allRed });
+    const after = (await tala.query(api.breeding.preview, pair))!.parts[0]!.other!;
+    expect(after.known.map(({ skillId }) => skillId)).toEqual(["placeholder-red-crown-1"]);
+    expect(after.undiscovered).toBe(true);
+    await give(t, "tala", { genes: allBlue });
+    expect((await tala.query(api.breeding.preview, pair))!.parts[0]!.other).toMatchObject({ undiscovered: false });
+  });
+
+  test("there is none for the same creature twice, for somebody else's, or for nobody", async () => {
+    const t = emptyGame();
+    const { person: tala, red, pair } = await breeder(t, "tala");
+    const { person: birch } = await breeder(t, "birch");
+    expect(await tala.query(api.breeding.preview, { firstId: red, secondId: red })).toBeNull();
+    expect(await birch.query(api.breeding.preview, pair)).toBeNull();
+    expect(await t.query(api.breeding.preview, pair)).toBeNull();
+  });
+
+  test("it changes nothing and says nothing about an egg that is already there", async () => {
+    const t = emptyGame();
+    const { person: tala, pair } = await breeder(t, "tala", 2);
+    const before = await tala.query(api.breeding.preview, pair);
+    await tala.mutation(api.breeding.start, pair);
+    const after = await tala.query(api.breeding.preview, pair);
+    expect(after!.classes).toEqual(before!.classes);
+    expect(await allEggs(t)).toHaveLength(1);
+  });
+
+  test("whole percents add up, whatever the shares are", () => {
+    expect(wholePercents([1 / 3, 1 / 3, 1 / 3])).toEqual([34, 33, 33]);
+    expect(wholePercents([0.5, 0.5], 97)).toEqual([49, 48]);
+    expect(wholePercents([1])).toEqual([100]);
+  });
 });
