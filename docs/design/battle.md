@@ -176,7 +176,7 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 
 - The boss stands on a fixed tile. Which map that tile is on belongs to Kristian's world files and the map-to-battle hand-off (#32).
 - Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
-- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
+- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin sets the amount in `content/economy.json`, and it must be less than one day's energy (`D-10`).
 - **The first win opens the locked region**, together with the total level it needs (`D-32`).
 - **Until a player has beaten the boss, they can try it as often as they can pay.**
 - **Once they have beaten it, they get one fight against it a day**, at the same cost. The group settled this at the merge meeting on 27 December.

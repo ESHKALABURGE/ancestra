@@ -26,6 +26,10 @@ import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 import { asIfStillWaiting } from "./test.waitingMatch";
+import { rewardFor, TASKS } from "./standIns";
+
+/** What the one task everybody ticks pays. */
+const ONE_TASK = rewardFor(TASKS[0]).energy;
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -83,7 +87,7 @@ const UNKNOWN_GENES = Object.fromEntries(
 const release = (t: Game, creatureId: Id<"creatures">) => t.run((ctx) => ctx.db.patch(creatureId, { releasedAt: Date.now() }));
 
 /**
- * A new player with three creatures, who has ticked one real task (20 energy, written down as earned) and then
+ * A new player with three creatures, who has ticked one real task (its energy written down as earned) and then
  * been given 50 energy. `creatures` are their creatures, oldest first. Each is one colour, or its own genes.
  */
 async function contender(t: Game, name: string, team: (Colour | Genes)[]) {
@@ -198,11 +202,11 @@ async function energyBook(t: Game) {
     }),
   );
 }
-// Everyone earned 20 from one task and was then given 50 energy. Tala and Luis each had 20 held at acceptance.
-const HELD = { energy: 30, earned: 20, spent: 20 };
-const UNTOUCHED = { energy: 50, earned: 20, spent: 0 };
+// Everyone earned the energy of one task and was then given 50 energy. Tala and Luis each had 20 held at acceptance.
+const HELD = { energy: 30, earned: ONE_TASK, spent: 20 };
+const UNTOUCHED = { energy: 50, earned: ONE_TASK, spent: 0 };
 /** The winner of a match with 20 wagered: their own 20 back and the loser's 20, written down as earned. */
-const PAID = { energy: 70, earned: 60, spent: 20 };
+const PAID = { energy: 70, earned: ONE_TASK + 40, spent: 20 };
 
 /** Creature ids are different in every game, so they are swapped for the creature's side and place in its team. */
 const byPlace = (fighterIds: string[], size: number, text: string) =>
@@ -366,8 +370,8 @@ test.each([
 
   // Both wagers go to the winner. With nothing wagered, no energy moves and nothing is written down.
   const book = await energyBook(t);
-  expect(book[winner]).toEqual({ energy: 50 + wager, earned: 20 + 2 * wager, spent: wager });
-  expect(book[loser]).toEqual({ energy: 50 - wager, earned: 20, spent: wager });
+  expect(book[winner]).toEqual({ energy: 50 + wager, earned: ONE_TASK + 2 * wager, spent: wager });
+  expect(book[loser]).toEqual({ energy: 50 - wager, earned: ONE_TASK, spent: wager });
   // The challenge is ended either way, so both can challenge again.
   expect(await allChallenges(t)).toEqual([]);
   await game[loser].person.mutation(api.challenges.send, { playerId: game[winner].id, size, wager: 0 });
@@ -900,7 +904,7 @@ test("a drafted creature the game can no longer read forfeits the same way, and 
       ],
     },
   });
-  const back = { energy: 50, earned: 40, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
   expect(await energyBook(w)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(w)).toEqual([]);
   expect(await view(neither.luis.person)).toMatchObject({ status: "over", result: { winnerId: null, youWon: null } });
@@ -929,7 +933,7 @@ test("winnings from a match that ends after the winner's daily reset land in the
   // Yesterday's energy is gone, as at any reset. The 40 is today's, written down as earned today.
   expect(luisNow).toMatchObject({ energy: 40, day: "2026-12-28" });
   expect(days.filter((day) => day.playerId === game.luis.id).map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))).toEqual([
-    { day: "2026-12-27", energyEarned: 20, energySpent: 20 },
+    { day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 20 },
     { day: "2026-12-28", energyEarned: 40, energySpent: 0 },
   ]);
 });

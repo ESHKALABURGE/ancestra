@@ -131,11 +131,31 @@ describe("DisputedPanel", () => {
   });
 
   test("always says the number is only for show (D-12)", () => {
-    for (const d of [example, nothingCounted, undefined]) {
+    for (const d of [example, nothingCounted, null, undefined]) {
       const out = html(<DisputedPanel disputed={d} />);
       expect(out).toContain("For show");
       expect(out).toContain("It never changes XP, energy or what anyone can do.");
     }
+  });
+
+  test("shows a dash and never 0% or loading when disputed is null (#504 / #542 unavailable or no player)", () => {
+    const out = html(<DisputedPanel disputed={null} />);
+    expect(out).toContain("anc-disputed--empty");
+    expect(out).toContain('<span aria-hidden="true">—</span>');
+    expect(out).toContain("No disputed percentage yet.");
+    expect(out).not.toContain("aria-busy");
+    expect(out).not.toContain("0%");
+    expect(out).not.toContain("30 days");
+    expect(out).not.toContain('role="progressbar"');
+  });
+
+  test("supports a percentage-only server summary without fabricating counts", () => {
+    const out = html(<DisputedPanel disputed={{ percent: 12 }} />);
+    expect(out).toContain('<span aria-hidden="true">12%</span>');
+    expect(out).toContain('role="progressbar"');
+    expect(out).toContain('aria-valuenow="12"');
+    expect(out).toContain("Share of recently ticked tasks that were disputed.");
+    expect(out).not.toContain("30 days");
   });
 
   test("shows a loading state while the data is undefined", () => {

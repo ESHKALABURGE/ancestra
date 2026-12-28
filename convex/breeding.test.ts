@@ -10,7 +10,7 @@ import {
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
@@ -123,6 +123,7 @@ test("a full breed: pay, wait a day, collect a creature with both parents, no EX
     ],
     hatchesAt: started.hatchesAt,
     pausedWithLeft: null,
+    pausedReason: null,
   });
   expect(waiting.nests.slice(1).map((nest) => nest.egg)).toEqual([null, null, null, null]);
   expect(waiting.creatures).toEqual([

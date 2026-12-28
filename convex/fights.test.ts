@@ -4,7 +4,7 @@ import { encounterSchema } from "../packages/contracts/src/index.ts";
 import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
-import { STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
+import { BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { finishFight, openFight } from "./fightEnd";
 import { emptyGame, playerWithStarter } from "./test.setup";
 import { WORLD } from "./world";
@@ -75,13 +75,13 @@ test("a loss sends you to one of the map's entrances, and the server's dice pick
   }
 });
 
-test("running away costs two moves, and is refused without the energy", async () => {
+test("running away costs 2 energy, and is refused without the energy", async () => {
   const rich = await inAFight();
   await rich.tala.mutation(api.fights.runAway, {});
-  expect(await rich.player()).toMatchObject({ position: place, movesLeft: 2 });
+  expect(await rich.player()).toMatchObject({ position: place, energy: 17 });
   expect((await rich.fights())[0].outcome).toMatchObject({ result: "fled" });
 
-  const poor = await inAFight({ energy: 0, movesLeft: 1 });
+  const poor = await inAFight({ energy: 1 });
   await expect(poor.tala.mutation(api.fights.runAway, {})).rejects.toThrow("enough energy");
   expect((await poor.fights())[0].outcome).toBeUndefined();
 });
@@ -92,7 +92,7 @@ test("a fight still open at the daily reset is a loss", async () => {
   vi.setSystemTime(Date.parse("2026-12-28T03:00:00+08:00"));
   await t.mutation(internal.reset.endFinishedDays, {});
   expect((await fights())[0].outcome).toMatchObject({ result: "loss", endedBy: "reset" });
-  expect(await player()).toMatchObject({ day: "2026-12-28", energy: 0, movesLeft: 0, position: { tile: { x: 7, y: 7 } } });
+  expect(await player()).toMatchObject({ day: "2026-12-28", energy: 0, position: { tile: { x: 7, y: 7 } } });
 });
 
 test("beating a boss is remembered for the region gate", async () => {
@@ -147,7 +147,7 @@ test("a boss fight the daily reset ended says what entering cost, only if it was
   await t.run((ctx) =>
     ctx.db.insert("battles", { encounterId, playerId, wild: [], sharpness: 0, bossId: "wild-1", battle: {}, events: [], randomDraws: 0 }),
   );
-  expect(await tala.query(api.fights.endedWithoutYou, {})).toMatchObject([{ kind: "boss", entryEnergy: STAND_IN_BOSS_ENTRY_ENERGY }]);
+  expect(await tala.query(api.fights.endedWithoutYou, {})).toMatchObject([{ kind: "boss", entryEnergy: BOSS_ENTRY_ENERGY }]);
 });
 
 test("someone who is signed out is told nothing", async () => {

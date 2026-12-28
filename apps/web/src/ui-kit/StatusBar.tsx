@@ -1,6 +1,11 @@
+import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
+import { GuideTriggerIcon } from "./HowToPlayGuide";
 import { PixelIcon } from "./PixelIcon";
+import { SoundToggleButton } from "./audio";
+
+const StatusSoundToggle = memo(SoundToggleButton);
 
 /** Shown wherever a number has not arrived yet. Never a made-up value. */
 export const MISSING_VALUE = "—";
@@ -64,14 +69,19 @@ export interface StatusBarProps {
   displayName?: string;
   /** Current destination id; marks the bell or the profile chip as the open page. */
   activeId?: string;
+  /** Whether the How to Play guide dialog is currently open. */
+  guideOpen?: boolean;
+  onOpenGuide?: () => void;
   onOpenNotifications?: () => void;
   onOpenProfile?: () => void;
   className?: string;
 }
 
 /**
- * Top-right header strip (screens.md §3): Daily Energy with reset countdown, Total Level pill,
- * notifications bell, profile chip. It only shows numbers it is given; it never calculates them.
+ * Top-right header strip (screens.md §3, #169): Daily Energy with reset countdown, Total Level pill,
+ * compact sound toggle, How to Play guide trigger, notifications bell, and profile chip.
+ * It only shows numbers it is given; it never calculates them. On phone it compacts onto one line
+ * with Energy (icon, number, countdown), Total Level ("Lv N"), sound toggle, guide button, bell, and avatar.
  */
 export function StatusBar({
   energy,
@@ -80,6 +90,8 @@ export function StatusBar({
   unreadCount,
   displayName,
   activeId,
+  guideOpen = false,
+  onOpenGuide,
   onOpenNotifications,
   onOpenProfile,
   className,
@@ -91,6 +103,7 @@ export function StatusBar({
     <div className={cx("anc-status", className)} role="group" aria-label="Player status">
       <span className="anc-status__energy">
         <Badge tone={energyOwed ? "danger" : "energy"}>
+          <PixelIcon name="energy" scale={1} />
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
         </Badge>
         <span className="anc-status__reset">
@@ -98,9 +111,25 @@ export function StatusBar({
           <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
         </span>
       </span>
-      <Badge tone="level">
-        <span className="anc-status__label">Total Lv</span> <span className="anc-status__num">{formatCount(totalLevel)}</span>
+      <Badge tone="level" className="anc-status__level">
+        <span className="anc-status__level-prefix">
+          <span className="anc-status__label">Total </span>Lv
+        </span>{" "}
+        <span className="anc-status__num">{formatCount(totalLevel)}</span>
       </Badge>
+      <StatusSoundToggle compact className="anc-status__sound" />
+      <button
+        type="button"
+        className="anc-guide-btn anc-status__guide"
+        aria-label="How to Play guide"
+        aria-haspopup="dialog"
+        aria-expanded={guideOpen}
+        title="How to Play"
+        onClick={onOpenGuide}
+      >
+        <GuideTriggerIcon />
+        <span className="anc-guide-btn__label">Guide</span>
+      </button>
       <button
         type="button"
         className="anc-iconbtn"

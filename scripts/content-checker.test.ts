@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { checkContent } from "./content-checker.ts";
 import { withSideEntrances } from "./test.entrances.ts";
@@ -43,7 +44,14 @@ test("a gated region must name a boss that stands on some map", () => {
 });
 
 test("a file whose shape is not agreed yet is listed, not failed", () => {
-  expect(checkContent([{ path: "economy.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["economy.json"] });
+  expect(checkContent([{ path: "something-new.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["something-new.json"] });
+});
+
+test("the economy file is checked, and a problem names the price", () => {
+  const text = readFileSync("content/economy.json", "utf8");
+  expect(checkContent([{ path: "economy.json", text }])).toEqual({ problems: [], unchecked: [] });
+  const { problems } = checkContent([{ path: "economy.json", text: text.replace('"breedingEgg": 50', '"breedingEgg": 5000') }]);
+  expect(problems).toEqual([expect.stringMatching(/^economy\.json: energyCosts\.breedingEgg: must be less than one day's energy/)]);
 });
 
 test("a class needs a common skill for every part, or no starter could be drawn from it", () => {

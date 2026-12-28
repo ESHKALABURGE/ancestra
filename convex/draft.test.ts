@@ -8,8 +8,12 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { draftedMatchOf, type DraftView } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { rewardFor, TASKS, UNLOCKS } from "./standIns";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
 import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
+
+/** What the one task everybody ticks pays. */
+const ONE_TASK = rewardFor(TASKS[0]).energy;
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -74,7 +78,7 @@ async function give(t: Game, name: string, creatureGenes: Genes, createdAt = 1, 
 const release = (t: Game, creatureId: Id<"creatures">) => t.run((ctx) => ctx.db.patch(creatureId, { releasedAt: Date.now() }));
 
 /**
- * A new player with three creatures of one made-up class, who has ticked one real task (20 energy, written
+ * A new player with three creatures of one made-up class, who has ticked one real task (its energy written
  * down as earned) and then been given `energy`. `creatures` are their creatures, oldest first.
  */
 async function contender(t: Game, name: string, colour: Colour, creatureGenes: Genes = genes(colour), energy = 50) {
@@ -144,9 +148,9 @@ async function energyBook(t: Game) {
     }),
   );
 }
-// Everyone earned 20 from one task and was then given 50 energy. Tala and Luis each had 20 held at acceptance.
-const HELD = { energy: 30, earned: 20, spent: 20 };
-const UNTOUCHED = { energy: 50, earned: 20, spent: 0 };
+// Everyone earned the energy of one task and was then given 50 energy. Tala and Luis each had 20 held at acceptance.
+const HELD = { energy: 30, earned: ONE_TASK, spent: 20 };
+const UNTOUCHED = { energy: 50, earned: ONE_TASK, spent: 0 };
 
 /** Of several changes made at once: exactly one went through, and every other was refused in one of these sentences. */
 function expectOneResult(results: PromiseSettledResult<unknown>[], refusals: string[]) {
@@ -551,8 +555,8 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
 
   // Luis put in 20 and takes both wagers: 40 back, written down as earned. Tala's 20 stays spent.
   expect(await energyBook(t)).toEqual({
-    tala: { energy: 30, earned: 20, spent: 20 },
-    luis: { energy: 70, earned: 60, spent: 20 },
+    tala: { energy: 30, earned: ONE_TASK, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
     mira: UNTOUCHED,
   });
   // The accepted challenge is ended. The draft is kept as the record of who forfeited.
@@ -575,7 +579,7 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
   expect(await tala.person.mutation(api.draft.leave, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
   await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: 60, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
   expect(await allDrafts(t)).toEqual([saved]);
 
   // Both are free to challenge again, each other included.
@@ -601,7 +605,7 @@ test("in a later turn it is the player whose pick it is who forfeits, whoever sa
   await expect(pick(luis.person, luis.creatures[1])).rejects.toThrow(RAN_OUT);
   // Here the player who forfeited saves it himself.
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: 60, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
 
   // The picks that were made stay on the record and stay visible to both.
   expect((await allDrafts(t))[0].picks).toHaveLength(2);
@@ -617,7 +621,7 @@ test("in 1v1 the player who did not pick in time forfeits, and their opponent's 
   vi.setSystemTime(TOO_LATE);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(RAN_OUT);
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: 60, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
 
   expect(await view(luis.person)).toMatchObject({ state: "forfeited", picksMade: { A: 0, B: 1 }, theirPicks: [], forfeit: { winnerId: tala.id } });
   const text = await sentTo(luis.person);
@@ -636,7 +640,7 @@ test("in 1v1 when neither picks in time both forfeit, and each gets their own wa
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id, luis.id] });
 
   // Each takes the other's 20: both end where they were before the challenge, with the 20 back written as earned.
-  const back = { energy: 50, earned: 40, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
   expect(await energyBook(t)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(t)).toEqual([]);
   await mira.person.mutation(api.challenges.send, { playerId: tala.id, size: 1, wager: 0 });
@@ -652,8 +656,8 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
   expect(await tala.person.mutation(api.draft.leave, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
 
   expect(await energyBook(t)).toEqual({
-    tala: { energy: 30, earned: 20, spent: 20 },
-    luis: { energy: 70, earned: 60, spent: 20 },
+    tala: { energy: 30, earned: ONE_TASK, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
     mira: UNTOUCHED,
   });
   expect(await allChallenges(t)).toEqual([]);
@@ -668,7 +672,7 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
   expect(await tala.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: 60, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
 
   // After the forfeit both can send a new challenge.
   await luis.person.mutation(api.challenges.send, { playerId: mira.id, size: 1, wager: 0 });
@@ -685,7 +689,7 @@ test("a player can leave from the moment the challenge is accepted, before anyon
   expect(await allDrafts(t)).toEqual([]);
 
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: 60, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
   expect(await allChallenges(t)).toEqual([]);
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited", forfeit: { by: [{ reason: "left" }] } }]);
 });
@@ -696,7 +700,7 @@ test("a player who leaves after the other's time ran out does not forfeit: the m
 
   vi.setSystemTime(TOO_LATE);
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: 60, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ side: "A", reason: "missedPick" }] } }]);
 });
 
@@ -727,7 +731,7 @@ test("a forfeit saved after the winner's daily reset pays the wagers into their 
   // Yesterday's energy is gone, as at any reset. The 40 is today's, written down as earned today.
   expect(luisNow.energy).toBe(40);
   expect(days.filter((day) => day.playerId === luis.id).map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))).toEqual([
-    { day: "2026-12-27", energyEarned: 20, energySpent: 20 },
+    { day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 20 },
     { day: luisNow.day, energyEarned: 40, energySpent: 0 },
   ]);
   expect(luisNow.day).toBe("2026-12-28");
@@ -753,7 +757,7 @@ test("a player who releases a creature they picked can no longer bring a full te
   expect(await t.run((ctx) => draftedMatchOf(ctx, luis.id))).toBeNull();
 
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: 60, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
   expect(await allChallenges(t)).toEqual([]);
   // Luis is still shown the creature she had picked.
   expect(ids((await view(luis.person)).theirPicks)).toEqual([tala.creatures[0]]);
@@ -789,18 +793,73 @@ test("releasing a creature that was not picked is fine while enough are left, an
   expect(await tala.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [tala.id] });
 });
 
+/** Makes it as if these creatures came from region 3, so they are locked below its level (#431). */
+const fromRegion3 = (t: Game, ...creatureIds: Id<"creatures">[]) =>
+  t.run(async (ctx) => {
+    for (const id of creatureIds) await ctx.db.patch(id, { regionIds: ["locked-region"] });
+  });
+const LOCKED = `This creature is locked. You can use it again at total level ${UNLOCKS["locked-region"].level}.`;
+
+test("a locked creature cannot be picked, a pick already made stands, and the match is played with it", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  await fromRegion3(t, tala.creatures[0]);
+  expect(ids((await view(tala.person)).canPick)).toEqual([tala.creatures[2], tala.creatures[1]]);
+  expect((await view(tala.person)).locked).toMatchObject([{ id: tala.creatures[0], reason: LOCKED }]);
+  // Nobody is told anything about the other player's locked creatures.
+  expect((await view(luis.person)).locked).toEqual([]);
+  expect(await sentTo(luis.person)).not.toContain(tala.creatures[0]);
+  await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(LOCKED);
+
+  // With the level it can be picked. Losing the level afterwards leaves that pick alone.
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
+  await pick(tala.person, tala.creatures[0]);
+  await fromRegion3(t, tala.creatures[1]);
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level - 1);
+  await pick(luis.person, luis.creatures[0]);
+  await pick(luis.person, luis.creatures[1]);
+  await expect(pick(tala.person, tala.creatures[1])).rejects.toThrow(LOCKED);
+  expect(await pick(tala.person, tala.creatures[2])).toMatchObject({ state: "complete" });
+  const [match] = await t.run((ctx) => ctx.db.query("matches").collect());
+  expect(match.result).toBeUndefined();
+  expect(JSON.stringify(match.battle)).toContain(tala.creatures[0]);
+});
+
+test("a player left with too few creatures to pick because they locked forfeits, as in any draft", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2, playerA: "tala" });
+  await fromRegion3(t, tala.creatures[1], tala.creatures[2]);
+  expect(await view(luis.person)).toMatchObject({ state: "forfeited", forfeit: { by: [{ playerId: tala.id, reason: "cannotField" }] } });
+});
+
+test("locked creatures do not count for the size of a challenge or a tournament", async () => {
+  const t = emptyGame();
+  const tala = await contender(t, "tala", "red");
+  const luis = await contender(t, "luis", "blue");
+  const opens = async () => (await tala.person.query(api.tournaments.opening, {}))!.sizes;
+  const send = (size: number) => tala.person.mutation(api.challenges.send, { playerId: luis.id, size, wager: 0 });
+  expect(await opens()).toEqual([1, 2, 3]);
+  await fromRegion3(t, tala.creatures[0], tala.creatures[1]);
+  expect(await opens()).toEqual([1]);
+  await expect(tala.person.mutation(api.tournaments.open, { size: 2 })).rejects.toThrow("creature");
+  await expect(send(2)).rejects.toThrow("creature");
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
+  expect(await opens()).toEqual([1, 2, 3]);
+  await send(3);
+});
+
 test("a player whose creatures the game cannot read cannot bring a team, and forfeits as soon as the draft opens", async () => {
   const t = emptyGame();
   const { tala, luis } = await accepted(t, { size: 3, luisGenes: UNKNOWN_GENES });
   expect(await tala.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: 60, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ reason: "cannotField" }] } }]);
 
   // When neither can, both forfeit and each gets their own wager back.
   const u = emptyGame();
   const neither = await accepted(u, { size: 3, talaGenes: UNKNOWN_GENES, luisGenes: UNKNOWN_GENES });
   expect(await neither.luis.person.mutation(api.draft.check, {})).toMatchObject({ forfeitedBy: [neither.tala.id, neither.luis.id] });
-  const back = { energy: 50, earned: 40, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
   expect(await energyBook(u)).toMatchObject({ tala: back, luis: back });
   expect(await allChallenges(u)).toEqual([]);
 });
@@ -898,14 +957,14 @@ test("a forfeit and a pick at once, and two saves at once, pay the wagers exactl
   // Whichever came first, Tala left: the draft is forfeited and Luis was paid once.
   expect(results[0].status).toBe("fulfilled");
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited" }]);
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: 60, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
 
   const u = emptyGame();
   const second = await begun(u, { size: 2, playerA: "tala" });
   vi.setSystemTime(TOO_LATE);
   const saves = await Promise.all([second.tala.person.mutation(api.draft.check, {}), second.luis.person.mutation(api.draft.check, {})]);
   expect(saves[0]).toEqual(saves[1]);
-  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: 60, spent: 20 } });
+  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
 });
 
 test("a saved draft says when its next pick is due while going, has every pick once complete, and who forfeited once forfeited", () => {

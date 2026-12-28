@@ -31,12 +31,15 @@ import type * as creatureRegions from "../creatureRegions.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
 import type * as discovery from "../discovery.js";
+import type * as disputed from "../disputed.js";
 import type * as draft from "../draft.js";
 import type * as draftSettings from "../draftSettings.js";
 import type * as draftShape from "../draftShape.js";
+import type * as economy from "../economy.js";
 import type * as eggShape from "../eggShape.js";
 import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
+import type * as energyScale from "../energyScale.js";
 import type * as exProgress from "../exProgress.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
@@ -68,6 +71,7 @@ import type * as unlocks from "../unlocks.js";
 import type * as users from "../users.js";
 import type * as wagerCaps from "../wagerCaps.js";
 import type * as walk from "../walk.js";
+import type * as walkSettings from "../walkSettings.js";
 import type * as world from "../world.js";
 
 import type {
@@ -100,12 +104,15 @@ declare const fullApi: ApiFromModules<{
   creatures: typeof creatures;
   crons: typeof crons;
   discovery: typeof discovery;
+  disputed: typeof disputed;
   draft: typeof draft;
   draftSettings: typeof draftSettings;
   draftShape: typeof draftShape;
+  economy: typeof economy;
   eggShape: typeof eggShape;
   encounterTables: typeof encounterTables;
   energy: typeof energy;
+  energyScale: typeof energyScale;
   exProgress: typeof exProgress;
   feed: typeof feed;
   fightEnd: typeof fightEnd;
@@ -137,6 +144,7 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   wagerCaps: typeof wagerCaps;
   walk: typeof walk;
+  walkSettings: typeof walkSettings;
   world: typeof world;
 }>;
 

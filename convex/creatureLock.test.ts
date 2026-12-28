@@ -61,12 +61,15 @@ async function onOneTask(t: Game) {
   const child = await give(t, { origin: "bred", parentIds: [starter, caught] });
   const other = await give(t, { regionIds: ["region-2"] });
   await setPlayer(t, { energy: 500 });
-  const remove = async () => {
+  const entry = async () => {
     const entries = await t.run((ctx) => ctx.db.query("activityLogs").collect());
-    await tala.mutation(api.tasks.remove, { entryId: entries.find((entry) => entry.removedAt === undefined)!._id });
+    return { entryId: entries.find((one) => one.removedAt === undefined)!._id };
   };
+  const remove = async () => void (await tala.mutation(api.tasks.remove, await entry()));
+  /** What the player is told before they confirm. */
+  const warning = async () => (await tala.query(api.tasks.removalEffects, await entry()))!;
   const choose = (...creatureIds: string[]) => tala.mutation(api.team.choose, { creatureIds });
-  return { tala, tick, remove, choose, starter, caught, child, other };
+  return { tala, tick, remove, warning, choose, starter, caught, child, other };
 }
 
 test("only creatures from a region that needs a level can ever lock", () => {
@@ -79,10 +82,17 @@ test("only creatures from a region that needs a level can ever lock", () => {
 
 test("losing the level takes the region's creatures and their children out of the team, and keeps all of them", async () => {
   const t = emptyGame();
-  const { tick, remove, choose, starter, caught, child, other } = await onOneTask(t);
+  const { tala, tick, remove, warning, choose, starter, caught, child, other } = await onOneTask(t);
   await choose(caught, starter, child);
   const before = await allCreatures(t);
+  const lockedOnes = async () => (await tala.query(api.creatures.list, {}))!.filter((one) => one.locked !== null);
+  expect(await lockedOnes()).toEqual([]);
+  expect((await warning()).locks).toMatchObject([
+    { id: caught, className: "Emberoth", level },
+    { id: child, className: "Emberoth", level },
+  ]);
   await remove();
+  expect((await lockedOnes()).map((one) => [one.id, one.locked]).sort()).toEqual([[caught, LOCKED], [child, LOCKED]].sort());
   expect((await player(t)).teamIds).toEqual([starter]);
   expect(await allCreatures(t)).toEqual(before);
 
@@ -105,12 +115,12 @@ test("a player whose whole team locked cannot take a step until they choose a cr
   await choose(caught);
   await remove();
   expect((await player(t)).teamIds).toEqual([]);
-  expect(await tala.query(api.walk.here, {})).toMatchObject({ canMove: false });
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ canMove: false, needsTeam: CHOOSE_A_TEAM });
   await expect(tala.mutation(api.walk.move, { direction: "up" })).rejects.toThrow(CHOOSE_A_TEAM);
   expect((await player(t)).position).toEqual(START);
 
   await choose(starter);
-  expect(await tala.query(api.walk.here, {})).toMatchObject({ canMove: true });
+  expect(await tala.query(api.walk.here, {})).toMatchObject({ canMove: true, needsTeam: null });
   await tala.mutation(api.walk.move, { direction: "up" });
   expect((await player(t)).position).not.toEqual(START);
 });
@@ -153,7 +163,7 @@ test("a locked creature cannot breed, and nothing is taken for trying", async ()
 
 test("an egg whose child would be locked stops its timer and carries on later, while other eggs go on", async () => {
   const t = emptyGame();
-  const { tala, tick, remove, choose, starter, caught, other } = await onOneTask(t);
+  const { tala, tick, remove, warning, choose, starter, caught, other } = await onOneTask(t);
   const hatches = BREEDING_SETTINGS.hatchHoursCommonest * HOUR;
   const slow = await tala.mutation(api.breeding.start, { firstId: caught, secondId: starter });
   const plain = await tala.mutation(api.breeding.start, { firstId: other, secondId: starter });
@@ -164,10 +174,12 @@ test("an egg whose child would be locked stops its timer and carries on later, w
 
   // Half way through, the level is lost.
   vi.setSystemTime(NOON + hatches / 2);
+  expect((await warning()).stopsEggs).toEqual([slow.nest]);
   await remove();
-  let [paused, going] = await eggs();
+  const [paused, going] = await eggs();
   expect(Math.abs(paused.pausedWithLeft! - hatches / 2)).toBeLessThan(1000);
-  expect(going.pausedWithLeft).toBeNull();
+  expect(paused.pausedReason).toBe(`The creature inside comes from a region you lost. The egg goes on at total level ${level}.`);
+  expect(going).toMatchObject({ pausedWithLeft: null, pausedReason: null });
 
   // Long after both should have hatched, only the other one has.
   vi.setSystemTime(NOON + 3 * hatches);
@@ -181,7 +193,8 @@ test("an egg whose child would be locked stops its timer and carries on later, w
   vi.setSystemTime(NOON + 3 * hatches + hatches / 2 + 60_000);
   const { creatureId } = await tala.mutation(api.breeding.collect, { eggId: slow.eggId });
 
-  // The child came from region 3 too, so it locks like its parent.
+  // An egg that had hatched, or that was collected, is not in the warning. The child came from region 3 too, so it locks like its parent.
+  expect(await warning()).toMatchObject({ stopsEggs: [], locks: [{ id: caught }, {}, { id: creatureId }] });
   await remove();
   await expect(choose(creatureId)).rejects.toThrow(LOCKED);
 });

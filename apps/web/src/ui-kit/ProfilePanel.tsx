@@ -15,14 +15,14 @@ export interface DisputedView {
   /** Whole-number percentage from the server. `null` when there are no tasks to count (shows no percentage, never 0%). */
   percent: number | null;
   /** Tasks counted as disputed in the window. */
-  disputed: number;
+  disputed?: number;
   /** All tasks counted in the window. */
-  counted: number;
+  counted?: number;
   /** Length of the counting window in the player's own days. A setting on the server (#138), never fixed here. */
-  windowDays: number;
+  windowDays?: number;
 }
 
-/** A lifetime number on the profile. `undefined` means the server does not send it yet; it shows as "—". */
+/** A lifetime number on the profile. `undefined` means the server does not send it yet; it shows as a dash. */
 export type ProfileCount = number | undefined;
 
 /** Everything the profile shows (docs/design/screens.md §4, screen 11). The server sends it; nothing is worked out here. */
@@ -31,7 +31,8 @@ export interface ProfileView {
   /** True on the player's own profile. Only then is Sign out offered. */
   isOwn: boolean;
   levels: SkillLevelsView;
-  disputed: DisputedView;
+  /** Server disputed summary (#504 / #542). `undefined` while loading; `null` when unavailable or no player. */
+  disputed: DisputedView | null | undefined;
   /** Live PvP wins and losses (docs/design/pvp.md 2.6). */
   wins?: ProfileCount;
   losses?: ProfileCount;
@@ -74,21 +75,39 @@ export function formatResetTime(resetTime: string | undefined, timeZone: string 
 }
 
 export interface DisputedPanelProps {
-  /** `undefined` while loading. */
-  disputed: DisputedView | undefined;
+  /** `undefined` while loading; `null` when no server count exists yet or there is no player. */
+  disputed: DisputedView | null | undefined;
   className?: string;
 }
 
 /** The cosmetic disputed percentage (D-12): a big number, what it counts, and a reminder that it changes nothing. */
 export function DisputedPanel({ disputed, className }: DisputedPanelProps) {
   const loading = disputed === undefined;
-  const hasPercent = !loading && disputed.percent !== null && Number.isFinite(disputed.percent);
-  const shown = loading ? "…" : formatDisputedPercent(disputed.percent);
+  const hasPercent = !loading && disputed !== null && disputed.percent !== null && Number.isFinite(disputed.percent);
+  const shown = loading ? "…" : formatDisputedPercent(disputed?.percent);
   const spoken = loading
     ? "Disputed percentage loading"
     : hasPercent
       ? `${shown} disputed`
       : "No disputed percentage yet";
+  const hasCounts =
+    !loading &&
+    disputed !== null &&
+    disputed.disputed !== undefined &&
+    disputed.counted !== undefined &&
+    disputed.windowDays !== undefined;
+  const detailText =
+    loading
+      ? null
+      : disputed === null
+        ? "No disputed percentage yet."
+        : hasPercent
+          ? hasCounts
+            ? `${formatCount(disputed.disputed)} of ${taskWords(disputed.counted!)} ticked in ${windowWords(disputed.windowDays!)} ${disputed.disputed === 1 ? "is" : "are"} disputed.`
+            : "Share of recently ticked tasks that were disputed."
+          : disputed.windowDays !== undefined
+            ? `No tasks ticked in ${windowWords(disputed.windowDays)}, so there is no percentage yet.`
+            : "No disputed percentage yet.";
   return (
     <Card
       title={
@@ -114,13 +133,7 @@ export function DisputedPanel({ disputed, className }: DisputedPanelProps) {
           className="anc-disputed__bar"
         />
       )}
-      {!loading && (
-        <p className="anc-disputed__detail">
-          {hasPercent
-            ? `${formatCount(disputed.disputed)} of ${taskWords(disputed.counted)} ticked in ${windowWords(disputed.windowDays)} ${disputed.disputed === 1 ? "is" : "are"} disputed.`
-            : `No tasks ticked in ${windowWords(disputed.windowDays)}, so there is no percentage yet.`}
-        </p>
-      )}
+      {detailText !== null && <p className="anc-disputed__detail">{detailText}</p>}
       <p className="anc-disputed__note">
         <Badge tone="neutral">For show</Badge> It never changes XP, energy or what anyone can do.
       </p>

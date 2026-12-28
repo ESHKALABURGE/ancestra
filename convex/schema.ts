@@ -25,11 +25,15 @@ export default defineSchema({
     timeZone: v.string(),
     day: v.string(),
     energy: v.number(),
-    movesLeft: v.number(),
+    // Not used any more (#372). It marks a player saved before the change of energy scale, and
+    // `energyScale:switchOver` takes it away. Remove this line once that has run on every database.
+    movesLeft: v.optional(v.number()),
     quietMovesLeft: v.number(),
     position,
     visitedMaps: v.array(v.string()),
     bossesBeaten: v.array(v.string()),
+    // Regions closed to this player for a while, and when each opens again (#335). Left out until the first one.
+    closedRegions: v.optional(v.array(v.object({ regionId: v.string(), until: v.number() }))),
     discovered: v.array(v.object({ skillId: v.string(), ex: v.boolean() })),
     teamIds: v.array(v.string()),
     createdAt: v.number(),
@@ -76,7 +80,10 @@ export default defineSchema({
     energy: v.number(),
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
-  }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+  })
+    .index("by_player_task_period", ["playerId", "taskId", "period"])
+    // For the disputed percentage (card #504), which only looks at the last days.
+    .index("by_player_logged", ["playerId", "loggedAt"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({

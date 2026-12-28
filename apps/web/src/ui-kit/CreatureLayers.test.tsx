@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { CreatureLayers, snapScale, toPixel, type CreatureLayer } from "./CreatureLayers";
+import { CreatureLayers, snapScale, toCoord, toPixel, type CreatureLayer } from "./CreatureLayers";
 
 const body: CreatureLayer = { id: "body", src: "/assets/body.png", x: 0, y: 0, zIndex: 0 };
 const horn: CreatureLayer = { id: "horn", src: "/assets/horn.png", x: 40, y: 4, zIndex: 3, width: 16, height: 12 };
@@ -25,12 +25,22 @@ describe("snapScale", () => {
 });
 
 describe("toPixel", () => {
-  test("rounds to whole pixels and guards bad input", () => {
+  test("rounds to whole integers and guards bad input", () => {
     expect(toPixel(3)).toBe(3);
     expect(toPixel(3.4)).toBe(3);
     expect(toPixel(3.6)).toBe(4);
     expect(toPixel(Number.NaN)).toBe(0);
     expect(toPixel(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});
+
+describe("toCoord", () => {
+  test("preserves smooth sub-pixel cel-shaded coordinates to 2 decimal places and guards bad input", () => {
+    expect(toCoord(37.125)).toBe(37.13);
+    expect(toCoord(74.25)).toBe(74.25);
+    expect(toCoord(-7.125)).toBe(-7.12);
+    expect(toCoord(Number.NaN)).toBe(0);
+    expect(toCoord(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });
 
@@ -49,16 +59,16 @@ describe("CreatureLayers", () => {
     expect(out).toContain('width="288" height="288"');
   });
 
-  test("snaps a fractional scale so pixels stay crisp", () => {
+  test("snaps a fractional scale so layout boxes stay predictable", () => {
     const out = html(<CreatureLayers layers={[body]} label="c" scale={1.13} />);
     expect(out).toContain('data-scale="1"');
     expect(out).toContain("width:96px;height:96px");
   });
 
-  test("places parts at whole-pixel socket positions, scaled", () => {
+  test("places calibrated cel-shaded parts at smooth scaled socket positions", () => {
     const out = html(<CreatureLayers layers={[{ ...horn, x: 40.4, y: 3.6 }]} label="c" scale={2} />);
     expect(out).toContain('width="32" height="24"');
-    expect(out).toContain("left:80px;top:8px;z-index:3");
+    expect(out).toContain("left:80.8px;top:7.2px;width:32px;height:24px;z-index:3");
   });
 
   test("draws layers bottom to top by zIndex regardless of input order", () => {

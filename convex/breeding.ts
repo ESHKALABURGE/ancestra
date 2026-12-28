@@ -26,7 +26,7 @@ import {
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
 import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
@@ -36,7 +36,7 @@ import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { UNLOCKS } from "./standIns";
-import { lockedReason, requireUnlock, timesBelow, type LockedTime } from "./unlocks";
+import { lockedReason, requireUnlock, timesBelow, totalLevelOf, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //
@@ -70,12 +70,12 @@ function sentenceFor(refusal: BreedRefusal, energy: number): string {
     case "noFreeNest":
       return `All ${BREEDING_SETTINGS.nests} of your nests are full. Collect a hatched egg to free one.`;
     case "cannotPay":
-      return `Breeding costs ${STAND_IN_BREEDING_ENERGY_COST} energy and you have ${energy}.`;
+      return `Breeding costs ${BREEDING_ENERGY_COST} energy and you have ${energy}.`;
   }
 }
 
 /** A creature's class and purity, worked out from its genes (D-22). Null when a gene's skill is not in the class list. */
-function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
+export function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
   if (BODY_PARTS.some((part) => SKILL_BY_ID.get(genes[part].skillId)?.part !== part)) return null;
   const found = classAndPurity(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
   const className =
@@ -117,6 +117,24 @@ async function levelToHatch(ctx: QueryCtx, egg: Doc<"eggs">): Promise<number> {
   return Math.max(UNLOCKS.breeding.level, ...parents.map((parent) => levelToUse(parent ?? {})));
 }
 
+const childLocked = (level: number) => `The creature inside comes from a region you lost. The egg goes on at total level ${level}.`;
+
+/**
+ * The nests whose egg would stop its timer if this player removed this entry, lowest first (world.md 3.6). An egg that
+ * is paused already, or has hatched and only has to be collected, is left out. Ask it before the entry is removed.
+ */
+export async function eggsStoppedByRemoving(ctx: QueryCtx, player: Doc<"players">, entry: Doc<"activityLogs">): Promise<number[]> {
+  const now = await totalLevelOf(ctx, player);
+  const after = await totalLevelOf(ctx, player, entry);
+  const nests: number[] = [];
+  for (const egg of await eggsOf(ctx, player._id)) {
+    const level = await levelToHatch(ctx, egg);
+    if (level > now || level <= after) continue;
+    if (Date.now() < timerOf(egg, await timesBelow(ctx, player, level)).hatchesAt) nests.push(egg.nest);
+  }
+  return nests.sort((a, b) => a - b);
+}
+
 /** What the server knows about a pair one player wants to breed. */
 interface PairRead {
   /** Why they may not breed right now, in plain words. Null when they may. */
@@ -153,7 +171,7 @@ async function readPair(
   const refusal = breedRefusal(
     candidate(first),
     candidate(second),
-    { eggsInNests: eggs.length, energy: player.energy, energyCost: STAND_IN_BREEDING_ENERGY_COST },
+    { eggsInNests: eggs.length, energy: player.energy, energyCost: BREEDING_ENERGY_COST },
     BREEDING_SETTINGS,
   );
   const firstParent = asParent(first);
@@ -200,6 +218,8 @@ export interface Nest {
     hatchesAt: number;
     /** While the egg is paused, how long it still needs once the player has the level again, in milliseconds. Null when it is not paused. */
     pausedWithLeft: number | null;
+    /** Why it is paused, in plain words, with the total level it needs. Null when it is not. */
+    pausedReason: string | null;
   } | null;
 }
 
@@ -228,6 +248,7 @@ export const nests = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const eggs = await eggsOf(ctx, player._id);
+    const locked = await lockedReason(ctx, player, "breeding");
     // Eggs that need the same level pause at the same times, so each level is looked up once.
     const levels = new Map(await Promise.all(eggs.map(async (egg) => [egg._id, await levelToHatch(ctx, egg)] as const)));
     const lockedTimes = new Map(
@@ -253,17 +274,17 @@ export const nests = query({
         const egg = eggs.find((candidate) => candidate.nest === nest);
         if (!egg) return { nest, egg: null };
         const [firstId, secondId] = egg.parentIds;
-        return {
-          nest,
-          egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timerOf(egg, lockedTimes.get(levels.get(egg._id)!)!) },
-        };
+        const level = levels.get(egg._id)!;
+        const timer = timerOf(egg, lockedTimes.get(level)!);
+        const pausedReason = timer.pausedWithLeft === null ? null : (locked ?? childLocked(level));
+        return { nest, egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timer, pausedReason } };
       });
 
     return {
-      locked: await lockedReason(ctx, player, "breeding"),
+      locked,
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
-      energyCost: STAND_IN_BREEDING_ENERGY_COST,
+      energyCost: BREEDING_ENERGY_COST,
       breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
@@ -300,7 +321,7 @@ export const pair = query({
     return {
       mayBreed: reason === null,
       reason,
-      energyCost: STAND_IN_BREEDING_ENERGY_COST,
+      energyCost: BREEDING_ENERGY_COST,
       hatchHours: parents && hatchHoursFor(parents),
       mutationChance:
         parents && mutationWord(mutationChance(parents[0], parents[1], STARTING_INHERITANCE_SETTINGS), BREEDING_SETTINGS),
@@ -345,8 +366,8 @@ export const start = mutation({
     // Each egg uses one breed from each parent (3.1). The energy is paid now and not given back (3.5).
     await ctx.db.patch(firstId, { breedCount: first.breedCount + 1 });
     await ctx.db.patch(secondId, { breedCount: second.breedCount + 1 });
-    await ctx.db.patch(player._id, { energy: player.energy - STAND_IN_BREEDING_ENERGY_COST });
-    await recordEnergy(ctx, player, { spent: STAND_IN_BREEDING_ENERGY_COST });
+    await ctx.db.patch(player._id, { energy: player.energy - BREEDING_ENERGY_COST });
+    await recordEnergy(ctx, player, { spent: BREEDING_ENERGY_COST });
     return { eggId, nest, hatchesAt };
   },
 });

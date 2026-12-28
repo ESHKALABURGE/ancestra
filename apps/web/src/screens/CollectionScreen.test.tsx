@@ -3,7 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { CollectionScreen, teamAfterPress } from "./CollectionScreen";
+import { ALL_LOCKED, CLASS_LORE, CollectionScreen, EMPTY_TEAM, lookupClassLore, teamAfterPress } from "./CollectionScreen";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -40,6 +40,7 @@ const madeUp: Creature = {
   purity: 0.8,
   stats: { health: 110, attack: 10, defense: 10.35, speed: 20, luck: 0.1 },
   teamHealingShare: 0,
+  locked: null,
   teamPosition: null,
   parts: parts({
     arms: { ex: true, exPoints: 100 },
@@ -121,6 +122,7 @@ test("a creature with a missing skill is still shown, without a class or stats",
       id: madeUp.id,
       origin: "captured",
       readable: false,
+      locked: null,
       teamPosition: null,
       parts: parts({ tail: { skill: null, exPoints: 40 } }),
     },
@@ -152,7 +154,7 @@ test("a player who has not chosen a team is told so, and can add any creature", 
   serverSays([called("Alder", null), called("Birch", null)]);
   const text = words();
   expect(text).toContain("Your team");
-  expect(text).toContain("You have not chosen a team yet.");
+  expect(text).toContain("Your team is empty. Choose a creature below that can fight before you walk on.");
   expect(text).not.toContain("In your team");
   expect(buttons()).toEqual([
     { label: "Add to team", disabled: false },
@@ -163,7 +165,7 @@ test("a player who has not chosen a team is told so, and can add any creature", 
 test("the team is shown at the top in the order chosen, whatever order the creatures are listed in", () => {
   serverSays([called("Alder", 2), called("Birch", null), called("Cedar", 1)]);
   const text = words();
-  expect(text).not.toContain("You have not chosen a team yet.");
+  expect(text).not.toContain("Your team is empty. Choose a creature below that can fight before you walk on.");
   expect(text).toMatch(/Your team 1\. Cedar Captured 2\. Alder Captured /);
   // The team comes before the first creature card.
   expect(text.indexOf("2. Alder")).toBeLessThan(text.indexOf("Purity"));
@@ -192,7 +194,7 @@ test("with a full team, adding is switched off with the reason, and taking out s
 });
 
 test("a creature with a missing skill can still be in the team", () => {
-  serverSays([{ id: madeUp.id, origin: "starter", readable: false, teamPosition: 1, parts: parts({ tail: { skill: null } }) }]);
+  serverSays([{ id: madeUp.id, origin: "starter", readable: false, locked: null, teamPosition: 1, parts: parts({ tail: { skill: null } }) }]);
   expect(words()).toMatch(/Your team 1\. Creature Starter /);
   expect(buttons()).toEqual([{ label: "Take out of team", disabled: false }]);
 });
@@ -222,6 +224,83 @@ test("every creature can be named, and one with a name is shown by it, with its 
 });
 
 test("a creature with a name and a missing skill keeps its name", () => {
-  serverSays([{ id: madeUp.id, name: "Mossy", origin: "starter", readable: false, teamPosition: null, parts: parts({ tail: { skill: null } }) }]);
+  serverSays([{ id: madeUp.id, name: "Mossy", origin: "starter", readable: false, locked: null, teamPosition: null, parts: parts({ tail: { skill: null } }) }]);
   expect(words()).toContain("Mossy (Creature)");
+});
+
+test("a locked creature says so with the level it needs, and cannot be added to the team", () => {
+  const locked = "This creature is locked. You can use it again at total level 10.";
+  const button = () => page().match(/<button[^>]*>(?=Add to team<)/)![0];
+  serverSays([{ ...madeUp, locked }]);
+  expect(words()).toContain("Captured Locked");
+  expect(words()).toContain(locked);
+  expect(button()).toMatch(/ disabled/);
+  expect(words()).toContain(ALL_LOCKED);
+  serverSays([madeUp]);
+  expect(words()).not.toContain("Locked");
+  expect(button()).not.toMatch(/ disabled/);
+  expect(words()).toContain(EMPTY_TEAM);
+});
+
+test("every real Ancestra class has official lineage lore without em dashes, and CreatureCard displays lore, stat chips, and full-text SkillCards", () => {
+  for (const [classId, lore] of Object.entries(CLASS_LORE)) {
+    expect(lookupClassLore(classId)).toBe(lore);
+    expect(lore).not.toContain("\u2014");
+  }
+  expect(lookupClassLore("made-up-class")).toBeNull();
+
+  const emberoth: Creature = {
+    ...madeUp,
+    classId: "emberoth",
+    className: "Emberoth",
+    parts: parts({
+      crown: {
+        skillId: "sunfire-halo",
+        skill: {
+          name: "Sunfire Halo",
+          effects: [{ effect: "sweep", strength: 22 }],
+          description: "Scorches all wild foes in a ring of sunlit flame.",
+        },
+      },
+      arms: {
+        skillId: "flame-whip",
+        ex: true,
+        exPoints: 100,
+        skill: {
+          name: "Flame Whip",
+          effects: [{ effect: "strike", strength: 30 }],
+          description: "Lashes one enemy with fire.",
+          exDescription: "Leaves a hotter burn.",
+        },
+      },
+    }),
+  };
+
+  serverSays([emberoth]);
+  const html = page();
+  const text = words();
+
+  // Official Fire lineage lore blurb rendered cleanly inside the card
+  expect(html).toContain('data-class-lore="emberoth"');
+  expect(text).toContain(CLASS_LORE.emberoth);
+
+  // Compact visual RPG stat chips (HP, ATK, DEF, SPD, LCK) rendered cleanly alongside accessible summary
+  expect(html).toContain('data-stat-chips="true"');
+  expect(html).toContain("anc-col-stat-chip--hp");
+  expect(html).toContain("anc-col-stat-chip--atk");
+  expect(html).toContain("anc-col-stat-chip--def");
+  expect(html).toContain("anc-col-stat-chip--spd");
+  expect(html).toContain("anc-col-stat-chip--luck");
+
+  // All 5 body parts render collectible root-class SkillCards with full readable plain-English text (not icons-only metrics)
+  expect(html).toContain('data-collection-skill-cards="true"');
+  expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
+  expect(html).toContain("anc-skill-card--inspector");
+  expect(html).toContain("anc-skill-card--emberoth");
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).not.toContain('data-has-metrics="true"');
+  expect(html).toContain("Scorches all wild foes in a ring of sunlit flame.");
+  expect(html).toContain("Lashes one enemy with fire. EX: Leaves a hotter burn.");
+  expect(text).not.toContain("\u2014");
 });

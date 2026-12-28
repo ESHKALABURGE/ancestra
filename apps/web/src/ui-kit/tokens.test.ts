@@ -58,14 +58,20 @@ describe("stylesheet", () => {
   test("every var() the stylesheet uses is defined", () => {
     const defined = new Set(Object.keys(cssVariables()));
     defined.add("--anc-stat-color");
+    defined.add("--anc-tilt-x");
+    defined.add("--anc-tilt-y");
+    defined.add("--anc-glint-x");
+    defined.add("--anc-glint-y");
     const used = [...kitCss.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(0);
     for (const name of used) expect(defined, name).toContain(name);
   });
 
-  test("pixel art renders crisp", () => {
+  test("pixel UI accents stay crisp while cel-shaded creature layers render smooth HD (#523)", () => {
     expect(kitCss).toContain("image-rendering: pixelated");
     expect(kitCss).toContain("image-rendering: crisp-edges");
+    expect(kitCss).toMatch(/\.anc-creature__layer \{[^}]*image-rendering: auto/);
+    expect(kitCss).toMatch(/\.anc-creature \{[^}]*overflow: visible/);
   });
 
   test("layout switches at the tablet and laptop breakpoints", () => {
