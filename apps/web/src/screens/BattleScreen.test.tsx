@@ -70,7 +70,7 @@ const skill = (name: string, details: Partial<Skill> = {}): Skill => ({
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 30 }],
-  waitTurns: 0,
+  cost: 2,
   ...details,
 });
 const creature = (id: string, side: Creature["side"], className: string, details: Partial<Creature> = {}): Creature => ({
@@ -80,6 +80,8 @@ const creature = (id: string, side: Creature["side"], className: string, details
   className,
   health: 110,
   fullHealth: 110,
+  mana: 5,
+  fullMana: 10,
   defeated: false,
   effects: [],
   skills: [],
@@ -88,19 +90,19 @@ const creature = (id: string, side: Creature["side"], className: string, details
 const LASH = skill("Lash");
 const WAVE = skill("Wave", { target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }], ex: true });
 const MEND = skill("Mend", { target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "heal", strength: 15 }] });
-const SHELL = skill("Shell", { target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], waitTurns: 2 });
-const HUSH = skill("Hush", { effects: [{ effect: "stun" }], waitTurns: 1 });
+const SHELL = skill("Shell", { target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], cost: 8 });
+const HUSH = skill("Hush", { effects: [{ effect: "stun" }], cost: 7 });
 /** A "?" card, as the server sends a skill the player has not discovered: its body part and nothing about the skill. */
 const hidden = (creatureId: string, part: Card["part"] & string): Card => ({
   hidden: true,
   key: `hidden:${creatureId}:${part}`,
   part,
-  waitTurns: null,
 });
 const PLAIN: TurnMove = {
   skillId: "plain-attack",
   name: "Plain attack",
   part: null,
+  cost: 0,
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 20 }],
@@ -109,7 +111,7 @@ const PLAIN: TurnMove = {
 /** Running away as the server offers it, or not. */
 const CAN_RUN: RunAway = { offered: true, energy: 2 };
 const CANNOT_RUN: RunAway = { offered: false, energy: 2 };
-const asMove = ({ waitTurns: _waitTurns, ...rest }: Skill, targets: string[] | null): TurnMove => ({ ...rest, targets });
+const asMove = (card: Skill, targets: string[] | null): TurnMove => ({ ...card, targets });
 
 /** A fight that is going: two of one class on each side, and it is the first of the player's creatures' turn. */
 const going = (details: Partial<Battle> = {}): Battle => ({
@@ -124,6 +126,7 @@ const going = (details: Partial<Battle> = {}): Battle => ({
   ],
   turn: {
     creatureId: "mine-a",
+    rest: { gives: 2 },
     moves: [asMove(LASH, ["wild-1", "wild-2"]), asMove(WAVE, null), asMove(MEND, ["mine-a", "mine-b"]), PLAIN],
   },
   upcomingTurns: ["mine-a", "wild-2", "mine-b", "wild-1", "mine-a", "wild-2"],
@@ -259,11 +262,11 @@ test("each move and each discovered wild skill says what it does in its own word
   const pour = skill("Pour", { description: "It pours.", exDescription: "It floods.", ex: true });
   const view = going({
     creatures: [creature("mine-a", "player", "Alder", { skills: [drizzle, pour] }), creature("wild-1", "wild", "Cedar", { skills: [pour, hidden("wild-1", "tail")] })],
-    turn: { creatureId: "mine-a", moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
+    turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
   });
   const text = words(view);
-  expect(text).toContain("Made-up Drizzle Strike, strength 30. Target: one enemy. It rains. Made-up Pour EX");
-  expect(text).toContain("It cannot be used right now. It pours. EX: It floods. Plain attack");
+  expect(text).toContain("Made-up Drizzle Strike, strength 30. Target: one enemy. Costs 2 mana. It rains. Made-up Pour EX");
+  expect(text).toContain("Not enough mana. It costs 2. It pours. EX: It floods. Plain attack");
   expect(text).toContain("Arms: Made-up Pour (EX). Strike, strength 30. Target: one enemy. It pours. EX: It floods. Tail: ?");
 });
 
@@ -271,10 +274,10 @@ test("only an EX skill has the EX mark", () => {
   expect(page(going()).match(/anc-badge--ex/g)).toHaveLength(1);
 });
 
-test("a skill that is waiting says how many turns are left and cannot be picked", () => {
+test("a skill it cannot pay for says what it costs and cannot be picked", () => {
   const text = words(going());
-  expect(text).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
-  expect(text).toContain("Made-up Hush Stun. Target: one enemy. Waiting, 1 turn left.");
+  expect(text).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
+  expect(text).toContain("Made-up Hush Stun. Target: one enemy. Not enough mana. It costs 7.");
   const pressable = Object.fromEntries(buttons(going()).map((button) => [button.label, !button.disabled]));
   expect(pressable).toEqual({
     "Made-up Lash": true,
@@ -291,8 +294,8 @@ test("the plain attack is always there, after the creature's own skills", () => 
   const labels = buttons(going()).map((button) => button.label);
   expect(labels).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Made-up Shell", "Made-up Hush", "Plain attack", "Run away"]);
   expect(words(going())).toContain("Plain attack Strike, strength 20. Target: one enemy.");
-  // Even with every skill waiting, the plain attack can be pressed.
-  const allWaiting = going({ turn: { creatureId: "mine-a", moves: [PLAIN] } });
+  // Even with no mana for any skill, the plain attack can be pressed.
+  const allWaiting = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [PLAIN] } });
   expect(buttons(allWaiting).filter((button) => !button.disabled).map((button) => button.label)).toEqual(["Plain attack", "Run away"]);
 });
 
@@ -325,7 +328,7 @@ test("after a move that needs a target is picked, the targets the server allows 
     { label: "Run away", disabled: false },
   ]);
   // Only the targets the server sent are offered: here Provoke has narrowed them to one.
-  const narrowed = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  const narrowed = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
   expect(buttons(narrowed, picked).map((button) => button.label)).toEqual(["Wild Cedar 2", "Choose another move", "Run away"]);
   // An ally skill offers the player's own creatures.
   expect(buttons(going(), { creatureId: "mine-a", skillId: "made-up-mend" }).map((button) => button.label)).toEqual([
@@ -345,7 +348,7 @@ test("the upcoming turn order is always shown, in the server's order, with the c
 });
 
 test("the turn order is whatever the server sends: a new answer after a skill changes it is a new list", () => {
-  const changed = going({ upcomingTurns: ["mine-b", "mine-a", "wild-1", "wild-2"], turn: { creatureId: "mine-b", moves: [PLAIN] } });
+  const changed = going({ upcomingTurns: ["mine-b", "mine-a", "wild-1", "wild-2"], turn: { creatureId: "mine-b", rest: { gives: 2 }, moves: [PLAIN] } });
   expect(words(changed)).toContain("Turn order Your Alder 2 Moving now Your Alder 1 Wild Cedar 1 Wild Cedar 2 ");
   expect(words(changed)).toContain("Your Alder 2's turn");
 });
@@ -465,8 +468,8 @@ test("after a win, the result says what each gene earned toward EX", () => {
 });
 
 test("a wild creature lists its five body parts: a skill the player has not discovered is its part and a ?", () => {
-  const bite = skill("Bite", { waitTurns: null });
-  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const bite = skill("Bite", { cost: 2 });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], cost: 2 });
   const view = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE, MEND, SHELL, HUSH] }),
@@ -496,14 +499,14 @@ test("a player's own creatures never show a ?: their skills are the moves on the
 test("a ? card among the creature's own skills, which the server never sends, breaks nothing: every move is still offered", () => {
   const view = going({
     creatures: [creature("mine-a", "player", "Alder", { skills: [hidden("mine-a", "arms"), WAVE] }), creature("wild-1", "wild", "Cedar")],
-    turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
+    turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
   });
   expect(buttons(view).map((button) => button.label)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Run away"]);
   expect(words(view)).not.toMatch(/undefined|null|NaN/);
 });
 
 test("a move that has just been discovered reads by its name in what happened, and its card is shown", () => {
-  const bite = skill("Bite", { waitTurns: null });
+  const bite = skill("Bite", { cost: 2 });
   const used: Battle["events"] = [
     { type: "skillUsed", byId: "wild-1", skillId: bite.skillId, ex: false, targetId: "mine-a" },
     { type: "damage", byId: "wild-1", skillId: bite.skillId, targetId: "mine-a", amount: 30, lucky: false, absorbed: 0, healthLost: 30, healthLeft: 80, defeated: false },
@@ -530,7 +533,7 @@ test("a move that has just been discovered reads by its name in what happened, a
 
 test("the bottom command dock shows only the active attacking creature's skills, not all six fighters' lists", () => {
   const flare = skill("Flare", { part: "crown" });
-  const fang = skill("Fang", { part: "arms", waitTurns: null });
+  const fang = skill("Fang", { part: "arms", cost: 2 });
   const threeVthree = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
@@ -542,6 +545,7 @@ test("the bottom command dock shows only the active attacking creature's skills,
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(LASH, ["wild-1", "wild-2", "wild-3"]), asMove(WAVE, null), PLAIN],
     },
   });
@@ -568,8 +572,8 @@ test("the bottom command dock shows only the active attacking creature's skills,
 });
 
 test("clicking an enemy figure opens the Enemy Skill Inspector with revealed skills and ? cards, and clicking another enemy switches it", () => {
-  const bite = skill("Bite", { part: "arms", waitTurns: null });
-  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const bite = skill("Bite", { part: "arms", cost: 2 });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], cost: 2 });
   const view = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
@@ -628,7 +632,7 @@ test("clicking a legal enemy figure while awaiting target sends the move with th
   });
 
   // Clicking a figure that is NOT a legal target (e.g. Provoke narrowed targets to wild-2 only) never sends an illegal move.
-  const provoked = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  const provoked = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
   const provokedAwaiting = moveAwaitingTarget(provoked.turn, picked);
   expect(afterFighterPress("wild-1", provokedAwaiting, null)).toEqual({ inspect: "wild-1" });
   expect(afterFighterPress("wild-2", provokedAwaiting, null)).toEqual({
@@ -714,7 +718,7 @@ test("active battle renders zero-scroll viewport container, painted region backd
     part: "mantle",
     target: "self",
     effects: [{ effect: "shield", strength: 28, turns: 2 }],
-    waitTurns: 2,
+    cost: 8,
   });
 
   const view = going({
@@ -727,6 +731,7 @@ test("active battle renders zero-scroll viewport container, painted region backd
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(sunfire, null), asMove(flameWhip, ["wild-1"]), PLAIN],
     },
   });
@@ -753,7 +758,7 @@ test("active battle renders zero-scroll viewport container, painted region backd
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain("anc-skill-card--ex");
   expect(html).toContain("anc-skill-card--plain");
-  expect(html).toContain("Wait 2t");
+  expect(html).toContain("Needs 8 mana");
 
   // Floating collapsed top-right Log (N) drawer out of vertical flow
   expect(html).toContain('data-log-drawer="true" data-log-open="false"');
@@ -798,7 +803,7 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
     ex: true,
     target: "oneEnemy",
     effects: [{ effect: "stun" }],
-    waitTurns: null,
+    cost: 2,
   });
   const view = going({
     creatures: [
@@ -900,7 +905,7 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
       { effect: "flurry", strength: 28, hits: 3 },
       { effect: "damageOverTime", kind: "poison", strength: 12, turns: 2 },
     ],
-    waitTurns: null,
+    cost: 2,
   });
 
   const view = going({
@@ -913,6 +918,7 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(furnaceHorns, null), PLAIN],
     },
   });

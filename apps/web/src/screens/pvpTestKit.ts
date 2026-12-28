@@ -189,18 +189,19 @@ export const skill = (name: string, details: Partial<MatchSkill> = {}): MatchSki
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 30 }],
-  waitTurns: 0,
+  cost: 2,
   ...details,
 });
 export const LASH = skill("Lash");
 export const WAVE = skill("Wave", { part: "tail", target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }], ex: true });
-export const SHELL = skill("Shell", { part: "mantle", target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], waitTurns: 2 });
-export const HUSH = skill("Hush", { part: "eyes", effects: [{ effect: "stun" }], waitTurns: null });
-export const asMove = ({ waitTurns: _waitTurns, ...rest }: MatchSkill, targets: string[] | null): TurnMove => ({ ...rest, targets });
+export const SHELL = skill("Shell", { part: "mantle", target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], cost: 8 });
+export const HUSH = skill("Hush", { part: "eyes", effects: [{ effect: "stun" }], cost: 2 });
+export const asMove = (card: MatchSkill, targets: string[] | null): TurnMove => ({ ...card, targets });
 export const PLAIN: TurnMove = {
   skillId: "plain-attack",
   name: "Plain attack",
   part: null,
+  cost: 0,
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 20 }],
@@ -215,6 +216,8 @@ export const matchCreature = (id: string, side: MatchCreature["side"], className
   className,
   health: 110,
   fullHealth: 110,
+  mana: 5,
+  fullMana: 10,
   defeated: false,
   effects: [],
   skills: side === "A" ? [LASH, WAVE, SHELL] : [HUSH],
@@ -244,6 +247,7 @@ export const matchGoing = (details: Partial<MatchBegun> = {}): MatchBegun => ({
     yours: true,
     beganAt: NOW - 18 * SECOND,
     endsAt: NOW + 12 * SECOND,
+    rest: { gives: 2 },
     moves: [asMove(LASH, ["b1", "b2"]), asMove(WAVE, null), PLAIN],
   },
   turnSeconds: 30,
@@ -261,7 +265,7 @@ export const matchGoing = (details: Partial<MatchBegun> = {}): MatchBegun => ({
 /** The same match on Bea's turn: the server sends Ada no moves. */
 export const matchOnTheirTurn = (details: Partial<MatchBegun> = {}): MatchBegun =>
   matchGoing({
-    turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, moves: null },
+    turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, rest: { gives: 2 }, moves: null },
     upcomingTurns: ["b1", "a2", "a1"],
     ...details,
   });

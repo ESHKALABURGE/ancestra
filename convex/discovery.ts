@@ -1,4 +1,6 @@
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
+import { costOf } from "../packages/game-rules/src/battle/moves.ts";
+import { STARTING_BATTLE_SETTINGS } from "../packages/game-rules/src/battle/settings.ts";
 import { PLAIN_ATTACK_ID, type BattleEvent } from "../packages/game-rules/src/battle/state.ts";
 import {
   isHidden,
@@ -101,12 +103,15 @@ export const skillWords = ({ description, exDescription }: CreatureSkill, ex: bo
 export interface SkillDetails extends SkillWords, Partial<SkillLook> {
   name: string;
   target?: CreatureSkill["target"];
+  /** The mana it costs (docs/design/battle.md 7.2). The EX version costs the same. Optional here for the same reason. */
+  cost?: number;
   effects: SkillEffect[];
 }
 export const skillDetails = (skill: CreatureSkill, ex: boolean, links: PictureLinks = NO_LINKS) => ({
   name: skill.name,
   ...skillWords(skill, ex),
   target: skill.target,
+  cost: costOf(skill, STARTING_BATTLE_SETTINGS),
   effects: ex ? skill.exEffects : skill.effects,
   ...skillLook(skill, links),
 }) satisfies SkillDetails;
@@ -127,6 +132,8 @@ export interface ShownSkillCard extends SkillWords, Partial<SkillLook> {
   /** True when it is the EX version. `effects` are then the EX version's. */
   ex: boolean;
   target: CreatureSkill["target"];
+  /** The mana it costs, 0 for the plain attack. */
+  cost: number;
   /** What it does for this creature. */
   effects: SkillEffect[];
 }
@@ -134,7 +141,7 @@ export interface ShownSkillCard extends SkillWords, Partial<SkillLook> {
 /**
  * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is and how that
  * part looks, and nothing about the skill: no id, no name, no words, no origin story, no version, no target, no effects
- * and no waiting time. A skill's id is made of readable words, so it would give the name away, and is never sent.
+ * and no cost. A skill's id is made of readable words, so it would give the name away, and is never sent.
  */
 export interface HiddenSkillCard {
   hidden: true;

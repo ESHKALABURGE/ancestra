@@ -719,7 +719,7 @@ export function BattleScreen({
     }
   };
 
-  // The active attacker's own skills in their fixed order, ready or waiting, then any other move the server allows:
+  // The active attacker's own skills in their fixed order, payable now or not, then any other move the server allows:
   // the plain attack, which is not one of its five skills.
   const choices = !turn || !actor
     ? []
@@ -727,11 +727,11 @@ export function BattleScreen({
         ...actor.skills.flatMap((skill) =>
           skill.hidden
             ? []
-            : [{ skill, move: turn.moves.find((candidate) => candidate.skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 }],
+            : [{ skill, move: turn.moves.find((candidate) => candidate.skillId === skill.skillId) }],
         ),
         ...turn.moves
           .filter((move) => !actor.skills.some((skill) => !skill.hidden && skill.skillId === move.skillId))
-          .map((move) => ({ skill: move, move, waitTurns: 0 })),
+          .map((move) => ({ skill: move, move })),
       ];
 
   const isEnded = view.status === "over";
@@ -1206,10 +1206,6 @@ export function BattleScreen({
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
                       const cardMetrics = skillEffectsToMetrics(card.effects, cardRootClassId);
                       const cardTargetLabel = targetShortLabel(card.target);
-                      const waitBadge =
-                        typeof card.waitTurns === "number" && card.waitTurns > 0
-                          ? `Wait ${card.waitTurns}t`
-                          : undefined;
                       return (
                         <div key={card.skillId} className="anc-b-inspector__slot" data-inspect-skill={card.skillId}>
                           <SkillCard
@@ -1226,7 +1222,7 @@ export function BattleScreen({
                             artAssetKey={visual.artAssetKey}
                             artUrl={visual.artUrl}
                             ex={card.ex}
-                            badgeText={waitBadge}
+                            badgeText={`${card.cost} mana`}
                             interactive={false}
                             size="inspector"
                             className="anc-b-inspector__card"
@@ -1321,14 +1317,14 @@ export function BattleScreen({
                       <Badge tone="energy">YOUR TURN</Badge>
                       {isCreatureClassId(actor.classId) && <ClassBadge classId={actor.classId} size="sm" />}
                       <span className="anc-b-dock__hp-pill">
-                        HP {tidy(actor.health)} / {tidy(actor.fullHealth)}
+                        HP {tidy(actor.health)} / {tidy(actor.fullHealth)} · Mana {actor.mana} / {actor.fullMana}
                       </span>
                     </div>
                   </div>
 
                   {/* Horizontal Axie-Style Collectible 16-Bit Skill Card Hand Floating Directly Over Painted Terrain */}
                   <div className="anc-b-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
-                    {choices.map(({ skill, move, waitTurns }, idx) => {
+                    {choices.map(({ skill, move }, idx) => {
                       const visual = resolveSkillCardVisual(skill as ServerSkillMetadata, actor.classId);
                       const cardRootClassId = skill.skillId === "plain-attack" ? "wanderyn" : visual.classId;
                       const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
@@ -1336,13 +1332,7 @@ export function BattleScreen({
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
                       const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
                       const cardTargetLabel = targetShortLabel(skill.target);
-                      const badgeText = !move
-                        ? waitTurns > 0
-                          ? `Wait ${waitTurns}t`
-                          : "Locked"
-                        : skill.skillId === "plain-attack"
-                          ? "Plain"
-                          : undefined;
+                      const badgeText = move ? `${skill.cost} mana` : `Needs ${skill.cost} mana`;
                       return (
                         <div
                           key={skill.skillId}
@@ -1379,7 +1369,7 @@ export function BattleScreen({
 
                   {/* Accessible flat move list preserving exact plain-language move summary and EX badge semantics */}
                   <div className="anc-sr-only" data-dock-accessible-moves="true">
-                    {choices.map(({ skill, move, waitTurns }) => {
+                    {choices.map(({ skill, move }) => {
                       const extraWords = descriptionPhrase(skill);
                       return (
                         <p key={skill.skillId}>
@@ -1392,10 +1382,7 @@ export function BattleScreen({
                             {skill.name}
                           </button>{" "}
                           {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
-                          {!move &&
-                            (waitTurns > 0
-                              ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
-                              : " It cannot be used right now.")}
+                          {move ? ` Costs ${skill.cost} mana.` : ` Not enough mana. It costs ${skill.cost}.`}
                           {extraWords ? ` ${extraWords}` : ""}
                         </p>
                       );

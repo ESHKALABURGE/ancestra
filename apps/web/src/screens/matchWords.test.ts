@@ -174,6 +174,7 @@ test("every reason an effect did nothing has a sentence", () => {
     strongerAlreadyThere: "Stun did nothing: Bea's Birch 1 already has a stronger one.",
     nothingToRemove: "Stun did nothing: Bea's Birch 1 has nothing harmful on it.",
     fullHealth: "Stun did nothing: Bea's Birch 1 is at full Health.",
+    fullMana: "Stun did nothing: Bea's Birch 1 already has full mana.",
     targetDefeated: "Stun did nothing: Bea's Birch 1 was already defeated.",
     noEnemyChosen: "Stun did nothing: it needs an enemy, and no enemy was chosen.",
   };

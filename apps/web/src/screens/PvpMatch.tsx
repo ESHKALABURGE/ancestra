@@ -649,7 +649,7 @@ export function PvpMatch({
     }
   };
 
-  // On the player's own turn: the creature's skills in their fixed order, ready or waiting, then any other move
+  // On the player's own turn: the creature's skills in their fixed order, payable now or not, then any other move
   // the server allows (the plain attack, which is not one of its five skills). On the other player's turn the
   // server sends no moves, so there are no choices.
   const moves = turn?.moves ?? null;
@@ -660,11 +660,11 @@ export function PvpMatch({
           ...actor.skills.flatMap((skill) =>
             isHiddenCard(skill)
               ? []
-              : [{ skill, move: moves.find((candidate) => candidate.skillId === skill.skillId), waitTurns: skill.waitTurns ?? 0 }],
+              : [{ skill, move: moves.find((candidate) => candidate.skillId === skill.skillId) }],
           ),
           ...moves
             .filter((move) => !actor.skills.some((skill) => !isHiddenCard(skill) && skill.skillId === move.skillId))
-            .map((move) => ({ skill: move, move, waitTurns: 0 })),
+            .map((move) => ({ skill: move, move })),
         ];
 
   const isEnded = view.status === "over";
@@ -781,8 +781,6 @@ export function PvpMatch({
               const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
               const cardMetrics = skillEffectsToMetrics(card.effects, cardRootClassId);
               const cardTargetLabel = targetShortLabel(card.target);
-              const waitBadge =
-                typeof card.waitTurns === "number" && card.waitTurns > 0 ? `Wait ${card.waitTurns}t` : undefined;
               return (
                 <div key={card.skillId} className="anc-pm-inspector__slot" data-inspect-skill={card.skillId}>
                   <SkillCard
@@ -799,7 +797,7 @@ export function PvpMatch({
                     artAssetKey={visual.artAssetKey}
                     artUrl={visual.artUrl}
                     ex={card.ex}
-                    badgeText={waitBadge}
+                    badgeText={`${card.cost} mana`}
                     interactive={false}
                     size="inspector"
                     className="anc-pm-inspector__card"
@@ -936,9 +934,7 @@ export function PvpMatch({
                               return (
                                 <li key={card.skillId}>
                                   {skillCardWords(card, PART_NAMES)}
-                                  {card.waitTurns !== null && card.waitTurns > 0
-                                    ? ` Waiting, ${card.waitTurns} ${card.waitTurns === 1 ? "turn" : "turns"} left.`
-                                    : ""}
+                                  {` Costs ${card.cost} mana.`}
                                 </li>
                               );
                             })}
@@ -1331,26 +1327,16 @@ export function PvpMatch({
                     <>
                       <p className="anc-sr-only">Choose a move.</p>
                       <div className="anc-pm-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
-                        {choices.map(({ skill, move, waitTurns }, idx) => {
+                        {choices.map(({ skill, move }, idx) => {
                           const visual = resolveSkillCardVisual(skill as ServerSkillMetadata, actor.classId);
                           const cardRootClassId = skill.skillId === "plain-attack" ? "wanderyn" : visual.classId;
                           const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
                           const extraWords = descriptionPhrase(skill);
-                          const statusLine = !move
-                            ? waitTurns > 0
-                              ? `Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
-                              : "It cannot be used right now."
-                            : "";
+                          const statusLine = move ? "" : `Not enough mana. It costs ${skill.cost}.`;
                           const cardDesc = [effectLine, statusLine, extraWords].filter(Boolean).join(" ");
                           const cardMetrics = skillEffectsToMetrics(skill.effects, cardRootClassId);
                           const cardTargetLabel = targetShortLabel(skill.target);
-                          const badgeText = !move
-                            ? waitTurns > 0
-                              ? `Wait ${waitTurns}t`
-                              : "Locked"
-                            : skill.skillId === "plain-attack"
-                              ? "Plain"
-                              : undefined;
+                          const badgeText = move ? `${skill.cost} mana` : `Needs ${skill.cost} mana`;
                           return (
                             <div
                               key={skill.skillId}
@@ -1386,7 +1372,7 @@ export function PvpMatch({
                       </div>
                       {/* Accessible flat move list preserving exact plain-language move summary and EX badge semantics */}
                       <div className="anc-sr-only" data-pvp-accessible-moves="true">
-                        {choices.map(({ skill, move, waitTurns }) => {
+                        {choices.map(({ skill, move }) => {
                           const extraWords = descriptionPhrase(skill);
                           return (
                             <p key={skill.skillId}>
@@ -1399,10 +1385,7 @@ export function PvpMatch({
                                 {skill.name}
                               </button>{" "}
                               {skill.ex && <Badge tone="ex">EX</Badge>} {skillPhrase(skill.effects)}. Target: {TARGET_WORDS[skill.target]}.
-                              {!move &&
-                                (waitTurns > 0
-                                  ? ` Waiting, ${waitTurns} ${waitTurns === 1 ? "turn" : "turns"} left.`
-                                  : " It cannot be used right now.")}
+                              {move ? ` Costs ${skill.cost} mana.` : ` Not enough mana. It costs ${skill.cost}.`}
                               {extraWords ? ` ${extraWords}` : ""}
                             </p>
                           );

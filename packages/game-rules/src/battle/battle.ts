@@ -2,8 +2,8 @@
 // target on each turn, damage, the skill effects, and how a battle ends.
 // The rules are in docs/design/battle.md. Section numbers below point there.
 //
-// Built here and in the files beside this one: all thirteen skill effects on the menu (7.1) with
-// their rules (7.3), EX versions, waiting times and the plain attack (#24), lucky hits, damage
+// Built here and in the files beside this one: all fourteen skill effects on the menu (7.1) with
+// their rules (7.3), EX versions, mana, Rest and the plain attack (7.2), lucky hits, damage
 // adjustments (7.8), class strengths and weaknesses (#268), sudden death (7.4), and each class's own
 // effect with Thalune's healing (#269, 7.9).
 //   state.ts     the shapes: a creature in a battle, a move, an event
@@ -11,13 +11,13 @@
 //   damage.ts    how a hit becomes damage
 //   effects.ts   the effects that sit on a creature, and `applyEffect`
 //   combos.ts    a skill that is stronger when something is already true
-//   moves.ts     which moves are legal: waits, the plain attack, Provoke and Invisible
+//   moves.ts     which moves are legal: mana, the plain attack, Provoke and Invisible
 //   turns.ts     the start and the end of a turn, and sudden death
 //   class-circle.ts  which class is strong against which
 //   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
 //   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
-//   skipped-turn.ts  a turn that is skipped because its player ran out of time in a live match
+//   skipped-turn.ts  a turn with no skill: Rest, and one whose player ran out of time in a live match
 //
 // Running away is not a battle rule: the map ends the fight (convex/fights.ts), and running-away.ts here only
 // says whether a player can pay for it.
@@ -28,7 +28,8 @@ import { classEffectRules, STARTING_CLASS_EFFECTS, teamHealing } from "./class-e
 import { comboShare } from "./combos";
 import { hitDamage, DAMAGE_FORMULA } from "./damage";
 import { cleanse, EFFECT_DAMAGE_ADJUSTMENTS, harm, landEffect, newEffectFrom, restore } from "./effects";
-import { isEx, legalMoves, skillInForce, waitFor, effectSide, type BattleSkill } from "./moves";
+import { costOf, isEx, legalMoves, skillInForce, effectSide, type BattleSkill } from "./moves";
+import { takeRest } from "./skipped-turn";
 import { STRENGTH_MEANINGS, STARTING_BATTLE_SETTINGS } from "./settings";
 import {
   fighterOf,
@@ -36,6 +37,7 @@ import {
   living,
   otherSide,
   PLAIN_ATTACK_ID,
+  REST_ID,
   sideThatIsOut,
   SMALLEST_TEAM,
   workingCopy,
@@ -48,14 +50,14 @@ import {
   type WorkingBattle,
   type WorkingFighter,
 } from "./state";
-import { afterMove, endOfTurn, moveOn, startOfBattle } from "./turns";
+import { afterMove, endOfTurn, gainMana, moveOn, startOfBattle } from "./turns";
 import { startTurnOrder, STARTING_TURN_ORDER_SETTINGS, upcomingTurns } from "./turn-order";
 
 // Everything another file needs from the battle rules can be imported from this one.
 export * from "./state";
 export * from "./settings";
 export * from "./damage";
-export { legalMoves, legalTargets, plainAttack, rarityOf, waitFor, type BattleSkill, type Rarity } from "./moves";
+export { costOf, legalMoves, legalTargets, plainAttack, rarityOf, type BattleSkill, type Rarity } from "./moves";
 export {
   applyEffect,
   EFFECT_DAMAGE_ADJUSTMENTS,
@@ -88,7 +90,7 @@ export const STARTING_BATTLE_RULES: BattleRules = {
 };
 
 /**
- * Starts a battle and works out who moves first. Every skill is ready, and the only things on any
+ * Starts a battle and works out who moves first. Every creature holds the same mana, and the only things on any
  * creature are what the rules in `atBattleStart` put there. Use `startBattleWithEvents` to also be
  * told what those were.
  */
@@ -124,6 +126,10 @@ export function startBattleWithEvents(
     if (skillIds.includes(PLAIN_ATTACK_ID)) {
       throw new Error(`Creature ${creature.id} has a skill with the id of the plain attack.`);
     }
+    if (skillIds.includes(REST_ID)) throw new Error(`Creature ${creature.id} has a skill with the id of Rest.`);
+    if (creature.manaGain !== undefined && !(Number.isInteger(creature.manaGain) && creature.manaGain >= 0)) {
+      throw new Error(`Creature ${creature.id} needs a mana gain that is a whole number of 0 or more.`);
+    }
     for (const exId of creature.exSkillIds ?? []) {
       if (!skillIds.includes(exId)) throw new Error(`Creature ${creature.id} does not have the EX skill ${exId}.`);
     }
@@ -135,7 +141,6 @@ export function startBattleWithEvents(
       defeated: false,
       mana: rules.settings.mana.start,
       effects: [],
-      waits: {},
       cannotBeStunned: false,
       turnsUntilItCanHide: 0,
     })),
@@ -163,21 +168,29 @@ export function startBattleWithEvents(
  * that can choose a move, or ends it. The events tell everything that happened on the way,
  * including the start of the turns that follow and any turn that passed by itself.
  *
- * A move that `legalMoves` does not list is refused. The battle passed in is not changed.
+ * The move is one that `legalMoves` lists, or Rest (`REST_ID`), and any other is refused. The battle passed in is not changed.
  */
 export function playMove(battle: Battle, move: Move, rules: BattleRules, random: Random): MoveResult {
   if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");
+  if (move.skillId === REST_ID) {
+    if (move.targetId !== undefined) throw new Error("Rest does not take a chosen target.");
+    return takeRest(battle, rules);
+  }
   const working = workingCopy(battle);
   const actor = fighterOf(working, battle.actorId);
   const skill = skillInForce(actor, move.skillId, rules);
   const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === skill.id);
-  if (legal === undefined) throw new Error(`The skill ${skill.id} is not ready yet.`);
+  if (legal === undefined) throw new Error(`Creature ${actor.id} does not have enough mana for the skill ${skill.id}.`);
   if (legal.targets === null && move.targetId !== undefined) {
     throw new Error(`The skill ${skill.id} does not take a chosen target.`);
   }
   if (legal.targets !== null && (move.targetId === undefined || !legal.targets.includes(move.targetId))) {
     throw new Error(`The skill ${skill.id} needs a legal target.`);
   }
+
+  // The skill is paid for before it does anything, so a skill that gives its user mana fills the room it made.
+  const own = actor.skills.find((candidate) => candidate.id === skill.id);
+  if (own) actor.mana -= costOf(own, rules.settings);
 
   const chosenId = move.targetId ?? null;
   const events: BattleEvent[] = [
@@ -207,9 +220,7 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
   // The creature's built-in effects are asked once, and only if this move hit an enemy (#269).
   afterMove(working, actor.id, skill.id, [...events], rules, random, events);
 
-  const own = actor.skills.find((candidate) => candidate.id === skill.id);
-  const wait = own ? waitFor(own, rules.settings) : 0;
-  endOfTurn(working, actor.id, { skillId: skill.id, wait }, rules, events);
+  endOfTurn(working, actor.id, { realTurn: true }, rules, events);
   working.movesPlayed += 1;
   moveOn(working, rules, events);
   return { battle: working, events };
@@ -232,6 +243,7 @@ export function turnQueue(battle: Battle, rules: BattleRules, count: number): st
  * effect meant for an enemy, no enemy was chosen, and this returns nothing.
  *
  * Invisible on the whole team hides everyone but the creature using the skill (7.3, Invisible rule 5).
+ * Mana for the whole team goes to everyone but the creature using it too: it moves its own mana to its teammates.
  */
 function targetsOfEffect(
   working: WorkingBattle,
@@ -247,9 +259,10 @@ function targetsOfEffect(
   if (chosenId !== null) return [chosenId];
   const side = skill.target === "allEnemies" ? otherSide(working, actor.side) : actor.side;
   const everyone = living(working, side).map((fighter) => fighter.id);
-  if (effect.effect !== "invisible") return everyone;
+  if (effect.effect !== "invisible" && effect.effect !== "mana") return everyone;
   const friends = everyone.filter((id) => id !== actor.id);
   // On its own it is the last creature that can be targeted, so the rules say that it cannot hide.
+  // On its own it gets its mana skill's mana itself, which is always less than the skill cost.
   return friends.length > 0 ? friends : everyone;
 }
 
@@ -270,7 +283,7 @@ function runEffect(
 ): void {
   const target = fighterOf(working, targetId);
   const from = { byId: actor.id, skillId: skill.id };
-  const nothing = (reason: "targetDefeated" | "fullHealth" | "nothingToRemove") =>
+  const nothing = (reason: "targetDefeated" | "fullHealth" | "fullMana" | "nothingToRemove") =>
     events.push({ type: "effectDidNothing", ...from, targetId, effect: nameOf(effect), reason });
   if (target.defeated) {
     nothing("targetDefeated");
@@ -305,6 +318,12 @@ function runEffect(
       const amount = restore(target, STRENGTH_MEANINGS.points(effect.strength * (1 + comboShare)));
       if (amount === 0) nothing("fullHealth");
       else events.push({ type: "heal", ...from, targetId, amount, healthLeft: target.health });
+      return;
+    }
+    case "mana": {
+      const amount = gainMana(target, effect.strength, rules);
+      if (amount === 0) nothing("fullMana");
+      else events.push({ type: "manaGained", ...from, targetId, amount, manaLeft: target.mana });
       return;
     }
     case "cleanse": {

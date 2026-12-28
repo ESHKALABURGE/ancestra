@@ -31,18 +31,8 @@ export function rulesWith(settings: Partial<BattleSettings>): BattleRules {
   return { ...rules, settings: { ...rules.settings, ...settings } };
 }
 
-const NO_WAITS: BattleSettings["waits"] = {
-  commonSingleAttack: 0,
-  common: 0,
-  uncommon: 0,
-  rare: 0,
-  stun: 0,
-  cleanseWholeTeam: 0,
-  invisible: 0,
-  invisibleOnRare: 0,
-};
-/** The starting rules, but no skill ever waits. For tests that are about something else. */
-export const noWaits: BattleRules = rulesWith({ waits: NO_WAITS });
+/** The starting rules, but every creature has a full mana bar on every turn. For tests that are about something else. */
+export const plentyOfMana: BattleRules = rulesWith({ mana: { ...rules.settings.mana, start: 10, eachTurn: 10 } });
 
 /** The starting rules, but sudden death never starts. For tests that need a long battle. */
 export const noSuddenDeath: BattleRules = rulesWith({
@@ -59,7 +49,7 @@ export function placeholderSkill(id: string): CreatureSkill {
 /** A made-up skill for one test. Its EX version is the same unless the test gives one. */
 export function testSkill(
   id: string,
-  details: Pick<CreatureSkill, "target" | "effects"> & Partial<Pick<CreatureSkill, "tier" | "rare" | "exEffects" | "strongerIf">>,
+  details: Pick<CreatureSkill, "target" | "effects"> & Partial<Pick<CreatureSkill, "tier" | "rare" | "cost" | "exEffects" | "strongerIf">>,
 ): CreatureSkill {
   return {
     id,
@@ -68,6 +58,7 @@ export function testSkill(
     name: `Test ${id}`,
     tier: details.tier ?? 1,
     rare: details.rare ?? false,
+    ...(details.cost !== undefined && { cost: details.cost }),
     target: details.target,
     effects: details.effects,
     exEffects: details.exEffects ?? details.effects,

@@ -141,6 +141,7 @@ const DID_NOTHING: Record<DidNothingReason, (target: string) => string> = {
   strongerAlreadyThere: (target) => `${target} already has a stronger one`,
   nothingToRemove: (target) => `${target} has nothing harmful on it`,
   fullHealth: (target) => `${target} is at full Health`,
+  fullMana: (target) => `${target} already has full mana`,
   targetDefeated: (target) => `${target} was already defeated`,
   noEnemyChosen: () => "it needs an enemy, and no enemy was chosen",
 };
@@ -293,6 +294,12 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
       const target = names.creature(event.targetId);
       return `${target} was healed for ${tidy(event.amount)} Health. It has ${tidy(event.healthLeft)} Health now.`;
     }
+    case "manaGained":
+      return `${names.creature(event.targetId)} gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
+    case "rested":
+      return event.amount === 0
+        ? `${names.creature(event.creatureId)} rested. Its mana was already full.`
+        : `${names.creature(event.creatureId)} rested and gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
     case "effectApplied": {
       const target = names.creature(event.targetId);
       if (event.effect === "stun") return `${target} is stunned and will lose its next turn.`;

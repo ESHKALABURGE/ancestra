@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { applyEffect, type Battle, type NewEffect } from "./battle";
 import { skipTurn } from "./skipped-turn";
-import { creature, effectsOn, eventsOf, frozen, noSuddenDeath, noWaits, of, play, rest, rules, start } from "./test-kit";
+import { creature, effectsOn, eventsOf, frozen, noSuddenDeath, plentyOfMana, of, play, rest, rules, start } from "./test-kit";
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally: waits 1 turn
+const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally: costs 2 mana
 const SHIELD = "placeholder-red-mantle-1"; // Shield 25 for 2 turns, itself
 const STUN = "placeholder-red-crown-1"; // Stun, one enemy
 const SKILLS = [STRIKE, HEAL, SHIELD, STUN];
@@ -64,12 +64,14 @@ describe("a skipped turn", () => {
     }
   });
 
-  test("still ends like every turn: the creature's skill waits count down", () => {
-    let battle = play(duel(), HEAL, "me").battle; // me: Heal now waits one turn
-    battle = rest(battle).battle; // foe
-    expect(of(battle, "me").waits).toEqual({ [HEAL]: 1 });
-    battle = skipTurn(battle, rules).battle; // me is skipped
-    expect(of(battle, "me").waits).toEqual({});
+  test("keeps the mana the creature gained when the turn began, and gives nothing more", () => {
+    let battle = play(duel(), HEAL, "me").battle; // me: 5 mana, and Heal costs 2
+    expect(of(battle, "me").mana).toBe(3);
+    battle = rest(battle).battle; // foe. My next turn begins, and gives me 2
+    expect(of(battle, "me").mana).toBe(5);
+    const { battle: after, events } = skipTurn(battle, rules); // me is skipped
+    expect(of(after, "me").mana).toBe(5);
+    expect(eventsOf(events, "rested")).toEqual([]);
   });
 
   test("still ends like every turn: the timers on the creature count down, and an effect can run out", () => {
@@ -94,14 +96,14 @@ describe("a skipped turn", () => {
   });
 
   test("is not a real turn: a creature that cannot be stunned again yet still cannot", () => {
-    let battle = play(duel(), STUN, "foe", noWaits).battle; // the foe loses its turn to Stun
-    battle = rest(battle, noWaits).battle; // me
-    battle = skipTurn(battle, noWaits).battle; // the foe's next turn is skipped: not a real turn
-    const again = play(battle, STUN, "foe", noWaits);
+    let battle = play(duel(), STUN, "foe", plentyOfMana).battle; // the foe loses its turn to Stun
+    battle = rest(battle, plentyOfMana).battle; // me
+    battle = skipTurn(battle, plentyOfMana).battle; // the foe's next turn is skipped: not a real turn
+    const again = play(battle, STUN, "foe", plentyOfMana);
     expect(eventsOf(again.events, "effectDidNothing")[0]).toMatchObject({ effect: "stun", reason: "cannotBeStunnedYet" });
     // After a real turn it can be stunned again.
-    battle = rest(again.battle, noWaits).battle; // foe, for real
-    expect(eventsOf(play(battle, STUN, "foe", noWaits).events, "turnLost")).toEqual([
+    battle = rest(again.battle, plentyOfMana).battle; // foe, for real
+    expect(eventsOf(play(battle, STUN, "foe", plentyOfMana).events, "turnLost")).toEqual([
       { type: "turnLost", creatureId: "foe", reason: "stun" },
     ]);
   });

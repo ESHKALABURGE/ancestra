@@ -367,6 +367,7 @@ describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log d
         yours: true,
         beganAt: NOW - 18 * SECOND,
         endsAt: NOW + 12 * SECOND,
+        rest: { gives: 2 },
         moves: [asMove(LASH, ["b1", "b2", "b3"]), asMove(WAVE, null), PLAIN],
       },
       events: [{ type: "skillUsed", byId: "b1", skillId: HUSH.skillId, ex: false, targetId: "a2" }],

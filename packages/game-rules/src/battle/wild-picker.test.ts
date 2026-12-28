@@ -10,6 +10,7 @@ import {
   otherSide,
   PLAIN_ATTACK_ID,
   playMove,
+  REST_ID,
   startBattle,
   turnQueue,
   type Battle,
@@ -20,7 +21,7 @@ import {
   type Move,
   type MoveResult,
 } from "./battle";
-import { creature, frozen, of, play, rules, start, testSkill } from "./test-kit";
+import { creature, frozen, of, placeholderSkill, play, rules, start, testSkill } from "./test-kit";
 import {
   pickWildMove,
   STARTING_WILD_PICKER_SETTINGS,
@@ -32,13 +33,13 @@ import {
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 // Section numbers point at docs/design/battle.md.
-const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy. It never waits.
-const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy. Rare, so it waits 4 turns.
+const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy. It costs 2 mana.
+const FLURRY = "placeholder-red-arms-4"; // Flurry, 3 hits of 18, one enemy. It costs 4 mana.
 const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself
 const TEAM_SHIELD = "placeholder-red-mantle-2"; // Shield, all allies
 const ALLY_SHIELD = "placeholder-blue-mantle-2"; // Shield, one ally
-const STUN = "placeholder-red-crown-1"; // Stun, one enemy. It waits 5 turns.
+const STUN = "placeholder-red-crown-1"; // Stun, one enemy. It costs 3 mana.
 const PROVOKE = "placeholder-red-crown-2"; // Provoke, itself
 const SPEED_UP = "placeholder-red-tail-1"; // Speed up, itself
 const SLOW = "placeholder-red-tail-2"; // Speed down, one enemy
@@ -79,8 +80,9 @@ function put(battle: Battle, id: string, kind: EffectKind): Battle {
 const smart = (battle: Battle, style: WildStyle, extras?: WildPickerExtras): Move =>
   pickWildMove(battle, rules, { style, sharpness: 1 }, seededRandom(1), extras);
 
-/** True when `legalMoves` lists this move, which is exactly what `playMove` accepts. */
+/** True when `legalMoves` lists this move, or it is Rest, which is always allowed: exactly what `playMove` accepts. */
 function isLegal(battle: Battle, move: Move): boolean {
+  if (move.skillId === REST_ID) return move.targetId === undefined;
   const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === move.skillId);
   if (legal === undefined) return false;
   return legal.targets === null ? move.targetId === undefined : move.targetId !== undefined && legal.targets.includes(move.targetId);
@@ -173,12 +175,29 @@ describe("Hunter (2.3): attacks the enemy with the least Health left", () => {
     expect(smart(battle, "hunter")).toEqual({ skillId: STRIKE, targetId: "p3" });
   });
 
-  test("while its strongest attack is waiting it uses the next strongest", () => {
-    const first = smart(scene([STRIKE, FLURRY]), "hunter");
-    let battle = playMove(scene([STRIKE, FLURRY]), first, rules, seededRandom(1)).battle;
-    while (battle.actorId !== "w1") battle = play(battle, STRIKE, battle.actorId!.startsWith("p") ? "w2" : "p1").battle;
-    expect(of(battle, "w1").waits[FLURRY]).toBeGreaterThan(0);
-    expect(smart(battle, "hunter")).toMatchObject({ skillId: STRIKE });
+  test("it saves up for its strongest attack when that is worth more than anything it could do now", () => {
+    const big = testSkill("big", { target: "oneEnemy", effects: [{ effect: "strike", strength: 90 }], cost: 7 });
+    const battle = scene([STRIKE, big]);
+    expect(of(battle, "w1").mana).toBe(5);
+    expect(smart(battle, "hunter")).toEqual({ skillId: REST_ID });
+    expect(smart(withFighter(battle, "w1", { mana: 7 }), "hunter")).toEqual({ skillId: "big", targetId: "p2" });
+  });
+
+  test("it does not save up for an attack that is hardly stronger than a cheap one", () => {
+    const dear = testSkill("dear", { target: "oneEnemy", effects: [{ effect: "strike", strength: 40 }], cost: 7 });
+    expect(smart(scene([STRIKE, dear]), "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
+    expect(smart(withFighter(scene([STRIKE, dear]), "w1", { mana: 7 }), "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
+  });
+
+  test("while saving up it uses a skill that gives as much mana as resting would, on itself or on its friends", () => {
+    const big = testSkill("big", { target: "oneEnemy", effects: [{ effect: "strike", strength: 90 }], cost: 7 });
+    const give = (target: "self" | "oneAlly" | "allAllies", strength: number, cost: number) => testSkill("give", { target, effects: [{ effect: "mana", strength }], cost });
+    const choice = (skill: CreatureSkill) => smart(withFighter(scene([big, skill]), "w2", { mana: 1 }), "hunter");
+    expect(choice(give("self", 2, 0))).toEqual({ skillId: "give" });
+    expect(choice(give("self", 1, 0))).toEqual({ skillId: REST_ID });
+    expect(choice(give("oneAlly", 2, 0))).toEqual({ skillId: "give", targetId: "w2" });
+    expect(choice(give("allAllies", 3, 4))).toEqual({ skillId: "give" });
+    expect(choice(give("allAllies", 2, 4))).toEqual({ skillId: REST_ID });
   });
 
   test("a combo counts when it would work on that enemy, and not when it would not", () => {
@@ -287,10 +306,11 @@ describe("Guardian (2.3): helps the ally who needs it most, otherwise attacks th
     expect(smart(allWell, "guardian", { eventsSoFar: events })).toEqual({ skillId: STRIKE, targetId: "p1" });
   });
 
-  test("with its helping skill waiting it attacks the enemy that last hit one of its allies", () => {
+  test("without the mana for its helping skill it attacks the enemy that last hit one of its allies", () => {
     const { battle, events } = afterTheTeamHasHit([STRIKE, HEAL]);
-    const waiting = withFighter(battle, "w1", { waits: { [HEAL]: 1 } });
-    expect(smart(waiting, "guardian", { eventsSoFar: events })).toEqual({ skillId: STRIKE, targetId: "p1" });
+    const dear = { ...placeholderSkill(HEAL), cost: 10 };
+    const short = withFighter(battle, "w1", { skills: [placeholderSkill(STRIKE), dear], mana: 5 });
+    expect(smart(short, "guardian", { eventsSoFar: events })).toEqual({ skillId: STRIKE, targetId: "p1" });
   });
 
   test("with no helping skill at all it attacks the enemy that last hit one of its allies", () => {
@@ -358,9 +378,9 @@ describe("Disruptor (2.3): goes after the enemy whose turn is coming soonest", (
     expect(smart(scene([SPEED_UP, PROVOKE, STRIKE]), "disruptor")).toEqual({ skillId: STRIKE, targetId: "p3" });
   });
 
-  test("while its slowing skill is waiting it attacks that enemy", () => {
-    const waiting = withFighter(scene([SLOW, STRIKE]), "w1", { waits: { [SLOW]: 2 } });
-    expect(smart(waiting, "disruptor")).toEqual({ skillId: STRIKE, targetId: "p3" });
+  test("without the mana for its slowing skill it attacks that enemy", () => {
+    const short = scene([{ ...placeholderSkill(SLOW), cost: 10 }, STRIKE]);
+    expect(smart(short, "disruptor")).toEqual({ skillId: STRIKE, targetId: "p3" });
   });
 
   test("when the soonest enemy cannot be chosen, it goes after the soonest one it may choose", () => {
@@ -447,12 +467,12 @@ function randomTeam(side: string, size: number, random: Random): BattleCreature[
 /** What the creatures choosing found in front of them, counted over a whole battle. */
 interface Met {
   picks: number;
-  aSkillWaiting: number;
+  aSkillTooDear: number;
   onlyThePlainAttack: number;
   aProvokingEnemy: number;
   anInvisibleEnemy: number;
 }
-const nothingMet = (): Met => ({ picks: 0, aSkillWaiting: 0, onlyThePlainAttack: 0, aProvokingEnemy: 0, anInvisibleEnemy: 0 });
+const nothingMet = (): Met => ({ picks: 0, aSkillTooDear: 0, onlyThePlainAttack: 0, aProvokingEnemy: 0, anInvisibleEnemy: 0 });
 
 /**
  * Plays a battle between two random teams to the end, every creature played by the picker.
@@ -474,7 +494,7 @@ function playOut(
     const actor = of(battle, battle.actorId!);
     const enemies = living(battle, otherSide(battle, actor.side));
     met.picks += 1;
-    if (Object.keys(actor.waits).length > 0) met.aSkillWaiting += 1;
+    if (legalMoves(battle, rules).length <= actor.skills.length) met.aSkillTooDear += 1;
     if (legalMoves(battle, rules).length === 1) met.onlyThePlainAttack += 1;
     if (enemies.some((enemy) => effectOn(enemy, "provoke"))) met.aProvokingEnemy += 1;
     if (enemies.some((enemy) => effectOn(enemy, "invisible"))) met.anInvisibleEnemy += 1;
@@ -511,7 +531,7 @@ describe("the move is always legal, in whole battles played to the end", () => {
     }
     // These battles really did put the picker in front of each awkward case.
     expect(met.picks).toBeGreaterThan(500);
-    expect(met.aSkillWaiting).toBeGreaterThan(0);
+    expect(met.aSkillTooDear).toBeGreaterThan(0);
     expect(met.onlyThePlainAttack).toBeGreaterThan(0);
     expect(met.aProvokingEnemy).toBeGreaterThan(0);
     expect(met.anInvisibleEnemy).toBeGreaterThan(0);
@@ -521,8 +541,8 @@ describe("the move is always legal, in whole battles played to the end", () => {
 describe("the move is legal in each awkward case, for every style and sharpness", () => {
   const every = [STUN, HEAL, FLURRY, SLOW, SHIELD];
   const situations: [string, () => Battle][] = [
-    ["some skills are waiting", () => withFighter(scene(every), "w1", { waits: { [STUN]: 4, [FLURRY]: 2, [HEAL]: 1 } })],
-    ["only the plain attack is ready", () => withFighter(scene([STUN, FLURRY]), "w1", { waits: { [STUN]: 4, [FLURRY]: 2 } })],
+    ["it cannot pay for some skills", () => withFighter(scene(every), "w1", { mana: 2 })],
+    ["it can pay for nothing", () => withFighter(scene([STUN, FLURRY]), "w1", { mana: 0 })],
     ["an enemy is provoking", () => put(scene(every), "p1", "provoke")],
     ["two enemies are provoking", () => put(put(scene(every), "p1", "provoke"), "p3", "provoke")],
     ["an enemy is invisible", () => put(scene(every), "p2", "invisible")],
@@ -545,9 +565,9 @@ describe("the move is legal in each awkward case, for every style and sharpness"
     }
   });
 
-  test("with only the plain attack ready, every style uses it", () => {
-    const battle = withFighter(scene([STUN, FLURRY]), "w1", { waits: { [STUN]: 4, [FLURRY]: 2 } });
+  test("with nothing it can pay for, it uses the plain attack or saves up", () => {
+    const battle = withFighter(scene([STUN, FLURRY]), "w1", { mana: 0 });
     expect(legalMoves(battle, rules).map((move) => move.skillId)).toEqual([PLAIN_ATTACK_ID]);
-    for (const style of WILD_STYLES) expect(smart(battle, style).skillId).toBe(PLAIN_ATTACK_ID);
+    for (const style of WILD_STYLES) expect([PLAIN_ATTACK_ID, REST_ID]).toContain(smart(battle, style).skillId);
   });
 });

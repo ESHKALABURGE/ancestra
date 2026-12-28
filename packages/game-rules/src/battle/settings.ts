@@ -1,8 +1,10 @@
 // Every battle number that might change, in one place.
 // The rules that use them are in docs/design/battle.md section 7. Section numbers below point there.
 //
-// Each setting names who owns the number. Jason owns waits, strengths and durations.
+// Each setting names who owns the number. Jason owns mana, strengths and durations.
 // Justin owns sudden death and how damage adjustments combine.
+
+import { FULL_MANA } from "../../../contracts/src/index.ts";
 
 /** How several damage adjustments on one hit become one change. */
 export type CombineAdjustments =
@@ -12,34 +14,21 @@ export type CombineAdjustments =
   | "multiply";
 
 export interface BattleSettings {
-  /**
-   * Owner: Jason (#24). How many of its own turns a skill waits after it is used.
-   * When more than one line fits a skill, the longest wait counts.
-   */
-  waits: {
-    /** A common skill that only attacks one enemy. */
-    commonSingleAttack: number;
-    /** Any other common skill. */
-    common: number;
-    uncommon: number;
-    rare: number;
-    /** Any skill with Stun, whatever its rarity. */
-    stun: number;
-    /** Any skill that cleanses the whole team, whatever its rarity. */
-    cleanseWholeTeam: number;
-    /** Any skill with Invisible. */
-    invisible: number;
-    /** A rare skill with Invisible. */
-    invisibleOnRare: number;
-  };
-  /** Mana (7.3). Every creature has its own, and pays for its skills with it. */
+  /** Owner: Jason. Mana (7.2). Every creature has its own, and pays for its skills with it. */
   mana: {
-    /** What a creature holds as the battle starts. The bar holds `FULL_MANA` at most. */
+    /** The most a creature can hold. Whatever would go over is lost. */
+    full: number;
+    /** What a creature holds as the battle starts. */
     start: number;
     /** What it gains at the start of each of its turns. A boss may gain more. */
     eachTurn: number;
     /** What Rest gives on top of that. */
     rest: number;
+    /**
+     * What a skill costs when its own file does not say, by its rarity. Every file in content/ says it, so this is
+     * only for a skill written before mana, such as one in a world that is already sealed.
+     */
+    costWhenNotSaid: { common: number; uncommon: number; rare: number; moreForStunOrInvisible: number };
   };
   /**
    * Owner: Jason (#136, creatures.md section 8). A skill carries a whole-number tier and a rare mark, not a
@@ -83,23 +72,18 @@ export interface BattleSettings {
 
 /** Starting settings. Every number here is a starting number, to be tuned after playing. */
 export const STARTING_BATTLE_SETTINGS: BattleSettings = {
-  // Jason's table (#24). Rare was 3 turns until rare skills could have up to four effects (#373).
-  waits: {
-    commonSingleAttack: 0,
-    common: 1,
-    uncommon: 2,
-    rare: 4,
-    stun: 5,
-    cleanseWholeTeam: 5,
-    invisible: 2,
-    invisibleOnRare: 4,
-  },
   // With the gain of its first turn, a creature has 5 to spend at once.
-  mana: { start: 3, eachTurn: 2, rest: 2 },
+  mana: {
+    full: FULL_MANA,
+    start: 3,
+    eachTurn: 2,
+    rest: 2,
+    costWhenNotSaid: { common: 2, uncommon: 4, rare: 6, moreForStunOrInvisible: 1 },
+  },
   // Jason's levels (#136): tier 1 is common, tier 2 is uncommon, tier 3 or a rare mark is rare.
   rarityByTier: { uncommonFromTier: 2, rareFromTier: 3 },
-  // Half of an ordinary skill, which has a strength of 30 (creatures.md 4.3 and 6.2).
-  plainAttackStrength: 15,
+  // Two thirds of the weakest attack with a cost (creatures.md 4.3): it is there for a creature with nothing better to do.
+  plainAttackStrength: 10,
   luckyHitMultiplier: 1.5,
   // Jason's number (#28, creatures.md 6.2): a hit moves by up to 10% up or down.
   damageSpread: 0.1,

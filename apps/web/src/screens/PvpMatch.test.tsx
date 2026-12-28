@@ -85,7 +85,7 @@ test("on your turn every skill is listed with what it does, and only the moves t
   expect(said).toContain("Choose a move.");
   expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy.");
   expect(said).toContain("Made-up Wave EX Sweep, strength 15. Target: all enemies.");
-  expect(said).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
+  expect(said).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
   expect(said).toContain("Plain attack Strike, strength 20. Target: one enemy.");
   expect(buttonsIn(html).map(({ label, disabled }) => [label, disabled])).toEqual([
     ["Made-up Lash", false],
@@ -96,9 +96,9 @@ test("on your turn every skill is listed with what it does, and only the moves t
   ]);
 });
 
-test("a skill that is ready but that the server does not allow says it cannot be used", () => {
+test("a skill that the server does not allow says there is not enough mana for it", () => {
   const view = matchGoing({ turn: { ...matchGoing().turn!, moves: [PLAIN] } });
-  expect(words(view)).toContain("Made-up Lash Strike, strength 30. Target: one enemy. It cannot be used right now.");
+  expect(words(view)).toContain("Made-up Lash Strike, strength 30. Target: one enemy. Not enough mana. It costs 2.");
 });
 
 test("a move that needs a target waits for one, and the targets are the ones the server allows", () => {
@@ -142,7 +142,7 @@ test("both sides are shown with Health, what is on each creature, and their skil
   expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 turns left.");
   expect(said).toContain("Bea's team Bea's Birch 1 Health 110 / 110 Nothing on it.");
   expect(said).toContain("Bea's Birch 2 Defeated Health 0 / 110");
-  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
+  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 turns. Target: itself. Costs 8 mana.");
   expect(said).toContain("Eyes: Made-up Hush. Stun. Target: one enemy.");
   expect(html).toContain('aria-label="Bea&#x27;s Birch 1 Health"');
 });
@@ -242,7 +242,7 @@ test("each move, and each skill of both sides that may be read, says what it doe
     turn: { ...matchGoing().turn!, moves: [asMove(drizzle, ["b1"]), PLAIN] },
   });
   const said = words(view);
-  expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy. It rains. Plain attack");
+  expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy. Costs 2 mana. It rains. Plain attack");
   expect(said).toContain("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   expect(said).toContain("Eyes: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
 });
@@ -297,7 +297,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
       { effect: "strike", strength: 28 },
       { effect: "damageOverTime", kind: "burn", strength: 18, turns: 2 },
     ],
-    waitTurns: 0,
+    cost: 2,
     description: "Scorches one foe with radiant fire.",
   };
   const scythes: MatchSkill = {
@@ -310,7 +310,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
       { effect: "sweep", strength: 16 },
       { effect: "damageOverTime", kind: "poison", strength: 24, turns: 3 },
     ],
-    waitTurns: 0,
+    cost: 2,
   };
   const halo: MatchSkill = {
     skillId: "ocean-halo",
@@ -322,7 +322,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
       { effect: "cleanse" },
       { effect: "shield", strength: 25, turns: 2 },
     ],
-    waitTurns: 2,
+    cost: 8,
   };
   const view = matchGoing({
     creatures: [
@@ -365,7 +365,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   expect(html).toContain(">1 Enemy<");
   expect(html).toContain(">All Enemies<");
   expect(html).toContain(">All Allies<");
-  expect(html).toContain("Wait 2t");
+  expect(html).toContain("Needs 8 mana");
   expect(html).toContain("Scorches one foe with radiant fire.");
   expect(html).not.toContain("\u2014");
 });
@@ -493,7 +493,7 @@ test("resolvePvpCastEffect maps PvP skill effects, plain attacks, and hidden-ski
     ex: false,
     target: "oneEnemy",
     effects: [{ effect: "damageOverTime", kind: "poison", strength: 15, turns: 2 }],
-    waitTurns: 0,
+    cost: 2,
   };
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
   const creatures = [
@@ -535,7 +535,7 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
     part: "crown",
     target: "allEnemies",
     effects: [{ effect: "damageOverTime", kind: "burn", strength: 22, turns: 2 }],
-    waitTurns: 0,
+    cost: 2,
   };
   const sparkCard: MatchSkill = {
     ...LASH,
@@ -544,7 +544,7 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
     part: "crown",
     target: "oneEnemy",
     effects: [{ effect: "empowerExpose", kind: "expose", strength: 75, turns: 3 }],
-    waitTurns: null,
+    cost: 2,
   };
 
   const view = matchGoing({
@@ -552,13 +552,14 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
       matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [sunfireCard] }),
       matchCreature("b1", "B", "Emberoth", {
         classId: "emberoth",
-        skills: [sparkCard, { ...hiddenCard("b1", "tail"), waitTurns: null }],
+        skills: [sparkCard, hiddenCard("b1", "tail")],
       }),
     ],
     turn: {
       side: "A",
       yours: true,
       creatureId: "a1",
+      rest: { gives: 2 },
       moves: [asMove(sunfireCard, null), PLAIN],
       beganAt: NOW - 18 * SECOND,
       endsAt: NOW + 12 * SECOND,

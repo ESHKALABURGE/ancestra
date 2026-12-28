@@ -35,6 +35,9 @@ import {
   fightRandom,
   MOVE_NOT_ALLOWED,
   moveRefusal,
+  restOffer,
+  withMana,
+  type RestOffer,
   PLAIN_ATTACK_NAME,
   PLAYER_SIDE,
   UPCOMING_TURNS_SENT,
@@ -129,7 +132,7 @@ const isIn = (match: Pick<Match, "playerAId" | "playerBId">, playerId: PlayerId)
   match.playerAId === playerId || match.playerBId === playerId;
 
 /** The battle of a match as the battle rules read it. Null for a match that was forfeited before its first turn. */
-export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle as Battle | undefined) ?? null;
+export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle ? withMana(match.battle as Battle) : null);
 /** Everything that has happened in a match's battle, oldest first. */
 export const eventsInMatch = (match: Pick<Match, "events">) => match.events as BattleEvent[];
 
@@ -541,15 +544,18 @@ export interface MatchCreatureView {
   /** Health left, and its full Health. */
   health: number;
   fullHealth: number;
+  /** The mana it holds, and what a full bar holds (battle.md 7.2). Sent for every creature, to both players. */
+  mana: number;
+  fullMana: number;
   defeated: boolean;
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * Its five skills, in body-part order. For the player's own creature each says how many of its own turns
-   * until it is ready (0 when it is ready). For the other player's creature `waitTurns` is always null, and a
-   * skill this player has not discovered is a "?" card that says only which body part it is (#197).
+   * Its five skills, in body-part order. For the player's own creature each says the mana it costs. For
+   * the other player's creature, a skill this player has not discovered is a "?" card that says only which body part
+   * it is, and not what it costs (#197).
    */
-  skills: (SkillCard & { waitTurns: number | null })[];
+  skills: SkillCard[];
 }
 
 /** Everything the match screen is told. */
@@ -575,9 +581,11 @@ export type MatchView =
       creatures: MatchCreatureView[];
       /**
        * Whose turn it is. Null once the match is over.
-       * `moves` is what the creature may play, each skill that is ready and the plain attack, with the
+       * `moves` is what the creature may play, each skill it can pay for and the plain attack, with the
        * creatures each may be aimed at (null when the skill takes no chosen target). It is sent ONLY to the
        * player whose turn it is: for the other player `moves` is null.
+       * `rest` is the other thing it may always do: send "rest" as the skill, with no target (battle.md 7.2). It is
+       * sent only to the player whose turn it is too.
        * `beganAt` is when this turn began, and `endsAt` is when its time runs out, both in milliseconds by
        * the server's clock (1.1). They are moments, not a countdown: the screen works out what is left. If
        * nothing has been played by `endsAt` the server skips the turn by itself, and a move sent at or after
@@ -591,6 +599,7 @@ export type MatchView =
         beganAt: number;
         endsAt: number;
         moves: (BattleSkillView & { targets: string[] | null })[] | null;
+        rest: RestOffer | null;
       } | null;
       /** How many seconds every turn has (1.1). A setting. */
       turnSeconds: number;
@@ -624,8 +633,8 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * creatures and the other player's alike.
  *
  * The other player's creature is sent with five cards, as the draft already showed them (`asDraftCreature` in
- * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other. How long
- * each still waits is not sent. Never sent for any creature: its genes, stats, turn bar or EX points.
+ * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other, which
+ * does not say what the skill costs. Never sent for any creature: its genes, stats, turn bar or EX points.
  * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.
  */
 function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks): MatchCreatureView {
@@ -639,12 +648,11 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
     className: classNameOf(classId),
     health: fighter.health,
     fullHealth: fighter.stats.health,
+    mana: fighter.mana,
+    fullMana: MATCH_RULES.settings.mana.full,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
-    skills: skillCards(known, fighter, yours, links).map((card) => ({
-      ...card,
-      waitTurns: yours && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
-    })),
+    skills: skillCards(known, fighter, yours, links),
   };
 }
 
@@ -655,7 +663,7 @@ function movesOf(battle: Battle, actor: Fighter, links: PictureLinks): (BattleSk
     const { target, effects } = plainAttack(MATCH_RULES.settings);
     const skill = own
       ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
-      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
+      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, cost: 0, target, effects: [...effects] };
     return { ...skill, targets };
   });
 }
@@ -699,6 +707,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
           endsAt: turnEndsAt(match.turnBeganAt!, MATCH_SETTINGS),
           // The legal moves and targets go only to the player whose turn it is.
           moves: actor.side === youAre ? movesOf(battle, actor, links) : null,
+          rest: actor.side === youAre ? restOffer(actor, MATCH_RULES) : null,
         }
       : null,
     turnSeconds: MATCH_SETTINGS.turnSeconds,

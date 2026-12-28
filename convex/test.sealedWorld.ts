@@ -2,6 +2,8 @@ import lockedRegion from "../content/regions/locked-region.json";
 import region1 from "../content/regions/region-1.json";
 import region2 from "../content/regions/region-2.json";
 import { BODY_PARTS, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import { costOf } from "../packages/game-rules/src/battle/moves.ts";
+import { STARTING_BATTLE_SETTINGS } from "../packages/game-rules/src/battle/settings.ts";
 import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
 import type { EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { PLACEHOLDER_BOSS } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
@@ -31,7 +33,7 @@ const classes = TEST_CLASSES.map((one) => ({
   // A class's own name and story are public, so they do not have the word in them.
   id: one.id.replace("placeholder", "season"),
   name: one.name.replace("Placeholder", "Season"),
-  skills: one.skills.map((skill) => withPicture({ ...skill, originStory: `Placeholder story of ${skill.name}.` })),
+  skills: one.skills.map((skill) => withPicture({ ...skill, cost: costOf(skill, STARTING_BATTLE_SETTINGS), originStory: `Placeholder story of ${skill.name}.` })),
 }));
 
 /** One wild creature, always of the class "season-blue", which has a rare eyes skill. */

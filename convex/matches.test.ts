@@ -439,23 +439,24 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
     const forOther = await sentTo(game[turn.other].person);
     sent.push(forMover, forOther);
 
-    // The mover is sent every ready skill and the plain attack, each with who it may be aimed at.
+    // The mover is sent every skill it can pay for and the plain attack, each with who it may be aimed at.
     const actor = turn.view.creatures.find((creature) => creature.id === turn.view.turn!.creatureId)!;
-    const ready = actor.skills.flatMap((skill) => (!skill.hidden && skill.waitTurns === 0 ? [skill.skillId] : []));
-    expect(turn.view.turn!.moves!.map((move) => move.skillId)).toEqual([...ready, PLAIN_ATTACK_ID]);
+    const payable = actor.skills.flatMap((skill) => (!skill.hidden && skill.cost <= actor.mana ? [skill.skillId] : []));
+    expect(turn.view.turn!.moves!.map((move) => move.skillId)).toEqual([...payable, PLAIN_ATTACK_ID]);
     expect(forMover).toContain('"targets"');
     // The other player is sent no move and no target at all.
     expect(forOther).not.toContain('"targets"');
     expect(forOther).toContain('"moves":null');
+    expect(forOther).toContain('"rest":null');
     expect(forOther).not.toContain("Plain attack");
 
-    // Each is sent five cards for every creature, as the draft showed them, but the waits of their own only.
+    // Each is sent five cards for every creature, as the draft showed them, and everyone's mana. A "?" card does not say what it costs.
     for (const shown of [turn.view, await view(game[turn.other].person)]) {
       for (const creature of shown.creatures) {
         expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
-        expect(creature.skills.every((skill) => (creature.yours ? typeof skill.waitTurns === "number" : skill.waitTurns === null))).toBe(true);
+        expect(creature.skills.every((skill) => "cost" in skill === !skill.hidden)).toBe(true);
         expect(Object.keys(creature).sort()).toEqual(
-          ["className", "classId", "defeated", "effects", "fullHealth", "health", "id", "side", "skills", "yours"].sort(),
+          ["className", "classId", "defeated", "effects", "fullHealth", "fullMana", "health", "id", "mana", "side", "skills", "yours"].sort(),
         );
       }
     }
@@ -555,19 +556,31 @@ test("a move is refused in plain words, the same words as in a wild fight, and a
   expect(await saved(t)).toEqual(before);
   expect(await view(game[turn.mover].person)).toEqual(turn.view);
 
-  // The waits apply as in any battle: the made-up Stun waits five of the creature's own turns after it is used.
+  // Mana works as in any battle: the made-up Stun costs 3 of the 5 on the first turn.
   await move("placeholder-red-crown-1", theirs);
   // The stunned creature loses its turn, so the same player moves again at once: two turns in a row.
   const next = await turnOf(game);
   expect(next.mover).toBe(turn.mover);
   expect(next.view.events.some((event) => event.type === "turnLost" && event.creatureId === theirs)).toBe(true);
-  const stun = next.view.creatures.find((creature) => creature.id === mine)!.skills.find((skill) => skill.part === "crown")!;
-  expect(stun).toMatchObject({ skillId: "placeholder-red-crown-1", waitTurns: STARTING_BATTLE_RULES.settings.waits.stun });
-  expect(next.view.turn!.moves!.map((one) => one.skillId)).not.toContain("placeholder-red-crown-1");
-  await expect(move("placeholder-red-crown-1", theirs)).rejects.toThrow("That skill is not ready yet.");
-  // The other player is not told how long it still waits.
+  expect(next.view.creatures.find((creature) => creature.id === mine)).toMatchObject({ mana: 4, fullMana: 10 });
+  await move("placeholder-red-mantle-1");
+  // The other player sees everyone's mana too.
   const forOther = await view(game[turn.other].person);
-  expect(forOther.creatures.find((creature) => creature.id === mine)!.skills.map((skill) => skill.waitTurns)).toEqual([null, null, null, null, null]);
+  expect(forOther.creatures.find((creature) => creature.id === mine)!.mana).toBe(
+    (await view(game[turn.mover].person)).creatures.find((creature) => creature.id === mine)!.mana,
+  );
+});
+
+test("Rest gives 2 extra mana, is offered to the mover alone", async () => {
+  const t = emptyGame();
+  const game = await started(t, { size: 1 });
+  const turn = await turnOf(game);
+  expect(turn.view.turn!.rest).toEqual({ gives: 2 });
+  expect((await view(game[turn.other].person)).turn!.rest).toBeNull();
+  const mine = turn.view.turn!.creatureId;
+  await game[turn.mover].person.mutation(api.matches.move, { skillId: "rest" });
+  const after = await view(game[turn.other].person);
+  expect(after.events).toContainEqual({ type: "rested", creatureId: mine, amount: 2, manaLeft: 7 });
 });
 
 test("a match uses the one set of starting rules: an EX skill fights as its EX version, and is shown as EX", async () => {
@@ -588,7 +601,6 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
       key: `hidden:${game.teams.tala[0]}:arms`,
       part: "arms",
       partVisual: { part: "arms", classId: "placeholder-red", rare: false },
-      waitTurns: null,
     },
     expect.objectContaining(plain),
   ]);
@@ -1545,7 +1557,7 @@ test("a skill a player has not discovered never reaches their browser, at any st
           if (creature.yours || used.has(`${skillId} ${ex}`)) expect(card).toMatchObject({ skillId, ex, part, name: skills.get(skillId)!.name });
           else {
             const { classId, rare } = skills.get(skillId)!;
-            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare }, waitTurns: null });
+            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare } });
           }
         });
       }
