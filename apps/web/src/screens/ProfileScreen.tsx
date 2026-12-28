@@ -4,13 +4,10 @@ import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
 import {
-  Badge,
   Button,
   Card,
   formatCount,
-  formatEnergy,
   HowToPlayGuide,
-  PixelIcon,
   ProfilePanel,
   SoundToggleButton,
   type DisputedView,
@@ -18,6 +15,7 @@ import {
 } from "../ui-kit";
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
+import { SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
 
 /** One live skill row from `api.tasks.list`. */
@@ -76,21 +74,6 @@ export function resolveServerDisputed(
   return undefined;
 }
 
-/** Formats the passport summary crest for Disputed % without fabricating 0% or using em dashes. */
-export function formatPassportDisputed(disputed: DisputedView | null | undefined): string {
-  if (disputed === undefined) return "Loading...";
-  if (disputed === null || disputed.percent === null || !Number.isFinite(disputed.percent)) {
-    return "None yet";
-  }
-  return `${Math.round(Math.min(100, Math.max(0, disputed.percent)))}%`;
-}
-
-/** Formats Total Level for the passport crest without em dashes when unavailable on partial lookups. */
-function formatPassportLevel(totalLevel: number | undefined): string {
-  if (totalLevel === undefined || !Number.isFinite(totalLevel)) return "Pending";
-  return formatCount(totalLevel);
-}
-
 /** Pure adapter turning live Convex query results into `ProfileView`. Never uses `DEMO_PROFILE`. */
 export function buildProfileView({
   player,
@@ -123,13 +106,33 @@ export function buildProfileView({
 
 export interface ProfileScreenViewProps {
   profile: ProfileView | undefined;
+  /** Energy of the player's own profile. Said only when it is owed: everything else about it is in the header. */
+  energy?: number;
   /** Only wired when `profile?.isOwn` is true. */
   onSignOut?: () => void;
 }
 
-/** Presentational wrapper around `ProfilePanel` for live screens and tests. */
-export function ProfileScreenView({ profile, onSignOut }: ProfileScreenViewProps) {
-  return <ProfilePanel profile={profile} onSignOut={profile?.isOwn ? onSignOut : undefined} />;
+/** One player's profile, and under it what only that player can do. */
+export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenViewProps) {
+  return (
+    <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
+      {profile?.isOwn && (
+        <>
+          {energy !== undefined && energy < 0 && (
+            <p className="anc-profile__owed">You owe {formatCount(-energy)} energy. It comes off what you earn next.</p>
+          )}
+          <div className="anc-profile__tools">
+            <PhoneTools />
+            {onSignOut && (
+              <Button size="small" onClick={onSignOut}>
+                Sign out
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </ProfilePanel>
+  );
 }
 
 /** Sound and the guide on a phone, where the top bar has no room for what is rarely needed. Wider screens keep them there. */
@@ -146,98 +149,6 @@ export function PhoneTools() {
   );
 }
 
-interface ProfilePassportBannerProps {
-  isOwn: boolean;
-  day?: string;
-  energy?: number;
-  totalLevel?: number;
-  disputed: DisputedView | null | undefined;
-  onBack?: () => void;
-}
-
-function ProfilePassportBanner({
-  isOwn,
-  day,
-  energy,
-  totalLevel,
-  disputed,
-  onBack,
-}: ProfilePassportBannerProps) {
-  const showEnergy = isOwn && energy !== undefined && Number.isFinite(energy);
-  const energyOwed = showEnergy && Math.trunc(energy) < 0;
-  const energyText = showEnergy ? formatEnergy(energy) : null;
-  const levelText = formatPassportLevel(totalLevel);
-  const disputedText = formatPassportDisputed(disputed);
-
-  return (
-    <Card tone="highlight" className="anc-profile-passport" aria-label="Traveler Shrine Passport">
-      <div className="anc-profile-passport__top">
-        <div className="anc-profile-passport__heading">
-          <span className="anc-profile-passport__eyebrow">
-            <PixelIcon name="crown" scale={1} />
-            <span>{isOwn ? "TRAVELER SHRINE PASSPORT" : "TRAVELER SHRINE RECORD"}</span>
-          </span>
-          <h2 className="anc-profile-passport__title">
-            {isOwn ? "Traveler Shrine Passport" : "Fellow Traveler Record"}
-          </h2>
-          <p className="anc-profile-passport__subtitle">
-            {isOwn
-              ? "Registered bearer of the Daylight Shrine"
-              : "Public honesty, PvP record, and mastery ledger in the Daylight Shrine"}
-          </p>
-        </div>
-        <div className="anc-profile-passport__meta">
-          {isOwn && day && <Badge tone="info">Shrine Day · {day}</Badge>}
-          {onBack && (
-            <Button size="small" variant="ghost" onClick={onBack}>
-              Back to Tasks
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className={showEnergy ? "anc-profile-crests" : "anc-profile-crests anc-profile-crests--other"}>
-        {showEnergy && energyText !== null && (
-          <div className={energyOwed ? "anc-profile-crest anc-profile-crest--owed" : "anc-profile-crest anc-profile-crest--energy"}>
-            <span className="anc-profile-crest__icon" aria-hidden="true">
-              <PixelIcon name="sparkle" scale={2} />
-            </span>
-            <div className="anc-profile-crest__body">
-              <span className="anc-profile-crest__label">Daily Energy</span>
-              <span className="anc-profile-crest__value">{energyText}</span>
-              <span className="anc-profile-crest__hint">
-                {energyOwed ? "Owed energy comes off what you earn next" : "Resets daily at your shrine hour"}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div className="anc-profile-crest anc-profile-crest--level">
-          <span className="anc-profile-crest__icon" aria-hidden="true">
-            <PixelIcon name="crown" scale={2} />
-          </span>
-          <div className="anc-profile-crest__body">
-            <span className="anc-profile-crest__label">Total Level</span>
-            <span className="anc-profile-crest__value">{levelText}</span>
-            <span className="anc-profile-crest__hint">Combined mastery across all skills</span>
-          </div>
-        </div>
-
-        <div className="anc-profile-crest anc-profile-crest--disputed">
-          <span className="anc-profile-crest__icon" aria-hidden="true">
-            <PixelIcon name="feed" scale={2} />
-          </span>
-          <div className="anc-profile-crest__body">
-            <span className="anc-profile-crest__label">Disputed %</span>
-            <span className="anc-profile-crest__value">{disputedText}</span>
-            <span className="anc-profile-crest__hint">Cosmetic honesty mark only</span>
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 export interface ProfileScreenProps {
   /**
    * When set, loads that player's profile data via `api.disputed.ofPlayer` and `api.record.ofPlayer`
@@ -250,22 +161,18 @@ export interface ProfileScreenProps {
   lifeSkills?: readonly ServerLifeSkill[];
   /** Override whether this is the signed-in player's own profile. Defaults to `!playerId`. Sign out only renders when true. */
   isOwn?: boolean;
-  /** Optional back handler returning the player to their home Tasks screen on laptop. */
-  onBack?: () => void;
 }
 
 /**
  * Live Profile screen (`#123`, `#124`, docs/design/screens.md section 4 screen 11).
  * Reads real player state from Convex (`api.players.me`, `api.tasks.list`, `api.record.mine` / `ofPlayer`,
- * and `api.disputed.mine` / `ofPlayer` from `#504` / `#542`) and renders the Daylight Shrine Traveler
- * Passport around `ProfilePanel`. Never renders `DEMO_PROFILE`.
+ * and `api.disputed.mine` / `ofPlayer` from `#504` / `#542`) and shows it on one sheet. Never renders `DEMO_PROFILE`.
  */
 export function ProfileScreen({
   playerId,
   player: otherPlayer,
   lifeSkills: otherSkills,
   isOwn,
-  onBack,
 }: ProfileScreenProps = {}) {
   const { signOut } = useAuthActions();
   const viewingOther = Boolean(playerId);
@@ -278,132 +185,38 @@ export function ProfileScreen({
   const myDisputed = useQuery(api.disputed.mine, viewingOther ? "skip" : {});
   const theirDisputed = useQuery(api.disputed.ofPlayer, playerId ? { playerId } : "skip");
 
-  if (viewingOther) {
-    if (theirDisputed === undefined && theirRecord === undefined && !otherPlayer) {
-      return (
-        <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
-          <ProfileScreenStyles />
-          <ProfileScreenView profile={undefined} />
-        </div>
-      );
-    }
-    if (!otherPlayer && theirRecord === null && theirDisputed === null) {
-      return (
-        <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
-          <ProfileScreenStyles />
-          <Card tone="stone" className="anc-profile-empty" title="Profile">
-            <p>No player profile is available yet.</p>
-            {onBack && (
-              <div className="anc-profile-empty__actions">
-                <Button variant="ghost" onClick={onBack}>
-                  Back to Tasks
-                </Button>
-              </div>
-            )}
-          </Card>
-        </div>
-      );
-    }
-    const targetPlayer: ServerProfilePlayer = otherPlayer ?? {
-      displayName: theirRecord?.player.displayName ?? "",
-      totalLevel: Number.NaN,
-    };
-    const profile = buildProfileView({
-      player: targetPlayer,
-      lifeSkills: otherSkills ?? [],
-      isOwn: resolvedIsOwn,
-      disputed: theirDisputed,
-      record: theirRecord,
-    });
+  const nobody = viewingOther ? !otherPlayer && theirRecord === null && theirDisputed === null : me === null || tasks === null;
+  if (nobody) {
     return (
-      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
-        <ProfileScreenStyles />
-        <ProfilePassportBanner
-          isOwn={resolvedIsOwn}
-          day={targetPlayer.day}
-          energy={targetPlayer.energy}
-          totalLevel={targetPlayer.totalLevel}
-          disputed={profile.disputed}
-          onBack={onBack}
-        />
-        <ProfileScreenView profile={profile} />
-        {resolvedIsOwn && (
-          <Card tone="stone" className="anc-profile-gatehouse" title="Your account">
-            <div className="anc-profile-gate">
-              <p className="anc-profile-gate__copy">
-                Your skills, creatures, and PvP record remain sealed in the shrine whenever you step away.
-              </p>
-              <Button variant="danger" onClick={() => void signOut()}>
-                Sign out
-              </Button>
-            </div>
-          </Card>
-        )}
+      <div className="anc-pn anc-note">
+        <p>No player profile is available yet.</p>
       </div>
     );
   }
 
-  if (me === undefined || tasks === undefined) {
-    return (
-      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
-        <ProfileScreenStyles />
-        <ProfileScreenView profile={undefined} />
-      </div>
-    );
-  }
-
-  if (me === null || tasks === null) {
-    return (
-      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
-        <ProfileScreenStyles />
-        <Card tone="stone" className="anc-profile-empty" title="Profile">
-          <p>No player profile is available yet.</p>
-          {onBack && (
-            <div className="anc-profile-empty__actions">
-              <Button variant="ghost" onClick={onBack}>
-                Back to Tasks
-              </Button>
-            </div>
-          )}
-        </Card>
-      </div>
-    );
-  }
-
-  const profile = buildProfileView({
-    player: me,
-    lifeSkills: tasks.lifeSkills,
-    isOwn: resolvedIsOwn,
-    disputed: myDisputed,
-    record: myRecord,
-  });
+  const player: ServerProfilePlayer | undefined = viewingOther
+    ? (otherPlayer ??
+      (theirRecord === undefined && theirDisputed === undefined
+        ? undefined
+        : { displayName: theirRecord?.player.displayName ?? "", totalLevel: Number.NaN }))
+    : (me ?? undefined);
+  const lifeSkills = viewingOther ? (otherSkills ?? []) : tasks?.lifeSkills;
+  const profile =
+    player && lifeSkills
+      ? buildProfileView({
+          player,
+          lifeSkills,
+          isOwn: resolvedIsOwn,
+          disputed: viewingOther ? theirDisputed : myDisputed,
+          record: viewingOther ? theirRecord : myRecord,
+        })
+      : undefined;
 
   return (
-    <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+    <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfilePassportBanner
-        isOwn={resolvedIsOwn}
-        day={me.day}
-        energy={me.energy}
-        totalLevel={me.totalLevel}
-        disputed={profile.disputed}
-        onBack={onBack}
-      />
-      {resolvedIsOwn && <PhoneTools />}
-      <ProfileScreenView profile={profile} />
-      {resolvedIsOwn && (
-        <Card tone="stone" className="anc-profile-gatehouse" title="Your account">
-          <div className="anc-profile-gate">
-            <p className="anc-profile-gate__copy">
-              Your skills, creatures, and PvP record remain sealed in the shrine whenever you step away.
-            </p>
-            <Button variant="danger" onClick={() => void signOut()}>
-              Sign out
-            </Button>
-          </div>
-        </Card>
-      )}
-      {resolvedIsOwn && <SavedErrors />}
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} />
+      {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );
 }

@@ -1,10 +1,6 @@
-import { Badge } from "./Badge";
-import { Button } from "./Button";
-import { Card } from "./Card";
+import type { ReactNode } from "react";
 import { cx } from "./cx";
-import { PixelIcon } from "./PixelIcon";
-import { SkillLevelsPanel, TotalLevelBadge, type SkillLevelsView } from "./SkillLevels";
-import { StatBar } from "./StatBar";
+import { formatLevel, type SkillLevelsView } from "./SkillLevels";
 import { MISSING_VALUE, formatCount, initialOf } from "./StatusBar";
 
 /**
@@ -74,156 +70,106 @@ export function formatResetTime(resetTime: string | undefined, timeZone: string 
   return zone ? `${time} · ${zone}` : time;
 }
 
-export interface DisputedPanelProps {
-  /** `undefined` while loading; `null` when no server count exists yet or there is no player. */
-  disputed: DisputedView | null | undefined;
-  className?: string;
+/** What the disputed percentage counts, in one sentence, or null while it is loading. */
+export function disputedSentence(disputed: DisputedView | null | undefined): string | null {
+  if (disputed === undefined) return null;
+  if (disputed === null) return "No disputed percentage yet.";
+  const { percent, disputed: count, counted, windowDays } = disputed;
+  if (percent === null || !Number.isFinite(percent))
+    return windowDays === undefined ? "No disputed percentage yet." : `No tasks ticked in ${windowWords(windowDays)}, so there is no percentage yet.`;
+  if (count === undefined || counted === undefined || windowDays === undefined) return "Share of recently ticked tasks that were disputed.";
+  return `${formatCount(count)} of ${taskWords(counted)} ticked in ${windowWords(windowDays)} ${count === 1 ? "is" : "are"} disputed.`;
 }
 
-/** The cosmetic disputed percentage (D-12): a big number, what it counts, and a reminder that it changes nothing. */
-export function DisputedPanel({ disputed, className }: DisputedPanelProps) {
-  const loading = disputed === undefined;
-  const hasPercent = !loading && disputed !== null && disputed.percent !== null && Number.isFinite(disputed.percent);
-  const shown = loading ? "…" : formatDisputedPercent(disputed?.percent);
-  const spoken = loading
-    ? "Disputed percentage loading"
-    : hasPercent
-      ? `${shown} disputed`
-      : "No disputed percentage yet";
-  const hasCounts =
-    !loading &&
-    disputed !== null &&
-    disputed.disputed !== undefined &&
-    disputed.counted !== undefined &&
-    disputed.windowDays !== undefined;
-  const detailText =
-    loading
-      ? null
-      : disputed === null
-        ? "No disputed percentage yet."
-        : hasPercent
-          ? hasCounts
-            ? `${formatCount(disputed.disputed)} of ${taskWords(disputed.counted!)} ticked in ${windowWords(disputed.windowDays!)} ${disputed.disputed === 1 ? "is" : "are"} disputed.`
-            : "Share of recently ticked tasks that were disputed."
-          : disputed.windowDays !== undefined
-            ? `No tasks ticked in ${windowWords(disputed.windowDays)}, so there is no percentage yet.`
-            : "No disputed percentage yet.";
+/** The cosmetic disputed percentage (D-12): what it counts, and a reminder that it changes nothing. */
+function DisputedNote({ disputed }: { disputed: DisputedView | null | undefined }) {
   return (
-    <Card
-      title={
-        <span className="anc-profile__card-title">
-          <PixelIcon name="feed" />
-          Disputed
-        </span>
-      }
-      className={cx("anc-disputed", !hasPercent && "anc-disputed--empty", className)}
-      aria-busy={loading || undefined}
-    >
-      <p className="anc-disputed__value">
-        <span className="anc-sr-only">{spoken}</span>
-        <span aria-hidden="true">{shown}</span>
-      </p>
-      {!loading && hasPercent && (
-        <StatBar
-          label="Share disputed"
-          ariaLabel="Share of counted tasks disputed"
-          value={Math.min(100, Math.max(0, disputed.percent ?? 0))}
-          max={100}
-          showNumbers={false}
-          className="anc-disputed__bar"
-        />
-      )}
-      {detailText !== null && <p className="anc-disputed__detail">{detailText}</p>}
-      <p className="anc-disputed__note">
-        <Badge tone="neutral">For show</Badge> It never changes XP, energy or what anyone can do.
-      </p>
-    </Card>
+    <p className="anc-disputed" aria-busy={disputed === undefined || undefined}>
+      {disputedSentence(disputed) ?? "Disputed percentage loading"} It is only for show and never changes XP or energy.
+    </p>
   );
 }
 
 export interface ProfilePanelProps {
   /** Server data. `undefined` while loading (what a live query returns before data arrives). */
   profile: ProfileView | undefined;
-  /** Called by the Sign out button. The button only appears on the player's own profile. */
-  onSignOut?: () => void;
+  /** The picture of a skill. */
+  picture?: (skillId: string) => ReactNode;
+  /** What only the player themself can do here: sound, the guide, signing out. */
+  children?: ReactNode;
   className?: string;
 }
 
 /**
- * Profile screen body (docs/design/screens.md §4, screen 11): name and Total Level, the cosmetic disputed
- * percentage, lifetime record, daily reset time, skill levels and Sign out. Display only.
+ * The profile on one sheet (docs/design/screens.md §4, screen 11): the name and the total level, what was won, lost and
+ * disputed, and every skill. Display only. What the server does not send is left out.
  */
-export function ProfilePanel({ profile, onSignOut, className }: ProfilePanelProps) {
+export function ProfilePanel({ profile, picture, children, className }: ProfilePanelProps) {
   const name = profile?.displayName.trim() || undefined;
+  const total = profile?.levels.totalLevel;
+  const disputed = profile?.disputed;
+  const hasPercent = formatDisputedPercent(disputed?.percent) !== MISSING_VALUE;
+  const facts = (
+    [
+      ["Matches won", profile?.wins],
+      ["Matches lost", profile?.losses],
+      ["Caught", profile?.captures],
+    ] as const
+  ).filter(([, count]) => count !== undefined);
   return (
-    <div className={cx("anc-profile", className)} aria-busy={profile === undefined || undefined}>
+    <section className={cx("anc-pn anc-profile", className)} aria-label="Profile" aria-busy={profile === undefined || undefined}>
       <header className="anc-profile__head">
         <span className="anc-profile__avatar" aria-hidden="true">
           {initialOf(name)}
         </span>
-        <div className="anc-profile__who">
-          {/* h2: the app frame already renders the page's h1 ("Profile"). */}
-          <h2 className="anc-profile__name">{profile === undefined ? "Loading profile…" : (name ?? "Unnamed player")}</h2>
-          <span className="anc-profile__badges">
-            <TotalLevelBadge totalLevel={profile?.levels.totalLevel} />
-            {profile?.isOwn && <Badge tone="info">You</Badge>}
-          </span>
-        </div>
+        {/* h2: the app frame already renders the page's h1 ("Profile"). */}
+        <h2 className="anc-profile__name">{profile === undefined ? "Loading profile…" : (name ?? "Unnamed player")}</h2>
+        {total !== undefined && Number.isFinite(total) && (
+          <p className="anc-profile__total">
+            <b>{formatCount(total)}</b> total level
+          </p>
+        )}
       </header>
 
-      <div className="anc-profile__grid">
-        <DisputedPanel disputed={profile?.disputed} />
-
-        <Card
-          title={
-            <span className="anc-profile__card-title">
-              <PixelIcon name="pvp" />
-              Lifetime
-            </span>
-          }
-          className="anc-profile__record"
-        >
-          <dl className="anc-profile__stats">
-            <div className="anc-profile__stat">
-              <dt>Wins</dt>
-              <dd>{formatCount(profile?.wins)}</dd>
-            </div>
-            <div className="anc-profile__stat">
-              <dt>Losses</dt>
-              <dd>{formatCount(profile?.losses)}</dd>
-            </div>
-            <div className="anc-profile__stat">
-              <dt>Captures</dt>
-              <dd>{formatCount(profile?.captures)}</dd>
-            </div>
-          </dl>
-        </Card>
-
-        <Card
-          title={
-            <span className="anc-profile__card-title">
-              <PixelIcon name="tasks" />
-              Daily reset
-            </span>
-          }
-          className="anc-profile__reset"
-        >
-          <p className="anc-profile__reset-time">{formatResetTime(profile?.resetTime, profile?.timeZone)}</p>
-          <p className="anc-profile__hint">
-            {profile?.isOwn ? "Your day starts here. It was set at sign-up and cannot be changed." : "Their day starts here."}
-          </p>
-        </Card>
-      </div>
-
-      <SkillLevelsPanel levels={profile?.levels} className="anc-profile__skills" />
-
-      {profile?.isOwn && onSignOut && (
-        <div className="anc-profile__actions">
-          <Button variant="ghost" onClick={onSignOut}>
-            Sign out
-          </Button>
-        </div>
+      {profile && profile.levels.skills.length > 0 && (
+        <ul className="anc-profile__skills" aria-label="Skill levels">
+          {profile.levels.skills.map(({ id, name: skill, level, xpIntoLevel, xpForNextLevel }) => (
+            <li key={id}>
+              <span className="anc-profile__skill-art" aria-hidden="true">
+                {picture?.(id)}
+                <b>{formatLevel(level)}</b>
+              </span>
+              <span className="anc-profile__skill-name">{skill}</span>
+              <span className="anc-sr-only">
+                Level {formatLevel(level)}. {xpForNextLevel === null ? "Max level reached" : `${formatCount(xpIntoLevel)} / ${formatCount(xpForNextLevel)} XP`}
+              </span>
+              <span className="anc-meter" aria-hidden="true">
+                <i style={{ width: `${xpForNextLevel === null ? 100 : Math.round(Math.min(1, Math.max(0, xpIntoLevel / xpForNextLevel)) * 100)}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+
+      <dl className="anc-profile__facts">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{formatCount(value)}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>Disputed</dt>
+          <dd>{disputed === undefined ? "…" : hasPercent ? formatDisputedPercent(disputed?.percent) : "None yet"}</dd>
+        </div>
+      </dl>
+      <DisputedNote disputed={disputed} />
+      {profile?.resetTime && (
+        <p className="anc-disputed">
+          {profile.isOwn ? "Your" : "Their"} day starts at {formatResetTime(profile.resetTime, profile.timeZone)}.
+        </p>
+      )}
+      {children}
+    </section>
   );
 }

@@ -24,7 +24,6 @@ import {
 } from "./notificationsScreenStyles";
 import { ProfileScreen, type ServerProfilePlayer } from "./ProfileScreen";
 import {
-  PROFILE_COMPACT_PHONE_MAX_WIDTH,
   PROFILE_PHONE_MAX_WIDTH,
   profileScreenCss,
 } from "./profileScreenStyles";
@@ -45,7 +44,6 @@ const tapToken = `var(--anc-tap, ${MIN_TAP_TARGET}px)`;
 const NOTIFS_PHONE_QUERY = `@media (max-width: ${NOTIFICATIONS_PHONE_MAX_WIDTH})`;
 const NOTIFS_COMPACT_QUERY = `@media (max-width: ${NOTIFICATIONS_COMPACT_PHONE_MAX_WIDTH})`;
 const PROFILE_PHONE_QUERY = `@media (max-width: ${PROFILE_PHONE_MAX_WIDTH})`;
-const PROFILE_COMPACT_QUERY = `@media (max-width: ${PROFILE_COMPACT_PHONE_MAX_WIDTH})`;
 
 /** Returns the body of the first `@media` block starting with `query`, braces matched. */
 function mediaBlock(css: string, query: string): string {
@@ -76,8 +74,6 @@ const notifsCompactCss = mediaBlock(notificationsScreenCss, NOTIFS_COMPACT_QUERY
 const notifsNarrowCss = mediaBlock(notificationsScreenCss, "@media (max-width: 359.98px)");
 
 const profilePhoneCss = mediaBlock(profileScreenCss, PROFILE_PHONE_QUERY);
-const profileCompactCss = mediaBlock(profileScreenCss, PROFILE_COMPACT_QUERY);
-const profileNarrowCss = mediaBlock(profileScreenCss, "@media (max-width: 359.98px)");
 
 type Me = FunctionReturnType<typeof api.players.me>;
 type TaskList = FunctionReturnType<typeof api.tasks.list>;
@@ -213,7 +209,6 @@ describe("phone breakpoints and desktop isolation (#174)", () => {
     expect(NOTIFICATIONS_PHONE_MAX_WIDTH).toBe(PHONE_MAX_WIDTH);
     expect(PROFILE_PHONE_MAX_WIDTH).toBe(PHONE_MAX_WIDTH);
     expect(NOTIFICATIONS_COMPACT_PHONE_MAX_WIDTH).toBe("640px");
-    expect(PROFILE_COMPACT_PHONE_MAX_WIDTH).toBe("640px");
 
     const phoneMax = Number.parseFloat(PHONE_MAX_WIDTH);
     expect(phoneMax).toBeGreaterThanOrEqual(430);
@@ -221,23 +216,15 @@ describe("phone breakpoints and desktop isolation (#174)", () => {
     expect(notifsPhoneCss).not.toBe("");
     expect(notifsCompactCss).not.toBe("");
     expect(profilePhoneCss).not.toBe("");
-    expect(profileCompactCss).not.toBe("");
   });
 
-  test("preserves laptop right-drawer and 3-column passport layout outside phone media queries", () => {
+  test("preserves the laptop right-drawer layout outside phone media queries", () => {
     const notifsOutsidePhone = notificationsScreenCss
       .replace(notifsPhoneCss, "")
       .replace(notifsCompactCss, "")
       .replace(notifsNarrowCss, "");
     expect(notifsOutsidePhone).toContain(`@media (min-width: ${breakpoints.laptop}px)`);
     expect(notifsOutsidePhone).toContain("width: min(460px, calc(100vw - 32px))");
-
-    const profileOutsidePhone = profileScreenCss
-      .replace(profilePhoneCss, "")
-      .replace(profileCompactCss, "")
-      .replace(profileNarrowCss, "");
-    expect(profileOutsidePhone).toContain("max-width: 1040px");
-    expect(profileOutsidePhone).toContain("repeat(3, minmax(0, 1fr))");
   });
 
   test("contains zero em dashes across both stylesheets", () => {
@@ -335,79 +322,21 @@ describe("Notifications screen & bottom-sheet drawer phone CSS rules (#174)", ()
   });
 });
 
-describe("Profile screen & SavedErrors phone CSS rules (#174)", () => {
-  test("prevents horizontal overflow and clears #169 raised bottom dock + safe-area inset", () => {
-    const shell = rule(profilePhoneCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"]');
-    expect(shell).toContain("max-width: 100%");
-    expect(shell).toContain("overflow-x: clip");
-    expect(shell).toContain(tapToken);
-    expect(shell).toContain("env(safe-area-inset-bottom, 0px)");
+describe("Profile and saved errors on a phone (#174)", () => {
+  test("nothing can be wider than the phone: every column may shrink, and long words break", () => {
+    for (const grid of [".anc-profile-page", ".anc-profile"]) {
+      expect(rule(profileScreenCss, grid), grid).toContain("grid-template-columns: minmax(0, 1fr)");
+    }
+    expect(rule(profilePhoneCss, ".anc-profile__skills")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    for (const words of [".anc-profile__name", ".anc-disputed, .anc-profile__owed", ".anc-saved-errors__item"]) {
+      expect(rule(profileScreenCss, words), words).toContain("overflow-wrap: anywhere");
+    }
   });
 
-  test("enforces >= 44px tap targets and touch-action: manipulation across all Profile & SavedErrors controls", () => {
-    const btns = rule(
-      profilePhoneCss,
-      '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-button,\n  .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-button--small,\n  .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-saved-errors__summary',
-    );
-    expect(btns).toContain(`min-height: ${tapToken}`);
-    expect(btns).toContain(`min-width: ${tapToken}`);
-    expect(btns).toContain("touch-action: manipulation");
-    expect(btns).toContain("-webkit-tap-highlight-color: transparent");
-  });
-
-  test("wraps long player names, Disputed % meter, Daily reset timezone, skills, and SavedErrors stack frames cleanly", () => {
-    const name = rule(profilePhoneCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile__name');
-    expect(name).toContain("white-space: normal");
-    expect(name).toContain("overflow-wrap: anywhere");
-    expect(name).toContain("word-break: break-word");
-
-    const reset = rule(
-      profilePhoneCss,
-      '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile__reset-time',
-    );
-    expect(reset).toContain("overflow-wrap: anywhere");
-    expect(reset).toContain("word-break: break-word");
-
-    expect(
-      rule(profilePhoneCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-crests'),
-    ).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(
-      rule(profilePhoneCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile__grid'),
-    ).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(
-      rule(profilePhoneCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-skills__list'),
-    ).toContain("grid-template-columns: minmax(0, 1fr)");
-
-    const savedMetaLi = rule(
-      profileScreenCss,
-      '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-saved-errors__meta li',
-    );
-    expect(savedMetaLi).toContain("overflow-wrap: anywhere");
-    expect(savedMetaLi).toContain("word-break: break-word");
-
-    const savedSummary = rule(
-      profileScreenCss,
-      '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-saved-errors__summary',
-    );
-    expect(savedSummary).toContain(`min-height: ${tapToken}`);
-  });
-
-  test("stacks Passport top bar, Account gatehouse, and full-width action buttons at <= 640px and Lifetime stats at <= 359.98px", () => {
-    expect(
-      rule(profileCompactCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-passport__top'),
-    ).toContain("flex-direction: column");
-    expect(
-      rule(profileCompactCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-gate'),
-    ).toContain("flex-direction: column");
-    expect(
-      rule(
-        profileCompactCss,
-        '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-gate .anc-button,\n  .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-empty__actions .anc-button,\n  .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile__actions .anc-button,\n  .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-saved-errors__toggle',
-      ),
-    ).toContain("width: 100%");
-    expect(
-      rule(profileNarrowCss, '.anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile__stats'),
-    ).toContain("grid-template-columns: minmax(0, 1fr)");
+  test("everything to press is at least 44px high", () => {
+    expect(MIN_TAP_TARGET).toBe(44);
+    expect(rule(profilePhoneCss, ".anc-profile__tools .anc-button.anc-button, .anc-profile__tools .anc-phone-tools > button")).toContain(`min-height: ${tapToken}`);
+    expect(rule(profileScreenCss, ".anc-saved-errors__summary")).toContain(`min-height: ${tapToken}`);
   });
 });
 
@@ -466,7 +395,7 @@ describe("clean SSR rendering inside mobile AppShell (#169 + #174)", () => {
     expect(mainContent(html)).not.toContain(EM_DASH);
   });
 
-  test("renders ProfileScreen with Disputed % meter, energy reset countdown, long name/timezone, and Daylight Shrine SavedErrors", () => {
+  test("renders ProfileScreen with a long name and time zone, the energy countdown in the header, and saved errors", () => {
     stubServer({
       me: LONG_PROFILE_ME,
       tasks: SAMPLE_TASKS,
@@ -485,18 +414,15 @@ describe("clean SSR rendering inside mobile AppShell (#169 + #174)", () => {
           unreadCount: 1,
         }}
       >
-        <ProfileScreen onBack={vi.fn()} />
+        <ProfileScreen />
       </AppShell>,
     );
 
-    expect(html).toContain('data-profile-theme="daylight-shrine"');
-    expect(html).toContain("anc-profile-passport");
-    expect(html).toContain("anc-profile-crest--energy");
     expect(html).toContain("4h 05m");
     expect(html).toContain(LONG_PLAYER_NAME);
     expect(html).toContain("04:00 · America/Argentina/Buenos_Aires");
-    expect(html).toContain('aria-valuenow="8"');
-    expect(html).toContain("anc-profile-gatehouse");
+    expect(html).toContain("<dt>Disputed</dt><dd>8%</dd>");
+    expect(html).toContain("Sign out</button>");
     expect(html).toContain("anc-saved-errors");
     expect(html).toContain("anc-saved-errors__toggle");
     expect(html).toContain("Show them (1)");

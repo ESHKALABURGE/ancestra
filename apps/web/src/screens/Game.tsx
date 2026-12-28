@@ -131,7 +131,7 @@ export function GameShellView({
   const activeView =
     SCREENS[screen] ??
     (screen === "profile" ? (
-      <ProfileScreen onBack={() => onNavigate(DEFAULT_DESTINATION)} />
+      <ProfileScreen />
     ) : screen === "notifications" ? (
       <NotificationsScreen
         items={notifications}
