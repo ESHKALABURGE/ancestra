@@ -2115,10 +2115,6 @@ button.anc-skill-card {
   text-overflow: ellipsis;
   box-shadow: 0 2px 0 ${ink};
 }
-.anc-skill-card__badge--wait {
-  background: var(--anc-color-stone-shadow);
-  color: var(--anc-color-white);
-}
 .anc-skill-card__badge--ready {
   background: var(--anc-color-moss);
   color: var(--anc-color-white);

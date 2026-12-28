@@ -1,5 +1,6 @@
 // How to play (#526): the 8 beginner tips agreed in round #359, section 5, on one sheet with three tabs.
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { STARTING_BATTLE_SETTINGS } from "../../../../packages/game-rules/src/battle/settings.ts";
 import { Button } from "./Button";
 import { CLASS_META, type RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
@@ -30,6 +31,8 @@ export const CLASS_ADVANTAGE_CIRCLE: readonly RootClassId[] = [
   "zephyrn",
   "noctharn",
 ];
+
+const MANA = STARTING_BATTLE_SETTINGS.mana;
 
 /** All 8 Round #359 section 5 beginner tips organized into 3 scannable tabs. */
 export const GUIDE_TABS: readonly GuideTab[] = [
@@ -63,8 +66,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         id: "skills-and-mana",
-        heading: "Skills, Targets, and Mana",
-        body: "Skills cost mana, and strong ones cost more. A creature gains 2 mana each turn. Rest gives 2 more.",
+        heading: "Skills Cost Mana",
+        body: `Press a skill, then who it is for. The number in the blue crystal is what it costs. A creature gains ${MANA.eachTurn} mana each turn, and ${MANA.rest} more when it rests.`,
         icon: "pvp",
       },
       {
