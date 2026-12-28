@@ -27,10 +27,41 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
 | **Capture boosts (up to 3, additive)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
-| **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (`~6.7` mixed fights) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
+| **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), fitting inside a `345`-Energy 3-skill day (`3 x 115`). Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
-| **Total-Level unlocks (stand-in)** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
+| **Total-Level unlocks** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
+
+### 1.2 What a day's energy buys (`#137`)
+
+Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.**
+
+- **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. That is less than 345, because nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
+- **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
+
+**Fights on a day somebody plays,** as an average over the season:
+
+| Player | All energy on walking | Also eggs, boosts and the boss | The same, but stops after 15 fights |
+| :--- | :---: | :---: | :---: |
+| 1 skill at 80% | 11 | 6 | 6 |
+| 2 skills at 80% | 21 | 9 | 8 |
+| 3 skills at 80% | 32 | 17 | 11 |
+| 5 skills at 60% | 53 | 31 | 13 |
+| 5 skills, full weeks | 53 | 34 | 14 |
+
+- **Little time is not a handicap.** Somebody who stops after 15 fights, about half an hour, puts more into eggs and boosts. With three skills they have four of the five parts they want on one creature around day 34, just as soon as somebody who plays on. The fifth part takes them a bit longer.
+- **Only walking is the slow way.** In 348 seasons of only walking, nobody had all five wanted parts on one creature within 90 days.
+
+**Is each price worth paying?**
+
+| Price | What the numbers say |
+| :--- | :--- |
+| Egg, 50 | The best buy. It costs as much as 6 fights. At 100, eggs would eat 60% of a three-skill player's energy. At 25, they would hardly be a choice. |
+| Boosts, 15 / 30 / 55 | Good for a creature you would not find again soon, and a waste on an ordinary one. One boost on a creature with a rare part pays off when finding another like it costs more than about 23 energy. Meeting one certain rare skill of region 2 takes 16 to 45 fights. The third boost is only for a dream catch. |
+| Boss, 75 | About 3 tries before the first win. After that, 100 energy at the boss brings home about 2 to 3 times as many creatures with two rare parts as 100 energy in wild growth, without boosts. For anything else, walking is better. |
+| Fast travel, 5 a map | It saves time, not fights. Walking the same way costs about 15 and brings about 2 fights. |
+| Running away, 2 | Running from every fight to look for a rare creature costs about 7 energy a group in wild growth, against 5 for fighting them all. It saves time and never energy, so it is no trick. |
+| Wagers, 100 and 250 | Nobody can win more than 250 a day from the others, because the cap counts what they stake themselves. |
 
 ---
 
@@ -74,7 +105,7 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 50 after 70 to 85 days, for somebody who always does the biggest open task. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 50 after 65 to 75 days, for somebody who always does the biggest open task. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
@@ -307,50 +338,49 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | Using a wheelchair | Rolling the distance counts as running it. |
 | Somebody else cooks | Food in Survival still counts, and cleaning up counts in Cooking. |
 | Food and health | Nothing is about weight or calories. Whatever you take for your health never breaks a "no" task. |
-| Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens after about four full weeks of running, sooner than for anybody who runs less. |
+| Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens after about three full weeks of running, sooner than for anybody who runs less. |
 
 ### 3.11 The balance check
 
 A golf round pays more than a glass of water, because people play it twice a week and drink every day. So the XP follows how often people really do each thing in a full week: running 5 days and body care 7, tennis practice 6 and play 3, golf practice 5 and play 2, Survival every day, cooking and the kitchen 6. With that, all five skills climb at the same speed.
 
-**Level in one skill after this many days.** Each box says: full weeks / 80% of them / 60% of them.
+**Checked again for `#137`.** The first check paid the weekly and monthly tasks at the end of the week and the month. In the game they can be ticked as soon as there are enough days, so everything comes 1 to 5 days sooner. The numbers below count that. "80%" means that one whole day in five is missed. The season starts on any day in January. Each number is an average, or the middle one, of 900 seasons.
+
+**Level in one skill after this many days.** Each box says: full weeks / 80% of the days / 60% of the days.
 
 | Skill | 7 | 14 | 28 | 42 | 56 | 90 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Running | 9 / 8 / 6 | 15 / 13 / 9 | 24 / 21 / 16 | 35 / 30 / 23 | 43 / 38 / 28 | 58 / 53 / 42 |
-| Tennis | 9 / 8 / 6 | 15 / 13 / 10 | 24 / 22 / 16 | 35 / 31 / 23 | 42 / 38 / 29 | 57 / 52 / 41 |
-| Golf | 9 / 7 / 6 | 15 / 13 / 10 | 24 / 21 / 16 | 34 / 30 / 22 | 41 / 38 / 28 | 55 / 51 / 41 |
-| Survival | 9 / 8 / 6 | 15 / 13 / 9 | 25 / 21 / 17 | 35 / 31 / 24 | 42 / 38 / 29 | 56 / 52 / 41 |
-| Cooking | 9 / 7 / 6 | 15 / 13 / 10 | 25 / 21 / 17 | 35 / 30 / 23 | 42 / 37 / 29 | 56 / 51 / 41 |
+| Running | 9 / 8 / 6 | 17 / 14 / 11 | 28 / 25 / 20 | 38 / 33 / 26 | 46 / 40 / 32 | 60 / 53 / 44 |
+| Tennis | 9 / 8 / 6 | 17 / 14 / 11 | 28 / 24 / 19 | 37 / 32 / 25 | 44 / 39 / 31 | 58 / 51 / 42 |
+| Golf | 9 / 8 / 6 | 16 / 13 / 10 | 27 / 23 / 18 | 36 / 30 / 24 | 43 / 37 / 29 | 56 / 49 / 39 |
+| Survival | 9 / 8 / 6 | 17 / 14 / 11 | 28 / 24 / 19 | 37 / 32 / 26 | 44 / 39 / 32 | 58 / 52 / 43 |
+| Cooking | 9 / 8 / 6 | 17 / 14 / 11 | 28 / 24 / 19 | 37 / 32 / 26 | 44 / 39 / 32 | 58 / 51 / 43 |
 
-**Total level that opens something** (section 4):
+**The day something opens** (section 4), for somebody who always does the biggest open task. In brackets: somebody who mostly does ordinary ones, such as a 5 km run, 9 holes or a simple hot meal, and half of the quests.
 
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
-| 5 skills, full weeks | day 7 | day 12 | day 21 |
-| 4 skills at 80% | day 11 | day 18 | day 31 |
-| 3 skills at 80% | day 15 | day 26 | day 46 |
-| 3 skills at 60% | day 20 | day 32 | day 64 |
+| 5 skills, full weeks | 6 (6) | 10 (10) | 18 (19) |
+| 4 skills at 80% | 10 (10) | 15 (15) | 29 (31) |
+| 3 skills at 80% | 13 (13) | 21 (22) | 43 (48) |
+| 3 skills at 60% | 17 (17) | 28 (29) | 60 (66) |
+| 2 skills, full weeks | 16 (17) | 29 (32) | 66 (78) |
+| 2 skills at 80% | 20 (20) | 35 (38) | 81 (after 90) |
+| 1 skill, full weeks | 41 (46) | 84 (after 90) | after 90 |
+| 1 skill at 80% | 49 (55) | after 90 | after 90 |
 
-**Quests hardly move this.** The table above is without them. The check was run again with every quest done on the very day it opens, which is faster than anybody manages, and with every quest done a week after it opens:
-
-| Player | Opens on day, without quests | Every quest at once | Every quest a week later |
-| :--- | :---: | :---: | :---: |
-| 5 skills, full weeks | 7.0 / 11.6 / 21.4 | 0.1 / 1.2 / 0.5 days earlier | 0.0 / 0.3 / 0.3 days earlier |
-| 4 skills at 80% | 10.5 / 16.9 / 30.4 | 1.2 / 1.8 / 0.5 days earlier | 0.6 / 1.0 / 0.3 days earlier |
-| 3 skills at 80% | 14.1 / 24.1 / 44.7 | 0.5 / 2.0 / 2.2 days earlier | 0.1 / 1.3 / 1.6 days earlier |
-| 3 skills at 60% | 19.7 / 31.1 / 63.2 | 1.9 / 1.2 / 2.5 days earlier | 0.9 / 0.9 / 1.8 days earlier |
-
-Each box is breeding / rare creatures / region 3, as an average of 200 runs. So nothing opens more than two days earlier, except region 3 in the worst case for 3 skills: 2.2 and 2.5 days, on day 45 and day 63. That is why the small quests come early and the big ones only from level 33.
-
-- **Something new keeps opening.** At a full week, the longest wait in the first four weeks is 4 to 7 days, depending on the skill. In weeks 5 to 8 it is 7 to 13 days for four of the skills. In Running nothing opens between level 35 (about day 43) and level 50 (about day 70).
+- **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick. One skill alone can never reach region 3 in a season: it would need level 96.
+- **Quests hardly move this.** With every quest done on the very day it opens, which is faster than anybody manages, each of the three opens 1 to 2 days earlier. That is why the small quests come early and the big ones only from level 33.
+- **Something new keeps opening.** At a full week, the longest wait for a new task in the first four weeks is 3 to 5 days, depending on the skill. After level 35 or 36, about day 40, no new task opens in Running, Tennis, Golf and Cooking until level 50, about day 66 to 73. One quest opens in between, at level 42.
+- **Small tasks count for a lot.** Weekly and monthly tasks ask for days and not for hard days, so they are about half of an ordinary player's XP. Doing only the smallest task every time still brings a skill to level 45 in 90 days of full weeks, against 50 to 53 with ordinary tasks and 56 to 60 with the biggest.
 - **These are the fastest speeds.** The check assumes everybody always does the biggest task that is open. From level 50 that means a half marathon or a tournament every time, which nobody does. So after about two months real players are slower than this table.
-- **Beyond 90 days is not checked.** The numbers are looked at again after the playtest (`#137`).
+- **Beyond 90 days is not checked.**
 
 ### 3.12 Checked for abuse
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They do pay the full energy, which is the price of rule 6.
+- **A little of everything:** stretching, practice at home for tennis and golf, cleaning the kitchen and Survival, every day, is about an hour of effort. It pays about 290 energy and opens region 3 around day 28, sooner than three skills done seriously. Left as it is: these are five real habits, every day, and the others see each tick.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
 - **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
@@ -364,25 +394,27 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 
 ### 4.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
 
-*The days below were worked out again on 28 December with the tasks of section 3, without quests (3.11), and the exact `D-60` curve. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after the playtests (`#137`).*
+*The days below come from the check in section 3.11 (`#137`), without quests. The one- and two-skill players are there too. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after playing.*
 
 | Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 5 skills, full weeks | What Opens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Launch Play** | **Total Level `5`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
-| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 11 | Day 15 | Day 20 | Day 7 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 18 | Day 26 | Day 32 | Day 12 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 31 | Day 46 | Day 64 | Day 21 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 10 | Day 13 | Day 17 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 15 | Day 21 | Day 28 | Day 10 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 29 | Day 43 | Day 60 | Day 18 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-Against the first plan, for 4 skills at 80%, breeding and rare creatures come 4 days later, and region 3 one day later. With 3 skills, breeding is just past its target at 80% (day 15) and almost a week past it at 60% (day 20).
+Three and four skills at 80% are on the group's timeline: breeding in week 2, rare creatures in week 3, and region 3 between week 5 and week 7.
 
 ### 4.3 Total level by day
 
 | Player | Day 1 | Day 7 | Day 14 | Day 21 | Day 42 | Day 60 | Day 90 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 3 skills at 60% | 6 | 20 | 33 | 46 | 76 | 97 | 127 |
-| 3 skills at 80% | 7 | 26 | 43 | 57 | 98 | 125 | 159 |
-| 4 skills at 80% | 8 | 32 | 56 | 74 | 129 | 166 | 212 |
-| 5 skills, full weeks | 10 | 44 | 76 | 100 | 176 | 224 | 283 |
+| 1 skill at 80% | 6 | 12 | 18 | 23 | 36 | 44 | 55 |
+| 2 skills at 80% | 6 | 19 | 31 | 42 | 67 | 84 | 106 |
+| 3 skills at 60% | 7 | 21 | 35 | 48 | 79 | 100 | 129 |
+| 3 skills at 80% | 7 | 26 | 44 | 60 | 98 | 124 | 156 |
+| 4 skills at 80% | 8 | 32 | 56 | 78 | 129 | 163 | 207 |
+| 5 skills, full weeks | 9 | 46 | 84 | 114 | 184 | 230 | 289 |
 
 *Averages of many tries, so a day more or less than the table above is normal. The later days are the fastest possible, for the reason in section 3.11.*
 
