@@ -9,6 +9,26 @@ Authoritative server code powered by **Convex Free** (`D-53`):
 - Automatic real-time updates across players
 - Scheduled server timers (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and each player's own daily reset (`D-78`).
 
+## The invite code
+
+Nobody can make a player without the invite code (`convex/invites.ts`). It is one shared code in the server's private settings, never in this repo, which is public. While the setting is missing, or shorter than 12 characters, nobody new can join. Players who are already in are not affected.
+
+- **On the live server:** make a code, look it up, and send it privately to the people you invite.
+  ```bash
+  npx convex env set INVITE_CODE "$(openssl rand -hex 8)" --prod
+  ```
+  ```bash
+  npx convex env get INVITE_CODE --prod
+  ```
+- **Once everyone is in,** close the door:
+  ```bash
+  npx convex env remove INVITE_CODE --prod
+  ```
+- **On a test server or your own laptop,** let everyone in without a code. Each of them needs this once:
+  ```bash
+  npx convex env set INVITE_CODE everyone
+  ```
+
 ## Sealed boss files
 
 A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.
@@ -32,23 +52,3 @@ A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it b
    ```
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
-
-## The invite code
-
-Nobody can make a player without the invite code (`convex/invites.ts`). It is one shared code in the server's private settings, never in this repo, which is public. While the setting is missing, or shorter than 12 characters, nobody new can join. Players who are already in are not affected.
-
-- **On the live server:** make a code, look it up, and send it privately to the people you invite.
-  ```bash
-  npx convex env set INVITE_CODE "$(openssl rand -hex 8)" --prod
-  ```
-  ```bash
-  npx convex env get INVITE_CODE --prod
-  ```
-- **Once everyone is in,** close the door:
-  ```bash
-  npx convex env remove INVITE_CODE --prod
-  ```
-- **On a test server or your own laptop,** let everyone in without a code. Each of them needs this once:
-  ```bash
-  npx convex env set INVITE_CODE everyone
-  ```
