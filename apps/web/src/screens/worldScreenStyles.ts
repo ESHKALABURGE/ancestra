@@ -495,6 +495,16 @@ export const worldScreenCss = `
   z-index: 5;
   overflow: visible;
 }
+/* Glides to the next tile. Only the picture does: the server has already said where the player is. */
+.anc-walker {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transition: transform 170ms linear;
+}
+@media (prefers-reduced-motion: reduce) { .anc-walker { transition: none; } }
 .anc-tile__player-shadow {
   position: absolute;
   left: 16%;

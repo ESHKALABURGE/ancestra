@@ -367,13 +367,6 @@ export function OverworldViewport({
                         </span>
                       </span>
                     )}
-                    {isPlayer && (
-                      <>
-                        <span aria-hidden="true" className="anc-tile__player-shadow" />
-                        <span aria-hidden="true" className="anc-tile__player-ring" />
-                        <PlayerToken className="anc-tile__player-sprite" />
-                      </>
-                    )}
                   </span>
                 );
               }}
@@ -389,6 +382,17 @@ export function OverworldViewport({
                 landmarkSource={resolvedMapAtmosphere.landmarkSource}
               />
             )}
+            {/* Over the landmarks, and not in a tile, so a step is seen as a step. On another map it is there at once. */}
+            <span
+              key={terrainSeed}
+              className="anc-walker"
+              aria-hidden="true"
+              style={{ width: `${100 / WORLD_SIZE.tiles}%`, height: `${100 / WORLD_SIZE.tiles}%`, transform: `translate(${tile.x * 100}%, ${tile.y * 100}%)` }}
+            >
+              <span className="anc-tile__player-shadow" />
+              <span className="anc-tile__player-ring" />
+              <PlayerToken className="anc-tile__player-sprite" />
+            </span>
           </div>
           <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
             <p role="status" className="anc-world-message">

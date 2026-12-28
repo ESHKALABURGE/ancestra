@@ -56,7 +56,8 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   background: var(--anc-wood), linear-gradient(#8A5A35, var(--anc-color-timber) 22%, #432A19);
   box-shadow: inset 0 2px 0 rgba(255, 225, 125, 0.28), inset 0 -3px 0 var(--anc-color-sunlight), 0 3px 0 rgba(0, 0, 0, 0.33);
 }
-.anc-frame__title { font-size: 1.5rem; line-height: 1.4; letter-spacing: 0; text-shadow: 0 2px 0 var(--anc-color-ink); }
+.anc-frame__title { margin-right: auto; font-size: 1.5rem; line-height: 1.4; letter-spacing: 0; text-shadow: 0 2px 0 var(--anc-color-ink); }
+.anc-frame__home { flex: none; margin-right: 14px; width: 40px; height: 40px; }
 .anc-frame__status, .anc-status { flex-wrap: nowrap; }
 .anc-status { gap: 10px; }
 
@@ -327,6 +328,8 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
     padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 3px max(12px, env(safe-area-inset-left, 0px));
   }
   .anc-frame__title { flex: 1 1 auto; font-size: 1.2rem; }
+  .anc-frame__home { width: 34px; height: 34px; margin-right: 2px; }
+  .anc-frame:has(.anc-notifs--page) .anc-frame__home { display: none; }
   .anc-status { gap: 6px; }
   .anc-status__energy { flex-direction: row; height: 34px; margin: 0; padding: 0 10px 0 8px; gap: 5px; }
   .anc-status .anc-status__energy .anc-badge { font-size: 1rem; }

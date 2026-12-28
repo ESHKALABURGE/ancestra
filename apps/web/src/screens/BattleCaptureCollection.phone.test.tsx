@@ -408,7 +408,7 @@ describe("What holds for the whole fight on a phone (#172)", () => {
 
   test("nothing sits under the bar at the bottom of an iPhone or its cutout at the top", () => {
     // Before a fight and in one, the menu is gone, so the page itself keeps clear of both.
-    expect(phoneCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--met\) \.anc-frame__nav, \.anc-frame:has\(\.anc-b-shell--going\) \.anc-frame__nav[^{]*\{ display: none; \}/);
+    expect(phoneCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--met\) \.anc-frame__nav, \.anc-frame:has\(\.anc-b-shell--going:not\(\.anc-b-shell--ended\)\) \.anc-frame__nav[^{]*\{ display: none; \}/);
     expect(rule(phoneCss, ".anc-b-met")).toContain(SAFE_BOTTOM);
     expect(rule(phoneCss, ".anc-b-deck")).toContain(SAFE_BOTTOM);
     expect(rule(phoneCss, ".anc-b-shell--going")).toContain(SAFE_TOP);
@@ -455,7 +455,10 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: 62px");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 82px");
+    // Nothing of them is cut off, also where a name or the words take one line more.
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
     // The smallest phones get smaller pictures instead of a scrolling page.
     expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 44px");
   });
@@ -521,7 +524,7 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
     expect(rule(phoneCss, ".anc-cap__grid")).toContain("grid-template-columns: minmax(0, 1fr)");
     expect(rule(fightScreenCss, ".anc-cap__choices")).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
     // The question about a boost takes the whole row, so its two answers never squeeze into a quarter of it.
-    expect(rule(fightScreenCss, ".anc-cap__choice:has(.anc-ask)")).toContain("grid-column: 1 / -1");
+    expect(rule(fightScreenCss, ".anc-b-end__back .anc-ask, .anc-cap__choice .anc-ask")).toContain("position: absolute");
   });
 
   test("renders won battle with CaptureStep, layered wild creatures, boost choices, confirm alert, and zero odds leak inside AppShell", () => {

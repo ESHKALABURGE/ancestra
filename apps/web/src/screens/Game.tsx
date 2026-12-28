@@ -5,14 +5,14 @@ import { notePage } from "../errors/crash";
 import {
   AppShell,
   Button,
-  Card,
   countUnread,
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  HOME_DESTINATION,
+  Loading,
   NotificationsDrawer,
   PageFrame,
-  PixelIcon,
   playUiClick,
   resolveMusicZoneForRegion,
   useGlobalAudioWiring,
@@ -25,6 +25,7 @@ import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
+import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -48,42 +49,14 @@ const SCREENS: Record<string, ReactNode> = {
   pvp: <PvpScreen />,
 };
 
-/** Sunlit Daylight Shrine loading sanctuary shown while session or player state arrives. */
+/** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
   return (
     <PageFrame title="Ancestra" focusMode>
       <CoreScreenStyles />
-      <div className="anc-core-loader-wrap">
-        <Card tone="highlight" className="anc-core-loader">
-          <div className="anc-core-loader__banner">
-            <PixelIcon name="region" scale={1} />
-            <span>DAYLIGHT SHRINE</span>
-            <PixelIcon name="sparkle" scale={1} />
-          </div>
-          <div className="anc-core-loader__body">
-            <div className="anc-core-loader__stage">
-              <div className="anc-core-loader__pedestal" aria-hidden="true" />
-              <CreatureSprite
-                classId="emberoth"
-                parts={DEFAULT_CLASS_PARTS.emberoth}
-                scale={2}
-                animate="idle"
-                label="Shrine guardian awaiting your return"
-                className="anc-core-loader__sprite"
-              />
-            </div>
-            <h2 className="anc-core-loader__heading">Opening the Sunlit Shrine</h2>
-            <p className="anc-core-loader__status" role="status" aria-live="polite">
-              <span>Loading…</span>
-              <span className="anc-core-loader__dots" aria-hidden="true">
-                <span className="anc-core-loader__dot" />
-                <span className="anc-core-loader__dot" />
-                <span className="anc-core-loader__dot" />
-              </span>
-            </p>
-            <p className="anc-core-loader__hint">Gathering your quests, daily energy, and companions.</p>
-          </div>
-        </Card>
+      <div className="anc-core-loader">
+        <CreatureSprite classId="emberoth" parts={DEFAULT_CLASS_PARTS.emberoth} scale={3} animate="idle" showShadow={false} label="Emberoth" className="anc-core-loader__sprite" />
+        <Loading />
       </div>
     </PageFrame>
   );
@@ -105,6 +78,8 @@ export interface GameShellViewProps {
   notificationsOpen: boolean;
   /** Where the player is in the world, for the painting behind the page. */
   place?: PlaceId;
+  /** The name of that place, which heads the first page. */
+  placeName?: string;
   /** Optional current timestamp in milliseconds for relative notification ages. */
   now?: number;
   /** Whether the news may open by itself: nothing is going on that it could interrupt. */
@@ -123,6 +98,7 @@ export function GameShellView({
   notifications,
   notificationsOpen,
   place,
+  placeName,
   now,
   quiet = false,
   onNavigate,
@@ -134,7 +110,9 @@ export function GameShellView({
   const unreadCount = countUnread(notifications);
   const activeView =
     SCREENS[screen] ??
-    (screen === "profile" ? (
+    (screen === HOME_DESTINATION ? (
+      <HomeScreen onOpen={onNavigate} />
+    ) : screen === "profile" ? (
       <ProfileScreen />
     ) : screen === "notifications" ? (
       <NotificationsScreen
@@ -144,14 +122,12 @@ export function GameShellView({
         onMarkAllRead={onMarkAllRead}
       />
     ) : (
-      <Card tone="stone" className="anc-core-notice-card">
-        <p className="anc-core-notice-card__copy">This screen is not built yet.</p>
-        <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
-            Return to Tasks
-          </Button>
-        </div>
-      </Card>
+      <section className="anc-pn anc-note">
+        <p>This screen is not built yet.</p>
+        <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
+          Return to Tasks
+        </Button>
+      </section>
     ));
 
   return (
@@ -160,7 +136,8 @@ export function GameShellView({
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      fullBleed={screen === "world"}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : undefined}
+      fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
         energy: me.energy,
@@ -187,7 +164,7 @@ export function GameShellView({
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game({
-  initialScreen = DEFAULT_DESTINATION,
+  initialScreen = HOME_DESTINATION,
   initialNotificationsOpen = false,
 }: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -293,6 +270,7 @@ export function Game({
       notifications={notifications}
       notificationsOpen={notificationsOpen}
       place={lastRegionZoneRef.current ?? undefined}
+      placeName={here?.regionLabel}
       now={now}
       quiet={quiet}
       onNavigate={handleNavigate}

@@ -40,6 +40,8 @@ export const fightScreenCss = `
 
 /* ---------- the two teams ---------- */
 .anc-b-arena { position: relative; min-height: 0; container-type: size; }
+/* What a move paints may go past the stage: down behind the cards, and to the sides while the stage shakes. */
+.anc-b-arena__vfx { --anc-paint-side: 24px; --anc-paint-below: 36vh; }
 .anc-b-figure { --fighter: min(16.5cqw, 46cqh, 280px); --scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)); position: absolute; z-index: 2; bottom: var(--up); width: var(--fighter); height: var(--fighter); }
 .anc-b-figure--player { left: var(--in); }
 .anc-b-figure--wild { right: var(--in); }
@@ -140,11 +142,11 @@ export const fightScreenCss = `
 .anc-b-look__cards .anc-tip { bottom: auto; top: calc(100% - 60px); width: 260px; margin-left: -130px; }
 
 /* ---------- how it ended ---------- */
-.anc-b-shell--ended .anc-b-arena { grid-row: 1 / -1; }
+.anc-b-shell--ended:not(.anc-b-shell--going) .anc-b-arena { grid-row: 1 / -1; }
 .anc-b-shell--ended .anc-b-log { right: 24px; }
 .anc-b-shell--ended .anc-b-log__sheet { right: 0; }
-.anc-b-end { position: absolute; inset: 0; z-index: 30; display: grid; padding: 24px; overflow-y: auto; overscroll-behavior: contain; background: rgba(18, 11, 7, 0.55); }
-.anc-b-end__box { display: grid; justify-items: center; gap: 14px; width: fit-content; min-width: min(560px, 100%); max-width: 100%; margin: auto; padding: 24px 32px 28px; text-align: center; }
+.anc-b-end { position: absolute; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr); padding: 24px; overflow-y: auto; overscroll-behavior: contain; background: rgba(18, 11, 7, 0.55); }
+.anc-b-end__box { position: relative; display: grid; overflow: clip; justify-items: center; gap: 14px; width: fit-content; min-width: min(560px, 100%); max-width: 100%; margin: auto; padding: 24px 32px 28px; text-align: center; }
 .anc-b-end__box:has(.anc-cap__one:nth-child(2)) { width: 780px; }
 .anc-b-end__box:has(.anc-cap__one:nth-child(3)) { width: 1140px; }
 .anc-b-end h2 { display: flex; align-items: center; gap: 16px; margin: 0; color: var(--anc-heading); font: 800 2.2rem/1.2 var(--anc-font-heading); }
@@ -153,8 +155,12 @@ export const fightScreenCss = `
 .anc-b-end p { margin: 0; font-size: 1.06rem; line-height: 1.4; }
 .anc-b-end__back { display: grid; justify-items: center; width: 100%; margin-top: 4px; }
 .anc-b-end__back > .anc-button { min-width: 260px; min-height: 50px; font-size: 1.12rem; }
-.anc-b-end__back .anc-ask { max-width: 520px; }
-.anc-b-awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; max-width: 560px; margin: 0; padding: 0; list-style: none; }
+/* A question lies over what it is about, so the sheet never grows past the window. */
+.anc-b-end__back { min-height: 50px; }
+.anc-b-end__back .anc-ask, .anc-cap__choice .anc-ask { position: absolute; z-index: 5; bottom: 12px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 3px var(--anc-rim), 0 0 0 5px var(--anc-rim-dark), 0 10px 24px rgba(0, 0, 0, 0.5); }
+.anc-b-end__back .anc-ask { width: min(520px, calc(100% - 24px)); }
+.anc-cap__choice .anc-ask { left: 10px; right: 10px; width: auto; }
+.anc-b-awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; margin: 0; padding: 0; list-style: none; }
 .anc-b-awards li { display: grid; align-content: start; gap: 6px; width: 50px; }
 .anc-b-awards .anc-square { height: 50px; border-radius: 13px; }
 .anc-b-awards .anc-meter { height: 9px; }
@@ -168,11 +174,14 @@ export const fightScreenCss = `
 .anc-cap__energy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 99px; background: var(--anc-gold); box-shadow: 0 0 0 2px var(--anc-rim-dark); color: var(--anc-color-ink); font-size: 1.12rem; }
 .anc-cap details { font-weight: 600; }
 .anc-cap summary { color: #7A4A12; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.anc-cap details:not([open]) p { display: none; }
 .anc-cap details[open] { flex-basis: 100%; max-width: 760px; }
 .anc-cap details p { margin-top: 8px; font-size: 1rem; }
 .anc-cap__rolling { text-align: center; font-weight: 700; }
 .anc-cap__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 340px)); justify-content: center; gap: 20px; }
-.anc-cap__one { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-content: start; align-items: center; gap: 14px; text-align: left; }
+/* Who it is and what to press are two rows that all cards share, so the buttons stand on one line. */
+.anc-cap__grid > .anc-cap__one { margin: 0; }
+.anc-cap__one { position: relative; display: grid; grid-row: span 2; grid-template: subgrid / 108px minmax(0, 1fr); align-items: center; gap: 14px; text-align: left; }
 .anc-cap__one > .anc-fig { --anc-fig: 108; }
 .anc-cap__one h3 { margin: 0; color: var(--anc-heading); font: 800 1.12rem/1.25 var(--anc-font-heading); }
 .anc-cap__one > p, .anc-cap__choices { grid-column: 1 / -1; }
@@ -186,8 +195,7 @@ export const fightScreenCss = `
 .anc-cap-skills .anc-square--none { color: var(--anc-quiet); font-weight: 800; opacity: 0.9; }
 .anc-cap-skills .anc-square--ex::after { content: none; }
 .anc-cap__choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.anc-cap__choice:has(.anc-ask) { grid-column: 1 / -1; grid-row: 1; }
-.anc-cap__choices:has(.anc-ask) .anc-cap__choice:not(:has(.anc-ask)) { display: none; }
+.anc-cap__choices { min-height: 84px; }
 .anc-cap__choice > .anc-button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 84px; padding: 0; border-radius: 18px; }
 .anc-cap__boosts { display: flex; gap: 6px; }
 .anc-cap__boosts i { width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; background: #22140B; box-shadow: inset 0 1px 2px #000, 0 0 0 1.5px #7D6142; }
@@ -196,6 +204,16 @@ export const fightScreenCss = `
 .anc-cap__price { display: flex; align-items: center; gap: 4px; font: 800 0.94rem/1 var(--anc-font-body); }
 
 @media (max-width: 1340px) { .anc-b-order { --anc-face: 44; left: 20px; transform: none; } .anc-b-modifier { top: 84px; } }
+/* A low window: the same sheet with less air, so the end of a fight is seen whole. */
+@media (min-width: ${breakpoints.tablet}px) and (max-height: 799.98px) {
+  .anc-b-end { padding: 14px; }
+  .anc-b-end__box { gap: 10px; padding: 14px 28px 18px; }
+  .anc-b-end h2 { font-size: 1.75rem; }
+  .anc-b-awards li, .anc-b-awards li[data-ex] { width: 50px; }
+  .anc-b-awards li[data-ex] .anc-square { height: 50px; }
+  .anc-b-awards li[data-ex] b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .anc-cap { gap: 12px; }
+}
 @media (max-width: 1160px) {
   .anc-b-look__cards { grid-template-columns: repeat(auto-fit, 186px); justify-content: center; gap: 30px 26px; }
 }
@@ -216,8 +234,8 @@ export const fightScreenCss = `
 /* ---------- phone: everything on one screen ---------- */
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   /* While fighting there is only the fight: the strip with the faces takes the place of the header, the moves that of the menu. */
-  .anc-frame:has(.anc-b-shell--met), .anc-frame:has(.anc-b-shell--going) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "header" "main"; }
-  .anc-frame:has(.anc-b-shell--met) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going) .anc-frame__header { display: none; }
+  .anc-frame:has(.anc-b-shell--met), .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "header" "main"; }
+  .anc-frame:has(.anc-b-shell--met) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) .anc-frame__header { display: none; }
   .anc-b-shell { background-position: 72% 100%; }
   /* The painting ends where the moves begin, so everybody stands on the ground. */
   .anc-b-shell--going { background: #24160D; }
@@ -271,11 +289,16 @@ export const fightScreenCss = `
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }
 
   .anc-b-deck { grid-row: 3; justify-items: stretch; gap: 14px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); box-shadow: 0 -2px 0 var(--anc-color-sunlight-deep), 0 -5px 10px rgba(0, 0, 0, 0.45); }
-  /* Always as tall as its longest words, so the cards do not jump when one is picked. */
-  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: 62px; margin: 0; padding: 0 2px; overflow: hidden; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
+  /* As tall as the longest words any skill has (the name and three lines), so the cards do not jump when one is picked. */
+  .anc-b-deck .anc-b-say { position: static; display: grid; align-content: center; width: auto; height: auto; min-height: 82px; margin: 0; padding: 0 2px; overflow: visible; clip-path: none; border-radius: 0; background: none; box-shadow: none; font-size: 0.94rem; }
   .anc-b-say h2 { font-size: 1.06rem; }
-  .anc-b-say--picked p { display: block; }
-  .anc-b-say--picked p > span { display: inline; }
+  /* The name and what to do next on one line, the words under them. */
+  .anc-b-deck .anc-b-say--picked { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  .anc-b-say--picked h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anc-b-say--picked p { display: contents; }
+  .anc-b-say--picked p > span { display: block; grid-row: 2; grid-column: 1 / -1; }
+  /* The skill told in its own words is with the creature, a press away. Here are the numbers. */
+  .anc-b-say--picked .anc-b-say__own { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-b-say--picked strong { color: var(--anc-color-gold-bright); }
   .anc-b-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
@@ -289,7 +312,7 @@ export const fightScreenCss = `
   .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
   .anc-b-clock b { font-size: 1.25rem; }
   .anc-b-missed { top: calc(133px + env(safe-area-inset-top, 0px)); padding: 1px 10px; font-size: 0.8rem; }
-  .anc-b-deck--waiting .anc-b-say { position: static; height: 62px; }
+  .anc-b-deck--waiting .anc-b-say { position: static; height: auto; }
   .anc-b-shell--going .anc-b-run .anc-ask { position: fixed; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top, 0px)); width: auto; }
   .anc-b-met__choices:has(.anc-ask) { grid-template-columns: minmax(0, 1fr); }
 
@@ -326,15 +349,14 @@ export const fightScreenCss = `
   .anc-cap__one h3 { font-size: 1rem; }
   .anc-cap-skills { grid-template-columns: repeat(5, 30px); margin-top: 5px; }
   .anc-cap-skills li { height: 30px; }
-  .anc-cap__choices { gap: 9px; }
+  .anc-cap__choices { gap: 9px; min-height: 68px; }
   .anc-cap__choice > .anc-button { height: 68px; border-radius: 16px; }
   .anc-cap__hint { font-size: 0.94rem; }
 }
 @media (max-width: 385px) { .anc-b-order li:nth-child(n + 5) { display: none; } }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 44px; }
-  .anc-b-deck { gap: 10px; }
-  .anc-b-deck .anc-b-say { height: 42px; }
+  .anc-b-deck { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i { transition: none; } }
 `;

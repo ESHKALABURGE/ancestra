@@ -83,12 +83,15 @@ test("a fight that ended without the player is told first", () => {
 });
 
 const HERE = { fight: null, contest: null, regionLabel: "Wakeshore", position: { region: { x: 1, y: 1 }, map: { x: 0, y: 0 }, tile: { x: 0, y: 0 } } };
-const opens = (screen: string, here: unknown) => {
+const opens = (screen: string | undefined, here: unknown) => {
   server = { ...server, "players:me": { displayName: "Ada", energy: 10, resetsAt: Date.now(), totalLevel: 5, day: "2026-12-28" }, "walk:here": here };
   return renderToStaticMarkup(<Game initialScreen={screen} />).includes('class="anc-pn anc-over__box anc-wn"');
 };
 
 test("in the game it never opens during a fight or a match, or where one is played", () => {
+  // The game opens on Home, so that is where it shows after an update, unless a fight waits.
+  expect(opens(undefined, HERE)).toBe(true);
+  expect(opens(undefined, { ...HERE, fight: { kind: "wild" } })).toBe(false);
   expect(opens("feed", HERE)).toBe(true);
   expect(opens("feed", { ...HERE, fight: { kind: "wild" } })).toBe(false);
   expect(opens("feed", { ...HERE, contest: { kind: "match" } })).toBe(false);

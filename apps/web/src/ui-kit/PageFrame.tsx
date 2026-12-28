@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import { PixelIcon } from "./PixelIcon";
 import type { PlaceId } from "./softLook";
 
 export interface PageFrameProps {
@@ -7,6 +8,8 @@ export interface PageFrameProps {
   title: ReactNode;
   /** Right side of the header: Energy, Total Level, notifications bell, profile chip. */
   status?: ReactNode;
+  /** Shows the little house in front of the screen name, which leads back to the first page. */
+  onHome?: () => void;
   /** Usually a <NavBar />. */
   nav?: ReactNode;
   /** Battle and live PvP draft: hides navigation so the whole screen goes to the fight (screens.md §3). */
@@ -28,6 +31,7 @@ export interface PageFrameProps {
 /** Outer frame for every screen: header, navigation and the main content area. */
 export function PageFrame({
   title,
+  onHome,
   status,
   nav,
   focusMode = false,
@@ -56,6 +60,11 @@ export function PageFrame({
       data-sidebar-collapsed={showNav ? (sidebarCollapsed ? "true" : "false") : undefined}
     >
       <header className="anc-frame__header">
+        {onHome && (
+          <button type="button" className="anc-round anc-frame__home" aria-label="Home" onClick={onHome}>
+            <PixelIcon name="home" scale={2} />
+          </button>
+        )}
         <h1 className="anc-frame__title">{title}</h1>
         {status !== undefined && status !== null && <div className="anc-frame__status">{status}</div>}
       </header>

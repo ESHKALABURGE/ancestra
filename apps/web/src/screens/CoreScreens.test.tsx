@@ -38,6 +38,8 @@ interface ServerState {
   feed?: Feed;
   unlocks?: Unlocks;
   endedFights?: EndedFight[];
+  creatures?: FunctionReturnType<typeof api.creatures.list>;
+  here?: FunctionReturnType<typeof api.walk.here>;
 }
 
 const serverSays = (state: ServerState) =>
@@ -48,11 +50,13 @@ const serverSays = (state: ServerState) =>
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
+    if (name === "creatures:list") return state.creatures;
+    if (name === "walk:here") return state.here;
     if (name === "errors:latest") return null;
     if (name === "record:mine") return null;
     if (name === "disputed:mine") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
-    if (name === "walk:here" || name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
+    if (name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
     }
     throw new Error(`Unexpected query in CoreScreens.test.tsx: ${name}`);
@@ -246,14 +250,12 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     vi.useRealTimers();
   });
 
-  test("renders Sunlit Shrine Loading Screen with animated CreatureSprite while me loads", () => {
+  test("shows somebody waiting and one word while the player is looked up", () => {
     serverSays({ me: undefined });
     const html = renderToStaticMarkup(<Game />);
     expect(html).toContain("anc-core-loader");
-    expect(html).toContain("DAYLIGHT SHRINE");
     expect(html).toContain('data-class-id="emberoth"');
     expect(html).toContain("anc-creature--anim-idle");
-    expect(read(html)).toContain("Opening the Sunlit Shrine");
     expect(read(html)).toContain("Loading…");
   });
 
@@ -272,7 +274,7 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
         },
       ],
     });
-    const html = renderToStaticMarkup(<Game />);
+    const html = renderToStaticMarkup(<Game initialScreen="tasks" />);
     expect(html).toContain("data-ancestra-core-screens");
     expect(html).toContain('aria-label="Profile, Jasper"');
     expect(html).toContain('<span class="anc-status__num">60</span>');
@@ -281,6 +283,19 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(read(html)).toContain("Today");
     // The total level leads the road on the Tasks screen, not the header.
     expect(html).toContain("<span>Total level</span> <b>9</b>");
+  });
+
+  test("opens on the first page, headed by the place the player is in, and falls back to a plain name", () => {
+    const here = { regionLabel: "Cinderback", position: { region: { x: 1, y: 0 } } } as unknown as ServerState["here"];
+    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, creatures: [], here });
+    const html = renderToStaticMarkup(<Game />);
+    expect(html).toContain('<h1 class="anc-frame__title">Cinderback</h1>');
+    expect(html).toContain(">Explore</button>");
+    expect(html).toContain("anc-frame--full-bleed");
+    // No entry of the menu is the current one.
+    expect(html).not.toContain('aria-current="page"');
+    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, creatures: [] });
+    expect(renderToStaticMarkup(<Game />)).toContain('<h1 class="anc-frame__title">Home</h1>');
   });
 
   test("enables fullBleed on AppShell when viewing the World screen", () => {

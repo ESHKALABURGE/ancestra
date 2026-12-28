@@ -14,12 +14,10 @@ export type ErrorCopyState = "idle" | "copied" | "failed";
 /** All words on the page in one place, so wording changes never touch layout. */
 export const ERROR_PAGE_TEXT = {
   player: {
-    tag: "Shrine closed",
     title: "Something went wrong",
     body: "It's not you. Something broke on our side. We'll look into it and get back to you.",
   },
   testing: {
-    tag: "Testing build",
     title: "Something broke",
     reasonLabel: "What happened",
     noReason: "No reason was given.",
@@ -157,19 +155,20 @@ export function ErrorPageView({
       aria-labelledby={titleId}
     >
       {includeThemeStyles && <ThemeStyles />}
-      <div className="anc-error-panel">
+      <div className="anc-pn anc-error-panel">
         <div className="anc-error-panel__art">
           <ErrorGlyph />
         </div>
-        <span className="anc-error-panel__tag">{words.tag}</span>
         <h1 id={titleId} className="anc-error-panel__title">
           {words.title}
         </h1>
 
         {isTesting ? (
           <>
-            <p className="anc-error-panel__label">{ERROR_PAGE_TEXT.testing.reasonLabel}</p>
-            <p className="anc-error-panel__reason">{shortReason}</p>
+            <p className="anc-error-panel__reason">
+              <span className="anc-sr-only">{ERROR_PAGE_TEXT.testing.reasonLabel}: </span>
+              {shortReason}
+            </p>
           </>
         ) : (
           <p className="anc-error-panel__body">{ERROR_PAGE_TEXT.player.body}</p>
