@@ -1,10 +1,10 @@
 // @vitest-environment edge-runtime
 import { expect, test } from "vitest";
+import economy from "../content/economy.json";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayer } from "./test.setup";
-import { gateOf, hasUnlock, regionsOpenTo, requireUnlock } from "./unlocks";
+import { gateOf, hasUnlock, regionsOpenTo, requireUnlock, UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
 type Game = ReturnType<typeof emptyGame>;
@@ -26,6 +26,15 @@ async function setTotalLevel(t: Game, total: number) {
     else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
   });
 }
+
+test("each thing opens at its own total level in the economy file", () => {
+  const { breeding, rareWildsOutsideStartRegion, firstLockedRegion } = economy.totalLevelUnlocks;
+  expect(Object.values(UNLOCKS).map(({ name, level }) => [name, level])).toEqual([
+    ["Breeding", breeding],
+    ["Rare creatures", rareWildsOutsideStartRegion],
+    ["Underglow", firstLockedRegion],
+  ]);
+});
 
 test("every mechanic and region in the table is shut below its level and open at it", async () => {
   const t = emptyGame();
