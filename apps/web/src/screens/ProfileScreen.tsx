@@ -17,6 +17,7 @@ import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
 import { SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
+import { WhatsNewButton } from "./WhatsNew";
 
 /** One live skill row from `api.tasks.list`. */
 export interface ServerLifeSkill {
@@ -123,6 +124,7 @@ export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenV
           )}
           <div className="anc-profile__tools">
             <PhoneTools />
+            <WhatsNewButton />
             {onSignOut && (
               <Button size="small" onClick={onSignOut}>
                 Sign out

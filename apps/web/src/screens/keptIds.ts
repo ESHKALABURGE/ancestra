@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 /** The server offers only the newest few endings, so only the newest ids are worth keeping. */
 const KEEP = 50;
 
-function keptIds(key: string, keep = KEEP) {
+export function keptIds(key: string, keep = KEEP) {
   /** Ids this browser refused to save. They are remembered until the app is closed. */
   let unsaved = "";
   const listeners = new Set<() => void>();

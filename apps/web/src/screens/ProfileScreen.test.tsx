@@ -238,7 +238,8 @@ describe("Top-bar Profile chip -> live ProfileScreen wiring (#123, screens.md §
     expect(html).toContain("<dt>Matches lost</dt><dd>3</dd>");
     expect(html).not.toContain("<dt>Caught</dt>");
 
-    // Sign out is shown on own profile.
+    // What's new and Sign out are shown on own profile.
+    expect(html).toContain("What&#x27;s new</button>");
     expect(html).toContain(">Sign out</button>");
   });
 });
@@ -291,6 +292,7 @@ describe("ProfileScreen live api.disputed.mine / api.disputed.ofPlayer (#504 / #
     expect(html).toContain("<b>27</b> total level");
     expect(html).toContain("<dt>Matches won</dt><dd>6</dd>");
     expect(html).toContain("<dt>Matches lost</dt><dd>2</dd>");
+    expect(html).not.toContain("What&#x27;s new");
     expect(html).not.toContain("Sign out");
 
     const disputedHtml = disputedPart(html);

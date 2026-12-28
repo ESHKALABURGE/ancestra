@@ -15,4 +15,5 @@ Every fact in this repo lives in **one** file (never duplicated):
 - **[docs/V1_PLAN.md](docs/V1_PLAN.md)** — V1 game scope, roles, approved stack (`D-53`), and milestones (M0–M8).
 - **[DECISIONS.md](DECISIONS.md)** — Permanent append-only record of everything we have decided.
 - **[CLAUDE.md](CLAUDE.md)** & **[AGENTS.md](AGENTS.md)** — Rules every AI follows in this repo (including the "One fact, one home" check).
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Git branch (`feature/<task>` from `develop`) and PR rules.
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Git branch (`feature/<task>` from `develop`) and PR rules, patch notes and releases.
+- **[CHANGELOG.md](CHANGELOG.md)** — What changed in each version of the live game (generated).

@@ -32,7 +32,7 @@ export const profileScreenCss = `
 .anc-profile__facts dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .anc-disputed, .anc-profile__owed { margin: -8px 0 0; color: var(--anc-quiet); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .anc-profile__owed { color: #A32B18; font-weight: 700; }
-.anc-profile__tools { display: grid; justify-content: center; }
+.anc-profile__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .anc-profile__tools > .anc-button { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
 
 /* ---------- errors players ran into: only for who may read them ---------- */
@@ -60,10 +60,10 @@ export const profileScreenCss = `
   .anc-profile__facts dt { font-size: 0.85rem; }
   .anc-profile__facts dd { font-size: 1.25rem; }
   .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
-  .anc-profile__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: 10px; }
+  .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 10px; }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
-  .anc-profile__tools .anc-button.anc-button, .anc-profile__tools .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
-  .anc-profile__tools .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }
+  .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
+  .anc-profile__tools > .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }
 }
 `;
 
