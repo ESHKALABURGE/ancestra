@@ -47,7 +47,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 - **What:** for each of the 30 rare skills, one card picture and one body part, 60 pictures in all. The six arms parts are also cut into a left and a right hand.
 - **It has to impress.** A rare one is clearly grander than anything among the ordinary skills, in the same style, so that finding it is a moment.
-- **An AI makes it and an AI checks it,** both in the sealed session: the right size, fits the body, matches the style, suits the skill. Nobody looks.
+- **An AI makes it and an AI checks it,** both in the second secret session (section 4): the right size, fits the body, matches the style, suits the skill. Nobody looks.
 - **When a player sees it:** the body part shows when a creature that has it stands in front of them, in the wild or on another player's team. The card shows once they have discovered the skill (`D-75`).
 
 ## 3. The limits
@@ -74,10 +74,14 @@ The row about a full team replaces the 60 to 70 in 100 that #362 used, because t
 
 It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
-- **One separate AI session** makes the world. It says only "pass" or "fail", and which check failed. Nobody reads its history.
+- **Two secret AI sessions** make the world, one after the other. Each says only "pass" or "fail", and which check failed. Nobody reads their history.
+  1. **The world, on Justin's computer:** the skills, the maps, the wild creatures and the boss.
+  2. **The rare art, on Jasper's computer:** the pictures of the 30 rare skills, by Jasper's recipe.
+  - Between them goes one locked file with a description of each of the 30 rare skills. Only the second session can open it, so neither Justin nor Jasper sees what is in it.
+  - The automatic check looks at the finished whole after the second one.
 - **The result is saved sealed.** The key is in the server's private settings, which Kristian looks after (`D-71`), never in this repo.
 - **No pull request describes it.** This repo is public, and the reviews explain every change in plain words. The pull request holds only the sealed file and the result of the check.
-- **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the sealed session puts them there itself.
+- **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the second session puts them there itself.
   - **The server checks every time.** It hands a picture over only after checking that this player may see it (section 2.3). An ordinary Convex file link must not be used, because anyone who has such a link can open it.
   - **The daily backup has to include them** (#382). Convex leaves stored files out of a backup unless it is told to add them.
   - **No telling names.** A picture's file name says nothing about the skill.
@@ -103,7 +107,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 **The boss gets no art of its own.** It and its helpers wear pictures that Season 1 already has, also for skills that no player can get. The screen may draw the boss bigger.
 
-**A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The sealed session follows it without showing Jasper the result. The recipe is tried first on the practice world. Jasper looks at those pictures and improves the recipe until they are good. Only the pictures of Season 1 itself stay secret.
+**A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The second secret session (section 4) follows it without showing Jasper the result. The recipe is tried first on the practice world. Jasper looks at those pictures and improves the recipe until they are good. Only the pictures of Season 1 itself stay secret.
 
 **Screens that hold no copy of the world.** They have to draw what the server sends, rare pictures included. Today two things are written into them:
 
@@ -143,6 +147,6 @@ Until this is done, anything new that is tied to one map or one skill will have 
 | 4. Let the screens draw what the server sends (section 5) | Jasper | Now |
 | 5. Write and try the recipe for the rare art (section 5) | Jasper | Now |
 | 6. Rehearse with a throwaway world, rare art included | Justin and Jasper | After steps 1 and 3 to 5 |
-| 7. Generate the real world | One separate AI session | When every line marked Seed in `docs/SEASON_1_READY.md` is true |
+| 7. Generate the real world | Two secret AI sessions: the world on Justin's computer, then the rare art on Jasper's | When every line marked Seed in `docs/SEASON_1_READY.md` is true |
 
 Each step gets its own card. "Season 1" is only the name of the first real world: more seasons, and a season schedule, are outside version 1.
