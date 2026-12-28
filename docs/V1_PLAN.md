@@ -10,7 +10,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 **Real life (Justin)**
 - Five skills: Tennis, Golf, Running, Survival, Cooking. Each has several activities.
-- Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (with daily caps); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
+- Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (there is no overall daily cap, `D-59`); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
 - Quests: one-time goals. Perks: Justin's call.
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
 - Same-day logging. Each player's day resets at their own reset time, chosen once at sign-up (`D-78`).
@@ -62,7 +62,7 @@ Shop, crafting, town, trading, story, boss raids, items, found eggs, creature le
 |---|---|---|
 | Kristian | Engine and world lead | accounts, saving, shared data, map engine, movement, world, stack, hosting. Approver. |
 | Jasper | Look and feel lead | every screen on laptop and phone, UI, art. Approver. |
-| Justin | Real life, battles and systems lead | real-life skills, tasks, quests, XP and energy numbers, level curve, encounters, battle system (wild and PvP), live PvP, tournament, breeding, inheritance, EX, capture, wagers. Later: encounter tables and bosses. |
+| Justin | Real life, battles and systems lead | real-life skills, tasks, quests, XP and energy numbers, energy costs, unlock levels, level curve, encounters, battle system (wild and PvP), live PvP, tournament, breeding, inheritance, EX, capture, wagers. Later: encounter tables and bosses. |
 | Jason | Creature lead | classes, stats, slots, skills, EX versions, capture difficulty, starter. |
 
 Justin now has the longest list: the real-life side since 28 December (`docs/decisions/2026-12-28-real-life-side-moves-to-justin.md`), and the battle system, live PvP and the tournament as well as breeding, EX and capture. These are built in milestone order, one at a time, and anyone can take a task in his area with his agreement. Kristian still approves shared data, with Jasper as second approver.
