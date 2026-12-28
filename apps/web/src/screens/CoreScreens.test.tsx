@@ -227,12 +227,10 @@ describe("coreScreenStyles", () => {
     }
   });
 
-  test("CoreScreenStyles mounts Daylight Shrine CSS for the feed and the loader", () => {
+  test("CoreScreenStyles mounts Daylight Shrine CSS for the loader", () => {
     const out = renderToStaticMarkup(<CoreScreenStyles />);
     expect(out.startsWith("<style")).toBe(true);
     expect(out).toContain("data-ancestra-core-screens");
-    expect(coreScreenCss).toContain(".anc-core-timeline");
-    expect(coreScreenCss).toContain(".anc-core-objection");
     expect(coreScreenCss).toContain(".anc-core-loader");
     expect(coreScreenCss).toContain("prefers-reduced-motion: reduce");
   });
@@ -484,58 +482,6 @@ describe("Notifications wiring (#122, D-13)", () => {
     const paneHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
     expect(paneHtml).toContain("Shrine Bell &amp; Notices");
     expect(paneHtml).toContain("Kristian objected to your Run 5km");
-  });
-});
-
-describe("FeedScreen (Guild Chronicle, Adventure Log & Honesty Controls)", () => {
-  test("shows a loading state while feed is loading", () => {
-    serverSays({ feed: undefined });
-    expect(read(renderToStaticMarkup(<FeedScreen />))).toContain("Loading…");
-  });
-
-  test("shows a warm Town Noticeboard empty state when nobody has ticked yet", () => {
-    serverSays({ feed: [] });
-    const html = renderToStaticMarkup(<FeedScreen />);
-    const text = read(html);
-    expect(html).toContain("anc-core-chronicle__empty");
-    expect(text).toContain("Nobody has ticked anything yet.");
-    expect(text).toContain("0 deeds");
-  });
-
-  test("renders timeline entries with avatar crests, skill guild badges, XP ribbons, honesty buttons, objections, and replies", () => {
-    serverSays({ feed: SAMPLE_FEED });
-    const html = renderToStaticMarkup(<FeedScreen />);
-    const text = read(html);
-    expect(html).toContain("anc-core-timeline");
-    expect(html).toContain("anc-core-avatar-crest");
-    expect(html).toContain(">J</span>");
-    expect(html).toContain(">K</span>");
-    expect(html).toContain("anc-core-skill-pill");
-    expect(html).toContain("anc-core-xp-ribbon");
-    expect(html).toContain("anc-core-objections");
-    expect(html).toContain("anc-core-objection__reply");
-    expect(html).toContain("<time");
-    expect(text).toContain("Jasper");
-    expect(text).toContain("Running");
-    expect(text).toContain("Run 5km");
-    expect(text).toContain("Kristian");
-    expect(text).toContain("Cooking");
-    expect(text).toContain("+50 XP");
-    expect(text).toContain("2 deeds");
-    expect(text).toContain("2 travelers");
-    expect(text).toContain("Takeout box was visible.");
-    expect(text).toContain("Kristian replied: That was only the dessert!");
-  });
-
-  test("styles removed entries with Removed badge and muted card styling", () => {
-    serverSays({
-      feed: [{ ...SAMPLE_FEED[0], removed: true, objections: [] }],
-    });
-    const html = renderToStaticMarkup(<FeedScreen />);
-    expect(html).toContain("anc-core-entry--removed");
-    expect(html).toContain("anc-core-removed-badge");
-    expect(read(html)).toContain("Run 5km (Running) Removed");
-    expect(read(html)).not.toContain("XP");
   });
 });
 

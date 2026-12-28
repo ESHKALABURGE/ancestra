@@ -7,7 +7,7 @@ import { getFunctionName, type FunctionReference, type FunctionReturnType } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { AppShell, breakpoints, MIN_TAP_TARGET } from "../ui-kit";
+import { AppShell, breakpoints, MIN_TAP_TARGET, softLookCss } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { AskText } from "./AskText";
 import {
@@ -16,6 +16,7 @@ import {
   coreScreenCss,
   CoreScreenStyles,
 } from "./coreScreenStyles";
+import { feedScreenCss } from "./feedScreenStyles";
 import { FeedScreen, RemoveEntry, type FeedEntry } from "./FeedScreen";
 import { TasksScreen } from "./TasksScreen";
 
@@ -55,7 +56,6 @@ const mainContent = (html: string) =>
 
 const phoneCss = mediaBlock(coreScreenCss, PHONE_QUERY);
 const compactPhoneCss = mediaBlock(coreScreenCss, COMPACT_PHONE_QUERY);
-const tapToken = `var(--anc-tap, ${MIN_TAP_TARGET}px)`;
 
 type Me = FunctionReturnType<typeof api.players.me>;
 type TaskList = FunctionReturnType<typeof api.tasks.list>;
@@ -221,61 +221,27 @@ describe("phone breakpoints for Tasks and Feed (#170)", () => {
 });
 
 describe("Feed screen phone CSS rules (#170)", () => {
-  test("guards against horizontal overflow and reserves bottom clearance above #169 mobile dock", () => {
-    const stack = rule(phoneCss, ".anc-core-stack");
-    expect(stack).toContain("max-width: 100%");
-    expect(stack).toContain("overflow-x: hidden");
-    expect(stack).toContain(tapToken);
-    expect(stack).toContain("env(safe-area-inset-bottom");
+  const phone = mediaBlock(feedScreenCss, `@media (max-width: ${PHONE_MAX_WIDTH})`);
 
-    const chronicle = rule(phoneCss, ".anc-core-chronicle");
-    expect(chronicle).toContain("max-width: 100%");
-    expect(chronicle).toContain("overflow-x: hidden");
+  test("a row is a finger high and never wider than the phone: long words break, the time gets its own line", () => {
+    const row = rule(phone, ".anc-fd-row");
+    expect(Number(/min-height: (\d+)px/.exec(row)?.[1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+    expect(row).toContain("minmax(0, 1fr)");
+    expect(row).toMatch(/"medal task xp more" auto "medal who xp more"/);
+    expect(rule(feedScreenCss, ".anc-fd-row__task")).toContain("overflow-wrap: anywhere");
+    expect(rule(feedScreenCss, "button.anc-fd-row")).toContain("touch-action: manipulation");
   });
 
-  test("enforces >= 44px tap targets, touch-action: manipulation, and 1rem anti-zoom inputs on honesty controls", () => {
-    const actionButtons = rule(
-      phoneCss,
-      ".anc-core-entry__actions .anc-button, .anc-core-objection__actions .anc-button, .anc-core-honesty-control .anc-button",
-    );
-    expect(actionButtons).toContain(`min-height: ${tapToken}`);
-    expect(actionButtons).toContain(`min-width: ${tapToken}`);
-    expect(actionButtons).toContain("touch-action: manipulation");
-    expect(actionButtons).toContain("-webkit-tap-highlight-color: transparent");
-
-    const inputRule = rule(
-      phoneCss,
-      '.anc-core-honesty-control input, .anc-frame .anc-core-honesty-control input:not([type="checkbox"]):not([type="radio"]):not([type="range"])',
-    );
-    expect(inputRule).toContain(`min-height: ${tapToken}`);
-    expect(inputRule).toContain("font-size: 1rem");
+  test("the question and its two answers: inputs of 1rem so the page does not zoom, and buttons side by side", () => {
+    expect(rule(softLookCss, ".anc-ask input")).toContain("1rem");
+    expect(rule(softLookCss, ".anc-ask input")).toContain("min-height: var(--anc-tap)");
+    expect(rule(softLookCss, ".anc-ask__answers")).toContain("repeat(2, minmax(0, 1fr))");
   });
 
-  test("collapses timeline rail and stacks feed cards, objections, and honesty forms cleanly at <= 540px", () => {
-    expect(rule(compactPhoneCss, ".anc-core-timeline::before")).toContain("display: none");
-    expect(rule(compactPhoneCss, ".anc-core-entry")).toContain("grid-template-columns: minmax(0, 1fr)");
-
-    const crest = rule(compactPhoneCss, ".anc-core-avatar-crest");
-    expect(crest).toContain("position: absolute");
-    expect(crest).toContain("width: 36px");
-    expect(crest).toContain("height: 36px");
-
-    const top = rule(compactPhoneCss, ".anc-core-entry__top");
-    expect(top).toContain("flex-direction: column");
-    expect(top).toContain("padding-left: 46px");
-
-    expect(rule(compactPhoneCss, ".anc-core-chronicle__header")).toContain("flex-direction: column");
-    expect(rule(compactPhoneCss, ".anc-core-entry__body")).toContain("flex-direction: column");
-    expect(rule(compactPhoneCss, ".anc-core-entry__actions")).toContain("flex-direction: column");
-    expect(rule(compactPhoneCss, ".anc-core-honesty-control form")).toContain("flex-direction: column");
-    expect(rule(compactPhoneCss, ".anc-core-objection__row")).toContain("flex-direction: column");
-    expect(rule(compactPhoneCss, ".anc-core-objection__actions")).toContain("flex-direction: column");
-    expect(
-      rule(
-        compactPhoneCss,
-        ".anc-core-honesty-control .anc-button, .anc-core-entry__actions .anc-button, .anc-core-objection__actions .anc-button",
-      ),
-    ).toContain("width: 100%");
+  test("an opened entry covers the page and scrolls by itself when it is long", () => {
+    const over = rule(softLookCss, ".anc-over");
+    expect(over).toContain("position: fixed");
+    expect(over).toContain("overflow-y: auto");
   });
 });
 
@@ -305,7 +271,7 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     expect(tennisHtml).not.toContain(EM_DASH);
   });
 
-  test("renders FeedScreen inside AppShell with timeline cards, objections, replies, and open honesty controls cleanly", () => {
+  test("renders FeedScreen inside AppShell with its rows, one entry in full, and open honesty controls cleanly", () => {
     stubServer({
       me: SAMPLE_ME,
       feed: SAMPLE_FEED,
@@ -318,27 +284,20 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
         <FeedScreen />
       </AppShell>,
     );
-    expect(feedHtml).toContain("data-ancestra-core-screens");
-    expect(feedHtml).toContain("anc-core-stack");
-    expect(feedHtml).toContain("anc-core-chronicle");
-    expect(feedHtml).toContain("anc-core-timeline");
-    expect(feedHtml).toContain("anc-core-entry");
-    expect(feedHtml).toContain("anc-core-avatar-crest");
-    expect(feedHtml).toContain("anc-core-entry__card");
-    expect(feedHtml).toContain("anc-core-entry__actions");
-    expect(feedHtml).toContain("anc-core-objections");
-    expect(feedHtml).toContain("anc-core-objection__actions");
-    expect(feedHtml).toContain("anc-core-objection__reply");
-    expect(feedHtml).toContain("anc-core-entry--removed");
+    expect(feedHtml).toContain("data-feed-screen");
+    expect(feedHtml).toContain("anc-fd-row--removed");
+    expect(feedHtml).toContain("Was that on a treadmill or outdoors?");
     expect(feedHtml).toContain("Run 5km outdoors");
     expect(feedHtml).toContain("Cook a full dinner from scratch");
-    expect(feedHtml).toContain("Everything was homemade!");
+    const openHtml = renderToStaticMarkup(<FeedScreen startWith={SAMPLE_FEED[1]!.id} />);
+    expect(openHtml).toContain("Everything was homemade!");
+    expect(openHtml).not.toContain(EM_DASH);
     expect(mainContent(feedHtml)).not.toContain(EM_DASH);
     expect(renderToStaticMarkup(<FeedScreen />)).not.toContain(EM_DASH);
 
     // Open honesty controls (Remove confirmation + Object/Reply form) render clean form/alert hooks
     const removeAskHtml = renderToStaticMarkup(
-      <div className="anc-core-honesty-control">
+      <div className="anc-fd-entry">
         <RemoveEntry entry={SAMPLE_FEED[0]} sending={false} onRemove={() => {}} asking />
       </div>,
     );
@@ -348,7 +307,7 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     expect(removeAskHtml).not.toContain(EM_DASH);
 
     const askTextHtml = renderToStaticMarkup(
-      <div className="anc-core-honesty-control">
+      <div className="anc-fd-entry">
         <AskText
           label="Object"
           question="Why do you object? Everyone will see this."

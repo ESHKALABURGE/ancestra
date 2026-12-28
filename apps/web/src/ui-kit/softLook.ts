@@ -273,6 +273,44 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-rarity > span { position: absolute; left: 50%; bottom: calc(var(--anc-gem-size) * -0.35); display: flex; gap: calc(var(--anc-gem-size) * 0.42); transform: translateX(-50%); }
 .anc-rarity i { width: var(--anc-gem-size); height: var(--anc-gem-size); transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, #FFF 8%, var(--anc-gem) 32% 52%, var(--anc-gem-dark)); box-shadow: 0 0 0 1.5px #1E172E; }
 
+/* ---------- something open over the page ---------- */
+.anc-over { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(18, 11, 7, 0.72); }
+.anc-over__box { position: relative; width: 100%; }
+.anc-over__close { position: absolute; z-index: 9; right: 18px; top: 16px; }
+.anc-over h2 { margin: 0; padding-right: 50px; color: var(--anc-heading); font: 800 2rem/1.25 var(--anc-font-heading); }
+.anc-over p { margin: 0; }
+.anc-over p:empty { display: none; }
+
+/* ---------- a medal: the painting of a real-life skill, small ---------- */
+.anc-medal { position: relative; display: block; flex: none; width: 52px; height: 52px; padding: 3px; border-radius: 15px; background: var(--anc-gold); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 1.5px #2A180C; }
+.anc-medal__in { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; background: var(--anc-hole); }
+.anc-medal__in img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anc-medal--off { background: linear-gradient(#A79A83, #5D5140); }
+.anc-medal--off .anc-medal__in { filter: grayscale(1) brightness(0.62) contrast(0.9); }
+.anc-medal__tick { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--anc-color-parchment-light); border-radius: 50%; background: #4E8F38; color: var(--anc-color-white); }
+.anc-skillpic { display: grid; place-items: center; color: var(--anc-color-gold-bright); }
+.anc-skillpic svg { width: 50%; height: auto; }
+.anc-medal .anc-skillpic { width: 100%; height: 100%; }
+
+/* ---------- nothing here yet, and still loading ---------- */
+.anc-note { place-self: center; display: grid; gap: 16px; justify-items: center; width: fit-content; max-width: 100%; margin: 0 auto; padding: 26px 36px; font-size: 1.12rem; text-align: center; }
+.anc-note p { margin: 0; }
+.anc-loading { place-self: center; display: grid; gap: 12px; justify-items: center; width: fit-content; margin: 60px auto; padding: 22px 36px; font-size: 1.12rem; font-weight: 700; animation: anc-loading-in 200ms 250ms both; }
+.anc-loading > span { display: flex; gap: 10px; }
+.anc-loading i { width: 14px; height: 14px; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 1.5px var(--anc-rim-dark); animation: anc-loading-dot 900ms ease-in-out infinite alternate; }
+.anc-loading i:nth-child(2) { animation-delay: 200ms; }
+.anc-loading i:nth-child(3) { animation-delay: 400ms; }
+@keyframes anc-loading-in { from { opacity: 0; } }
+@keyframes anc-loading-dot { from { transform: translateY(4px); opacity: 0.5; } to { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .anc-loading i { animation: none; } }
+
+/* ---------- a question before something is sent: the words, then the two answers side by side ---------- */
+.anc-ask { display: grid; gap: 12px; width: 100%; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-weight: 600; line-height: 1.4; text-align: left; }
+.anc-ask strong, .anc-ask label { font-weight: 700; }
+.anc-ask input { width: 100%; min-height: var(--anc-tap); padding: 0 14px; font: 600 1rem/1.2 var(--anc-font-body); }
+.anc-ask__answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.anc-ask__answers .anc-button { width: 100%; }
+
 /* ---------- phone ---------- */
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   /* The frame is pinned to the part of the screen Safari leaves free, so the page itself never scrolls: not sideways,
@@ -294,6 +332,16 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   .anc-phone-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
   .anc-frame__main { padding: 20px 19px calc(20px + var(--anc-tap) / 2); }
   .anc-card { padding: 14px 16px; }
+  .anc-medal { width: 34px; height: 34px; padding: 2px; border-radius: 10px; }
+  .anc-medal__in { border-radius: 8px; }
+  .anc-medal__tick { width: 17px; height: 17px; border-width: 1.5px; }
+  .anc-medal__tick svg { width: 9px; height: 9px; }
+  .anc-over { padding: 16px 16px 30px; }
+  .anc-over h2 { font-size: 1.35rem; }
+  .anc-over__close { right: 10px; top: 10px; }
+  .anc-ask { padding: 14px 12px; }
+  .anc-ask__answers { gap: 10px; }
+  .anc-ask__answers .anc-button { padding: 0 6px; font-size: 0.94rem; line-height: 1.15; }
   .anc-card__title, .anc-orn { font-size: 1.1rem; }
   .anc-nav { padding: 5px 5px calc(5px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--anc-color-ink); }
   .anc-nav__button { min-height: 50px; padding: 0; font-size: 0.75rem; }

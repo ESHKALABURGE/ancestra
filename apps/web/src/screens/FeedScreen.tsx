@@ -1,28 +1,21 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, Card, initialOf, PixelIcon } from "../ui-kit";
+import { Button, Loading, PixelIcon } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
 import { AskText } from "./AskText";
 import { ConfirmButton } from "./ConfirmButton";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
+import { FeedScreenStyles } from "./feedScreenStyles";
 import { durationWords } from "./hatchTime";
-import { skillGlyph, skillName } from "./skillNames";
+import { Over } from "./Over";
+import { SkillMedal } from "./SkillPicture";
 import { useSending } from "./useSending";
 import { when } from "./when";
 
 export type FeedEntry = NonNullable<FunctionReturnType<typeof api.feed.latest>>[number];
-
-/** Deterministic avatar crest colour slot (0..5) spread cleanly across similar names (e.g. Jasper/Justin/Jason). */
-function crestToneIndex(name: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < name.length; i += 1) {
-    hash ^= name.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return Math.abs(hash) % 6;
-}
 
 /** Asked before an entry is removed: what goes, and that energy already spent is still owed. */
 export const removeSureWords = ({ xp, energy }: Pick<FeedEntry, "xp" | "energy">) =>
@@ -81,201 +74,210 @@ export function RemoveEntry({ entry, sending, onRemove, asking }: { entry: FeedE
   );
 }
 
-/** Town Noticeboard / Guild Chronicle showing everyone's real-life deeds and honesty notices (D-11, D-12, #90). */
-export function FeedScreen() {
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+const DAY = 24 * 60 * 60 * 1000;
+
+/** "Today", "Yesterday", or the date, on the calendar of the player who reads it. */
+export function dayWords(at: number, now: number): string {
+  const day = new Date(at).toDateString();
+  if (day === new Date(now).toDateString()) return "Today";
+  return day === new Date(now - DAY).toDateString() ? "Yesterday" : date.format(at);
+}
+
+/** The entries under the day they were logged, in the server's order. */
+export function byDay(feed: readonly FeedEntry[], now: number): { day: string; entries: FeedEntry[] }[] {
+  const days: { day: string; entries: FeedEntry[] }[] = [];
+  for (const entry of feed) {
+    const day = dayWords(entry.loggedAt, now);
+    if (days.at(-1)?.day === day) days.at(-1)!.entries.push(entry);
+    else days.push({ day, entries: [entry] });
+  }
+  return days;
+}
+
+/** Whether there is more to an entry than its row: something to do with it, or an objection to read in full. */
+export const hasMore = ({ mine, removed, canObject, objections }: FeedEntry) => (mine && !removed) || canObject || objections.length > 0;
+
+const Time = ({ at }: { at: number }) => <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>;
+
+/** One entry as a row, with what was said about it in short. The row opens the entry if there is more to it. */
+function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
+  const { who, task, xp, removed, lifeSkillId, loggedAt, objections } = entry;
+  const row = (
+    <>
+      <SkillMedal id={lifeSkillId} off={removed} />
+      <span className="anc-fd-row__task">{task}</span>
+      <span className="anc-fd-row__who">
+        {who}, <Time at={loggedAt} />
+      </span>
+      <span className="anc-fd-row__xp">{removed ? "Removed" : `+${xp} XP`}</span>
+      <span className="anc-fd-row__more" aria-hidden="true">
+        {hasMore(entry) && "···"}
+      </span>
+      {objections.map((one) => (
+        <span key={one.id} className="anc-fd-row__said">
+          <PixelIcon name="feed" scale={1} />
+          <span>
+            {one.who}: {one.reason}
+          </span>
+        </span>
+      ))}
+    </>
+  );
+  const look = cx("anc-fd-row", removed && "anc-fd-row--removed");
+  return hasMore(entry) ? (
+    <button type="button" className={look} aria-haspopup="dialog" onClick={onOpen}>
+      {row}
+    </button>
+  ) : (
+    <div className={look}>{row}</div>
+  );
+}
+
+export interface EntryPageProps {
+  entry: FeedEntry;
+  /** The place for "See photo". */
+  photo?: ReactNode;
+  sending: boolean;
+  onRemove: () => void;
+  onObject: (reason: string) => void;
+  onWithdraw: (objection: FeedEntry["objections"][number]) => void;
+  onReply: (objection: FeedEntry["objections"][number], text: string) => void;
+}
+
+/** One entry in full: what it gave, what was said about it, and what this player can do. */
+export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdraw, onReply }: EntryPageProps) {
+  const { who, task, xp, energy, mine, removed, canObject, lifeSkillId, loggedAt, objections } = entry;
+  return (
+    <>
+      <header className="anc-fd-entry__head">
+        <SkillMedal id={lifeSkillId} off={removed} />
+        <div>
+          <h2>{task}</h2>
+          <p className="anc-quiet">
+            {who}, {dayWords(loggedAt, Date.now())}, <Time at={loggedAt} />
+          </p>
+        </div>
+      </header>
+      <p className="anc-fd-entry__gave">
+        {removed ? (
+          "Removed"
+        ) : (
+          <>
+            <span>+{xp} XP</span>
+            {energy > 0 && (
+              <span>
+                <PixelIcon name="energy" scale={1} />
+                <span className="anc-sr-only">Energy </span>
+                {energy}
+              </span>
+            )}
+          </>
+        )}
+      </p>
+      {photo}
+      {objections.map((one) => (
+        <section key={one.id} className="anc-fd-talk" aria-label={`Objection by ${one.who}`}>
+          <p>
+            <b>{one.who} objects</b>
+            {one.reason}
+          </p>
+          {one.reply !== null && (
+            <p className="anc-fd-talk__reply">
+              <b>{who} replied</b>
+              {one.reply}
+            </p>
+          )}
+          {one.mine && !removed && (
+            <Button disabled={sending} aria-label={`Withdraw your objection to ${task} by ${who}`} onClick={() => onWithdraw(one)}>
+              Withdraw
+            </Button>
+          )}
+          {mine && !removed && one.reply === null && (
+            <AskText
+              label="Reply"
+              spokenName={`Reply to ${one.who} about ${task}`}
+              question="Your reply. Everyone will see this, and you can only send one."
+              yes="Send reply"
+              disabled={sending}
+              onSend={(text) => onReply(one, text)}
+            />
+          )}
+        </section>
+      ))}
+      {canObject && (
+        <AskText
+          label="Object"
+          spokenName={`Object to ${task} by ${who}`}
+          question="Why do you object? Everyone will see this."
+          yes="Send objection"
+          disabled={sending}
+          onSend={onObject}
+        />
+      )}
+      {mine && !removed && <RemoveEntry entry={entry} sending={sending} onRemove={onRemove} />}
+    </>
+  );
+}
+
+/** What everyone did in real life, day by day. */
+export function FeedView({ feed, now, onOpen }: { feed: readonly FeedEntry[]; now: number; onOpen: (id: FeedEntry["id"]) => void }) {
+  if (feed.length === 0) {
+    return (
+      <div className="anc-pn anc-note">
+        <CorePixelIcon name="scroll" scale={3} />
+        <p>Nobody has ticked anything yet.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="anc-pn anc-fd">
+      {byDay(feed, now).map(({ day, entries }) => (
+        <section key={day} aria-label={day}>
+          <h2>{day}</h2>
+          <ol>
+            {entries.map((entry) => (
+              <li key={entry.id}>
+                <Row entry={entry} onOpen={() => onOpen(entry.id)} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Everyone's real-life ticks and what was said about them (D-11, D-12). `startWith` opens one entry at once. */
+export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] | null } = {}) {
   const feed = useQuery(api.feed.latest);
   const remove = useMutation(api.tasks.remove);
   const object = useMutation(api.objections.object);
   const withdraw = useMutation(api.objections.withdraw);
   const reply = useMutation(api.objections.reply);
   const { message, sending, send } = useSending();
-
-  if (!feed) {
-    return (
-      <div className="anc-core-stack">
-        <Card className="anc-core-loading-card">
-          <span className="anc-core-loading-card__crest" aria-hidden="true">
-            <PixelIcon name="feed" scale={2} />
-          </span>
-          <p className="anc-core-loading-card__text" role="status">
-            Loading…
-          </p>
-        </Card>
-      </div>
-    );
-  }
-
-  const travelerCount = new Set(feed.map((entry) => entry.who)).size;
-
+  const [open, setOpen] = useState<FeedEntry["id"] | null>(startWith);
+  if (!feed) return <Loading />;
+  const entry = feed.find((one) => one.id === open);
   return (
-    <div className="anc-core-stack">
-      <Card tone="parchment" className="anc-core-chronicle" aria-label="Adventure Chronicle">
-        <header className="anc-core-chronicle__header">
-          <div>
-            <span className="anc-core-chronicle__eyebrow">
-              <PixelIcon name="feed" scale={1} />
-              <span>GUILD CHRONICLE &bull; TOWN NOTICEBOARD</span>
-            </span>
-            <h2 className="anc-core-chronicle__title">Adventure Chronicle</h2>
-            <p className="anc-core-chronicle__subtitle">What everyone did in real life</p>
-          </div>
-          <div className="anc-core-chronicle__stats">
-            <Badge tone="energy">
-              {feed.length} {feed.length === 1 ? "deed" : "deeds"}
-            </Badge>
-            <Badge tone="neutral">
-              {travelerCount} {travelerCount === 1 ? "traveler" : "travelers"}
-            </Badge>
-          </div>
-        </header>
-
-        <div className="anc-core-chronicle__body">
-          <p role="status" className={message ? "anc-core-status-banner anc-core-chronicle__status" : "anc-sr-only"}>
-            {message}
-          </p>
-
-          {feed.length === 0 ? (
-            <div className="anc-core-chronicle__empty">
-              <span className="anc-core-chronicle__empty-crest" aria-hidden="true">
-                <CorePixelIcon name="scroll" scale={2} />
-              </span>
-              <h3 className="anc-core-chronicle__empty-title">The Chronicle Awaits Its First Deed</h3>
-              <p className="anc-core-chronicle__empty-copy">Nobody has ticked anything yet.</p>
-              <p className="anc-core-chronicle__empty-hint">
-                Complete a real-life quest on the Tasks board to seal the first entry on the town noticeboard.
-              </p>
-            </div>
-          ) : (
-            <ol className="anc-core-timeline">
-              {feed.map((entry) => {
-                const glyph = skillGlyph(entry.lifeSkillId);
-                const toneIdx = crestToneIndex(entry.who);
-                const isoTime = Number.isFinite(entry.loggedAt) ? new Date(entry.loggedAt).toISOString() : undefined;
-                const canRemove = entry.mine && !entry.removed;
-                const hasActions = canRemove || entry.canObject;
-
-                return (
-                  <li
-                    key={entry.id}
-                    className={`anc-core-entry anc-core-entry--${entry.lifeSkillId}${entry.removed ? " anc-core-entry--removed" : ""}`}
-                  >
-                    <span
-                      className={`anc-core-avatar-crest anc-core-avatar-crest--${toneIdx}`}
-                      aria-hidden="true"
-                      title={entry.who}
-                    >
-                      {initialOf(entry.who)}
-                    </span>
-                    <article className="anc-core-entry__card">
-                      <div className="anc-core-entry__top">
-                        <strong className="anc-core-entry__who">{entry.who}</strong>
-                        <time className="anc-core-entry__time" dateTime={isoTime}>
-                          {when.format(entry.loggedAt)}
-                        </time>
-                      </div>
-
-                      <div className="anc-core-entry__body">
-                        <div className="anc-core-entry__deed">
-                          <p className="anc-core-entry__task">{entry.task}</p>
-                          <span className="anc-core-skill-pill">
-                            <CorePixelIcon name={glyph} scale={1} />
-                            <span>({skillName(entry.lifeSkillId)})</span>
-                          </span>
-                        </div>
-                        {entry.removed ? (
-                          <Badge className="anc-core-removed-badge">Removed</Badge>
-                        ) : (
-                          <Badge tone="level" className="anc-core-xp-ribbon">
-                            <CorePixelIcon name="xp" scale={1} />
-                            <span>+{entry.xp} XP</span>
-                          </Badge>
-                        )}
-                      </div>
-
-                      {hasActions && (
-                        <div className="anc-core-entry__actions">
-                          {canRemove && (
-                            <div className="anc-core-honesty-control">
-                              <RemoveEntry
-                                entry={entry}
-                                sending={sending}
-                                onRemove={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)}
-                              />
-                            </div>
-                          )}
-                          {entry.canObject && (
-                            <div className="anc-core-honesty-control">
-                              <AskText
-                                label="Object"
-                                spokenName={`Object to ${entry.task} by ${entry.who}`}
-                                question="Why do you object? Everyone will see this."
-                                yes="Send objection"
-                                disabled={sending}
-                                onSend={(reason) => send(() => object({ entryId: entry.id, reason }), "Your objection was sent.")}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {entry.objections.length > 0 && (
-                        <ul className="anc-core-objections" aria-label={`Objections to ${entry.task} by ${entry.who}`}>
-                          {entry.objections.map((one) => {
-                            const canWithdraw = one.mine && !entry.removed;
-                            const canReply = entry.mine && !entry.removed && one.reply === null;
-
-                            return (
-                              <li key={one.id} className="anc-core-objection">
-                                <div className="anc-core-objection__row">
-                                  <div className="anc-core-objection__copy">
-                                    <Badge tone="danger">Objection</Badge>{" "}
-                                    <strong className="anc-core-objection__who">{one.who}</strong>: {one.reason}
-                                  </div>
-                                  {(canWithdraw || canReply) && (
-                                    <div className="anc-core-objection__actions">
-                                      {canWithdraw && (
-                                        <Button
-                                          size="small"
-                                          disabled={sending}
-                                          aria-label={`Withdraw your objection to ${entry.task} by ${entry.who}`}
-                                          onClick={() => send(() => withdraw({ objectionId: one.id }), "Your objection was withdrawn.")}
-                                        >
-                                          Withdraw
-                                        </Button>
-                                      )}
-                                      {canReply && (
-                                        <div className="anc-core-honesty-control">
-                                          <AskText
-                                            label="Reply"
-                                            spokenName={`Reply to ${one.who} about ${entry.task}`}
-                                            question="Your reply. Everyone will see this, and you can only send one."
-                                            yes="Send reply"
-                                            disabled={sending}
-                                            onSend={(text) => send(() => reply({ objectionId: one.id, text }), "Your reply was sent.")}
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                                {one.reply !== null && (
-                                  <p className="anc-core-objection__reply">
-                                    <strong>{entry.who}</strong> replied: {one.reply}
-                                  </p>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </article>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </div>
-      </Card>
-    </div>
+    <>
+      <FeedScreenStyles />
+      <FeedView feed={feed} now={Date.now()} onOpen={setOpen} />
+      {entry && (
+        <Over label={entry.task} className="anc-fd-entry" onClose={() => setOpen(null)}>
+          <EntryPage
+            key={entry.id}
+            entry={entry}
+            sending={sending}
+            onRemove={() => send(() => remove({ entryId: entry.id }), `Removed: ${entry.task}.`)}
+            onObject={(reason) => send(() => object({ entryId: entry.id, reason }), "Your objection was sent.")}
+            onWithdraw={(one) => send(() => withdraw({ objectionId: one.id }), "Your objection was withdrawn.")}
+            onReply={(one, text) => send(() => reply({ objectionId: one.id, text }), "Your reply was sent.")}
+          />
+          <p role="status">{message}</p>
+        </Over>
+      )}
+    </>
   );
 }

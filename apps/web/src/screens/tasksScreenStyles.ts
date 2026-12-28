@@ -37,8 +37,6 @@ export const tasksScreenCss = `
   transition: transform 160ms var(--anc-soft-ease), box-shadow 160ms;
 }
 .anc-tile img, .anc-skillpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.anc-skillpic { display: grid; place-items: center; color: var(--anc-color-gold-bright); }
-.anc-skillpic svg { width: 50%; height: auto; }
 .anc-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(transparent 45%, rgba(18, 11, 7, 0.95) 86%); box-shadow: inset 0 0 0 1px rgba(255, 233, 160, 0.27); }
 .anc-tile > span:not(.anc-skillpic) { position: absolute; left: 12px; bottom: 9px; z-index: 2; font: 800 1.06rem/1.3 var(--anc-font-heading); text-shadow: 0 2px 0 #000, 0 0 6px #000; }
 .anc-tile > b { position: absolute; right: 12px; bottom: 6px; z-index: 2; color: #FFE34D; font: 800 1.9rem/1 var(--anc-font-heading); text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.6); }
@@ -48,14 +46,6 @@ export const tasksScreenCss = `
 .anc-tile--more { display: grid; place-items: center; cursor: default; background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(160, 113, 58, 0.33); }
 .anc-tile--more::after { display: none; }
 .anc-tile.anc-tile--more > span { position: static; width: min-content; color: #CBB086; font: 700 1rem/1.25 var(--anc-font-body); text-align: center; text-shadow: none; }
-
-/* a medal: the same painting, small */
-.anc-medal { position: relative; display: block; flex: none; width: 52px; height: 52px; padding: 3px; border-radius: 15px; background: var(--anc-gold); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 1.5px #2A180C; }
-.anc-medal__in { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; background: var(--anc-hole); }
-.anc-medal__in img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.anc-medal--off { background: linear-gradient(#A79A83, #5D5140); }
-.anc-medal--off .anc-medal__in { filter: grayscale(1) brightness(0.62) contrast(0.9); }
-.anc-medal__tick { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--anc-color-parchment-light); border-radius: 50%; background: #4E8F38; color: var(--anc-color-white); }
 
 /* today */
 .anc-tk-today { display: flex; flex-direction: column; padding: 16px 32px 14px; overflow-y: auto; }
@@ -179,10 +169,6 @@ export const tasksScreenCss = `
   .anc-tray--strip .anc-tile { flex: 1; min-height: 0; aspect-ratio: 1; max-height: 52px; }
   .anc-tray--strip .anc-tile > span:not(.anc-skillpic), .anc-tray--strip .anc-tile > b, .anc-tray--strip .anc-tile--more, .anc-tray--strip .anc-tile::after { display: none; }
   .anc-tray--strip .anc-tile:not([aria-pressed="true"]) { filter: saturate(0.55) brightness(0.72); }
-  .anc-medal { width: 34px; height: 34px; padding: 2px; border-radius: 10px; }
-  .anc-medal__in { border-radius: 8px; }
-  .anc-medal__tick { width: 17px; height: 17px; border-width: 1.5px; }
-  .anc-medal__tick svg { width: 9px; height: 9px; }
   .anc-tk-today { padding: 10px 14px 6px; overflow: visible; }
   .anc-tk-day { flex-basis: 38px; grid-template-columns: 34px minmax(0, 1fr) 92px; gap: 10px; min-height: 38px; }
   .anc-tk-day__name { font-size: 1rem; line-height: 1.2; }

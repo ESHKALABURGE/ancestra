@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { ClassEmblemIcon, getClassMeta, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
+import { ClassEmblemIcon, getClassMeta, Loading, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import {
   ACROSS,
@@ -160,7 +160,7 @@ export function CollectionScreen() {
   const [details, setDetails] = useState(false);
   const [card, setCard] = useState<string | null>(null);
 
-  if (!creatures) return <p className="anc-pn anc-note" role="status">Loading…</p>;
+  if (!creatures) return <Loading />;
   if (creatures.length === 0) return <p className="anc-pn anc-note">You do not own any creatures yet.</p>;
 
   const shown = pressed ?? firstShown(teamFirst(creatures));

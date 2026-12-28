@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, Card, Chevron, PixelIcon } from "../ui-kit";
+import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { RoadBar } from "./RoadBar";
@@ -352,15 +352,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const [logged, setLogged] = useState<readonly Loggable[]>([]);
   const [sending, setSending] = useState(false);
 
-  if (!list) {
-    return (
-      <Card className="anc-core-loading-card">
-        <p className="anc-core-loading-card__text" role="status">
-          Loading…
-        </p>
-      </Card>
-    );
-  }
+  if (!list) return <Loading />;
 
   const log = () =>
     void run(async () => {

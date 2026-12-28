@@ -44,13 +44,8 @@ export const teamScreenCss = `
 .anc-tip { position: absolute; z-index: 60; display: flex; flex-direction: column; gap: 5px; width: 330px; padding: 14px 18px; border-radius: 16px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 14px 26px rgba(0, 0, 0, 0.7); color: var(--anc-color-ink); font: 600 1.06rem/1.35 var(--anc-font-body); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 120ms; }
 .anc-tip > b { color: var(--anc-heading); font: 800 1.2rem/1.25 var(--anc-font-heading); }
 
-/* ---------- something open over the page ---------- */
-.anc-over { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(18, 11, 7, 0.72); }
-.anc-over__box { position: relative; width: 100%; }
-.anc-over__close { position: absolute; z-index: 9; right: 18px; top: 16px; }
-.anc-over h2 { margin: 0; padding-right: 50px; color: var(--anc-heading); font: 800 2rem/1.25 var(--anc-font-heading); }
-.anc-over p { margin: 0; }
-.anc-over p:empty { display: none; }
+/* here it opens over the team only: the header and the menu stay in sight */
+.anc-team .anc-over { position: absolute; }
 .anc-details { display: grid; gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .anc-details__locked { color: var(--anc-color-ember); font-weight: 700; }
@@ -75,8 +70,6 @@ export const teamScreenCss = `
 .anc-frame__main:has(> .anc-team) { padding: 0; }
 .anc-team { container: anc-team / inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 700px; }
 .anc-team__tabs { position: relative; z-index: 12; width: 440px; margin: 18px 48px 0; }
-.anc-note { place-self: center; display: grid; gap: 16px; justify-items: center; padding: 26px 36px; font-size: 1.12rem; }
-.anc-note p { margin: 0; }
 .anc-team[data-page="team"] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .anc-team[data-page="collection"], .anc-team[data-page="breeding"] { height: auto; min-height: 100%; }
 .anc-coll { --anc-face: 102; display: grid; grid-template-columns: auto auto 64px; justify-content: center; gap: 0 46px; margin-top: 30px; padding: 26px 48px 38px; }
@@ -221,8 +214,6 @@ export const teamScreenCss = `
   .anc-strip b { display: block; color: var(--anc-heading); font: 800 0.94rem/1.25 var(--anc-font-heading); }
   .anc-strip .anc-chevron { width: 22px; height: 22px; color: #B8741A; }
 
-  .anc-over { padding: 16px 16px 30px; }
-  .anc-over h2 { font-size: 1.35rem; }
   .anc-details { gap: 10px; padding: 18px 18px; font-size: 1rem; }
   .anc-nameform { flex-wrap: wrap; }
   .anc-nameform label { flex-basis: 100%; }
@@ -238,7 +229,6 @@ export const teamScreenCss = `
   .anc-skillpage__art .anc-shape { --anc-shape: 70px; left: -10px; top: -14px; }
   .anc-skillpage__words { gap: 6px; font-size: 1rem; }
   .anc-skillpage__words > h2 + p { font-size: 1.06rem; }
-  .anc-over__close { right: 10px; top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip, .anc-square { transition: none; } .anc-square--ex img { animation: none; } }
 `;

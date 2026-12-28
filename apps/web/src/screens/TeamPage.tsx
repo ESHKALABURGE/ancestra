@@ -2,7 +2,7 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
-import { Button, Chevron, rarityName, SkillCard } from "../ui-kit";
+import { Button, Chevron, Loading, rarityName, SkillCard } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
@@ -148,7 +148,7 @@ export function TeamPage({ onCollection }: { onCollection: () => void }) {
   const [read, setRead] = useState(0);
   const [open, setOpen] = useState<"card" | "details" | null>(null);
 
-  if (!creatures) return <p className="anc-pn anc-note" role="status">Loading…</p>;
+  if (!creatures) return <Loading />;
   const creature = team[front] ?? team[0];
   if (!creature) {
     return (

@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, colors, PixelIcon } from "../ui-kit";
+import { Button, colors, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { BreedingScreenStyles } from "./breedingScreenStyles";
 import { ACROSS, fill } from "./collectionView";
@@ -145,7 +145,7 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const now = useClock(CLOCK_STEP);
-  if (!view || !creatures) return <p className="anc-pn anc-note" role="status">Loading…</p>;
+  if (!view || !creatures) return <Loading />;
 
   const send = (action: () => Promise<string>) => {
     setSending(true);
