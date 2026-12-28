@@ -41,6 +41,7 @@ import { FightLog } from "./FightLog";
 import { FightOpening, metWords, TurnCall, useFightOpening, WildsMet } from "./FightMoments";
 import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
+import { useLastLook } from "./lastLook";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
@@ -448,7 +449,7 @@ export function BattleScreen({
   const startedHere = useRef(false);
   if (view.status === "notStarted") startedHere.current = true;
   const { opening, skip: skipOpening } = useFightOpening(view.status === "notStarted" ? null : view.encounterId, startedHere.current || justBegun);
-  const { fx, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -460,8 +461,9 @@ export function BattleScreen({
     announces: (id) => view.status !== "notStarted" && view.creatures.some((creature) => creature.id === id && creature.side === "wild"),
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
-  // The fight is over on the screen once its last move has been seen, and with it come the words, the sound and the catching.
-  const isEnded = view.status === "over" && !playing;
+  // The fight is over on the screen once its last move and the last look have been seen, and with it come the words, the sound and the catching.
+  const { looked, endNow } = useLastLook(view.encounterId, view.status === "over" && !playing, shown);
+  const isEnded = view.status === "over" && looked;
   const outcomeAudio = isEnded ? resolveBattleOutcomeAudio(view.result) : null;
   const outcomeKey = outcomeAudio ? `${view.encounterId}:${outcomeAudio}` : null;
   const lastHand = useLastHand(view.encounterId);
@@ -621,7 +623,7 @@ export function BattleScreen({
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
-    if (view.status === "over" && playing) return skip();
+    if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
     const next = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in next) {
       if (!sending) play(next.play.skillId, next.play.targetId);
@@ -688,6 +690,7 @@ export function BattleScreen({
         spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
+        resting={resting}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}

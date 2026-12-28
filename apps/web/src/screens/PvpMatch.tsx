@@ -38,6 +38,7 @@ import { FightLog } from "./FightLog";
 import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
 import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
+import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
@@ -360,7 +361,7 @@ export function PvpMatch({
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
   const { opening, skip: skipOpening } = useFightOpening(matchId, hasJustBegun(view, now));
-  const { fx, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -372,8 +373,9 @@ export function PvpMatch({
     announces: (id) => view.status !== "notStarted" && view.creatures.some((creature) => creature.id === id && creature.side !== view.youAre),
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
-  // The match is over on the screen once its last move has been seen.
-  const isEnded = view.status === "over" && !playing;
+  // The match is over on the screen once its last move and the last look have been seen.
+  const { looked, endNow } = useLastLook(matchId, view.status === "over" && !playing, shown);
+  const isEnded = view.status === "over" && looked;
   const lastHand = useLastHand(matchId);
   useEffect(() => (matchId === null ? undefined : noteFight("Match", matchId)), [matchId]);
 
@@ -530,7 +532,7 @@ export function PvpMatch({
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
-    if (view.status === "over" && playing) return skip();
+    if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);
@@ -622,6 +624,7 @@ export function PvpMatch({
         spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
+        resting={resting}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}

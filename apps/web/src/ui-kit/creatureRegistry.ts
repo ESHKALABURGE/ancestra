@@ -343,8 +343,15 @@ function mirrorLayerX(x: number, width: number, flipX: boolean): number {
 }
 
 /** The name a picture is measured by: its file in the game, or the skill's own when the server sent the picture. */
-function pictureName(src: string, assetKey: string): string {
+export function pictureName(src: string, assetKey: string): string {
   return /^\/assets\/creatures\/[^/]+\/[^/]+\/([^/]+?)(?:-left|-right|-back)?\.png$/.exec(src)?.[1] ?? assetKey;
+}
+
+/** The file name of a part's picture, or nothing for a creature without that part. */
+export function partPicture(parts: readonly CreaturePartSpec[], slot: CreaturePartSlot): string | null {
+  const part = parts.find((one) => one.part === slot);
+  if (!part) return null;
+  return pictureName(part.rarePartArtUrl?.trim() || part.partArtUrl?.trim() || part.artUrl?.trim() || "", part.artAssetKey?.trim() || part.skillId);
 }
 
 /** How high a creature stands with its crown on, as a share of the height of its picture. What stands above it starts there. */

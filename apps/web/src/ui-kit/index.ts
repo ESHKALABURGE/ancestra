@@ -286,6 +286,7 @@ export {
 } from "./SkillCardIcons";
 export * from "./audio";
 export { vfxHitTimes } from "./vfx/hitTimes";
+export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 
 export {
   BattleVfxCanvas,

@@ -61,7 +61,7 @@ export interface BodyFit {
 
 export const BODY_FIT: Record<CreatureClassId, BodyFit> = {
   emberoth: {
-    eyes: { near: { at: [306, 102], width: 25, tilt: 14 } },
+    eyes: { near: { at: [306, 102], width: 25, tilt: 14 }, skin: [{ from: [317, 115], to: [306, 102], radius: [11, 5.5] }] },
     brow: { at: [303, 92], width: 74, tilt: 10 },
     top: { at: [298, 76], width: 70, tilt: 8 },
     horns: { near: [282, 90], far: [318, 84] },
@@ -240,6 +240,8 @@ export interface EyesFit {
   split?: number;
   /** Where it is cut on a head that shows one eye only. */
   alone?: number;
+  /** Stone, leaves or a mask lie over much of the face: squeezed into a blink it would look broken. */
+  mask?: true;
 }
 
 export interface ArmsFit {
@@ -317,33 +319,33 @@ export const PART_FIT: { [Slot in CreaturePartSlot]: Record<string, FitBySlot[Sl
     "spark-glance": { eye: [70, 126], width: 70 },
     "ember-gaze": { eye: [68, 146], width: 72 },
     "burning-stare": { eye: [82, 153], width: 56 },
-    "furnace-glare": { eye: [74, 150], width: 66 },
-    "eyes-of-the-sun": { eye: [80, 160], width: 62, split: 150, alone: 104 },
+    "furnace-glare": { eye: [74, 150], width: 66, mask: true },
+    "eyes-of-the-sun": { eye: [80, 160], width: 62, split: 150, alone: 104, mask: true },
     "pebble-gaze": { eye: [66, 141], width: 66 },
     "slate-stare": { eye: [73, 139], width: 64 },
-    "boulder-stare": { eye: [76, 139], width: 62 },
-    "cliff-glare": { eye: [72, 140], width: 60 },
-    "mountain-gaze": { eye: [77, 143], width: 62 },
+    "boulder-stare": { eye: [76, 139], width: 62, mask: true },
+    "cliff-glare": { eye: [72, 140], width: 60, mask: true },
+    "mountain-gaze": { eye: [77, 143], width: 62, mask: true },
     "dew-eyes": { eye: [68, 132], width: 66 },
     "stream-gaze": { eye: [74, 140], width: 66 },
     "river-stare": { eye: [76, 138], width: 62 },
-    "tide-gaze": { eye: [78, 141], width: 62 },
-    "ocean-eyes": { eye: [78, 143], width: 62 },
+    "tide-gaze": { eye: [78, 141], width: 62, mask: true },
+    "ocean-eyes": { eye: [78, 143], width: 62, mask: true },
     "breath-gaze": { eye: [70, 119], width: 66 },
     "breeze-eyes": { eye: [78, 150], width: 62 },
     "gust-glare": { eye: [80, 140], width: 58 },
     "gale-stare": { eye: [78, 148], width: 62 },
-    "storm-gaze": { eye: [81, 152], width: 60 },
+    "storm-gaze": { eye: [81, 152], width: 60, mask: true },
     "dusk-gaze": { eye: [68, 140], width: 74 },
-    "shadow-stare": { eye: [76, 137], width: 62 },
+    "shadow-stare": { eye: [76, 137], width: 62, mask: true },
     "midnight-gaze": { eye: [72, 116], width: 68 },
-    "venom-glare": { eye: [78, 119], width: 64 },
-    "eclipse-eyes": { eye: [74, 135], width: 68 },
+    "venom-glare": { eye: [78, 119], width: 64, mask: true },
+    "eclipse-eyes": { eye: [74, 135], width: 68, mask: true },
     "seed-eyes": { eye: [70, 117], width: 72 },
     "sprout-gaze": { eye: [80, 161], width: 64 },
-    "vine-stare": { eye: [82, 139], width: 62 },
+    "vine-stare": { eye: [82, 139], width: 62, mask: true },
     "bramble-glare": { eye: [76, 144], width: 60 },
-    "elderwood-gaze": { eye: [78, 147], width: 56, split: 150, alone: 112 },
+    "elderwood-gaze": { eye: [78, 147], width: 56, split: 150, alone: 112, mask: true },
   },
   arms: {
     "fiery-fists": { arm: [132, 60], hand: [134, 180], width: 96 },

@@ -73,6 +73,8 @@ export interface PlayStep<Beat> {
   key: number;
   /** Nothing for Rest: no blow flies. */
   beat: Beat | null;
+  /** Who rests, when it is that. */
+  restsId?: string;
   before: Healths;
   hit: Healths;
   mana: ManaStep;
@@ -384,7 +386,8 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
     const steps = news.filter(isMove).map((event, index) => {
       const beat = (event.type === "skillUsed" && beats.shift()) || null;
       const byId = moverOf(event);
-      return { key: beat?.key ?? nextKey(), beat, ...health[index], mana: mana.steps[index], byId, announced: byId !== undefined && announces?.(byId) };
+      const rests = event.type === "rested" && "creatureId" in event ? { restsId: String(event.creatureId) } : {};
+      return { key: beat?.key ?? nextKey(), beat, ...rests, ...health[index], mana: mana.steps[index], byId, announced: byId !== undefined && announces?.(byId) };
     });
     now = { ...movesArrive({ ...play, fightId, lastKey }, eventCount, steps, shownLast.current, mana.after), serverMana: manaOf(creatures), turnId };
     setPlay(now);
@@ -414,8 +417,11 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
+  const resting = started && step?.restsId ? { key: step.key, id: step.restsId } : null;
   return {
     fx: (started && step?.beat) || null,
+    /** Who is resting on the stage now. */
+    resting,
     /** The move that is on the stage, from the moment it is announced. Without a beat it is Rest. */
     move: step?.byId === undefined ? null : { key: step.key, byId: step.byId, beat: step.beat },
     /** Who still has to be seen moving, before whoever the server says is next. While the fight opens, that is everybody who has moved. */
