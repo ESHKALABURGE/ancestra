@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { DEFAULT_CLASS_PARTS } from "../../ui-kit";
 import { lightScene } from "./light";
 import { MomentStyles } from "./momentStyles";
-import { celebrate, fightGoesOn, forgetMoments, FULL_TIMES, LASTS, momentOver, nowShowing, SIZES, stageIsUp, SUSPENSE, takeFirstWin, tapAway, noteFirstWin, type Moment, type MomentKind, type Star } from "./moments";
+import { celebrate, fightGoesOn, forgetMoments, FULL_TIMES, LASTS, momentOver, nowShowing, SIZES, stageIsUp, SUSPENSE, takeFirstWin, tapAway, noteFirstWin, seenEnough, type Moment, type MomentKind, type Star } from "./moments";
 import { momentWords, OneMoment } from "./MomentStage";
 
 const star = (classId: "gravorn" | "thalune", name: string): Star => ({ classId, parts: DEFAULT_CLASS_PARTS[classId], name });
@@ -109,6 +109,10 @@ describe("the line", () => {
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(celebrate(MOMENTS.catch)).toBe(false);
     down = () => {};
+  });
+
+  test("a wild fight opens in full the first times, and short after that", () => {
+    expect([1, 2, 3, 4, 5].map(() => seenEnough("opening"))).toEqual([false, false, false, true, true]);
   });
 
   test("whether a boss was never beaten before is asked once", () => {

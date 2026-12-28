@@ -26,6 +26,12 @@ export const FIGHT_PACE = {
   rest: 900,
 };
 
+/**
+ * How long the sign of a move is still up before the move starts, when it has been there for `told` milliseconds already.
+ * What was read is not waited for again, but the mana that is gained is still seen.
+ */
+export const signLasts = (told?: number): number => (told === undefined ? FIGHT_PACE.announce : Math.max(FIGHT_PACE.gain, FIGHT_PACE.announce - told));
+
 /** What playing needs to know of a move: which one it is, who it touches, and when it lands. */
 export interface PlayedBeat {
   key: number;
@@ -420,10 +426,8 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   const onSign = coming && told?.key === coming.key ? coming : step;
   useEffect(() => {
     if (key === undefined) return;
-    // What was read already is not waited for again, but mana that is gained is still seen.
-    const announce = toldSince === undefined ? FIGHT_PACE.announce : Math.max(FIGHT_PACE.gain, FIGHT_PACE.announce - (performance.now() - toldSince));
     const next = !started
-      ? ([moveStarts, announced ? announce : FIGHT_PACE.gain] as const)
+      ? ([moveStarts, announced ? signLasts(toldSince === undefined ? undefined : performance.now() - toldSince) : FIGHT_PACE.gain] as const)
       : impactMs === undefined
         ? ([moveEnds, FIGHT_PACE.rest] as const)
         : ([moveLands, impactMs] as const);
