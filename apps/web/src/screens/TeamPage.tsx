@@ -148,6 +148,8 @@ export function TeamPage({ onCollection, onFamily }: { onCollection: () => void;
   const [front, setFront] = useState(0);
   const [read, setRead] = useState(0);
   const [open, setOpen] = useState<"card" | "details" | null>(null);
+  /** Whose details were opened. Once it is taken out of the team another one stands in front, and they close. */
+  const [about, setAbout] = useState<OwnCreature["id"] | null>(null);
 
   if (!creatures) return <Loading />;
   const creature = team[front] ?? team[0];
@@ -177,7 +179,10 @@ export function TeamPage({ onCollection, onFamily }: { onCollection: () => void;
           setRead(index);
           if (pressOpens(onPhone(), read, index)) setOpen("card");
         }}
-        onDetails={() => setOpen("details")}
+        onDetails={() => {
+          setAbout(creature.id);
+          setOpen("details");
+        }}
         onFamily={() => onFamily(creature.id)}
         onCollection={onCollection}
       />
@@ -190,7 +195,7 @@ export function TeamPage({ onCollection, onFamily }: { onCollection: () => void;
           tool={<MakeEx creatures={[creature]} skillId={creature.parts[read]?.skillId} />}
         />
       )}
-      {open === "details" && (
+      {open === "details" && about === creature.id && (
         <CreatureDetails
           creature={creature}
           full={full}

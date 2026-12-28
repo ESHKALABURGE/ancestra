@@ -7,6 +7,7 @@ import { lookupClassStory } from "./classLore";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
 import { TreeIcon } from "./TreeButton";
+import { useSettled } from "./useSettled";
 
 export const PART_NAMES: Record<BodyPart, string> = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
 export const ORIGIN_NAMES: Record<OwnCreature["origin"], string> = { starter: "Starter", captured: "Captured", bred: "Bred" };
@@ -71,6 +72,7 @@ export interface CreatureDetailsProps {
 /** Everything about one creature that its picture, stats and cards do not say, and what the player can do with it. */
 export function CreatureDetails({ creature, stats, full, sending, message, onTeam, onName, onFamily, onClose }: CreatureDetailsProps) {
   const inTeam = creature.teamPosition !== null;
+  const settled = useSettled(`${creature.id} ${inTeam}`);
   const story = creature.readable ? lookupClassStory(creature.classId) : null;
   return (
     <Over label={creatureName(creature)} className="anc-details" onClose={onClose}>
@@ -93,7 +95,7 @@ export function CreatureDetails({ creature, stats, full, sending, message, onTea
       <Button className="anc-details__tree" onClick={onFamily}>
         <TreeIcon /> Family tree
       </Button>
-      <Button variant={inTeam ? "secondary" : "primary"} disabled={sending || (!inTeam && (full || creature.locked !== null))} onClick={onTeam}>
+      <Button variant={inTeam ? "secondary" : "primary"} disabled={sending || (!inTeam && (full || creature.locked !== null))} onClick={() => settled() && onTeam()}>
         {inTeam ? "Take out of team" : "Add to team"}
       </Button>
       <p role="status">{message}</p>
