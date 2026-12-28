@@ -10,7 +10,7 @@ import {
   CreatureAvatar,
   CreatureSprite,
   isCreatureClassId,
-  lookupSkillVisual,
+  isUndiscoveredSkillCard,
   MysteryBattleCard,
   PixelIcon,
   playBattleOutcome,
@@ -23,6 +23,7 @@ import {
   resolveBattleEffectFromEvents,
   resolvePrimaryBattleEffect,
   resolvePvpOutcomeAudio,
+  resolveSkillCardVisual,
   SkillCard,
   SkillVfx,
   StatBar,
@@ -31,6 +32,7 @@ import {
   type BattleEffectType,
   type CreatureAnimation,
   type RootClassId,
+  type ServerSkillMetadata,
   type VfxDirection,
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
@@ -120,7 +122,9 @@ export function resolvePvpCastEffect(
   if (!newest || newest.type !== "skillUsed") return null;
   if (newest.skillId === "plain-attack") return { effectType: "strike" };
   const caster = creatures.find((creature) => creature.id === newest.byId);
-  const cardMatch = caster?.skills.find((s) => !isHiddenCard(s) && s.skillId === newest.skillId);
+  const cardMatch = caster?.skills.find(
+    (s) => !isHiddenCard(s) && !isUndiscoveredSkillCard(s) && s.skillId === newest.skillId,
+  );
   if (cardMatch && !isHiddenCard(cardMatch) && cardMatch.effects.length > 0) {
     return resolvePrimaryBattleEffect(cardMatch.effects);
   }
@@ -288,11 +292,19 @@ export function PvpMatch({
     const newest = [...freshEvents].reverse().find((event) => event.type === "skillUsed");
     if (!newest || newest.type !== "skillUsed") return;
     const caster = view.creatures.find((creature) => creature.id === newest.byId);
-    const visual = lookupSkillVisual(newest.skillId);
-    const rootClassId = resolveSkillElement(newest.skillId, caster?.classId);
+    const cardMatch = caster?.skills.find(
+      (s) => !isHiddenCard(s) && !isUndiscoveredSkillCard(s) && s.skillId === newest.skillId,
+    );
+    const serverSkill: ServerSkillMetadata =
+      cardMatch && !isHiddenCard(cardMatch)
+        ? { ...(cardMatch as Partial<ServerSkillMetadata>), skillId: newest.skillId, name: cardMatch.name }
+        : { skillId: newest.skillId };
+    const visual = resolveSkillCardVisual(serverSkill, caster?.classId);
+    const rootClassId = visual.rootClassId ?? resolveSkillElement(newest.skillId, caster?.classId);
     const direction: VfxDirection = caster?.side === view.youAre ? "to-right" : "to-left";
-    const cardMatch = caster?.skills.find((s) => !isHiddenCard(s) && s.skillId === newest.skillId);
-    const skillName = visual?.name ?? (cardMatch && !isHiddenCard(cardMatch) ? cardMatch.name : undefined);
+    const skillName =
+      (cardMatch && !isHiddenCard(cardMatch) && cardMatch.name?.trim() ? cardMatch.name : undefined) ??
+      visual.name;
     const resolvedEffect = resolvePvpCastEffect(freshEvents, view.creatures) ?? { effectType: "strike" as const };
     if (caster?.side !== view.youAre) {
       playCardSelect(rootClassId, newest.ex);
@@ -304,7 +316,7 @@ export function PvpMatch({
       effectType: resolvedEffect.effectType,
       effectKind: resolvedEffect.effectKind,
       skillName,
-      rare: visual?.rare ?? false,
+      rare: visual.rare,
       ex: newest.ex,
       attackerId: newest.byId,
       targetId: newest.targetId ?? undefined,
@@ -393,7 +405,19 @@ export function PvpMatch({
   }
 
   const them = otherSide(view.youAre);
-  const names = battleNames(view.creatures, { [view.youAre]: "Your", [them]: `${name}'s` });
+  const names = battleNames(
+    view.creatures.map((creature) => ({
+      ...creature,
+      skills: creature.skills.map((card, idx) =>
+        isHiddenCard(card)
+          ? card
+          : isUndiscoveredSkillCard(card)
+            ? { hidden: true as const, key: `hidden:${creature.id}:${card.part ?? idx}`, part: card.part ?? "crown" }
+            : card,
+      ),
+    })),
+    { [view.youAre]: "Your", [them]: `${name}'s` },
+  );
   const creatureById = new Map(view.creatures.map((creature) => [creature.id, creature]));
   const partsById = new Map(view.creatures.map((creature) => [creature.id, partsForMatchCreature(creature)]));
   const { turn, result } = view;
@@ -546,12 +570,13 @@ export function PvpMatch({
           <p className="anc-pm-inspector__empty">No skill cards are listed for this fighter yet.</p>
         ) : (
           <div className="anc-pm-inspector__grid">
-            {inspectedCreature.skills.map((card) => {
-              if (isHiddenCard(card)) {
+            {inspectedCreature.skills.map((card, idx) => {
+              if (isHiddenCard(card) || isUndiscoveredSkillCard(card)) {
+                const hiddenKey = isHiddenCard(card) ? card.key : `hidden:${inspectedCreature.id}:${card.part ?? idx}`;
                 return (
-                  <div key={card.key} className="anc-pm-inspector__slot" data-inspect-hidden={card.part}>
+                  <div key={hiddenKey} className="anc-pm-inspector__slot" data-inspect-hidden={card.part ?? undefined}>
                     <MysteryBattleCard
-                      partSlot={card.part}
+                      partSlot={card.part ?? undefined}
                       size="inspector"
                       badgeText="Hidden"
                       className="anc-pm-inspector__card"
@@ -559,9 +584,8 @@ export function PvpMatch({
                   </div>
                 );
               }
-              const visual = lookupSkillVisual(card.skillId);
-              const cardRootClassId =
-                visual?.classId ?? (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined);
+              const visual = resolveSkillCardVisual(card as ServerSkillMetadata, inspectedCreature.classId);
+              const cardRootClassId = card.skillId === "plain-attack" ? "wanderyn" : visual.classId;
               const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
               const extraWords = descriptionPhrase(card);
               const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
@@ -573,14 +597,17 @@ export function PvpMatch({
                 <div key={card.skillId} className="anc-pm-inspector__slot" data-inspect-skill={card.skillId}>
                   <SkillCard
                     skillId={card.skillId}
-                    name={card.name}
+                    name={visual.name ?? card.name}
                     description={cardDesc}
                     mode="battle"
                     metrics={cardMetrics}
                     targetLabel={cardTargetLabel}
                     rootClassId={cardRootClassId}
                     partSlot={card.part ?? undefined}
-                    rare={visual?.rare}
+                    rarity={visual.rarity}
+                    rare={visual.rare}
+                    artAssetKey={visual.artAssetKey}
+                    artUrl={visual.artUrl}
                     ex={card.ex}
                     badgeText={waitBadge}
                     interactive={false}
@@ -690,18 +717,29 @@ export function PvpMatch({
                         {/* Accessible skill summary preserves exact creature skill & "?" wording without cluttering the 3v3 stage */}
                         {creature.skills.length > 0 && (
                           <ul className="anc-sr-only">
-                            {creature.skills.map((card) =>
-                              isHiddenCard(card) ? (
-                                <li key={card.key}>{skillCardWords(card, PART_NAMES)}</li>
-                              ) : (
+                            {creature.skills.map((card, idx) => {
+                              if (isHiddenCard(card)) {
+                                return <li key={card.key}>{skillCardWords(card, PART_NAMES)}</li>;
+                              }
+                              if (isUndiscoveredSkillCard(card)) {
+                                const hiddenKey = `hidden:${creature.id}:${card.part ?? idx}`;
+                                return (
+                                  <li key={hiddenKey}>
+                                    {card.part !== null
+                                      ? skillCardWords({ hidden: true, key: hiddenKey, part: card.part }, PART_NAMES)
+                                      : "?"}
+                                  </li>
+                                );
+                              }
+                              return (
                                 <li key={card.skillId}>
                                   {skillCardWords(card, PART_NAMES)}
                                   {card.waitTurns !== null && card.waitTurns > 0
                                     ? ` Waiting, ${card.waitTurns} ${card.waitTurns === 1 ? "turn" : "turns"} left.`
                                     : ""}
                                 </li>
-                              ),
-                            )}
+                              );
+                            })}
                           </ul>
                         )}
                         {isCreatureClassId(creature.classId) && (
@@ -738,23 +776,24 @@ export function PvpMatch({
                         <span className="anc-pm-figure__ring" aria-hidden="true" />
                         {!isYours && creature.skills.length > 0 && (
                           <span className="anc-pm-figure__pips" aria-hidden="true">
-                            {creature.skills.map((card) => {
-                              if (isHiddenCard(card)) {
+                            {creature.skills.map((card, idx) => {
+                              if (isHiddenCard(card) || isUndiscoveredSkillCard(card)) {
+                                const hiddenKey = isHiddenCard(card) ? card.key : `hidden:${creature.id}:${card.part ?? idx}`;
                                 return (
                                   <span
-                                    key={card.key}
+                                    key={hiddenKey}
                                     className="anc-pm-figure__pip anc-pm-figure__pip--mystery"
                                     title="Hidden skill"
                                   />
                                 );
                               }
-                              const visual = lookupSkillVisual(card.skillId);
+                              const visual = resolveSkillCardVisual(card as ServerSkillMetadata);
                               return (
                                 <span
                                   key={card.skillId}
                                   className={cx(
                                     "anc-pm-figure__pip",
-                                    visual ? `anc-pm-figure__pip--${visual.classId}` : "anc-pm-figure__pip--known",
+                                    visual.rootClassId ? `anc-pm-figure__pip--${visual.rootClassId}` : "anc-pm-figure__pip--known",
                                     card.ex && "anc-pm-figure__pip--ex",
                                   )}
                                   title={card.name}
@@ -1076,9 +1115,8 @@ export function PvpMatch({
                       <p className="anc-sr-only">Choose a move.</p>
                       <div className="anc-pm-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
                         {choices.map(({ skill, move, waitTurns }, idx) => {
-                          const visual = lookupSkillVisual(skill.skillId);
-                          const cardRootClassId =
-                            visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
+                          const visual = resolveSkillCardVisual(skill as ServerSkillMetadata, actor.classId);
+                          const cardRootClassId = skill.skillId === "plain-attack" ? "wanderyn" : visual.classId;
                           const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
                           const extraWords = descriptionPhrase(skill);
                           const statusLine = !move
@@ -1104,14 +1142,17 @@ export function PvpMatch({
                             >
                               <SkillCard
                                 skillId={skill.skillId}
-                                name={skill.name}
+                                name={visual.name ?? skill.name}
                                 description={cardDesc}
                                 mode="battle"
                                 metrics={cardMetrics}
                                 targetLabel={cardTargetLabel}
                                 rootClassId={cardRootClassId}
                                 partSlot={skill.part ?? undefined}
-                                rare={visual?.rare}
+                                rarity={visual.rarity}
+                                rare={visual.rare}
+                                artAssetKey={visual.artAssetKey}
+                                artUrl={visual.artUrl}
                                 ex={skill.ex}
                                 badgeText={badgeText}
                                 disabled={sending || !move}

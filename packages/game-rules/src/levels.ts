@@ -1,14 +1,14 @@
-// Jasper's level curve (D-60, docs/design/economy.md section 2).
-export const MAX_LEVEL = 99;
+import economy from "../../../content/economy.json";
 
-/** XP needed to go from this level to the next. */
+// Jasper's level curve (D-60). Every number of it lives in content/economy.json.
+const TO_NEXT = economy.levelCurve.levels.map((row) => row.xpToNext);
+export const MAX_LEVEL = TO_NEXT.length;
+
+/** XP needed to go from this level to the next. There is nothing after the last level. */
 export function xpToNext(level: number): number {
-  if (level < 20) {
-    const n = level - 1;
-    return Math.round((45 + 7 * n + 0.25 * n ** 2) / 5) * 5;
-  }
-  const k = level - 19;
-  return Math.round((250 + 12 * k + 0.14 * k ** 2 + 0.0018 * k ** 3) / 10) * 10;
+  const xp = TO_NEXT[level - 1];
+  if (typeof xp !== "number") throw new Error(`Level ${level} has no next level.`);
+  return xp;
 }
 
 /** Turns saved XP into a level and how far along it is. */

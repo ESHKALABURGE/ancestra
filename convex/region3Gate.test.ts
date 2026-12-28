@@ -18,6 +18,9 @@ vi.mock("./bosses", async (importOriginal) => {
 });
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+  (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal<typeof import("../packages/game-rules/src/encounter/boss-limits.ts")>()),
+);
 // The practice boss has the same name and comes first in the practice world, so here there is none.
 vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 

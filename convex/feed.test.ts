@@ -7,12 +7,12 @@ test("all four players see every tick, newest first", async () => {
   const t = emptyGame();
   const four = [];
   for (const name of ["tala", "luis", "mara", "nilo"]) four.push(await newPlayer(t, name));
-  for (const person of four) await person.mutation(api.tasks.tick, { taskId: "sample-golf" });
-  await four[0].mutation(api.tasks.tick, { taskId: "sample-cooking" });
+  for (const person of four) await person.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await four[0].mutation(api.tasks.tick, { taskId: "cooking-simple" });
   for (const person of four) {
     const feed = (await person.query(api.feed.latest, {}))!;
     expect(feed.map((entry) => entry.who)).toEqual(["tala", "nilo", "mara", "luis", "tala"]);
-    expect(feed[0]).toMatchObject({ task: "Sample cooking task", lifeSkillId: "cooking", xp: 50 });
+    expect(feed[0]).toMatchObject({ task: "Cooked something simple", lifeSkillId: "cooking", xp: 45 });
   }
 });
 
@@ -20,8 +20,8 @@ test("a removed tick stays in the feed for everyone, marked as removed", async (
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const luis = await newPlayer(t, "luis");
-  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
-  await luis.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await luis.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
   const [, first] = (await tala.query(api.feed.latest, {}))!;
   await tala.mutation(api.tasks.remove, { entryId: first.id });
   const seen = async (person: typeof tala) =>

@@ -389,6 +389,23 @@ export interface CreaturePartSpec {
   part: CreaturePartSlot;
   ex?: boolean;
   hasBackLayer?: boolean;
+  /** Optional static art filename override when a Season 1 skill reuses one of today's body-part PNGs. */
+  artAssetKey?: string;
+  /** Optional server-provided body-part PNG URL (e.g., private Convex URL for Season 1 rare parts). */
+  artUrl?: string;
+  /** Optional alias for server-provided body-part PNG URL (honored on both revealed and undiscovered "?" parts). */
+  partArtUrl?: string;
+  /** Optional highest-priority server-provided rare body-part PNG URL (D-75, season-seed.md §2.3). */
+  rarePartArtUrl?: string;
+  /** Optional server-provided mantle back-layer PNG URL for split rare mantles. */
+  backArtUrl?: string;
+  /**
+   * Optional resolved per-hand arms PNG URLs (#536, #523). When either is set, the arms slot draws two layers
+   * (`armLeft-<skillId>` on `sockets.armLeft` and `armRight-<skillId>` on `sockets.armRight`); a missing side
+   * uses the single server arms picture or the class's split arm asset.
+   */
+  artUrlLeft?: string;
+  artUrlRight?: string;
 }
 
 /** Mirrors a horizontal layer offset cleanly around the 96-unit canvas center when facing left. */
@@ -436,15 +453,18 @@ export function buildCreatureLayers(
   });
 
   for (const p of parts) {
+    const assetKey = p.artAssetKey?.trim() || p.skillId;
+    const explicitPartSrc = p.rarePartArtUrl?.trim() || p.partArtUrl?.trim() || p.artUrl?.trim() || "";
     if (p.part === "mantle") {
       const backSocket = sockets.mantleBack;
       const backW = backSocket.width ?? CREATURE_NATIVE_SIZE;
       const backH = backSocket.height ?? CREATURE_NATIVE_SIZE;
+      const explicitBackSrc = p.backArtUrl?.trim() || "";
 
-      if (p.hasBackLayer) {
+      if (p.hasBackLayer || explicitBackSrc) {
         layers.push({
           id: `mantleBack-${p.skillId}`,
-          src: resolveCreatureMantleBackPath(p.classId, p.skillId),
+          src: explicitBackSrc || resolveCreatureMantleBackPath(p.classId, assetKey),
           x: mirrorLayerX(backSocket.x, backW, flipX),
           y: backSocket.y,
           zIndex: CREATURE_Z_ORDER.mantleBack - 2,
@@ -458,7 +478,7 @@ export function buildCreatureLayers(
       // Cel-shaded mantles render behind the body (z=14) so capes and wings frame every class's shoulders cleanly.
       layers.push({
         id: `mantle-${p.skillId}`,
-        src: resolveCreaturePartPath(p.classId, "mantle", p.skillId),
+        src: explicitPartSrc || resolveCreaturePartPath(p.classId, "mantle", assetKey),
         x: mirrorLayerX(backSocket.x, backW, flipX),
         y: backSocket.y,
         zIndex: CREATURE_Z_ORDER.mantleBack,
@@ -471,14 +491,46 @@ export function buildCreatureLayers(
     }
 
     if (p.part === "arms") {
-      const unsplitFallback = resolveCreaturePartPath(p.classId, "arms", p.skillId);
+      const leftSrc = p.artUrlLeft?.trim() || "";
+      const rightSrc = p.artUrlRight?.trim() || "";
+
+      // Single unsplit server arms URL (no per-hand URLs): preserve the single-picture arms socket path (#536).
+      if (explicitPartSrc && !leftSrc && !rightSrc) {
+        const armsSocket = sockets.arms;
+        const armsW = armsSocket.width ?? CREATURE_NATIVE_SIZE;
+        const armsH = armsSocket.height ?? CREATURE_NATIVE_SIZE;
+        layers.push({
+          id: `arms-${p.skillId}`,
+          src: explicitPartSrc,
+          x: mirrorLayerX(armsSocket.x, armsW, flipX),
+          y: armsSocket.y,
+          zIndex: CREATURE_Z_ORDER.arms,
+          width: armsW,
+          height: armsH,
+          flipX,
+          ex: p.ex,
+        });
+        continue;
+      }
+
+      // Split cel-shaded left/right hand gauntlets (#523, #536):
+      // Mount each hand picture onto its own armLeft / armRight socket with mirrorLayerX symmetry.
+      const hasSidedUrl = Boolean(leftSrc || rightSrc);
+      const unsplitFallback = explicitPartSrc || resolveCreaturePartPath(p.classId, "arms", assetKey);
+
       const leftSocket = sockets.armLeft;
       const leftW = leftSocket.width ?? CREATURE_NATIVE_SIZE;
       const leftH = leftSocket.height ?? CREATURE_NATIVE_SIZE;
+      const resolvedLeftSrc =
+        leftSrc || (hasSidedUrl && explicitPartSrc ? explicitPartSrc : resolveCreatureArmLeftPath(p.classId, assetKey));
       layers.push({
         id: `armLeft-${p.skillId}`,
-        src: resolveCreatureArmLeftPath(p.classId, p.skillId),
-        fallbackSrc: unsplitFallback,
+        src: resolvedLeftSrc,
+        ...(hasSidedUrl
+          ? explicitPartSrc && resolvedLeftSrc !== explicitPartSrc
+            ? { fallbackSrc: explicitPartSrc }
+            : {}
+          : { fallbackSrc: unsplitFallback }),
         x: mirrorLayerX(leftSocket.x, leftW, flipX),
         y: leftSocket.y,
         zIndex: CREATURE_Z_ORDER.armLeft,
@@ -491,10 +543,16 @@ export function buildCreatureLayers(
       const rightSocket = sockets.armRight;
       const rightW = rightSocket.width ?? CREATURE_NATIVE_SIZE;
       const rightH = rightSocket.height ?? CREATURE_NATIVE_SIZE;
+      const resolvedRightSrc =
+        rightSrc || (hasSidedUrl && explicitPartSrc ? explicitPartSrc : resolveCreatureArmRightPath(p.classId, assetKey));
       layers.push({
         id: `armRight-${p.skillId}`,
-        src: resolveCreatureArmRightPath(p.classId, p.skillId),
-        fallbackSrc: unsplitFallback,
+        src: resolvedRightSrc,
+        ...(hasSidedUrl
+          ? explicitPartSrc && resolvedRightSrc !== explicitPartSrc
+            ? { fallbackSrc: explicitPartSrc }
+            : {}
+          : { fallbackSrc: unsplitFallback }),
         x: mirrorLayerX(rightSocket.x, rightW, flipX),
         y: rightSocket.y,
         zIndex: CREATURE_Z_ORDER.armRight,
@@ -511,7 +569,7 @@ export function buildCreatureLayers(
     const height = socket.height ?? CREATURE_NATIVE_SIZE;
     layers.push({
       id: `${p.part}-${p.skillId}`,
-      src: resolveCreaturePartPath(p.classId, p.part, p.skillId),
+      src: explicitPartSrc || resolveCreaturePartPath(p.classId, p.part, assetKey),
       x: mirrorLayerX(socket.x, width, flipX),
       y: socket.y,
       zIndex: socket.zIndex,
