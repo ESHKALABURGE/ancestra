@@ -1,15 +1,14 @@
 import { z } from "zod";
 
 /**
- * One kind of error one person ran into (#511), so that we can fix it and get back to them. The same error again adds
+ * One kind of error one player ran into (#511), so that we can fix it and get back to them. The same error again adds
  * to `times` and makes no new row. It never holds a password, a key, sign-in details or anything a player typed.
  */
 export const savedErrorSchema = z.object({
-  /** The login it happened to. The player is found through it, and there may be none yet. */
-  userId: z.string(),
+  playerId: z.string(),
   /** Which part failed: the server, the connection to it, or the page itself. */
   part: z.enum(["server", "connection", "page"]),
-  /** The screen the person was on, such as "world". */
+  /** The screen the player was on, such as "world". */
   page: z.string().min(1),
   /** The server function that failed, such as "tasks:tick". Only when it was the server. */
   serverFunction: z.string().optional(),

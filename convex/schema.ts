@@ -349,9 +349,9 @@ export default defineSchema({
     ),
   }).index("by_player_outcome", ["playerId", "outcome"]),
 
-  // One kind of error one person ran into (#511). Only the players named in a private server setting can read it.
+  // One kind of error one player ran into (#511). Only the players named in a private server setting can read it.
   errors: defineTable({
-    userId: v.id("users"),
+    playerId: v.id("players"),
     part: v.union(v.literal("server"), v.literal("connection"), v.literal("page")),
     page: v.string(),
     serverFunction: v.optional(v.string()),
@@ -368,6 +368,6 @@ export default defineSchema({
     firstAt: v.number(),
     lastAt: v.number(),
   })
-    .index("by_user", ["userId"])
+    .index("by_player", ["playerId"])
     .index("by_last", ["lastAt"]),
 });
