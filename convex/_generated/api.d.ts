@@ -71,6 +71,7 @@ import type * as sealedWorld from "../sealedWorld.js";
 import type * as sealedWorldFile from "../sealedWorldFile.js";
 import type * as session from "../session.js";
 import type * as settings from "../settings.js";
+import type * as skillMaps from "../skillMaps.js";
 import type * as starter from "../starter.js";
 import type * as starterClasses from "../starterClasses.js";
 import type * as tasks from "../tasks.js";
@@ -158,6 +159,7 @@ declare const fullApi: ApiFromModules<{
   sealedWorldFile: typeof sealedWorldFile;
   session: typeof session;
   settings: typeof settings;
+  skillMaps: typeof skillMaps;
   starter: typeof starter;
   starterClasses: typeof starterClasses;
   tasks: typeof tasks;

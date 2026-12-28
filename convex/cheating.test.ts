@@ -90,6 +90,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "presence.signal": [],
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
+  "skillMaps.everyone": [],
   "tasks.list": [],
   "tasks.removalEffects": ["entryId"],
   "tasks.remove": ["entryId"],
