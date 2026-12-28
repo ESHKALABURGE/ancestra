@@ -28,7 +28,7 @@ const alder = called("Alder", 1, { parts });
 describe("every skill card says what the skill costs, also when that is nothing", () => {
   test("on the Team page, on the big card and on the small one of a phone", () => {
     vi.mocked(useQuery).mockReturnValue([alder]);
-    const html = renderToStaticMarkup(<TeamPage onCollection={vi.fn()} />);
+    const html = renderToStaticMarkup(<TeamPage onCollection={vi.fn()} onFamily={vi.fn()} />);
     expect(crystals(html)).toEqual(COSTS.flatMap((cost) => [cost, cost]));
     expect(heardButtons(html).map(({ label }) => label).filter((label) => /^[A-Z][a-z]+: /.test(label))).toEqual(
       ["Crown", "Eyes", "Arms", "Mantle", "Tail"].map((part, place) => expect.stringMatching(new RegExp(`^${part}: .*Costs ${COSTS[place]} mana\\.$`))),
@@ -36,7 +36,7 @@ describe("every skill card says what the skill costs, also when that is nothing"
   });
 
   test("in the Collection", () => {
-    const html = renderToStaticMarkup(<CollectionView creatures={[alder]} shown={firstShown([alder])} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />);
+    const html = renderToStaticMarkup(<CollectionView creatures={[alder]} shown={firstShown([alder])} onShown={vi.fn()} onDetails={vi.fn()} onFamily={vi.fn()} onCard={vi.fn()} />);
     expect(crystals(html).sort((a, b) => a - b)).toEqual([...COSTS].sort((a, b) => a - b));
     for (const cost of COSTS) expect(html).toContain(`. Costs ${cost} mana."`);
   });

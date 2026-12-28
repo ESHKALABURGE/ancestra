@@ -39,6 +39,9 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
+  // Only reads the player's own two creatures. It never names a skill they have not discovered, and never reads an egg
+  // (convex/breeding.test.ts).
+  "breeding.preview": ["firstId", "secondId"],
   // Skips the wait of the player's own egg, on purpose, while RUSH_HATCH_ON is true (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
@@ -66,6 +69,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // An error can be made up, and gains nothing: convex/errors.test.ts.
   "errors.latest": [],
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
+  // Only reads the player's own creatures. Of a parent that is somebody else's, only that is said (convex/family.test.ts).
+  "family.tree": ["creatureId"],
   "feed.latest": [],
   // The address of a picture. Opening one by hand gives nothing the player may not see (convex/pictures.test.ts).
   "http.default": ["anything at all"],

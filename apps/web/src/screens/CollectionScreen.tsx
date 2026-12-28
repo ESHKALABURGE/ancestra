@@ -26,6 +26,7 @@ import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useCreatureChoices } from "./teamChoice";
 import { MakeEx } from "./TestTools";
+import { TreeButton } from "./TreeButton";
 
 const GRIDS = [
   { id: "creatures", label: "Creatures" },
@@ -42,6 +43,8 @@ export interface CollectionViewProps {
   onShown: (shown: Shown) => void;
   /** Opens the page about the creature that was pressed. */
   onDetails: () => void;
+  /** Opens its family tree. */
+  onFamily: () => void;
   /** Opens a card: one of the pressed creature's five, the pressed skill, or one that was only seen. */
   onCard: (skillId: string) => void;
 }
@@ -79,7 +82,7 @@ function HiddenSkill({ place }: { place: SkillPlace }) {
 }
 
 /** Everything the player owns: creatures on the left, the skills of one class on the right. Pressing one side answers on the other. */
-export function CollectionView({ creatures, book, shown, onShown, onDetails, onCard }: CollectionViewProps) {
+export function CollectionView({ creatures, book, shown, onShown, onDetails, onFamily, onCard }: CollectionViewProps) {
   const skills = ownSkills(creatures);
   const ordered = teamFirst(creatures);
   const creature = ordered.find(({ id }) => id === shown.creature);
@@ -110,6 +113,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
         <header>
           <h2>{skill ? skill.card.name : creature ? shortName(creature) : "Creatures"}</h2>
           {(skill || creature) && about}
+          {creature && <TreeButton of={creatureName(creature)} className="anc-coll__tree" onPress={onFamily} />}
           {!creature && <span className="anc-coll__count">{skill ? `${visible.length} of ${ordered.length} have it` : ordered.length}</span>}
         </header>
         <div className="anc-five">
@@ -205,7 +209,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
   );
 }
 
-export function CollectionScreen() {
+export function CollectionScreen({ onFamily }: { onFamily: (id: OwnCreature["id"]) => void }) {
   const creatures = useQuery(api.creatures.list);
   const book = useQuery(api.creatures.skillBook);
   const { full, message, sending, toggle, name } = useCreatureChoices(creatures ?? []);
@@ -224,7 +228,7 @@ export function CollectionScreen() {
   const cards = seen && !ownSkills(creatures).some(({ id }) => id === card) ? [seenCard(seen)] : mine;
   return (
     <>
-      <CollectionView creatures={creatures} book={book} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onCard={setCard} />
+      <CollectionView creatures={creatures} book={book} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onFamily={() => creature && onFamily(creature.id)} onCard={setCard} />
       {card !== null && (
         <SkillPage
           cards={cards}
@@ -243,6 +247,7 @@ export function CollectionScreen() {
           message={message}
           onTeam={() => toggle(creature)}
           onName={(typed) => name(creature, typed)}
+          onFamily={() => onFamily(creature.id)}
           onClose={() => setDetails(false)}
         />
       )}

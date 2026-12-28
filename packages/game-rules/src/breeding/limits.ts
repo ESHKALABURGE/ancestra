@@ -44,7 +44,7 @@ export interface BreederState {
 /** Each reason two creatures may not breed. The server turns it into a sentence for the player. */
 export type BreedRefusal = "sameCreature" | "released" | "noBreedsLeft" | "noFreeNest" | "cannotPay";
 
-/** The one word a player sees for the mutation chance. The number stays hidden (3.2). */
+/** The one word a player sees for the mutation chance. The numbers are behind a button of their own (3.2). */
 export type MutationWord = "Low" | "Medium" | "High";
 
 /** How many more times a creature can be a parent: "3 of 5 left" (3.1). Never below zero. */

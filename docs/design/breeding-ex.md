@@ -148,7 +148,16 @@ This builds on section 1.2. The mutation chance per slot now has two inputs:
 
 How much each input adds is a setting. What a mutation can do is unchanged: the same class, the same tier or lower, and never a rare skill.
 
-Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. Low is under 5%, Medium is from 5% to under 9%, and High is 9% or more. The number stays hidden.
+Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. Low is under 5%, Medium is from 5% to under 9%, and High is 9% or more.
+
+Behind one button, **What could hatch** shows the rest ([proposed](../decisions/2026-12-29-breeding-shows-its-chances.md)):
+
+- For every part, what each parent could give, as a picture with a whole percent. Something both parents have is shown once.
+- For every part, how likely it is that something else comes out through a mutation: one number, with the skills the player has discovered as pictures and all others as one "?".
+- How likely it is that a mutation changes at least one part of the egg.
+- Which classes the egg could be, how likely each is, and between which purities it would lie.
+
+The chances are worked out by the rules that breed the egg (`packages/game-rules/src/breeding/chances.ts`), from the two parents only. They are whole percents, because a finer number would tell how many skills a mutation can choose from.
 
 ### 3.3 Five nests
 
@@ -181,7 +190,15 @@ Breeding costs energy, paid when breeding starts and not given back. The amount,
 - A player cannot release their last creature that can never lock, such as the starter ([world.md](world.md) section 3.6).
 - Releasing a parent does not affect an egg already in a nest.
 
-### 3.7 Checked for abuse
+### 3.7 The family tree
+
+- Every creature keeps its two parents for good, and a released creature stays in the tree, faded. So a line back to a first creature never breaks.
+- A tree goes both ways: who a creature comes from, and who comes from it.
+- **How many generations** lie between two creatures is counted along the longest line between them. If there is a shorter one too, that is said as well.
+- A part is shown next to a parent when only that parent has the same one. When both parents have it, nothing is shown. When neither has it, it came by mutation and gets a spark.
+- A player sees only their own creatures. Of a parent that is somebody else's, only that is said.
+
+### 3.8 Checked for abuse
 
 - **Cloning a perfect pair for ever.** Closed by the cap: one pair gives at most five offspring.
 - **Breeding from the offspring instead.** Allowed; it is the breeding loop. Each offspring is a coin flip per slot plus mutation, not a copy, and each costs energy and time.
@@ -191,7 +208,7 @@ Breeding costs energy, paid when breeding starts and not given back. The amount,
 - **Padding and judgement calls:** none. The server works out every count, chance and timer.
 - **Is it more than version 1 needs.** A counter on each creature, five nests, one timer formula and one more input to the mutation chance.
 
-### 3.8 Left out of version 1
+### 3.9 Left out of version 1
 
 | Left out | Why |
 |---|---|
@@ -200,7 +217,7 @@ Breeding costs energy, paid when breeding starts and not given back. The amount,
 | A limit on the size of a collection | Not needed among four players. |
 | Getting something back for a released creature | It would turn breeding into a way to make energy. |
 
-### 3.9 What this needs from the others
+### 3.10 What this needs from the others
 
 - **Jason:** the rarity level of each gene (#136), for the hatch timer.
 - **Jasper:** how the nests, the breeds left and the mutation word look. The breeding price (#37) is Justin's since 28 December.
