@@ -12,7 +12,7 @@ import {
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
-import { lookupSkillVisual, skillCardArtSrc } from "./skillLookup";
+import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
@@ -66,7 +66,7 @@ export interface SkillCardProps {
   name?: string;
   description?: string;
   /**
-   * Optional short ancestral origin story (1-2 sentences, #501).
+   * Optional short ancestral origin story (1-2 sentences, #501, #522).
    * Shown ONLY on large lore cards (`mode="lore"` or `showOrigin`) when discovered.
    * Never rendered in battle (`mode="battle"`), on compact/metric cards, or on "?" cards.
    */
@@ -75,19 +75,28 @@ export interface SkillCardProps {
   mode?: SkillCardMode;
   /** Explicit opt-in/out for showing `originStory` outside battle. Ignored when `mode="battle"` or undiscovered. */
   showOrigin?: boolean;
-  /** Whether the viewer has discovered this skill (D-75). `false` forces mystic "?" mode with zero leaks. */
-  discovered?: boolean;
   metrics?: readonly SkillCardMetric[];
   targetLabel?: string;
   rootClassId?: RootClassId | CreatureClassId;
   partSlot?: PartSlot;
+  /** Optional Season 1 server-supplied rarity ("common" | "uncommon" | "rare"). Takes precedence over practice lookup. */
+  rarity?: SkillRarity | string;
   rare?: boolean;
+  /** Optional static art filename override when a Season 1 skill reuses an existing picture. */
+  artAssetKey?: string;
+  /** Optional server-provided skill card illustration URL (wins over static art paths). */
+  artUrl?: string | null;
+  /** Optional server-provided rare skill card illustration URL (highest priority for Season 1 rare art). */
+  rareArtUrl?: string | null;
   ex?: boolean;
   badgeText?: string;
   disabled?: boolean;
   selected?: boolean;
   interactive?: boolean;
   mystery?: boolean;
+  /** Optional discovery flags (D-75): `discovered={false}` or `known={false}` forces strict "?" mystery mode. */
+  discovered?: boolean;
+  known?: boolean;
   size?: SkillCardSize;
   onClick?: () => void;
   hoverIndex?: number;
@@ -235,18 +244,23 @@ export function SkillCard({
   originStory,
   mode,
   showOrigin,
-  discovered,
   metrics,
   targetLabel,
   rootClassId,
   partSlot,
+  rarity,
   rare,
+  artAssetKey,
+  artUrl,
+  rareArtUrl,
   ex = false,
   badgeText,
   disabled = false,
   selected = false,
   interactive,
   mystery = false,
+  discovered,
+  known,
   size = "dock",
   onClick,
   hoverIndex,
@@ -259,9 +273,26 @@ export function SkillCard({
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const pointerInsideRef = useRef(false);
 
-  const isMystery = Boolean(mystery || discovered === false);
-  const visual = !isMystery && skillId ? lookupSkillVisual(skillId) : undefined;
-  const resolvedPartSlot = partSlot ?? visual?.part;
+  const isMystery = Boolean(mystery || isUndiscoveredSkillCard({ discovered, known, name }));
+  const resolvedVisual = !isMystery
+    ? resolveSkillCardVisual(
+        {
+          skillId,
+          name,
+          classId: rootClassId,
+          part: partSlot,
+          rarity,
+          rare,
+          description,
+          originStory,
+          artAssetKey,
+          artUrl,
+          rareArtUrl,
+        },
+        rootClassId,
+      )
+    : undefined;
+  const resolvedPartSlot = partSlot ?? resolvedVisual?.part;
   const partMeta = resolvedPartSlot ? PART_SLOT_META[resolvedPartSlot] : undefined;
   const isEx = Boolean(ex);
 
@@ -321,19 +352,24 @@ export function SkillCard({
     );
   }
 
-  const resolvedClassId = resolveClassId(rootClassId, visual?.classId);
+  const resolvedClassId = resolveClassId(rootClassId, resolvedVisual?.rootClassId);
   const classMeta = CLASS_META[resolvedClassId];
-  const isRare = rare ?? visual?.rare ?? false;
+  const isRare = resolvedVisual?.rare ?? false;
   const isPlain = skillId === "plain-attack";
-  const displayName = name?.trim() || visual?.name || (isPlain ? "Plain Attack" : "Skill");
-  const artSrc = skillId ? skillCardArtSrc(skillId, rootClassId) : null;
+  const displayName = resolvedVisual?.name || (isPlain ? "Plain Attack" : "Skill");
+  const artSrc =
+    rareArtUrl || artUrl || artAssetKey
+      ? (resolvedVisual?.artUrl ?? null)
+      : skillId
+        ? (skillCardArtSrc(skillId, rootClassId) ?? resolvedVisual?.artUrl ?? null)
+        : (resolvedVisual?.artUrl ?? null);
   const showArt = Boolean(artSrc) && failedSrc !== artSrc;
   const artLoaded = Boolean(artSrc) && loadedSrc === artSrc && showArt;
   const badgeTone = resolveBadgeTone(badgeText);
   const isInteractive = interactive !== undefined ? interactive : Boolean(onClick);
   const hasMetrics = Boolean(metrics && metrics.length > 0);
   const resolvedMode: SkillCardMode = mode ?? (showOrigin ? "lore" : "battle");
-  const trimmedOrigin = originStory?.trim() || "";
+  const trimmedOrigin = originStory?.trim() || resolvedVisual?.originStory?.trim() || "";
   const canShowOrigin =
     Boolean(trimmedOrigin) &&
     resolvedMode === "lore" &&
@@ -504,6 +540,7 @@ export function SkillCard({
     "data-size": size,
     "data-card-mode": resolvedMode,
     "data-has-origin": canShowOrigin ? "true" : undefined,
+    "data-rarity": resolvedVisual?.rarity,
     "data-rare": isRare ? "true" : undefined,
     "data-ex": isEx ? "true" : undefined,
     "data-selected": selected ? "true" : undefined,

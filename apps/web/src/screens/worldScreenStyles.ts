@@ -651,6 +651,19 @@ export const worldScreenCss = `
   display: block;
   flex: none;
 }
+.anc-world-hud__sector-tag {
+  font-size: 0.72rem;
+  padding: 2px 8px 2px 6px;
+}
+.anc-world-hud__sector-tag .anc-wl-sector-tag__tip {
+  left: 0;
+  transform: translateY(-2px);
+  text-align: left;
+}
+.anc-world-hud__sector-tag:hover .anc-wl-sector-tag__tip,
+.anc-world-hud__sector-tag:focus-visible .anc-wl-sector-tag__tip {
+  transform: translateY(0);
+}
 
 .anc-world-hud__badges {
   display: flex;

@@ -233,9 +233,22 @@ export {
 
 export {
   DEFAULT_CLASS_PARTS,
+  extractCreaturePartLooks,
+  getDefaultPartForSlot,
+  getPartVisualAsset,
+  isSafeArtUrl,
+  isUndiscoveredSkillCard,
+  lookupPracticeSkillByName,
   lookupSkillVisual,
+  resolveHiddenPartVisual,
+  resolveSidedPartArtUrls,
+  resolveSkillCardVisual,
   skillCardArtSrc,
   SKILL_VISUAL_LOOKUP,
+  type ResolvedSkillCardVisual,
+  type ServerPartLook,
+  type ServerSkillMetadata,
+  type SkillRarity,
   type SkillVisualInfo,
 } from "./skillLookup";
 export {
