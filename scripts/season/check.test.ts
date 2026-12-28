@@ -1,10 +1,11 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import type { CreatureSkill, Region } from "../../packages/contracts/src/index.ts";
 import { allSkills, type Candidate } from "./candidate";
 import { brokenRules, readingFindings } from "./check";
 import { addUp, type Play } from "./cores";
-import { fightFindings, fightJobs } from "./fightRules";
-import { FIGHTS } from "./limits";
+import { fightFindings, fightJobs, share } from "./fightRules";
+import { FIGHTS, LIMITS } from "./limits";
 import { CIRCLE, measurer, type Tally } from "./measure";
 import { RULES, type RuleName } from "./rules";
 import { makeCandidate, PRACTICE } from "./test.candidate";
@@ -167,3 +168,11 @@ test("the same world always gives the same numbers, however the work is cut up",
   const whole = await play(world, [{ kind: "mixed", from: 0, to: 30 }]);
   expect(await play(world, [{ kind: "mixed", from: 17, to: 30 }, { kind: "mixed", from: 0, to: 17 }])).toEqual(whole);
 });
+
+test("the practice boss is as hard as a boss should be (docs/design/battle.md section 3.5)", async () => {
+  const boss = JSON.parse(readFileSync("content/encounters/region-2-practice-boss.json", "utf8"));
+  const tally = await play({ ...world, ...PRACTICE, bosses: [boss] }, [{ kind: "boss", from: 0, to: FIGHTS.boss }]);
+  const wins = share(tally, "boss").wins;
+  expect(wins).toBeGreaterThanOrEqual(LIMITS.bossWins[0]);
+  expect(wins).toBeLessThanOrEqual(LIMITS.bossWins[1]);
+}, 60_000);

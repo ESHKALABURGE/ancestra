@@ -83,7 +83,7 @@ export function makeCandidate(): Candidate {
     creatures: ["emberoth", "gravorn", "briaroth"].map((classId, i) => ({
       role: i === 0 ? "boss" : "escort",
       style: ["hunter", "guardian", "disruptor"][i],
-      genes: Object.fromEntries(["crown", "eyes", "arms", "mantle", "tail"].map((part) => [part, { skillId: lowest(skills, classId, part, 2), ex: false, exPoints: 0 }])),
+      genes: Object.fromEntries(["crown", "eyes", "arms", "mantle", "tail"].map((part) => [part, { skillId: lowest(skills, classId, part, 2), ex: i === 0, exPoints: 0 }])),
     })),
     ownSkills: [],
   } as unknown as BossEncounter;
