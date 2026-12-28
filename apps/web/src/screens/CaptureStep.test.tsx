@@ -74,7 +74,7 @@ const page = (result: Battle["result"] = "win") => renderToStaticMarkup(<BattleS
 const resultBox = (html: string) => html.slice(html.indexOf('<section class="anc-pn anc-b-end__box"'), html.indexOf('<div class="anc-b-arena'));
 const resultWords = (result?: Battle["result"]) => read(resultBox(page(result)));
 /** While something is undecided, going back means leaving the rest. */
-const LEAVE = { label: "Leave the rest and go back to the map", disabled: false };
+const LEAVE = { label: "Leave and go back to the map", disabled: false };
 const BACK = { label: "Back to the map", disabled: false };
 
 /** The choices for one creature. `energy` is what the player has, so the server's `canPay` matches it. */

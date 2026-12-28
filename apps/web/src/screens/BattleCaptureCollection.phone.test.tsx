@@ -546,7 +546,7 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
     expect(html).toContain("anc-creature__layer");
     expect(html).toContain("No boost: Fair, free");
     expect(html).toContain("3 boosts: Strong, 100 energy");
-    expect(html).toContain("Leave the rest and go back to the map");
+    expect(html).toContain("Leave and go back to the map");
     expect(mainContent(html)).not.toContain(EM_DASH);
 
     // ConfirmButton confirmation state renders clean alert + stacked Yes/Back buttons inside a choice
