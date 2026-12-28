@@ -1724,111 +1724,35 @@ html, body {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--anc-space-lg) var(--anc-space-md);
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 225, 125, 0.45) 0%, rgba(255, 225, 125, 0) 60%),
-    linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-stone) 100%);
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: radial-gradient(ellipse at 50% 30%, #6B4A30, #24160D 75%);
   color: ${ink};
   font-family: var(--anc-font-body);
 }
-.anc-error-panel {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 480px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--anc-space-sm);
-  padding: var(--anc-space-xl) var(--anc-space-lg);
-  border: 3px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
-  text-align: center;
-  box-shadow:
-    inset 0 2px 0 var(--anc-color-white),
-    inset 0 -4px 0 var(--anc-color-parchment-deep),
-    0 6px 0 ${ink};
-}
-.anc-error-page--testing .anc-error-panel {
-  box-shadow:
-    inset 0 2px 0 var(--anc-color-white),
-    inset 0 -4px 0 var(--anc-color-parchment-deep),
-    inset 0 4px 0 var(--anc-color-ember),
-    0 6px 0 ${ink};
-}
-.anc-error-panel__art { line-height: 0; margin-bottom: var(--anc-space-xs); }
+/* The sheet itself is the shared one (softLook.ts). */
+.anc-error-panel, .anc-error-panel * { box-sizing: border-box; }
+.anc-error-panel { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; width: 100%; max-width: 520px; padding: 32px 34px; text-align: center; line-height: 1.45; }
+.anc-error-panel__art { line-height: 0; }
 .anc-error-glyph { display: block; image-rendering: pixelated; }
 .anc-error-glyph__ink { fill: var(--anc-color-ink); }
 .anc-error-glyph__stone { fill: var(--anc-color-stone-tile); }
 .anc-error-glyph__glint { fill: var(--anc-color-gold-bright); }
 .anc-error-glyph__crack { fill: var(--anc-color-ink-soft); }
 .anc-error-glyph__timber { fill: var(--anc-color-timber); }
-.anc-error-panel__tag {
-  padding: 1px 8px;
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-timber);
-  color: var(--anc-color-parchment-light);
-  font-family: var(--anc-font-pixel);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-}
-.anc-error-page--testing .anc-error-panel__tag { background: var(--anc-color-ember); color: var(--anc-color-white); }
-.anc-error-panel__title {
-  margin: var(--anc-space-xs) 0 0;
-  font-family: var(--anc-font-heading);
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: ${ink};
-}
-.anc-error-panel__body { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--anc-color-ink-soft); max-width: 36ch; }
-.anc-error-panel__label {
-  margin: var(--anc-space-xs) 0 0;
-  font-family: var(--anc-font-pixel);
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  color: var(--anc-color-ink-soft);
-}
-.anc-error-panel__reason {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-stone-light);
-  box-shadow: inset 0 2px 0 var(--anc-color-stone-dark);
-  font-family: var(--anc-font-numeric);
-  font-size: 0.9rem;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.anc-error-panel__actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--anc-space-sm);
-  margin-top: var(--anc-space-sm);
-}
-.anc-error-panel__actions .anc-button { width: 100%; }
-.anc-error-panel__status { min-height: 1.2em; margin: 0; font-size: 0.85rem; color: var(--anc-color-ink-soft); }
-.anc-error-panel__details {
-  box-sizing: border-box;
-  width: 100%;
-  resize: vertical;
-  font-family: var(--anc-font-numeric);
-  font-size: 0.8rem;
-}
+.anc-error-panel__title { margin: 0; font: 800 1.75rem/1.2 var(--anc-font-heading); }
+.anc-error-panel__body { margin: 0; max-width: 34ch; font-size: 1.06rem; text-wrap: balance; }
+.anc-error-panel__reason { width: 100%; margin: 0; padding: 12px 16px; border-radius: 16px; background: rgba(90, 50, 16, 0.14); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.anc-error-panel__actions { display: grid; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; }
+.anc-error-panel__actions .anc-button { width: 100%; min-height: 50px; }
+.anc-error-panel__status { margin: 0; font-size: 0.94rem; }
+.anc-error-panel__status:empty { display: none; }
+.anc-error-panel__details { width: 100%; padding: 10px 12px; border: 0; border-radius: 14px; resize: vertical; font: 0.85rem/1.4 var(--anc-font-numeric); }
 @media (min-width: ${breakpoints.tablet}px) {
-  .anc-error-panel { padding: var(--anc-space-xxl) var(--anc-space-xl); }
-  .anc-error-panel__title { font-size: 1.85rem; }
-  .anc-error-panel__actions { flex-direction: row; justify-content: center; }
-  .anc-error-panel__actions .anc-button { width: auto; min-width: 180px; }
+  .anc-error-panel__actions { grid-auto-flow: column; }
 }
+@media (max-width: ${PHONE_MAX_WIDTH}) { .anc-error-panel { padding: 26px 20px; } }
 
 /* ==========================================================================
    Daylight Shrine Modal Dialog

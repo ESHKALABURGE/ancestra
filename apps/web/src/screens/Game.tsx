@@ -5,14 +5,13 @@ import { notePage } from "../errors/crash";
 import {
   AppShell,
   Button,
-  Card,
   countUnread,
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  Loading,
   NotificationsDrawer,
   PageFrame,
-  PixelIcon,
   playUiClick,
   resolveMusicZoneForRegion,
   useGlobalAudioWiring,
@@ -46,42 +45,14 @@ const SCREENS: Record<string, ReactNode> = {
   pvp: <PvpScreen />,
 };
 
-/** Sunlit Daylight Shrine loading sanctuary shown while session or player state arrives. */
+/** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
   return (
     <PageFrame title="Ancestra" focusMode>
       <CoreScreenStyles />
-      <div className="anc-core-loader-wrap">
-        <Card tone="highlight" className="anc-core-loader">
-          <div className="anc-core-loader__banner">
-            <PixelIcon name="region" scale={1} />
-            <span>DAYLIGHT SHRINE</span>
-            <PixelIcon name="sparkle" scale={1} />
-          </div>
-          <div className="anc-core-loader__body">
-            <div className="anc-core-loader__stage">
-              <div className="anc-core-loader__pedestal" aria-hidden="true" />
-              <CreatureSprite
-                classId="emberoth"
-                parts={DEFAULT_CLASS_PARTS.emberoth}
-                scale={2}
-                animate="idle"
-                label="Shrine guardian awaiting your return"
-                className="anc-core-loader__sprite"
-              />
-            </div>
-            <h2 className="anc-core-loader__heading">Opening the Sunlit Shrine</h2>
-            <p className="anc-core-loader__status" role="status" aria-live="polite">
-              <span>Loading…</span>
-              <span className="anc-core-loader__dots" aria-hidden="true">
-                <span className="anc-core-loader__dot" />
-                <span className="anc-core-loader__dot" />
-                <span className="anc-core-loader__dot" />
-              </span>
-            </p>
-            <p className="anc-core-loader__hint">Gathering your quests, daily energy, and companions.</p>
-          </div>
-        </Card>
+      <div className="anc-core-loader">
+        <CreatureSprite classId="emberoth" parts={DEFAULT_CLASS_PARTS.emberoth} scale={3} animate="idle" showShadow={false} label="Emberoth" className="anc-core-loader__sprite" />
+        <Loading />
       </div>
     </PageFrame>
   );
@@ -139,14 +110,12 @@ export function GameShellView({
         onMarkAllRead={onMarkAllRead}
       />
     ) : (
-      <Card tone="stone" className="anc-core-notice-card">
-        <p className="anc-core-notice-card__copy">This screen is not built yet.</p>
-        <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
-            Return to Tasks
-          </Button>
-        </div>
-      </Card>
+      <section className="anc-pn anc-note">
+        <p>This screen is not built yet.</p>
+        <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
+          Return to Tasks
+        </Button>
+      </section>
     ));
 
   return (

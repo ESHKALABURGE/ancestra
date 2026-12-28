@@ -10,23 +10,18 @@ import type { api } from "../../../../convex/_generated/api";
 import { AppShell, breakpoints, MIN_TAP_TARGET, softLookCss } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { AskText } from "./AskText";
-import {
-  CORE_COMPACT_PHONE_MAX_WIDTH,
-  CORE_PHONE_MAX_WIDTH,
-  coreScreenCss,
-  CoreScreenStyles,
-} from "./coreScreenStyles";
+import { coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import { feedScreenCss } from "./feedScreenStyles";
 import { FeedScreen, RemoveEntry, type FeedEntry } from "./FeedScreen";
 import { TasksScreen } from "./TasksScreen";
+import { tasksScreenCss } from "./tasksScreenStyles";
 
 vi.mock("convex/react", () => ({
   useQuery: vi.fn(),
   useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));
 
-const PHONE_QUERY = `@media (max-width: ${CORE_PHONE_MAX_WIDTH})`;
-const COMPACT_PHONE_QUERY = `@media (max-width: ${CORE_COMPACT_PHONE_MAX_WIDTH})`;
+const PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH})`;
 
 /** The body of the first `@media` block that starts with `query`, braces matched. */
 function mediaBlock(css: string, query: string): string {
@@ -54,8 +49,7 @@ const EM_DASH = "\u2014";
 const mainContent = (html: string) =>
   (/<main[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? "").replace(/<style[\s\S]*?<\/style>/g, "");
 
-const phoneCss = mediaBlock(coreScreenCss, PHONE_QUERY);
-const compactPhoneCss = mediaBlock(coreScreenCss, COMPACT_PHONE_QUERY);
+const phoneCss = mediaBlock(tasksScreenCss, PHONE_QUERY);
 
 type Me = FunctionReturnType<typeof api.players.me>;
 type TaskList = FunctionReturnType<typeof api.tasks.list>;
@@ -206,17 +200,11 @@ beforeEach(() => {
 });
 
 describe("phone breakpoints for Tasks and Feed (#170)", () => {
-  test("phone breakpoint aligns with AppShell (#169) and portrait breakpoint covers 375px-540px", () => {
-    expect(CORE_PHONE_MAX_WIDTH).toBe(PHONE_MAX_WIDTH);
-    const phoneMax = Number.parseFloat(CORE_PHONE_MAX_WIDTH);
-    const compactMax = Number.parseFloat(CORE_COMPACT_PHONE_MAX_WIDTH);
+  test("one phone breakpoint, the same as the AppShell has (#169), wider than any phone held upright", () => {
+    const phoneMax = Number.parseFloat(PHONE_MAX_WIDTH);
     expect(phoneMax).toBeGreaterThanOrEqual(430);
     expect(phoneMax).toBeLessThan(breakpoints.tablet);
-    expect(compactMax).toBe(540);
-    expect(compactMax).toBeGreaterThanOrEqual(375);
-    expect(compactMax).toBeLessThan(phoneMax);
     expect(phoneCss).not.toBe("");
-    expect(compactPhoneCss).not.toBe("");
   });
 });
 
@@ -256,8 +244,7 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
       </AppShell>,
     );
     expect(dailiesHtml).toContain("data-ancestra-core-screens");
-    expect(dailiesHtml).toContain(`@media (max-width: ${CORE_PHONE_MAX_WIDTH})`);
-    expect(dailiesHtml).toContain(`@media (max-width: ${CORE_COMPACT_PHONE_MAX_WIDTH})`);
+    expect(dailiesHtml).toContain(`@media (max-width: ${PHONE_MAX_WIDTH})`);
     expect(dailiesHtml).toContain("data-tasks-screen");
     expect(dailiesHtml).toContain("Run 5km outdoors");
     expect(coreScreenCss).not.toContain(EM_DASH);

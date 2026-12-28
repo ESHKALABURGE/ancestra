@@ -152,6 +152,6 @@ describe("ErrorPage look (D-82, D-83)", () => {
   test("stylesheet covers the page, pixel rendering and the phone-to-laptop switch", () => {
     expect(kitCss).toContain(".anc-error-page {");
     expect(kitCss).toContain(".anc-error-glyph { display: block; image-rendering: pixelated; }");
-    expect(kitCss).toMatch(/@media \(min-width: 768px\) \{\s*\.anc-error-panel \{/);
+    expect(kitCss).toMatch(/@media \(min-width: 768px\) \{\s*\.anc-error-panel__actions \{ grid-auto-flow: column; \}/);
   });
 });

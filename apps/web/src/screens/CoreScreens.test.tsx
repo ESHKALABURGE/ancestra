@@ -246,14 +246,12 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     vi.useRealTimers();
   });
 
-  test("renders Sunlit Shrine Loading Screen with animated CreatureSprite while me loads", () => {
+  test("shows somebody waiting and one word while the player is looked up", () => {
     serverSays({ me: undefined });
     const html = renderToStaticMarkup(<Game />);
     expect(html).toContain("anc-core-loader");
-    expect(html).toContain("DAYLIGHT SHRINE");
     expect(html).toContain('data-class-id="emberoth"');
     expect(html).toContain("anc-creature--anim-idle");
-    expect(read(html)).toContain("Opening the Sunlit Shrine");
     expect(read(html)).toContain("Loading…");
   });
 

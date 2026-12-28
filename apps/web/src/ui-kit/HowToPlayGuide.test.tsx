@@ -50,7 +50,6 @@ vi.mock("react", async (importOriginal) => {
 import {
   AppShell,
   CLASS_ADVANTAGE_CIRCLE,
-  DAILY_LOOP_STEPS,
   GUIDE_TABS,
   HowToPlayGuide,
   StatusBar,
@@ -188,16 +187,16 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     expect(out).toContain('role="dialog"');
     expect(out).toContain('aria-modal="true"');
     expect(out).toContain('aria-labelledby="anc-guide-title"');
-    expect(out).toContain('aria-describedby="anc-guide-subtitle"');
-    expect(out).toContain("Traveler&#x27;s Field Guide");
-    expect(out).toContain("How to Play Ancestra");
+    expect(out).toContain('<h2 id="anc-guide-title">How to play</h2>');
     expect(out).toContain('role="tablist"');
     expect(out).toContain('role="tabpanel"');
     expect(out).toContain('aria-label="Close How to Play guide"');
     expect(out).toContain("Daily Loop");
     expect(out).toContain("Exploring &amp; Combat");
     expect(out).toContain("Catching &amp; Breeding");
-    expect(out).toContain("Page 1 of 3");
+    // One button leads on: to the next tab, and out after the last one.
+    expect(out).toContain(">Next</button>");
+    expect(html(<HowToPlayGuide open defaultTab="team" onClose={() => {}} />)).toContain(">Got it</button>");
   });
 
   test("includes all 8 agreed Round #359 beginner tips across the 3 tabs with zero em dashes", () => {
@@ -226,25 +225,14 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     for (const markup of renderedTabs) {
       expect(markup).not.toContain("\u2014");
     }
-    for (const step of DAILY_LOOP_STEPS) {
-      expect(step).not.toContain("\u2014");
-    }
   });
 
-  test("renders the daily loop overview on Daily Loop, mystery ? badge on Combat, and Class Advantage Circle on Team", () => {
-    const dailyHtml = html(<HowToPlayGuide open activeTab="daily" />);
-    const dailyText = stripTags(dailyHtml);
-    expect(dailyHtml).toContain("anc-guide__loop");
-    for (const step of DAILY_LOOP_STEPS) {
-      expect(dailyText).toContain(step);
-    }
-
+  test("shows the ? as a card on Combat, and which class beats which on Team", () => {
     const combatHtml = html(<HowToPlayGuide open activeTab="combat" />);
-    expect(combatHtml).toContain("anc-guide__tip--mystery");
     expect(combatHtml).toContain('<span class="anc-guide-q-chip">?</span>');
 
     const teamHtml = html(<HowToPlayGuide open activeTab="team" />);
-    expect(teamHtml).toContain("anc-guide__circle");
+    expect(stripTags(teamHtml)).toContain("Each class beats the next one, and Noctharn beats Thalune.");
     expect(CLASS_ADVANTAGE_CIRCLE).toEqual(["thalune", "emberoth", "briaroth", "gravorn", "zephyrn", "noctharn"]);
     for (const className of ["Thalune", "Emberoth", "Briaroth", "Gravorn", "Zephyrn", "Noctharn"]) {
       expect(teamHtml).toContain(className);
@@ -284,7 +272,7 @@ describe("HowToPlayGuide interactive behavior", () => {
     }
   });
 
-  test("switches tabs via tab click, Next/Back buttons, and arrow/Home/End keys", () => {
+  test("switches tabs via tab click, the Next button, and arrow/Home/End keys", () => {
     const onTabChange = vi.fn();
     const { render, unmount } = mountGuide({ open: true, onClose: () => {}, onTabChange });
 
@@ -333,7 +321,7 @@ describe("HowToPlayGuide interactive behavior", () => {
     tree = render();
     expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("combat");
 
-    // Footer "Next" button advances to "team", then "Back" returns to "combat"
+    // Footer "Next" button advances to "team"
     const buttonsOnCombat = collect(tree).filter((el) => el.type === "button");
     const nextBtn = buttonsOnCombat.find((el) => (el.props as { children?: unknown }).children === "Next");
     expect(nextBtn).toBeDefined();
@@ -341,14 +329,6 @@ describe("HowToPlayGuide interactive behavior", () => {
 
     tree = render();
     expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("team");
-
-    const buttonsOnTeam = collect(tree).filter((el) => el.type === "button");
-    const backBtn = buttonsOnTeam.find((el) => (el.props as { children?: unknown }).children === "Back");
-    expect(backBtn).toBeDefined();
-    (backBtn!.props as { onClick: () => void }).onClick();
-
-    tree = render();
-    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("combat");
 
     unmount();
   });
@@ -381,12 +361,13 @@ describe("HowToPlayGuide interactive behavior", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
 
     // Clicking close X button closes
-    const closeBtn = findByClass(tree, "anc-guide__close")[0];
+    const closeBtn = findByClass(tree, "anc-over__close")[0];
     (closeBtn.props as { onClick: () => void }).onClick();
     expect(onClose).toHaveBeenCalledTimes(3);
 
-    // Clicking footer "Got it" button closes
-    const gotItBtn = collect(tree).find(
+    // On the last tab "Got it" closes
+    const lastTree = render({ open: true, onClose, activeTab: "team" });
+    const gotItBtn = collect(lastTree).find(
       (el) => el.type === "button" && (el.props as { children?: unknown }).children === "Got it",
     );
     expect(gotItBtn).toBeDefined();
@@ -448,7 +429,7 @@ describe("HowToPlayGuide styles and ThemeStyles integration", () => {
   test("ThemeStyles injects howToPlayCss alongside kitCss", () => {
     const out = html(<ThemeStyles />);
     expect(out).toContain(".anc-guide-btn");
-    expect(out).toContain(".anc-guide-backdrop");
+    expect(out).toContain(".anc-guide__panel");
     expect(out).toContain(".anc-guide__circle");
   });
 
@@ -461,11 +442,9 @@ describe("HowToPlayGuide styles and ThemeStyles integration", () => {
     }
   });
 
-  test("includes zero-scroll viewport guards, 44px tap targets, tablet breakpoint, and reduced motion", () => {
+  test("stays inside the window, scrolls by itself when it is long, and its tabs are a finger high", () => {
     expect(howToPlayCss).toContain("max-height: calc(100dvh - 20px)");
     expect(howToPlayCss).toContain("overscroll-behavior: contain");
     expect(howToPlayCss).toContain("min-height: var(--anc-tap)");
-    expect(howToPlayCss).toContain(`@media (min-width: ${breakpoints.tablet}px)`);
-    expect(howToPlayCss).toContain("prefers-reduced-motion: reduce");
   });
 });

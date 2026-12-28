@@ -1,5 +1,4 @@
-// Daylight Shrine & Stone (D-82) Traveler's Field Guide ("How to Play") modal (#526).
-// Covers all 8 agreed Round #359 section 5 beginner tips in 3 zero-scroll tabs on laptop and phone.
+// How to play (#526): the 8 beginner tips agreed in round #359, section 5, on one sheet with three tabs.
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Button } from "./Button";
 import { CLASS_META, type RootClassId } from "./creatureRegistry";
@@ -13,7 +12,6 @@ export interface GuideTip {
   heading: string;
   body: string;
   icon: PixelIconName;
-  tag: string;
   emphasis?: "default" | "mystery" | "circle";
 }
 
@@ -22,14 +20,6 @@ export interface GuideTab {
   label: string;
   tips: readonly GuideTip[];
 }
-
-/** Four-step summary of the daily Ancestra play cycle shown at the top of the Daily Loop tab. */
-export const DAILY_LOOP_STEPS: readonly string[] = [
-  "Real Activity",
-  "Tick Task",
-  "XP & Energy",
-  "Spend Daily",
-];
 
 /** Canonical class advantage circle from docs/decisions/2026-12-27-class-circle.md. */
 export const CLASS_ADVANTAGE_CIRCLE: readonly RootClassId[] = [
@@ -52,14 +42,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         heading: "Earn XP and Energy",
         body: "Do something real, then tick it to earn XP and Energy.",
         icon: "tasks",
-        tag: "Real Life",
       },
       {
         id: "daily-reset",
         heading: "Spend Energy Before Reset",
         body: "Energy lets you walk and explore, and resets to zero every day, so spend it.",
         icon: "sparkle",
-        tag: "Daily Reset",
       },
     ],
   },
@@ -72,21 +60,18 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         heading: "Wild Growth vs. Safe Paths",
         body: "Almost any step can trigger a wild fight: wild growth starts more fights, and safe paths start none.",
         icon: "world",
-        tag: "Exploration",
       },
       {
         id: "skills-and-cooldowns",
         heading: "Skills, Targets, and Cooldowns",
         body: "Pick a skill, then pick a target. Strong skills have turn cooldowns before you can use them again.",
         icon: "pvp",
-        tag: "Combat",
       },
       {
         id: "mystery-cards",
         heading: "Undiscovered Skill Cards",
         body: "A ? card is a skill you have not discovered yet. It reveals once you see it used or own a creature with it.",
         icon: "mystery",
-        tag: "Discovery",
         emphasis: "mystery",
       },
     ],
@@ -100,14 +85,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         heading: "Catching After a Win",
         body: "After a win, try to catch what you beat (one roll each; optional energy boosts raise your odds, though it can still escape).",
         icon: "sparkle",
-        tag: "Capture",
       },
       {
         id: "team-classes",
         heading: "Build a Mixed Team of Three",
         body: "Bring up to three creatures and mix your classes around the class advantage circle.",
         icon: "team",
-        tag: "3v3 Squad",
         emphasis: "circle",
       },
       {
@@ -115,7 +98,6 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         heading: "Breed Two Parents",
         body: "Pick two parents to breed: the baby inherits five skills from them.",
         icon: "crown",
-        tag: "Breeding",
       },
     ],
   },
@@ -265,8 +247,7 @@ export interface HowToPlayGuideProps {
 }
 
 /**
- * Compact, zero-scroll Daylight Shrine "Traveler's Field Guide" modal (#526).
- * Presents all 8 Round #359 beginner tips across 3 scannable tabs with accessible ARIA dialog & tab semantics.
+ * The guide over the page. The button at the bottom leads through the three tabs and closes it after the last one.
  */
 export function HowToPlayGuide({
   open,
@@ -299,7 +280,6 @@ export function HowToPlayGuide({
     GUIDE_TABS.findIndex((tab) => tab.id === currentTabId),
   );
   const activeTab = GUIDE_TABS[activeIndex];
-  const isFirstTab = activeIndex === 0;
   const isLastTab = activeIndex === GUIDE_TABS.length - 1;
 
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -320,7 +300,7 @@ export function HowToPlayGuide({
 
   return (
     <div
-      className="anc-guide-backdrop"
+      className="anc-over anc-guide-backdrop"
       role="presentation"
       data-guide-backdrop="true"
       onClick={
@@ -332,41 +312,21 @@ export function HowToPlayGuide({
       }
     >
       <div
-        className={cx("anc-guide", className)}
+        className={cx("anc-pn anc-over__box anc-guide", className)}
         role="dialog"
         aria-modal="true"
         aria-labelledby="anc-guide-title"
-        aria-describedby="anc-guide-subtitle"
         data-active-tab={activeTab.id}
       >
-        <header className="anc-guide__header">
-          <div className="anc-guide__heading-group">
-            <span className="anc-guide__crest" aria-hidden="true">
-              <PixelIcon name="region" scale={2} />
-            </span>
-            <div>
-              <h2 id="anc-guide-title" className="anc-guide__title">
-                Traveler&apos;s Field Guide
-              </h2>
-              <p id="anc-guide-subtitle" className="anc-guide__subtitle">
-                How to Play Ancestra
-              </p>
-            </div>
-          </div>
-          {onClose && (
-            <button
-              type="button"
-              className="anc-guide__close"
-              aria-label="Close How to Play guide"
-              onClick={onClose}
-            >
-              <PixelIcon name="close" scale={1} />
-            </button>
-          )}
-        </header>
+        {onClose && (
+          <button type="button" className="anc-round anc-over__close" aria-label="Close How to Play guide" onClick={onClose}>
+            <PixelIcon name="close" scale={1} />
+          </button>
+        )}
+        <h2 id="anc-guide-title">How to play</h2>
 
-        <div className="anc-guide__tabs" role="tablist" aria-label="How to Play sections">
-          {GUIDE_TABS.map((tab, index) => {
+        <div className="anc-tabs anc-guide__tabs" role="tablist" aria-label="How to Play sections">
+          {GUIDE_TABS.map((tab) => {
             const selected = tab.id === activeTab.id;
             return (
               <button
@@ -377,108 +337,61 @@ export function HowToPlayGuide({
                 aria-selected={selected}
                 aria-controls={`anc-guide-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
-                className="anc-guide__tab"
                 data-guide-tab={tab.id}
                 onClick={() => selectTab(tab.id)}
                 onKeyDown={handleTabKeyDown}
               >
-                <span className="anc-guide__tab-num" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
         </div>
 
-        <div
-          className="anc-guide__panel"
-          role="tabpanel"
-          id={`anc-guide-panel-${activeTab.id}`}
-          aria-labelledby={`anc-guide-tab-${activeTab.id}`}
-        >
-          {activeTab.id === "daily" && (
-            <div className="anc-guide__loop" aria-label="Daily loop overview">
-              {DAILY_LOOP_STEPS.map((step, index) => (
-                <div key={step} className="anc-guide__loop-step">
-                  <span className="anc-guide__loop-num" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span>{step}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
+        <div className="anc-guide__panel" role="tabpanel" id={`anc-guide-panel-${activeTab.id}`} aria-labelledby={`anc-guide-tab-${activeTab.id}`}>
           <ul className="anc-guide__tips">
             {activeTab.tips.map((tip) => (
-              <li
-                key={tip.id}
-                className={cx("anc-guide__tip", tip.emphasis === "mystery" && "anc-guide__tip--mystery")}
-                data-guide-tip={tip.id}
-              >
-                <span className="anc-guide__tip-icon" aria-hidden="true">
+              <li key={tip.id} data-guide-tip={tip.id}>
+                <span className="anc-guide__crest" aria-hidden="true">
                   <PixelIcon name={tip.icon} scale={2} />
                 </span>
-                <div className="anc-guide__tip-content">
-                  <div className="anc-guide__tip-head">
-                    <h3 className="anc-guide__tip-title">{tip.heading}</h3>
-                    <span className="anc-guide__tip-tag">{tip.tag}</span>
-                  </div>
-                  <p className="anc-guide__tip-body">{renderTipBody(tip)}</p>
+                <div>
+                  <h3>{tip.heading}</h3>
+                  <p>{renderTipBody(tip)}</p>
                 </div>
               </li>
             ))}
           </ul>
 
           {activeTab.id === "team" && (
-            <div className="anc-guide__circle" aria-label="Class advantage circle">
-              <div className="anc-guide__circle-head">
-                <h3 className="anc-guide__circle-title">Class Advantage Circle</h3>
-                <span className="anc-guide__circle-note">Beats next, loops to Thalune (Wanderyn is neutral)</span>
-              </div>
-              <div className="anc-guide__circle-chain">
-                {CLASS_ADVANTAGE_CIRCLE.map((classId, index) => {
-                  const meta = CLASS_META[classId];
-                  return (
-                    <span key={classId} className="anc-guide__circle-item">
-                      <span className={cx("anc-guide__circle-pill", `anc-guide__circle-pill--${classId}`)}>
-                        <PixelIcon name={meta.icon} scale={1} />
-                        <span>{meta.name}</span>
-                      </span>
-                      <span className="anc-guide__circle-arrow" aria-hidden="true">
-                        {index === CLASS_ADVANTAGE_CIRCLE.length - 1 ? "\u21BA" : ">"}
-                      </span>
+            <div className="anc-guide__circle">
+              <p>Each class beats the next one, and {CLASS_META[CLASS_ADVANTAGE_CIRCLE[CLASS_ADVANTAGE_CIRCLE.length - 1]].name} beats {CLASS_META[CLASS_ADVANTAGE_CIRCLE[0]].name}.</p>
+              <ol>
+                {CLASS_ADVANTAGE_CIRCLE.map((classId) => (
+                  <li key={classId} data-class={classId}>
+                    <span className="anc-guide__stone" aria-hidden="true">
+                      <PixelIcon name={CLASS_META[classId].icon} scale={2} />
                     </span>
-                  );
-                })}
-              </div>
+                    {CLASS_META[classId].name}
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
         </div>
 
-        <footer className="anc-guide__footer">
-          <span className="anc-guide__progress">
-            Page {activeIndex + 1} of {GUIDE_TABS.length}
-          </span>
-          <div className="anc-guide__actions">
-            {!isFirstTab && (
-              <Button variant="secondary" size="small" onClick={() => selectTab(prevGuideTabId(activeTab.id))}>
-                Back
-              </Button>
-            )}
-            {!isLastTab && (
-              <Button variant="secondary" size="small" onClick={() => selectTab(nextGuideTabId(activeTab.id))}>
-                Next
-              </Button>
-            )}
-            {onClose && (
-              <Button variant="primary" size="small" onClick={onClose}>
+        <div className="anc-guide__go">
+          {isLastTab ? (
+            onClose && (
+              <Button variant="primary" onClick={onClose}>
                 Got it
               </Button>
-            )}
-          </div>
-        </footer>
+            )
+          ) : (
+            <Button variant="primary" onClick={() => selectTab(nextGuideTabId(activeTab.id))}>
+              Next
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

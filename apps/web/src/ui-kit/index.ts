@@ -197,7 +197,6 @@ export {
   HowToPlayGuide,
   GuideTriggerIcon,
   GUIDE_TABS,
-  DAILY_LOOP_STEPS,
   CLASS_ADVANTAGE_CIRCLE,
   nextGuideTabId,
   prevGuideTabId,
