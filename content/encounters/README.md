@@ -2,7 +2,7 @@
 
 **Owner:** Justin (`@justincimafranca10`)
 
-One file for each kind of ground in each region, named after both: `region-2-land.json`. Open ground and wild growth use the land table, and shallow water has its own (`docs/design/world.md` section 6). The choices behind them are in `docs/decisions/2026-12-27-encounter-tables.md`. Region bosses (`D-18`) will be sealed files here too.
+One file for each kind of ground in each region, named after both: `region-2-land.json`. Open ground and wild growth use the land table, and shallow water has its own (`docs/design/world.md` section 6). The choices behind them are in `docs/decisions/2026-12-27-encounter-tables.md`. Region bosses (`D-18`) are kept here too, as sealed files that nobody can read (`docs/design/battle.md` section 3.5).
 
 | Field | What it means |
 |---|---|
@@ -17,3 +17,12 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 | `groupSizes`, `creatures` | How many at once, and which. A `weight` of 2 comes up twice as often as a weight of 1. |
 
 `npm test` checks every table against Jason's real classes.
+
+## The practice boss
+
+`region-2-practice-boss.json` is the boss of region 2 until the real one is written. Everyone may read it. It has the same shape as a real boss (`BossEncounter` in `packages/game-rules/src/encounter/boss-encounter.ts`) and fits the same public limits.
+
+- **The boss** is an Emberoth that attacks everyone and burns. It can never be captured.
+- **Its two helpers** can: a Gravorn that shields and heals, and a Briaroth that slows and stuns. Each carries two rare skills that region 2 has anyway. As always, a captured creature arrives without EX.
+- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills won 1 in 8 with very simple play, half with careful play, and 1 in 3 with a mix of the two.
+- **It goes away** before launch: the sealed file of the real boss takes its place, under the same name.

@@ -1,0 +1,42 @@
+{
+  "id": "region-2-boss",
+  "sharpness": 0.6,
+  "captureModifier": 0,
+  "exValue": 8,
+  "creatures": [
+    {
+      "role": "boss",
+      "style": "hunter",
+      "genes": {
+        "crown": { "skillId": "furnace-horns", "ex": true, "exPoints": 0 },
+        "eyes": { "skillId": "burning-stare", "ex": true, "exPoints": 0 },
+        "arms": { "skillId": "sunforged-blades", "ex": true, "exPoints": 0 },
+        "mantle": { "skillId": "sunrise-wings", "ex": true, "exPoints": 0 },
+        "tail": { "skillId": "furnace-flail", "ex": true, "exPoints": 0 }
+      }
+    },
+    {
+      "role": "escort",
+      "style": "guardian",
+      "genes": {
+        "crown": { "skillId": "mountain-crown", "ex": true, "exPoints": 0 },
+        "eyes": { "skillId": "boulder-stare", "ex": true, "exPoints": 0 },
+        "arms": { "skillId": "cliff-breakers", "ex": true, "exPoints": 0 },
+        "mantle": { "skillId": "cliff-wall", "ex": true, "exPoints": 0 },
+        "tail": { "skillId": "mountain-quake", "ex": true, "exPoints": 0 }
+      }
+    },
+    {
+      "role": "escort",
+      "style": "disruptor",
+      "genes": {
+        "crown": { "skillId": "elderwood-antlers", "ex": true, "exPoints": 0 },
+        "eyes": { "skillId": "elderwood-gaze", "ex": true, "exPoints": 0 },
+        "arms": { "skillId": "bramble-grips", "ex": true, "exPoints": 0 },
+        "mantle": { "skillId": "bramble-coat", "ex": true, "exPoints": 0 },
+        "tail": { "skillId": "sprout-tail", "ex": true, "exPoints": 0 }
+      }
+    }
+  ],
+  "ownSkills": []
+}
