@@ -80,13 +80,14 @@ const BACK = { label: "Back to the map", disabled: false };
 
 /** The choices for one creature. `energy` is what the player has, so the server's `canPay` matches it. */
 const choices = (hints: CaptureChoice["hint"][], energy: number): CaptureChoice[] =>
-  [0, 5, 15, 35].map((cost, boosts) => ({ boosts, hint: hints[boosts], energy: cost, canPay: cost <= energy }));
+  [5, 10, 20, 40].map((cost, boosts) => ({ boosts, hint: hints[boosts], energy: cost, canPay: cost <= energy }));
 const toTry = (id: string, className: string, hints: CaptureChoice["hint"][], energy: number): CaptureCreature => ({
   id,
   classId: `made-up-${className.toLowerCase()}`,
   className,
   attempt: null,
   choices: choices(hints, energy),
+  price: { energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 },
 });
 const tried = (id: string, className: string, attempt: Omit<CaptureResult, "creatureId">): CaptureCreature => ({
   id,
@@ -94,6 +95,7 @@ const tried = (id: string, className: string, attempt: Omit<CaptureResult, "crea
   className,
   attempt: { ...attempt, creatureId: attempt.caught ? ("creature-1" as CaptureResult["creatureId"]) : null },
   choices: null,
+  price: null,
 });
 const leftBehind = (id: string, className: string): CaptureCreature => ({
   id,
@@ -101,6 +103,7 @@ const leftBehind = (id: string, className: string): CaptureCreature => ({
   className,
   attempt: null,
   choices: null,
+  price: null,
 });
 const capture = (creatures: CaptureCreature[], details: Partial<CaptureView> = {}): CaptureView => ({
   encounterId,
@@ -125,7 +128,7 @@ test("after a win the result says what can be done, what a boost is, and how muc
   // The rules are one press away, so the creatures and the choices come first on a phone.
   const [, rules] = /<details><summary>How it works<\/summary>([\s\S]*?)<\/details>/.exec(html)!;
   expect(read(rules)).toBe(
-    "Each one gets one try. The first choice is free. A boost can raise the chance, but is never certain, and its energy is spent either way. " +
+    "Each one gets one try. Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain. " +
       "From the lowest chance to the highest: Slim, Fair, Good, Strong.",
   );
   expect(askedAboutCapture).toEqual([{ encounterId }]);
@@ -134,23 +137,23 @@ test("after a win the result says what can be done, what a boost is, and how muc
 test("each creature that can be tried has one choice for each number of boosts, with its word and its price", () => {
   serverSays({ capture: TWO_TO_TRY, me: me(20) });
   expect(buttonsIn(page())).toEqual([
-    { label: "Try to capture Wild Cedar 1. No boost: Fair, free", disabled: false },
-    { label: "Try to capture Wild Cedar 1. 1 boost: Good, 5 energy", disabled: false },
-    { label: "Try to capture Wild Cedar 1. 2 boosts: Good, 15 energy", disabled: false },
-    { label: "Try to capture Wild Cedar 1. 3 boosts: Strong, 35 energy", disabled: true },
-    { label: "Try to capture Wild Cedar 2. No boost: Slim, free", disabled: false },
-    { label: "Try to capture Wild Cedar 2. 1 boost: Slim, 5 energy", disabled: false },
-    { label: "Try to capture Wild Cedar 2. 2 boosts: Fair, 15 energy", disabled: false },
-    { label: "Try to capture Wild Cedar 2. 3 boosts: Fair, 35 energy", disabled: true },
+    { label: "Try to capture Wild Cedar 1. No boost: Fair, 5 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 1. 1 boost: Good, 10 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 1. 2 boosts: Good, 20 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 1. 3 boosts: Strong, 40 energy", disabled: true },
+    { label: "Try to capture Wild Cedar 2. No boost: Slim, 5 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 2. 1 boost: Slim, 10 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 2. 2 boosts: Fair, 20 energy", disabled: false },
+    { label: "Try to capture Wild Cedar 2. 3 boosts: Fair, 40 energy", disabled: true },
     LEAVE,
   ]);
   // What can be seen says the same: the boosts as lit gems, the word, and the price.
   const seen = [...page().matchAll(/<span class="anc-cap__boosts" aria-hidden="true">([\s\S]*?)<\/span><span class="anc-cap__hint">(\w+)<\/span><span class="anc-cap__price">([\s\S]*?)<\/span>/g)];
   expect(seen.slice(0, 4).map(([, gems, word, price]) => [gems.match(/data-lit/g)?.length ?? 0, word, price.replace(/<svg[\s\S]*?<\/svg>/g, "")])).toEqual([
-    [0, "Fair", "Free"],
-    [1, "Good", "5"],
-    [2, "Good", "15"],
-    [3, "Strong", "35"],
+    [0, "Fair", "5"],
+    [1, "Good", "10"],
+    [2, "Good", "20"],
+    [3, "Strong", "40"],
   ]);
 });
 
@@ -183,21 +186,34 @@ test("a choice the player cannot pay for cannot be pressed and says why, and the
   serverSays({ capture: TWO_TO_TRY, me: me(20) });
   const text = resultWords();
   expect(text).toContain(
-    "Try to capture Wild Cedar 1. 3 boosts: Strong, 35 energy You do not have enough energy: it costs 35 and you have 20. " +
-      "Wild Cedar 2 Your chance, and what it costs Try to capture Wild Cedar 2. No boost: Slim, free",
+    "Try to capture Wild Cedar 1. 3 boosts: Strong, 40 energy You do not have enough energy: it costs 40 and you have 20. " +
+      "Wild Cedar 2 Your chance A try costs 5 energy: nothing new. Try to capture Wild Cedar 2. No boost: Slim, 5 energy",
   );
   expect(text.match(/You do not have enough energy/g)).toHaveLength(2);
+});
+
+test("the price of a try says why in a few marks, and a player who cannot pay any is told so and can leave", () => {
+  const dear = { ...toTry("wild-1", "Cedar", ["Slim", "Fair", "Good", "Good"], 0), price: { energy: 35, newSkills: 3, unknownSkills: 2, rareSkills: 2 } };
+  serverSays({ capture: capture([dear]), me: me(-5) });
+  const text = resultWords();
+  expect(text).toContain("Your chance A try costs 35 energy: 3 new, 2 unknown, 2 rare.");
+  expect([...page().matchAll(/<i aria-hidden="true">([^<]+)<\/i>/g)].map(([, mark]) => mark)).toEqual(["3 new", "2 ?", "2 rare"]);
+  expect(text).toContain("Not enough energy. Do a task, or leave it.");
+  expect(buttonsIn(page()).filter(({ disabled }) => !disabled)).toEqual([LEAVE]);
+  // Somebody who can pay for a try, but not for a boost, is not told to go.
+  serverSays({ capture: capture([toTry("wild-1", "Cedar", ["Slim", "Fair", "Good", "Good"], 5)]), me: me(5) });
+  expect(resultWords()).not.toContain("Not enough energy.");
 });
 
 test("whether a choice can be paid for is the server's word, not the browser's sum", () => {
   // The server says no to one boost, though the energy the screen was last told about would cover it.
   const view = capture([{ ...toTry("wild-1", "Cedar", ["Fair", "Good", "Good", "Strong"], 0) }]);
   serverSays({ capture: view, me: me(50) });
-  expect(buttonsIn(page()).map((button) => button.disabled)).toEqual([false, true, true, true, false]);
+  expect(buttonsIn(page()).map((button) => button.disabled)).toEqual([true, true, true, true, false]);
   // While the player's energy is still loading, the reason is told without it and no energy line is shown.
   serverSays({ capture: view, me: undefined });
   const text = resultWords();
-  expect(text).toContain("1 boost: Good, 5 energy You do not have enough energy. Try to capture Wild Cedar 1. 2 boosts");
+  expect(text).toContain("1 boost: Good, 10 energy You do not have enough energy. Try to capture Wild Cedar 1. 2 boosts");
   expect(text).not.toContain("You have ");
 });
 
@@ -207,13 +223,13 @@ test("a creature that was caught says so, what went on it, and that it is now wi
     me: me(5),
   });
   const text = resultWords();
-  expect(text).toContain("Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Your chance, and what it costs Try to capture");
+  expect(text).toContain("Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Your chance A try costs 5 energy: nothing new. Try to capture");
   // The one that was tried has no choices left; the other still has all of its own.
   expect(buttonsIn(page()).map((button) => button.label)).toEqual([
-    "Try to capture Wild Cedar 2. No boost: Slim, free",
-    "Try to capture Wild Cedar 2. 1 boost: Slim, 5 energy",
-    "Try to capture Wild Cedar 2. 2 boosts: Fair, 15 energy",
-    "Try to capture Wild Cedar 2. 3 boosts: Fair, 35 energy",
+    "Try to capture Wild Cedar 2. No boost: Slim, 5 energy",
+    "Try to capture Wild Cedar 2. 1 boost: Slim, 10 energy",
+    "Try to capture Wild Cedar 2. 2 boosts: Fair, 20 energy",
+    "Try to capture Wild Cedar 2. 3 boosts: Fair, 40 energy",
     LEAVE.label,
   ]);
   expect(text).toContain("Catch them?");
@@ -298,7 +314,7 @@ test("each creature is called what the battle screen called it, by its own id", 
   }
   expect(read(result)).not.toContain("Wild Cedar 1");
   expect(read(result)).toContain("Wild Dune 3 Caught");
-  expect(buttonsIn(html)[0].label).toBe("Try to capture Wild Cedar 2. No boost: Fair, free");
+  expect(buttonsIn(html)[0].label).toBe("Try to capture Wild Cedar 2. No boost: Fair, 5 energy");
 });
 
 test("while a try is on its way the step says the roll is being made, and nothing can be pressed", () => {
@@ -348,7 +364,7 @@ test("a creature the player chose to leave says so, not that their day ended", (
 test("CaptureStep renders passed custom wild battle parts instead of default class parts", () => {
   serverSays({
     capture: capture([
-      { id: "wild-mixed", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20) },
+      { id: "wild-mixed", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20), price: null },
     ]),
     me: me(20),
   });
@@ -386,7 +402,7 @@ test("CaptureStep renders passed custom wild battle parts instead of default cla
 test("BattleScreen passes the wild creatures' actual resolved battle parts into CaptureStep after a win", () => {
   serverSays({
     capture: capture([
-      { id: "wild-1", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20) },
+      { id: "wild-1", classId: "thalune", className: "Thalune", attempt: null, choices: choices(["Fair", "Good", "Good", "Strong"], 20), price: null },
     ]),
     me: me(20),
   });

@@ -207,7 +207,7 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
       "Creatures hide in wild growth. Paths are safe.",
       "The blue number is what a skill costs. Rest to get mana.",
       "A ? is a skill you have not seen yet.",
-      "Beat it, then try to catch it. You get one try.",
+      "Beat it, then try to catch it. A try costs energy, and you get one.",
       "Take three of different classes. Each beats the next:",
       "Two parents make an egg. The baby takes after them.",
     ];

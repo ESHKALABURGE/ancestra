@@ -620,8 +620,9 @@ function makeCaptureView(caught?: boolean): CaptureView {
               },
         choices:
           caught === undefined
-            ? [{ boosts: 0, hint: "Fair", energy: 0, canPay: true }]
+            ? [{ boosts: 0, hint: "Fair", energy: 15, canPay: true }]
             : null,
+        price: caught === undefined ? { energy: 15, newSkills: 3, unknownSkills: 2, rareSkills: 0 } : null,
       },
     ],
   };
@@ -1226,14 +1227,14 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const tryBtn = findElement(
       openTree,
       (el) =>
-        typeof (el.props as { "aria-label"?: string })["aria-label"] === "string" &&
-        (el.props as { "aria-label": string })["aria-label"].includes("Try to capture"),
+        typeof (el.props as { spokenName?: string }).spokenName === "string" &&
+        (el.props as { spokenName: string }).spokenName.includes("Try to capture"),
     );
     expect(tryBtn).toBeDefined();
 
-    // Pressing capture triggers mystical ritual bloom (D5 -> A5 -> F#5)
+    // Saying yes to a try triggers mystical ritual bloom (D5 -> A5 -> F#5)
     const beforePulse = ctx.oscillators.length;
-    (tryBtn!.props as { onClick: () => void }).onClick();
+    (tryBtn!.props as { onConfirm: () => void }).onConfirm();
     const pulseFreqs = ctx.oscillators
       .slice(beforePulse)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));

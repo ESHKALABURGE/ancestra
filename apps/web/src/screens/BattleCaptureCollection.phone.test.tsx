@@ -251,7 +251,7 @@ const WON_BATTLE: Battle = {
 };
 
 const makeCaptureChoices = (hints: CaptureChoice["hint"][], energy: number): CaptureChoice[] =>
-  [0, 15, 45, 100].map((cost, boosts) => ({
+  [15, 30, 60, 115].map((cost, boosts) => ({
     boosts,
     hint: hints[boosts],
     energy: cost,
@@ -270,6 +270,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Noctharn",
       attempt: null,
       choices: makeCaptureChoices(["Fair", "Good", "Good", "Strong"], 50),
+      price: { energy: 15, newSkills: 3, unknownSkills: 2, rareSkills: 0 },
     } satisfies CaptureCreature,
     {
       id: "wild-2",
@@ -277,6 +278,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Zephyrn",
       attempt: { boosts: 1, energySpent: 15, caught: true, creatureId: "c-new" as never },
       choices: null,
+      price: null,
     } satisfies CaptureCreature,
     {
       id: "wild-3",
@@ -284,6 +286,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Briaroth",
       attempt: { boosts: 0, energySpent: 0, caught: false, creatureId: null },
       choices: null,
+      price: null,
     } satisfies CaptureCreature,
   ],
 };
@@ -544,8 +547,8 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
     expect(html).toContain("anc-b-awards");
     expect([...html.matchAll(/anc-cap__one" data-state="(\w+)"/g)].map(([, state]) => state)).toEqual(["open", "caught", "away"]);
     expect(html).toContain("anc-creature__layer");
-    expect(html).toContain("No boost: Fair, free");
-    expect(html).toContain("3 boosts: Strong, 100 energy");
+    expect(html).toContain("No boost: Fair, 15 energy");
+    expect(html).toContain("3 boosts: Strong, 115 energy");
     expect(html).toContain(">Leave<");
     expect(mainContent(html)).not.toContain(EM_DASH);
 

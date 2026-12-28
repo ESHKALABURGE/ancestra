@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { boostSureWords, boostYesWords } from "./captureWords";
+import { trySureWords, tryYesWords } from "./captureWords";
 import { ConfirmButton, GO_BACK } from "./ConfirmButton";
 import { sureWords } from "./pvpWords";
 
@@ -37,7 +37,7 @@ test("nothing can be pressed while a choice is being sent", () => {
   expect(buttons(page(true, true))).toEqual([["Yes, give up", true], [GO_BACK, true]]);
 });
 
-test("a boosted capture is asked about with the energy it takes", () => {
-  expect(boostSureWords(15)).toBe("Are you sure? 15 energy is spent whether or not the capture works.");
-  expect(boostYesWords(15)).toBe("Yes, spend 15 energy");
+test("a try to catch is asked about with the energy it takes", () => {
+  expect(trySureWords(15)).toBe("Are you sure? 15 energy is spent whether or not the capture works.");
+  expect(tryYesWords(15)).toBe("Yes, spend 15 energy");
 });

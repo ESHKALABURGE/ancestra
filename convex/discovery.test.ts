@@ -539,7 +539,7 @@ test("the capture step and the collection send no skill of a wild creature: only
   expect(result).toBe("win");
   const saved = (await fight.saved())!;
   const capture = (await fight.person.query(api.capture.view, { encounterId: fight.encounterId }))!;
-  expect(capture.creatures.map((creature) => Object.keys(creature).sort())).toEqual([["attempt", "choices", "classId", "className", "id"]]);
+  expect(capture.creatures.map((creature) => Object.keys(creature).sort())).toEqual([["attempt", "choices", "classId", "className", "id", "price"]]);
   expect(capture.creatures[0]).toMatchObject({ id: "wild-1", classId: "test-veil", className: "Test Veil" });
   // Nothing of the wild creature's skills is in it, used or not, and nothing the player has not discovered is anywhere else.
   for (const skill of VEIL_SKILLS) {

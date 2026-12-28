@@ -6,8 +6,6 @@ import { cx } from "../ui-kit/cx";
 import { resolveDefaultClassParts } from "./battleScreenStyles";
 import {
   attemptWords,
-  boostSureWords,
-  boostYesWords,
   cannotPayWords,
   captureLead,
   CAUGHT,
@@ -21,11 +19,17 @@ import {
   leaveRestSureWords,
   LEFT,
   LEFT_BEHIND,
+  priceMarks,
+  priceWords,
+  TOO_LITTLE_ENERGY,
+  trySureWords,
+  tryYesWords,
   leftBehindWords,
   leftWords,
   ROLLING,
   TRY_OR_LEAVE,
   YOUR_CHANCE,
+  type CapturePrice,
   type CaptureResult,
   type CaptureView,
 } from "./captureWords";
@@ -63,6 +67,24 @@ function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classI
         );
       })}
     </ul>
+  );
+}
+
+/** What a try costs and why, in marks: the price, then how many skills are new, unknown and rare. */
+function Price({ price }: { price: CapturePrice }) {
+  return (
+    <span className="anc-cap__why">
+      <span className="anc-sr-only">{priceWords(price)}</span>
+      <span className="anc-cap__price" aria-hidden="true">
+        <PixelIcon name="energy" scale={1} />
+        {price.energy}
+      </span>
+      {priceMarks(price).map((mark) => (
+        <i key={mark} aria-hidden="true">
+          {mark}
+        </i>
+      ))}
+    </span>
   );
 }
 
@@ -125,7 +147,7 @@ export function CaptureStep({
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const undecided = view.creatures.filter(canTry);
   const open = undecided.length > 0;
-  const tryIt = (wildId: string, boosts: number) => {
+  const tryIt = (wildId: string, boosts: number, price: number) => {
     const wild = view.creatures.find(({ id }) => id === wildId)!;
     let answer: (caught: boolean | null) => void = () => {};
     const caught = new Promise<boolean | null>((resolve) => (answer = resolve));
@@ -134,7 +156,7 @@ export function CaptureStep({
     else playCapturePulse();
     send(async () => {
       try {
-        answer((await attempt({ encounterId: view.encounterId, wildId, boosts })).caught);
+        answer((await attempt({ encounterId: view.encounterId, wildId, boosts, price })).caught);
       } finally {
         // A try the server refused has no answer. A promise that has one already keeps it.
         answer(null);
@@ -190,7 +212,9 @@ export function CaptureStep({
                 <p>{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
               ) : (
                 <div className="anc-cap__choices">
-                  <p>{YOUR_CHANCE}</p>
+                  <p>
+                    <span>{YOUR_CHANCE}</span> {creature.price && <Price price={creature.price} />}
+                  </p>
                   {(creature.choices ?? []).map((choice) => {
                     const label = (
                       <>
@@ -201,38 +225,28 @@ export function CaptureStep({
                         </span>
                         <span className="anc-cap__hint">{choice.hint}</span>
                         <span className="anc-cap__price">
-                          {choice.energy === 0 ? (
-                            "Free"
-                          ) : (
-                            <>
-                              <PixelIcon name="energy" scale={1} />
-                              {choice.energy}
-                            </>
-                          )}
+                          <PixelIcon name="energy" scale={1} />
+                          {choice.energy}
                         </span>
                       </>
                     );
-                    const common = { disabled: sending || !choice.canPay, spokenName: choiceSpokenName(name, choice) };
                     return (
                       <div key={choice.boosts} className="anc-cap__choice" title={choice.canPay ? undefined : cannotPayWords(choice.energy, energy)}>
-                        {/* A boost is spent whether or not it works, so it is asked about first. A plain try is free. */}
-                        {choice.energy > 0 ? (
-                          <ConfirmButton
-                            {...common}
-                            label={label}
-                            question={boostSureWords(choice.energy)}
-                            yes={boostYesWords(choice.energy)}
-                            onConfirm={() => tryIt(creature.id, choice.boosts)}
-                          />
-                        ) : (
-                          <Button variant="primary" disabled={common.disabled} aria-label={common.spokenName} onClick={() => tryIt(creature.id, choice.boosts)}>
-                            {label}
-                          </Button>
-                        )}
+                        {/* The energy is spent whether or not it works, so it is asked about first. */}
+                        <ConfirmButton
+                          disabled={sending || !choice.canPay}
+                          spokenName={choiceSpokenName(name, choice)}
+                          variant={choice.boosts === 0 ? "primary" : undefined}
+                          label={label}
+                          question={trySureWords(choice.energy)}
+                          yes={tryYesWords(choice.energy)}
+                          onConfirm={() => tryIt(creature.id, choice.boosts, choice.energy)}
+                        />
                         {!choice.canPay && <span className="anc-sr-only"> {cannotPayWords(choice.energy, energy)}</span>}
                       </div>
                     );
                   })}
+                  {creature.choices?.[0]?.canPay === false && <p className="anc-cap__poor">{TOO_LITTLE_ENERGY}</p>}
                 </div>
               )}
             </section>
