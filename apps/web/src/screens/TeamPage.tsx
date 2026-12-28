@@ -40,7 +40,7 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
         <ManaCost cost={card.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={card.art} name={card.name} facts={card.facts} cost={card.cost} level={card.level} />
+        <MiniCard art={card.art} name={card.name} facts={card.facts} cost={card.cost} level={card.level} ex={ex} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>

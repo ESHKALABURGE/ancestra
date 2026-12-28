@@ -1,0 +1,17 @@
+{
+  "version": "1.1.2",
+  "date": "2026-12-29",
+  "title": "Upright on an iPhone",
+  "notes": [
+    {
+      "kind": "better",
+      "title": "EX shows on a phone",
+      "text": "On a phone, the EX skills of a creature now glow on its cards too, so you see at once which ones are EX."
+    },
+    {
+      "kind": "fixed",
+      "title": "Upright on an iPhone",
+      "text": "In fights on an iPhone, creatures stood upside down or had the wrong size. They stand on their feet again."
+    }
+  ]
+}
