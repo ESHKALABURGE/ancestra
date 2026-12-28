@@ -5,10 +5,15 @@ import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
 import { StatusBar, type StatusBarProps } from "./StatusBar";
 
+/** The signature adventure button, centred and raised in the phone dock (screens.md §3). */
+export const FEATURED_DESTINATION = "world";
+
 /** The five menu destinations with their pixel icons, in dock order (screens.md §3). */
-export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) =>
-  isPixelIconName(item.id) ? { ...item, icon: <PixelIcon name={item.id} /> } : item,
-);
+export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) => ({
+  ...item,
+  ...(isPixelIconName(item.id) && { icon: <PixelIcon name={item.id} /> }),
+  ...(item.id === FEATURED_DESTINATION && { featured: true }),
+}));
 
 /** Pages reached from the header instead of the menu (screens.md §3). */
 export const HEADER_DESTINATIONS: readonly NavItem[] = [
@@ -90,6 +95,10 @@ export interface AppShellProps {
   activeId: string;
   /** Called with a destination id from the menu, bell or profile chip. The app decides how to switch screens. */
   onNavigate?: (id: string) => void;
+  /** Optional override for the header bell (e.g. toggling NotificationsDrawer over the current screen). */
+  onOpenNotifications?: () => void;
+  /** Marks the header bell as open while a notifications drawer sits over the current screen. */
+  notificationsOpen?: boolean;
   status?: AppStatus;
   /** Overrides the screen name in the header (defaults to the destination's label). */
   title?: ReactNode;
@@ -115,6 +124,8 @@ export interface AppShellProps {
 export interface AppShellViewProps {
   activeId: string;
   onNavigate?: (id: string) => void;
+  onOpenNotifications?: () => void;
+  notificationsOpen?: boolean;
   status?: AppStatus;
   title?: ReactNode;
   focusMode?: boolean;
@@ -131,6 +142,8 @@ export interface AppShellViewProps {
 export function AppShellView({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
@@ -152,10 +165,10 @@ export function AppShellView({
         status={
           <StatusBar
             {...status}
-            activeId={activeId}
+            activeId={notificationsOpen ? "notifications" : activeId}
             guideOpen={guideOpen}
             onOpenGuide={onOpenGuide}
-            onOpenNotifications={onNavigate ? () => onNavigate("notifications") : undefined}
+            onOpenNotifications={onOpenNotifications ?? (onNavigate ? () => onNavigate("notifications") : undefined)}
             onOpenProfile={onNavigate ? () => onNavigate("profile") : undefined}
           />
         }
@@ -176,11 +189,14 @@ export function AppShellView({
 /**
  * The app frame every signed-in screen sits in: header with player status, the five-destination
  * menu (collapsible left sidebar on laptop, top bar on tablet, bottom dock on phone) and the main area.
+ * On phone the header and dock stay fixed and only the main area scrolls.
  * Presentational only: pass the player's numbers in `status` and switch screens in `onNavigate`.
  */
 export function AppShell({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
@@ -232,6 +248,8 @@ export function AppShell({
     <AppShellView
       activeId={activeId}
       onNavigate={onNavigate}
+      onOpenNotifications={onOpenNotifications}
+      notificationsOpen={notificationsOpen}
       status={status}
       title={title}
       focusMode={focusMode}
