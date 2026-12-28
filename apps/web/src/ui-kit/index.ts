@@ -285,6 +285,7 @@ export {
   type SkillMetricKind,
 } from "./SkillCardIcons";
 export * from "./audio";
+export { vfxHitTimes } from "./vfx/hitTimes";
 
 export {
   BattleVfxCanvas,

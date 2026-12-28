@@ -9,7 +9,6 @@ import {
   isUndiscoveredSkillCard,
   PixelIcon,
   playBattleOutcome,
-  playCardSelect,
   playMysteryInspect,
   playTargetLock,
   playTurnStart,
@@ -20,6 +19,7 @@ import {
   resolveBattleOutcomeAudio,
   resolvePrimaryBattleEffect,
   resolveSkillCardVisual,
+  soundEffects,
   useAmbientScene,
   useZoneMusic,
   VFX_PLAYBACK_PACE,
@@ -27,6 +27,7 @@ import {
   type CreaturePartSlot,
   type RootClassId,
   type ServerSkillMetadata,
+  type SoundEffect,
   type VfxDirection,
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
@@ -40,6 +41,7 @@ import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
+import { useFightSounds } from "./useFightSounds";
 import { watchedEndings } from "./keptIds";
 
 // A fight against wild creatures (docs/design/battle.md, and screen 6 of docs/design/screens.md).
@@ -136,6 +138,8 @@ export interface CastBeat {
   direction: VfxDirection;
   effectType: BattleEffectType;
   effectKind?: string;
+  /** Everything the skill does, for its sound. Left out when its card cannot be read. */
+  effects?: readonly SoundEffect[];
   skillName: string;
   rare: boolean;
   ex: boolean;
@@ -209,6 +213,7 @@ export function parseEventCastBeats(
         direction,
         effectType: resolvedEffect.effectType,
         effectKind: resolvedEffect.effectKind,
+        ...(matchedCard && !matchedCard.hidden && { effects: soundEffects(matchedCard.effects) }),
         skillName,
         rare,
         ex: event.ex,
@@ -441,9 +446,7 @@ export function BattleScreen({
       playBattleOutcome(outcomeAudio);
     }
   }, [outcomeAudio, outcomeKey]);
-  useEffect(() => {
-    if (fx?.direction === "to-left") playCardSelect(fx.rootClassId, fx.ex);
-  }, [fx]);
+  useFightSounds({ fightId: view.encounterId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: "player" });
   const encounterRef = useRef(view.encounterId);
   useEffect(() => {
     if (encounterRef.current === view.encounterId) return;

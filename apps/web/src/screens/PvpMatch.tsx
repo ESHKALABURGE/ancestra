@@ -7,7 +7,6 @@ import {
   isUndiscoveredSkillCard,
   PixelIcon,
   playBattleOutcome,
-  playCardSelect,
   playCountdownTick,
   playMysteryInspect,
   playTargetLock,
@@ -18,6 +17,7 @@ import {
   resolvePrimaryBattleEffect,
   resolvePvpOutcomeAudio,
   resolveSkillCardVisual,
+  soundEffects,
   useAmbientScene,
   useZoneMusic,
   VFX_PLAYBACK_PACE,
@@ -25,6 +25,7 @@ import {
   type CreaturePartSlot,
   type RootClassId,
   type ServerSkillMetadata,
+  type SoundEffect,
   type VfxDirection,
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
@@ -53,6 +54,7 @@ import {
   type MatchView,
   type Side,
 } from "./pvpWords";
+import { useFightSounds } from "./useFightSounds";
 import { useSending } from "./useSending";
 
 // A live match against another player (cards #130 and #131, docs/design/pvp.md sections 1 and 2.6, screen 6).
@@ -130,6 +132,8 @@ export interface PvpCastBeat {
   direction: VfxDirection;
   effectType: BattleEffectType;
   effectKind?: string;
+  /** Everything the skill does, for its sound. Left out when its card cannot be read. */
+  effects?: readonly SoundEffect[];
   skillName: string;
   rare: boolean;
   ex: boolean;
@@ -206,6 +210,7 @@ export function parsePvpCastBeats(
         direction,
         effectType: resolvedEffect.effectType,
         effectKind: resolvedEffect.effectKind,
+        ...(cardMatch && !isHiddenCard(cardMatch) && { effects: soundEffects(cardMatch.effects) }),
         skillName,
         rare,
         ex: event.ex,
@@ -356,7 +361,7 @@ export function PvpMatch({
   const tickKey = turnKey && yourSeconds >= 1 && yourSeconds <= 5 ? `${turnKey}:${yourSeconds}` : null;
   const outcomeAudio = isEnded && view.status === "over" ? resolvePvpOutcomeAudio(view.result?.youWon) : null;
   const outcomeKey = outcomeAudio ? `${matchId}:${outcomeAudio}` : null;
-  const played = useRef<{ turn: string | null; tick: string | null; outcome: string | null; fx: number }>({ turn: null, tick: null, outcome: null, fx: 0 });
+  const played = useRef<{ turn: string | null; tick: string | null; outcome: string | null }>({ turn: null, tick: null, outcome: null });
 
   useEffect(() => {
     if (turnKey && activeTurn && played.current.turn !== turnKey) playTurnStart(activeTurn.yours);
@@ -372,11 +377,7 @@ export function PvpMatch({
     played.current.outcome = outcomeKey;
     playBattleOutcome(outcomeAudio);
   }, [outcomeAudio, outcomeKey]);
-  useEffect(() => {
-    if (!fx || fx.key === played.current.fx) return;
-    played.current.fx = fx.key;
-    if (fx.direction === "to-left") playCardSelect(fx.rootClassId, fx.ex);
-  }, [fx]);
+  useFightSounds({ fightId: matchId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: view.status === "notStarted" ? "A" : view.youAre });
   const matchRef = useRef(matchId);
   useEffect(() => {
     if (matchRef.current === matchId) return;
