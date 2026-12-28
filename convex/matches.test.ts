@@ -1404,6 +1404,25 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(timedOut((await saved(t)).events)).toEqual([]);
   });
 
+  test("a move chosen for a turn that is over is not played for the next one: it came late over a bad line, or from a second tab", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 1 });
+    const chosen = await turnOf(game);
+    const late = { ...attack(chosen.view), seen: chosen.view.eventCount };
+    await outwait(t);
+    const other = await turnOf(game);
+    expect(other.mover).not.toBe(chosen.mover);
+    await game[other.mover].person.mutation(api.matches.move, { ...attack(other.view), seen: other.view.eventCount });
+    // The same creature's turn again, and the same skill would be fine. But it was chosen for another moment.
+    const again = await turnOf(game);
+    expect(again.mover).toBe(chosen.mover);
+    const before = await saved(t);
+    await expect(game[again.mover].person.mutation(api.matches.move, late)).rejects.toThrow("That turn is over already.");
+    expect(await saved(t)).toEqual(before);
+    const answer = await game[again.mover].person.mutation(api.matches.move, { ...attack(again.view), seen: again.view.eventCount });
+    expect(answer.eventsFrom).toBe(again.view.eventCount);
+  });
+
   test("a timer that goes off after the match has ended does nothing", async () => {
     const t = emptyGame();
     const game = await started(t, { size: 2 });

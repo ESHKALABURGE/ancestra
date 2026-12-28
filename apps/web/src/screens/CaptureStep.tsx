@@ -6,7 +6,6 @@ import { cx } from "../ui-kit/cx";
 import { resolveDefaultClassParts } from "./battleScreenStyles";
 import {
   attemptWords,
-  boostPricesWords,
   boostSureWords,
   boostYesWords,
   cannotPayWords,
@@ -24,15 +23,17 @@ import {
   LEFT_BEHIND,
   leftBehindWords,
   leftWords,
-  NOTHING_LEFT,
   ROLLING,
   TRY_OR_LEAVE,
+  YOUR_CHANCE,
+  type CaptureResult,
   type CaptureView,
 } from "./captureWords";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
 import { fightCardOf, type FightSkill } from "./FightStage";
 import { celebrate } from "./moments/moments";
+import { useCreatureChoices } from "./teamChoice";
 
 // Catching what was beaten, after a win (docs/design/capture.md; the server is convex/capture.ts).
 //
@@ -120,7 +121,6 @@ export function CaptureStep({
   if (!view) return <BackToTheMap sending={sending} onLeave={onLeave} />;
 
   const energy = me?.energy ?? null;
-  const prices = boostPricesWords(view.boostPrices);
   // The server takes the choices away once a creature has been tried or left behind.
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const undecided = view.creatures.filter(canTry);
@@ -144,7 +144,7 @@ export function CaptureStep({
 
   return (
     <div className="anc-cap">
-      {open ? (
+      {open && (
         <div className="anc-cap__lead">
           <p>{captureLead(view.creatures.length)}</p>
           {energy !== null && (
@@ -156,15 +156,11 @@ export function CaptureStep({
           )}
           <details>
             <summary>How it works</summary>
-            <p>{TRY_OR_LEAVE}</p>
-            <p>{GAMBLE_RULES}</p>
             <p>
-              {HINT_RULE} {prices}
+              {TRY_OR_LEAVE} {GAMBLE_RULES} {HINT_RULE}
             </p>
           </details>
         </div>
-      ) : (
-        <p className="anc-cap__lead">{NOTHING_LEFT}</p>
       )}
       {sending && (
         <p className="anc-cap__rolling" role="status">
@@ -189,11 +185,12 @@ export function CaptureStep({
                 <WildSkills skills={wildSkillsById?.[creature.id] ?? []} classId={creature.classId} />
               </div>
               {tried ? (
-                <p>{attemptWords(name, tried)}</p>
+                <Tried attempt={tried} />
               ) : !open ? (
                 <p>{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
               ) : (
                 <div className="anc-cap__choices">
+                  <p>{YOUR_CHANCE}</p>
                   {(creature.choices ?? []).map((choice) => {
                     const label = (
                       <>
@@ -228,7 +225,7 @@ export function CaptureStep({
                             onConfirm={() => tryIt(creature.id, choice.boosts)}
                           />
                         ) : (
-                          <Button disabled={common.disabled} aria-label={common.spokenName} onClick={() => tryIt(creature.id, choice.boosts)}>
+                          <Button variant="primary" disabled={common.disabled} aria-label={common.spokenName} onClick={() => tryIt(creature.id, choice.boosts)}>
                             {label}
                           </Button>
                         )}
@@ -260,6 +257,26 @@ export function CaptureStep({
       ) : (
         <BackToTheMap sending={sending} onLeave={onLeave} />
       )}
+    </div>
+  );
+}
+
+/** What there is to know and to do about a creature that was tried. One that was caught can join the team at once, if there is room. */
+function Tried({ attempt }: { attempt: CaptureResult }) {
+  const creatures = useQuery(api.creatures.list, attempt.creatureId ? {} : "skip");
+  const { full, message, sending, toggle } = useCreatureChoices(creatures ?? []);
+  const caught = creatures?.find(({ id }) => id === attempt.creatureId);
+  const inTeam = caught ? caught.teamPosition !== null : false;
+  const words = inTeam ? "It is in your team now." : attemptWords(attempt);
+  return (
+    <div className="anc-cap__tried">
+      {words && <p>{words}</p>}
+      {caught && !inTeam && !full && caught.locked === null && (
+        <Button disabled={sending} onClick={() => toggle(caught)}>
+          Add to team
+        </Button>
+      )}
+      {message && <p role="status">{message}</p>}
     </div>
   );
 }

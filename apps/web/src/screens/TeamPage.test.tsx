@@ -237,8 +237,8 @@ test("one place says why its numbers are not those of the same skill on another 
     const html = details({ creature: { ...madeUpCreature, name: "Mossy" } });
     expect(html).toMatch(/<input[^>]*maxLength="24"[^>]*value="Mossy"/i);
     expect(html).toContain('aria-label="Save name of Mossy (Emberoth)"');
-    expect(html).toContain('aria-label="Clear name of Mossy (Emberoth)"');
-    expect(details()).not.toContain("Clear name");
+    // Nothing to save until something else is typed. An empty name takes it away.
+    expect(html).toMatch(/disabled=""[^>]*aria-label="Save name of Mossy \(Emberoth\)"|aria-label="Save name of Mossy \(Emberoth\)"[^>]*disabled=""/);
   });
 
   test("shows what the server says when it refuses", () => {

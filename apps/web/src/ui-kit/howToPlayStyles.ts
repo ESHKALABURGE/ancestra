@@ -77,14 +77,18 @@ export const howToPlayCss = `
 .anc-guide__tabs > button { min-height: var(--anc-tap); }
 .anc-guide__panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .anc-guide__tips { display: grid; margin: 0; padding: 0; list-style: none; }
-.anc-guide__tips li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 92px; padding: 14px 4px; }
+.anc-guide__tips li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 92px; padding: 14px 4px; }
 .anc-guide__tips li + li { border-top: 1.5px solid var(--anc-line-soft); }
 .anc-guide__crest, .anc-guide__stone { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 26%, #7A5A3C, #2B190D 76%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 3px #C58F3B, 0 0 0 5px #3A2210, 0 5px 8px rgba(0, 0, 0, 0.4); color: #FFE3A0; }
-.anc-guide h3 { margin: 0 0 3px; font: 800 1.18rem/1.25 var(--anc-font-heading); color: var(--anc-heading-deep); }
-.anc-guide__tips p { font-size: 1.02rem; line-height: 1.4; }
-.anc-guide-q-chip { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(#5A4632, #2B190D); color: #FFE3A0; font: 800 0.94rem/1 var(--anc-font-body); vertical-align: -4px; }
+.anc-guide__tips p { font-size: 1.18rem; font-weight: 700; line-height: 1.35; }
+.anc-guide__q { font: 800 2rem/1 var(--anc-font-heading); }
+.anc-guide__crest img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.anc-guide__crest img[src$=".svg"] { width: 64%; height: 64%; object-fit: contain; }
+.anc-guide__crest > .anc-guide__creature { grid-area: 1 / 1; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--anc-color-parchment-deep); }
+.anc-guide__creature img { border-radius: 0; object-position: 50% 4%; transform: scale(2.1); transform-origin: 50% 10%; }
+.anc-guide__crest > .anc-guide__creature + .anc-guide__creature { width: 72%; height: 72%; transform: translate(62%, 36%); box-shadow: 0 0 0 2px var(--anc-color-gold-bright), 0 0 0 3.5px var(--anc-color-ink); }
 .anc-guide__circle { margin-top: 8px; padding: 16px 18px 12px; border-radius: 22px; background: linear-gradient(#5B4028, #33200F); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6); color: #F6E3BC; text-align: center; }
-.anc-guide__circle ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 14px 0 0; padding: 0; list-style: none; font: 700 0.94rem/1.3 var(--anc-font-body); }
+.anc-guide__circle ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font: 700 0.94rem/1.3 var(--anc-font-body); }
 .anc-guide__circle li { position: relative; display: grid; justify-items: center; gap: 10px; }
 .anc-guide__circle li + li::before { content: ""; position: absolute; left: -6px; top: 21px; width: 12px; height: 12px; transform: rotate(45deg); border: solid #E8B95A; border-width: 3px 3px 0 0; }
 .anc-guide__circle [data-class="thalune"] .anc-guide__stone { background: radial-gradient(circle at 38% 26%, #7FC3E6, var(--anc-color-class-thalune) 45%, #0C2A40); }
@@ -99,15 +103,18 @@ export const howToPlayCss = `
 
 @media (max-width: ${breakpoints.tablet - 0.02}px) {
   .anc-guide { gap: 14px; padding: 18px 16px 18px; }
-  .anc-guide .anc-guide__tabs > button { padding: 0 2px; font-size: 0.74rem; }
-  .anc-guide__tips li { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; min-height: 68px; padding: 9px 6px; }
+  .anc-guide__tips li { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; min-height: 84px; padding: 9px 6px; }
   .anc-guide__crest, .anc-guide__stone { width: 42px; height: 42px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px #C58F3B, 0 0 0 3.5px #3A2210; }
-  .anc-guide h3 { font-size: 0.98rem; }
-  .anc-guide__tips p { font-size: 0.94rem; line-height: 1.35; }
+    .anc-guide__tips p { font-size: 1.06rem; }
   .anc-guide__circle { padding: 10px 2px 8px; font-size: 0.88rem; }
-  .anc-guide__circle p { padding: 0 12px; text-wrap: balance; }
-  .anc-guide__circle ol { margin-top: 10px; font-size: 0.69rem; }
+  .anc-guide__circle ol { font-size: 0.75rem; letter-spacing: -0.02em; }
   .anc-guide__circle li { gap: 7px; }
   .anc-guide__circle li + li::before { left: -4px; top: 17px; width: 7px; height: 7px; border-width: 2px 2px 0 0; }
+}
+@media (max-width: 374px) {
+  .anc-guide { gap: 10px; }
+  .anc-guide__tips li { grid-template-columns: 50px minmax(0, 1fr); min-height: 60px; padding: 6px 2px; }
+  .anc-guide__tips p { font-size: 0.98rem; line-height: 1.25; }
+  .anc-guide__circle ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 0; }
 }
 `;

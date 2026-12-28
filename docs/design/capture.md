@@ -42,6 +42,7 @@ The numbers stay hidden (`D-19`). The player sees **one word** for the current c
 - The word is worked out on the server. The browser is never sent the number.
 - The word updates as boosts are added, before the player pays, so they can see whether a boost moves it.
 - Which chances each word covers is a setting. How the words look is Jasper's.
+- A creature that was caught can be added to the team right there with one press, if the team has room. It is never added by itself.
 
 ## 5. No bad-luck protection
 

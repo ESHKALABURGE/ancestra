@@ -342,7 +342,7 @@ function recordForfeitWords(how: RecordContest["how"], reason: RecordContest["fo
  * One finished contest on a record, told from the side of the player whose record it is: what it counts as,
  * against whom, the size and the wager, how it ended, and when. What it counts as is the server's word.
  */
-export function contestWords(contest: RecordContest, record: Pick<RecordView, "player" | "yours"> | { yours: true }): string {
+export function contestWords(contest: RecordContest, record: Pick<RecordView, "player" | "yours"> | { yours: true; wager?: false }): string {
   const subject = record.yours ? "You" : record.player.displayName;
   const opponent = contest.opponent.displayName;
   const forfeiters = contest.forfeitedBy.map((each) => ({
@@ -359,5 +359,6 @@ export function contestWords(contest: RecordContest, record: Pick<RecordView, "p
           ? `${subject} and ${opponent} both forfeited, so it counts as a loss for each`
           : `${subject} lost to ${opponent}`;
   const how = contest.how === "played" ? "It was played to the end." : forfeiters.map(({ name, did }) => `${name} ${did}.`).join(" ");
-  return `${counts}: ${versus(contest.size)}, wager ${energy(contest.wager)} each. ${how} It ended on ${dayAndTime(contest.endedAt)}.`;
+  const wager = "wager" in record ? "" : `, wager ${energy(contest.wager)} each`;
+  return `${counts}: ${versus(contest.size)}${wager}. ${how} It ended on ${dayAndTime(contest.endedAt)}.`;
 }

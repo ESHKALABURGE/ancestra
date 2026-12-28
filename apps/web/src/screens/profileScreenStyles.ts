@@ -72,6 +72,7 @@ export const profileScreenCss = `
   .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
   .anc-profile__tools > .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }
 }
+@media (max-width: 345px) { .anc-profile__skill-name { font-size: 0.86rem; letter-spacing: -0.02em; } }
 `;
 
 let activeProfileStyleMounts = 0;

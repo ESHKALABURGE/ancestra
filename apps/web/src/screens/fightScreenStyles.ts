@@ -111,7 +111,7 @@ export const fightScreenCss = `
 
 /* ---------- the hand ---------- */
 .anc-b-deck { position: relative; z-index: 25; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; padding: 0 24px 26px; }
-.anc-b-say { color: #F6E3BC; }
+.anc-b-say { color: #F6E3BC; overflow-wrap: anywhere; }
 .anc-b-say h2 { margin: 0; color: var(--anc-color-gold-bright); font: 800 1.12rem/1.3 var(--anc-font-heading); }
 .anc-b-say p { margin: 0; font-weight: 600; line-height: 1.3; }
 .anc-b-say:not(.anc-b-say--picked) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -191,6 +191,7 @@ export const fightScreenCss = `
 .anc-b-end__back .anc-ask { width: min(520px, calc(100% - 24px)); }
 .anc-cap__choice .anc-ask { left: 10px; right: 10px; width: auto; }
 .anc-b-awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; margin: 0; padding: 0; list-style: none; }
+.anc-b-awards[data-closer]::before { content: "EX"; align-self: center; color: var(--anc-award); font: 800 1rem/1.2 var(--anc-font-heading); }
 .anc-b-awards li { display: grid; align-content: start; gap: 6px; width: 50px; }
 .anc-b-awards .anc-square { height: 50px; border-radius: 13px; }
 .anc-b-awards .anc-meter { height: 9px; }
@@ -203,7 +204,7 @@ export const fightScreenCss = `
 .anc-cap__lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; font-weight: 700; }
 .anc-cap__energy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 99px; background: var(--anc-gold); box-shadow: 0 0 0 2px var(--anc-rim-dark); color: var(--anc-color-ink); font-size: 1.12rem; }
 .anc-cap details { font-weight: 600; }
-.anc-cap summary { color: var(--anc-link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.anc-cap summary { padding: 10px 4px; color: var(--anc-link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .anc-cap details:not([open]) p { display: none; }
 .anc-cap details[open] { flex-basis: 100%; max-width: 760px; }
 .anc-cap details p { margin-top: 8px; font-size: 1rem; }
@@ -226,6 +227,8 @@ export const fightScreenCss = `
 .anc-cap-skills .anc-square--ex::after { content: none; }
 .anc-cap__choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .anc-cap__choices { min-height: 84px; }
+.anc-cap__choices > p { grid-column: 1 / -1; text-align: center; }
+.anc-cap__tried { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .anc-cap__choice > .anc-button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 84px; padding: 0; border-radius: 18px; }
 .anc-cap__boosts { display: flex; gap: 6px; }
 .anc-cap__boosts i { width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; background: #22140B; box-shadow: inset 0 1px 2px #000, 0 0 0 1.5px #7D6142; }

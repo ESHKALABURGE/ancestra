@@ -99,9 +99,6 @@ export const breedingScreenCss = `
   .anc-over__box.anc-hatched { gap: 10px; padding: 20px 16px 18px; }
   .anc-hatched > .anc-treebtn { left: 10px; top: 10px; }
   .anc-hatched > .anc-fig { --anc-fig: 170; }
-  .anc-hatched .anc-nameform { flex-wrap: nowrap; }
-  .anc-hatched .anc-nameform label { flex-basis: 0; }
-  .anc-hatched .anc-nameform .anc-button { flex: none; }
   .anc-hatched__parts { gap: 8px; }
   .anc-hatched__parts .anc-square { --anc-gem-size: 9px; width: min(56px, 15vw); height: min(56px, 15vw); border-radius: 14px; }
 }

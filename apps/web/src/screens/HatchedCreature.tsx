@@ -4,7 +4,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Button, Rarity, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveCollectionCreatureParts } from "./battleScreenStyles";
-import { NameForm, UNREADABLE } from "./CreatureDetails";
+import { NameField, UNREADABLE } from "./CreatureDetails";
 import { classOf, ClassLine, CreatureFigure, shortName, type OwnCreature } from "./CreatureLook";
 import { celebrate, useShowing } from "./moments/moments";
 import { Over } from "./Over";
@@ -32,10 +32,9 @@ export function HatchedCreature({ creature, onFamily, onClose }: { creature: Own
 export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreature; onFamily: () => void; onClose: () => void }) {
   const rename = useMutation(api.creatures.rename);
   const { message, sending, send } = useSending();
-  /** What stands in the box. "Done" keeps a name that was typed and not saved yet. */
-  const typed = useRef(creature.name ?? "");
-  const name = (name: string) => rename({ creatureId: creature.id, name });
-  const done = () => (typed.current.trim() === (creature.name ?? "") ? onClose() : send(() => name(typed.current).then(onClose)));
+  const [typed, setTyped] = useState(creature.name ?? "");
+  /** Keeps what was typed, then closes. Stays open when the server refuses the name. */
+  const done = () => (typed.trim() === (creature.name ?? "") ? onClose() : send(() => rename({ creatureId: creature.id, name: typed }), undefined, onClose));
   return (
     <Over label="Your egg hatched" className="anc-hatched" onClose={onClose}>
       <TreeButton of={shortName(creature)} onPress={onFamily} />
@@ -60,7 +59,15 @@ export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreat
       ) : (
         <p>{UNREADABLE}</p>
       )}
-      <NameForm key={creature.name} creature={creature} sending={sending} onName={(typed) => send(() => name(typed))} onType={(now) => (typed.current = now)} />
+      <form
+        className="anc-nameform"
+        onSubmit={(event) => {
+          event.preventDefault();
+          done();
+        }}
+      >
+        <NameField typed={typed} onTyped={setTyped} />
+      </form>
       <Button variant="primary" disabled={sending} onClick={done}>
         Done
       </Button>

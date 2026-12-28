@@ -43,10 +43,10 @@ export async function lookForNewVersion(): Promise<boolean> {
   return isOut;
 }
 
-/** A window that lies open, or a field with words in it, would be lost. */
+/** A window that lies open, or a field with words in it, would be lost. A field for a number is never empty: the wager says 0. */
 const somethingHalfDone = () =>
   document.querySelector('[role="dialog"]') !== null ||
-  [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].some((field) => field.value !== "" && !["checkbox", "radio", "range", "hidden"].includes(field.type));
+  [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].some((field) => field.value !== "" && !["checkbox", "radio", "range", "number", "hidden"].includes(field.type));
 
 const kept = {
   get(key: string) {

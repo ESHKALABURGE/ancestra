@@ -129,6 +129,12 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
     expect(rule(phone, '.anc-frame .anc-frame__main:has(> .anc-pv--draft[data-state="going"])')).toContain("env(safe-area-inset-bottom");
   });
 
+  test("one long word of a name breaks, and never pushes the buttons off the screen", () => {
+    expect(pvpHallCss).toMatch(/\.anc-pv \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: break-word;/);
+    expect(pvpHallCss).toMatch(/\.anc-pv h2, \.anc-pv h3 \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/);
+    expect(fightScreenCss).toMatch(/\.anc-b-say \{[^}]*overflow-wrap: anywhere;/);
+  });
+
   test("every button is at least 44px high", () => {
     expect(rule(kitCss, ".anc-button")).toContain("min-height: var(--anc-tap)");
     expect(rule(softLookCss, ".anc-tabs > button")).toContain("min-height: var(--anc-tap)");

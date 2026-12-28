@@ -62,6 +62,7 @@ import {
 import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // A live match against another player (cards #130 and #131, docs/design/pvp.md sections 1 and 2.6, screen 6).
 //
@@ -334,6 +335,7 @@ export function PvpMatch({
   view,
   now,
   onLeave,
+  backTo = "Back to the lobby",
   startWith = null,
   initialInspectedId = null,
   initialLogOpen = false,
@@ -342,6 +344,8 @@ export function PvpMatch({
   view: MatchView;
   now: number;
   onLeave?: () => void;
+  /** What the button for `onLeave` says. */
+  backTo?: string;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
   initialLogOpen?: boolean;
@@ -435,6 +439,10 @@ export function PvpMatch({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [logOpen, inspectedId, waiting]);
 
+  // The next turn can be this player's again, with other cards in the same places.
+  const turnSettled = useSettled(turnKey);
+  const pickSettled = useSettled(waiting);
+
   const name = view.opponent.displayName;
   const shell = {
     style: { "--anc-b-painting": `url("${picture(PVP_ARENA_BACKDROP_SRC)}")` } as CSSProperties,
@@ -520,21 +528,24 @@ export function PvpMatch({
     setWaiting(null);
     setPointedAt(null);
     setInspectedId(null);
-    send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
+    send(() => playMove({ skillId, seen: eventCount, ...(targetId === undefined ? {} : { targetId }) }));
   };
   const press = (move: MoveToShow) => {
     if (!turn) return;
     const does = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
+    if ("send" in does ? !turnSettled() : does.wait === null && !pickSettled()) return;
     playUiClick("soft");
     if ("send" in does) play(does.send.skillId);
     else setWaiting(does.wait);
   };
   const rest = () => {
+    if (!turnSettled()) return;
     playUiClick("confirm");
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
+    if (!turnSettled()) return;
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);
@@ -554,7 +565,8 @@ export function PvpMatch({
   return (
     <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
       <FightScreenStyles />
-      <p role="status">{message}</p>
+      {/* How it ended says more than why the last press came too late. */}
+      <p role="status">{isEnded ? null : message}</p>
       {isEnded && result && (
         <div className="anc-b-end" data-result={result.youWon ? "win" : "loss"}>
           <section className="anc-pn anc-b-end__box" aria-label={`Your match against ${name} is over`}>
@@ -577,7 +589,7 @@ export function PvpMatch({
                     onLeave();
                   }}
                 >
-                  Back to the lobby
+                  {backTo}
                 </Button>
               </div>
             )}
@@ -609,9 +621,10 @@ export function PvpMatch({
       {!isEnded && inARow && (
         <>
           <p className="anc-sr-only">{missed}</p>
-          {inARow[view.youAre] > 0 && (
+          {/* Whoever waits for somebody who has gone away sees that it does not go on for ever. */}
+          {(inARow[view.youAre] > 0 || inARow[them] > 0) && (
             <p className="anc-b-missed" aria-hidden="true">
-              Missed {inARow[view.youAre]} of {view.timedOutTurnsToForfeit}
+              {inARow[view.youAre] > 0 ? `Missed ${inARow[view.youAre]}` : `${name} missed ${inARow[them]}`} of {view.timedOutTurnsToForfeit}
             </p>
           )}
         </>

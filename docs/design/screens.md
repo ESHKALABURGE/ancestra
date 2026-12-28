@@ -24,7 +24,7 @@
 
 ## 3. Navigation Shell (5 Primary Destinations)
 
-The game opens on **Home**: the team in its place, what was ticked today, and the **Explore** button that leads into the world. Every other page has a house button at the top left that leads back to it.
+The game opens on **Home**: the team in its place, what was ticked today, and the **Explore** button that leads into the world. Without energy for a single step that button says **Earn energy** and leads to the tasks, and so does the notice on the map. Every other page has a house button at the top left that leads back to it.
 
 From there players move through **5 primary destinations** (plus top-right quick badges for **Profile** and **Notifications**):
 

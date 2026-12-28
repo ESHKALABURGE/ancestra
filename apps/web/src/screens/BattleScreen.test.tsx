@@ -217,7 +217,7 @@ test("a boss fight that has not started says what entering costs, beside the Fig
   expect(text).not.toContain("Wild creatures!");
   // The cost is said before the button that takes it.
   expect(text).toContain(
-    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back. Fight Run away",
+    "It costs 20 energy, win or lose. Fight Run away",
   );
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: false },
@@ -231,7 +231,7 @@ test("a boss fight that has not started says what entering costs, beside the Fig
 
 test("a player who cannot pay a boss's entry cost is told so, cannot press Fight, and can still run away", () => {
   const boss = bossNotStarted(false);
-  expect(words(boss)).toContain("Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.");
+  expect(words(boss)).toContain("It costs 20 energy. You do not have that much yet.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -240,7 +240,7 @@ test("a player who cannot pay a boss's entry cost is told so, cannot press Fight
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   const boss: Waiting = { ...bossNotStarted(true), entryCost: { energy: 20, canPay: true, opensAgainAt: "03:00" } };
-  expect(words(boss)).toContain("You have already fought this boss today. You can fight it again from 03:00, when your next day starts.");
+  expect(words(boss)).toContain("You fought this boss today. You can again from 03:00.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -489,7 +489,7 @@ test("a fight that has only just begun opens with who goes first, and one that i
 });
 
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
-  ["won", "win", "played", "You won. You stay where you are."],
+  ["won", "win", "played", "Victory"],
   ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],
   ["run from", "fled", "played", "You ran away. You stay where you are."],
   [
@@ -670,7 +670,7 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
   expect(heardButtons(inspectWild1)).toContainEqual({ label: "Close", disabled: false });
   // What a skill does is written out, and a "?" says only that nobody has seen it.
   expect(read(inspectWild1.replaceAll(' aria-hidden="true"', ""))).toContain("Hits all enemies for 18");
-  expect(read(inspectWild1)).toContain("Nobody has shown you this one yet.");
+  expect(read(inspectWild1)).toContain("Not seen yet");
   expect(inspectWild1).not.toContain("hidden:");
 
   // Switching to Enemy 2 replaces the inspector with Enemy 2's 5 MysterySkillCard "?" cards.

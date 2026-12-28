@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { noticeCss } from "../ui-kit/noticeStyles";
 import { callFor, ChallengeCall, type CallAnswers } from "./ChallengeCall";
 import { dismissedCalls } from "./keptIds";
+import type { PvpPage } from "./PvpPages";
 import {
   ADA,
   BEA,
+  CAL,
   buttonsIn,
   challenges,
   DRAFT_NOT_BEGUN,
@@ -22,11 +24,12 @@ import {
   read,
   SECOND,
 } from "./pvpTestKit";
+import { finished, fixture, no, running, tournament } from "./tournamentTestKit";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 let asked: string[] = [];
-const shows = (answers: CallAnswers, { now = NOW, quiet = false } = {}) => {
+const shows = (answers: CallAnswers, { now = NOW, quiet = false, on, fighting }: { now?: number; quiet?: boolean; on?: PvpPage; fighting?: boolean } = {}) => {
   asked = [];
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
@@ -35,10 +38,11 @@ const shows = (answers: CallAnswers, { now = NOW, quiet = false } = {}) => {
     if (name === "challenges:mine") return answers.challenges;
     if (name === "draft:mine") return answers.draft;
     if (name === "matches:view") return answers.match;
+    if (name === "tournaments:current") return answers.tournament ?? null;
     throw new Error(`The call asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
   vi.setSystemTime(now);
-  return renderToStaticMarkup(<ChallengeCall quiet={quiet} onView={() => {}} />);
+  return renderToStaticMarkup(<ChallengeCall quiet={quiet} on={on} fighting={fighting} onView={() => {}} />);
 };
 const names = (html: string) => buttonsIn(html).map(({ label, name }) => name ?? label);
 /** What the player presses on "make it small" or the cross does. */
@@ -98,11 +102,54 @@ describe("the call that somebody challenges you", () => {
 
   test("asks for the draft and the match only while there is one, and not where they are on the screen", () => {
     shows(CHALLENGED);
-    expect(asked).toEqual(["challenges:mine"]);
+    expect(asked).toEqual(["challenges:mine", "tournaments:current"]);
     shows({ challenges: SENDER, draft: DRAFT_NOT_BEGUN, match: null });
     expect(asked).toEqual(["challenges:mine", "draft:mine", "matches:view"]);
     shows({ challenges: SENDER, draft: DRAFT_NOT_BEGUN, match: null }, { quiet: true });
     expect(asked).toEqual(["challenges:mine"]);
+  });
+});
+
+describe("the call of the tournament", () => {
+  const FREE = challenges();
+  const waits = (details = {}) => fixture(1, ADA, BEA, { ready: { ...BEA, yours: false, until: NOW + 42 * SECOND }, ...details });
+  const calls = (view: ReturnType<typeof tournament>): CallAnswers => ({ challenges: FREE, tournament: view });
+
+  test("an opponent who has pressed Ready only waits a minute, so the other one is called on every page but the tournament's", () => {
+    const answers = calls(running({ fixtures: [fixture(0, ADA, CAL), waits()] }));
+    expect(read(shows(answers))).toContain("Bea is ready to play you");
+    expect(shows(answers)).toContain('aria-label="Answer within 42s"');
+    expect(callFor(answers, NOW)).toMatchObject({ page: "tournament", go: "Play" });
+    expect(read(shows(answers, { on: "challenges" }))).toContain("Bea is ready to play you");
+    expect(shows(answers, { on: "tournament" })).toBe("");
+    expect(shows(answers, { fighting: true })).toBe("");
+    expect(read(shows(answers, { now: NOW + 42 * SECOND }))).not.toContain("is ready");
+    // Pressing it again later is a new call, also after this one was closed.
+    close(answers);
+    expect(shows(answers)).toBe("");
+    expect(read(shows(calls(running({ fixtures: [waits({ ready: { ...BEA, yours: false, until: NOW + 50 * SECOND } })] }))))).toContain("Bea is ready");
+  });
+
+  test("tells who could join that one is open, and its players once that it has begun and that they are in the final", () => {
+    const open = tournament({ entrants: [BEA], openedBy: BEA });
+    const mayJoin = { ...open, you: { ...open.you, entered: false, join: { allowed: true, reason: null } } };
+    expect(read(shows(calls(mayJoin)))).toContain("Bea opened a tournament");
+    expect(shows(calls({ ...mayJoin, you: { ...mayJoin.you, join: no("This tournament is full.") } }))).toBe("");
+    expect(shows(calls({ ...mayJoin, you: { ...mayJoin.you, entered: true } }))).toBe("");
+    expect(read(shows(calls(running({ fixtures: [fixture(0, ADA, BEA)] }))))).toContain("The tournament has begun");
+    expect(read(shows(calls(running({ fixtures: [fixture(6, ADA, BEA, { stage: "final" })] }))))).toContain("You are in the final");
+    expect(shows(calls(running({ fixtures: [fixture(0, BEA, CAL)] })))).toBe("");
+    // Who won is told to those who were not in the final.
+    const over = finished({ champion: BEA });
+    const final = (one: typeof ADA, two: typeof ADA) => ({ ...over, you: { ...over.you, entered: true }, fixtures: [fixture(3, one, two, { stage: "final" })] });
+    expect(read(shows(calls(final(BEA, CAL))))).toContain("Bea won the tournament");
+    expect(shows(calls(final(ADA, BEA)))).toBe("");
+  });
+
+  test("an offer comes first, because it does not wait as long", () => {
+    const answers = { ...CHALLENGED, tournament: running({ fixtures: [waits()] }) };
+    expect(read(shows(answers))).toContain("Bea challenges you");
+    expect(read(shows(answers, { on: "challenges" }))).toContain("Bea is ready to play you");
   });
 });
 

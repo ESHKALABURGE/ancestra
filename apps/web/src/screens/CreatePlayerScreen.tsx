@@ -10,6 +10,9 @@ import { useAction } from "./useAction";
 
 export type Starter = FunctionReturnType<typeof api.players.create>;
 
+/** An hour when nearly everybody sleeps, so a player who does not care has nothing to fill in. */
+const DAY_STARTS_AT = "04:00";
+
 /** Shown once, to someone who has signed up but has no player yet. `onMade` gets the creature they were given. */
 export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => void }) {
   const classes = useQuery(api.players.starterChoices);
@@ -18,7 +21,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   const [inviteCode, setInviteCode] = useState("");
   const create = useMutation(api.players.create);
   const [displayName, setDisplayName] = useState("");
-  const [resetTime, setResetTime] = useState("");
+  const [resetTime, setResetTime] = useState(DAY_STARTS_AT);
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
   // Neither the class nor the reset time can be changed later, so the first press only asks.
   const [asking, setAsking] = useState(false);

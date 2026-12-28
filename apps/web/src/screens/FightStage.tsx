@@ -649,7 +649,7 @@ export function Inspector({
                   </span>
                   <span className="anc-tip">
                     <b>{card.part ? `${PART_NAMES[card.part]}: ?` : "?"}</b>
-                    <span>Nobody has shown you this one yet.</span>
+                    <span>Not seen yet</span>
                   </span>
                 </li>
               ) : (

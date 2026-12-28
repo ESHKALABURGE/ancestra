@@ -140,12 +140,10 @@ describe("the matches (3.1, 3.3)", () => {
   test("four entrants play six group matches: everyone plays everyone once", () => {
     const pairings = groupPairings(FOUR, SETTINGS);
     expect(pairings).toEqual([
-      ["tala", "luis"],
-      ["tala", "mira"],
-      ["tala", "noel"],
-      ["luis", "mira"],
-      ["luis", "noel"],
-      ["mira", "noel"],
+      // In rounds, so the two matches of each line can be played at the same time.
+      ["tala", "luis"], ["mira", "noel"],
+      ["tala", "mira"], ["luis", "noel"],
+      ["tala", "noel"], ["luis", "mira"],
     ]);
     for (const player of FOUR) expect(pairings.filter((pair) => pair.includes(player))).toHaveLength(3);
     expect(hasGroupStage(4)).toBe(true);

@@ -48,6 +48,7 @@ import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
 import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
+import { useSettled } from "./useSettled";
 import { watchedEndings } from "./keptIds";
 
 // A fight against wild creatures (docs/design/battle.md, and screen 6 of docs/design/screens.md).
@@ -392,7 +393,7 @@ function ExAwards({ view, names }: { view: Battle; names: ReturnType<typeof batt
   };
   // A skill that just became EX is the news, so it stands apart, large, before the ones that only came closer.
   const lists = [view.exAwards.filter((award) => award.becameEx), view.exAwards.filter((award) => !award.becameEx)];
-  return lists.filter((list) => list.length > 0).map((list, index) => <ul key={index} className="anc-b-awards">{list.map(item)}</ul>);
+  return lists.filter((list) => list.length > 0).map((list, index) => <ul key={index} className="anc-b-awards" data-closer={!list[0]?.becameEx || undefined}>{list.map(item)}</ul>);
 }
 
 const RESULT_WORD = { win: "Victory", loss: "Defeat", fled: "You got away" } as const;
@@ -446,6 +447,9 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
+  // The next turn is this player's again, with other cards in the same places.
+  const turnSettled = useSettled(activeTurnKey);
+  const pickSettled = useSettled(waiting);
   // A fight opens when the player has just started it, and not when they come back to it.
   const startedHere = useRef(false);
   if (view.status === "notStarted") startedHere.current = true;
@@ -611,21 +615,24 @@ export function BattleScreen({
     setWaiting(null);
     setPointedAt(null);
     setInspectedId(null);
-    send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
+    send(() => playMove({ skillId, seen: eventCount, ...(targetId === undefined ? {} : { targetId }) }));
   };
   const press = (move: MoveToShow) => {
     if (!turn) return;
     const next = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
+    if ("send" in next ? !turnSettled() : next.wait === null && !pickSettled()) return;
     playUiClick("soft");
     if ("send" in next) play(next.send.skillId);
     else setWaiting(next.wait);
   };
   const rest = () => {
+    if (!turnSettled()) return;
     playUiClick("confirm");
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
     if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
+    if (!turnSettled()) return;
     const next = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in next) {
       if (!sending) play(next.play.skillId, next.play.targetId);
@@ -651,7 +658,7 @@ export function BattleScreen({
               {view.result === "win" && <PixelIcon name="crown" scale={3} />}
               {view.result ? RESULT_WORD[view.result] : "The fight is over"}
             </h2>
-            <p className="anc-b-end__words">{resultWords(view.result, view.endedBy)}</p>
+            {view.result !== "win" && <p className="anc-b-end__words">{resultWords(view.result, view.endedBy)}</p>}
             {view.exAwards.length > 0 && <ExAwards view={view} names={names} />}
             {/* After a win, the creatures that were beaten can be caught (CaptureStep.tsx). */}
             {view.result === "win" ? (

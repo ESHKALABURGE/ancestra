@@ -53,7 +53,7 @@ export const homeScreenCss = `
   .anc-frame:has(.anc-home) { background-size: 100% 34%, auto, auto, auto 160%; }
   .anc-home__bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 40px 20px 34px; }
   .anc-home__today { justify-content: space-between; gap: 6px; }
-  .anc-home__today .anc-medal { width: 50px; height: 50px; padding: 2px; }
+  .anc-home__today .anc-medal { width: min(50px, calc((100vw - 70px) / 6)); height: auto; aspect-ratio: 1; padding: 2px; }
   .anc-home__bar > .anc-button { width: 100%; min-height: 58px; font-size: 1.38rem; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 640px) {

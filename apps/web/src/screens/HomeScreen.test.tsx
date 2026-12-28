@@ -53,6 +53,14 @@ describe("the first page", () => {
     expect(onOpen.mock.calls.map(([id]) => id)).toEqual(["team", "team", "team", "tasks", "world"]);
   });
 
+  test("with no energy to walk with, the big button leads to where energy comes from", () => {
+    const onOpen = vi.fn();
+    pressables(HomeView(props({ tired: true, onOpen }))).at(-1)?.props.onClick?.();
+    expect(onOpen).toHaveBeenCalledWith("tasks");
+    expect(html({ tired: true })).toContain("Earn energy");
+    expect(html({ tired: true })).not.toContain("Explore");
+  });
+
   test("without a team it says so and leads to where one is chosen", () => {
     const out = html({ team: [], empty: "Nobody here." });
     expect(out).toContain("Nobody here.");

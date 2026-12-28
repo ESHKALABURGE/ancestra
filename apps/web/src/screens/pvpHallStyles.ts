@@ -4,7 +4,8 @@ import { breakpoints } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
 export const pvpHallCss = `
-.anc-pv { display: grid; grid-template-rows: auto; align-content: start; gap: 24px; width: 100%; max-width: 980px; min-height: min(680px, 100%); margin: 0 auto; padding: 26px 40px 28px; }
+.anc-pv { display: grid; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 980px; min-height: min(680px, 100%); margin: 0 auto; padding: 26px 40px 28px; overflow-wrap: break-word; }
+.anc-pv h2, .anc-pv h3 { min-width: 0; overflow-wrap: anywhere; }
 .anc-pv > .anc-tabs { max-width: 620px; width: 100%; margin: 0 auto; }
 .anc-pv-crest { display: grid; place-items: center; flex: none; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #A98AE0, var(--anc-color-plum) 52%, #33205C); box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -6px 10px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 5px #6E4517, 0 5px 8px rgba(0, 0, 0, 0.4); color: var(--anc-color-white); font: 800 1.7rem/1 var(--anc-font-heading); text-shadow: 0 2px 3px rgba(20, 8, 46, 0.8); }
 .anc-pv-crest--foe { background: radial-gradient(circle at 36% 28%, #E58A63, #A5402A 52%, #4A160D); }
@@ -22,7 +23,7 @@ export const pvpHallCss = `
 .anc-pv-more ul { display: grid; gap: 6px; max-width: 680px; margin: 0 auto; padding: 4px 0 4px 18px; }
 
 /* challenge a player */
-.anc-pv-form { display: grid; gap: 22px; }
+.anc-pv-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .anc-pv-lapsed { margin: 0; text-align: center; font-weight: 700; }
 .anc-pv-players { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 210px)); justify-content: center; gap: 20px; }
 .anc-pv-player { display: grid; justify-items: center; align-content: center; gap: 10px; min-width: 0; min-height: 150px; padding: 16px 12px; border: 0; border-radius: 20px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); color: inherit; cursor: pointer; transition: transform 140ms var(--anc-soft-ease), box-shadow 140ms; }
@@ -43,7 +44,8 @@ export const pvpHallCss = `
 .anc-pv-wager label { position: absolute; left: 74px; z-index: 1; display: grid; pointer-events: none; }
 .anc-pv-wager.anc-pv-wager.anc-pv-wager.anc-pv-wager.anc-pv-wager input[type="number"] { width: 100%; height: 46px; padding: 0 34px; border-radius: 99px; color: var(--anc-heading); font: 800 1.45rem/1 var(--anc-font-body); text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .anc-pv-wager input::-webkit-inner-spin-button, .anc-pv-wager input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
-.anc-pv-go { display: grid; justify-items: center; gap: 10px; }
+.anc-pv-go { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; }
+.anc-pv-go > * { max-width: 100%; }
 .anc-pv-go .anc-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 330px; height: 62px; font-size: 1.35rem; }
 
 /* an offer on the table */
@@ -102,7 +104,7 @@ export const pvpHallCss = `
 .anc-pv-reader__words b { display: block; color: var(--anc-heading); font: 800 1.15rem/1.3 var(--anc-font-heading); }
 .anc-pv-reader__do { min-height: 54px; }
 .anc-pv-reader__do p { margin: 0; font-weight: 700; }
-.anc-pv-reader__do .anc-button { width: 100%; height: 54px; font-size: 1.2rem; }
+.anc-pv-reader__do .anc-button { width: 100%; height: auto; min-height: 54px; font-size: 1.2rem; overflow-wrap: anywhere; }
 .anc-pv-foot { position: relative; display: flex; justify-content: center; align-items: start; gap: 30px; }
 .anc-pv-foot .anc-pv-more[open] { flex: 1; }
 .anc-pv-leave .anc-button { min-height: var(--anc-tap); }
