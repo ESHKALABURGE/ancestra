@@ -12,6 +12,8 @@ const css = `
 .anc-mo--medium, .anc-mo--big { position: fixed; inset: 0; z-index: 80; display: grid; align-content: center; justify-items: center; gap: clamp(10px, 2.4vh, 26px); overflow: hidden; pointer-events: none; animation: anc-mo-layer var(--anc-lasts) linear both; }
 .anc-mo[data-covers] { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .anc-mo[data-covers]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, rgba(18, 11, 7, 0.86), rgba(18, 11, 7, 0.96) 75%); }
+/* the page behind knows already who is in the egg */
+.anc-mo[data-moment="hatch"]::before { background: rgba(18, 11, 7, 0.97); }
 .anc-mo--medium > *, .anc-mo--big > * { position: relative; }
 .anc-mo--medium > .anc-mo__light, .anc-mo--big > .anc-mo__light { position: absolute; }
 /* a try lasts as long as the server needs, so it does not fade by the clock */

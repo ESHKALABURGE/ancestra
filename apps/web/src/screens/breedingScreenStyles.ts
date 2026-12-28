@@ -41,7 +41,7 @@ export const breedingScreenCss = `
 .anc-breed__rush small { padding: 1px 7px; border: 1px dashed currentColor; border-radius: 6px; font: 700 0.75rem/1.3 var(--anc-font-body); opacity: 0.85; }
 
 /* who came out of the egg */
-.anc-over__box.anc-hatched { display: grid; justify-items: center; gap: 14px; max-width: 520px; padding: 24px 28px 26px; text-align: center; }
+.anc-over__box.anc-hatched { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; max-width: 520px; padding: 24px 28px 26px; text-align: center; }
 .anc-hatched h2 { padding: 0 50px; }
 .anc-hatched > .anc-fig { --anc-fig: 230; }
 .anc-hatched__parts { display: flex; gap: 12px; margin: 0 0 6px; padding: 0; list-style: none; }
@@ -86,7 +86,10 @@ export const breedingScreenCss = `
 }
 @media (max-width: 767px) {
   .anc-over__box.anc-hatched { gap: 10px; padding: 20px 16px 18px; }
-  .anc-hatched > .anc-fig { --anc-fig: 180; }
+  .anc-hatched > .anc-fig { --anc-fig: 170; }
+  .anc-hatched .anc-nameform { flex-wrap: nowrap; }
+  .anc-hatched .anc-nameform label { flex-basis: 0; }
+  .anc-hatched .anc-nameform .anc-button { flex: none; }
   .anc-hatched__parts { gap: 8px; }
   .anc-hatched__parts .anc-square { --anc-gem-size: 9px; width: min(56px, 15vw); height: min(56px, 15vw); border-radius: 14px; }
 }
