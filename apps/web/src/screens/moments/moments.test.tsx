@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { DEFAULT_CLASS_PARTS } from "../../ui-kit";
 import { lightScene } from "./light";
 import { MomentStyles } from "./momentStyles";
-import { celebrate, fightGoesOn, forgetMoments, FULL_TIMES, LASTS, momentOver, nowShowing, SIZES, stageIsUp, SUSPENSE, takeFirstWin, noteFirstWin, type Moment, type MomentKind, type Star } from "./moments";
+import { celebrate, fightGoesOn, forgetMoments, FULL_TIMES, LASTS, momentOver, nowShowing, SIZES, stageIsUp, SUSPENSE, takeFirstWin, tapAway, noteFirstWin, type Moment, type MomentKind, type Star } from "./moments";
 import { momentWords, OneMoment } from "./MomentStage";
 
 const star = (classId: "gravorn" | "thalune", name: string): Star => ({ classId, parts: DEFAULT_CLASS_PARTS[classId], name });
@@ -61,6 +61,26 @@ describe("the line", () => {
     release();
     await Promise.resolve();
     expect(next()).toBe("opens");
+  });
+
+  test("one tap ends all that a fight brought, but what opened is still told", () => {
+    for (const kind of ["boss", "ex", "ex", "opens", "discovery"] as const) celebrate(MOMENTS[kind]);
+    tapAway(nowShowing()!.key);
+    expect([next(), next(), next()]).toEqual(["discovery", "opens", undefined]);
+    celebrate(MOMENTS.opens);
+    celebrate(MOMENTS.opens);
+    tapAway(nowShowing()!.key);
+    expect(nowShowing()).toBeUndefined();
+  });
+
+  test("a second one of its kind in the same line is short", () => {
+    for (const kind of ["boss", "ex", "ex"] as const) celebrate(MOMENTS[kind]);
+    const shorts = Array.from({ length: 3 }, () => {
+      const { short } = nowShowing()!;
+      next();
+      return short;
+    });
+    expect(shorts).toEqual([false, false, true]);
   });
 
   test("an old key ends nothing", () => {

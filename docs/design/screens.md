@@ -71,7 +71,7 @@ From there players move through **5 primary destinations** (plus top-right quick
 A win, a catch, a creature that gets away, an egg that hatches, a level, something that opens, a skill that turns EX, a new skill, a boss beaten for the first time, a match and a tournament each get a moment (`apps/web/src/screens/moments/`).
 
 - **Small** (a discovery, a level): a sign at the top for a second or so. It takes no taps.
-- **Medium** (a win, a try to catch, a match) and **big** (hatching, EX, a boss, what opens, the tournament): over the whole screen. A tap ends it.
+- **Medium** (a win, a try to catch, a match) and **big** (hatching, EX, a boss, what opens, the tournament): over the whole screen. A tap ends it, and with it the others of the same fight that still wait. What opens is told after it anyway, and goes with a tap of its own.
 - They come one at a time. During a fight only small ones are shown, the others wait for its end.
-- Each kind is long the first three times in a browser, then short. An ordinary win is then only light over the result.
+- Each kind is long the first three times in a browser, then short. A second one of its kind in the same line is short too. An ordinary win is then only light over the result.
 - Everything a moment is about is on the page behind it too. Somebody who wants no motion sees one still picture.

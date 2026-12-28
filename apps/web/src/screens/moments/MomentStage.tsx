@@ -4,8 +4,8 @@ import { cx } from "../../ui-kit/cx";
 import { SkillMedal } from "../SkillPicture";
 import { CLASS_LIGHT, GOLD_LIGHT, type LightKind, type Tint } from "./light";
 import { MomentLight } from "./MomentLight";
-import { Crown, Egg, Shell } from "./MomentShapes";
-import { LASTS, momentOver, SIZES, stageIsUp, SUSPENSE, useShowing, type Moment, type Showing, type SkillShown, type Star } from "./moments";
+import { CRACKS, Crown, Egg, Shell } from "./MomentShapes";
+import { LASTS, momentOver, SIZES, stageIsUp, SUSPENSE, tapAway, useShowing, type Moment, type Showing, type SkillShown, type Star } from "./moments";
 import { MomentStyles } from "./momentStyles";
 
 type Of<Kind extends Moment["kind"]> = Extract<Moment, { kind: Kind }>;
@@ -206,7 +206,6 @@ function Catch({ moment, short, still, lasts, taps, onOver }: Scene<"catch"> & {
 
 /** When the shell breaks, as a share of the whole. The styles of the egg count on it. */
 const BREAKS = 0.45;
-const CRACKS = ["M89 60L78 58L66 68L56 54", "M56 54L44 67L33 55L22 66L12 58", "M56 54L60 38L52 28M44 67L48 82L40 92M66 68L74 82"];
 
 function Hatch({ moment: { creature }, lasts, still }: Scene<"hatch">) {
   const open = useAfter(lasts * BREAKS) || still;
@@ -345,7 +344,7 @@ export function OneMoment({ showing: { key, moment, short } }: { showing: Showin
   const tap = useRef(() => {});
   tap.current = () => {
     if (performance.now() - began < TOO_SOON) return;
-    if (!waits) momentOver(key);
+    if (!waits) tapAway(key);
     setTaps((many) => many + 1);
   };
   useEffect(() => {

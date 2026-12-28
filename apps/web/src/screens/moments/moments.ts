@@ -125,7 +125,9 @@ function next() {
  */
 export function celebrate(moment: Moment): boolean {
   if (stages === 0 || line.length >= LONGEST_LINE) return false;
-  const showing = { key: (lastKey += 1), moment, short: (seen()[moment.kind] ?? 0) >= FULL_TIMES };
+  // A second one of its kind in the same line is short too: three skills that turn EX at once are not three long waits.
+  const another = [on, ...line].some((one) => one?.moment.kind === moment.kind);
+  const showing = { key: (lastKey += 1), moment, short: another || (seen()[moment.kind] ?? 0) >= FULL_TIMES };
   countOne(moment.kind);
   const last = line.findIndex((one) => one.moment.kind === "opens");
   line = moment.kind === "opens" || last < 0 ? [...line, showing] : [...line.slice(0, last), showing, ...line.slice(last)];
@@ -133,11 +135,24 @@ export function celebrate(moment: Moment): boolean {
   return true;
 }
 
-/** The moment with this key is over, or was tapped away. */
+/** The moment with this key is over. */
 export function momentOver(key: number): void {
   if (on?.key !== key) return;
   on = undefined;
   next();
+}
+
+/** Whether a tap on the moment before it leaves this one in line. */
+const staysInLine = ({ kind }: Moment, tapped: MomentKind) => SIZES[kind] === "small" || kind === "catch" || (kind === "opens" && tapped !== "opens");
+/**
+ * The moment with this key was tapped away, and what waits behind it goes with it: one tap for everything a fight
+ * brought. What opened is still told, once, because it is about more than the fight. A second tap ends that too.
+ */
+export function tapAway(key: number): void {
+  if (on?.key !== key) return;
+  const { kind } = on.moment;
+  line = line.filter(({ moment }) => staysInLine(moment, kind));
+  momentOver(key);
 }
 
 /** Called while a fight goes on. */
