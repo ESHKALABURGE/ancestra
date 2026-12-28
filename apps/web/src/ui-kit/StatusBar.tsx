@@ -1,6 +1,10 @@
+import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
+import { SoundToggleButton } from "./audio";
+
+const StatusSoundToggle = memo(SoundToggleButton);
 
 /** Shown wherever a number has not arrived yet. Never a made-up value. */
 export const MISSING_VALUE = "—";
@@ -101,6 +105,7 @@ export function StatusBar({
       <Badge tone="level">
         <span className="anc-status__label">Total Lv</span> <span className="anc-status__num">{formatCount(totalLevel)}</span>
       </Badge>
+      <StatusSoundToggle compact className="anc-status__sound" />
       <button
         type="button"
         className="anc-iconbtn"

@@ -22,8 +22,9 @@ test("each capture boost has to cost more than the one before it", () => {
 });
 
 test("the step and running costs cannot say two different things, and may be left out of the second place", () => {
-  expect(problems(withCosts({ runAway: 3 }))).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);
-  expect(problems({ ...withCosts({ runAway: 3 }), worldMovement: undefined })).toEqual([]);
+  const twice = { ...withCosts({ runAway: 3 }), worldMovement: { movesPerEnergy: 1, runAwayMoves: 2 } };
+  expect(problems(twice)).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);
+  expect(problems({ ...twice, worldMovement: undefined })).toEqual([]);
 });
 
 test("the levels go up one by one, and their sums add up", () => {
