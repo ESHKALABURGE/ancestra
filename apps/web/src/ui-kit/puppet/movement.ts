@@ -1,18 +1,22 @@
 /**
- * How creatures move. "whole": in one piece, with the small bob of docs/decisions/2026-12-27-simple-battle-animation.md.
- * That is the rule. "limbs": the head, arms, cloak and tail move by themselves too (docs/design/art-rig.md section 4).
- * Jasper decides whether that becomes the rule (#587). Until then it can only be tried, in the test tools.
+ * How creatures move. "limbs": the head, arms, cloak and tail move by themselves (docs/design/art-rig.md section 4).
+ * "whole": in one piece, with the small bob of docs/decisions/2026-12-27-simple-battle-animation.md. The test tools can
+ * show either, on one device.
  */
 export type Movement = "whole" | "limbs";
 
 const KEY = "ancestra.movement";
 
+/** What everybody gets who chose nothing. This one word changes it for the whole game. */
+const RULE: Movement = "limbs";
+
 /** What was chosen on this device. Storage can be blocked, and then it is the rule. */
 function chosen(): Movement {
   try {
-    return localStorage.getItem(KEY) === "limbs" ? "limbs" : "whole";
+    const saved = localStorage.getItem(KEY);
+    return saved === "limbs" || saved === "whole" ? saved : RULE;
   } catch {
-    return "whole";
+    return RULE;
   }
 }
 

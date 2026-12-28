@@ -119,7 +119,7 @@ How we keep all 7 class bodies and 150+ modular creature parts looking like one 
 ## 4. EX Shine and Movement (`D-26`)
 
 - **EX Gene Visual Effect (Zero Extra Drawn Assets):** Per `D-26`, EX versions of skills are rendered **programmatically in the browser** on the specific EX part layer (golden silhouette drop-shadow gleam + sparkle overlay at `z = 50`) so every EX gene is visibly distinct without multiplying drawing work by 2×.
-- **The paper puppet:** a creature moves by moving its painted pieces, like a paper puppet. No extra picture is drawn and no picture is changed. **It is off until Jasper says yes** (#587), because it goes further than the rule ([`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md): one small bob and a shake). Until then a creature moves in one piece, and the limbs can be tried on the test server: Profile, Test tools, "How creatures move". The code is in `apps/web/src/ui-kit/puppet/`.
+- **The paper puppet:** a creature moves by moving its painted pieces, like a paper puppet. No extra picture is drawn and no picture is changed. This goes further than the first plan ([`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md): one small bob and a shake). Decision: [`docs/decisions/2026-12-29-creatures-move-like-paper-puppets.md`](../decisions/2026-12-29-creatures-move-like-paper-puppets.md). One word in `movement.ts` takes it back, and the test tools can show both (Profile, Test tools, "How creatures move"). The code is in `apps/web/src/ui-kit/puppet/`.
 
   | File | What is in it |
   | --- | --- |
@@ -127,7 +127,7 @@ How we keep all 7 class bodies and 150+ modular creature parts looking like one 
   | `bones.ts` | Which picture hangs on which bone, and in what order |
   | `idle.ts` | Standing still: breathing, swaying, blinking, floating |
   | `moves.ts` | Every pose and act: attacks, helping skills, being hit, resting, falling, winning |
-  | `movement.ts` | The one switch: a creature in one piece, which is the rule, or limbs that move by themselves |
+  | `movement.ts` | The one switch: limbs that move by themselves, which is the rule, or a creature in one piece |
   | `Puppet.tsx` | Draws the bones and plays the acts |
   | `screens/fightMoves.ts` | Turns what happens in a fight into an act for each creature |
 

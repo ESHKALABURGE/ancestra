@@ -12,7 +12,7 @@ import { movement, tryMovement } from "./movement";
 import { idlesOf } from "./idle";
 import { behindMask, keyframesOf, playOf, STANCES, standing, transformOf, within, type Act, type MoveKind, type Pose } from "./moves";
 
-// The rule is a creature in one piece. All but the last tests here are about the limbs.
+// The rule is limbs that move. The last tests here are about a creature in one piece.
 const rule = movement.kind;
 beforeEach(() => void (movement.kind = "limbs"));
 
@@ -237,23 +237,23 @@ describe("acting", () => {
   });
 });
 
-describe("the rule: a creature moves in one piece", () => {
+describe("the other way: a creature moves in one piece", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  test("that is how it is unless a device chose to try the limbs, also when storage is blocked", async () => {
-    expect(rule).toBe("whole");
+  test("the limbs move unless a device chose otherwise, also when storage is blocked", async () => {
+    expect(rule).toBe("limbs");
     const saved = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value) });
-    tryMovement("limbs");
-    expect([movement.kind, ...saved.values()]).toEqual(["limbs", "limbs"]);
+    tryMovement("whole");
+    expect([movement.kind, ...saved.values()]).toEqual(["whole", "whole"]);
     vi.resetModules();
-    expect((await import("./movement")).movement.kind).toBe("limbs");
+    expect((await import("./movement")).movement.kind).toBe("whole");
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } });
     vi.resetModules();
     const fresh = await import("./movement");
-    expect(fresh.movement.kind).toBe("whole");
-    fresh.tryMovement("limbs");
     expect(fresh.movement.kind).toBe("limbs");
+    fresh.tryMovement("whole");
+    expect(fresh.movement.kind).toBe("whole");
   });
 
   test("it has the small bob, and still strikes, is hit and falls", () => {

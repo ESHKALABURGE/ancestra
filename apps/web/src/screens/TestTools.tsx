@@ -62,7 +62,7 @@ export interface TestToolsViewProps {
 
 const STEPS = [1, 5, 10];
 
-/** Jasper decides whether creatures move their own arms and tail (#587). Here it can be tried, on this device only. */
+/** Shows creatures the other way, on this device only: to compare the two. */
 function MovementChoice() {
   const [kind, setKind] = useState(movement.kind);
   const choose = (next: typeof kind) => {
