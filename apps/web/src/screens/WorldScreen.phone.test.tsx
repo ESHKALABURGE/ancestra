@@ -247,7 +247,7 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(parseFontPx(".anc-lotr-name--locked")).toBeGreaterThanOrEqual(18);
     expect(parseFontPx(".anc-lotr-name--uncharted")).toBeGreaterThanOrEqual(15);
 
-    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-9px)");
+    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-20px)");
     expect(rule(phone, ".anc-lotr-meta-row")).toContain("transform: translateY(9px)");
     expect(rule(phone, ".anc-overmap-beacon__tooltip")).toContain("display: none");
   });

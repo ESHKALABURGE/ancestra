@@ -1698,33 +1698,36 @@ button.anc-region-tile--travel {
     font-size: 13px;
   }
   .anc-lotr-here-group {
-    transform: translateY(-9px);
+    transform: translateY(-20px);
   }
   .anc-lotr-meta-row {
     transform: translateY(9px);
   }
+  /* The map is a third of its size here, so 36 is about 12px. What is only fog says so by itself. */
   .anc-lotr-name--open {
-    font-size: 24px;
-    letter-spacing: 0.07em;
+    font-size: 36px;
+    letter-spacing: 0.01em;
     stroke-width: 4.8px;
   }
   .anc-lotr-here {
-    font-size: 14px;
-    letter-spacing: 0.1em;
+    font-size: 22px;
+    letter-spacing: 0.02em;
     stroke-width: 3.4px;
   }
   .anc-lotr-count {
+    display: none;
     font-size: 16px;
     letter-spacing: 0.08em;
     stroke-width: 3.6px;
   }
   .anc-lotr-name--locked {
-    font-size: 21px;
-    letter-spacing: 0.07em;
+    font-size: 34px;
+    letter-spacing: 0.01em;
     stroke-width: 4.2px;
-    transform: translateY(5px);
+    transform: translateY(18px);
   }
   .anc-lotr-name--uncharted {
+    display: none;
     font-size: 17px;
     letter-spacing: 0.1em;
     stroke-width: 3.4px;
