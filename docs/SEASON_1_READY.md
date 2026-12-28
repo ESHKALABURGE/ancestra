@@ -63,14 +63,7 @@ The test server updating itself (#506) and the laptop steps (#74). They are on t
 
 ## The card lock
 
-It starts once all four have agreed on this list. Work on the cards above does not have to wait for it.
-
-- **A new card is made only if Season 1 cannot open without it:** the game breaks, progress is lost, someone can cheat, a secret leaks, or a line above cannot be finished. It says which of these it is.
-- **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label, no owner and nobody assigned. This includes follow-ups that other rules ask for.
-- **Nobody starts a backlog card until Season 1 is open:** no code, no art and no pull request. Talking about it on the card is fine. If your cards are finished, help with someone else's.
-- **Splitting a card** is fine when the work is already on this list.
-- **Every version 1 card has one owner, who is also the one person assigned to it on GitHub.** This includes the cards where all four decide together: the owner prepares it and makes sure it gets settled.
-- **Playing together needs no card.** We keep playing on the test site.
+The cards are locked to this list once all four have agreed on it. Work on the cards above does not have to wait for that. The rules for new cards, the backlog and owners are in `CLAUDE.md`, under "The cards add up to version 1".
 
 ## What is frozen, and when
 

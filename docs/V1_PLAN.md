@@ -86,7 +86,7 @@ Free-tier limits verified 2026-12-26: Cloudflare Pages + Convex Free comfortably
 
 ## 6. Milestones
 
-No dates. Each milestone ends with something you can open and try. Content (skills, art) is its own track that runs alongside from the start, using placeholder shapes until the real art is ready.
+No deadlines (`D-02`). The only date is the target for the opening, in `docs/SEASON_1_READY.md`. Each milestone ends with something you can open and try. Content (skills, art) is its own track that runs alongside from the start, using placeholder shapes until the real art is ready.
 
 | # | Milestone | You can |
 |---|---|---|
@@ -98,7 +98,7 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 | M5 | Honesty | Object, reply, withdraw, remove your own entry, see notifications and disputed percentage. |
 | M6 | Live PvP | Challenge a relative, wager energy, play a timed match, see the record. |
 | M7 | Tournament | Start a tournament by hand and play it through. |
-| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Tune, generate the seed, open (target: 1 January 2027), then small patches. |
+| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Tune, generate the seed, open, then small patches. |
 
 ## 7. Where tasks live (`D-58`)
 

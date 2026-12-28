@@ -3,7 +3,7 @@ date: 2026-12-28
 owner: Justin (proposes), all four confirm
 status: proposed
 issues: [#508]
-replaces: Once all four agree, the rule in CLAUDE.md that every milestone ends with a playtest card and that "Play version 1 together" is the finish line.
+replaces: Once all four agree, the rule in CLAUDE.md that every milestone ends with a playtest card and that "Play version 1 together" is the finish line. Also the part of D-02 that says we work towards no date: there is now a target for the opening, and still no deadline.
 title: One list says when we are ready for Season 1, and the cards are locked to it
 summary: docs/SEASON_1_READY.md lists what must be true before the Season 1 seed runs and before the real game opens (target: 1 January 2027), each line with one owner. Once all four agree, new cards are made only for something Season 1 cannot open without, everything else waits in a backlog, and the rules are frozen before the seed runs. We still play together on the test site, but playing needs no card.
 ---

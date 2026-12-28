@@ -18,6 +18,7 @@ Four different AIs working in one repo will create conflicting instructions unle
 | Each owner's folders, AI prompt & open questions | `docs/briefs/<owner>.md` | **The ONLY place** an owner's open questions live. |
 | Tasks: what there is to do, who has it, and where it stands | GitHub Issues, shown on the Project board (`D-58`) | **The ONLY place** tasks live. Never keep a task checklist in a file. |
 | Team front-door index | `README.md` and `ROADMAP.md` | Thin signposts with links only — never copy task lists or rules into them. |
+| The finish line for Season 1: what must be true, in which order, the target date and what is frozen when | `docs/SEASON_1_READY.md` | Whether a card is finished is on the board, not there. The card rules are in `CLAUDE.md`. |
 | Detailed locked specs | `docs/design/<area>.md` | Written once a brief's design questions are answered. |
 
 **Mandatory anti-drift check before opening ANY pull request:**
@@ -101,7 +102,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
-**The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** A new version 1 card is made only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file.
+**The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** A new version 1 card is made only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file. Splitting a card is fine when the work is already on the list. Playing together needs no card.
 
 **Everything else is backlog,** follow-ups included. Anyone may add a backlog card at any time, with the `backlog` label and **no owner label and nobody assigned**, so that no agent picks it up. **Nobody starts one, or opens a pull request for one, until Season 1 is open.** If your cards are finished, help with someone else's version 1 card. The reason is in `docs/SEASON_1_READY.md`: the seed generator needs fixed ground.
 
