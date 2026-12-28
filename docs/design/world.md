@@ -61,7 +61,7 @@ The locked region opens when a player has **both**:
 1. beaten the boss, on a fixed tile in the far map of **region 2**, four maps from the start map; and
 2. reached the **total level** for it.
 
-**The level is provisional.** 50 is only a placeholder until Jasper has run the economy simulation. The final number is agreed with Jasper and Justin in #36 and lives in the economy file (`D-47`), so nothing should be built with 50 written into it.
+**The level is 100** (`docs/decisions/2026-12-27-total-level-unlocks.md`). It lives in the economy file (`D-47`), which is Justin's, and it may still change after playtests. So nothing should be built with 100 written into it.
 
 The boss tile stands close to that map's main entrance, because a lost boss fight already costs the entry fee and the walk back. A player who loses may also wake up at the edge of that map, which is a longer walk.
 
@@ -205,7 +205,7 @@ Regions lock and unlock as a whole, so this is always a map in another region. C
 - Exactly: owed energy is what the player spent on the day of that task, minus what they still earned that day after the removal, never below zero. This also covers removing a task from an earlier day.
 - Energy already owed at the start of that day counts as spent on it. Otherwise, removing the task that paid off a debt would wipe the debt.
 - Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
-- Justin is fine with it carrying over. Jasper still has to confirm it for the energy side.
+- Justin is fine with it carrying over. He also answers for the energy side since 28 December (`docs/decisions/2026-12-28-real-life-side-moves-to-justin.md`).
 
 ### 3.4 The penalty: the region stays closed for 1 day
 
@@ -266,7 +266,7 @@ The group decided that every player has their own reset time instead of one midn
 
 - **Chosen once,** when the account is created: a time of day and a time zone. The sign-up screen says clearly that it cannot be changed later.
 - **Fixed afterwards.** Only Kristian can correct it by hand, for a mistake or a move to another time zone.
-- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). When weekly and monthly tasks roll over is Jasper's to set.
+- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). When weekly and monthly tasks roll over is Justin's to set (#89).
 - **The server decides** when a player's day ends. The clock on their phone is never used.
 
 ### 4.1 New saved data
@@ -402,7 +402,7 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 ### 6.4 Checked for abuse
 
-- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 500 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 500 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Justin should include it in the economy simulation and check the EX target (`D-65`).
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
 - **Avoiding fights:** a safe path has gaps, and the content check refuses a map that breaks rule 5 (section 6.3). So nobody leaves the start region without risk.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.

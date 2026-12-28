@@ -1,6 +1,6 @@
 # Real-World Economy & Progression Design (`docs/design/economy.md`)
 
-**Owner:** Justin (`@justincimafranca10`), since 28 December. Jasper decided what is written here so far
+**Owner:** Justin (`@justincimafranca10`), since 28 December. Jasper decided sections 1, 2 and 4
 **Canonical source of numeric values for runtime:** `content/economy.json` (`D-47`, created in `#37`).
 
 ---
@@ -13,7 +13,7 @@
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
 - **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap; lean per-skill target = `115` Energy/skill, `5 × 115 = 575` max theoretical), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
 - **Simultaneous server switch on `#37` merge:** Kristian's server task rewards (`convex/standIns.ts`), movement costs (`energyCosts.walkStep = 1`, `energyCosts.runAway = 2`, paired with Kristian's quiet-step removal in `#365`), fast travel (`energyCosts.fastTravelPerMap = 5`), and Justin's stand-in capture/breeding/boss/wager settings switch to this `×5` scale simultaneously when PR `#255` merges.
-- **Scope note:** Individual task XP/Energy payouts live in `#13`–`#14` and `#76`–`#78`; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
+- **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
 ### 1.1 Single Economy File & Season 1 Unit Economics (`#37`, `D-47`)
 
@@ -74,59 +74,203 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*Note on Total Level & Season 1:* Under the `D-60` curve plus realistic daily, weekly, and monthly task XP (`~130-180 XP/day` per active skill for 80%-100% play across 3-5 skills), Season 1's entire 2-3 month arc plays out cleanly across **Total Level 5 -> 100+** (unlocks at `40 / 60 / 100` in Section 4), while `Total Level 101 -> 495` remains the long-term multi-region prestige climb after Season 1's Final Tournament.
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 50 after 70 to 85 days, for somebody who always does the biggest open task. Section 3.10 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
-## 3. Pattern Skill: Running (Settles `#13`)
+## 3. The five real-life skills (`#14`, `#76` to `#78`)
 
-Decision log: `docs/decisions/2026-12-27-running-skill-template.md`. Running is the **template skill** copied by Tennis (`#14`), Golf (`#76`), Survival (`#77`) and Cooking (`#78`). Energy amounts below match today's `100`-Energy `D-59` pricing guidepost (`×5` whole-number equivalents for `#37` / PR `#255` are shown in parentheses).
+Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It replaces the Running pattern from `#13`. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are separate (`#16`).
 
-### 3.1 Activities (`D-04`)
-1. **Running Sessions** — tracked in **minutes** (no GPS watch or running app required; approximate km equivalents shown for guidance). Splitting a day into two safe shorter sessions (e.g., 15m morning + 20m evening = 35m) combines into **one** matching daily effort tier.
-2. **Mobility & Stretch** — daily warm-up, cooldown, or dedicated stretching session to support injury-free consistency.
+### 3.1 The rules, the same for every skill
 
-### 3.2 Tasks, Rhythms, XP & Energy
+1. **Everyone starts at level 1.** Fitter players tick bigger tasks as they open, so they go faster.
+2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a tournament is only ever extra. No level depends on one.
+3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it.
+4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.8).
+5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
+6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
+7. **A full day pays 115 energy in every skill,** split over its activities. That is the amount the prices in section 1 are built on.
+8. **A smaller tick that is replaced is not a removed tick.** Swapping up on the same day costs nothing and never closes a region (`D-68`).
 
-#### Daily Tasks (`XP + Energy`, `D-52`)
-*Rule for Running Sessions: **pick at most ONE run tier per day** (mutually exclusive — ticking a higher tier replaces a lower one rather than stacking).*
+### 3.2 Running
 
-| Activity | Task (Yes/No Minimum) | Reference Distance | XP | Energy *(5× equiv.)* | Daily Limit |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| Running Sessions | **Easy Run** — run/jog at least 20 minutes | ~2.5–3 km | `40` | `10` *(50)* | Pick **1** run/day |
-| Running Sessions | **Steady Run** — run at least 35 minutes (or combined split day) | ~5 km | `70` | `18` *(90)* | Pick **1** run/day |
-| Running Sessions | **Intervals / Tempo** — 30+ min structured fast/recovery workout | ~4–5 km | `70` | `18` *(90)* | Pick **1** run/day |
-| Mobility & Stretch | **Daily Stretch** — at least 10 minutes of mobility/stretching | — | `25` | `5` *(25)* | 1 / day |
+| Activity | Opens at level | Task | XP | Energy |
+| :--- | :---: | :--- | :---: | :---: |
+| Run | 1 | Ran 1 km | 50 | 90 |
+| Run | 3 | Ran 2 km | 65 | 90 |
+| Run | 6 | Ran 3 km | 80 | 90 |
+| Run | 10 | Ran 5 km | 105 | 90 |
+| Run | 15 | Intervals or hills, 30 minutes | 125 | 90 |
+| Run | 19 | Ran 8 km | 145 | 90 |
+| Run | 24 | Ran 10 km | 175 | 90 |
+| Run | 35 | Ran 15 km | 225 | 90 |
+| Run | 50 | Ran a half marathon | 300 | 90 |
+| Run | 75 | Ran a marathon | 600 | 90 |
+| Body care | 1 | Stretched for 10 minutes | 25 | 25 |
+| Body care | 8 | Strength exercises, 15 minutes | 30 | 25 |
+| Body care | 29 | Strength exercises, 30 minutes | 45 | 25 |
 
-- **Running daily per-skill cap:** **`95 XP`** and **`23` Energy** (`18 + 5`; scales cleanly to `115` under `×5`).
-- **Overall account daily Energy cap:** **None / uncapped (`D-59`)** — logging all 5 skills at `23` Energy each earns up to `115` Energy/day, hitting the `100` Energy typical active-day guidepost cleanly at ~85% across 5 skills.
+- A distance can be one run or several on the same day. The half marathon (21 km) and the marathon (42 km) are in one go.
+- A treadmill, run and walk in turns, and rolling in a wheelchair all count.
+- Strength exercises can be anything for the legs, hips, back or core. No gym is needed.
 
-#### Weekly Tasks (`XP Only · 0 Energy`, `D-52`) — Progressive Level Milestones
-*Base weekly tasks are open from Lv 1. Higher-level volume milestones unlock automatically as your Running level grows, giving fitter players extra **XP-only** progression without forcing heavier daily mileage or inflating daily Energy.*
+### 3.3 Tennis
 
-| Unlocks At | Weekly Task (Yes/No Minimum) | XP | Energy | Limit |
-| :---: | :--- | :---: | :---: | :---: |
-| **Lv 1** | **Weekly Long Run** — one continuous run of 50+ minutes (~8 km) | `175` | `0` | 1 / week |
-| **Lv 1** | **Weekly Consistency** — complete 3+ runs in the calendar week | `125` | `0` | 1 / week |
-| **Lv 10** *(optional)* | **Strong Week** — accumulate 150+ total running minutes (~20 km) in the week | `120` | `0` | 1 / week |
-| **Lv 25** *(optional)* | **Endurance Week** — accumulate 225+ total running minutes (~30 km) in the week | `180` | `0` | 1 / week |
-| **Lv 50** *(optional)* | **Veteran Week** — accumulate 300+ total running minutes (~40 km) in the week | `250` | `0` | 1 / week |
+| Activity | Opens at level | Task | XP | Energy |
+| :--- | :---: | :--- | :---: | :---: |
+| Practice | 1 | Wall or footwork practice, home is fine | 35 | 60 |
+| Practice | 4 | Serve training, 30 minutes | 45 | 60 |
+| Practice | 12 | Serve training, 60 minutes | 55 | 60 |
+| Practice | 28 | Serve training, 90 minutes | 75 | 60 |
+| Play | 1 | Rallied with someone | 60 | 55 |
+| Play | 1 | Played a doubles match | 70 | 55 |
+| Play | 1 | Played a singles match | 80 | 55 |
+| Play | 8 | Played for 90 minutes | 130 | 55 |
+| Play | 16 | Played a best-of-three match | 185 | 55 |
+| Play | 22 | Played two matches | 220 | 55 |
+| Play | 35 | Played a club or league match | 295 | 55 |
+| Play | 50 | Played in a tournament | 400 | 55 |
 
-#### Monthly Tasks (`XP Only · 0 Energy`, `D-52`)
+- Practice at home is at least 15 minutes: hitting against a wall, footwork, or swings without a ball. Rallying is at least 30 minutes with somebody.
+- A match is at least one full set. "Best of three" counts however it ends, so winning in two sets is not worse than winning in three.
+- A club or league match is one that somebody organised, and so is a tournament. The size does not matter.
 
-| Monthly Task (Yes/No Minimum) | XP | Energy | Limit |
+### 3.4 Golf
+
+| Activity | Opens at level | Task | XP | Energy |
+| :--- | :---: | :--- | :---: | :---: |
+| Practice | 1 | Putting or chipping, home is fine | 45 | 60 |
+| Practice | 1 | Went to the driving range | 55 | 60 |
+| Practice | 7 | Short game practice, 30 minutes | 75 | 60 |
+| Practice | 15 | Golf practice, 60 minutes | 90 | 60 |
+| Practice | 28 | Golf practice, 90 minutes | 115 | 60 |
+| Play | 1 | Played a few holes | 80 | 55 |
+| Play | 4 | Played 9 holes | 125 | 55 |
+| Play | 11 | Played 18 holes | 185 | 55 |
+| Play | 20 | Played 18 holes and kept score | 260 | 55 |
+| Play | 35 | Played 18 holes away from my usual course | 330 | 55 |
+| Play | 50 | Played in a golf competition | 420 | 55 |
+
+- Putting or chipping is at least 15 minutes, on a carpet if need be. The driving range is at least one bucket. A few holes means three or more.
+- The 30, 60 and 90 minutes of practice can be any mix, at home, at the range or on the course.
+- A simulator counts for every task, and so does riding in a cart.
+- "Away from my usual course" can be the same other course every time.
+
+### 3.5 Survival
+
+| Activity | Opens at level | Task | XP | Energy |
+| :--- | :---: | :--- | :---: | :---: |
+| Water | 1 | Drank 6 glasses of water | 20 | 40 |
+| Water | 9 | Drank 8 glasses of water | 35 | 40 |
+| Water | 20 | Drank water, no sugary drinks today | 45 | 40 |
+| Sleep | 1 | Slept 6 hours, naps count | 20 | 40 |
+| Sleep | 5 | Slept 7 hours, naps count | 35 | 40 |
+| Sleep | 14 | Went to sleep when I planned to | 45 | 40 |
+| Sleep | 30 | No phone for 30 minutes before sleep | 65 | 40 |
+| Food | 1 | Ate a proper meal | 20 | 35 |
+| Food | 3 | Ate fruit or vegetables | 30 | 35 |
+| Food | 17 | A proper meal and no fast food today | 45 | 35 |
+| Food | 25 | A proper meal, no sweets or chips today | 55 | 35 |
+| Food | 38 | Ate vegetables in two meals | 70 | 35 |
+
+- **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the task.
+- **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned to" is the time you chose yourself, whatever that is.
+- **Food:** what you ate over the day, whoever made it. A proper meal is one that fills you, not a snack.
+- The tasks with "no" also need the meal or the water. **Eating or drinking nothing never pays.** Tick them at the end of your day. Tick the plain one earlier if you want the energy first, because the energy is the same.
+
+### 3.6 Cooking
+
+| Activity | Opens at level | Task | XP | Energy |
+| :--- | :---: | :--- | :---: | :---: |
+| Cook | 1 | Cooked something simple | 45 | 85 |
+| Cook | 3 | Cooked a one-pan meal | 60 | 85 |
+| Cook | 6 | Cooked a hot meal with vegetables | 70 | 85 |
+| Cook | 10 | Cooked a main and a side | 85 | 85 |
+| Cook | 14 | Cooked for two people or two meals | 105 | 85 |
+| Cook | 20 | Cooked a new recipe | 130 | 85 |
+| Cook | 27 | Cooked a meal from scratch | 145 | 85 |
+| Cook | 36 | Cooked a dish from another country | 165 | 85 |
+| Cook | 50 | Cooked three courses | 220 | 85 |
+| Kitchen | 1 | Cleaned up the kitchen | 25 | 30 |
+| Kitchen | 8 | Prepared another meal for tomorrow | 30 | 30 |
+| Kitchen | 23 | Prepared food for the next three days | 38 | 30 |
+
+- Cooking means making it yourself from ingredients, hot or cold. A rice cooker, microwave or camping stove is fine. Only warming up a ready meal is not cooking.
+- "From scratch" means no ready-made sauce or mix. "Another country" means a kitchen that is not the one you normally cook from.
+- Cleaning up means the dishes and the counters, also after a meal somebody else cooked.
+- The two "prepared" tasks are for other food than the meal you ticked under Cook. Leftovers are not a second task.
+
+### 3.7 Weekly and monthly tasks
+
+The same six for every skill. They pay **XP only** (`D-52`). Any daily task of that skill makes the day count, so a stretch or cleaning up the kitchen is enough.
+
+| Rhythm | Opens at level | Task | XP |
+| :--- | :---: | :--- | :---: |
+| Weekly | 1 | 3 days this week | 125 |
+| Weekly | 12 | 4 days this week | 175 |
+| Weekly | 22 | 5 days this week | 180 |
+| Weekly | 32 | 6 days this week | 250 |
+| Monthly | 1 | 12 days this month | 400 |
+| Monthly | 18 | 18 days this month | 350 |
+
+These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. When the week and the month turn over is settled in `#89`.
+
+### 3.8 One thing is never ticked twice
+
+- **The serves inside a match are not serve training,** and putting during a round is not putting practice. Practice is its own session.
+- **Making food is Cooking. What you ate over the whole day is Survival.** Eating the dinner you cooked is not another Cooking task, and cooking it is not a Survival one. So the same fact is never ticked twice.
+- **Cooking for two meals and preparing tomorrow's meal** need two different dishes.
+- **Stretching and strength exercises belong to Running only,** also after tennis or golf.
+
+### 3.9 It has to work for everyone
+
+| Who | How it works for them |
+| :--- | :--- |
+| Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
+| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays its full energy share. Treadmills and simulators count. |
+| Living alone | "For two people **or two meals**". |
+| Fasting | One proper meal is enough, at any hour. Water after sunset counts for the day it falls in. |
+| Injured, ill or on a rest day | Stretching counts, and so does practice at home. There are no streaks. A missed day costs that day and nothing more. |
+| Using a wheelchair | Rolling the distance counts as running it. |
+| Somebody else cooks | Food in Survival still counts, and cleaning up counts in Cooking. |
+| Food and health | Nothing is about weight or calories. Whatever you take for your health never breaks a "no" task. |
+| Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens after about four full weeks of running, sooner than for anybody who runs less. |
+
+### 3.10 The balance check
+
+A golf round pays more than a glass of water, because people play it twice a week and drink every day. So the XP follows how often people really do each thing in a full week: running 5 days and body care 7, tennis practice 6 and play 3, golf practice 5 and play 2, Survival every day, cooking and the kitchen 6. With that, all five skills climb at the same speed.
+
+**Level in one skill after this many days.** Each box says: full weeks / 80% of them / 60% of them.
+
+| Skill | 7 | 14 | 28 | 42 | 56 | 90 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Running | 9 / 8 / 6 | 15 / 13 / 9 | 24 / 21 / 16 | 35 / 30 / 23 | 43 / 38 / 28 | 58 / 53 / 42 |
+| Tennis | 9 / 8 / 6 | 15 / 13 / 10 | 24 / 22 / 16 | 35 / 31 / 23 | 42 / 38 / 29 | 57 / 52 / 41 |
+| Golf | 9 / 7 / 6 | 15 / 13 / 10 | 24 / 21 / 16 | 34 / 30 / 22 | 41 / 38 / 28 | 55 / 51 / 41 |
+| Survival | 9 / 8 / 6 | 15 / 13 / 10 | 25 / 21 / 17 | 35 / 31 / 24 | 42 / 38 / 29 | 56 / 51 / 41 |
+| Cooking | 9 / 7 / 6 | 15 / 13 / 10 | 25 / 21 / 17 | 35 / 30 / 23 | 42 / 37 / 29 | 56 / 51 / 41 |
+
+**Total level that opens something** (section 4):
+
+| Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
-| **Monthly Consistency** — log 12+ runs in the calendar month | `400` | `0` | 1 / month |
-| **Monthly Volume** — accumulate 500+ running minutes (~65 km) in the month | `350` | `0` | 1 / month |
+| 5 skills, full weeks | day 7 | day 12 | day 21 |
+| 4 skills at 80% | day 11 | day 17 | day 30 |
+| 3 skills at 80% | day 15 | day 25 | day 45 |
+| 3 skills at 60% | day 20 | day 31 | day 64 |
 
-*Effective XP pace:* Daily tasks cap at `95 XP/day` (`70` Steady/Intervals + `25` Stretch). Adding Lv 1 weekly (`~43 XP/day` averaged) and monthly (`~25 XP/day` averaged) milestones gives a dedicated daily runner up to `~150–163 XP/day` (and `~80–115 XP/day` for a realistic 3–5 runs/week player), fitting the `D-60` level curve cleanly.
+- **Something new keeps opening.** At a full week, the longest wait in the first four weeks is 4 to 7 days, depending on the skill. In weeks 5 to 8 it is 7 to 13 days for four of the skills. In Running nothing opens between level 35 (about day 43) and level 50 (about day 70).
+- **These are the fastest speeds.** The check assumes everybody always does the biggest task that is open. From level 50 that means a half marathon or a tournament every time, which nobody does. So after about two months real players are slower than this table.
+- **Beyond 90 days is not checked.** The numbers are looked at again after the playtest (`#137`).
 
-### 3.3 Anti-Padding & Abuse Check (`CLAUDE.md` Rule 4)
-1. **Clear yes/no fact with minimum?** Yes — every task specifies exact minutes (20m, 35m, 30m, 10m, 50m, 150m+, etc.) or count (3+ runs, 12+ runs).
-2. **Can one workout be ticked twice?** No — the three daily run tiers are mutually exclusive (only one counts per day), preventing a single run from stacking Easy + Steady + Intervals.
-3. **Can splitting a run cheese extra XP or Energy?** No — split sessions combine into one daily tier, and higher-level weekly tiers require full cumulative weekly minutes (`150+ / 225+ / 300+ min`) and pay XP only (`0` Energy).
-4. **Does it overlap Tennis, Golf, Survival, or Cooking?** No — dedicated running + running mobility only.
-5. **Can someone tick with almost no effort?** No — shortest daily run requires 20 continuous minutes; stretch requires 10 full minutes; shared honesty feed (`D-11`) covers verification.
+### 3.11 Checked for abuse
+
+- **Splitting:** one tick for each activity a day, so two short runs pay once.
+- **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They do pay the full energy, which is the price of rule 6.
+- **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
+- **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP, energy on a weekly or monthly task, and a task without a reward or a reward without a task.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
@@ -137,24 +281,27 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 
 ### 4.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
 
-*Simulation uses the exact `D-60` XP formula (`packages/game-rules/src/levels.ts`) with Running-template task XP (`#13`: up to `95 XP/day` daily + progressive XP-only weekly `300 / 420 / 600` + monthly `750`), yielding `~135–180 XP/day` per active skill for 80%–100% play (`~95 XP/day` at 60% casual). All thresholds are named settings tunable after playtests (`#137`).*
+*The days below were worked out again on 28 December with the tasks of section 3 and the exact `D-60` curve. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after the playtests (`#137`).*
 
-| Milestone | Requirement | Round `#359` Target | Active 4-Skill (80%) | Active 3-Skill + Dabble (80%) | Steady 3-Skill (80%) | Casual 3-Skill (60%) | Dedicated 5-Skill (100%) | What Opens |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Launch Play** | **Total Level `5`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
-| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | **Day 7** | **Day 10** | **Day 12** | Day 14 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | **Day 14** | **Day 20** | **Day 21** | Day 29 | Day 8 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | **Day 30** *(+ Boss prep → ~D35–42)* | **Day 42** *(Week 6)* | **Day 49** | Day 67 | Day 20 *(+ Boss prep)* | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 5 skills, full weeks | What Opens |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Launch Play** | **Total Level `5`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
+| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 11 | Day 15 | Day 20 | Day 7 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 17 | Day 25 | Day 31 | Day 12 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 30 | Day 45 | Day 64 | Day 21 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-### 4.3 Exact `D-60` Season 1 Progression Simulation (Day 1 → Month 3)
+Against the first plan, for 4 skills at 80%, breeding comes 4 days later, rare creatures 3 days later and region 3 on the same day. With 3 skills, breeding is just past its target at 80% (day 15) and almost a week past it at 60% (day 20).
 
-| Player Archetype | Real-World Activity Profile | Day 1 | Week 1 (D7) | Week 2 (D14) | Week 3 (D21) | Week 6 / 1.5 Mo (D42) | Month 2 (D60) | Month 3 / Tournament (D90) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Casual (3-Skill 60%)** | 3 skills @ ~60% (~95–100 XP/d/sk) | TL `8` | TL `26` | TL `41` | TL `53` | TL `77` | TL `95` | TL `116` *(~3+ wks in R3)* |
-| **Steady 3-Skill (80%)** | 3 skills strictly @ 80% (~145 XP/d/sk), 2 idle | TL `8` | TL `32` | TL `50` | TL `62` | TL `92` | TL `113` | TL `137` *(~6 wks in R3)* |
-| **Active 3-Skill + Dabble (80%)** | Survival/Cooking/Sport1 @ 75–85% + light Sport2 | TL `8` | TL `35` | TL `53` | TL `66` | **TL `101`** | TL `125` | TL `152` *(~7 wks in R3)* |
-| **Active 4-Skill (80%)** | 4 skills @ 80% (~145 XP/d/sk), 1 idle | TL `9` | **TL `41`** | **TL `65`** | TL `81` | TL `121` | TL `149` | TL `181` *(~8 wks in R3)* |
-| **Dedicated 5-Skill (100%)** | All 5 skills maxed (~180 XP/d/sk) | TL `15` | TL `55` | TL `85` | TL `110` | TL `170` | TL `205` | TL `245` *(+ Boss gate)* |
+### 4.3 Total level by day
+
+| Player | Day 1 | Day 7 | Day 14 | Day 21 | Day 42 | Day 60 | Day 90 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 3 skills at 60% | 6 | 20 | 33 | 46 | 76 | 97 | 127 |
+| 3 skills at 80% | 7 | 26 | 43 | 57 | 98 | 125 | 159 |
+| 4 skills at 80% | 8 | 32 | 56 | 74 | 129 | 166 | 212 |
+| 5 skills, full weeks | 10 | 44 | 76 | 100 | 176 | 224 | 283 |
+
+*Averages of many tries, so a day more or less than the table above is normal. The later days are the fastest possible, for the reason in section 3.10.*
 
 *Note on post-Season-1 runway:* After the Month 3 Final Tournament, nothing resets (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Later regions (Regions 4–9) follow the same Boss + Total Level pattern across `TL 140 → 400+` as future content patches ship.
 
@@ -171,5 +318,4 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 ---
 
 ## 5. Upcoming Economy Sections (Tracked on GitHub Issues)
-- **Tennis, Golf, Survival, Cooking (copying Running template):** `#14`, `#76`, `#77`, `#78`
 - **Quests & Perks:** `#16`
