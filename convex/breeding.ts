@@ -383,8 +383,9 @@ export function wholePercents(shares: readonly number[], total = 100): number[] 
 
 /**
  * What an egg of these two could become. It only reads the parents, which the player can see, and never an egg.
- * The chances are whole percents: anything finer would tell how many skills a mutation can choose from, and with that
- * something about the skills nobody has discovered. Null when the two cannot be the parents of one egg.
+ * The chances are whole percents, which is as fine as a player can use. For two parents of one class they can still tell
+ * how many ordinary skills a mutation chooses from. They never tell anything about a rare one, because a mutation never
+ * brings one. Null when the two cannot be the parents of one egg.
  */
 export const preview = query({
   args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
