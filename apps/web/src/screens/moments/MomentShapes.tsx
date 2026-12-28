@@ -1,13 +1,17 @@
-// The three things a moment draws itself: an egg, the two halves it breaks into, and a crown. Only paths and light.
-import { useId } from "react";
+// What a moment draws itself: an egg, the two halves it breaks into, and a crown. Only paths and light. The same egg lies
+// in the nests and stands in the family records.
+import { useId, type ReactNode } from "react";
 
 const SHELL = "M50 4C72 4 90 38 90 66C90 92 72 108 50 108C28 108 10 92 10 66C10 38 28 4 50 4Z";
 /** Where it breaks in two. */
 const EDGE = "L78 58L66 68L56 54L44 67L33 55L22 66L8 57";
 const PIECES = { whole: "M0 0H100V112H0Z", top: `M0 0H100V60H92${EDGE}H0Z`, bottom: `M0 112H100V60H92${EDGE}H0Z` } as const;
 
-/** An egg of old stone with the golden signs of the eggs in the nests, or one half of it. */
-export function Shell({ piece, className = `anc-mo__shell anc-mo__shell--${piece}` }: { piece: keyof typeof PIECES; className?: string }) {
+/** Where the shell cracks, first to last. */
+export const CRACKS = ["M89 60L78 58L66 68L56 54", "M56 54L44 67L33 55L22 66L12 58", "M56 54L60 38L52 28M44 67L48 82L40 92M66 68L74 82"];
+
+/** An egg of old stone with golden signs, or one half of it. */
+export function Shell({ piece, className = `anc-mo__shell anc-mo__shell--${piece}`, children }: { piece: keyof typeof PIECES; className?: string; children?: ReactNode }) {
   const id = useId();
   const url = (name: string) => `url(#${id}${name})`;
   return (
@@ -51,10 +55,21 @@ export function Shell({ piece, className = `anc-mo__shell anc-mo__shell--${piece
           <path d={SHELL} fill="none" stroke="var(--anc-color-gold-bright)" strokeWidth="1.6" opacity="0.7" />
         </g>
       </g>
+      {children}
     </svg>
   );
 }
-export const Egg = ({ className = "" }: { className?: string }) => <Shell piece="whole" className={className} />;
+/** A whole egg. `cracked` is one that is ready: something shines through. */
+export const Egg = ({ className = "anc-egg", cracked = false }: { className?: string; cracked?: boolean }) => (
+  <Shell piece="whole" className={className}>
+    {cracked && (
+      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+        <path d={CRACKS.join("")} stroke="var(--anc-rim-dark)" strokeWidth="9" />
+        <path d={CRACKS.join("")} stroke="var(--anc-color-gold-bright)" strokeWidth="4.5" />
+      </g>
+    )}
+  </Shell>
+);
 
 export function Crown() {
   const id = useId();

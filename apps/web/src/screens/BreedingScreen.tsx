@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, colors, Loading, PixelIcon } from "../ui-kit";
+import { Button, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { BreedingScreenStyles } from "./breedingScreenStyles";
 import { ACROSS, fill } from "./collectionView";
@@ -12,12 +12,13 @@ import { creatureName } from "./creatureName";
 import { HatchedCreature } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
 import { EggPreview } from "./EggPreview";
+import { Egg } from "./moments/MomentShapes";
 import { TreeButton } from "./TreeButton";
 import { useAction } from "./useAction";
 import { useClock } from "./useSending";
 
 type View = NonNullable<FunctionReturnType<typeof api.breeding.nests>>;
-type Egg = NonNullable<View["nests"][number]["egg"]>;
+type NestEgg = NonNullable<View["nests"][number]["egg"]>;
 type CreatureId = OwnCreature["id"];
 type Hatched = FunctionReturnType<typeof api.breeding.collect>;
 
@@ -33,7 +34,7 @@ export const NEEDS_TWO = "You need two creatures to breed.";
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-const parentName = (parent: Egg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
+const parentName = (parent: NestEgg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
 
 /**
  * The picks after a creature is pressed: without it if it was picked, with it last if there was room.
@@ -57,56 +58,12 @@ export const hatchedWords = (hatched: Hatched) =>
     ? `Your egg hatched: ${hatched.className}, purity ${percent(hatched.purity)}. It is with your creatures now.`
     : "Your egg hatched. The creature is safe with your creatures, but its class cannot be shown until its missing skill is back.";
 
+/** What fits in a nest: from an hour on only whole hours, rounded up. The minutes are in the words below it. */
+export const nestTime = (left: number) => shortDuration(left > HOUR_MS ? Math.ceil(left / HOUR_MS) * HOUR_MS : left);
+
 /** Everything a nest knows about its egg, in words. */
-export const eggWords = (egg: Egg, now: number) =>
+export const eggWords = (egg: NestEgg, now: number) =>
   `Egg from ${parentName(egg.parents[0])} and ${parentName(egg.parents[1])}. ${egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}.${egg.pausedReason ? ` ${egg.pausedReason}` : ""}`;
-
-/** The pixel egg: speckled while it waits, golden and cracked once it has hatched. */
-export function PixelEgg({ hatched = false }: { hatched?: boolean }) {
-  return (
-    <svg className="anc-egg" viewBox={hatched ? "5 1 22 22" : "9 5 14 18"} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      {!hatched && (
-        <>
-          {/* Warm speckled pixel egg */}
-          <rect x="11" y="7" width="10" height="15" fill={colors.ink} />
-          <rect x="10" y="9" width="12" height="12" fill={colors.ink} />
-          <rect x="13" y="6" width="6" height="2" fill={colors.ink} />
-          <rect x="12" y="8" width="8" height="13" fill={colors.parchmentLight} />
-          <rect x="11" y="10" width="10" height="10" fill={colors.parchment} />
-          <rect x="13" y="8" width="4" height="4" fill={colors.white} />
-          {/* Golden egg runes */}
-          <rect x="16" y="11" width="3" height="3" fill={colors.sunlight} />
-          <rect x="12" y="15" width="3" height="2" fill={colors.sunlightDeep} />
-          <rect x="17" y="16" width="2" height="2" fill={colors.moss} />
-        </>
-      )}
-
-      {hatched && (
-        <>
-          {/* Radiant golden sparkles above cracked egg */}
-          <rect x="15" y="2" width="2" height="4" fill={colors.exGleam} />
-          <rect x="14" y="3" width="4" height="2" fill={colors.goldBright} />
-          <rect x="7" y="6" width="2" height="2" fill={colors.exGleam} />
-          <rect x="23" y="6" width="2" height="2" fill={colors.exGleam} />
-          {/* Glowing cracked golden shell */}
-          <rect x="11" y="8" width="10" height="14" fill={colors.ink} />
-          <rect x="10" y="10" width="12" height="11" fill={colors.ink} />
-          <rect x="12" y="9" width="8" height="12" fill={colors.goldBright} />
-          <rect x="11" y="11" width="10" height="9" fill={colors.sunlight} />
-          <rect x="13" y="9" width="4" height="3" fill={colors.white} />
-          {/* Zigzag hatch crack */}
-          <rect x="11" y="14" width="2" height="1" fill={colors.ink} />
-          <rect x="13" y="13" width="2" height="1" fill={colors.ink} />
-          <rect x="15" y="15" width="2" height="1" fill={colors.ink} />
-          <rect x="17" y="13" width="2" height="1" fill={colors.ink} />
-          <rect x="19" y="14" width="2" height="1" fill={colors.ink} />
-          <rect x="13" y="14" width="2" height="1" fill={colors.white} />
-          <rect x="17" y="14" width="2" height="1" fill={colors.white} />
-        </>
-      )}
-    </svg>
-  );
-}
 
 /** One of the two parents, or the empty place for it. Pressing a parent takes it out of the pair. */
 function Parent({ creature, bred, most, left, onPress, onFamily }: { creature?: OwnCreature; bred?: number; most: number; left?: boolean; onPress: () => void; onFamily: () => void }) {
@@ -186,14 +143,14 @@ export function BreedingScreen({
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
     });
   };
-  const collect = (egg: Egg) =>
+  const collect = (egg: NestEgg) =>
     send(async () => {
       const born = await collectEgg({ eggId: egg.id });
       setHatchedId(born.creatureId);
       return hatchedWords(born);
     });
 
-  const rush = (egg: Egg) =>
+  const rush = (egg: NestEgg) =>
     send(async () => {
       await rushEgg({ eggId: egg.id });
       return "The egg is ready. Collect it from its nest.";
@@ -236,7 +193,7 @@ export function BreedingScreen({
         <section className="anc-breed__pair" aria-label="Your pair">
           <Parent creature={first} bred={first && bred(first.id)} most={view.breedsPerCreature} onPress={() => first && press(first)} onFamily={() => first && onFamily(first.id)} />
           <div className={cx("anc-breed__middle", !(full && pair?.mayBreed) && "anc-breed__middle--waiting")}>
-            <PixelEgg />
+            <Egg />
             {full && pair && pair.hatchHours !== null && <b title={durationWords(pair.hatchHours * HOUR_MS)}>{shortDuration(pair.hatchHours * HOUR_MS)}</b>}
             {full && pair && pair.mutationChance !== null && <span className="anc-quiet">Mutation: {pair.mutationChance.toLowerCase()}</span>}
             {full && pair && pair.mutationChance !== null && (
@@ -302,8 +259,8 @@ export function BreedingScreen({
                   disabled={ready && sending}
                   onClick={() => (ready ? collect(egg) : setOpen(open === nest ? null : nest))}
                 >
-                  <PixelEgg hatched={ready} />
-                  <span>{ready ? "Collect" : shortDuration(egg.pausedWithLeft ?? egg.hatchesAt - now)}</span>
+                  <Egg cracked={ready} />
+                  <span>{ready ? "Collect" : nestTime(egg.pausedWithLeft ?? egg.hatchesAt - now)}</span>
                 </button>
               );
             })}
@@ -319,7 +276,7 @@ export function BreedingScreen({
         </section>
       </div>
       {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
-      {chances && first && second && <EggPreview first={first} second={second} onClose={() => setChances(false)} />}
+      {chances && first && second && <EggPreview first={first} second={second} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
     </>
   );
 }

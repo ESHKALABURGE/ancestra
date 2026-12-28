@@ -58,7 +58,8 @@ function Row({ row }: { row: PreviewPart }) {
   );
 }
 
-export function EggPreviewView({ first, second, preview }: { first: OwnCreature; second: OwnCreature; preview: Preview }) {
+/** `mutation` is the one word the page says for it. */
+export function EggPreviewView({ first, second, preview, mutation }: { first: OwnCreature; second: OwnCreature; preview: Preview; mutation?: string | null }) {
   return (
     <>
       <div className="anc-egg-who" aria-hidden="true">
@@ -77,7 +78,8 @@ export function EggPreviewView({ first, second, preview }: { first: OwnCreature;
       <p className="anc-egg-mutation">
         <span className="anc-egg-spark" aria-hidden="true" />
         <span>
-          Mutation: <b>{preview.mutationPercent}%</b> chance that a part changes
+          Mutation: {mutation && <b>{mutation.toLowerCase()}. </b>}
+          <b>{preview.mutationPercent}%</b> chance that at least one part changes
         </span>
       </p>
       <ul className="anc-egg-classes">
@@ -98,13 +100,13 @@ export function EggPreviewView({ first, second, preview }: { first: OwnCreature;
 }
 
 /** What an egg of these two could become. Every chance is the server's, from the same rules that breed the egg. */
-export function EggPreview({ first, second, onClose }: { first: OwnCreature; second: OwnCreature; onClose: () => void }) {
+export function EggPreview({ first, second, mutation, onClose }: { first: OwnCreature; second: OwnCreature; mutation?: string | null; onClose: () => void }) {
   const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id });
   return (
     <Over label="What could hatch" className="anc-eggpreview" onClose={onClose}>
       <EggPreviewStyles />
       <h2>What could hatch</h2>
-      {preview ? <EggPreviewView first={first} second={second} preview={preview} /> : preview === null ? <p>The chances of these two cannot be shown.</p> : <Loading />}
+      {preview ? <EggPreviewView first={first} second={second} preview={preview} mutation={mutation} /> : preview === null ? <p>The chances of these two cannot be shown.</p> : <Loading />}
     </Over>
   );
 }

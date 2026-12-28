@@ -145,7 +145,7 @@ test("five empty nests are listed in order", () => {
 test("an egg still waiting shows the time left, its two parents when pressed, and cannot be collected yet", () => {
   serverSays({ nests: view([egg(2, NOW + 5 * HOUR + 20 * 60 * 1000)]), creatures: twoCreatures });
   expect(nests()[1]).toBe("Nest 2: Egg from Alder and Birch. Hatches in 5 hours 20 minutes.");
-  expect(words()).toContain("5 h 20 m");
+  expect(words()).toContain("6 h");
   expect(words()).not.toContain("Egg from");
   expect(read(renderToStaticMarkup(<BreedingScreen startOpen={2} />))).toContain("Egg from Alder and Birch. Hatches in 5 hours 20 minutes.");
   expect(words()).not.toContain("Collect");
