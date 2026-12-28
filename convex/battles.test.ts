@@ -20,10 +20,10 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
-import { UNLOCKS } from "./standIns";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
@@ -686,6 +686,9 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     target: "oneEnemy",
     effects: [{ effect: "strike", strength: plainStrength + TEST_EX_EXTRA_STRENGTH }],
     waitTurns: 0,
+    classId: "placeholder-blue",
+    rare: false,
+    artAssetKey: "placeholder-blue-arms-1",
   });
   expect(second.skills.find((skill) => skill.part === "arms")).toMatchObject({
     ex: false,
@@ -756,7 +759,9 @@ test("nothing that would let a player predict the wild side is ever sent", async
       expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
       for (const card of creature.skills) {
         expect(card.hidden === true).toBe(!used.has(wildGenes.get(creature.id)![card.part!].skillId));
-        if (card.hidden) expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "waitTurns"]);
+        if (!card.hidden) continue;
+        expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual", "waitTurns"]);
+        expect(card.partVisual).toEqual({ part: card.part, classId: expect.any(String), rare: expect.any(Boolean) });
       }
       expect(Object.keys(creature).sort()).toEqual(
         ["className", "classId", "defeated", "effects", "fullHealth", "health", "id", "side", "skills"].sort(),

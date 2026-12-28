@@ -4,8 +4,9 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { REGION_CLOSURE_MS } from "./settings";
-import { rewardFor, TASKS, UNLOCKS } from "./standIns";
+import { rewardFor, TASKS } from "./standIns";
 import { emptyGame, playerWithStarter, setTotalLevel } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse("2026-12-28T12:00:00+08:00"), toFake: ["Date"] }));

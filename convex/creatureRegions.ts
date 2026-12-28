@@ -1,8 +1,7 @@
 import type { Creature } from "../packages/contracts/src/index.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
-import { ENCOUNTER_TABLES } from "./encounterTables";
-import { WORLD } from "./world";
+import { encounterTables, openWorld, regionList } from "./theWorld";
 
 // Which regions a creature comes from (card #429). Saved on the creature itself as `regionIds`, so that locking a
 // region's creatures (#379) never has to search a family tree or look at the map, where regions can move.
@@ -14,8 +13,8 @@ import { WORLD } from "./world";
 export function regionsOfFight({ kind, encounterRef }: Pick<Doc<"encounters">, "kind" | "encounterRef">): Creature["regionIds"] {
   const id =
     kind === "wild"
-      ? ENCOUNTER_TABLES.find((table) => table.id === encounterRef)?.regionId
-      : WORLD.find((region) => region.maps.some((map) => map.boss?.bossRef === encounterRef))?.id;
+      ? encounterTables().find((table) => table.id === encounterRef)?.regionId
+      : regionList().find((region) => region.maps.some((map) => map.boss?.bossRef === encounterRef))?.id;
   return id === undefined ? undefined : [id];
 }
 
@@ -41,6 +40,7 @@ export function regionsOfParents(parents: (Pick<Creature, "regionIds"> | null | 
 export const fillIn = internalMutation({
   args: {},
   handler: async (ctx): Promise<{ filled: number; unknown: number }> => {
+    await openWorld();
     const fightOf = new Map<Id<"creatures">, Id<"encounters">>();
     for (const attempt of await ctx.db.query("captureAttempts").collect()) {
       if (attempt.creatureId) fightOf.set(attempt.creatureId, attempt.encounterId);

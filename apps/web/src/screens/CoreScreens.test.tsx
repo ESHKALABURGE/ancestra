@@ -58,6 +58,8 @@ const serverSays = (state: ServerState) =>
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
     if (name === "errors:latest") return null;
+    if (name === "record:mine") return null;
+    if (name === "disputed:mine") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "walk:here" || name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;

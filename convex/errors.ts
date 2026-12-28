@@ -8,7 +8,7 @@ import { ERROR_SETTINGS, errorReaders, errorsMayName } from "./errorSettings";
 import { openFight } from "./fightEnd";
 import { latestMatchOf } from "./matches";
 import { findPlayer } from "./session";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 // Errors that players ran into, saved so that we can fix them and get back to the player (card #511).
 //
@@ -54,7 +54,7 @@ async function namesOf(ctx: QueryCtx, { position, teamIds }: Doc<"players">, wor
   const team = await Promise.all(teamIds.map((id) => ctx.db.normalizeId("creatures", id)).map((id) => id && ctx.db.get(id)));
   return {
     ...(words ? { words: words.slice(0, LONGEST_WORDS) } : {}),
-    map: `${findRegion(WORLD, region)?.label ?? "a region that is not there"}, map ${map.x},${map.y}, tile ${tile.x},${tile.y}`,
+    map: `${findRegion(regionList(), region)?.label ?? "a region that is not there"}, map ${map.x},${map.y}, tile ${tile.x},${tile.y}`,
     skillIds: [...new Set(team.flatMap((creature) => (creature ? Object.values(creature.genes).map((gene) => gene.skillId) : [])))],
   };
 }

@@ -9,7 +9,7 @@ import { contestOf } from "./contest";
 import { usableTeamOf } from "./creatureLock";
 import { openFight } from "./fightEnd";
 import { playerForChange } from "./session";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 // The boss's tile on the map (card #381, docs/design/world.md section 2.2). Standing on it only offers the fight,
 // with its price. Nothing is saved or charged until the player chooses to fight, so they can always walk on.
@@ -17,7 +17,7 @@ import { WORLD } from "./world";
 
 /** The name of the boss that can be fought on the tile this player stands on. Null when there is none. */
 async function bossHere({ position }: Doc<"players">): Promise<string | null> {
-  const { boss } = findMap(WORLD, position);
+  const { boss } = findMap(regionList(), position);
   if (!boss || !sameCell(boss.tile, position.tile)) return null;
   return (await realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef })) ? boss.bossRef : null;
 }

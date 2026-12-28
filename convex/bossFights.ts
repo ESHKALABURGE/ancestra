@@ -14,7 +14,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { DAILY_FIGHTS_WITH_A_BEATEN_BOSS, BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { openBoss } from "./bosses";
-import { CLASSES } from "./classes";
+import { classList, sealedBosses } from "./theWorld";
 import { recordEnergy } from "./energy";
 import { asOfToday } from "./session";
 
@@ -48,13 +48,14 @@ type Fight = Doc<"encounters">;
  * Why an entry fails is never written to the server's log, because a real boss is meant to be read by nobody.
  */
 export async function bossEncounterFor(fight: Pick<Fight, "kind" | "encounterRef">): Promise<BossEncounter | null> {
-  if (fight.kind !== "boss" || CLASSES.length === 0) return null;
-  const listed = BOSS_ENCOUNTERS.find(
+  if (fight.kind !== "boss" || classList().length === 0) return null;
+  const listed = (sealedBosses() ?? BOSS_ENCOUNTERS).find(
     (entry) => typeof entry === "object" && entry !== null && (entry as { id?: unknown }).id === fight.encounterRef,
   );
   // A real boss is sealed, and is opened here on the server each time it is needed (#116).
-  const named = listed ?? (await openBoss(fight.encounterRef).catch(() => undefined));
-  if (named === undefined || !checkBossEncounter(named, CLASSES, STARTING_BOSS_LIMITS).passes) return null;
+  // The boss of a sealed world is inside that world's own file.
+  const named = listed ?? (sealedBosses() ? undefined : await openBoss(fight.encounterRef).catch(() => undefined));
+  if (named === undefined || !checkBossEncounter(named, classList(), STARTING_BOSS_LIMITS).passes) return null;
   return named as BossEncounter;
 }
 
@@ -74,7 +75,7 @@ export interface BossSide {
 export const bossSideOf = (boss: BossEncounter): BossSide => ({
   group: bossGroup(boss),
   sharpness: boss.sharpness,
-  boss: { place: bossPlace(boss), classes: classesForBoss(CLASSES, boss) },
+  boss: { place: bossPlace(boss), classes: classesForBoss(classList(), boss) },
 });
 
 /** What entering a boss fight costs this player, as the battle screen is told before they press Fight. */
