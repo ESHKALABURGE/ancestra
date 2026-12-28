@@ -1,0 +1,303 @@
+import { v } from "convex/values";
+import type { BodyPart, Creature, CreatureSkill } from "../packages/contracts/src/index.ts";
+import type { Battle } from "../packages/game-rules/src/battle/battle.ts";
+import { isHidden, STARTING_DISCOVERY_SETTINGS, whatIsKnown, type Known } from "../packages/game-rules/src/discovery/discovery.ts";
+import { picksShownTo } from "../packages/game-rules/src/pvp/draft.ts";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { DRAFT_SETTINGS } from "./draftSettings";
+import { fromBytes, toBytes } from "./sealedFile.ts";
+import { isSealed, openWorld, skillById } from "./theWorld";
+
+// Which picture a skill uses, and who may see it (#520, docs/design/season-seed.md sections 2.3 and 4).
+//
+// A body part shows as soon as a creature that has it stands in front of the player. The card shows once they have
+// discovered the skill (D-75). Nothing that is sent before that may give the skill's name away, and the file name of a
+// picture often does. So such a picture is sent as a link to this server (convex/http.ts) that says nothing:
+//
+// - Everything in the link is encrypted, and every link is equally long.
+// - It belongs to one player, and works for one of their days. The next day they are sent a new one.
+// - Each time it is opened, the server checks again that this player may see this picture.
+//
+// A rare picture of a sealed world is in the server's private file storage, under a name that says nothing. An ordinary
+// file link of Convex is never used, because it works for anyone and for ever.
+//
+// In the practice world the pictures are open files on the site, so only an undiscovered part needs such a link. This
+// server then fetches the picture from the site for the player. That needs two private settings: the key that opens
+// sealed files, and `SITE_ADDRESS`. Without them the part's class is sent and its picture is left out.
+
+const PICTURE_KINDS = ["card", "part", "left", "right"] as const;
+/** The card, the body part, or one hand of an arms part. */
+export type PictureKind = (typeof PICTURE_KINDS)[number];
+
+/** Where a player has a creature in front of them. */
+const seenIn = v.object({ kind: v.union(v.literal("fight"), v.literal("match"), v.literal("draft")), id: v.string() });
+export type SeenIn = typeof seenIn.type;
+
+const ticketShape = v.object({
+  playerId: v.string(),
+  /** The player's day it was made on. It works until that day ends. */
+  day: v.string(),
+  skillId: v.string(),
+  picture: v.union(...PICTURE_KINDS.map((kind) => v.literal(kind))),
+  seenIn: v.optional(seenIn),
+});
+/** What a link says, once it is open. */
+type Ticket = typeof ticketShape.type;
+
+export const PICTURE_PATH = "/picture/";
+
+/** Every ticket is filled up to this many bytes, so the length of a link gives nothing away either. */
+const TICKET_BYTES = 384;
+
+async function hmac(key: Uint8Array<ArrayBuffer>, text: Uint8Array<ArrayBuffer>) {
+  const loaded = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", loaded, text));
+}
+
+/** Two keys that are used for links only, both made from the key that opens sealed files. Null when the server has none. */
+async function linkKeys() {
+  const setting = process.env.BOSS_FILE_KEY;
+  if (!setting) return null;
+  const key = toBytes(setting.trim());
+  const words = new TextEncoder();
+  const usage: KeyUsage[] = ["encrypt", "decrypt"];
+  return {
+    encrypt: await crypto.subtle.importKey("raw", await hmac(key, words.encode("picture links: encrypt")), "AES-GCM", false, usage),
+    mark: await hmac(key, words.encode("picture links: mark")),
+  };
+}
+type LinkKeys = NonNullable<Awaited<ReturnType<typeof linkKeys>>>;
+
+const forLinks = (text: string) => text.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const fromLinks = (text: string) => text.replaceAll("-", "+").replaceAll("_", "/");
+
+async function closeTicket(ticket: Ticket, keys: LinkKeys): Promise<string> {
+  const text = new TextEncoder().encode(JSON.stringify(ticket));
+  if (text.length > TICKET_BYTES) throw new Error("A picture link is too long.");
+  const filled = new Uint8Array(TICKET_BYTES).fill(32);
+  filled.set(text);
+  // Made from the ticket itself, so the same ticket always gives the same link and a screen never loads a picture twice.
+  const iv = (await hmac(keys.mark, filled)).slice(0, 12);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, keys.encrypt, filled));
+  return forLinks(fromBytes(new Uint8Array([...iv, ...data])));
+}
+
+/** What the end of a link says. Null for one this server did not make, or that was changed. */
+export async function openTicket(text: string): Promise<Ticket | null> {
+  const keys = await linkKeys();
+  if (!keys) return null;
+  try {
+    const bytes = toBytes(fromLinks(text));
+    const read = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, keys.encrypt, bytes.slice(12));
+    return JSON.parse(new TextDecoder().decode(read)) as Ticket;
+  } catch {
+    return null;
+  }
+}
+
+/** The file on the public site with the practice world's picture of this part. */
+const practiceFile = ({ id, classId, part }: CreatureSkill, hand: PictureKind) =>
+  `/assets/creatures/${classId}/${part}/${id}${hand === "left" || hand === "right" ? `-${hand}` : ""}.png`;
+
+/** The links one player was given for one screen. Undefined for a picture that has none. */
+export type PictureLinks = (skill: Pick<CreatureSkill, "id">, picture: PictureKind) => string | undefined;
+export const NO_LINKS: PictureLinks = () => undefined;
+
+/**
+ * Makes every link a screen needs for these skills. `known` is everything the player knows, and `where` is the fight,
+ * match or draft in which they see creatures that are not their own.
+ */
+export async function pictureLinks(
+  player: Pick<Doc<"players">, "_id" | "day">,
+  skills: Iterable<CreatureSkill>,
+  known: Known,
+  where?: SeenIn,
+): Promise<PictureLinks> {
+  const address = process.env.CONVEX_SITE_URL;
+  const wanted: { skill: CreatureSkill; discovered: boolean; pictures: PictureKind[] }[] = [];
+  const sealed = isSealed();
+  for (const skill of new Map([...skills].map((one) => [one.id, one])).values()) {
+    if (!skillById().has(skill.id)) continue;
+    const discovered = isDiscovered(skill.id, known);
+    // The EX version is discovered separately (battle.md 5.1), and until then its card is a "?" as well.
+    const canBeHidden = isHidden({ skillId: skill.id, ex: false }, known) || isHidden({ skillId: skill.id, ex: true }, known);
+    if (sealed) {
+      const own = PICTURE_KINDS.filter((kind) => skill.rarePictures?.[kind] !== undefined);
+      wanted.push({ skill, discovered, pictures: own.filter((kind) => discovered || (kind !== "card" && where !== undefined)) });
+    } else if (canBeHidden && where && process.env.SITE_ADDRESS) {
+      wanted.push({ skill, discovered, pictures: skill.part === "arms" ? ["part", "left", "right"] : ["part"] });
+    }
+  }
+  if (!address || !wanted.some(({ pictures }) => pictures.length > 0)) return NO_LINKS;
+  const keys = await linkKeys();
+  if (!keys) return NO_LINKS;
+
+  const links = new Map<string, string>();
+  await Promise.all(
+    wanted.flatMap(({ skill, discovered, pictures }) =>
+      pictures.map(async (picture) => {
+        const ticket: Ticket = { playerId: player._id, day: player.day, skillId: skill.id, picture };
+        // Once a skill is discovered, it no longer matters where, and every screen gets the same link.
+        if (!discovered) ticket.seenIn = where;
+        links.set(`${picture} ${skill.id}`, `${address}${PICTURE_PATH}${await closeTicket(ticket, keys)}`);
+      }),
+    ),
+  );
+  return ({ id }, picture) => links.get(`${picture} ${id}`);
+}
+
+/** Every skill these creatures have. */
+export const skillsOn = (creatures: readonly Pick<Creature, "genes">[]): CreatureSkill[] =>
+  creatures.flatMap(({ genes }) => Object.values(genes).flatMap(({ skillId }) => skillById().get(skillId) ?? []));
+
+/** Whether a player knows a skill, in either version. */
+const isDiscovered = (skillId: string, known: Known) => !isHidden({ skillId, ex: false }, known) || !isHidden({ skillId, ex: true }, known);
+
+/** How a skill looks. The names are the ones the screens read (`ServerSkillMetadata` in apps/web/src/ui-kit/skillLookup.ts). */
+export interface SkillLook {
+  classId: string;
+  rare: boolean;
+  /** The file name of its picture on the public site. Left out when it has none there. */
+  artAssetKey?: string;
+  /** Links to the pictures of a sealed world's rare skill. */
+  rareArtUrl?: string;
+  rarePartArtUrl?: string;
+  rarePartArtUrlLeft?: string;
+  rarePartArtUrlRight?: string;
+}
+
+/** How a body part looks whose skill the player has not discovered (`ServerPartLook` in the same file). */
+export interface PartLook extends Omit<SkillLook, "rareArtUrl"> {
+  part: BodyPart;
+  /** Links to the picture of an ordinary part, when its file name would give the skill's name away. */
+  partArtUrl?: string;
+  partArtUrlLeft?: string;
+  partArtUrlRight?: string;
+}
+
+/** Leaves out every field that has nothing in it. */
+const filled = <T extends object>(fields: T): T =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
+
+const rareLinks = (skill: CreatureSkill, links: PictureLinks) => ({
+  rarePartArtUrl: links(skill, "part"),
+  rarePartArtUrlLeft: links(skill, "left"),
+  rarePartArtUrlRight: links(skill, "right"),
+});
+
+/** The look of a skill the player may read. A boss's own skill is in no class, and has no picture yet. */
+export const skillLook = (skill: CreatureSkill, links: PictureLinks = NO_LINKS): SkillLook =>
+  filled({
+    classId: skill.classId,
+    rare: skill.rare,
+    artAssetKey: skill.artAssetKey ?? (skill.rarePictures || !skillById().has(skill.id) ? undefined : skill.id),
+    ...(skill.rarePictures ? { rareArtUrl: links(skill, "card"), ...rareLinks(skill, links) } : {}),
+  });
+
+/** The look of a part whose skill the player has not discovered. Nothing in it says which skill it is. */
+export function partLook(skill: CreatureSkill, links: PictureLinks = NO_LINKS): PartLook {
+  const { part, classId, rare, artAssetKey } = skill;
+  return filled({
+    part,
+    classId,
+    rare,
+    // Only when it is another picture's name, as in a sealed world: the skill's own id would give its name away.
+    artAssetKey: artAssetKey === skill.id ? undefined : artAssetKey,
+    ...(rare
+      ? rareLinks(skill, links)
+      : { partArtUrl: links(skill, "part"), partArtUrlLeft: links(skill, "left"), partArtUrlRight: links(skill, "right") }),
+  });
+}
+
+/** Whether a creature with this skill stands in front of the player there. The same rules as the screens themselves. */
+async function isInFront(ctx: Pick<QueryCtx, "db">, playerId: Id<"players">, { kind, id: text }: SeenIn, skillId: string): Promise<boolean> {
+  if (kind === "fight") {
+    const id = ctx.db.normalizeId("encounters", text);
+    const saved = id && (await ctx.db.query("battles").withIndex("by_encounter", (q) => q.eq("encounterId", id)).first());
+    if (!saved || saved.playerId !== playerId) return false;
+    return saved.wild.some(({ genes }) => Object.values(genes).some((gene) => gene.skillId === skillId));
+  }
+  if (kind === "match") {
+    const id = ctx.db.normalizeId("matches", text);
+    const match = id && (await ctx.db.get(id));
+    if (!match || (match.playerAId !== playerId && match.playerBId !== playerId)) return false;
+    const battle = match.battle as Battle | undefined;
+    return (battle?.fighters ?? []).some(({ skills }) => skills.some((skill) => skill.id === skillId));
+  }
+  const id = ctx.db.normalizeId("drafts", text);
+  const draft = id && (await ctx.db.get(id));
+  if (!draft || (draft.playerAId !== playerId && draft.playerBId !== playerId)) return false;
+  const shown = picksShownTo(draft, draft.playerAId === playerId ? "A" : "B", DRAFT_SETTINGS);
+  const rows = await Promise.all(shown.map(({ creatureId }) => ctx.db.get(creatureId as Id<"creatures">)));
+  return rows.some((row) => row && Object.values(row.genes).some((gene) => gene.skillId === skillId));
+}
+
+/**
+ * Where the picture behind a link is, if the player it was made for may see it right now. Null in every other case, and
+ * never why. Only convex/http.ts calls it.
+ */
+export const find = internalQuery({
+  args: { ticket: ticketShape },
+  handler: async (ctx, { ticket }): Promise<{ storageId: Id<"_storage"> } | { file: string } | null> => {
+    await openWorld();
+    const playerId = ctx.db.normalizeId("players", ticket.playerId);
+    const player = playerId && (await ctx.db.get(playerId));
+    const skill = skillById().get(ticket.skillId);
+    if (!player || !skill || player.day !== ticket.day) return null;
+
+    const owned = await ctx.db
+      .query("creatures")
+      .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
+      .collect();
+    const known = whatIsKnown(player.discovered, owned.map(({ genes }) => genes), STARTING_DISCOVERY_SETTINGS);
+    if (!isDiscovered(skill.id, known)) {
+      if (ticket.picture === "card" || !ticket.seenIn) return null;
+      if (!(await isInFront(ctx, player._id, ticket.seenIn, skill.id))) return null;
+    }
+    if (!isSealed()) return ticket.picture === "card" ? null : { file: practiceFile(skill, ticket.picture) };
+    const name = skill.rarePictures?.[ticket.picture];
+    if (name === undefined) return null;
+    const kept = await keptAs(ctx, name);
+    return kept && { storageId: kept.storageId };
+  },
+});
+
+const keptAs = (ctx: Pick<QueryCtx, "db">, name: string) =>
+  ctx.db
+    .query("rarePictures")
+    .withIndex("by_name", (q) => q.eq("name", name))
+    .unique();
+
+/** Gives an address to upload one picture to. Only for whoever may run the server's own functions. */
+export const uploadAddress = internalMutation({ args: {}, handler: (ctx) => ctx.storage.generateUploadUrl() });
+
+/**
+ * Keeps an uploaded picture under the name the sealed world gives it. A picture that had that name before is thrown
+ * away, so a drawing can be replaced. The name must say nothing about the skill: use something like "p017".
+ */
+export const keep = internalMutation({
+  args: { name: v.string(), storageId: v.id("_storage") },
+  handler: async (ctx, { name, storageId }): Promise<void> => {
+    const before = await keptAs(ctx, name);
+    if (before?.storageId === storageId) return;
+    if (before) {
+      await ctx.storage.delete(before.storageId);
+      await ctx.db.patch(before._id, { storageId });
+    } else await ctx.db.insert("rarePictures", { name, storageId });
+  },
+});
+
+/**
+ * Says how many pictures the sealed world asks for and how many of them are missing, and nothing else about them:
+ * npx convex run pictures:check
+ */
+export const check = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<{ wanted: number; missing: number }> => {
+    await openWorld();
+    const names = [...skillById().values()].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
+    const kept = await Promise.all(names.map((name) => keptAs(ctx, name)));
+    return { wanted: names.length, missing: kept.filter((row) => row === null).length };
+  },
+});

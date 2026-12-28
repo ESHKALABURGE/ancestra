@@ -16,7 +16,7 @@ import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegio
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { ROLLOVER } from "./standIns";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 /** The player's ticks that were not removed, from the start of this day's week or month on, whichever is earlier. */
 async function ticksAround(ctx: QueryCtx, playerId: Id<"players">, day: string) {
@@ -153,7 +153,7 @@ export const removalEffects = query({
         region: closure.region.label,
         /** How long it stays closed, in milliseconds, from the moment the entry is removed. */
         forMs: REGION_CLOSURE_MS,
-        movesTo: { region: findRegion(WORLD, closure.movesTo.region)!.label, map: closure.movesTo.map },
+        movesTo: { region: findRegion(regionList(), closure.movesTo.region)!.label, map: closure.movesTo.map },
         /** True when a fight is going: they are moved once it ends. */
         afterFight: (await openFight(ctx, player._id)) !== null,
       },

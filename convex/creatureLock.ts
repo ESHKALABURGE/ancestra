@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { openFight } from "./fightEnd";
 import { teamOf } from "./team";
 import { levelFor, totalLevelOf } from "./unlocks";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 // Creatures that come from a region the player has lost (card #430, docs/design/world.md section 3.6). They stay in the
 // collection but cannot fight or breed until the player has that region's total level again. It is worked out from the
@@ -19,7 +19,7 @@ type FromRegions = Pick<Creature, "regionIds">;
 export const levelToUse = ({ regionIds = [] }: FromRegions): number =>
   Math.max(
     0,
-    ...WORLD.map(({ id, access }) => (access.kind === "gated" && regionIds.includes(id) ? levelFor(access.unlockId) : 0)),
+    ...regionList().map(({ id, access }) => (access.kind === "gated" && regionIds.includes(id) ? levelFor(access.unlockId) : 0)),
   );
 
 /** Says why this player may not use a creature now, in plain words. Null for one they may use. */

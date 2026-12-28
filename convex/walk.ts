@@ -15,7 +15,7 @@ import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 /** The map the signed-in player stands on. */
 export const here = query({
@@ -29,7 +29,7 @@ export const here = query({
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
     const contest = await contestOf(ctx, saved._id, Date.now());
-    const { entrance, boss, tiles } = findMap(WORLD, position);
+    const { entrance, sideEntrances, boss, landmarks, tiles } = findMap(regionList(), position);
     const needsTeam = !fight && !contest && (await mustChooseTeam(ctx, player));
     return {
       position,
@@ -41,12 +41,14 @@ export const here = query({
       needsTeam: needsTeam ? CHOOSE_A_TEAM : null,
       /** What one step costs, in energy. */
       stepEnergy: WALKING.stepEnergy,
-      regionLabel: findRegion(WORLD, position.region)!.label,
+      regionLabel: findRegion(regionList(), position.region)!.label,
       entrance,
-      sideEntrances: findMap(WORLD, position).sideEntrances,
+      sideEntrances,
       boss: boss?.tile ?? null,
       /** The boss fight on offer on this tile, with its price. Null when there is none (convex/bossTile.ts). */
       bossOffer: fight || contest || deciding ? null : await bossOfferFor(ctx, player),
+      /** What there is to see on this map. Left out when the screens place it themselves, as for the practice world. */
+      ...(landmarks ? { landmarks } : {}),
       tiles,
     };
   },
@@ -59,10 +61,10 @@ export const worldMap = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const isOpen = await regionsOpenTo(ctx, player);
-    const away = mapsAway(player.position, WORLD, isOpen);
+    const away = mapsAway(player.position, regionList(), isOpen);
     return {
       at: { region: player.position.region, map: player.position.map },
-      regions: WORLD.map((region) => ({
+      regions: regionList().map((region) => ({
         id: region.id,
         label: region.label,
         cell: region.cell,
@@ -76,7 +78,8 @@ export const worldMap = query({
           const distance = away.get(key);
           return {
             map,
-            boss: boss !== undefined,
+            /** Whether the boss is here. Always false for a map they have not been to, so nobody is told where it is. */
+            boss: visited && boss !== undefined,
             visited,
             /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
             travelCost: visited && distance ? distance * ENERGY_COSTS.fastTravelPerMap : null,
@@ -117,15 +120,15 @@ export const move = mutation({
     await mustBeFree(ctx, player);
     if (await mustChooseTeam(ctx, player)) throw new ConvexError(CHOOSE_A_TEAM);
     const isOpen = await regionsOpenTo(ctx, player);
-    const step = takeStep(player, direction, { world: WORLD, isOpen, settings: WALKING }, Math.random);
+    const step = takeStep(player, direction, { world: regionList(), isOpen, settings: WALKING }, Math.random);
     if (!step.ok) {
       if (step.reason !== "locked" && step.reason !== "blocked") throw new ConvexError(REFUSALS[step.reason]);
       const refused = neighbour(player.position, direction)!;
       if (step.reason === "blocked") {
-        const { label } = tileAt(findMap(WORLD, refused), refused.tile);
+        const { label } = tileAt(findMap(regionList(), refused), refused.tile);
         throw new ConvexError(`You cannot walk onto ${label.toLowerCase()}.`);
       }
-      const region = findRegion(WORLD, refused.region)!;
+      const region = findRegion(regionList(), refused.region)!;
       if (closedUntil(region, player) !== null) throw new ConvexError(CLOSED_FOR_NOW);
       const { level, bossBeaten } = gateOf(region, player)!;
       const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
@@ -163,16 +166,16 @@ export const travel = mutation({
     await mustBeFree(ctx, player);
     const key = mapKey(to);
     if (!player.visitedMaps.includes(key)) throw new ConvexError("You can only travel to a map you have been to.");
-    const distance = mapsAway(player.position, WORLD, await regionsOpenTo(ctx, player)).get(key);
+    const distance = mapsAway(player.position, regionList(), await regionsOpenTo(ctx, player)).get(key);
     if (distance === undefined) {
-      throw new ConvexError(closedUntil(findRegion(WORLD, to.region)!, player) === null ? "That region is locked." : CLOSED_FOR_NOW);
+      throw new ConvexError(closedUntil(findRegion(regionList(), to.region)!, player) === null ? "That region is locked." : CLOSED_FOR_NOW);
     }
     if (distance === 0) throw new ConvexError("You are already on that map.");
     const cost = distance * ENERGY_COSTS.fastTravelPerMap;
     if (player.energy < cost) throw new ConvexError(`That costs ${cost} energy, and you have ${player.energy}.`);
     await ctx.db.patch(player._id, {
       energy: player.energy - cost,
-      position: { ...to, tile: findMap(WORLD, to).entrance },
+      position: { ...to, tile: findMap(regionList(), to).entrance },
     });
     await recordEnergy(ctx, player, { spent: cost });
   },

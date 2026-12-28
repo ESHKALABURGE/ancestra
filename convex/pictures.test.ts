@@ -1,0 +1,264 @@
+// @vitest-environment edge-runtime
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Creature, CreatureSkill } from "../packages/contracts/src/index.ts";
+import { STARTING_DISCOVERY_SETTINGS, whatIsKnown } from "../packages/game-rules/src/discovery/discovery.ts";
+import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { openTicket, partLook, PICTURE_PATH, pictureLinks, skillLook, type PictureKind, type SeenIn } from "./pictures";
+import { newKey, seal } from "./sealedFile.ts";
+import { MADE_UP_WORLD, SECRET, sealedGenes, sealedSkill } from "./test.sealedWorld";
+import { emptyGame, signUp } from "./test.setup";
+import { openWorld, skillById } from "./theWorld";
+
+// Who may open which picture (#520, docs/design/season-seed.md sections 2.3 and 4). The world and its pictures are made
+// up, and the key is made here.
+
+const slot = vi.hoisted(() => ({ file: null as unknown }));
+vi.mock("./sealedWorldFile", () => ({
+  get SEALED_WORLD() {
+    return slot.file;
+  },
+}));
+
+const key = newKey();
+const SITE = "https://server.invalid";
+beforeEach(async () => {
+  slot.file ??= await seal(MADE_UP_WORLD, key);
+  vi.stubEnv("BOSS_FILE_KEY", key);
+  vi.stubEnv("SEALED_WORLD", "on");
+  vi.stubEnv("CONVEX_SITE_URL", SITE);
+  vi.stubEnv("SITE_ADDRESS", undefined);
+  await openWorld();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+type Game = ReturnType<typeof emptyGame>;
+const place = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 }, tile: { x: 2, y: 2 } };
+
+async function aPlayer(t: Game, name: string, classId = "season-red") {
+  const person = await signUp(t, name);
+  await person.mutation(api.players.create, { displayName: name, resetTime: "03:00", timeZone: "Asia/Manila", classId });
+  const row = () => t.run(async (ctx) => (await ctx.db.query("players").collect()).find((one) => one.displayName === name)!);
+  return { person, row, id: (await row())._id };
+}
+type Player = Awaited<ReturnType<typeof aPlayer>>;
+
+const give = (t: Game, ownerId: Id<"players">, genes: Creature["genes"]) =>
+  t.run((ctx) => ctx.db.insert("creatures", { ownerId, genes, origin: "captured", parentIds: [], breedCount: 0, createdAt: 1 }));
+
+/** Puts a wild creature with these genes in front of a player. Only what the picture check reads is filled in. */
+async function meet(t: Game, playerId: Id<"players">, genes: Creature["genes"]): Promise<SeenIn> {
+  const id = await t.run(async (ctx) => {
+    const encounterId = await ctx.db.insert("encounters", { playerId, kind: "wild", encounterRef: "any", position: place, teamIds: [], seed: 1, startedAt: 1 });
+    const wild = [{ id: "wild-1", genes, style: "hunter" as const }];
+    await ctx.db.insert("battles", { encounterId, playerId, wild, sharpness: 0, battle: { fighters: [] }, events: [], randomDraws: 0 });
+    return encounterId;
+  });
+  return { kind: "fight", id };
+}
+
+/** The links this player is given for a skill, by the screen that asks for them. */
+async function linkFor(player: Player, skill: CreatureSkill, picture: PictureKind, where?: SeenIn) {
+  const row = await player.row();
+  return (await pictureLinks(row, [skill], whatIsKnown(row.discovered, [], STARTING_DISCOVERY_SETTINGS), where))(skill, picture);
+}
+const open = (t: Game, link: string) => t.fetch(link.slice(SITE.length));
+
+/** Stores a made-up picture for every name this skill's pictures have. The picture's own words say which it is. */
+async function draw(t: Game, skill: CreatureSkill) {
+  for (const [kind, name] of Object.entries(skill.rarePictures!)) {
+    const storageId = await t.run((ctx) => (ctx as unknown as { storage: { store: (blob: Blob) => Promise<Id<"_storage">> } }).storage.store(new Blob([`drawing of the ${kind}`], { type: "image/png" })));
+    await t.mutation(internal.pictures.keep, { name, storageId });
+  }
+}
+
+const rareEyes = () => skillById().get(sealedSkill("blue-eyes-3").id)!;
+
+test("a rare part can be opened by the player it stands in front of, and by nobody else", async () => {
+  const t = emptyGame();
+  const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
+  const skill = rareEyes();
+  await draw(t, skill);
+  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const link = (await linkFor(tala, skill, "part", where))!;
+
+  const answer = await open(t, link);
+  expect(answer.status).toBe(200);
+  expect(await answer.text()).toBe("drawing of the part");
+  expect(Object.fromEntries(answer.headers)).toMatchObject({ "content-type": "image/png", "cache-control": "private, max-age=3600" });
+  // Neither the link nor the answer says what it is.
+  expect(link).toMatch(/^https:\/\/server\.invalid\/picture\/[\w-]+$/);
+  expect(link + JSON.stringify([...answer.headers])).not.toMatch(SECRET);
+
+  // Luis is not in that fight, so a link made for him opens nothing, although it is a real one.
+  const his = (await linkFor(luis, skill, "part", where))!;
+  expect((await open(t, his)).status).toBe(404);
+});
+
+test("the card opens only once the skill is discovered, and then from every screen with the same link", async () => {
+  const t = emptyGame();
+  const tala = await aPlayer(t, "tala");
+  const skill = rareEyes();
+  await draw(t, skill);
+  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  // It is not even offered before.
+  expect(await linkFor(tala, skill, "card", where)).toBeUndefined();
+  const asked = { playerId: tala.id, day: (await tala.row()).day, skillId: skill.id, picture: "card" as const, seenIn: where };
+  expect(await t.query(internal.pictures.find, { ticket: asked })).toBeNull();
+
+  await give(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const creature = (await tala.person.query(api.creatures.list, {}))!.find(({ parts }) => parts[1].skillId === skill.id)!;
+  const { rareArtUrl, rarePartArtUrl, artAssetKey } = creature.parts[1].skill!;
+  expect(artAssetKey).toBeUndefined();
+  expect(await (await open(t, rareArtUrl!)).text()).toBe("drawing of the card");
+  expect(await (await open(t, rarePartArtUrl!)).text()).toBe("drawing of the part");
+  await t.run((ctx) => ctx.db.patch(tala.id, { discovered: [{ skillId: skill.id, ex: false }] }));
+  expect(await linkFor(tala, skill, "part", where)).toBe(rarePartArtUrl);
+});
+
+test("the server checks again each time: a request made up by hand for what is not in front of the player finds nothing", async () => {
+  const t = emptyGame();
+  const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
+  const skill = rareEyes();
+  await draw(t, skill);
+  const { day } = await tala.row();
+  const withIt = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const without = await meet(t, tala.id, sealedGenes("blue"));
+  const ask = (change: object) =>
+    t.query(internal.pictures.find, { ticket: { playerId: tala.id, day, skillId: skill.id, picture: "part" as const, seenIn: withIt, ...change } });
+
+  expect(await ask({})).toEqual({ storageId: expect.any(String) });
+  for (const change of [
+    { seenIn: undefined },
+    { seenIn: without },
+    { seenIn: { kind: "match", id: withIt.id } },
+    { seenIn: { kind: "draft", id: "not-an-id" } },
+    { playerId: luis.id },
+    { playerId: "not-an-id" },
+    { day: "2000-01-01" },
+    { skillId: "not-a-skill" },
+    // Eyes have no left hand, and an ordinary skill has no private picture.
+    { picture: "left" },
+    { skillId: sealedSkill("blue-eyes-1").id },
+  ]) {
+    expect(await ask(change), JSON.stringify(change)).toBeNull();
+  }
+});
+
+test("in a 1v1 draft the other player's pick stays unseen until both have picked, its picture too", async () => {
+  const t = emptyGame();
+  const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
+  const skill = rareEyes();
+  await draw(t, skill);
+  const his = await give(t, luis.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const hers = await give(t, tala.id, sealedGenes("red"));
+  const picks = [{ side: "B" as const, creatureId: his, pickedAt: 1 }];
+  const id = await t.run(async (ctx) => {
+    const challengeId = await ctx.db.insert("challenges", { challengerId: tala.id, challengedId: luis.id, size: 1, wager: 0, state: "accepted" });
+    return ctx.db.insert("drafts", { challengeId, playerAId: tala.id, playerBId: luis.id, size: 1, wager: 0, picks, state: "going", beganAt: 1 });
+  });
+  const link = (await linkFor(tala, skill, "part", { kind: "draft", id }))!;
+  expect((await open(t, link)).status).toBe(404);
+  await t.run((ctx) => ctx.db.patch(id, { picks: [...picks, { side: "A", creatureId: hers, pickedAt: 2 }] }));
+  expect((await open(t, link)).status).toBe(200);
+
+  // In the match that follows, both teams stand in front of both players. A third player is in neither.
+  const battle = { fighters: [{ id: his, side: "B", skills: [skill] }] };
+  const matchId = await t.run((ctx) =>
+    ctx.db.insert("matches", { draftId: id, playerAId: tala.id, playerBId: luis.id, seed: 1, startedAt: 1, battle, events: [], randomDraws: 0 }),
+  );
+  expect((await open(t, (await linkFor(tala, skill, "part", { kind: "match", id: matchId }))!)).status).toBe(200);
+  const diwa = await aPlayer(t, "diwa");
+  for (const where of [{ kind: "match" as const, id: matchId }, { kind: "draft" as const, id }]) {
+    expect((await open(t, (await linkFor(diwa, skill, "part", where))!)).status).toBe(404);
+  }
+});
+
+test("a link stops working when the player's day ends, and one that was changed never works", async () => {
+  const t = emptyGame();
+  const tala = await aPlayer(t, "tala");
+  const skill = rareEyes();
+  await draw(t, skill);
+  const where = await meet(t, tala.id, sealedGenes("blue", { eyes: "blue-eyes-3" }));
+  const link = (await linkFor(tala, skill, "part", where))!;
+  // Asked again it is the same link, so a screen that is told something new does not load its pictures again.
+  expect(await linkFor(tala, skill, "part", where)).toBe(link);
+
+  const end = link.at(-9) === "A" ? "B" : "A";
+  for (const wrong of [link.slice(0, -9) + end + link.slice(-8), link.slice(0, -1), `${SITE}${PICTURE_PATH}`, `${SITE}${PICTURE_PATH}%%%`, `${SITE}${PICTURE_PATH}${skill.id}`]) {
+    const answer = await open(t, wrong);
+    expect(answer.status).toBe(404);
+    expect(await answer.text()).toBe("There is no such picture.");
+  }
+  // One made with another key is not this server's.
+  vi.stubEnv("BOSS_FILE_KEY", newKey());
+  expect(await openTicket(link.slice(`${SITE}${PICTURE_PATH}`.length))).toBeNull();
+  vi.stubEnv("BOSS_FILE_KEY", key);
+
+  await t.run((ctx) => ctx.db.patch(tala.id, { day: "2999-01-01" }));
+  expect((await open(t, link)).status).toBe(404);
+  expect((await open(t, (await linkFor(tala, skill, "part", where))!)).status).toBe(200);
+});
+
+test("every link is equally long, whatever it is for", async () => {
+  const t = emptyGame();
+  const tala = await aPlayer(t, "tala");
+  const row = await tala.row();
+  const rares = [...skillById().values()].filter(({ rare }) => rare);
+  const all = whatIsKnown(rares.map(({ id }) => ({ skillId: id, ex: false })), [], STARTING_DISCOVERY_SETTINGS);
+  const links = await pictureLinks(row, rares, all);
+  const lengths = rares.flatMap((skill) => (["card", "part", "left", "right"] as const).flatMap((kind) => links(skill, kind)?.length ?? []));
+  expect(lengths.length).toBeGreaterThan(rares.length);
+  expect(new Set(lengths).size).toBe(1);
+});
+
+test("a rare arms part has a picture for each hand, before and after it is discovered", async () => {
+  const links = (_skill: unknown, picture: PictureKind) => `/${picture}`;
+  const arms: CreatureSkill = { ...rareEyes(), part: "arms", rarePictures: { card: "x1", part: "x2", left: "x3", right: "x4" } };
+  const hands = { rarePartArtUrl: "/part", rarePartArtUrlLeft: "/left", rarePartArtUrlRight: "/right" };
+  expect(partLook(arms, links)).toEqual({ part: "arms", classId: "season-blue", rare: true, ...hands });
+  expect(skillLook(arms, links)).toEqual({ classId: "season-blue", rare: true, rareArtUrl: "/card", ...hands });
+});
+
+test("a picture can be drawn again, and the check says only how many are missing", async () => {
+  const t = emptyGame();
+  const wanted = [...skillById().values()].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {})).length;
+  expect(await t.query(internal.pictures.check, {})).toEqual({ wanted, missing: wanted });
+  await draw(t, rareEyes());
+  await draw(t, rareEyes());
+  expect(await t.query(internal.pictures.check, {})).toEqual({ wanted, missing: wanted - 2 });
+  expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toHaveLength(2);
+});
+
+test("in the practice world a hidden part's picture comes through this server, because its file name is the skill's name", async () => {
+  vi.stubEnv("SEALED_WORLD", undefined);
+  const t = emptyGame();
+  const tala = await aPlayer(t, "tala", "emberoth");
+  const skill = skillById().get("ocean-hands")!;
+  const genes = { ...sealedGenes("blue"), arms: { skillId: skill.id, ex: false, exPoints: 0 } };
+  const where = await meet(t, tala.id, genes);
+  // Without the site's address there is no picture to fetch, so only the class of the part is sent.
+  expect(await linkFor(tala, skill, "part", where)).toBeUndefined();
+  expect(partLook(skill)).toEqual({ part: "arms", classId: "thalune", rare: true });
+
+  vi.stubEnv("SITE_ADDRESS", "https://site.invalid");
+  const asked: string[] = [];
+  const site = { type: "image/png" };
+  vi.stubGlobal("fetch", async (address: URL) => {
+    asked.push(String(address));
+    return new Response(new Blob(["hands"], site), { headers: { "Content-Type": site.type } });
+  });
+  const link = (await linkFor(tala, skill, "left", where))!;
+  expect(link).not.toContain("ocean");
+  const answer = await open(t, link);
+  expect(await answer.text()).toBe("hands");
+  expect(asked).toEqual(["https://site.invalid/assets/creatures/thalune/arms/ocean-hands-left.png"]);
+  expect(JSON.stringify([...answer.headers])).not.toContain("ocean");
+  // A site that does not have the file answers with its front page, which is no picture.
+  site.type = "text/html";
+  expect((await open(t, link)).status).toBe(404);
+});
