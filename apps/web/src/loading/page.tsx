@@ -38,7 +38,7 @@ const quietMoment = () =>
   new Promise<void>((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => resolve(), { timeout: 2_000 }) : setTimeout(resolve, 300)));
 
 /** Waits until every picture on the page is there, but never longer than this. */
-export async function picturesDone(longest = 8_000): Promise<void> {
+export async function picturesDone(longest = 30_000): Promise<void> {
   const until = Date.now() + longest;
   while (Date.now() < until && [...(document.images ?? [])].some((image) => !image.complete && image.loading !== "lazy")) await new Promise((resolve) => setTimeout(resolve, 200));
 }
