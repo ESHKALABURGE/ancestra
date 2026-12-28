@@ -201,7 +201,7 @@ test("a sealed world never uses it, even when its own boss has the same name and
   }));
   expect(checkBossEncounter(practiceBoss, classes)).toMatchObject({ passes: true });
   const [first, ...helpers] = boss.creatures;
-  const own = { ...boss, sharpness: 0.9, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
+  const own = { ...boss, sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
   const key = newKey();
   vi.stubEnv("BOSS_FILE_KEY", key);
   vi.stubEnv("SEALED_WORLD", "on");

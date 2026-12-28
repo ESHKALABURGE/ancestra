@@ -76,7 +76,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
-  "players.create": ["classId", "displayName", "resetTime", "timeZone"],
+  "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
+  "players.joining": [],
   "players.me": [],
   "players.starterChoices": [],
   "presence.signal": [],
@@ -234,6 +235,7 @@ async function busyGame() {
     entryId,
     firstId: tala.creatures[0],
     fixture: 0,
+    inviteCode: "a-code",
     kind: "TypeError",
     map: { x: 1, y: 1 },
     name: "Mossy",
@@ -685,8 +687,9 @@ describe("acting while signed out", () => {
     const before = await everything(t);
     for (const [who, caller] of [["signed out", t], ["no player", noPlayer]] as const) {
       for (const one of gameFunctions) {
-        // The classes to pick a first creature from are the same for everybody, and making a player is for a login with none.
-        if (one.name === "players.starterChoices" || (one.name === "players.create" && caller === noPlayer)) continue;
+        // The classes to pick a first creature from are the same for everybody. Making a player, and asking how, is for a
+        // login with none (convex/invites.test.ts).
+        if (one.name === "players.starterChoices" || (["players.create", "players.joining"].includes(one.name) && caller === noPlayer)) continue;
         const call = callAs(caller, one, argsFor(one.name));
         if (one.isQuery) expect(await call, `${one.name}, ${who}`).toBeNull();
         else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
