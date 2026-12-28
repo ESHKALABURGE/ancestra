@@ -12,8 +12,10 @@ import {
   playBattleOutcome,
   playCardDisabled,
   playUiClick,
+  resolveMusicZoneForRegion,
   resolveWorldAmbientScene,
   useAmbientScene,
+  useZoneMusic,
 } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
@@ -751,6 +753,15 @@ function MapCard({
   });
   const biomeMeta = BIOME_META[biome];
   useAmbientScene(here ? resolveWorldAmbientScene(biome) : "none");
+  const musicZone = here
+    ? resolveMusicZoneForRegion({
+        regionId: regionIdMaybe,
+        regionLabel: here.regionLabel,
+        regionCell: here.position.region,
+        biome,
+      })
+    : null;
+  useZoneMusic(musicZone);
 
   // Memoize connected 4-neighbor autotile grid per map so stepping within a map stays 60fps.
   const regionX = here?.position.region.x ?? 0;

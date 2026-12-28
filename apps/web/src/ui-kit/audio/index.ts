@@ -11,11 +11,43 @@ export {
   ancestraAudio,
   createAudioBus,
   useAudioState,
+  isMuted,
+  subscribeAudio,
   setActiveScene,
   createNoiseBuffer,
   type NoiseColor,
   type CreateAudioBusOptions,
 } from "./audioEngine";
+
+export {
+  MUSIC_PLAYLISTS,
+  MUSIC_ZONE_LABELS,
+  ALL_MUSIC_TRACKS,
+  isMusicZoneId,
+  isRegionMusicZoneId,
+  resolveMusicZoneForRegion,
+  type MusicZoneId,
+  type RegionMusicZoneId,
+  type MusicTrack,
+  type RegionMusicInput,
+} from "./musicTracks";
+
+export {
+  DEFAULT_MUSIC_VOLUME,
+  ancestraMusic,
+  createMusicPlayer,
+  setMusicZone,
+  stopMusic,
+  nextMusicTrack,
+  getMusicState,
+  subscribeMusicState,
+  useMusicState,
+  useZoneMusic,
+  type HtmlAudioLike,
+  type MusicStateSnapshot,
+  type MusicPlayer,
+  type CreateMusicPlayerOptions,
+} from "./musicPlayer";
 
 export {
   SoundToggleButton,
