@@ -39,3 +39,10 @@
 - **What we settle in one sitting:** what is generated and what stays the same, how even the classes are, how strong skills and hidden combinations may be, and how hard the boss is. Justin's AI brings one page with what the computer-played fights and our own playing showed, and a suggestion for each.
 - **What it changes:** parts of `D-49`, `D-62`, `D-66` and `D-83`, for the live Season 1 world only. They stand until we agree.
 - **Needs:** All four to agree.
+
+### 8. Justin looks after the creatures from now on? *(#519)*
+- **The idea:** Jason's part of version 1 is finished. What is still open about classes, stats, skills, capture difficulty or the starter creature would be Justin's to settle, so nobody waits. What Jason designed stays as it is, and Jason can still propose changes.
+- **Options:**
+  - **A:** Yes. The row in `CLAUDE.md` changes, and the proposal in `docs/decisions/2026-12-28-creatures-move-to-justin.md` counts.
+  - **B:** No, Jason keeps deciding about creatures.
+- **Needs:** All four to agree.

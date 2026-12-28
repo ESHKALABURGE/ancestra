@@ -160,7 +160,7 @@ describe("the settings (creatures.md 3.4)", () => {
     }
   });
 
-  test("the small poison is a stand-in: over its 4 turns it comes to a little under half of an ordinary attack", () => {
+  test("the small poison: over its 4 turns it comes to a little under half of an ordinary attack", () => {
     // An ordinary attack has a strength of 30. The strength is for all 4 turns together.
     expect(SMALL_POISON_STRENGTH / 30).toBe(0.4);
   });
