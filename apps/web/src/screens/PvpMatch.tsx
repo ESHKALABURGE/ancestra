@@ -29,6 +29,7 @@ import {
   SkillVfx,
   StatBar,
   useAmbientScene,
+  useZoneMusic,
   VFX_PLAYBACK_PACE,
   type BattleEffectType,
   type CreatureAnimation,
@@ -380,6 +381,7 @@ export function PvpMatch({
 }) {
   usePvpScreenStyles();
   useAmbientScene(view.status === "over" ? "none" : "pvp_colosseum");
+  useZoneMusic("pvp");
   const startMatch = useMutation(api.matches.start);
   const playMove = useMutation(api.matches.move);
   const giveUp = useMutation(api.matches.forfeit);

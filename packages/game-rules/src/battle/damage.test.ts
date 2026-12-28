@@ -121,7 +121,9 @@ describe("damage adjustments in a battle", () => {
 
 describe("lucky hits", () => {
   /** "me" strikes again and again with one random source. Returns each hit. */
-  function strikes(luck: number, count: number, seed: number, withRules: BattleRules = noSuddenDeath) {
+  // The full mark is small here, so "me", who is a little faster, never gets two turns in a row in these long fights.
+  const turnAbout: BattleRules = { ...noSuddenDeath, turnOrder: { ...noSuddenDeath.turnOrder, fullMark: 100 } };
+  function strikes(luck: number, count: number, seed: number, withRules: BattleRules = turnAbout) {
     const random = seededRandom(seed);
     let battle = duel(luck);
     const hits = [];

@@ -577,3 +577,16 @@ export function setActiveScene(scene: AmbientSceneId, bus: AudioBus = ancestraAu
 export function useAudioState(bus: AudioBus = ancestraAudio): AudioStateSnapshot {
   return useSyncExternalStore(bus.subscribe, bus.getState, bus.getState);
 }
+
+/** Return whether the shared audio bus is currently muted. */
+export function isMuted(bus: AudioBus = ancestraAudio): boolean {
+  return bus.getState().muted;
+}
+
+/** Subscribe to live audio state snapshots on the shared audio bus. */
+export function subscribeAudio(
+  listener: (state: AudioStateSnapshot) => void,
+  bus: AudioBus = ancestraAudio,
+): () => void {
+  return bus.subscribe(listener);
+}
