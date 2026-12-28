@@ -266,7 +266,7 @@ export const matchGoing = (details: Partial<MatchBegun> = {}): MatchBegun => ({
 /** The same match on Bea's turn: the server sends Ada no moves. */
 export const matchOnTheirTurn = (details: Partial<MatchBegun> = {}): MatchBegun =>
   matchGoing({
-    turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, rest: { gives: 2 }, moves: null },
+    turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, rest: null, moves: null },
     upcomingTurns: ["b1", "a2", "a1"],
     ...details,
   });

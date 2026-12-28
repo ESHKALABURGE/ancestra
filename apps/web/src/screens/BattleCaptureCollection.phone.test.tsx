@@ -459,7 +459,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 82px");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 104px");
     // Nothing of them is cut off, also where a name or the words take one line more.
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");

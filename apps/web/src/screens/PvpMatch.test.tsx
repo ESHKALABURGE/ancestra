@@ -94,6 +94,7 @@ test("on your turn every skill is listed with what it does, and only the moves t
     { label: "Made-up Wave, EX. Sweep, strength 15. Target: all enemies. Costs 2 mana.", disabled: false },
     { label: "Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.", disabled: true },
     { label: "Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.", disabled: false },
+    { label: "Rest. Gives 2 more mana.", disabled: false },
     { label: "Give up", disabled: false },
   ]);
 });
@@ -269,7 +270,7 @@ test("a skill the server sends as a hidden card is drawn as its part and a quest
 test("a hidden card on the creature whose turn it is never becomes a move, and the server's moves are still offered", () => {
   const hidden = hiddenCard("a1", "crown") as unknown as MatchSkill;
   const view = matchGoing({ creatures: [matchCreature("a1", "A", "Alder", { skills: [hidden, LASH] }), matchCreature("b1", "B", "Birch")] });
-  expect(pressable(page(view))).toEqual(["Made-up Lash", "Made-up Wave", "Plain attack", "Give up"]);
+  expect(pressable(page(view))).toEqual(["Made-up Lash", "Made-up Wave", "Plain attack", "Rest", "Give up"]);
 });
 
 test("every number on the match is the server's: the size, the wager, the seconds a turn has and the count that forfeits", () => {

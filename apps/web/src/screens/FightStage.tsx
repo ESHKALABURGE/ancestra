@@ -1,10 +1,11 @@
 // The stage both kinds of fight stand on: against wild creatures (BattleScreen) and against another player (PvpMatch).
 // It shows what the server sent and says what was pressed. It decides nothing.
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
+  Button,
   CreatureSprite,
   isUndiscoveredSkillCard,
   MysteryBattleCard,
@@ -27,6 +28,7 @@ import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
 import { BOSS_WORD, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
+import type { ManaGain } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
@@ -160,6 +162,30 @@ function HealthBar({ name, health, fullHealth }: { name: string; health: number;
 
 const tooMuchWords = (cost: number) => `Not enough mana. It costs ${cost}.`;
 
+/** Its mana, a notch for each. `spends` is what the skill being looked at would take, and `gain` rises off the bar once. */
+function ManaBar({ name, mana, fullMana, spends = 0, gain }: { name: string; mana: number; fullMana: number; spends?: number; gain?: ManaGain }) {
+  return (
+    <div
+      className="anc-b-mana"
+      style={{ "--mana": mana, "--full": fullMana } as CSSProperties}
+      role="progressbar"
+      aria-label={`${name} mana`}
+      aria-valuemin={0}
+      aria-valuemax={fullMana}
+      aria-valuenow={mana}
+    >
+      {Array.from({ length: fullMana }, (_, notch) => (
+        <i key={notch} style={{ "--notch": notch } as CSSProperties} data-spends={(notch < mana && notch >= mana - spends) || undefined} />
+      ))}
+      {gain && (
+        <b key={gain.key} aria-hidden="true">
+          +{gain.amount}
+        </b>
+      )}
+    </div>
+  );
+}
+
 /** Every skill of a creature in words, the ones nobody has seen yet as a "?". For screen readers. */
 const skillsInWords = (creature: Fighter) =>
   creature.skills
@@ -227,6 +253,10 @@ export interface ArenaProps {
   bossId?: string | null;
   /** The move that waits for its target, and who may be its target. */
   aiming?: { name: string; targets: readonly string[] } | null;
+  /** The mana that the skill being looked at would take from the creature whose turn it is. */
+  spends?: number;
+  /** The last mana each creature gained, by its id. */
+  gains?: Readonly<Record<string, ManaGain>>;
   inspectedId?: string | null;
   disabled?: boolean;
   onFighter: (id: string) => void;
@@ -236,7 +266,7 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   return (
     <div
       ref={arenaRef}
@@ -283,7 +313,9 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                       <strong>{name}</strong> {boss && <span>{BOSS_WORD}</span>} {creature.defeated && "Defeated"}
                     </span>
                     {boss && <PixelIcon name="crown" scale={2} className="anc-b-plate__crown" />}{" "}
-                    <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} /> <Effects effects={creature.effects} />{" "}
+                    <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+                    <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} spends={creature.id === turnId ? spends : 0} gain={gains?.[creature.id]} />{" "}
+                    <Effects effects={creature.effects} />{" "}
                     {(side === "wild" || creature.id !== turnId) && creature.skills.length > 0 && <span className="anc-sr-only">{skillsInWords(creature)}</span>}
                   </div>
                   <button
@@ -365,6 +397,8 @@ export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToSho
   ];
 }
 
+const restWords = (gives: number) => (gives > 0 ? `Rest. Gives ${gives} more mana.` : "Rest. Its mana is full already.");
+
 /** What to do next with the move that was picked. */
 const NEXT: Record<KnownSkill["target"], string> = {
   oneEnemy: "Choose an enemy.",
@@ -381,6 +415,9 @@ export function Hand({
   picked,
   disabled,
   onPress,
+  onLook,
+  rest,
+  onRest,
   waitingFor,
   over = false,
 }: {
@@ -391,6 +428,11 @@ export function Hand({
   picked: string | null;
   disabled: boolean;
   onPress: (move: MoveToShow) => void;
+  /** The move that is pointed at, or nothing. */
+  onLook?: (skillId: string | null) => void;
+  /** What resting would give now, from the server. Nothing while somebody else chooses. */
+  rest?: { gives: number } | null;
+  onRest?: () => void;
   /** Somebody else is choosing. The cards then belong to the creature that comes next, to plan with. */
   waitingFor?: string;
   /** The fight is over. The cards only keep their place. */
@@ -398,6 +440,7 @@ export function Hand({
 }) {
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
+  const lookAt = (event: SyntheticEvent) => onLook?.((event.target as Element).closest<HTMLElement>("[data-dock-skill]")?.dataset.dockSkill ?? null);
   return (
     <section
       className={cx("anc-b-deck", waitingFor !== undefined && "anc-b-deck--waiting")}
@@ -423,7 +466,16 @@ export function Hand({
           <p>{waitingFor === undefined ? "Choose a move." : `${shortName(actor)} is your next one.`}</p>
         </div>
       )}
-      <div className="anc-b-hand anc-b-card-hand" role="group" aria-label="Moves" data-picked={reading ? true : undefined}>
+      <div
+        className="anc-b-hand anc-b-card-hand"
+        role="group"
+        aria-label="Moves"
+        data-picked={reading ? true : undefined}
+        onPointerOver={lookAt}
+        onPointerLeave={() => onLook?.(null)}
+        onFocus={lookAt}
+        onBlur={() => onLook?.(null)}
+      >
         {cards.map(({ choice, card }) => {
           const { skill, move } = choice;
           const tooMuch = !move && waitingFor === undefined;
@@ -448,6 +500,14 @@ export function Hand({
             </button>
           );
         })}
+        {rest && !over && (
+          <Button className="anc-b-rest" disabled={disabled} aria-label={restWords(rest.gives)} onClick={onRest}>
+            <span>Rest</span>
+            <span className="anc-b-rest__gives" aria-hidden="true">
+              +{rest.gives}
+            </span>
+          </Button>
+        )}
       </div>
     </section>
   );
@@ -477,7 +537,10 @@ export function Inspector({
             <h2>
               {boss && <PixelIcon name="crown" scale={2} />} {shortName(creature)}
             </h2>
-            <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+            <div>
+              <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
+              <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} />
+            </div>
           </div>
         </header>
         {creature.effects.length > 0 && (
@@ -571,6 +634,10 @@ export function FightLog({
     </div>
   );
 }
+
+/** What the skill that is pointed at, or else the one that is picked, would take. Nothing for one the server does not allow now. */
+export const manaLookedAt = (moves: readonly Pick<MoveToShow, "skillId" | "cost">[] | null | undefined, picked: string | null, pointedAt: string | null) =>
+  (moves?.find(({ skillId }) => skillId === pointedAt) ?? moves?.find(({ skillId }) => skillId === picked))?.cost ?? 0;
 
 /* ---------- the moves being played, one after the other ---------- */
 

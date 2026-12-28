@@ -194,7 +194,7 @@ test("a player who cannot pay to run away is not shown the button, and is told w
   expect(words(during)).toContain(why);
   expect(hasRunAway(during)).toBe(false);
   // Every move can still be picked.
-  expect(ready(during)).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Plain attack"]);
+  expect(ready(during)).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Plain attack", "Rest"]);
 
   const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
   expect(words(during, picked)).toContain(why);
@@ -296,17 +296,18 @@ test("a skill it cannot pay for says what it costs and cannot be picked", () => 
     "Made-up Shell": false,
     "Made-up Hush": false,
     "Plain attack": true,
+    Rest: true,
     "Run away": true,
   });
 });
 
 test("the plain attack is always there, after the creature's own skills", () => {
   const labels = choices(going()).map((button) => nameOnly(button.label));
-  expect(labels).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Made-up Shell", "Made-up Hush", "Plain attack", "Run away"]);
+  expect(labels).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Made-up Shell", "Made-up Hush", "Plain attack", "Rest", "Run away"]);
   expect(words(going())).toContain("Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.");
   // Even with no mana for any skill, the plain attack can be pressed.
   const allWaiting = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [PLAIN] } });
-  expect(ready(allWaiting)).toEqual(["Plain attack", "Run away"]);
+  expect(ready(allWaiting)).toEqual(["Plain attack", "Rest", "Run away"]);
 });
 
 test("pressing a move that takes no chosen target sends it at once, and one that needs a target waits for it", () => {
@@ -394,11 +395,16 @@ test("two creatures of the same class are named apart, the same way everywhere o
   expect(happened(view)).toContain("What happened Your Alder 2 used its plain attack on Wild Cedar 2. Wild Cedar 2 was hit for 20 damage. It has 90 Health left.");
 });
 
-test("each creature's Health is a bar with its numbers, named for a screen reader", () => {
+test("each creature's Health and mana are bars, named for a screen reader, the wild ones' too", () => {
   const html = page(going());
   expect(html).toContain('aria-label="Your Alder 2 Health"');
   expect(html).toMatch(/role="progressbar" aria-label="Your Alder 2 Health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="64.5"/);
-  expect(html.match(/role="progressbar"/g)).toHaveLength(4);
+  expect(html.match(/aria-label="[^"]* Health"/g)).toHaveLength(4);
+  expect(html).toMatch(/role="progressbar" aria-label="Wild Cedar 1 mana" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5"/);
+  expect(html.match(/aria-label="[^"]* mana" aria-valuemin/g)).toHaveLength(4);
+  // As many notches as the server says a full bar holds.
+  expect(html.match(/--notch:/g)).toHaveLength(4 * 10);
+  expect(page(going({ creatures: [creature("mine-a", "player", "Alder", { fullMana: 12 })] })).match(/--notch:/g)).toHaveLength(12);
 });
 
 test("a defeated creature is marked as defeated", () => {
@@ -535,7 +541,7 @@ test("a ? card among the creature's own skills, which the server never sends, br
     creatures: [creature("mine-a", "player", "Alder", { skills: [hidden("mine-a", "arms"), WAVE] }), creature("wild-1", "wild", "Cedar")],
     turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
   });
-  expect(ready(view)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Run away"]);
+  expect(ready(view)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Rest", "Run away"]);
   expect(words(view)).not.toMatch(/undefined|null|NaN/);
 });
 

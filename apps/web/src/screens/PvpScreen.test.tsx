@@ -137,7 +137,7 @@ test("the destination draws a finished match, or a forfeited draft, with a way b
   expect(pressable(page())).toEqual(["Birch", "Back to the lobby"]);
 });
 
-test("the PvP screens import no game rules to work anything out: only types, and the plain attack's id to name it", () => {
+test("the PvP screens import no game rules to work anything out: only types, and the ids of the plain attack and of Rest", () => {
   const folder = dirname(fileURLToPath(import.meta.url));
   const sources = readdirSync(folder).filter((name) => /^(Pvp|pvpWords|matchWords|useSending)/.test(name) && !name.includes(".test."));
   expect(sources).toEqual(expect.arrayContaining(["PvpScreen.tsx", "PvpLobby.tsx", "PvpRecord.tsx", "PvpDraft.tsx", "PvpMatch.tsx", "pvpWords.ts", "matchWords.ts"]));
@@ -150,5 +150,5 @@ test("the PvP screens import no game rules to work anything out: only types, and
       taken.push(...names.split(",").map((each) => each.trim()).filter((each) => each !== "" && !each.startsWith("type ")));
     }
   }
-  expect(taken).toEqual(["PLAIN_ATTACK_ID"]);
+  expect(taken.sort()).toEqual(["PLAIN_ATTACK_ID", "REST_ID"]);
 });
