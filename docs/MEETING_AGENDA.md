@@ -39,3 +39,12 @@
 - **What we settle in one sitting:** what is generated and what stays the same, how even the classes are, how strong skills and hidden combinations may be, and how hard the boss is. Justin's AI brings one page with what the computer-played fights and our own playing showed, and a suggestion for each.
 - **What it changes:** parts of `D-49`, `D-62`, `D-66` and `D-83`, for the live Season 1 world only. They stand until we agree.
 - **Needs:** All four to agree.
+
+### 8. Say yes or no to what is new in release 1.1 *(before it goes to the live game, #507)*
+- **The idea:** Release 1.1 is on the test site first, so that everybody can play it before answering. Nobody but Justin has agreed to it yet.
+- **What we answer, each with a yes or a no:**
+  - **Six real-life skills.** Strength joins the five, and each skill leads to a goal for three months (`docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`).
+  - **The game opens on Home,** and no longer on the map.
+  - **Updates in batches.** The live game gets a version with patch notes, and not every change by itself (`docs/decisions/2026-12-28-releases-in-batches-with-patch-notes.md`).
+- **What it changes:** the list of five skills in `CLAUDE.md`, and the release steps in `CONTRIBUTING.md`.
+- **Needs:** All four to agree. What gets a no is changed or taken out before the live game is updated.
