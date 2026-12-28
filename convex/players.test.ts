@@ -131,3 +131,18 @@ test("a class that does not exist, or a Wanderyn, is refused and no player is ma
   expect(await tala.query(api.players.me, {})).toBeNull();
   expect(await t.run((ctx) => ctx.db.query("creatures").collect())).toEqual([]);
 });
+
+test("a player is told when their own day resets, by their own clock", async () => {
+  const manila = (time: string) => Date.parse(`2026-12-27T${time}:00+08:00`);
+  vi.useFakeTimers({ now: manila("02:59"), toFake: ["Date"] });
+  const t = emptyGame();
+  const [tala, luis] = [await signUp(t, "tala"), await signUp(t, "luis")];
+  await tala.mutation(api.players.create, details);
+  await luis.mutation(api.players.create, { ...details, timeZone: "Europe/London", resetTime: "05:30" });
+  const resetsAt = async (person: typeof tala) => (await person.query(api.players.me, {}))!.resetsAt;
+  expect(await resetsAt(tala)).toBe(manila("03:00"));
+  expect(await resetsAt(luis)).toBe(Date.parse("2026-12-27T05:30:00Z"));
+  // Once it has passed it is tomorrow's, even before the server has closed the day.
+  vi.setSystemTime(manila("03:00"));
+  expect(await resetsAt(tala)).toBe(Date.parse("2026-12-28T03:00:00+08:00"));
+});
