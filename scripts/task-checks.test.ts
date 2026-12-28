@@ -18,6 +18,14 @@ describe("the rules for tasks", () => {
     ]);
   });
 
+  test("a weekly or monthly task says how many days it needs, and a daily one does not", () => {
+    expect(problems([task("a"), task("w", { rhythm: "weekly", days: 3 })])).toEqual([]);
+    expect(problems([task("a", { days: 3 }), task("w", { rhythm: "weekly" })])).toEqual([
+      'skills/running.json: task "a": a daily task cannot have days',
+      'skills/running.json: task "w": a weekly task has to say how many days',
+    ]);
+  });
+
   test("tasks and rewards are tied both ways", () => {
     expect(problems([task("a")], { a: { xp: 1, energy: 1 } })).toEqual([]);
     expect(problems([task("a")], { b: { xp: 1, energy: 1 } })).toEqual([
@@ -34,7 +42,7 @@ describe("the rules for tasks", () => {
   });
 
   test("weekly and monthly tasks pay no energy, and a later one may pay less XP", () => {
-    const tasks = [task("m1", { rhythm: "monthly" }), task("m2", { rhythm: "monthly", opensAtLevel: 18 })];
+    const tasks = [task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
     expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 0 } })).toEqual([]);
     expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 5 } })).toEqual([
       "economy.json: taskRewards.m2: only daily tasks pay energy (D-52)",
@@ -57,7 +65,7 @@ describe("the five real skills", () => {
       const best = new Map<string, number>();
       for (const task of file.tasks) {
         if (task.rhythm !== "daily" || (task.opensAtLevel ?? 1) > level) continue;
-        best.set(task.activity, Math.max(best.get(task.activity) ?? 0, economy.taskRewards![task.id].energy));
+        best.set(task.activity, Math.max(best.get(task.activity) ?? 0, economy.taskRewards[task.id].energy));
       }
       return [...best.values()].reduce((sum, energy) => sum + energy, 0);
     };

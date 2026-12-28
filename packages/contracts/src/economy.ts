@@ -12,8 +12,8 @@ export const economySchema = z
     energyScale: z.looseObject({ typicalActiveDayBenchmark: price }),
     /** The step and running costs again, written as moves. Optional, because `energyCosts` is their home. */
     worldMovement: z.looseObject({ movesPerEnergy: z.number().positive(), runAwayMoves: z.number().positive() }).optional(),
-    /** What each real-life task pays, by task id. The content check ties it to content/skills/. Optional until the server reads it (#502). */
-    taskRewards: z.record(z.string(), rewardSchema).optional(),
+    /** What each real-life task pays, by task id. The content check ties it to content/skills/. */
+    taskRewards: z.record(z.string(), rewardSchema),
     energyCosts: z.looseObject({
       walkStep: price,
       runAway: price,

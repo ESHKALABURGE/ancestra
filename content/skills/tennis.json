@@ -14,11 +14,11 @@
     { "id": "tennis-two-matches", "lifeSkillId": "tennis", "activity": "Play", "label": "Played two matches", "rhythm": "daily", "opensAtLevel": 22 },
     { "id": "tennis-club-match", "lifeSkillId": "tennis", "activity": "Play", "label": "Played a club or league match", "rhythm": "daily", "opensAtLevel": 35 },
     { "id": "tennis-tournament", "lifeSkillId": "tennis", "activity": "Play", "label": "Played in a tournament", "rhythm": "daily", "opensAtLevel": 50 },
-    { "id": "tennis-week-3", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1 },
-    { "id": "tennis-week-4", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12 },
-    { "id": "tennis-week-5", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22 },
-    { "id": "tennis-week-6", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32 },
-    { "id": "tennis-month-12", "lifeSkillId": "tennis", "activity": "Monthly goal", "label": "Tennis on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1 },
-    { "id": "tennis-month-18", "lifeSkillId": "tennis", "activity": "Monthly goal", "label": "Tennis on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18 }
+    { "id": "tennis-week-3", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
+    { "id": "tennis-week-4", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12, "days": 4 },
+    { "id": "tennis-week-5", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22, "days": 5 },
+    { "id": "tennis-week-6", "lifeSkillId": "tennis", "activity": "Weekly goal", "label": "Tennis on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32, "days": 6 },
+    { "id": "tennis-month-12", "lifeSkillId": "tennis", "activity": "Monthly goal", "label": "Tennis on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },
+    { "id": "tennis-month-18", "lifeSkillId": "tennis", "activity": "Monthly goal", "label": "Tennis on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18, "days": 18 }
   ]
 }

@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
+import economy from "../content/economy.json";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID, type BattleEvent, type Move } from "../packages/game-rules/src/battle/battle.ts";
@@ -16,7 +17,6 @@ import { battleIn, type BattleView } from "./battles";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { BOSS_ENTRY_ENERGY as ENTRY_COST } from "./bossSettings";
 import type { CaptureView } from "./capture";
-import { rewardFor, TASKS } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
@@ -332,7 +332,7 @@ test("starting a boss fight costs its entry energy once, however often it is sta
 });
 
 test("the entry cost is less than a day's energy, and the screen is told it before the player presses Fight", async () => {
-  const aDay = TASKS.reduce((energy, task) => energy + rewardFor(task).energy, 0);
+  const aDay = economy.energyScale.typicalActiveDayBenchmark;
   expect(ENTRY_COST).toBeGreaterThan(0);
   expect(ENTRY_COST).toBeLessThan(aDay);
   const fight = await atTheBoss();

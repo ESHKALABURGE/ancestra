@@ -8,10 +8,10 @@ import { DRAFT_SETTINGS } from "./draftSettings";
 import type { MatchView } from "./matches";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { wageredTodayBy } from "./wagerCaps";
-import { rewardFor, TASKS } from "./standIns";
+import { findTask } from "./lifeSkills";
 
 /** What the one task everybody ticks pays. */
-const ONE_TASK = rewardFor(TASKS[0]).energy;
+const ONE_TASK = findTask("running-1km")!.energy;
 
 // Card #128: the winner receives the wager, the per-match and per-day caps hold, and winnings disappear at
 // the daily reset like all energy. The design is docs/design/pvp.md sections 2.2, 2.4, 2.6 and 2.7.
@@ -81,7 +81,7 @@ const genes = (colour: "red" | "blue" | "green") =>
  */
 async function contender(t: Game, name: string, colour: "red" | "blue" | "green", resetTime = "03:00"): Promise<Player> {
   const person = await newPlayer(t, name, resetTime);
-  await person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await person.mutation(api.tasks.tick, { taskId: "running-1km" });
   const id = (await players(t)).find((player) => player.displayName === name)!._id;
   await t.run((ctx) => ctx.db.patch(id, { energy: 100 }));
   const creatures: Id<"creatures">[] = [];

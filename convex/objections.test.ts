@@ -16,7 +16,7 @@ async function start() {
   const tala = await newPlayer(t, "tala", "04:00");
   const luis = await newPlayer(t, "luis", "09:00");
   const mara = await newPlayer(t, "mara");
-  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   type Person = typeof tala;
   const entry = async (person: Person) => (await person.query(api.feed.latest, {}))!.at(-1)!;
   const entryId = (await entry(tala)).id;
