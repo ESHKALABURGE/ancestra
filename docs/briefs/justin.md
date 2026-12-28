@@ -48,6 +48,10 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 14. ~~**Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.~~ **Settled (`D-67`, `#32`):** Kristian wrote the hand-off in `docs/design/world.md` section 2 and Justin agreed. The battle side, including running away, is in `docs/design/battle.md` section 4.
 15. **Quests & Perks (#16):** What are the one-time quests, and are perks in V1 or left for later? (Jasper's question 7 until 28 December.)
 16. **XP and energy of the other four skills (#14, #76 to #78):** Running is settled (`docs/design/economy.md` section 3) and is the pattern. Which XP and energy do the tasks of Tennis, Golf, Survival and Cooking give, on the same scale? (Jasper's question 4 until 28 December.)
+17. **Activities per skill:** **Running settled (`#13`, `docs/design/economy.md` §3)** as the pattern skill (Running Sessions + Mobility & Stretch). Remaining 4 skills (Tennis, Golf, Survival, Cooking) follow in `#14`, `#76`–`#78`:
+   - Keep **Survival eating** vs. **Cooking** strictly separate so one meal never double-counts.
+   - Include zero-equipment at-home micro-tasks for **Golf** and **Tennis** (e.g., putting drills, wall rallies) so players aren't blocked on days without course/court access.
+18. **Tasks per rhythm:** **Running settled (`#13`)** (mutually exclusive daily effort tiers + 10m stretch + progressive Lv 1/10/25/50 XP-only weekly milestones + monthly milestones). Remaining 4 skills follow this template.
 
 *Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against a typical active day of 500 energy.*
 
