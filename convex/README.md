@@ -118,6 +118,12 @@ When the game breaks for a player, the error page tells the server, which saves 
    npx convex env remove ERROR_NAMES
    ```
 
+## Switching off "Rush hatch"
+
+The button "Rush hatch" on the breeding page makes an egg ready at once, so testers need not wait one to three days. It is on everywhere for now, the live game included.
+
+**Before Season 1:** set `RUSH_HATCH_ON` to `false` in `convex/testingHelp.ts` and deploy. The button is then gone from the page and the server refuses to rush an egg. Nothing else needs to change.
+
 ## Reaching a level on the test server
 
 Breeding, rare creatures and the locked region open at the total levels in `content/economy.json`, which take weeks of tasks. To try them sooner, somebody with access to the Convex project can give a player the XP. It is a command, not a button: a browser cannot call it.

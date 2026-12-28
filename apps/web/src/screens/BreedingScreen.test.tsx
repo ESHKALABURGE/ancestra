@@ -105,6 +105,7 @@ const view = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}): NonNu
   nests: [1, 2, 3, 4, 5].map((nest) => eggs.find((held) => held.nest === nest) ?? { nest, egg: null }),
   freeNests: 5 - eggs.length,
   energyCost: 30,
+  rushHatch: false,
   breedsPerCreature: 5,
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: id(name), breedsLeft: left })),
 });
@@ -118,6 +119,22 @@ test("while the server has not answered, the screen says it is loading", () => {
   // Signed out, or no player yet: the server answers with nothing, and the page shows the same.
   serverSays({ nests: null, creatures: null });
   expect(words()).toBe(" Loading… ");
+});
+
+test("while the server lets eggs be rushed, the one that waits has a button for it, marked as a test", () => {
+  const waits = egg(2, NOW + HOUR);
+  const button = (nests: NonNullable<View>, open: number | null = null) => {
+    serverSays({ nests, creatures: twoCreatures });
+    return read(renderToStaticMarkup(<BreedingScreen startOpen={open} />)).replace(/\s+/g, " ").includes("Rush hatch Test");
+  };
+  const on = (eggs: Nest[]) => ({ ...view(eggs), rushHatch: true });
+  expect(button(on([waits]))).toBe(true);
+  expect(button(on([egg(1, NOW - 1), waits]), 2)).toBe(true);
+  // Not for an egg that is ready or paused, not without an egg, and not at all once the server says no.
+  expect(button(on([egg(1, NOW - 1)]), 1)).toBe(false);
+  expect(button(on([egg(1, NOW + HOUR, undefined, HOUR, "Paused.")]), 1)).toBe(false);
+  expect(button(on([]))).toBe(false);
+  expect(button(view([waits]), 2)).toBe(false);
 });
 
 test("five empty nests are listed in order", () => {

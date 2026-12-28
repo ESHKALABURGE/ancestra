@@ -114,6 +114,7 @@ const makeView = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}, lo
   nests: [1, 2, 3, 4, 5].map((nest) => eggs.find((held) => held.nest === nest) ?? { nest, egg: null }),
   freeNests: 5 - eggs.length,
   energyCost: 50,
+  rushHatch: false,
   breedsPerCreature: 5,
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: creatureId(name), breedsLeft: left })),
 });

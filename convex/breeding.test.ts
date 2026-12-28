@@ -20,6 +20,17 @@ import { UNLOCKS } from "./unlocks";
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
+/** The real switch, unless a test turns it. */
+const rushing = vi.hoisted(() => ({ on: undefined as boolean | undefined }));
+vi.mock("./testingHelp", async (real) => {
+  const { RUSH_HATCH_ON } = await real<typeof import("./testingHelp")>();
+  return {
+    get RUSH_HATCH_ON() {
+      return rushing.on ?? RUSH_HATCH_ON;
+    },
+  };
+});
+
 const HOUR = 60 * 60 * 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");
 // How long an egg takes when all ten of its parents' genes are common, as they are here unless a test says otherwise.
@@ -30,6 +41,7 @@ const SKILLS = TEST_CLASSES.flatMap((creatureClass) => creatureClass.skills);
 
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
 afterEach(() => {
+  rushing.on = undefined;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -724,4 +736,55 @@ test("a lock that was over before the egg was started does not slow it down", as
 
   const { hatchesAt } = await tala.mutation(api.breeding.start, pair);
   expectAt((await tala.query(api.breeding.nests, {}))!.nests[0].egg!.hatchesAt, hatchesAt);
+});
+
+test("for testing, an egg can be rushed: it is ready at once, costs nothing and hatches what was rolled", async () => {
+  rushing.on = true;
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+  const luis = await breeder(t, "luis");
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  expect((await tala.query(api.breeding.nests, {}))!.rushHatch).toBe(true);
+  const [rolled] = await allEggs(t);
+
+  // Somebody else's egg gets the same answer as one that does not exist.
+  await expect(luis.person.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow("That egg is not in your nests.");
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow("This egg has not hatched yet.");
+
+  await tala.mutation(api.breeding.rushHatch, { eggId });
+  const [ready] = await allEggs(t);
+  expect({ ...ready, hatchesAt: 0 }).toEqual({ ...rolled, hatchesAt: 0 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
+  await expect(tala.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow("This egg has hatched already.");
+
+  const { creatureId } = await tala.mutation(api.breeding.collect, { eggId });
+  expect(skillIds((await creature(t, creatureId)).genes)).toEqual(rolled.genes);
+  await expect(tala.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow("That egg is not in your nests.");
+});
+
+test("a paused egg cannot be rushed, and one that was paused before is ready at once", async () => {
+  rushing.on = true;
+  const t = emptyGame();
+  const { tala, eggId, nest } = await justUnlocked(t);
+  vi.setSystemTime(NOON + 2 * HOUR);
+  await removeTick(t, "golf-9-holes");
+  await expect(tala.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow(LOCKED);
+  expectAt((await nest()).pausedWithLeft!, HATCH - 2 * HOUR);
+
+  vi.setSystemTime(NOON + 5 * HOUR);
+  await tala.mutation(api.tasks.tick, { taskId: "tennis-serve-30" });
+  await tala.mutation(api.breeding.rushHatch, { eggId });
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await allEggs(t)).toEqual([]);
+});
+
+test("while rushing is switched off, the server refuses it and tells the screen not to show it", async () => {
+  rushing.on = false;
+  const t = emptyGame();
+  const { person: tala, pair } = await breeder(t, "tala");
+  const { eggId } = await tala.mutation(api.breeding.start, pair);
+  const before = await allEggs(t);
+  expect((await tala.query(api.breeding.nests, {}))!.rushHatch).toBe(false);
+  await expect(tala.mutation(api.breeding.rushHatch, { eggId })).rejects.toThrow("Eggs cannot be rushed.");
+  expect(await allEggs(t)).toEqual(before);
 });

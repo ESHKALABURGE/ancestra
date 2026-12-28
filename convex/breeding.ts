@@ -35,6 +35,7 @@ import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
+import { RUSH_HATCH_ON } from "./testingHelp";
 import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
@@ -54,6 +55,8 @@ const NOT_YOURS = "You can only breed creatures you own.";
 const UNREADABLE = "One of these creatures has a skill the game does not know, so it cannot breed for now.";
 const NO_SUCH_EGG = "That egg is not in your nests. You may have collected it already.";
 const NOT_HATCHED = "This egg has not hatched yet.";
+const HATCHED_ALREADY = "This egg has hatched already.";
+const NO_RUSH = "Eggs cannot be rushed.";
 
 /** Each reason from the breeding rules, as a sentence for the player. */
 function sentenceFor(refusal: BreedRefusal, energy: number): string {
@@ -229,6 +232,8 @@ export interface BreedingView {
   freeNests: number;
   /** What one egg costs in energy (3.5). */
   energyCost: number;
+  /** Whether an egg can be rushed now, for testing (convex/testingHelp.ts). */
+  rushHatch: boolean;
   /** How many times one creature can breed in its life, for "3 of 5 left" (3.1). */
   breedsPerCreature: number;
   /** How many breeds each of the player's creatures has left. Released creatures are left out. */
@@ -282,6 +287,7 @@ export const nests = query({
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
       energyCost: BREEDING_ENERGY_COST,
+      rushHatch: RUSH_HATCH_ON,
       breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
@@ -366,6 +372,26 @@ export const start = mutation({
     await ctx.db.patch(player._id, { energy: player.energy - BREEDING_ENERGY_COST });
     await recordEnergy(ctx, player, { spent: BREEDING_ENERGY_COST });
     return { eggId, nest, hatchesAt };
+  },
+});
+
+/**
+ * For testing, and only while `RUSH_HATCH_ON` says so: one of the player's own eggs is ready now, at no cost. It is then
+ * collected like any other, so what hatches was still rolled when breeding started. An egg that is paused stays paused.
+ */
+export const rushHatch = mutation({
+  args: { eggId: v.id("eggs") },
+  handler: async (ctx, { eggId }): Promise<void> => {
+    if (!RUSH_HATCH_ON) throw new ConvexError(NO_RUSH);
+    const player = await playerForChange(ctx);
+    const egg = await ctx.db.get(eggId);
+    if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);
+    const level = await levelToHatch(ctx, egg);
+    const { hatchesAt, pausedWithLeft } = timerOf(egg, await timesBelow(ctx, player, level));
+    if (pausedWithLeft !== null) throw new ConvexError((await lockedReason(ctx, player, "breeding")) ?? childLocked(level));
+    if (Date.now() >= hatchesAt) throw new ConvexError(HATCHED_ALREADY);
+    // Not "now": a time it was paused before would be added to that again. Before its first moment, none can be.
+    await ctx.db.patch(eggId, { hatchesAt: Math.min(egg._creationTime, Date.now()) });
   },
 });
 

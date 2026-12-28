@@ -34,7 +34,11 @@ export const breedingScreenCss = `
 .anc-nest--ready { background: var(--anc-gold); box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 16px #FFB93A; color: #3A2010; }
 .anc-nest--ready .anc-egg { width: 34px; height: 34px; }
 .anc-nest--paused .anc-egg { filter: grayscale(1); opacity: 0.6; }
-.anc-breed__egg { min-height: 2.8em; margin: 12px 0 0; line-height: 1.4; }
+.anc-breed__egg { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 2.8em; margin: 12px 0 0; line-height: 1.4; }
+.anc-breed__egg p { margin: 0; }
+/* for testing: the mark says that it is not part of the game */
+.anc-breed__rush { flex: none; gap: 8px; white-space: nowrap; }
+.anc-breed__rush small { padding: 1px 7px; border: 1px dashed currentColor; border-radius: 6px; font: 700 0.75rem/1.3 var(--anc-font-body); opacity: 0.85; }
 
 /* Too narrow for both next to each other: the pair first, then the creatures and the nests below it. */
 @container anc-team (max-width: 1091px) {
@@ -47,7 +51,7 @@ export const breedingScreenCss = `
   .anc-breed__creatures { max-height: 420px; }
 }
 @container anc-team (max-width: 767px) {
-  .anc-breed { gap: 8px; margin-top: 12px; padding: 16px 18px 18px; }
+  .anc-breed { gap: 8px; margin-top: 12px; padding: 16px 18px 12px; }
   .anc-breed__pair { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 4px 0; }
   .anc-parent { --anc-fig: 106; gap: 0; font-size: 0.94rem; }
   .anc-parent > b { font-size: 1rem; }
@@ -69,7 +73,7 @@ export const breedingScreenCss = `
   .anc-nest { font-size: 0.75rem; }
   .anc-nest .anc-egg { width: 17px; height: 21px; }
   .anc-nest--ready .anc-egg { width: 26px; height: 26px; }
-  .anc-breed__egg { min-height: 0; margin-top: 8px; font-size: 0.94rem; }
+  .anc-breed__egg { min-height: 0; margin-top: 4px; font-size: 0.94rem; }
 }
 @container anc-team (max-width: 345px) {
   .anc-parent { --anc-fig: 96; }

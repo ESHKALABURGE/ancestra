@@ -142,6 +142,7 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
   const startBreeding = useMutation(api.breeding.start);
   const collectEgg = useMutation(api.breeding.collect);
+  const rushEgg = useMutation(api.breeding.rushHatch);
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const now = useClock(CLOCK_STEP);
@@ -163,10 +164,17 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
     send(async () => {
       const egg = await startBreeding({ firstId, secondId });
       setPicks([]);
+      setOpen(egg.nest);
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
     });
   };
   const collect = (egg: Egg) => send(async () => hatchedWords(await collectEgg({ eggId: egg.id })));
+
+  const rush = (egg: Egg) =>
+    send(async () => {
+      await rushEgg({ eggId: egg.id });
+      return "The egg is ready. Collect it from its nest.";
+    });
 
   const breedsLeft = (id: CreatureId) => view.creatures.find((counted) => counted.id === id)?.breedsLeft;
   const bred = (id: CreatureId) => {
@@ -192,7 +200,10 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
           : picked.length === 0
             ? "Pick two creatures."
             : "Pick one more.";
-  const openEgg = view.nests.find(({ nest }) => nest === open)?.egg;
+  // While eggs can be rushed, the first that waits is open from the start: the button for it stands there.
+  const waiting = view.rushHatch ? view.nests.find(({ egg }) => egg && egg.pausedWithLeft === null && !hasHatched(egg.hatchesAt, now))?.nest : undefined;
+  const reading = open ?? waiting;
+  const openEgg = view.nests.find(({ nest }) => nest === reading)?.egg;
 
   return (
     <div className="anc-sheet anc-breed">
@@ -257,7 +268,7 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
                 type="button"
                 className={cx("anc-nest anc-nest--egg", ready && "anc-nest--ready", paused && "anc-nest--paused")}
                 aria-label={ready ? `Collect the egg in nest ${nest}` : `Nest ${nest}: ${eggWords(egg, now)}`}
-                aria-pressed={ready ? undefined : open === nest}
+                aria-pressed={ready ? undefined : reading === nest}
                 disabled={ready && sending}
                 onClick={() => (ready ? collect(egg) : setOpen(open === nest ? null : nest))}
               >
@@ -267,7 +278,14 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
             );
           })}
         </div>
-        <p className="anc-breed__egg anc-quiet">{openEgg && eggWords(openEgg, now)}</p>
+        <div className="anc-breed__egg">
+          <p className="anc-quiet">{openEgg && eggWords(openEgg, now)}</p>
+          {view.rushHatch && openEgg && openEgg.pausedWithLeft === null && !hasHatched(openEgg.hatchesAt, now) && (
+            <Button size="small" className="anc-breed__rush" disabled={sending} onClick={() => rush(openEgg)}>
+              Rush hatch <small>Test</small>
+            </Button>
+          )}
+        </div>
       </section>
     </div>
   );
