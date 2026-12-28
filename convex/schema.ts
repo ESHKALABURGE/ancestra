@@ -10,6 +10,7 @@ const lifeSkillId = v.union(
   v.literal("golf"),
   v.literal("survival"),
   v.literal("cooking"),
+  v.literal("strength"),
 );
 // One gene: which skill it is, and how far it is towards EX (D-65).
 const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });
@@ -85,12 +86,16 @@ export default defineSchema({
     loggedAt: v.number(),
     swaps: v.optional(v.array(v.object({ at: v.number(), xp: v.number() }))),
     removedAt: v.optional(v.number()),
+    // The one photo its owner added as proof (convex/photos.ts). Left out when there is none, or not any more.
+    photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
   })
     .index("by_player_task_period", ["playerId", "taskId", "period"])
     // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
     .index("by_player_day", ["playerId", "day"])
     // For the disputed percentage (card #504), which only looks at the last days.
-    .index("by_player_logged", ["playerId", "loggedAt"]),
+    .index("by_player_logged", ["playerId", "loggedAt"])
+    // For deleting photos once they are old enough.
+    .index("by_photo", ["photo.addedAt"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({

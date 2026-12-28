@@ -5,7 +5,11 @@ import { z } from "zod";
  * a LifeSkill is Running or Cooking; a CreatureSkill is a move in battle.
  */
 export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking"] as const;
-export const lifeSkillId = z.enum(LIFE_SKILL_IDS);
+/**
+ * What a saved row may say. "strength" is not in the game yet: the database learns the name first, so that nothing saved
+ * has to change on the day the skill opens.
+ */
+export const lifeSkillId = z.enum([...LIFE_SKILL_IDS, "strength"]);
 export type LifeSkillId = z.infer<typeof lifeSkillId>;
 
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
@@ -80,6 +84,8 @@ export const activityLogSchema = z.object({
   swaps: z.array(z.object({ at: z.number(), xp: z.number().int().positive() })).optional(),
   /** Set when the player removes their own tick. The row is kept. */
   removedAt: z.number().optional(),
+  /** The one photo its owner added as proof: which stored file it is, and since when. */
+  photo: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 
