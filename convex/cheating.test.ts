@@ -60,6 +60,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "draft.mine": [],
   "draft.pick": ["creatureId"],
   "feed.latest": [],
+  // The address of a picture. Opening one by hand gives nothing the player may not see (convex/pictures.test.ts).
+  "http.default": ["anything at all"],
   "fights.endedWithoutYou": [],
   "fights.fight": [],
   "fights.runAway": [],
@@ -284,8 +286,11 @@ const callAs = (who: Pick<Person, "query" | "mutation">, { name, isQuery }: { na
 };
 /** The ones on the written list. One that is missing from it fails the test below, which says what to do, and no other. */
 const listed = callable.filter(({ name }) => Object.hasOwn(PUBLIC_FUNCTIONS, name));
-/** Everything but the login service's own functions, which have to work for somebody who is signed out. */
-const gameFunctions = listed.filter(({ name }) => !name.startsWith("auth."));
+/**
+ * Everything but the login service's own functions, which have to work for somebody who is signed out, and the address
+ * of a picture, which is not called like a function.
+ */
+const gameFunctions = listed.filter(({ name }) => !name.startsWith("auth.") && name !== "http.default");
 
 test("every function a browser can call is on the written list, with everything it accepts", () => {
   const asText = (name: string, args: string[]) => `${name}(${args.join(", ")})`;
@@ -558,7 +563,7 @@ describe("acting as somebody else", () => {
     const { t, tala, luis, argsFor } = await busyGame();
     const before = await everything(t);
     const extras = { playerId: tala.id, ownerId: tala.id, userId: "1", xp: 1000, energy: 1000, result: "win", seed: 1, now: 0 };
-    for (const one of listed) {
+    for (const one of listed.filter(({ name }) => name !== "http.default")) {
       for (const [field, value] of Object.entries(extras)) {
         if (one.args.includes(field)) continue;
         await expect(callAs(luis.person, one, { ...argsFor(one.name), [field]: value }), `${one.name} with "${field}"`).rejects.toThrow(

@@ -156,6 +156,14 @@ async function everythingABrowserCanAsk({ person, encounterId, creatureIds }: Fi
 const numbersOf = (skill: CreatureSkill, ex: boolean) =>
   (ex ? skill.exEffects : skill.effects).flatMap((effect) => ("strength" in effect ? [`"strength":${effect.strength}`] : []));
 
+/** All that is sent about a skill the player has not discovered: the part, and how it looks. */
+const hiddenCard = (creatureId: string, { part, classId, rare }: CreatureSkill) => ({
+  hidden: true,
+  key: `hidden:${creatureId}:${part}`,
+  part,
+  partVisual: { part, classId, rare },
+});
+
 /** One skill on one creature: which skill, and which version. */
 interface Held {
   creatureId: string;
@@ -224,8 +232,8 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
         for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : []), ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
         if (!own) shownWild.push(keyOf({ skillId: skill.id, ex }));
       } else {
-        // A "?" card: its body part, a stand-in made of the creature and the part, and nothing else.
-        expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${skill.part}`, part: skill.part, waitTurns: null });
+        // A "?" card: its body part and how that looks, a stand-in made of the creature and the part, and nothing else.
+        expect(card).toEqual({ ...hiddenCard(creature.id, skill), waitTurns: null });
         hiddenCards += 1;
       }
     });
@@ -637,10 +645,10 @@ test("a gene that becomes EX after a win is an EX version the player owns, so it
 const skillOf = (skillId: string) => SKILL_BY_ID.get(skillId)!;
 const knowing = (...saved: Discovered[]) => whatIsKnown(saved, [], STARTING_DISCOVERY_SETTINGS);
 
-test("a ? card carries the body part and a stand-in made of the creature and the part, and nothing of the skill", () => {
+test("a ? card carries the body part and a stand-in made of the creature and the part, how the part looks, and nothing of the skill", () => {
   const rake = skillOf("thorn-rake");
   const card = skillCard(knowing(), { creatureId: "wild-2", own: false }, rake, true);
-  expect(card).toEqual({ hidden: true, key: "hidden:wild-2:arms", part: "arms" });
+  expect(card).toEqual({ hidden: true, key: "hidden:wild-2:arms", part: "arms", partVisual: { part: "arms", classId: "test-veil", rare: false } });
   expect(hiddenSkillKey("wild-2", "arms")).toBe("hidden:wild-2:arms");
   const text = JSON.stringify(card);
   for (const word of [rake.id, rake.name, rake.description, rake.exDescription, "words", "strength", "target", "effects", "oneEnemy", "strike", "ex", "strongerIf", "provoke"]) expect(text).not.toContain(word);
@@ -651,7 +659,8 @@ test("a ? card carries the body part and a stand-in made of the creature and the
 
 test("the real card is sent when the viewer has discovered that version, or the creature is their own", () => {
   const rake = skillOf("thorn-rake");
-  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, target: "oneEnemy", effects: rake.effects };
+  const look = { classId: "test-veil", rare: false, artAssetKey: "thorn-rake" };
+  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, target: "oneEnemy", effects: rake.effects, ...look };
   // The EX card says what EX adds as well. The plain card does not.
   const realEx = { ...real, ex: true, exDescription: rake.exDescription, effects: rake.exEffects };
   const on = { creatureId: "wild-1", own: false };
@@ -671,7 +680,7 @@ test("a saved creature's cards are read from its genes, for a screen outside a b
   expect(cards.map((card) => card.part)).toEqual([...BODY_PARTS]);
   expect(cards[0]).toEqual(shownSkillCard(skillOf(genes.crown.skillId), false));
   // The tail is EX on this creature, and only the plain version is known.
-  expect(cards.slice(1)).toEqual((["eyes", "arms", "mantle", "tail"] as const).map((part) => ({ hidden: true, key: `hidden:theirs:${part}`, part })));
+  expect(cards.slice(1)).toEqual((["eyes", "arms", "mantle", "tail"] as const).map((part) => hiddenCard("theirs", skillOf(genes[part].skillId))));
   // The owner sees all five, EX where the gene is EX.
   const own = skillCardsFromGenes(knowing(), { id: "theirs", genes }, true);
   expect(own).toEqual(BODY_PARTS.map((part) => shownSkillCard(skillOf(genes[part].skillId), genes[part].ex)));

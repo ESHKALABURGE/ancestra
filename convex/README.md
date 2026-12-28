@@ -9,6 +9,38 @@ Authoritative server code powered by **Convex Free** (`D-53`):
 - Automatic real-time updates across players
 - Scheduled server timers (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and each player's own daily reset (`D-78`).
 
+## The sealed world
+
+The same code runs two worlds (`docs/design/season-seed.md` section 4). The **practice world** is the open files in `content/`. A **sealed world** is one sealed file with everything a season keeps secret: the classes with their skills, the maps with their landmarks, the wild creatures and the boss. It uses the same key as the sealed bosses.
+
+| Private setting | What it does |
+|---|---|
+| `SEALED_WORLD` | `on` runs the sealed world. `off`, or nothing, runs the practice world. Anything else stops the server, so a typing mistake never starts the wrong world |
+| `BOSS_FILE_KEY` | Opens every sealed file. Picture links are made with it too |
+| `SITE_ADDRESS` | Only for the practice world: the address of the site, such as `https://example.com`, where the pictures of its body parts are. Without it, an undiscovered part is drawn as an ordinary part of its class |
+
+1. **Write the readable file** outside this folder: `{ "classes": [], "regions": [], "encounterTables": [], "bosses": [] }`. Each list holds what the practice world has in a file of its own. Every boss has the `bossRef` of its map as its `id`. Two things are new on a skill (`packages/contracts/src/creatures.ts`):
+   - an ordinary skill has `artAssetKey`, the practice picture it uses. It may not be the skill's own id;
+   - a rare skill has `rarePictures`, a name for each of its pictures: `card`, `part`, and for arms also `left` and `right`. The names say nothing about the skill, such as `p017`.
+2. **Seal it.** The tool checks it first. If something is wrong it says only which part, such as "regions".
+   ```bash
+   BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal-world ~/season.json content/season/season-1.sealed.json
+   ```
+3. **Delete the readable file**, and put the sealed one in `convex/sealedWorldFile.ts`.
+4. **Upload the rare pictures** to the private file storage of that deployment. For each one, ask for an address, send the picture to it, and keep it under its name. The daily backup has to include stored files.
+   ```bash
+   npx convex run pictures:uploadAddress
+   npx convex run pictures:keep '{"name": "p017", "storageId": "<what the upload answered>"}'
+   npx convex run pictures:check
+   ```
+5. **Switch it on**, on a database with no players in it yet: a creature or a place from the other world means nothing here.
+   ```bash
+   npx convex env set SEALED_WORLD on
+   npx convex run theWorld:check
+   ```
+
+**In code,** ask `convex/theWorld.ts` for skills, maps and wild creatures, and never import a content file. A function that uses neither `findPlayer` nor `requireUserId` calls `openWorld()` first. A skill goes to a browser only through `convex/discovery.ts`, and a picture that could give something away only through `convex/pictures.ts`.
+
 ## Sealed boss files
 
 A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.

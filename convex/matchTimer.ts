@@ -4,6 +4,7 @@ import { afterTimedOutTurn, forfeitsByTimingOut, turnHasRunOut } from "../packag
 import { internalMutation } from "./_generated/server";
 import { battleInMatch, eventsInMatch, forfeitMatch, MATCH_RULES, saveProgress, sideIn, startTurnTimer, timedOutInARow } from "./matches";
 import { MATCH_SETTINGS } from "./matchSettings";
+import { openWorld } from "./theWorld";
 
 // What the server does when a turn of a live match runs out of time (card #127). The design is
 // docs/design/pvp.md section 1 (D-34, D-72); section numbers below point there.
@@ -38,6 +39,7 @@ export const turnRanOut = internalMutation({
     turn: v.number(),
   },
   handler: async (ctx, { matchId, turn }): Promise<void> => {
+    await openWorld();
     const now = Date.now();
     const match = await ctx.db.get(matchId);
     const battle = match && battleInMatch(match);
