@@ -372,7 +372,7 @@ describe("made-up XP or energy", () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
-    for (const taskId of ["running-marathon", "tennis-tournament", "golf-9-holes", "golf-week-4"]) {
+    for (const taskId of ["running-marathon", "tennis-coach", "golf-18-holes", "golf-week-3"]) {
       await expectRefused(t, tick(taskId), "opens at", taskId);
     }
     await tala.person.mutation(api.tasks.tick, { taskId: "cooking-simple" });
@@ -384,7 +384,7 @@ describe("made-up XP or energy", () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
-    for (const taskId of ["running-first-half-marathon", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
+    for (const taskId of ["running-goal-half-marathon", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
     const quest = tick("running-first-new-route");
     const sent = await Promise.allSettled([quest(), quest(), quest(), quest()]);
     expect(sent.filter((one) => one.status === "fulfilled")).toHaveLength(1);
@@ -439,7 +439,9 @@ describe("made-up XP or energy", () => {
     await t.run((ctx) => ctx.db.patch(tala.id, { energy: -40, closedRegions }));
     const before = await t.run((ctx) => ctx.db.get(tala.id));
     await tala.person.mutation(api.tasks.tick, { taskId: "running-10km" });
-    expect(await t.run((ctx) => ctx.db.get(tala.id))).toEqual(before);
+    // Only the difference is paid, and it goes towards what is owed.
+    const difference = findTask("running-10km")!.energy - findTask("running-1km")!.energy;
+    expect(await t.run((ctx) => ctx.db.get(tala.id))).toEqual({ ...before, energy: -40 + difference });
     expect(await t.run((ctx) => ctx.db.get(objectionId))).not.toHaveProperty("withdrawnAt");
     expect((await luis.person.query(api.feed.latest, {}))![0]).toMatchObject({ task: "Ran 10 km", objections: [{ id: objectionId }] });
   });

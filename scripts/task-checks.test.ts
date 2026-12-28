@@ -119,11 +119,19 @@ describe("the rules for quests", () => {
     ]);
   });
 
-  test("the real ones pass: five for each skill", () => {
+  test("the goal of a skill may pay more than a quest that opens later, and there is one", () => {
+    const pay = { a: 40, b: 200, big: 300 };
+    expect(problems([quest("a"), quest("big", 20, { goal: true }), quest("b", 30)], pay)).toEqual([]);
+    expect(problems([quest("a"), quest("big", 20), quest("b", 30)], pay)).toEqual(['economy.json: questRewards.b: must pay more XP than "big", which opens earlier']);
+    expect(problems([quest("a", 1, { goal: true }), quest("big", 20, { goal: true }), quest("b", 30)], pay)).toEqual(['quests/running.json: a skill has one goal, not 2: "a", "big"']);
+  });
+
+  test("the real ones pass: five for each skill, the last one is the goal", () => {
     const files = readdirSync("content/quests")
       .filter((name) => name.endsWith(".json"))
       .map((name) => questFileSchema.parse(read(`quests/${name}`)));
     expect(files.map((file) => [file.id, file.quests.length]).sort()).toEqual([...LIFE_SKILL_IDS].sort().map((id) => [id, 5]));
+    for (const { quests } of files) expect(quests.map((one) => one.goal ?? false)).toEqual([false, false, false, false, true]);
     expect(questProblems(files.map((data) => ({ path: `quests/${data.id}.json`, data })), economy)).toEqual([]);
   });
 });
@@ -138,10 +146,14 @@ describe("the six real skills", () => {
     expect(taskProblems(files.map((data) => ({ path: `skills/${data.id}.json`, data })), economy)).toEqual([]);
   });
 
+  test("levels are easy to remember: a task or a goal opens at 1, 5, 10, 15 and so on", () => {
+    for (const { opensAtLevel = 1, id } of files.flatMap((file) => file.tasks)) expect(opensAtLevel === 1 || opensAtLevel % 5 === 0, id).toBe(true);
+  });
+
   test("a bigger workout always pays more than a smaller one that opens at the same level", () => {
     const steps = (branch: string) => files.find((file) => file.id === "strength")!.tasks.filter((task) => task.branch === branch);
-    const [full, split, muscle] = ["Full body", "Push, pull or legs", "One muscle group"].map(steps);
-    expect(full.length).toBeGreaterThan(1);
+    const [full, split, muscle] = ["Full body", "Split", "One muscle group"].map(steps);
+    expect(full.length).toBeGreaterThan(0);
     const xp = (task: Task) => economy.taskRewards[task.id].xp;
     full.forEach((task, step) => {
       expect([split[step], muscle[step]].map((one) => one.opensAtLevel)).toEqual([task.opensAtLevel, task.opensAtLevel]);

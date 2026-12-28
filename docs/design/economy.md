@@ -138,19 +138,23 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.2 Running
 
-| Activity | Opens at level | Task | XP | Energy |
-| :--- | :---: | :--- | :---: | :---: |
-| Run | 1 | Ran 1 km | 105 | 115 |
-| Run | 4 | Ran 2 km | 165 | 115 |
-| Run | 8 | Ran 3 km | 245 | 115 |
-| Run | 14 | Ran 5 km | 365 | 115 |
-| Run | 21 | Ran 8 km | 500 | 115 |
-| Run | 27 | Ran 10 km | 620 | 115 |
-| Run | 32 | Ran 12 km | 720 | 115 |
-| Run | 35 | Ran 15 km | 780 | 115 |
-| Run | 39 | Ran 18 km | 860 | 115 |
-| Run | 42 | Ran a half marathon | 920 | 115 |
-| Run | 75 | Ran a marathon | 1570 | 115 |
+| Activity | Branch | Opens at level | Task | XP | Energy | Counts |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: |
+| Run | Easy run | 1 | Ran 1 km | 85 | 90 | every day |
+| Run | Easy run | 5 | Ran 2 km | 130 | 95 | every day |
+| Run | Easy run | 10 | Ran 3 km | 175 | 100 | every day |
+| Run | Easy run | 15 | Ran 5 km | 240 | 105 | every day |
+| Run | Easy run | 20 | Ran 8 km | 320 | 110 | every day |
+| Run | Long run | 25 | Ran 10 km | 460 | 115 | 2 a week |
+| Run | Long run | 30 | Ran 15 km | 580 | 125 | 2 a week |
+| Run | Long run | 35 | Ran 18 km | 660 | 130 | 2 a week |
+| Run | Long run | 40 | Ran 21 km | 765 | 135 | 2 a week |
+| Run | Long run | 70 | Ran 42 km | 1380 | 160 | 2 a week |
+| Run | Race | 15 | Ran a race of 5 km or more | 340 | 115 | 1 a week |
+| Run | Race | 25 | Ran a race of 10 km or more | 550 | 125 | 1 a week |
+| Run | Race | 30 | Ran a race of 15 km or more | 690 | 135 | 1 a week |
+| Run | Race | 40 | Ran a race of 21 km or more | 910 | 150 | 1 a week |
+| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 120 | 1 a week |
 
 - A distance can be one run or several on the same day. The half marathon (21 km) and the marathon (42 km) are in one go.
 - A treadmill, run and walk in turns, and rolling in a wheelchair all count.
@@ -158,21 +162,17 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.3 Tennis
 
-| Activity | Opens at level | Task | XP | Energy |
-| :--- | :---: | :--- | :---: | :---: |
-| Practice | 1 | Wall or footwork practice, home is fine | 35 | 60 |
-| Practice | 7 | Serve training, 30 minutes | 145 | 60 |
-| Practice | 16 | Lesson or drills, 45 minutes | 210 | 60 |
-| Practice | 27 | Tennis practice, 60 minutes | 285 | 60 |
-| Practice | 40 | Tennis practice, 90 minutes | 380 | 60 |
-| Play | 1 | Rallied with somebody | 185 | 55 |
-| Play | 5 | Played one set | 235 | 55 |
-| Play | 12 | Played a doubles match | 325 | 55 |
-| Play | 20 | Played a singles match | 430 | 55 |
-| Play | 29 | Played for 90 minutes | 545 | 55 |
-| Play | 38 | Played a best-of-three match | 665 | 55 |
-| Play | 48 | Played a club or league match | 795 | 55 |
-| Play | 60 | Played in a tournament | 950 | 55 |
+| Activity | Branch | Opens at level | Task | XP | Energy | Counts |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: |
+| Training | Serve | 1 | Serve practice, 30 minutes | 95 | 50 | every day |
+| Training | Session | 5 | Training session, 1 hour | 165 | 75 | every day |
+| Training | Session | 20 | Training session, 90 minutes | 215 | 85 | every day |
+| Training | Coach | 10 | Lesson with a coach | 195 | 85 | 1 a week |
+| Jump rope |  | 1 | Jump rope, 15 minutes | 35 | 20 | every day |
+| Jump rope |  | 10 | Jump rope, 30 minutes | 65 | 30 | every day |
+| Match |  | 1 | Played a match | 100 | 45 | 2 a week |
+| Match |  | 5 | Won a set | 120 | 50 | 2 a week |
+| Match |  | 10 | Won a match | 150 | 60 | 2 a week |
 
 - Practice at home is at least 15 minutes: hitting against a wall, footwork, or swings without a ball. Rallying is at least 30 minutes with somebody. The 60 and 90 minutes can be any mix of serves, drills and rallies.
 - A match is at least one full set. "Best of three" counts however it ends, so winning in two sets is not worse than winning in three.
@@ -180,21 +180,17 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.4 Golf
 
-| Activity | Opens at level | Task | XP | Energy |
-| :--- | :---: | :--- | :---: | :---: |
-| Practice | 1 | Putting or chipping, home is fine | 45 | 60 |
-| Practice | 5 | Went to the driving range | 170 | 60 |
-| Practice | 13 | Short game practice, 30 minutes | 220 | 60 |
-| Practice | 24 | Golf practice, 60 minutes | 285 | 60 |
-| Practice | 37 | Golf practice, 90 minutes | 365 | 60 |
-| Play | 1 | Played a few holes | 265 | 55 |
-| Play | 8 | Played 6 holes or a short course | 340 | 55 |
-| Play | 17 | Played 9 holes | 440 | 55 |
-| Play | 25 | Played 9 holes and kept score | 530 | 55 |
-| Play | 34 | Played 18 holes | 630 | 55 |
-| Play | 42 | Played 18 holes and kept score | 715 | 55 |
-| Play | 50 | Played 18 holes away from my usual course | 805 | 55 |
-| Play | 60 | Played in a golf competition | 915 | 55 |
+| Activity | Branch | Opens at level | Task | XP | Energy | Counts |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: |
+| Practice | Range | 1 | Driving range or simulator | 155 | 60 | every day |
+| Practice | Putting | 1 | Practiced putting | 65 | 25 | every day |
+| Round |  | 1 | Played 9 holes | 215 | 65 | 2 a week |
+| Round |  | 5 | Played 18 holes | 305 | 85 | 2 a week |
+| Round |  | 10 | Broke 110 | 360 | 90 | 2 a week |
+| Round |  | 20 | Broke 100 | 430 | 95 | 2 a week |
+| Round |  | 30 | Broke 95 | 505 | 100 | 2 a week |
+| Round |  | 40 | Broke 90 | 575 | 105 | 2 a week |
+| Round |  | 50 | Broke 85 | 665 | 110 | 2 a week |
 
 - Putting or chipping is at least 15 minutes, on a carpet if need be. The driving range is at least one bucket. A few holes means three or more. A short course can have any number of holes.
 - The 30, 60 and 90 minutes of practice can be any mix, at home, at the range or on the course.
@@ -205,21 +201,14 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 | Activity | Opens at level | Task | XP | Energy |
 | :--- | :---: | :--- | :---: | :---: |
-| Water | 1 | Drank 6 glasses of water | 15 | 30 |
-| Water | 10 | Drank 8 glasses of water | 20 | 30 |
-| Water | 26 | 8 glasses and no sugary drinks | 25 | 30 |
-| Sleep | 1 | Slept 6 hours, naps count | 15 | 30 |
-| Sleep | 8 | Slept 7 hours, naps count | 20 | 30 |
-| Sleep | 22 | 7 hours, and to bed when I planned | 25 | 30 |
-| Sleep | 36 | 7 hours, on time, no phone before | 30 | 30 |
-| Food | 1 | Ate a proper meal | 15 | 25 |
-| Food | 6 | A proper meal with fruit or vegetables | 20 | 25 |
-| Food | 18 | Two meals with fruit or vegetables | 25 | 25 |
-| Food | 32 | Two with vegetables, no fast food | 30 | 25 |
-| Steps | 1 | Walked 5,000 steps | 15 | 30 |
-| Steps | 14 | Walked 7,000 steps | 20 | 30 |
-| Steps | 34 | Walked 10,000 steps | 25 | 30 |
-| Steps | 50 | Walked 12,000 steps | 30 | 30 |
+| Sleep | 1 | Slept 6 hours | 5 | 10 |
+| Sleep | 1 | Slept 8 hours | 20 | 35 |
+| Water | 1 | Drank 8 glasses of water | 20 | 30 |
+| Food | 1 | Ate one healthy meal | 5 | 10 |
+| Food | 1 | Ate healthy all day | 20 | 30 |
+| Steps | 1 | Walked 5,000 steps | 15 | 20 |
+| Steps | 10 | Walked 7,000 steps | 20 | 25 |
+| Steps | 20 | Walked 10,000 steps | 30 | 35 |
 
 - **Every step contains the one before it.** "7 hours, and to bed when I planned" is both.
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the 8 glasses.
@@ -230,18 +219,19 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.6 Cooking
 
-| Activity | Opens at level | Task | XP | Energy |
-| :--- | :---: | :--- | :---: | :---: |
-| Cook | 1 | Cooked something simple | 65 | 85 |
-| Cook | 4 | Cooked a one-pan meal | 75 | 85 |
-| Cook | 9 | Cooked a hot meal with vegetables | 95 | 85 |
-| Cook | 16 | Cooked a main and a side | 115 | 85 |
-| Cook | 25 | A main and a side from scratch | 145 | 85 |
-| Cook | 34 | From scratch, for two or two meals | 180 | 85 |
-| Cook | 44 | Cooked three courses | 210 | 85 |
-| Cook ahead | 1 | Prepared a meal for tomorrow | 25 | 30 |
-| Cook ahead | 13 | Prepared food for two days | 35 | 30 |
-| Cook ahead | 28 | Prepared food for three days | 55 | 30 |
+| Activity | Branch | Opens at level | Task | XP | Energy | Counts |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: |
+| Cook |  | 1 | Cooked a meal at home | 65 | 60 | every day |
+| Cook |  | 10 | Cooked two meals at home | 95 | 75 | every day |
+| Cook |  | 20 | Cooked everything I ate today | 140 | 90 | every day |
+| Dish | Vegetables | 1 | Cooked a dish with vegetables | 25 | 20 | 1 a week |
+| Dish | Chicken | 1 | Cooked a dish with chicken | 25 | 20 | 1 a week |
+| Dish | Soup | 5 | Cooked a soup | 25 | 20 | 1 a week |
+| Dish | Pork | 10 | Cooked a dish with pork | 25 | 20 | 1 a week |
+| Dish | Beef | 15 | Cooked a dish with beef | 25 | 20 | 1 a week |
+| Dish | Fish or seafood | 20 | Cooked a dish with fish or seafood | 25 | 20 | 1 a week |
+| Cook ahead |  | 1 | Made food for tomorrow | 20 | 15 | every day |
+| Cook ahead |  | 10 | Made food for three days | 45 | 25 | every day |
 
 - Cooking means making it yourself from ingredients, hot or cold. A rice cooker, microwave or camping stove is fine. Only warming up a ready meal is not cooking.
 - "From scratch" means no ready-made sauce or mix.
@@ -249,31 +239,23 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 ### 3.6b Strength
 
-| Activity | Opens at level | Task | XP | Energy |
-| :--- | :---: | :--- | :---: | :---: |
-| Workout | 1 | Full body workout | 55 | 75 |
-| Workout | 10 | Full body workout, 1 exercise better than last time | 95 | 75 |
-| Workout | 24 | Full body workout, 2 exercises better than last time | 155 | 75 |
-| Workout | 37 | Full body workout, 3 exercises better than last time | 210 | 75 |
-| Workout | 1 | Push, pull or leg workout | 35 | 75 |
-| Workout | 10 | Push, pull or leg workout, 1 exercise better than last time | 60 | 75 |
-| Workout | 24 | Push, pull or leg workout, 2 exercises better than last time | 105 | 75 |
-| Workout | 37 | Push, pull or leg workout, 3 exercises better than last time | 140 | 75 |
-| Workout | 1 | One muscle group, like arms or chest | 25 | 75 |
-| Workout | 10 | One muscle group, like arms or chest, 1 exercise better than last time | 40 | 75 |
-| Workout | 24 | One muscle group, like arms or chest, 2 exercises better than last time | 70 | 75 |
-| Workout | 37 | One muscle group, like arms or chest, 3 exercises better than last time | 95 | 75 |
-| Push-ups | 1 | 10 push-ups | 15 | 20 |
-| Push-ups | 5 | 20 push-ups | 20 | 20 |
-| Push-ups | 12 | 30 push-ups | 25 | 20 |
-| Push-ups | 21 | 50 push-ups | 35 | 20 |
-| Push-ups | 31 | 75 push-ups | 45 | 20 |
-| Push-ups | 42 | 100 push-ups | 60 | 20 |
-| Pull-ups | 1 | 5 pull-ups or rows | 15 | 20 |
-| Pull-ups | 8 | 10 pull-ups or rows | 20 | 20 |
-| Pull-ups | 17 | 15 pull-ups or rows | 30 | 20 |
-| Pull-ups | 27 | 20 pull-ups or rows | 40 | 20 |
-| Pull-ups | 38 | 30 pull-ups or rows | 55 | 20 |
+| Activity | Branch | Opens at level | Task | XP | Energy |
+| :--- | :--- | :---: | :--- | :---: | :---: |
+| Workout | Full body | 1 | Full body workout | 140 | 80 |
+| Workout | Split | 1 | Push, pull or leg workout | 90 | 65 |
+| Workout | One muscle group | 1 | One muscle group, like arms | 50 | 45 |
+| Pull-ups |  | 1 | Dead hang until I let go, 3 times | 15 | 10 |
+| Pull-ups |  | 5 | 1 pull-up in a day | 25 | 15 |
+| Pull-ups |  | 10 | 3 pull-ups in a day | 30 | 15 |
+| Pull-ups |  | 15 | 5 pull-ups in a day | 40 | 20 |
+| Pull-ups |  | 20 | 10 pull-ups in a day | 55 | 20 |
+| Pull-ups |  | 30 | 15 pull-ups in a day | 70 | 25 |
+| Pull-ups |  | 40 | 25 pull-ups in a day | 95 | 30 |
+| Pull-ups |  | 60 | 50 pull-ups in a day | 135 | 35 |
+| Push-ups |  | 1 | 10 push-ups in a day | 5 | 5 |
+| Push-ups |  | 10 | 25 push-ups in a day | 10 | 5 |
+| Push-ups |  | 20 | 50 push-ups in a day | 20 | 10 |
+| Push-ups |  | 30 | 100 push-ups in a day | 30 | 10 |
 
 - **A workout comes in three sizes, and you tick one a day.** Full body pays the most, then a push, pull or leg day, then one muscle group. Three full body workouts a week and four or five smaller ones bring you to the same level.
 - **Weights or your own body, at a gym or at home.** Nobody writes down kilos, sets or repetitions.
@@ -284,14 +266,37 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 The same for every skill, except that **6 days this week is only for Survival and Cooking**. Running, tennis, golf and strength stop at 5, so rest never costs XP. They pay **XP only** (`D-52`). Any daily task of that skill makes the day count, so 10 push-ups or a meal prepared for tomorrow is enough, unless the goal says otherwise.
 
-| Rhythm | Opens at level | Task | XP |
-| :--- | :---: | :--- | :---: |
-| Weekly | 1 | 3 days this week | 125 |
-| Weekly | 12 | 4 days this week | 175 |
-| Weekly | 22 | 5 days this week | 180 |
-| Weekly | 32 | 6 days this week | 250 |
-| Monthly | 1 | 12 days this month | 400 |
-| Monthly | 18 | 18 days this month | 350 |
+| Skill | Opens at level | Goal | What counts | XP |
+| :--- | :---: | :--- | :--- | :---: |
+| Running | 1 | Run on 3 days this week | Any Running task | 300 |
+| Running | 20 | Run on 4 days this week | Any Running task | 150 |
+| Running | 1 | Run on 12 days this month | Any Running task | 400 |
+| Running | 20 | Run on 16 days this month | Any Running task | 350 |
+| Tennis | 1 | Tennis on 2 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 300 |
+| Tennis | 10 | Tennis on 3 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 150 |
+| Tennis | 20 | Tennis on 4 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 100 |
+| Tennis | 1 | Tennis on 8 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 400 |
+| Tennis | 20 | Tennis on 12 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 350 |
+| Golf | 1 | Golf on 2 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 300 |
+| Golf | 20 | Golf on 3 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 150 |
+| Golf | 1 | Golf on 6 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 400 |
+| Golf | 20 | Golf on 10 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 350 |
+| Survival | 1 | 8 hours of sleep on 5 days this week | Slept 8 hours | 100 |
+| Survival | 1 | 8 glasses of water on 5 days this week | Drank 8 glasses of water | 100 |
+| Survival | 1 | Healthy food on 5 days this week | Ate healthy all day | 100 |
+| Survival | 1 | Steps on 5 days this week | Walked 5,000 steps; Walked 7,000 steps; Walked 10,000 steps | 100 |
+| Survival | 1 | Survival on 20 days this month | Any Survival task | 400 |
+| Survival | 20 | Survival on 25 days this month | Any Survival task | 350 |
+| Cooking | 1 | Cook on 3 days this week | Cooked a meal at home; Cooked two meals at home; Cooked everything I ate today | 300 |
+| Cooking | 10 | Cook on 4 days this week | Cooked a meal at home; Cooked two meals at home; Cooked everything I ate today | 150 |
+| Cooking | 20 | Cook on 5 days this week | Cooked a meal at home; Cooked two meals at home; Cooked everything I ate today | 100 |
+| Cooking | 1 | Cook on 12 days this month | Cooked a meal at home; Cooked two meals at home; Cooked everything I ate today | 400 |
+| Cooking | 20 | Cook on 18 days this month | Cooked a meal at home; Cooked two meals at home; Cooked everything I ate today | 350 |
+| Strength | 1 | Work out on 3 days this week | Full body workout; Push, pull or leg workout; One muscle group, like arms | 300 |
+| Strength | 10 | Work out on 4 days this week | Full body workout; Push, pull or leg workout; One muscle group, like arms | 150 |
+| Strength | 20 | Work out on 5 days this week | Full body workout; Push, pull or leg workout; One muscle group, like arms | 100 |
+| Strength | 1 | Work out on 12 days this month | Full body workout; Push, pull or leg workout; One muscle group, like arms | 400 |
+| Strength | 20 | Work out on 16 days this month | Full body workout; Push, pull or leg workout; One muscle group, like arms | 350 |
 
 These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. **A week starts on Monday and a month on the 1st** (Justin, 28 December, `#89`), at each player's own reset time (`D-78`).
 
@@ -316,30 +321,30 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | Opens at level | Quest | What counts | XP |
 | :---: | :--- | :--- | :---: |
 | 1 | First run on a new route | Any route you had never run before, as short as you like. A new treadmill programme or a loop the other way round counts. | 40 |
-| 8 | First run with somebody | Anyone who comes along the whole way, also walking, on a bike or on the phone. A dog counts. | 60 |
+| 10 | First run with somebody | Anyone who comes along the whole way, also walking, on a bike or on the phone. A dog counts. | 60 |
 | 20 | First organised run | Any run where somebody else set the time and the place. Free ones and small ones count, and so does walking parts of it. | 80 |
-| 35 | First 15 km | One day, in one run or several. | 200 |
-| 42 | First half marathon | 21 km in one go. Walking breaks are fine. | 300 |
+| 30 | First run in another town | Any town, village or part of a city you had never run in. | 200 |
+| 40 | **First half marathon** (the goal) | 21 km in one go. Walking breaks are fine. | 300 |
 
 **Tennis**
 
 | Opens at level | Quest | What counts | XP |
 | :---: | :--- | :--- | :---: |
 | 1 | First practice in a new place | Any wall, park, yard or court where you had never practised. No court is needed. | 40 |
-| 8 | First set against somebody | One set, to the end. Winning does not matter. Any flat ground counts, with a rope or a line as the net. | 60 |
-| 20 | First match against somebody new | At least one person on the other side you had never played. | 80 |
-| 33 | First match on a new court | Any place where you had never played a match. It does not have to be a real court. | 200 |
-| 42 | First best-of-three singles match | Played to the end, on any flat ground. Winning does not matter. | 300 |
+| 10 | First match against somebody new | At least one person on the other side you had never played. | 60 |
+| 20 | First match on a new court | Any place where you had never played a match. It does not have to be a real court. | 80 |
+| 30 | First organised match | A club, a league, a tournament or a day somebody set up. The size does not matter. | 200 |
+| 20 | **Beat someone better than you** (the goal) | Somebody who usually beats you. One set is enough. | 300 |
 
 **Golf**
 
 | Opens at level | Quest | What counts | XP |
 | :---: | :--- | :--- | :---: |
 | 1 | First game of mini golf | A course, or one you build at home out of cups and books. At least six holes. | 40 |
-| 8 | First round in a new place | At least 6 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself. | 60 |
-| 18 | First 9 holes | On one day. A simulator, a short course or holes you set out yourself all count. | 80 |
-| 33 | First par | Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too. | 200 |
-| 42 | First full round with a score | 18 holes, every shot counted. A simulator or holes you set out yourself count. | 300 |
+| 10 | First par | Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too. | 60 |
+| 20 | First round in a new place | At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself. | 80 |
+| 30 | First birdie | Any hole in one shot under par, on a course or a simulator. | 200 |
+| 20 | **First time under 100** (the goal) | 18 holes in 99 shots or fewer. A simulator counts. | 300 |
 
 **Survival**
 
@@ -347,9 +352,9 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | :---: | :--- | :--- | :---: |
 | 1 | First visit to a park, beach or forest | At least half an hour, at any time of the day or night. Sitting there counts. | 40 |
 | 10 | First new fruit or vegetable | One you had never eaten, or not for a year. Fresh, frozen or from a tin. | 60 |
-| 18 | First check-up | Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which. | 80 |
-| 33 | First two days in a row without sugary drinks | Any two days. Tick it at the end of the second one. A drink you need for your health does not break it. | 200 |
-| 42 | First week with all four on 5 days | Water, sleep, food and steps. The week it opens in counts. | 300 |
+| 20 | First check-up | Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which. | 80 |
+| 30 | First two days in a row without sugary drinks | Any two days. Tick it at the end of the second one. A drink you need for your health does not break it. | 200 |
+| 20 | **First week with all four** (the goal) | 8 hours, 8 glasses, 10,000 steps and healthy food, on 5 days of one week. | 300 |
 
 **Cooking**
 
@@ -357,19 +362,19 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | :---: | :--- | :--- | :---: |
 | 1 | First family recipe | A dish somebody in your family or a friend taught you or told you about. | 40 |
 | 10 | First thing baked | Bread, cake, a pie or anything like it. A pan, a rice cooker or a steamer will do. | 60 |
-| 18 | First meal cooked for somebody else | They eat it with you, or you bring it to them. Family you live with counts. | 80 |
-| 33 | First whole day of home cooking | Everything you ate that day you made yourself. One meal is enough if you are fasting. Leftovers you cooked count. | 200 |
-| 42 | First dinner from scratch for your people | A main, a side and something sweet. You can bring it to them. | 300 |
+| 20 | First meal cooked for somebody else | They eat it with you, or you bring it to them. Family you live with counts. | 80 |
+| 30 | First meal from three countries | One meal with a dish from each of three countries. Small dishes count. | 200 |
+| 20 | **First week without takeout** (the goal) | Seven days in a row without takeout or delivery. Eating out with people is fine. | 300 |
 
 **Strength**
 
 | Opens at level | Quest | What counts | XP |
 | :---: | :--- | :--- | :---: |
 | 1 | First time doing a new exercise | Any exercise you had never done. | 40 |
-| 8 | First workout with somebody | In the same room or on the phone. | 60 |
+| 10 | First workout with somebody | In the same room or on the phone. | 60 |
 | 20 | First workout in a new place | A park, a gym or a hotel room. | 80 |
-| 35 | First pull-up on your own | If you already could: 3 more than ever before. | 200 |
-| 42 | First month with 12 workouts | Any workout counts, big or small. The month it opens in counts. | 300 |
+| 30 | First plank of 2 minutes | In one go, on your arms or your hands. | 200 |
+| 20 | **First month with 12 workouts** (the goal) | At the gym or at home, any kind of workout. | 300 |
 
 **No perks in version 1.** A perk would be a lasting bonus for the player, such as cheaper travel. Version 1 has none (Justin, 28 December). This is not about the special effects of creature classes, such as burn. Those stay.
 

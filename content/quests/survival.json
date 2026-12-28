@@ -3,8 +3,8 @@
   "quests": [
     { "id": "survival-first-outdoors", "lifeSkillId": "survival", "label": "First visit to a park, beach or forest", "whatCounts": "At least half an hour, at any time of the day or night. Sitting there counts.", "opensAtLevel": 1 },
     { "id": "survival-first-new-food", "lifeSkillId": "survival", "label": "First new fruit or vegetable", "whatCounts": "One you had never eaten, or not for a year. Fresh, frozen or from a tin.", "opensAtLevel": 10 },
-    { "id": "survival-first-check-up", "lifeSkillId": "survival", "label": "First check-up", "whatCounts": "Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which.", "opensAtLevel": 18 },
-    { "id": "survival-first-two-days-no-sugary-drinks", "lifeSkillId": "survival", "label": "First two days in a row without sugary drinks", "whatCounts": "Any two days. Tick it at the end of the second one. A drink you need for your health does not break it.", "opensAtLevel": 33 },
-    { "id": "survival-first-week-all-four", "lifeSkillId": "survival", "label": "First week with all four on 5 days", "whatCounts": "Water, sleep, food and steps. The week it opens in counts.", "opensAtLevel": 42 }
+    { "id": "survival-first-check-up", "lifeSkillId": "survival", "label": "First check-up", "whatCounts": "Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which.", "opensAtLevel": 20 },
+    { "id": "survival-first-two-days-no-sugary-drinks", "lifeSkillId": "survival", "label": "First two days in a row without sugary drinks", "whatCounts": "Any two days. Tick it at the end of the second one. A drink you need for your health does not break it.", "opensAtLevel": 30 },
+    { "id": "survival-goal-all-four", "lifeSkillId": "survival", "label": "First week with all four", "whatCounts": "8 hours, 8 glasses, 10,000 steps and healthy food, on 5 days of one week.", "opensAtLevel": 20, "goal": true }
   ]
 }

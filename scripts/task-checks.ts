@@ -102,6 +102,8 @@ export function questProblems(files: { path: string; data: QuestFile }[], econom
       if (quest.lifeSkillId !== data.id) problems.push(`${path}: quest "${quest.id}" belongs to "${quest.lifeSkillId}"`);
     }
     if (!data.quests.some((quest) => quest.opensAtLevel === 1)) problems.push(`${path}: no quest is open from level 1`);
+    const goals = data.quests.filter((quest) => quest.goal);
+    if (goals.length > 1) problems.push(`${path}: a skill has one goal, not ${goals.length}: ${goals.map((quest) => `"${quest.id}"`).join(", ")}`);
   }
   if (!economy || !files.length) return problems;
   const rewards = economy.questRewards;
@@ -115,9 +117,9 @@ export function questProblems(files: { path: string; data: QuestFile }[], econom
         problems.push(`${path}: quest "${quest.id}" has no reward in economy.json, under questRewards`);
         continue;
       }
-      // A quest that opens later is a harder one.
+      // A quest that opens later is a harder one. The goal of the skill stands apart: it pays the most, whenever it opens.
       const better = data.quests.find(
-        ({ id, opensAtLevel }) => opensAtLevel < quest.opensAtLevel && Object.hasOwn(rewards, id) && rewards[id] >= rewards[quest.id],
+        ({ id, opensAtLevel, goal }) => !goal && !quest.goal && opensAtLevel < quest.opensAtLevel && Object.hasOwn(rewards, id) && rewards[id] >= rewards[quest.id],
       );
       if (better) problems.push(`economy.json: questRewards.${quest.id}: must pay more XP than "${better.id}", which opens earlier`);
     }

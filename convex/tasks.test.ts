@@ -57,17 +57,17 @@ test("removing an entry takes back its XP and energy, and the task can be ticked
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   await tala.mutation(api.tasks.tick, running);
-  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-9-holes" });
   await tala.mutation(api.tasks.remove, { entryId: (await entries(t))[0]._id });
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 55 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: energyOf("golf-9-holes") });
   const { lifeSkills, tasks } = (await tala.query(api.tasks.list, {}))!;
   expect(lifeSkills.find((skill) => skill.id === "running")!.xp).toBe(0);
-  expect(lifeSkills.find((skill) => skill.id === "golf")!.xp).toBe(findTask("golf-few-holes")!.xp);
+  expect(lifeSkills.find((skill) => skill.id === "golf")!.xp).toBe(findTask("golf-9-holes")!.xp);
   expect(tasks.find((task) => task.id === "running-1km")!.done).toBe(false);
 
   await tala.mutation(api.tasks.tick, running);
   expect((await entries(t)).map((entry) => entry.removedAt !== undefined)).toEqual([true, false, false]);
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 55 + findTask("running-1km")!.energy });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: energyOf("golf-9-holes") + energyOf("running-1km") });
 });
 
 test("only the player who ticked it can remove an entry, once, and however old it is", async () => {
@@ -120,30 +120,30 @@ test("every task in content/skills/ is sent with what the economy file says it p
 
 test("a task opens at its level in that skill, and is sent with that level until then", async () => {
   const { t, tick, view } = await onThursday();
-  expect(await view("running-5km")).toMatchObject({ locked: true, opensAtLevel: 14, whyNot: "This opens at Running level 14. You are at level 1." });
-  await expect(tick("running-5km")).rejects.toThrow("opens at Running level 14");
-  await setTotalLevel(t, "tala", SKILLS - 1 + 14); // level 14 in running, 1 in the others
+  expect(await view("running-5km")).toMatchObject({ locked: true, opensAtLevel: 15, whyNot: "This opens at Running level 15. You are at level 1." });
+  await expect(tick("running-5km")).rejects.toThrow("opens at Running level 15");
+  await setTotalLevel(t, "tala", SKILLS - 1 + 15); // level 15 in running, 1 in the others
   expect(await view("running-5km")).toMatchObject({ locked: false });
   expect((await view("running-5km")).whyNot).toBeUndefined();
-  await expect(tick("golf-18-holes")).rejects.toThrow("opens at Golf level 34");
+  await expect(tick("golf-18-holes")).rejects.toThrow("opens at Golf level 5");
   await tick("running-5km");
 });
 
 test("a tick stays when removing another one lowers the level again", async () => {
   const { t, tick, view, remove } = await onThursday();
-  await tick("cooking-tomorrow"); // 25 XP
-  await setSkill(t, "cooking", 155); // just level 4
-  await tick("cooking-one-pan");
+  await tick("cooking-tomorrow");
+  await setSkill(t, "cooking", 225); // just level 5
+  await tick("cooking-dish-soup");
   await remove((await entries(t))[0]._id);
-  expect(await view("cooking-one-pan")).toMatchObject({ done: true });
+  expect(await view("cooking-dish-soup")).toMatchObject({ done: true });
   await setSkill(t, "cooking", 0);
-  expect(await view("cooking-one-pan")).toMatchObject({ done: true, locked: true });
+  expect(await view("cooking-dish-soup")).toMatchObject({ done: true, locked: true });
 });
 
 test("a bigger task takes the place of a smaller one that day: the difference in XP and energy, and one entry", async () => {
   const { t, tala, tick, view, has, remove } = await onThursday();
   const luis = await newPlayer(t, "luis");
-  await setTotalLevel(t, "tala", SKILLS - 1 + 14);
+  await setTotalLevel(t, "tala", SKILLS - 1 + 15);
   const before = await has();
   await tick("running-1km");
   const [{ _id: entryId }] = await entries(t);
@@ -176,60 +176,60 @@ test("different activities add up", async () => {
   expect(await has("cooking")).toEqual({ energy: energyOf("cooking-simple") + energyOf("cooking-tomorrow"), cooking: xpOf("cooking-simple") + xpOf("cooking-tomorrow") });
 });
 
-/** Cooks on this day and the two after it, which is what the weekly task of level 1 asks for. */
-async function threeDays({ tick }: Pick<Awaited<ReturnType<typeof onThursday>>, "tick">) {
-  await tick("cooking-simple");
-  await tick("cooking-tomorrow"); // the same day, so it adds no day
+/** Tennis on Thursday, and only jump rope on Friday, which is no day for the weekly task. It asks for 2 days and it is Saturday now. */
+async function oneDayShort({ tick }: Pick<Awaited<ReturnType<typeof onThursday>>, "tick">) {
+  await tick("tennis-serve-30");
+  await tick("tennis-match"); // the same day, so it adds no day
   at("2026-12-25T12:00:00");
-  await tick("cooking-tomorrow");
+  await tick("tennis-rope-15");
   at("2026-12-26T12:00:00");
 }
 
 test("a weekly task can be ticked once its days are there, and pays XP and no energy", async () => {
   const game = await onThursday();
-  await threeDays(game);
-  await game.tick("golf-few-holes"); // another skill
-  expect(await game.view("cooking-week-3")).toMatchObject({ days: 3, daysDone: 2, whyNot: "This needs 3 days. You have 2 so far." });
-  await expect(game.tick("cooking-week-3")).rejects.toThrow("This needs 3 days. You have 2 so far.");
-  await game.tick("cooking-simple");
-  const before = await game.has("cooking");
-  await game.tick("cooking-week-3");
-  expect(await game.has("cooking")).toEqual({ energy: before.energy, cooking: before.cooking + xpOf("cooking-week-3") });
-  expect(await game.view("cooking-week-3")).toMatchObject({ done: true, daysDone: 3 });
-  await expect(game.tick("cooking-week-3")).rejects.toThrow("already ticked");
-  expect(await game.view("cooking-month-12")).toMatchObject({ done: false, daysDone: 3 });
+  await oneDayShort(game);
+  await game.tick("golf-9-holes"); // another skill
+  expect(await game.view("tennis-week-2")).toMatchObject({ days: 2, daysDone: 1, whyNot: "This needs 2 days. You have 1 so far." });
+  await expect(game.tick("tennis-week-2")).rejects.toThrow("This needs 2 days. You have 1 so far.");
+  await game.tick("tennis-serve-30");
+  const before = await game.has("tennis");
+  await game.tick("tennis-week-2");
+  expect(await game.has("tennis")).toEqual({ energy: before.energy, tennis: before.tennis + xpOf("tennis-week-2") });
+  expect(await game.view("tennis-week-2")).toMatchObject({ done: true, daysDone: 2 });
+  await expect(game.tick("tennis-week-2")).rejects.toThrow("already ticked");
+  expect(await game.view("tennis-month-8")).toMatchObject({ done: false, daysDone: 2 });
 });
 
 test("a weekly task goes when removing a daily one leaves too few days, and the player is told first", async () => {
   const game = await onThursday();
-  await threeDays(game);
-  await game.tick("cooking-simple");
-  await game.tick("cooking-week-3");
-  const [meal, ahead] = await entries(game.t);
-  const effects = (entryId: typeof meal._id) => game.tala.query(api.tasks.removalEffects, { entryId });
+  await oneDayShort(game);
+  await game.tick("tennis-serve-30");
+  await game.tick("tennis-week-2");
+  const [serves, match] = await entries(game.t);
+  const effects = (entryId: typeof serves._id) => game.tala.query(api.tasks.removalEffects, { entryId });
 
-  // Thursday still counts without the meal, because of what was cooked ahead.
-  expect((await effects(meal._id))!.alsoRemoves).toBeUndefined();
-  await game.remove(meal._id);
-  expect(await game.view("cooking-week-3")).toMatchObject({ done: true });
+  // Thursday still counts without the serves, because of the match.
+  expect((await effects(serves._id))!.alsoRemoves).toBeUndefined();
+  await game.remove(serves._id);
+  expect(await game.view("tennis-week-2")).toMatchObject({ done: true });
 
-  expect((await effects(ahead._id))!.alsoRemoves).toEqual([{ task: "Cooking on 3 days this week", xp: xpOf("cooking-week-3") }]);
-  const before = await game.has("cooking");
-  await game.remove(ahead._id);
-  expect((await game.has("cooking")).cooking).toBe(before.cooking - xpOf("cooking-tomorrow") - xpOf("cooking-week-3"));
-  expect(await game.view("cooking-week-3")).toMatchObject({ done: false, daysDone: 2 });
-  expect((await entries(game.t)).filter((entry) => entry.removedAt === undefined).map((entry) => entry.taskId)).toEqual(["cooking-tomorrow", "cooking-simple"]);
+  expect((await effects(match._id))!.alsoRemoves).toEqual([{ task: "Tennis on 2 days this week", xp: xpOf("tennis-week-2") }]);
+  const before = await game.has("tennis");
+  await game.remove(match._id);
+  expect((await game.has("tennis")).tennis).toBe(before.tennis - xpOf("tennis-match") - xpOf("tennis-week-2"));
+  expect(await game.view("tennis-week-2")).toMatchObject({ done: false, daysDone: 1 });
+  expect((await entries(game.t)).filter((entry) => entry.removedAt === undefined).map((entry) => entry.taskId)).toEqual(["tennis-rope-15", "tennis-serve-30"]);
 });
 
 test("removing a weekly entry gives back only its XP, and leaves the days alone", async () => {
   const game = await onThursday();
-  await threeDays(game);
-  await game.tick("cooking-simple");
-  const before = await game.has("cooking");
-  await game.tick("cooking-week-3");
+  await oneDayShort(game);
+  await game.tick("tennis-serve-30");
+  const before = await game.has("tennis");
+  await game.tick("tennis-week-2");
   await game.remove((await entries(game.t)).at(-1)!._id);
-  expect(await game.has("cooking")).toEqual(before);
-  expect(await game.view("cooking-week-3")).toMatchObject({ done: false, daysDone: 3 });
+  expect(await game.has("tennis")).toEqual(before);
+  expect(await game.view("tennis-week-2")).toMatchObject({ done: false, daysDone: 2 });
 });
 
 test("a tick of a task that left the game stays in the log with its XP, and can still be removed", async () => {
@@ -274,9 +274,9 @@ test("the list sends every quest with what the economy file says it pays, and no
 test("a quest opens at its level in that skill", async () => {
   const { t, tala, tick } = await onThursday();
   const quest = "running-first-with-somebody";
-  expect(await questOf(tala, quest)).toMatchObject({ locked: true, whyNot: "This opens at Running level 8. You are at level 1." });
-  await expect(tick(quest)).rejects.toThrow("opens at Running level 8");
-  await setTotalLevel(t, "tala", SKILLS - 1 + 8);
+  expect(await questOf(tala, quest)).toMatchObject({ locked: true, whyNot: "This opens at Running level 10. You are at level 1." });
+  await expect(tick(quest)).rejects.toThrow("opens at Running level 10");
+  await setTotalLevel(t, "tala", SKILLS - 1 + 10);
   await tick(quest);
   expect(await questOf(tala, quest)).toMatchObject({ locked: false, done: true });
 });

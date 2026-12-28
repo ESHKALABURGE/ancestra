@@ -59,6 +59,8 @@ export const questSchema = z.object({
   whatCounts: z.string().min(1),
   /** The level in this life skill that opens the quest. */
   opensAtLevel: z.number().int().min(1).max(99),
+  /** The one goal of the skill. It may open earlier than a quest that pays less. */
+  goal: z.literal(true).optional(),
 });
 export type Quest = z.infer<typeof questSchema>;
 

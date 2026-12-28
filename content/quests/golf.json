@@ -2,9 +2,9 @@
   "id": "golf",
   "quests": [
     { "id": "golf-first-mini", "lifeSkillId": "golf", "label": "First game of mini golf", "whatCounts": "A course, or one you build at home out of cups and books. At least six holes.", "opensAtLevel": 1 },
-    { "id": "golf-first-new-course", "lifeSkillId": "golf", "label": "First round in a new place", "whatCounts": "At least 6 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself.", "opensAtLevel": 8 },
-    { "id": "golf-first-9-holes", "lifeSkillId": "golf", "label": "First 9 holes", "whatCounts": "On one day. A simulator, a short course or holes you set out yourself all count.", "opensAtLevel": 18 },
-    { "id": "golf-first-par", "lifeSkillId": "golf", "label": "First par", "whatCounts": "Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too.", "opensAtLevel": 33 },
-    { "id": "golf-first-full-round-score", "lifeSkillId": "golf", "label": "First full round with a score", "whatCounts": "18 holes, every shot counted. A simulator or holes you set out yourself count.", "opensAtLevel": 42 }
+    { "id": "golf-first-par", "lifeSkillId": "golf", "label": "First par", "whatCounts": "Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too.", "opensAtLevel": 10 },
+    { "id": "golf-first-new-course", "lifeSkillId": "golf", "label": "First round in a new place", "whatCounts": "At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself.", "opensAtLevel": 20 },
+    { "id": "golf-first-birdie", "lifeSkillId": "golf", "label": "First birdie", "whatCounts": "Any hole in one shot under par, on a course or a simulator.", "opensAtLevel": 30 },
+    { "id": "golf-goal-break-100", "lifeSkillId": "golf", "label": "First time under 100", "whatCounts": "18 holes in 99 shots or fewer. A simulator counts.", "opensAtLevel": 20, "goal": true }
   ]
 }
