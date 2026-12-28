@@ -11,6 +11,7 @@ import { WORLD } from "./world";
 
 // These tests are about the stand-in battle, which only wins a fight that has no real encounter table.
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -3,8 +3,16 @@ import { LIFE_SKILL_IDS, type Region } from "../packages/contracts/src/index.ts"
 import { totalLevel } from "../packages/game-rules/src/levels.ts";
 import type { Doc } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
+import { TOTAL_LEVEL_UNLOCKS } from "./economy";
 import { findPlayer } from "./session";
-import { UNLOCKS, type UnlockId } from "./standIns";
+
+/** Everything total level opens. The locked region needs a win over its boss as well (D-32): see `regionsOpenTo`. */
+export const UNLOCKS = {
+  breeding: { name: "Breeding", level: TOTAL_LEVEL_UNLOCKS.breeding },
+  "rare-creatures": { name: "Rare creatures", level: TOTAL_LEVEL_UNLOCKS.rareWildsOutsideStartRegion },
+  "locked-region": { name: "Underglow", level: TOTAL_LEVEL_UNLOCKS.firstLockedRegion },
+} as const;
+export type UnlockId = keyof typeof UNLOCKS;
 
 /** An entry a player may be about to remove. Given to the functions below, they answer as if it were already gone. */
 type Entry = Pick<Doc<"activityLogs">, "lifeSkillId" | "xp">;
