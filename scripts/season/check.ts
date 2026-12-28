@@ -65,8 +65,11 @@ function combinationFindings(world: Candidate): Finding[] {
 export function readingFindings(world: Candidate, practice: Practice): Finding[] {
   const file = fileFindings(world);
   const refused = file[0]?.rule;
-  // Without the right shape the other rules cannot be read at all.
-  if (refused && refused !== "file-pictures" && refused !== "file-boss") return [...file, ...(refused === "file-regions" ? drawingFindings(world.regions) : [])];
+  // Without the right shape the rules about that part cannot be read, and nor can the parts after it. The skills come
+  // first, so they are looked at while the maps are not drawn yet, and the maps while the wild creatures are missing.
+  if (refused === "file-classes") return file;
+  if (refused === "file-regions") return [...file, ...skillFindings(world, practice), ...drawingFindings(world.regions)];
+  if (refused === "file-wild") return [...file, ...skillFindings(world, practice), ...mapFindings(world, practice)];
   return [...file, ...skillFindings(world, practice), ...mapFindings(world, practice), ...wildFindings(world, practice), ...combinationFindings(world), ...contentFindings(world)];
 }
 

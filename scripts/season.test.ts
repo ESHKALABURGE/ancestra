@@ -87,6 +87,31 @@ test("an empty world has every place laid out, and never one of today's rare pic
   expect(season("read", folder).status).toBe(1);
 });
 
+test("maps that are not drawn yet do not hide what is wrong with the skills", () => {
+  world.classes[0].skills[0].description = "Stand-in, for 30 damage.";
+  world.regions[0].maps[0].tiles = Array(15).fill("?".repeat(15));
+  saveWorld();
+  expect(season("read", outside)).toEqual({ status: 1, said: "fail\n- file-regions\n- words\n- map-drawing" });
+});
+
+test("a folder that cannot be made is said plainly", () => {
+  writeFileSync(join(outside, "a-file"), "");
+  expect(season("start", join(outside, "a-file", "new"))).toEqual({ status: 1, said: "That folder cannot be made. Look at its path." });
+});
+
+test("the list of landmarks holds every kind today's maps have, and where it may stand", () => {
+  const { said } = season("landmarks");
+  expect(said).toContain("region-1: tidepool_ring on ~");
+  expect(said.split("\n")).toHaveLength(30);
+});
+
+test("a sealed world goes to one place in this repository, or outside it for a throwaway world, never into the secret folder", () => {
+  saveWorld();
+  for (const name of ["content/elsewhere", "content/season/Big Letters", join(outside, "world"), join(outside, "no-such-folder", "world")]) {
+    expect(season("seal", outside, name).said).toMatch(/^The second name has to be/);
+  }
+});
+
 test("a secret folder inside this repository is refused, for every command that writes or reads one", () => {
   for (const command of ["start", "read", "check", "tune", "suggest"]) {
     expect(season(command, "scripts/season-secret").said).toContain("outside this repository");

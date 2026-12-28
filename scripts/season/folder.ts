@@ -31,7 +31,11 @@ const save = (path: string, content: unknown) => writeFileSync(path, `${JSON.str
 function makeFolder(root: string, folder: string): void {
   mustBeOutside(root, folder);
   if (existsSync(folder) && readdirSync(folder).length > 0) throw new SafeMessage("That folder is not empty.");
-  for (const part of ["classes", "regions", "encounters"]) mkdirSync(join(folder, part), { recursive: true, mode: 0o700 });
+  try {
+    for (const part of ["classes", "regions", "encounters"]) mkdirSync(join(folder, part), { recursive: true, mode: 0o700 });
+  } catch {
+    throw new SafeMessage("That folder cannot be made. Look at its path.");
+  }
 }
 
 /** Lays out an empty world: everything that stays the same is filled in, and what the session makes is left open. */

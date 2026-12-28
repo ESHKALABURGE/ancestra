@@ -2,8 +2,8 @@
 //
 // WHAT THIS PRINTS IS SAFE TO SHOW TO ANYBODY: pass or fail, and the names of the rules that failed. Everything else goes
 // into the secret folder. So please never add a line that prints an error text, an id, a name or a number from a world.
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { runnerImport } from "vite";
 import { seal, unseal } from "../convex/sealedFile.ts";
 import type { Candidate } from "./season/candidate";
@@ -23,6 +23,7 @@ const practice = readPractice(root);
 const HELP = [
   "Use one of these. The secret folder is always outside this repository.",
   "npm run season rules                                       lists every rule",
+  "npm run season landmarks                                   lists the kinds of landmarks, and where each may stand",
   "npm run season start <secret folder>                       lays out an empty world",
   "npm run season read <secret folder>                        checks every rule that needs no fights, in a few seconds",
   "npm run season tune <secret folder>                        repairs how strong the skills are, in a few minutes",
@@ -66,22 +67,28 @@ interface PictureOrder {
   pictures: { card: string; part: string; left?: string; right?: string };
 }
 
-async function sealFolder(folder: string, name: string): Promise<boolean> {
+async function sealFolder(secret: string, name: string): Promise<boolean> {
   const target = resolve(name);
   const season = resolve(root, "content/season");
-  if (dirname(target) !== season || !existsSync(season) || realpathSync(season) !== resolve(realpathSync(root), "content/season") || !/^[a-z0-9-]+$/.test(relative(season, target))) {
-    throw new SafeMessage("The second name has to be content/season/<name>, in small letters, in a folder that exists.");
+  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
+  const isOutside = (of: string, path: string) => relative(real(of), real(path)).startsWith("..");
+  const inPlace = dirname(target) === season && (!existsSync(season) || real(season) === resolve(real(root), "content/season"));
+  // A throwaway world is sealed outside the repository. Inside it there is one place for a sealed world, and no other.
+  const elsewhere = existsSync(dirname(target)) && isOutside(root, dirname(target)) && isOutside(secret, dirname(target));
+  if (!(inPlace || elsewhere) || !/^[a-z0-9-]+$/.test(basename(target))) {
+    throw new SafeMessage("The second name has to be content/season/<name>, in small letters. For a throwaway world it may also be <folder>/<name>, in a folder that exists, outside this repository and outside the secret folder.");
   }
   const [worldKey, listKey] = [keyFrom("BOSS_FILE_KEY"), keyFrom("PICTURE_LIST_KEY")];
   if (worldKey === listKey) throw new SafeMessage("The two keys have to differ, or the picture session could open the world.");
-  if (!(await check(folder, true))) return false;
-  const { pictureDescriptions, ...world } = readFolder(root, folder, practice);
+  if (!(await check(secret, true))) return false;
+  const { pictureDescriptions, ...world } = readFolder(root, secret, practice);
   const orders: PictureOrder[] = world.classes.flatMap((one) =>
     one.skills.flatMap(({ id, name, part, rarePictures }) =>
       rarePictures ? [{ skillName: name, classId: one.id as PictureOrder["classId"], part, description: pictureDescriptions[id], pictures: rarePictures }] : [],
     ),
   );
   const save = async (file: string, content: unknown, key: string) => writeFileSync(file, `${JSON.stringify(await seal(content, key), null, 2)}\n`);
+  if (inPlace) mkdirSync(season, { recursive: true });
   await save(`${target}.sealed.json`, world, worldKey);
   await save(`${target}-pictures.sealed.json`, orders, listKey);
   console.log("Sealed the world and the list of pictures.");
@@ -116,6 +123,12 @@ async function checkPictures(file: string, folder: string): Promise<boolean> {
 async function run(): Promise<boolean> {
   if (command === "rules") {
     for (const [name, says] of Object.entries(RULES)) console.log(`${name}: ${says}`);
+    return true;
+  }
+  if (command === "landmarks") {
+    // Only what the practice world shows today, so it says nothing about a new one.
+    const { LANDMARK_PLACES } = await load<typeof import("./season/mapRules")>("scripts/season/mapRules.ts");
+    for (const [kind, { regions, tiles }] of LANDMARK_PLACES) console.log(`${[...regions].join()}: ${kind} on ${[...tiles].join(" ")}`);
     return true;
   }
   if (!first) throw new SafeMessage(HELP);

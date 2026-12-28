@@ -10,6 +10,7 @@ import { CIRCLE, measurer, type Tally } from "./measure";
 import { RULES, type RuleName } from "./rules";
 import { suggestCombinations } from "./suggest";
 import { makeCandidate, PRACTICE } from "./test.candidate";
+import { MOST_TIMES, tune } from "./tune";
 
 // The check of a new season's world (#518). Every rule is shown one world that breaks it, and has to notice.
 
@@ -191,4 +192,50 @@ test("a suggestion starts with the skill that hits harder, and the others make i
   const burns = allSkills(world).filter(({ effects }) => effects.some((effect) => effect.effect === "damageOverTime" && effect.kind === "burn")).map(({ id }) => id);
   expect(helpers.length).toBeGreaterThan(0);
   for (const id of helpers) expect(burns).toContain(id);
+});
+
+test("tuning a class that is far too strong never takes a number far from the one that was written", async () => {
+  const numbers = ({ classes }: Pick<Candidate, "classes">) =>
+    classes.find(({ id }) => id === "thalune")!.skills.flatMap(({ effects }) => effects.map((effect) => ("strength" in effect ? effect.strength : 1)));
+  const written = numbers(world);
+  const total = (list: number[]) => list.reduce((sum, one) => sum + one, 0);
+  // Made-up results: Thalune wins 90 in 100, and only a very big change would bring that down.
+  const farTooStrong: Play = async (candidate) => {
+    const wins = Math.round(9_000 + 1_500 * Math.log(total(numbers(candidate as Candidate)) / total(written)));
+    return { ...goodCounts(), "class thalune": [wins, 10_000] };
+  };
+  const tuned = numbers(await tune(world, farTooStrong, () => {}));
+  expect(total(tuned)).toBeLessThan(total(written));
+  tuned.forEach((now, i) => {
+    expect(now).toBeGreaterThanOrEqual(Math.floor(written[i] / MOST_TIMES));
+    expect(now).toBeLessThanOrEqual(Math.ceil(written[i] * MOST_TIMES));
+  });
+});
+
+test("a suggested partner can reach the creature the combo looks at", async () => {
+  // A creature's shield on itself does nothing for a friend whose skill asks for a shield on its own user.
+  const seventy: Play = async (_candidate, jobs) => Object.fromEntries(jobs.map((job) => [`combination ${"which" in job ? job.which : 0}`, [700, 1_000]]));
+  const payoff = skill("emberoth", "arms", 1);
+  for (const one of allSkills(world)) delete one.strongerIf;
+  payoff.strongerIf = { who: "self", has: "shield", makes: "hit", byPercent: 40 };
+  // Without a skill of its own that shields it, only friends are left.
+  for (const one of world.classes.find(({ id }) => id === "emberoth")!.skills) if (one !== payoff) one.effects = [{ effect: "strike", strength: 20 }];
+  // Every other shield goes to its own user, and only two go to a friend.
+  const shields = allSkills(world).filter(({ classId, effects }) => classId !== "emberoth" && effects.some(({ effect }) => effect === "shield"));
+  const friends = shields.slice(-2).map((one) => Object.assign(one, { target: "oneAlly" }).id);
+  for (const one of shields.slice(0, -2)) one.target = "self";
+  const [{ combination }] = await suggestCombinations(world, seventy);
+  expect(combination).toEqual([[payoff.id], ...friends.map((id) => [id])]);
+});
+
+test("two skills that each help the other are suggested once", async () => {
+  // Only two skills on their own do well.
+  const pairsWin: Play = async ({ combinations }) => Object.fromEntries(combinations.map((one, i) => [`combination ${i}`, [new Set(one.flat()).size === 2 ? 700 : 100, 1_000]]));
+  for (const one of allSkills(world)) delete one.strongerIf;
+  for (const one of world.classes.find(({ id }) => id === "emberoth")!.skills) one.effects = [{ effect: "strike", strength: 20 }];
+  const recovery = { effect: "recovery" as const, strength: 10, turns: 3 };
+  const [hits, heals] = [skill("emberoth", "arms", 1), skill("emberoth", "mantle", 1)];
+  Object.assign(hits, { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }, recovery], strongerIf: { who: "self", has: "recovery", makes: "hit", byPercent: 40 } });
+  Object.assign(heals, { target: "allAllies", effects: [{ effect: "heal", strength: 10 }, recovery], strongerIf: { who: "target", has: "recovery", makes: "heal", byPercent: 40 } });
+  expect(await suggestCombinations(world, pairsWin)).toHaveLength(1);
 });
