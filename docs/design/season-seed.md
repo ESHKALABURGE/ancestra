@@ -132,7 +132,7 @@ Until this is done, anything new that is tied to one map or one skill will have 
 - Every map is walked by the computer, from every entrance.
 - Every rare picture passes the check in section 2.3, and every skill has a picture, a name, a story and a description that says what it does.
 - A **rehearsal** comes first: a throwaway world goes on the test site, so we find what breaks before the real one.
-- **Season 1 gets small patches all the way through.** The rules, the server and the screens change through normal pull requests, each one tested. A patch that touches fights, creatures or maps also passes this check against the sealed world. Nobody loses progress to a patch.
+- **Season 1 gets small patches all the way through.** The rules, the server and the screens change through normal pull requests, each one tested. A patch that touches fights, creatures or maps also passes this check against the sealed world. That check runs on the live server, only reads, never changes a player's data, and answers only pass or fail. Nobody loses progress to a patch.
 - **If something in the sealed world itself has to change,** an AI changes only that, and says that something changed but not what. It does this outside the game, as a new sealed file. No AI runs inside the game.
 
 **Checked for abuse.** Peeking is possible only on purpose (section 4). Nothing here pays XP or energy, so there is nothing to pad or count twice. No step needs a person to judge the secret part.

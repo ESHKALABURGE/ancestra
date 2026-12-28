@@ -32,6 +32,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 | Opening | The breeding, notifications and profile screens are finished on a laptop | #117, #122, #123, #124 |
 | Opening | Every screen is finished on a phone | #169, #170, #171, #172, #173, #174, #175, #176 |
 | Opening | The error page is designed, for laptop and phone | #510 |
+| Opening | Fights have simple, smooth animations in the new style, one for each of the 13 skill effects | #537 |
 | Opening | A skill's origin shows on its card | #501 |
 | Opening | A new player can read a short guide on how to play | #526 |
 | Opening | The theme song plays on the sign-in screen, and the live screens have their sounds and music | #494, #527 |
