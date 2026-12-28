@@ -104,7 +104,7 @@ const view = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}): NonNu
   breedsPerCreature: 5,
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: id(name), breedsLeft: left })),
 });
-const me: NonNullable<Me> = { displayName: "Tester", day: "2027-01-15", energy: 45, totalLevel: 5 };
+const me: NonNullable<Me> = { displayName: "Tester", day: "2027-01-15", energy: 45, resetsAt: Date.parse("2027-01-16T03:00:00Z"), totalLevel: 5 };
 const twoCreatures = [called("Alder"), called("Birch")];
 const twoCounts = { Alder: 5, Birch: 3 };
 const mayBreed: NonNullable<Pair> = { mayBreed: true, reason: null, energyCost: 30, hatchHours: 24, mutationChance: "Low" };

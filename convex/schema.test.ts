@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
-import type { ActivityLog, Creature, Encounter, Objection, Player, PlayerDay } from "../packages/contracts/src/index.ts";
+import type { ActivityLog, Creature, Encounter, Objection, Player, PlayerDay, SavedError } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
 import type { SavedCaptureAttempt } from "./captureShape";
@@ -47,6 +47,7 @@ const inStep: {
   battles: Matches<Saved<"battles">, SavedBattle>;
   // The agreed shapes have no capture try yet, so the table is compared with its stand-in in convex/captureShape.ts.
   captureAttempts: Matches<Saved<"captureAttempts">, SavedCaptureAttempt>;
+  errors: Matches<Saved<"errors">, SavedError>;
 } = {
   players: true,
   playerDays: true,
@@ -65,6 +66,7 @@ const inStep: {
   encounters: true,
   battles: true,
   captureAttempts: true,
+  errors: true,
 };
 
 test("every saved table matches its agreed shape", () => {

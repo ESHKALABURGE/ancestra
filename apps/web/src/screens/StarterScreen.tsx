@@ -1,10 +1,4 @@
 import { useState, type CSSProperties } from "react";
-import { theme as briaroth } from "../../../../content/classes/briaroth.json";
-import { theme as emberoth } from "../../../../content/classes/emberoth.json";
-import { theme as gravorn } from "../../../../content/classes/gravorn.json";
-import { theme as noctharn } from "../../../../content/classes/noctharn.json";
-import { theme as thalune } from "../../../../content/classes/thalune.json";
-import { theme as zephyrn } from "../../../../content/classes/zephyrn.json";
 import {
   Badge,
   Button,
@@ -23,6 +17,7 @@ import {
   type CreaturePartSlot,
   type CreatureSpritePart,
 } from "../ui-kit";
+import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
 import { OnboardingStyles } from "./onboardingStyles";
 import { StarterScreenStyles } from "./starterScreenStyles";
@@ -37,23 +32,14 @@ const PART_NAMES: Record<Starter["skills"][number]["part"], string> = {
 
 const ALL_SKILL_VISUALS = Object.values(SKILL_VISUAL_LOOKUP);
 
-/** Official canon lineage lore for the First Six (content/classes/*.json) and Wanderyn (docs/design/creatures.md). */
-export const CLASS_LINEAGE_LORE: Readonly<Record<CreatureClassId, string>> = {
-  emberoth,
-  gravorn,
-  thalune,
-  zephyrn,
-  noctharn,
-  briaroth,
-  // Stand-in: Wanderyn has no class file yet.
-  wanderyn:
-    "Mixed. Descended from the seventh traveler who walked beside the First Six and helped them all. It can do a little of everything and masters none of it.",
-};
+/** Official canon lineage lore for the First Six (content/classes/*.json) and Wanderyn (docs/design/creatures.md 1.6). */
+export const CLASS_LINEAGE_LORE: Readonly<Record<CreatureClassId, string>> = CLASS_STORIES;
 
 export interface ResolvedStarterSkillCard {
   part: CreaturePartSlot;
   name: string;
   description: string;
+  originStory?: string;
   skillId?: string;
   rootClassId: CreatureClassId;
   rare: boolean;
@@ -122,11 +108,13 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
     const fallback = fallbackBySlot.get(skill.part);
     const skillId = match?.skillId ?? fallback?.skillId;
     const cardClassId: CreatureClassId = match?.classId ?? (fallback && isCreatureClassId(fallback.classId) ? fallback.classId : resolvedRoot);
+    const originStory = resolveSkillOriginStory(skill);
 
     return {
       part: skill.part,
       name: skill.name,
       description: resolveStarterSkillDescription(skill),
+      originStory,
       skillId,
       rootClassId: cardClassId,
       rare: match?.rare ?? false,
@@ -288,6 +276,8 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                   skillId={card.skillId}
                   name={card.name}
                   description={card.description}
+                  originStory={card.originStory}
+                  mode="lore"
                   rootClassId={card.rootClassId}
                   partSlot={card.part}
                   rare={card.rare}
@@ -295,7 +285,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                   interactive
                   selected={selectedPart === card.part}
                   onClick={() => setSelectedPart((current) => (current === card.part ? null : card.part))}
-                  ariaLabel={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}`}
+                  ariaLabel={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}${card.originStory ? ` Origin: ${card.originStory}` : ""}`}
                   className="anc-sr-lore-card"
                 />
               </li>

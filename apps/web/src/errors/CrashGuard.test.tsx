@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { ERROR_PAGE_TEXT } from "../ui-kit";
 import { audienceFor, ERROR_AUDIENCE } from "./audience";
-import { isHarmless, notePage, onCrash, showCrash } from "./crash";
+import { isHarmless, notePage, onCrash, saveError, saveErrorsWith, showCrash } from "./crash";
 import { CrashGuard } from "./CrashGuard";
+import { describeError } from "./errorReport";
 
 afterEach(() => notePage("start"));
 
@@ -64,4 +65,18 @@ test("errors that broke nothing of ours do not take the game away", () => {
   }
   expect(isHarmless(new Error("x"), "ResizeObserver loop completed with undelivered notifications.")).toBe(true);
   expect(isHarmless(broken)).toBe(false);
+});
+
+test("an error is sent to the server, and a server that refuses makes no second error", async () => {
+  const { toSave } = describeError(broken, { page: "world", now: new Date(), version: "0123456" });
+  expect(toSave).toMatchObject({ part: "page", page: "world", kind: "TypeError", siteVersion: "0123456" });
+  const send = vi.fn(() => Promise.reject(new Error("no")));
+  saveErrorsWith(send);
+  saveError(toSave);
+  expect(send).toHaveBeenCalledWith(toSave);
+  saveErrorsWith(() => {
+    throw new Error("no");
+  });
+  expect(() => saveError(toSave)).not.toThrow();
+  await Promise.resolve();
 });
