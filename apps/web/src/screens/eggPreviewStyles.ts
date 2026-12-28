@@ -43,6 +43,7 @@ export const eggPreviewCss = `
   .anc-egg-mutation { gap: 8px; font-size: 0.94rem; }
   .anc-egg-classes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
   .anc-egg-classes > li { gap: 7px; min-height: 42px; padding: 4px 11px 4px 8px; font-size: 0.94rem; }
+  .anc-egg-classes > li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; }
   .anc-egg-classes > li svg { width: 22px; height: 22px; }
   .anc-egg-classes small { font-size: 0.8rem; }
 }
