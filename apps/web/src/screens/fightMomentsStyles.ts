@@ -42,6 +42,11 @@ export const fightMomentsCss = `
 .anc-b-shell--opening .anc-b-figure[data-slot="2"] { animation-delay: 160ms; }
 .anc-b-shell--opening .anc-b-plate { animation: anc-b-dim 240ms ease-out 520ms both; }
 .anc-b-shell--opening .anc-b-figure--acting .anc-b-figure__ring { box-shadow: none; }
+/* Known by now: the sign is there almost at once, and everybody stands sooner. */
+.anc-b-shell--quick .anc-b-open__sign { animation-duration: 260ms; animation-delay: 60ms; }
+.anc-b-shell--quick .anc-b-open li { animation-delay: calc(200ms + var(--place) * 40ms); }
+.anc-b-shell--quick .anc-b-figure.anc-b-figure { animation-duration: 420ms; animation-delay: 0ms; }
+.anc-b-shell--quick .anc-b-plate { animation-delay: 340ms; }
 @keyframes anc-b-dim { from { opacity: 0; } }
 @keyframes anc-b-sign { from { opacity: 0; transform: translateY(-26px) scale(0.92); } }
 @keyframes anc-b-next { from { opacity: 0; transform: translateX(14px); } }

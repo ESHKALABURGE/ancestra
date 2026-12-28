@@ -71,7 +71,9 @@ export const FULL_TIMES = 3;
 const LONGEST_LINE = 5;
 
 const KEY = "ancestra.moments";
-type Counts = Partial<Record<MomentKind, number>>;
+/** What is long the first times: the moments, and how a wild fight opens (FightMoments.tsx). */
+type Told = MomentKind | "opening";
+type Counts = Partial<Record<Told, number>>;
 /** How often this browser has shown each kind. Only how long the next one lasts depends on it. */
 let counts: Counts | null = null;
 function seen(): Counts {
@@ -83,13 +85,20 @@ function seen(): Counts {
   }
   return counts;
 }
-function countOne(kind: MomentKind) {
+function countOne(kind: Told) {
   counts = { ...seen(), [kind]: (seen()[kind] ?? 0) + 1 };
   try {
     localStorage.setItem(KEY, JSON.stringify(counts));
   } catch {
     // Then it is remembered until the page is closed.
   }
+}
+
+/** Whether this kind was seen in full often enough. Asking counts as seeing it once more. */
+export function seenEnough(kind: Told): boolean {
+  const enough = (seen()[kind] ?? 0) >= FULL_TIMES;
+  countOne(kind);
+  return enough;
 }
 
 export interface Showing {
@@ -127,8 +136,8 @@ export function celebrate(moment: Moment): boolean {
   if (stages === 0 || line.length >= LONGEST_LINE) return false;
   // A second one of its kind in the same line is short too: three skills that turn EX at once are not three long waits.
   const another = [on, ...line].some((one) => one?.moment.kind === moment.kind);
-  const showing = { key: (lastKey += 1), moment, short: another || (seen()[moment.kind] ?? 0) >= FULL_TIMES };
-  countOne(moment.kind);
+  const enough = seenEnough(moment.kind);
+  const showing = { key: (lastKey += 1), moment, short: another || enough };
   const last = line.findIndex((one) => one.moment.kind === "opens");
   line = moment.kind === "opens" || last < 0 ? [...line, showing] : [...line.slice(0, last), showing, ...line.slice(last)];
   next();

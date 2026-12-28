@@ -1,5 +1,5 @@
 // The moments around the moves of a fight: who stands there before it, how it opens, and what each turn is about to do.
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
 import { FIGHT_OPENING_MS } from "../../../../packages/game-rules/src/battle/opening.ts";
@@ -7,6 +7,7 @@ import { CreatureSprite, creatureReach, type CreatureSpritePart } from "../ui-ki
 import { classColorKey, resolveBattleCreatureParts } from "./battleScreenStyles";
 import { drawnTargets } from "./fightTurns";
 import { FighterFace, type Fighter } from "./FightStage";
+import { seenEnough } from "./moments/moments";
 import { PlayedCard, playedCard } from "./PlayedCard";
 
 /* ---------- who stands there before the fight ---------- */
@@ -44,11 +45,15 @@ export const metWords = (wild: readonly Pick<WildLook, "className">[] | undefine
 
 /* ---------- how a fight opens ---------- */
 
+/** How long a wild fight opens for somebody who has seen it a few times, in milliseconds: enough to read who goes first. */
+export const SHORT_OPENING_MS = 1100;
+
 /**
  * Whether the fight is still opening. `begins` is asked once, when a fight comes on the screen: true for one that has
- * just begun, and not for one the player comes back to. It is over by itself, or as soon as the player wants.
+ * just begun, and not for one the player comes back to. It is over by itself, or as soon as the player wants. A fight
+ * that is `ordinary`, a wild one, opens in full only the first times. A match never does: its clock counts on the whole.
  */
-export function useFightOpening(fightId: string | null, begins: boolean): { opening: boolean; skip: () => void } {
+export function useFightOpening(fightId: string | null, begins: boolean, ordinary = false): { opening: boolean; short: boolean; skip: () => void } {
   const met = () => ({ fightId, opening: fightId !== null && begins });
   const [last, setLast] = useState(met);
   let now = last;
@@ -57,10 +62,15 @@ export function useFightOpening(fightId: string | null, begins: boolean): { open
     setLast(now);
   }
   const { opening } = now;
+  const [short, setShort] = useState(false);
+  // Before it is painted, so that it does not begin as the long one.
+  useLayoutEffect(() => {
+    if (opening) setShort(ordinary && seenEnough("opening"));
+  }, [opening, fightId, ordinary]);
   const skip = useCallback(() => setLast((was) => (was.opening ? { ...was, opening: false } : was)), []);
   useEffect(() => {
     if (!opening) return;
-    const timer = setTimeout(skip, FIGHT_OPENING_MS);
+    const timer = setTimeout(skip, short ? SHORT_OPENING_MS : FIGHT_OPENING_MS);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -71,8 +81,8 @@ export function useFightOpening(fightId: string | null, begins: boolean): { open
       clearTimeout(timer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [opening, fightId, skip]);
-  return { opening, skip };
+  }, [opening, short, fightId, skip]);
+  return { opening, short, skip };
 }
 
 /** As many turns as stand on the sign: the first one large, and these after it. */

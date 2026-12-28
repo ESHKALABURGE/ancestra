@@ -405,8 +405,9 @@ export function PvpMatch({
   useFightSounds({ fightId: matchId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: view.status === "notStarted" ? "A" : view.youAre });
   useFightMoments({
     fightId: matchId,
-    live: view.status === "going" || playing,
-    playing,
+    // The win, and what the last blow discovered, are told with the result: after the last look at the stage.
+    live: view.status !== "notStarted" && !isEnded,
+    playing: view.status === "over" ? !isEnded : playing,
     won: view.status === "over" && view.result?.youWon === true,
     creatures: view.status === "notStarted" ? [] : view.creatures,
     mine: view.status === "notStarted" ? "A" : view.youAre,

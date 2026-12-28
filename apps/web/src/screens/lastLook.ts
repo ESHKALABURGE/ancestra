@@ -2,8 +2,8 @@
 // won jumps (docs/design/art-rig.md §4). Without it the end of a fight covers both.
 import { useEffect, useState } from "react";
 
-/** In milliseconds. Once in a fight, and a press on the stage skips it. */
-export const LAST_LOOK_MS = 1300;
+/** In milliseconds: every winner has jumped and landed. Once in a fight, and a press on the stage skips it. */
+export const LAST_LOOK_MS = 1000;
 
 const wantsStillness = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

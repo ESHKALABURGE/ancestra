@@ -449,7 +449,7 @@ export function BattleScreen({
   // A fight opens when the player has just started it, and not when they come back to it.
   const startedHere = useRef(false);
   if (view.status === "notStarted") startedHere.current = true;
-  const { opening, skip: skipOpening } = useFightOpening(view.status === "notStarted" ? null : view.encounterId, startedHere.current || justBegun);
+  const { opening, short: opensShort, skip: skipOpening } = useFightOpening(view.status === "notStarted" ? null : view.encounterId, startedHere.current || justBegun, view.kind !== "boss");
   const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
@@ -483,8 +483,9 @@ export function BattleScreen({
   useFightSounds({ fightId: view.encounterId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: "player" });
   useFightMoments({
     fightId: view.encounterId,
-    live: view.status === "going" || playing,
-    playing,
+    // The win, and what the last blow discovered, are told with the result: after the last look at the stage.
+    live: view.status !== "notStarted" && !isEnded,
+    playing: view.status === "over" ? !isEnded : playing,
     won: view.status === "over" && view.result === "win",
     creatures: view.status === "notStarted" ? [] : view.creatures,
     mine: "player",
@@ -640,7 +641,7 @@ export function BattleScreen({
   const first = opening ? view.creatures.find(({ id }) => id === (ahead[0] ?? view.upcomingTurns[0])) : undefined;
 
   return (
-    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", opening && opensShort && "anc-b-shell--quick", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && (
