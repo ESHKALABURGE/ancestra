@@ -12,6 +12,7 @@ import {
   type Fighter,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { FIGHT_OPENING_MS } from "../packages/game-rules/src/battle/opening.ts";
 import { rulesForPvpFight } from "../packages/game-rules/src/battle/region-modifier.ts";
 import {
   afterRealMove,
@@ -351,12 +352,13 @@ async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number):
     events: played.events,
     randomDraws: random.used(),
     turnPlayerId: first,
-    turnBeganAt: now,
+    // The first turn's clock starts when the opening is over, so nobody loses seconds of their turn to it (1.1). A player
+    // who taps the opening away may move at once.
+    turnBeganAt: now + FIGHT_OPENING_MS,
     timedOutInARow: { ...NO_TIMED_OUT_TURNS },
   } satisfies Saved;
   matchSchema.parse(row);
   const begun = (await ctx.db.get(await ctx.db.insert("matches", row)))!;
-  // The first turn's clock starts now, as the match does (1.1).
   await startTurnTimer(ctx, begun);
   return begun;
 }

@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
 import {
@@ -13,10 +13,13 @@ import {
   type DisputedView,
   type ProfileView,
 } from "../ui-kit";
+import { LookSwitch } from "./LookSwitch";
 import { ProfileScreenStyles } from "./profileScreenStyles";
+import { ReportButton } from "./ReportButton";
 import { SavedErrors } from "./SavedErrors";
 import { SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
+import { TestToolsButton } from "./TestTools";
 import { WhatsNewButton } from "./WhatsNew";
 
 /** One live skill row from `api.tasks.list`. */
@@ -111,10 +114,14 @@ export interface ProfileScreenViewProps {
   energy?: number;
   /** Only wired when `profile?.isOwn` is true. */
   onSignOut?: () => void;
+  /** One more button, on the test server only. */
+  testTools?: ReactNode;
+  /** Opens the family records. */
+  onRecords?: () => void;
 }
 
 /** One player's profile, and under it what only that player can do. */
-export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenViewProps) {
+export function ProfileScreenView({ profile, energy, onSignOut, testTools, onRecords }: ProfileScreenViewProps) {
   return (
     <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
       {profile?.isOwn && (
@@ -123,13 +130,21 @@ export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenV
             <p className="anc-profile__owed">You owe {formatCount(-energy)} energy. It comes off what you earn next.</p>
           )}
           <div className="anc-profile__tools">
+            <LookSwitch />
             <PhoneTools />
+            {onRecords && (
+              <Button size="small" onClick={onRecords}>
+                Family records
+              </Button>
+            )}
             <WhatsNewButton />
             {onSignOut && (
               <Button size="small" onClick={onSignOut}>
                 Sign out
               </Button>
             )}
+            {testTools}
+            <ReportButton />
           </div>
         </>
       )}
@@ -163,6 +178,8 @@ export interface ProfileScreenProps {
   lifeSkills?: readonly ServerLifeSkill[];
   /** Override whether this is the signed-in player's own profile. Defaults to `!playerId`. Sign out only renders when true. */
   isOwn?: boolean;
+  /** Opens the family records. */
+  onRecords?: () => void;
 }
 
 /**
@@ -175,6 +192,7 @@ export function ProfileScreen({
   player: otherPlayer,
   lifeSkills: otherSkills,
   isOwn,
+  onRecords,
 }: ProfileScreenProps = {}) {
   const { signOut } = useAuthActions();
   const viewingOther = Boolean(playerId);
@@ -217,7 +235,7 @@ export function ProfileScreen({
   return (
     <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} />
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onRecords={onRecords} testTools={!viewingOther && <TestToolsButton />} />
       {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );

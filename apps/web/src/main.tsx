@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { CrashGuard } from "./errors/CrashGuard";
 import { watchForNewVersion } from "./loading/newVersion";
-import { loadOriginalsWhenGone } from "./ui-kit";
+import { loadOriginalsWhenGone, startLook } from "./ui-kit";
 
+startLook();
 loadOriginalsWhenGone(window);
 watchForNewVersion();
 

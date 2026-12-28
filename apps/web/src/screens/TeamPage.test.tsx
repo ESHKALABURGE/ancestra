@@ -24,10 +24,10 @@ beforeEach(() => {
 });
 
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const page = () => renderToStaticMarkup(<TeamPage onCollection={vi.fn()} />);
+const page = () => renderToStaticMarkup(<TeamPage onCollection={vi.fn()} onFamily={vi.fn()} />);
 const details = (more: Partial<CreatureDetailsProps> = {}) =>
   renderToStaticMarkup(
-    <CreatureDetails creature={madeUpCreature} full={false} sending={false} message={null} onTeam={vi.fn()} onName={vi.fn()} onClose={vi.fn()} {...more} />,
+    <CreatureDetails creature={madeUpCreature} full={false} sending={false} message={null} onTeam={vi.fn()} onName={vi.fn()} onFamily={vi.fn()} onClose={vi.fn()} {...more} />,
   );
 const button = (html: string, words: string) => html.match(new RegExp(`<button[^>]*>(?=${words}<)`))?.[0];
 
@@ -54,6 +54,12 @@ describe("the Team page", () => {
     expect(html).toContain('aria-label="Alder (Emberoth)" aria-pressed="false"');
     expect(html).not.toContain("Birch");
     expect(html).toContain("Empty place, choose a creature");
+  });
+
+  test("the family tree of the one in front can be opened, here and from its details", () => {
+    serverSays([called("Alder", 1), called("Birch", 2)]);
+    expect(page().match(/aria-label="Family tree of [^"]*"/g)).toEqual(['aria-label="Family tree of Alder (Emberoth)"']);
+    expect(read(details())).toContain("Family tree");
   });
 
   test("the numbers are the server's own", () => {

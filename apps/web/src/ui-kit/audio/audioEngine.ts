@@ -35,6 +35,12 @@ const DEFAULT_PREFS: PersistedAudioPrefs = {
 const sceneSetters = new WeakMap<AudioBus, (scene: AmbientSceneId) => void>();
 const noiseBufferCache = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
 
+/**
+ * The gestures that may switch the sound on. On a touch screen a browser does not count the finger that comes down, only
+ * the one that goes up again, so a phone needs the last two.
+ */
+export const UNLOCK_GESTURES = ["pointerdown", "keydown", "touchend", "click"] as const;
+
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_MASTER_VOLUME;
   return Math.min(1, Math.max(0, value));
@@ -144,7 +150,8 @@ function safeResumeContext(ctx: AudioContext, onRunning: () => void): void {
     onRunning();
     return;
   }
-  if (ctx.state !== "suspended" || typeof ctx.resume !== "function") {
+  // An iPhone calls it "interrupted" after a call, or when the page comes back.
+  if (ctx.state === "closed" || typeof ctx.resume !== "function") {
     return;
   }
 
@@ -508,8 +515,7 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
         return;
       }
       try {
-        window.removeEventListener("pointerdown", handleFirstGesture, true);
-        window.removeEventListener("keydown", handleFirstGesture, true);
+        for (const gesture of UNLOCK_GESTURES) window.removeEventListener(gesture, handleFirstGesture, true);
       } catch {
         // Ignore cleanup failures in non-standard targets.
       }
@@ -537,8 +543,7 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
     onUnlockCleanups.push(detach);
 
     try {
-      window.addEventListener("pointerdown", handleFirstGesture, { capture: true, passive: true });
-      window.addEventListener("keydown", handleFirstGesture, { capture: true, passive: true });
+      for (const gesture of UNLOCK_GESTURES) window.addEventListener(gesture, handleFirstGesture, { capture: true, passive: true });
     } catch {
       // Ignore restricted event target environments.
     }

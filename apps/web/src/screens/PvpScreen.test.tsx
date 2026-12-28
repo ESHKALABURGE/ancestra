@@ -149,7 +149,7 @@ test("the destination draws a finished match, or a forfeited draft, with a way b
   serverSays({ ...NOTHING, match: matchOver() });
   expect(page()).toContain('aria-label="Your match against Bea is over"');
   // The creatures can be pressed too: a button with a picture and no words.
-  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby"]);
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby", "Something's wrong"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");
   expect(pressable(page())).toEqual(["Birch", "Back to the lobby"]);

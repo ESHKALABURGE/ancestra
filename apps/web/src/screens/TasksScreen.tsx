@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AddPhoto } from "../photo/EntryPhoto";
 import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
+import { celebrate } from "./moments/moments";
 import { RoadBar } from "./RoadBar";
 import { MapButton } from "./SkillMapButton";
 import { SkillMapScreen } from "./SkillMapScreen";
@@ -390,6 +391,13 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const [logged, setLogged] = useState<readonly Logged[]>([]);
   const [sending, setSending] = useState(false);
   const [map, setMap] = useState<{ from: string | null } | null>(null);
+  /** The level of every skill before something was logged, until it is all sent. */
+  const levels = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    if (sending || !levels.current || !list) return;
+    for (const { id, level } of list.lifeSkills) if (level > (levels.current.get(id) ?? level)) celebrate({ kind: "level", skill: id, name: skillName(id), level });
+    levels.current = null;
+  }, [sending, list]);
 
   if (!list) return <Loading />;
 
@@ -413,6 +421,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
 
   const log = () =>
     void run(async () => {
+      levels.current = new Map(list.lifeSkills.map(({ id, level }) => [id, level]));
       setSending(true);
       setLogged([]);
       try {

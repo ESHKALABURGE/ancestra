@@ -4,7 +4,7 @@
 
 import { useEffect } from "react";
 import { registerSkillCardAudioHooks, type SkillCardAudioHooks } from "../SkillCard";
-import { ancestraAudio } from "./audioEngine";
+import { ancestraAudio, UNLOCK_GESTURES } from "./audioEngine";
 import type { BattleOutcomeResult } from "./battleAudio";
 import { playCardDisabled, playCardHover, playCardSelect } from "./cardFoley";
 import type { AmbientSceneId, AudioBus } from "./types";
@@ -31,7 +31,7 @@ export function createDefaultSkillCardAudioHooks(): SkillCardAudioHooks {
 }
 
 /**
- * Attaches capture-phase passive pointerdown and keydown listeners on window to unlock the audio bus
+ * Attaches capture-phase passive listeners for the first gesture on window to unlock the audio bus
  * cleanly on the first user gesture, detaching automatically once unlocked, when AudioContext is
  * unavailable, or when the returned cleanup callback runs on unmount.
  */
@@ -52,8 +52,7 @@ export function attachAudioGestureUnlock(bus: AudioBus = ancestraAudio): () => v
     unsubscribeBus?.();
     unsubscribeBus = null;
     try {
-      window.removeEventListener("pointerdown", onGesture, true);
-      window.removeEventListener("keydown", onGesture, true);
+      for (const gesture of UNLOCK_GESTURES) window.removeEventListener(gesture, onGesture, true);
     } catch {
       // Ignore cleanup failures in non-standard window targets.
     }
@@ -81,8 +80,7 @@ export function attachAudioGestureUnlock(bus: AudioBus = ancestraAudio): () => v
         cleanup();
       }
     });
-    window.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
-    window.addEventListener("keydown", onGesture, { capture: true, passive: true });
+    for (const gesture of UNLOCK_GESTURES) window.addEventListener(gesture, onGesture, { capture: true, passive: true });
   } catch {
     cleanup();
     return () => {};

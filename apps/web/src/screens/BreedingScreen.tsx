@@ -9,7 +9,10 @@ import { ACROSS, fill } from "./collectionView";
 import { CreatureFace, CreatureFigure, Dots, shortName, type OwnCreature } from "./CreatureLook";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
+import { HatchedCreature } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
+import { EggPreview } from "./EggPreview";
+import { TreeButton } from "./TreeButton";
 import { useAction } from "./useAction";
 import { useClock } from "./useSending";
 
@@ -59,7 +62,7 @@ export const eggWords = (egg: Egg, now: number) =>
   `Egg from ${parentName(egg.parents[0])} and ${parentName(egg.parents[1])}. ${egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}.${egg.pausedReason ? ` ${egg.pausedReason}` : ""}`;
 
 /** The pixel egg: speckled while it waits, golden and cracked once it has hatched. */
-function PixelEgg({ hatched = false }: { hatched?: boolean }) {
+export function PixelEgg({ hatched = false }: { hatched?: boolean }) {
   return (
     <svg className="anc-egg" viewBox={hatched ? "5 1 22 22" : "9 5 14 18"} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
       {!hatched && (
@@ -106,7 +109,7 @@ function PixelEgg({ hatched = false }: { hatched?: boolean }) {
 }
 
 /** One of the two parents, or the empty place for it. Pressing a parent takes it out of the pair. */
-function Parent({ creature, bred, most, left, onPress }: { creature?: OwnCreature; bred?: number; most: number; left?: boolean; onPress: () => void }) {
+function Parent({ creature, bred, most, left, onPress, onFamily }: { creature?: OwnCreature; bred?: number; most: number; left?: boolean; onPress: () => void; onFamily: () => void }) {
   if (!creature) {
     return (
       <span className="anc-parent" aria-hidden="true">
@@ -115,20 +118,32 @@ function Parent({ creature, bred, most, left, onPress }: { creature?: OwnCreatur
     );
   }
   return (
-    <button type="button" className="anc-parent" aria-label={`Take ${creatureName(creature)} out of the pair`} onClick={onPress}>
-      <CreatureFigure creature={creature} facing={left ? "left" : "right"} />
-      <b>{shortName(creature)}</b>
-      {bred !== undefined && (
-        <span className="anc-parent__bred">
-          <Dots lit={bred} label={`Bred ${bred} of ${most} times`} /> <span aria-hidden="true">{bred} / {most}</span>
-        </span>
-      )}
-    </button>
+    <div className={cx("anc-parentbox", left && "anc-parentbox--right")}>
+      <button type="button" className="anc-parent" aria-label={`Take ${creatureName(creature)} out of the pair`} onClick={onPress}>
+        <CreatureFigure creature={creature} facing={left ? "left" : "right"} />
+        <b>{shortName(creature)}</b>
+        {bred !== undefined && (
+          <span className="anc-parent__bred">
+            <Dots lit={bred} label={`Bred ${bred} of ${most} times`} /> <span aria-hidden="true">{bred} / {most}</span>
+          </span>
+        )}
+      </button>
+      <TreeButton of={creatureName(creature)} onPress={onFamily} />
+    </div>
   );
 }
 
 /** Breeding (#117). Every cost, hatch time, mutation chance and reason comes from the server. */
-export function BreedingScreen({ startWith = [], startOpen = null }: { startWith?: CreatureId[]; startOpen?: number | null }) {
+export function BreedingScreen({
+  startWith = [],
+  startOpen = null,
+  onFamily = () => {},
+}: {
+  startWith?: CreatureId[];
+  startOpen?: number | null;
+  /** Opens the family tree of a creature. */
+  onFamily?: (id: CreatureId) => void;
+}) {
   const view = useQuery(api.breeding.nests);
   const creatures = useQuery(api.creatures.list);
   const [picks, setPicks] = useState(startWith);
@@ -136,6 +151,7 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const [refused, setRefused] = useState<string | null>(null);
   /** The nest whose egg is being read. */
   const [open, setOpen] = useState(startOpen);
+  const [chances, setChances] = useState(false);
   // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
   const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
   const [firstId, secondId] = picked;
@@ -145,6 +161,8 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const rushEgg = useMutation(api.breeding.rushHatch);
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
+  /** Who just came out of an egg. */
+  const [hatchedId, setHatchedId] = useState<CreatureId | null>(null);
   const now = useClock(CLOCK_STEP);
   if (!view || !creatures) return <Loading />;
 
@@ -168,7 +186,12 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
     });
   };
-  const collect = (egg: Egg) => send(async () => hatchedWords(await collectEgg({ eggId: egg.id })));
+  const collect = (egg: Egg) =>
+    send(async () => {
+      const born = await collectEgg({ eggId: egg.id });
+      setHatchedId(born.creatureId);
+      return hatchedWords(born);
+    });
 
   const rush = (egg: Egg) =>
     send(async () => {
@@ -204,89 +227,99 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const waiting = view.rushHatch ? view.nests.find(({ egg }) => egg && egg.pausedWithLeft === null && !hasHatched(egg.hatchesAt, now))?.nest : undefined;
   const reading = open ?? waiting;
   const openEgg = view.nests.find(({ nest }) => nest === reading)?.egg;
+  const hatched = creatures.find(({ id }) => id === hatchedId);
 
   return (
-    <div className="anc-sheet anc-breed">
-      <BreedingScreenStyles />
-      <section className="anc-breed__pair" aria-label="Your pair">
-        <Parent creature={first} bred={first && bred(first.id)} most={view.breedsPerCreature} onPress={() => first && press(first)} />
-        <div className={cx("anc-breed__middle", !(full && pair?.mayBreed) && "anc-breed__middle--waiting")}>
-          <PixelEgg />
-          {full && pair && pair.hatchHours !== null && <b title={durationWords(pair.hatchHours * HOUR_MS)}>{shortDuration(pair.hatchHours * HOUR_MS)}</b>}
-          {full && pair && pair.mutationChance !== null && <span className="anc-quiet">Mutation: {pair.mutationChance.toLowerCase()}</span>}
-        </div>
-        <Parent creature={second} bred={second && bred(second.id)} most={view.breedsPerCreature} left onPress={() => second && press(second)} />
-        <p className="anc-breed__say" role="status">
-          {view.locked ? message : (refused ?? message ?? next)}
-        </p>
-        <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={start}>
-          {view.locked ? (
-            <>
-              <CorePixelIcon name="lock" scale={1} /> {view.locked.replace(/\.$/, "")}
-            </>
-          ) : (
-            <>
-              Breed <PixelIcon name="energy" scale={1} /> <span className="anc-breed__cost">{pair?.energyCost ?? view.energyCost}</span>
-            </>
-          )}
-        </Button>
-      </section>
+    <>
+      <div className="anc-sheet anc-breed">
+        <BreedingScreenStyles />
+        <section className="anc-breed__pair" aria-label="Your pair">
+          <Parent creature={first} bred={first && bred(first.id)} most={view.breedsPerCreature} onPress={() => first && press(first)} onFamily={() => first && onFamily(first.id)} />
+          <div className={cx("anc-breed__middle", !(full && pair?.mayBreed) && "anc-breed__middle--waiting")}>
+            <PixelEgg />
+            {full && pair && pair.hatchHours !== null && <b title={durationWords(pair.hatchHours * HOUR_MS)}>{shortDuration(pair.hatchHours * HOUR_MS)}</b>}
+            {full && pair && pair.mutationChance !== null && <span className="anc-quiet">Mutation: {pair.mutationChance.toLowerCase()}</span>}
+            {full && pair && pair.mutationChance !== null && (
+              <Button size="small" aria-label="What could hatch" aria-haspopup="dialog" onClick={() => setChances(true)}>
+                Chances
+              </Button>
+            )}
+          </div>
+          <Parent creature={second} bred={second && bred(second.id)} most={view.breedsPerCreature} left onPress={() => second && press(second)} onFamily={() => second && onFamily(second.id)} />
+          <p className="anc-breed__say" role="status">
+            {view.locked ? message : (refused ?? message ?? next)}
+          </p>
+          <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={start}>
+            {view.locked ? (
+              <>
+                <CorePixelIcon name="lock" scale={1} /> {view.locked.replace(/\.$/, "")}
+              </>
+            ) : (
+              <>
+                Breed <PixelIcon name="energy" scale={1} /> <span className="anc-breed__cost">{pair?.energyCost ?? view.energyCost}</span>
+              </>
+            )}
+          </Button>
+        </section>
 
-      <section className="anc-breed__side">
-        <h2 className="anc-orn">Your creatures</h2>
-        <div className="anc-five anc-breed__creatures">
-          {fill(creatures, ACROSS * ROWS).map((creature, place) => {
-            if (!creature) return <CreatureFace key={place} />;
-            const times = bred(creature.id);
-            const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
-            return (
-              <button
-                key={creature.id}
-                type="button"
-                className="anc-facebtn"
-                aria-label={`${creatureName(creature)}${times === undefined ? "" : `, bred ${times} of ${view.breedsPerCreature} times`}`}
-                aria-pressed={picked.includes(creature.id)}
-                aria-disabled={reason !== null}
-                data-gray={(reason !== null && reason !== TWO_PICKED) || undefined}
-                disabled={sending}
-                onClick={() => press(creature)}
-              >
-                <CreatureFace creature={creature} mark={times === undefined ? null : `${times}/${view.breedsPerCreature}`} />
-              </button>
-            );
-          })}
-        </div>
-        <h2 className="anc-orn">Nests</h2>
-        <div className="anc-five anc-breed__nests">
-          {view.nests.map(({ nest, egg }) => {
-            if (!egg) return <span key={nest} className="anc-nest" role="img" aria-label={`Nest ${nest}: empty`} />;
-            const paused = egg.pausedWithLeft !== null;
-            const ready = !paused && hasHatched(egg.hatchesAt, now);
-            return (
-              <button
-                key={nest}
-                type="button"
-                className={cx("anc-nest anc-nest--egg", ready && "anc-nest--ready", paused && "anc-nest--paused")}
-                aria-label={ready ? `Collect the egg in nest ${nest}` : `Nest ${nest}: ${eggWords(egg, now)}`}
-                aria-pressed={ready ? undefined : reading === nest}
-                disabled={ready && sending}
-                onClick={() => (ready ? collect(egg) : setOpen(open === nest ? null : nest))}
-              >
-                <PixelEgg hatched={ready} />
-                <span>{ready ? "Collect" : shortDuration(egg.pausedWithLeft ?? egg.hatchesAt - now)}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="anc-breed__egg">
-          <p className="anc-quiet">{openEgg && eggWords(openEgg, now)}</p>
-          {view.rushHatch && openEgg && openEgg.pausedWithLeft === null && !hasHatched(openEgg.hatchesAt, now) && (
-            <Button size="small" className="anc-breed__rush" disabled={sending} onClick={() => rush(openEgg)}>
-              Rush hatch <small>Test</small>
-            </Button>
-          )}
-        </div>
-      </section>
-    </div>
+        <section className="anc-breed__side">
+          <h2 className="anc-orn">Your creatures</h2>
+          <div className="anc-five anc-breed__creatures">
+            {fill(creatures, ACROSS * ROWS).map((creature, place) => {
+              if (!creature) return <CreatureFace key={place} />;
+              const times = bred(creature.id);
+              const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
+              return (
+                <button
+                  key={creature.id}
+                  type="button"
+                  className="anc-facebtn"
+                  aria-label={`${creatureName(creature)}${times === undefined ? "" : `, bred ${times} of ${view.breedsPerCreature} times`}`}
+                  aria-pressed={picked.includes(creature.id)}
+                  aria-disabled={reason !== null}
+                  data-gray={(reason !== null && reason !== TWO_PICKED) || undefined}
+                  disabled={sending}
+                  onClick={() => press(creature)}
+                >
+                  <CreatureFace creature={creature} mark={times === undefined ? null : `${times}/${view.breedsPerCreature}`} />
+                </button>
+              );
+            })}
+          </div>
+          <h2 className="anc-orn">Nests</h2>
+          <div className="anc-five anc-breed__nests">
+            {view.nests.map(({ nest, egg }) => {
+              if (!egg) return <span key={nest} className="anc-nest" role="img" aria-label={`Nest ${nest}: empty`} />;
+              const paused = egg.pausedWithLeft !== null;
+              const ready = !paused && hasHatched(egg.hatchesAt, now);
+              return (
+                <button
+                  key={nest}
+                  type="button"
+                  className={cx("anc-nest anc-nest--egg", ready && "anc-nest--ready", paused && "anc-nest--paused")}
+                  aria-label={ready ? `Collect the egg in nest ${nest}` : `Nest ${nest}: ${eggWords(egg, now)}`}
+                  aria-pressed={ready ? undefined : reading === nest}
+                  disabled={ready && sending}
+                  onClick={() => (ready ? collect(egg) : setOpen(open === nest ? null : nest))}
+                >
+                  <PixelEgg hatched={ready} />
+                  <span>{ready ? "Collect" : shortDuration(egg.pausedWithLeft ?? egg.hatchesAt - now)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="anc-breed__egg">
+            <p className="anc-quiet">{openEgg && eggWords(openEgg, now)}</p>
+            {view.rushHatch && openEgg && openEgg.pausedWithLeft === null && !hasHatched(openEgg.hatchesAt, now) && (
+              <Button size="small" className="anc-breed__rush" disabled={sending} onClick={() => rush(openEgg)}>
+                Rush hatch <small>Test</small>
+              </Button>
+            )}
+          </div>
+        </section>
+      </div>
+      {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
+      {chances && first && second && <EggPreview first={first} second={second} onClose={() => setChances(false)} />}
+    </>
   );
 }

@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { MapLight } from "./MapLight";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import {
@@ -147,8 +148,8 @@ export function WorldScreen({
   serverLandmarks,
   serverAtmosphere,
 }: WorldScreenProps = {}) {
-  const { view, leave, show } = useFightToShow();
-  if (view) return <BattleScreen view={view} onLeave={leave} />;
+  const { view, leave, show, justBegun } = useFightToShow();
+  if (view) return <BattleScreen view={view} onLeave={leave} justBegun={justBegun} />;
   return (
     <MapCard
       onBossFight={show}
@@ -261,9 +262,7 @@ export function OverworldViewport({
   const terrainSeed = `${biome}:${here.position.region.x},${here.position.region.y}:${map.x},${map.y}`;
   const cells =
     autotileCells ??
-    computeAutotileGrid(here.tiles, terrainSeed, {
-      pathConnectors: [here.entrance, ...here.sideEntrances],
-    });
+    computeAutotileGrid(here.tiles, terrainSeed);
   const hereServerAtmosphere = extractServerMapAtmosphere(here);
   const mergedServerAtmosphere: ServerMapAtmosphere | undefined =
     hereServerAtmosphere || serverAtmosphere
@@ -383,6 +382,7 @@ export function OverworldViewport({
                 landmarkSource={resolvedMapAtmosphere.landmarkSource}
               />
             )}
+            <MapLight biome={biome} tiles={here.tiles} entrances={[here.entrance, ...here.sideEntrances]} landmarks={resolvedMapAtmosphere?.atmosphere.landmarks ?? []} />
             {/* Over the landmarks, and not in a tile, so a step is seen as a step. On another map it is there at once. */}
             <span
               key={terrainSeed}
@@ -390,6 +390,7 @@ export function OverworldViewport({
               aria-hidden="true"
               style={{ width: `${100 / WORLD_SIZE.tiles}%`, height: `${100 / WORLD_SIZE.tiles}%`, transform: `translate(${tile.x * 100}%, ${tile.y * 100}%)` }}
             >
+              <span className="anc-walker__lamp" />
               <span className="anc-tile__player-shadow" />
               <span className="anc-tile__player-ring" />
               <PlayerToken className="anc-tile__player-sprite" />
@@ -739,15 +740,11 @@ function MapCard({
   const mapX = here?.position.map.x ?? 0;
   const mapY = here?.position.map.y ?? 0;
   const tiles = here?.tiles;
-  const entrance = here?.entrance;
-  const sideEntrances = here?.sideEntrances;
   const autotileCells = useMemo(() => {
-    if (!tiles || !entrance || !sideEntrances) return undefined;
+    if (!tiles) return undefined;
     const seed = `${biome}:${regionX},${regionY}:${mapX},${mapY}`;
-    return computeAutotileGrid(tiles, seed, {
-      pathConnectors: [entrance, ...sideEntrances],
-    });
-  }, [tiles, biome, regionX, regionY, mapX, mapY, entrance, sideEntrances]);
+    return computeAutotileGrid(tiles, seed);
+  }, [tiles, biome, regionX, regionY, mapX, mapY]);
 
   if (!here) {
     return (

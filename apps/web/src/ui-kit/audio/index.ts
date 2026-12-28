@@ -87,3 +87,7 @@ export {
   resolveBattleOutcomeAudio,
   resolvePvpOutcomeAudio,
 } from "./screenWiring";
+
+export { playFall, playFightSound, playHurt, playMoment, playMove, prepareMove, type Move, type MoveTiming } from "./fightSounds";
+export { soundEffects, type FightSound, type SkillSoundOf, type SoundEffect, type SoundPart } from "./skillSound";
+export type { MomentSound } from "./momentSound";

@@ -3,6 +3,8 @@ export { Chevron } from "./Chevron";
 export { Loading } from "./Loading";
 export { Rarity, rarityLevel, rarityName } from "./Rarity";
 export { creatureLookCss } from "./creatureLook";
+export { chooseLook, currentLook, LOOK_KEY, startLook, useLook } from "./look";
+export { LOOKS, looksCss, lookVariables, type Look, type LookRole } from "./looks";
 export { PLACE_IDS, softLookCss, type PlaceId } from "./softLook";
 export { ThemeStyles } from "./ThemeStyles";
 export { PageFrame, type PageFrameProps } from "./PageFrame";
@@ -284,6 +286,8 @@ export {
 } from "./SkillCardIcons";
 export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
+export { vfxHitTimes } from "./vfx/hitTimes";
+export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 
 export {
   BattleVfxCanvas,

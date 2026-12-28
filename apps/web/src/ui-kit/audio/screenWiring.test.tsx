@@ -4,10 +4,13 @@ import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
+import { FIGHT_OPENING_MS } from "../../../../../packages/game-rules/src/battle/opening.ts";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
+import { FIGHT_PACE } from "../../screens/fightPlayback";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import { ChallengeCall } from "../../screens/ChallengeCall";
+import { LookSwitch } from "../../screens/LookSwitch";
 import type { CaptureView } from "../../screens/captureWords";
 import { Game, loadEveryPage } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
@@ -312,6 +315,7 @@ class MockBuffer {
 
 class MockBufferSourceNode extends MockNode {
   buffer: MockBuffer | null = null;
+  readonly playbackRate = new MockAudioParam(1);
   loop = false;
   startedAt: number | null = null;
   stoppedAt: number | null = null;
@@ -646,7 +650,8 @@ beforeEach(() => {
   mockWalkHere = makeHere("Wakeshore", { x: 1, y: 1 });
   mockCaptureView = makeCaptureView();
   mockMoveFn = vi.fn().mockResolvedValue(undefined);
-  mockMutationFn = vi.fn().mockResolvedValue(undefined);
+  // The answer to a try to catch a creature. Nothing else here reads one.
+  mockMutationFn = vi.fn().mockResolvedValue({ caught: true });
 
   vi.mocked(useConvexAuth).mockReturnValue({
     isLoading: false,
@@ -1029,6 +1034,23 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(resolveBattleOutcomeAudio(undefined)).toBeNull();
   });
 
+  test("choosing a look clicks, and presses that button at once", () => {
+    const fake = createFakeWindow();
+    (globalThis as { window?: unknown }).window = fake;
+    setAudioContext(MockAudioContext);
+    const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
+    const look = mountComponent(() => LookSwitch(), undefined);
+    const button = (name: string) => findElement(look.render(), (el) => el.type === "button" && (el.props as { children?: unknown }).children === name)!.props as { onClick: () => void; "aria-pressed": boolean };
+    for (const [on, off] of [["Dark", "Cream"], ["Cream", "Dark"]] as const) {
+      const before = ctx.oscillators.length;
+      button(on).onClick();
+      expect(ctx.oscillators.length).toBeGreaterThan(before);
+      expect(button(on)["aria-pressed"]).toBe(true);
+      expect(button(off)["aria-pressed"]).toBe(false);
+    }
+    look.unmount();
+  });
+
   test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {
     vi.useFakeTimers({ now: NOW });
     (globalThis as { window?: unknown }).window = createFakeWindow();
@@ -1093,8 +1115,12 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(getActiveAmbientScene()).toBe("cinderback");
     const oscAfterNotStarted = ctx.oscillators.length;
 
-    // 2. Entering going state fires heroic your-turn start fifth (C5 -> G5) once
+    // 2. The fight opens with who goes first, and nothing says yet that it is their turn
     const goingView = makeBattleGoing();
+    battle.render({ view: goingView });
+    expect(ctx.oscillators.length).toBe(oscAfterNotStarted);
+    // Once it has opened, the heroic your-turn start fifth (C5 -> G5) fires once
+    vi.advanceTimersByTime(FIGHT_OPENING_MS);
     const goingTree = battle.render({ view: goingView });
     const turnStartFreqs = ctx.oscillators
       .slice(oscAfterNotStarted)
@@ -1134,15 +1160,20 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(lockFreqs).toContain(659);
     expect(lockFreqs).toContain(988);
 
-    // 5. Wild skillUsed event plays wild elemental cast foley on the to-left cast beat
+    // 5. A wild creature's move is heard, wind-up and hit, in the render that puts it on the stage
     const afterWildTurn = makeBattleGoing({
       turn: null, // so that no turn cue is among what is heard
       eventCount: 1,
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
-    const oscBeforeWildFx = ctx.oscillators.length;
-    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage in the same render, with its sound
-    expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
+    const soundsBeforeWildFx = ctx.bufferSources.length;
+    battle.render({ view: afterWildTurn }); // First it is announced, without a sound
+    expect(ctx.bufferSources.length).toBe(soundsBeforeWildFx);
+    vi.advanceTimersByTime(FIGHT_PACE.announce);
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage, with its sounds
+    const cast = ctx.bufferSources.slice(soundsBeforeWildFx).map(({ startedAt }) => startedAt!);
+    expect(cast.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...cast)).toBeLessThan(Math.max(...cast));
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
     const oscBeforeWin = ctx.oscillators.length;

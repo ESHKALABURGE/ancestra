@@ -36,7 +36,7 @@ export const whatsNewCss = `
 .anc-wn details[open] .anc-chevron { transform: rotate(90deg); }
 .anc-wn details > ul { display: grid; gap: 8px; padding: 2px 6px 14px 70px; }
 .anc-wn__done { justify-self: center; min-width: 200px; }
-@media (hover: hover) { .anc-wn summary:hover { background: rgba(255, 255, 255, 0.45); } }
+@media (hover: hover) { .anc-wn summary:hover { background: var(--anc-field-hover); } }
 
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-wn { gap: 18px; padding-bottom: 22px; font-size: 1rem; }

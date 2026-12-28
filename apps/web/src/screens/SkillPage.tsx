@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Rarity, rarityName, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { Over } from "./Over";
@@ -23,8 +24,17 @@ export function ExMeter({ card }: { card: CardFacts }) {
   );
 }
 
+export interface SkillPageProps {
+  cards: readonly CardFacts[];
+  open: number;
+  onOpen: (index: number) => void;
+  onClose: () => void;
+  /** Stands under the EX meter: "Make EX", on the test server only. */
+  tool?: ReactNode;
+}
+
 /** One card, big: what it does with every number, how far it is to EX, and where it comes from. The others are below it. */
-export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly CardFacts[]; open: number; onOpen: (index: number) => void; onClose: () => void }) {
+export function SkillPage({ cards, open, onOpen, onClose, tool }: SkillPageProps) {
   const card = cards[open];
   if (!card) return null;
   return (
@@ -45,6 +55,7 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         </p>
         {card.own && <p className="anc-quiet">{card.own}</p>}
         {card.seen ? <p className="anc-skillpage__seen">{SEEN_ONLY}</p> : card.part.skill && <ExMeter card={card} />}
+        {tool}
         {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
         {card.story && <p className="anc-quiet anc-skillpage__story">{card.story}</p>}
       </div>

@@ -1,6 +1,6 @@
 // PvE & PvP Ambient Soundscape & Match-Cue Composer for Project Ancestra (#480).
 // Pure Web Audio API procedural synthesis aligned with the Daylight Shrine 16-bit RPG palette.
-// Strictly ambient atmosphere beds and UI/turn/match-flow cues (never attack hit animations).
+// Strictly ambient atmosphere beds and UI/turn/match-flow cues (what a skill sounds like is in skillSound.ts).
 // Safe across SSR, jsdom, autoplay locks, mute toggles, and rapid React mount/unmount cycles.
 
 import { useEffect } from "react";

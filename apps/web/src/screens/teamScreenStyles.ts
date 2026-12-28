@@ -9,7 +9,7 @@ export const teamScreenCss = `
 .anc-team .anc-over { position: absolute; }
 .anc-details { display: grid; gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.anc-details__locked { color: var(--anc-color-ember); font-weight: 700; }
+.anc-details__locked { color: var(--anc-alarm); font-weight: 700; }
 .anc-nameform { display: flex; align-items: center; gap: 12px; }
 .anc-nameform label { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
 .anc-nameform input { flex: 1; min-width: 0; height: var(--anc-tap); padding: 0 14px; font: 600 1rem/1.2 var(--anc-font-body); }
@@ -32,6 +32,7 @@ export const teamScreenCss = `
 /* ---------- the page ---------- */
 .anc-frame__main:has(> .anc-team) { padding: 0; }
 .anc-team { container: anc-team / inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 700px; }
+.anc-team[hidden] { display: none; }
 .anc-team__tabs { position: relative; z-index: 12; width: 440px; margin: 18px 48px 0; }
 .anc-team[data-page="team"] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .anc-team[data-page="collection"], .anc-team[data-page="breeding"] { height: auto; min-height: 100%; }
@@ -42,9 +43,10 @@ export const teamScreenCss = `
 .anc-coll > section > header { display: flex; align-items: center; gap: 12px; height: 44px; margin-bottom: 10px; }
 .anc-coll h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--anc-heading); font: 800 1.4rem/1.25 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-coll__info { position: relative; flex: none; width: 34px; height: 34px; font: 800 1.12rem/1 var(--anc-font-body); }
+.anc-coll__tree { width: 34px; height: 34px; }
 .anc-coll__count { margin-left: auto; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
 .anc-five { display: grid; grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px); gap: 10px; }
-.anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.75; }
+.anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); opacity: 0.75; }
 .anc-facebtn--locked .anc-face__fig { filter: grayscale(1); opacity: 0.55; }
 .anc-square[aria-pressed="true"], .anc-coll .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
 .anc-coll[data-by="creature"] .anc-square:not([aria-pressed="true"]):not(.anc-square--hidden) { opacity: 0.3; filter: saturate(0.5); }
@@ -97,6 +99,7 @@ export const teamScreenCss = `
 .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 3px #FFD35A, 0 0 14px #FFB93A; }
 .anc-facebtn .anc-tip { left: calc(100% + 18px); top: 0; }
 .anc-stage__prev, .anc-stage__next { position: absolute; z-index: 12; top: calc(50% - 40px); width: 48px; height: 48px; }
+.anc-stage > .anc-stage__tree { position: absolute; z-index: 12; right: 48px; top: 18px; width: 52px; height: 52px; }
 .anc-stage__prev { left: calc(50% - 300px); }
 .anc-stage__next { left: calc(50% + 252px); }
 .anc-teamsheet { z-index: 10; padding: 24px 48px 36px; }
@@ -124,6 +127,7 @@ export const teamScreenCss = `
   .anc-stage > .anc-fig { --anc-fig: min(250, 200 / var(--anc-reach, 1)); left: 223px; bottom: -20px; }
   .anc-faces { --anc-face: 52; left: 16px; top: 10px; gap: 7px; }
   .anc-stage__prev, .anc-stage__next { display: none; }
+  .anc-stage > .anc-stage__tree { right: 16px; top: 10px; width: 46px; height: 46px; }
   .anc-teamsheet { padding: 16px 18px 28px; }
   .anc-teamsheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px; margin: 0; }
   .anc-teamsheet h2 { font-size: 1.3rem; }
@@ -140,7 +144,7 @@ export const teamScreenCss = `
   .anc-teamsheet header > p { grid-column: 1 / -1; }
   .anc-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; overflow: visible; padding: 18px 2px 0 4px; }
   .anc-slot { width: auto; height: auto; }
-  .anc-strip { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 8px; width: 100%; height: 78px; margin-top: 12px; padding: 0 12px 0 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-size: 0.94rem; line-height: 1.25; text-align: left; }
+  .anc-strip { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; gap: 8px; width: 100%; height: 78px; margin-top: 12px; padding: 0 12px 0 14px; border-radius: 16px; background: var(--anc-field-soft); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-size: 0.94rem; line-height: 1.25; text-align: left; }
   .anc-strip > span { display: -webkit-box; max-height: 4.9em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
   .anc-strip b { display: block; color: var(--anc-heading); font: 800 0.94rem/1.25 var(--anc-font-heading); }
   .anc-strip .anc-chevron { width: 22px; height: 22px; color: #B8741A; }

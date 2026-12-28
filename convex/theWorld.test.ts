@@ -199,9 +199,11 @@ describe("what a player of the sealed world is sent", () => {
       ctx.db.insert("encounters", { playerId: ownerId, kind: "wild", encounterRef: SEALED_TABLE.id, position, teamIds, seed, startedAt: Date.now() }),
     );
     await set({ teamIds });
+    const met = (await person.query(api.battles.view, {})) as Extract<BattleView, { status: "notStarted" }>;
+    const sentBefore = await everythingSent(person);
     await person.mutation(api.battles.start, {});
     const view = async () => (await person.query(api.battles.view, {})) as Going;
-    return { ...game, eyes, view };
+    return { ...game, eyes, view, met, sentBefore };
   }
 
   test("a wild creature shows how its undiscovered parts look, the rare one too, and nothing that names them", async () => {
@@ -221,6 +223,20 @@ describe("what a player of the sealed world is sent", () => {
     expect(look).toEqual({ part: "eyes", classId: "season-blue", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
     expect(used).not.toContain(eyes.id);
     expectOnlyFound(await everythingSent(person), [...used], sightAt("region-1", START_MAP.map));
+  });
+
+  test("before the fight the same creature stands there: its rare part shows, and nothing names it", async () => {
+    const { met, sentBefore, player, view } = await facingTheRareEyes();
+    const wild = (await view()).creatures.filter(({ side }) => side === "wild");
+    expect(met.wild!.map(({ id, classId, className }) => ({ id, classId, className }))).toEqual(wild.map(({ id, classId, className }) => ({ id, classId, className })));
+    wild.forEach(({ skills }, place) =>
+      skills.forEach((card, part) => {
+        if (card.hidden) expect(met.wild![place].parts[part]).toEqual(card.partVisual);
+      }),
+    );
+    expect(met.wild![0].parts[1]).toMatchObject({ part: "eyes", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
+    const before = (await player()).discovered.map(({ skillId }) => skillId);
+    expectOnlyFound(sentBefore, before, sightAt("region-1", START_MAP.map));
   });
 
   test("a fight never sends an origin story, not even of the player's own skills", async () => {

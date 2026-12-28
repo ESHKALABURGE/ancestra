@@ -71,6 +71,11 @@ This section says what the rules will support. Which of these effects exist as s
 
 The battle screen must show the upcoming turn order to both sides at all times, because players plan around it. How it looks is Jasper's.
 
+- **Before a wild fight,** the player sees the wild creatures that stand there: how many, their class and their bodies with every part. Nothing else about them is sent: no skill, no number, no style. Exactly these creatures are fought, also after a reload.
+- **A fight opens with who goes first.** Both teams arrive, a sign names the first creature and shows who comes after it, and only then does anybody move. It takes about two seconds and a press skips it. A player who comes back to a fight goes straight into it. In PvP the first turn's clock starts after it (`docs/design/pvp.md` section 1.1).
+- **Every turn shows who acts, with which card and on whom,** and the other side's turns show it before the blow lands.
+- **What happened is told in pictures:** one row for each turn, with who acted, the card and whom it reached. A card that is still a "?" (section 5) stays one there.
+
 ### 1.6 Checked for abuse
 
 - **Building only fast creatures.** Speed is the strongest single stat under a meter. Two things hold it back: the guardrail caps the gain at one extra turn per cycle, and with no creature levels the gap between fast and slow comes only from class and genes. **For Jason:** the spread of Speed between classes decides how strong this is. A narrow spread keeps it a trade-off; a wide spread makes Speed the only stat that matters.
@@ -202,7 +207,7 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 
 ### 3.5 Who writes a boss, and where it is kept (settles #201)
 
-None of the four should know a boss before fighting it, Justin included. So no person writes one.
+None of the four should know a boss before fighting it, Justin included. So no person writes one. For the same reason the game shows wild creatures before the fight (section 1.5), but only says that a boss is there.
 
 **Who writes it.**
 

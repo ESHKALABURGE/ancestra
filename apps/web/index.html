@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#6E4A2E" />
     <title>Ancestra</title>
+    <!-- The look, before anything is drawn. The same rule as src/ui-kit/look.ts, which takes over from here. -->
+    <script>
+      (function () {
+        var look = null;
+        try {
+          look = localStorage.getItem("ancestra.look");
+        } catch (refused) {}
+        if (look !== "dark" && look !== "cream") look = matchMedia("(max-width: 767.98px)").matches ? "dark" : "cream";
+        document.documentElement.setAttribute("data-look", look);
+      })();
+    </script>
+    <style>
+      html[data-look="dark"] { background: #24150c; }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- The page does not wait for the fonts: they are fetched on the side and put to use when they are there. -->

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
@@ -32,6 +32,7 @@ import {
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
 import { fightCardOf, type FightSkill } from "./FightStage";
+import { celebrate } from "./moments/moments";
 
 // Catching what was beaten, after a win (docs/design/capture.md; the server is convex/capture.ts).
 //
@@ -75,7 +76,7 @@ export function CaptureStep({
   send,
   onLeave,
   wildPartsById,
-  wildSkillsById,
+  wildSkillsById: skillsNow,
 }: {
   encounterId: CaptureView["encounterId"];
   nameOf: (creatureId: string) => string;
@@ -87,7 +88,10 @@ export function CaptureStep({
   /** The skill cards of each creature as the fight showed them, a "?" for each one nobody has seen. */
   wildSkillsById?: Readonly<Record<string, readonly FightSkill[]>>;
 }) {
-  const view = useQuery(api.capture.view, { encounterId });
+  const viewNow = useQuery(api.capture.view, { encounterId });
+  /** How everything stood before a try. It stays like that until the player has been told how the try went. */
+  const [held, setHeld] = useState<{ view: typeof viewNow; skills: typeof skillsNow } | null>(null);
+  const { view, skills: wildSkillsById } = held ?? { view: viewNow, skills: skillsNow };
   const me = useQuery(api.players.me);
   const attempt = useMutation(api.capture.attempt);
   const leaveRest = useMutation(api.capture.leaveRest);
@@ -122,8 +126,20 @@ export function CaptureStep({
   const undecided = view.creatures.filter(canTry);
   const open = undecided.length > 0;
   const tryIt = (wildId: string, boosts: number) => {
-    playCapturePulse();
-    send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
+    const wild = view.creatures.find(({ id }) => id === wildId)!;
+    let answer: (caught: boolean | null) => void = () => {};
+    const caught = new Promise<boolean | null>((resolve) => (answer = resolve));
+    const creature = { classId: wild.classId, parts: wildPartsById?.[wildId] ?? resolveDefaultClassParts(wild.classId), name: nameOf(wildId) };
+    if (celebrate({ kind: "catch", creature, caught, onAnswer: () => setHeld(null) })) setHeld({ view, skills: wildSkillsById });
+    else playCapturePulse();
+    send(async () => {
+      try {
+        answer((await attempt({ encounterId: view.encounterId, wildId, boosts })).caught);
+      } finally {
+        // A try the server refused has no answer. A promise that has one already keeps it.
+        answer(null);
+      }
+    });
   };
 
   return (

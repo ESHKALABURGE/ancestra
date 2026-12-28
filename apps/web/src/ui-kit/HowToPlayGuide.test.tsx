@@ -56,6 +56,7 @@ import {
   ThemeStyles,
   breakpoints,
   cssVariables,
+  lookVariables,
   howToPlayCss,
   isGuideEscapeKey,
   nextGuideTabId,
@@ -433,8 +434,8 @@ describe("HowToPlayGuide styles and ThemeStyles integration", () => {
     expect(out).toContain(".anc-guide__circle");
   });
 
-  test("every CSS custom property referenced by howToPlayCss is defined in tokens.ts", () => {
-    const defined = new Set(Object.keys(cssVariables()));
+  test("every CSS custom property referenced by howToPlayCss is a token or a role of the look", () => {
+    const defined = new Set([...Object.keys(cssVariables()), ...Object.keys(lookVariables("cream"))]);
     const used = [...howToPlayCss.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]);
     expect(used.length).toBeGreaterThan(0);
     for (const name of used) {

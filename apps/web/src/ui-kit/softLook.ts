@@ -1,6 +1,8 @@
 // The shared soft look: wood, parchment and gold with round corners. Loaded after kitCss, so it softens every screen
 // that uses the kit, and it holds the pieces the screens build from: panel, sheet, tray, plate, medal, meter.
-// Colours are Jasper's tokens (tokens.ts); a colour that is not a token is a shade of wood or parchment between two of them.
+// What changes between the cream and the dark look is a role (looks.ts). The rest is Jasper's tokens (tokens.ts), or a
+// shade of wood between two of them.
+import { looksCss } from "./looks";
 import { breakpoints } from "./tokens";
 import { PHONE_MAX_WIDTH } from "./styles";
 import { picture } from "./pictures";
@@ -18,20 +20,38 @@ const places = PLACE_IDS.map(
   (id) => `.anc-frame[data-place="${id}"] { --anc-place: url("${picture(`/assets/battle/bg-${id}.png`)}"); }`,
 ).join("\n");
 
-export const softLookCss = `
+/** A few small stars, for the sky of a painting. */
+const stars = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='xMidYMin slice' fill='%23FFF6DC'%3E${[
+  [60, 40, 1.6], [150, 118, 1.1], [232, 62, 2], [318, 150, 1], [402, 34, 1.3], [476, 96, 1.7], [566, 52, 1.1], [640, 134, 1.4], [716, 28, 1.9], [802, 84, 1.1], [884, 146, 1.6], [952, 44, 1.2], [1040, 104, 2], [1130, 58, 1.3],
+]
+  .map(([x, y, r]) => `%3Ccircle cx='${x}' cy='${y}' r='${r}' opacity='${r > 1.5 ? 0.95 : 0.65}'/%3E`)
+  .join("")}%3C/svg%3E")`;
+
+/**
+ * The time of day over a painting: `--anc-sky` is its light and `--anc-stars` its stars, always one layer each. By day
+ * there is neither. Which it is stands on <html> as `data-light` (screens/dayLight.ts). Under the ground no hour differs, and the
+ * PvP arena looks the same to both players.
+ */
+const NO_LIGHT = "linear-gradient(transparent, transparent)";
+const lightCss = `
+:root { --anc-sky: ${NO_LIGHT}; --anc-stars: ${NO_LIGHT}; }
+:root[data-light="morning"] { --anc-sky: linear-gradient(rgba(255, 176, 120, 0.34), rgba(255, 206, 150, 0.14) 60%, rgba(120, 150, 220, 0.12)); }
+:root[data-light="evening"] { --anc-sky: linear-gradient(rgba(255, 112, 40, 0.46), rgba(168, 62, 92, 0.36) 60%, rgba(70, 34, 84, 0.42)); }
+:root[data-light="night"] { --anc-sky: linear-gradient(rgba(8, 12, 48, 0.76), rgba(14, 20, 64, 0.56) 60%, rgba(10, 12, 44, 0.6)); --anc-stars: ${stars}; }
+:root[data-light="night"] .anc-frame[data-place="cinderback"], :root[data-light="night"] .anc-b-shell[data-backdrop-id="cinderback"] { --anc-sky: linear-gradient(rgba(22, 8, 40, 0.62), rgba(70, 16, 22, 0.3) 55%, rgba(150, 48, 10, 0.24)); --anc-stars: ${NO_LIGHT}; }
+.anc-frame[data-place="underglow"], .anc-b-shell[data-backdrop-id="underglow"], .anc-b-shell:not([data-backdrop-id]) { --anc-sky: ${NO_LIGHT}; --anc-stars: ${NO_LIGHT}; }`;
+
+export const softLookCss = `${looksCss}
+${lightCss}
 :root {
   --anc-grain: ${noise("320x320", ".45 .5", 3, 4, "0 0 0 0 .38 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .55 -.2")};
   --anc-wood: ${noise("600x200", ".006 .16", 4, 9, "0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 1.5 -.55")};
   --anc-gold: linear-gradient(#FFE9A0, #D99A2B 45%, #8A5512 55%, #F2C355);
   --anc-place: url("${picture("/assets/battle/bg-wakeshore.png")}");
-  --anc-line: #CFAE6E;
   --anc-rim: #3A2010;
   --anc-rim-dark: #24150C;
   --anc-rim-wood: #5A3822;
   --anc-rim-gold: #D9A13F;
-  --anc-heading: var(--anc-color-timber-dark);
-  --anc-quiet: #6A5238;
-  --anc-parchment-paint: radial-gradient(130% 130% at 50% 40%, var(--anc-color-parchment-light) 55%, #EBD5A3);
   --anc-hole: radial-gradient(circle at 50% 35%, #6D4A2F, #2D1B10);
   --anc-gem-size: 11px;
   --anc-soft-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -45,7 +65,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(rgba(42, 24, 12, 0.33), rgba(42, 24, 12, 0.2)), var(--anc-place) center bottom / cover no-repeat var(--anc-color-timber-dark);
+  background: var(--anc-stars) center top / 100% 34% no-repeat, var(--anc-sky), var(--anc-veil), var(--anc-place) center bottom / cover no-repeat var(--anc-color-timber-dark);
 }
 .anc-frame__main { min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-x: clip; }
 .anc-frame__header {
@@ -145,9 +165,9 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-pn, .anc-card {
   border: 0;
   border-radius: 22px;
-  color: var(--anc-color-ink);
-  background: var(--anc-grain), var(--anc-parchment-paint);
-  background-blend-mode: multiply, normal;
+  color: var(--anc-text);
+  background: var(--anc-grain), radial-gradient(130% 130% at 50% 40%, var(--anc-paper) 55%, var(--anc-paper-edge));
+  background-blend-mode: var(--anc-grain-mix), normal;
   box-shadow: inset 0 0 26px rgba(122, 74, 26, 0.27), inset 0 0 0 2px rgba(192, 138, 58, 0.8), 0 0 0 5px var(--anc-rim-wood), 0 0 0 7px var(--anc-rim-dark), 0 10px 18px rgba(0, 0, 0, 0.47);
 }
 .anc-card {
@@ -157,7 +177,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 }
 .anc-card + .anc-card { margin-top: 24px; }
 /* a card inside a card is only a quiet field, never a second rim */
-.anc-card .anc-card, .anc-field { padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-card .anc-card, .anc-field { padding: 14px 16px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
 .anc-card .anc-card + .anc-card { margin-top: 12px; }
 .anc-card__title, .anc-orn {
   display: flex;
@@ -190,9 +210,9 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   position: relative;
   padding: 26px 48px 30px;
   border-radius: 50% 50% 0 0 / 34px 34px 0 0;
-  color: var(--anc-color-ink);
-  background: var(--anc-grain), radial-gradient(120% 140% at 50% 30%, var(--anc-color-parchment-light) 50%, #EBD5A3);
-  background-blend-mode: multiply, normal;
+  color: var(--anc-text);
+  background: var(--anc-grain), radial-gradient(120% 140% at 50% 30%, var(--anc-paper) 50%, var(--anc-paper-edge));
+  background-blend-mode: var(--anc-grain-mix), normal;
   box-shadow: inset 0 3px 0 #F6D384, 0 0 0 6px var(--anc-rim-wood), 0 0 0 8px var(--anc-rim-dark), 0 -12px 30px rgba(0, 0, 0, 0.53);
 }
 
@@ -244,12 +264,13 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .anc-page select, .anc-page textarea {
   border: 0;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 2px 5px rgba(74, 42, 18, 0.47), inset 0 0 0 1.5px var(--anc-line);
+  background: var(--anc-input);
+  color: var(--anc-text);
+  box-shadow: inset 0 2px 5px var(--anc-input-shade), inset 0 0 0 1.5px var(--anc-line);
   /* 16px or more: below that, Safari on iPhone zooms in on the field and the page stays wider than the phone. */
   font-size: 1rem;
 }
-.anc-frame fieldset, .anc-app fieldset, .anc-page fieldset { border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-frame fieldset, .anc-app fieldset, .anc-page fieldset { border: 0; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
 
 /* ---------- meter ---------- */
 .anc-meter { display: block; height: 12px; padding: 2px; overflow: hidden; border-radius: 9px; background: #2A180C; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255, 255, 255, 0.33); }
@@ -311,7 +332,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 @media (prefers-reduced-motion: reduce) { .anc-loading i { animation: none; } }
 
 /* ---------- a question before something is sent: the words, then the two answers side by side ---------- */
-.anc-ask { display: grid; gap: 12px; width: 100%; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-weight: 600; line-height: 1.4; text-align: left; }
+.anc-ask { display: grid; gap: 12px; width: 100%; padding: 16px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-weight: 600; line-height: 1.4; text-align: left; }
 .anc-ask strong, .anc-ask label { font-weight: 700; }
 .anc-ask input { width: 100%; min-height: var(--anc-tap); padding: 0 14px; font: 600 1rem/1.2 var(--anc-font-body); }
 .anc-ask__answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

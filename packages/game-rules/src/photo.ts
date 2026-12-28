@@ -6,5 +6,5 @@ export const PHOTO_KEPT_DAYS = 14;
 /** The biggest photo the server takes, in bytes: 200 KB. The browser shrinks every photo to fit before it is sent. */
 export const PHOTO_MAX_BYTES = 200_000;
 
-/** The longest side of a photo after the browser shrank it, in pixels. */
+/** The longest side of an ordinary photo after the browser shrank it, in pixels. A tall screenshot may be longer (shrinkPhoto.ts). */
 export const PHOTO_LONGEST_SIDE = 1280;

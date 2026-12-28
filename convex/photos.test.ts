@@ -69,7 +69,7 @@ test("a file that is not a photo, or is too big, is refused and leaves nothing b
   await add(jpeg(3, PHOTO_MAX_BYTES));
 });
 
-test("there is one photo at most: a new one deletes the old file, and taking it off deletes the last", async () => {
+test("a new photo in the same place deletes the old file, and taking it off deletes the last", async () => {
   const { t, tala, entryId } = await withEntry();
   await tala.mutation(api.photos.add, { entryId, photo: jpeg(1) });
   await tala.mutation(api.photos.add, { entryId, photo: jpeg(2) });
@@ -80,6 +80,65 @@ test("there is one photo at most: a new one deletes the old file, and taking it 
   expect((await tala.query(api.feed.latest, {}))![0]).not.toHaveProperty("photoAddedAt");
   // Taking off a photo that is not there changes nothing.
   await tala.mutation(api.photos.remove, { entryId });
+});
+
+test("a second photo stands next to the first, and each is replaced or taken off alone", async () => {
+  const { t, tala, luis, entryId } = await withEntry();
+  const add = (mark: number, place: 1 | 2) => tala.mutation(api.photos.add, { entryId, photo: jpeg(mark), place });
+  const see = async (place: 1 | 2) => {
+    const photo = await luis.action(api.photos.open, { entryId, place });
+    return photo && new Uint8Array(photo)[3];
+  };
+  const inFeed = async () => {
+    const [entry] = (await luis.query(api.feed.latest, {}))!;
+    return [entry.photoAddedAt !== undefined, entry.secondPhotoAddedAt !== undefined];
+  };
+  await add(1, 1);
+  await add(2, 2);
+  expect([await see(1), await see(2), await files(t)]).toEqual([1, 2, 2]);
+  await add(3, 1);
+  expect([await see(1), await see(2), await files(t)]).toEqual([3, 2, 2]);
+  await tala.mutation(api.photos.remove, { entryId, place: 1 });
+  expect([await see(1), await see(2), await files(t)]).toEqual([null, 2, 1]);
+  expect(await inFeed()).toEqual([false, true]);
+  // The place that is free again can be filled, and the one that stayed is not touched.
+  await add(4, 1);
+  expect([await see(1), await see(2), await files(t)]).toEqual([4, 2, 2]);
+  expect(await inFeed()).toEqual([true, true]);
+});
+
+test("the second photo has the same rules as the first, and there is no place for a third", async () => {
+  const { t, tala, luis, entryId } = await withEntry();
+  const add = (person: typeof tala, photo: ArrayBuffer, place: number) => person.mutation(api.photos.add, { entryId, photo, place: place as 1 });
+  await add(tala, jpeg(1), 1);
+  await expect(add(luis, jpeg(2), 2)).rejects.toThrow("Only the player who ticked");
+  await expect(add(tala, new ArrayBuffer(9), 2)).rejects.toThrow("not a photo");
+  await expect(add(tala, jpeg(2, PHOTO_MAX_BYTES + 1), 2)).rejects.toThrow("too big");
+  for (const place of [0, 3, -1, 1.5]) await expect(add(tala, jpeg(2), place), String(place)).rejects.toThrow();
+  // The first photo stays whatever happens to the second.
+  expect(await files(t)).toBe(1);
+  await add(tala, jpeg(2), 2);
+  await expect(luis.mutation(api.photos.remove, { entryId, place: 2 })).rejects.toThrow("Only the player who ticked");
+  expect(await (await signUp(t, "stranger")).action(api.photos.open, { entryId, place: 2 })).toBeNull();
+  await tala.mutation(api.tasks.remove, { entryId });
+  expect(await files(t)).toBe(0);
+});
+
+test("two photos of one entry are each deleted after their own last day", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00+08:00"), toFake: ["Date"] });
+  const { t, tala, entryId } = await withEntry();
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(1), place: 2 });
+  vi.setSystemTime(Date.now() + DAY);
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(2), place: 1 });
+  const left = async () => {
+    await t.mutation(internal.photos.deleteOld, {});
+    const row = (await t.run((ctx) => ctx.db.get(entryId)))!;
+    return [row.photo !== undefined, row.secondPhoto !== undefined, await files(t)];
+  };
+  vi.setSystemTime(Date.now() + (PHOTO_KEPT_DAYS - 1) * DAY + 1000);
+  expect(await left()).toEqual([true, false, 1]);
+  vi.setSystemTime(Date.now() + DAY);
+  expect(await left()).toEqual([false, false, 0]);
 });
 
 test("removing an entry deletes its photo, and no new one can be added", async () => {

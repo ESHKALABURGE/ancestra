@@ -88,6 +88,8 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
     // The one photo its owner added as proof (convex/photos.ts). Left out when there is none, or not any more.
     photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
+    // A second one next to it, such as a selfie and the screen of a running app. Either can be there without the other.
+    secondPhoto: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
   })
     .index("by_player_task_period", ["playerId", "taskId", "period"])
     // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
@@ -95,7 +97,8 @@ export default defineSchema({
     // For the disputed percentage (card #504), which only looks at the last days.
     .index("by_player_logged", ["playerId", "loggedAt"])
     // For deleting photos once they are old enough.
-    .index("by_photo", ["photo.addedAt"]),
+    .index("by_photo", ["photo.addedAt"])
+    .index("by_second_photo", ["secondPhoto.addedAt"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
