@@ -55,10 +55,11 @@ The theme song (#494), the test server updating itself (#506) and the laptop ste
 It starts once all four have agreed on this list and the new cards are made.
 
 - **A new card is made only if Season 1 cannot open without it:** the game breaks, progress is lost, someone can cheat, a secret leaks, or a line above cannot be finished. It says which of these it is.
-- **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label and no owner. This includes follow-ups that other rules ask for.
+- **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label, no owner and nobody assigned. This includes follow-ups that other rules ask for.
 - **Nobody starts a backlog card until Season 1 is open:** no code, no art and no pull request. Talking about it on the card is fine. If your cards are finished, help with someone else's.
 - **Splitting a card** is fine when the work is already on this list.
-- **Playing together needs no card.** We keep playing on the test site. Every card has one owner.
+- **Every version 1 card has one owner, who is also the one person assigned to it on GitHub.** This includes the cards where all four decide together: the owner prepares it and makes sure it gets settled.
+- **Playing together needs no card.** We keep playing on the test site.
 
 ## Why nothing else changes in the meantime
 

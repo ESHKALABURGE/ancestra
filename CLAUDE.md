@@ -89,7 +89,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
   - `type: group vote`: all four decide. The options live in `docs/MEETING_AGENDA.md`.
   - `type: build`: code or screens, with tests, through a pull request.
   - `type: create`: content in data files or art assets, through pull requests.
-- One owner label (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`. A card has one owner, who decides or builds it. If it touches someone else's area, the body names that person under **Owner** as commenting on the pull request, and their comment there is the agreement the Merging rule asks for. A group vote also has one owner, who prepares it, and all four decide. Playing together on the test site needs no card.
+- One owner label (`owner: kristian`, `owner: jasper`, `owner: justin`, `owner: jason`), or `owner: unclaimed`. A card has one owner, who decides or builds it. If it touches someone else's area, the body names that person under **Owner** as commenting on the pull request, and their comment there is the agreement the Merging rule asks for. The owner is also the one person **assigned** to the card on GitHub, from the moment it is made. When a card changes owner, change both. A group vote also has one owner, who prepares it, and all four decide. Playing together on the test site needs no card.
 - When the next move belongs to one person, a `waiting on: <name>` label for that person, whoever owns the card. Add it when you hand a card over (a proposal that needs their yes, a question only they can answer) and remove it when they have answered.
 - A milestone (M0 to M8).
 - A body with **Done when** (one checkable sentence), **Needs first** (only the issues that truly block this one: it cannot be done correctly until they close), where it applies **Can start before these, on a stand-in** (issues it would be better to have, each with the stand-in to use meanwhile) and **Details** (a pointer to the question in the brief, never a copy of it).
@@ -103,7 +103,7 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 
 **The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** A new version 1 card is made only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file.
 
-**Everything else is backlog,** follow-ups included. Anyone may add a backlog card at any time, with the `backlog` label and **no owner label**, so that no agent picks it up. **Nobody starts one, or opens a pull request for one, until Season 1 is open.** If your cards are finished, help with someone else's version 1 card. The reason is in `docs/SEASON_1_READY.md`: the seed generator needs fixed ground.
+**Everything else is backlog,** follow-ups included. Anyone may add a backlog card at any time, with the `backlog` label and **no owner label and nobody assigned**, so that no agent picks it up. **Nobody starts one, or opens a pull request for one, until Season 1 is open.** If your cards are finished, help with someone else's version 1 card. The reason is in `docs/SEASON_1_READY.md`: the seed generator needs fixed ground.
 
 **Cards point at briefs by question number.** Never renumber the questions in a brief. Mark a settled question as settled and leave its number.
 
