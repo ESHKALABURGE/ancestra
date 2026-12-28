@@ -2,14 +2,14 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import { ChallengeCall } from "../../screens/ChallengeCall";
 import type { CaptureView } from "../../screens/captureWords";
-import { Game } from "../../screens/Game";
+import { Game, loadEveryPage } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
 import {
   LASH,
@@ -627,6 +627,9 @@ let mockWalkHere: Here | undefined;
 let mockCaptureView: CaptureView | null | undefined;
 let mockMoveFn: ReturnType<typeof vi.fn>;
 let mockMutationFn: ReturnType<typeof vi.fn>;
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   mockChallenges = null;

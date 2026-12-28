@@ -11,10 +11,7 @@ import { onPhone } from "./onPhone";
 import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
-import { useCreatureChoices } from "./teamChoice";
-
-export const EMPTY_TEAM = "Your team is empty. Choose a creature that can fight before you walk on.";
-export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
+import { ALL_LOCKED, EMPTY_TEAM, useCreatureChoices } from "./teamChoice";
 
 const PLACES = Array.from({ length: LARGEST_TEAM }, (_, index) => index);
 

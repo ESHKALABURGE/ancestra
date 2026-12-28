@@ -16,6 +16,7 @@ import {
   useMusicState,
   useZoneMusic,
   type RootClassId,
+  picture,
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ClassFigure } from "./ClassFigure";
@@ -89,7 +90,7 @@ export function SignInScreen() {
       }
     >
       <OnboardingStyles />
-      <img className="anc-ob-painting" src="/assets/ui/hero-shrine.png" alt="" width={960} height={540} />
+      <img className="anc-ob-painting" src={picture("/assets/ui/hero-shrine.png")} alt="" width={960} height={540} />
       <div className="anc-ob-shade" aria-hidden="true" />
       <div className="anc-ob-stage anc-ob-signin">
         <div className="anc-ob-name">

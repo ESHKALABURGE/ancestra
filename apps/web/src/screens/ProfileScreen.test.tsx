@@ -2,10 +2,10 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, AppShellView, StatusBar } from "../ui-kit";
-import { Game, GameShellView } from "./Game";
+import { Game, GameShellView, loadEveryPage } from "./Game";
 import {
   buildProfileView,
   ProfileScreen,
@@ -150,6 +150,9 @@ const SERVER_DISPUTED_EMPTY: NonNullable<DisputedResult> = {
   counted: 0,
   windowDays: 30,
 };
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();

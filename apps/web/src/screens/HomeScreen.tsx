@@ -6,8 +6,7 @@ import { HomeScreenStyles } from "./homeScreenStyles";
 import { skillName } from "./skillNames";
 import { SkillMedal } from "./SkillPicture";
 import { skillView } from "./tasksView";
-import { teamIn } from "./teamChoice";
-import { ALL_LOCKED, EMPTY_TEAM } from "./TeamPage";
+import { ALL_LOCKED, EMPTY_TEAM, teamIn } from "./teamChoice";
 
 /** A real-life skill, and whether something of it was logged today. */
 export interface HomeSkill {

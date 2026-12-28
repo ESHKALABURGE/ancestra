@@ -2,13 +2,12 @@
 // Renders lore-matched canvas VFX for all 120 common skills, 30 rare body-part slots (zero rare names/IDs
 // in browser code for Season 1 Seed safety), plain attack, and classless fallbacks via <BattleVfxCanvas />,
 // while preserving backward compatibility for existing SkillVfxProps and battle effect resolver helpers.
-import { useEffect } from "react";
 import type { CreaturePartSlot, RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { resolveAaaSkillVfx } from "./vfx/aaaVfxCatalog";
 import type { VfxAnchorPoint } from "./vfx/aaaVfxTypes";
-import { BattleVfxCanvas, preloadVfxSprites } from "./vfx/BattleVfxCanvas";
+import { BattleVfxCanvas } from "./vfx/BattleVfxCanvas";
 
 export type VfxDirection = "to-right" | "to-left";
 
@@ -473,10 +472,6 @@ export function SkillVfx({
     effectType: resolved.effectType,
     effectKind: resolved.effectKind,
   });
-
-  useEffect(() => {
-    preloadVfxSprites();
-  }, []);
 
   return (
     <div

@@ -26,6 +26,7 @@ import {
   type RootClassId,
   type ServerSkillMetadata,
   type VfxDirection,
+  picture,
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { afterFighterPress, afterMovePress } from "./BattleScreen";
@@ -400,7 +401,7 @@ export function PvpMatch({
 
   const name = view.opponent.displayName;
   const shell = {
-    style: { "--anc-b-painting": `url("${PVP_ARENA_BACKDROP_SRC}")` } as CSSProperties,
+    style: { "--anc-b-painting": `url("${picture(PVP_ARENA_BACKDROP_SRC)}")` } as CSSProperties,
     "data-battle-viewport": "true",
     "data-pvp-backdrop": PVP_ARENA_BACKDROP_SRC,
   };

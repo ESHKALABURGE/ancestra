@@ -13,6 +13,7 @@ import {
   type VfxSpriteId,
   type VfxStatusAccent,
 } from "./aaaVfxTypes";
+import { picture } from "../pictures";
 
 export interface BattleVfxCanvasProps {
   recipe: VfxRecipe;
@@ -50,7 +51,9 @@ function spriteImage(id: VfxSpriteId | undefined): HTMLImageElement | null {
     img = new Image();
     img.decoding = "async";
     img.addEventListener("load", () => spriteListeners.forEach((fn) => fn()));
-    img.src = vfxSpriteUrl(id);
+    // On a page from before a new version the copy is gone. The picture itself is always there.
+    img.addEventListener("error", () => (img!.src = vfxSpriteUrl(id)), { once: true });
+    img.src = picture(vfxSpriteUrl(id));
     SPRITE_CACHE.set(id, img);
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
@@ -59,6 +62,30 @@ function spriteImage(id: VfxSpriteId | undefined): HTMLImageElement | null {
 /** Warms the cache so the first cast already has its painted sprites decoded. */
 export function preloadVfxSprites(ids: readonly VfxSpriteId[] = VFX_SPRITE_IDS): void {
   ids.forEach((id) => spriteImage(id));
+}
+
+/** Once per picture that is really asked for, in this order. The rest of the list waits its turn. */
+let warming: Promise<void> = Promise.resolve();
+
+/**
+ * Fetches the painted effects a fight will likely need, before the first blow. They are large, so they come one after
+ * the other, those of the classes in this fight first, and only once the creatures themselves are on the screen.
+ */
+export function warmVfxSprites(classIds: readonly string[], ready: () => Promise<void>): void {
+  const isInFight = (id: VfxSpriteId) => classIds.some((classId) => id.startsWith(`${classId}-`));
+  const order = [...VFX_SPRITE_IDS.filter(isInFight), ...VFX_SPRITE_IDS.filter((id) => !isInFight(id))];
+  warming = warming.then(ready).then(async () => {
+    for (const id of order) {
+      if (spriteImage(id)) continue;
+      const image = SPRITE_CACHE.get(id);
+      if (!image) return;
+      if (image.complete) continue;
+      await new Promise<void>((resolve) => {
+        image.addEventListener("load", () => resolve(), { once: true });
+        image.addEventListener("error", () => resolve(), { once: true });
+      });
+    }
+  });
 }
 
 type Anchor = "center" | "ground" | "disc";

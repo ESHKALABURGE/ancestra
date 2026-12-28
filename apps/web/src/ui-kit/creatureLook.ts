@@ -2,9 +2,10 @@
 // that can be read, and the tip that opens when it is pointed at.
 import { PHONE_MAX_WIDTH } from "./styles";
 import { breakpoints } from "./tokens";
+import { picture } from "./pictures";
 
 export const creatureLookCss = `
-:root { --anc-crystal: url("/assets/ui/mana-crystal.svg"); }
+:root { --anc-crystal: url("${picture("/assets/ui/mana-crystal.svg")}"); }
 /* ---------- a creature ---------- */
 .anc-fig { width: calc(var(--anc-fig, 200) * 1px); height: calc(var(--anc-fig, 200) * 1px); }
 .anc-fig > .anc-creature-sprite { transform: scale(calc(var(--anc-fig, 200) / 384)); transform-origin: 0 0; }

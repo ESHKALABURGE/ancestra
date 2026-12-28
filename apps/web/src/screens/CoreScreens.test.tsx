@@ -2,13 +2,13 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, NotificationsDrawer, PIXEL_ICON_GRID } from "../ui-kit";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
-import { Game, GameShellView, ShrineLoadingScreen } from "./Game";
+import { Game, GameShellView, ShrineLoadingScreen, loadEveryPage } from "./Game";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { RoadBar } from "./RoadBar";
@@ -213,6 +213,9 @@ const SAMPLE_FEED: NonNullable<Feed> = [
 ];
 
 let keptStorage: Map<string, string>;
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   keptStorage = new Map();

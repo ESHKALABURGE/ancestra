@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { ClassEmblemIcon, getClassMeta, Loading, playUiClick, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
+import { ClassEmblemIcon, getClassMeta, Loading, playUiClick, Rarity, ROOT_CLASS_IDS, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import {
   ACROSS,
@@ -142,7 +142,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
                   const card = cardOf(creature, part);
                   return (
                     <button key={part.part} type="button" aria-label={`Open ${card.name}`} onClick={() => onCard(part.skillId)}>
-                      {card.art ? <img src={card.art} alt="" /> : "?"}
+                      {card.art ? <img src={picture(card.art)} alt="" /> : "?"}
                     </button>
                   );
                 })}
@@ -158,7 +158,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
               <HiddenSkill key={`${shown.classId} ${one.id}`} place={one} />
             ) : one?.kind === "seen" ? (
               <button key={one.id} type="button" className="anc-square anc-square--seen" aria-label={`${cardLabel(one.card, false)}, seen but not yours${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`} aria-haspopup="dialog" onClick={() => onCard(one.id)}>
-                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <span className="anc-square__art">{one.card.art ? <img src={picture(one.card.art)} alt="" /> : one.card.name}</span>
                 <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
               </button>
@@ -171,7 +171,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onC
                 aria-pressed={lit(one)}
                 onClick={() => onShown(pressSkill(shown, one.id))}
               >
-                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <span className="anc-square__art">{one.card.art ? <img src={picture(one.card.art)} alt="" /> : one.card.name}</span>
                 <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
               </button>

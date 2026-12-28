@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, ClassEmblemIcon, getClassMeta, isCreatureClassId, PageFrame, RpgInput, SoundToggleButton } from "../ui-kit";
+import { Button, ClassEmblemIcon, getClassMeta, isCreatureClassId, PageFrame, RpgInput, SoundToggleButton, picture } from "../ui-kit";
 import { ClassFigure } from "./ClassFigure";
 import { OnboardingStyles } from "./onboardingStyles";
 import { Over } from "./Over";
@@ -30,7 +30,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   return (
     <PageFrame title="Ancestra" focusMode fullBleed className="anc-ob-frame" status={<SoundToggleButton compact />}>
       <OnboardingStyles />
-      <img className="anc-ob-painting" src="/assets/battle/bg-wakeshore.png" alt="" />
+      <img className="anc-ob-painting" src={picture("/assets/battle/bg-wakeshore.png")} alt="" />
       <div className="anc-ob-shade" aria-hidden="true" />
       <form
         className="anc-ob-stage anc-ob-create"

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // The login service scrambles passwords with a WebAssembly file. Convex can load one; the test runner needs this.
@@ -13,9 +14,18 @@ const loadWasm = {
   },
 };
 
+/** In tests the same password is scrambled only once: see convex/test.passwords.ts, which itself gets the real one. */
+const passwords = fileURLToPath(new URL("./convex/test.passwords.ts", import.meta.url));
+const scrambleOnce = {
+  name: "scramble-once",
+  enforce: "pre" as const,
+  resolveId: (id: string, from?: string) => (id === "password-hash-wasm/argon2id" && from !== passwords ? passwords : null),
+};
+
 export default defineConfig({
-  plugins: [loadWasm],
+  plugins: [loadWasm, scrambleOnce],
   test: {
+    setupFiles: ["./vitest.setup.ts"],
     server: { deps: { inline: [/convex-test/, /@convex-dev/, /password-hash-wasm/] } },
     // The login service checks who signed a token. In tests the database has no real address.
     // Everybody may join, except where a test is about the invite code (convex/invites.test.ts).

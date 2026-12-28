@@ -1,7 +1,9 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage } from "../errors/crash";
+import { newVersionMayOpen, updateOnTheWay } from "../loading/newVersion";
+import { fetchAhead, page } from "../loading/page";
 import {
   AppShell,
   Button,
@@ -23,32 +25,34 @@ import {
 } from "../ui-kit";
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
-import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import type { Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
-import { FeedScreen } from "./FeedScreen";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
-import { ProfileScreen } from "./ProfileScreen";
-import { PvpScreen } from "./PvpScreen";
-import { SignInScreen } from "./SignInScreen";
-import { StarterScreen } from "./StarterScreen";
-import { TasksScreen } from "./TasksScreen";
-import { TeamScreen } from "./TeamScreen";
 import { useOnlineSignal } from "./useOnlineSignal";
 import { useTimeLeft } from "./useTimeLeft";
 import { WhatsNewOnce } from "./WhatsNew";
-import { WorldScreen } from "./WorldScreen";
 
-const SCREENS: Record<string, ReactNode> = {
-  tasks: <TasksScreen />,
-  feed: <FeedScreen />,
-  world: <WorldScreen />,
-  team: <TeamScreen />,
-  pvp: <PvpScreen />,
+// Each page is a piece of code of its own, so the first page does not wait for all of them.
+const SCREENS = {
+  world: page(() => import("./WorldScreen").then((code) => code.WorldScreen)),
+  tasks: page(() => import("./TasksScreen").then((code) => code.TasksScreen)),
+  team: page(() => import("./TeamScreen").then((code) => code.TeamScreen)),
+  pvp: page(() => import("./PvpScreen").then((code) => code.PvpScreen)),
+  feed: page(() => import("./FeedScreen").then((code) => code.FeedScreen)),
+  profile: page(() => import("./ProfileScreen").then((code) => code.ProfileScreen)),
 };
+export const SignInScreen = page(() => import("./SignInScreen").then((code) => code.SignInScreen), ShrineLoadingScreen);
+const CreatePlayerScreen = page(() => import("./CreatePlayerScreen").then((code) => code.CreatePlayerScreen), ShrineLoadingScreen);
+const StarterScreen = page(() => import("./StarterScreen").then((code) => code.StarterScreen), ShrineLoadingScreen);
+
+/** The pages somebody who plays can open, the likely next one first. A fight is played on the World page. */
+const NEXT_PAGES = Object.values(SCREENS);
+/** Every page there is. A test that draws the whole game waits for this first. */
+export const loadEveryPage = () => Promise.all([...NEXT_PAGES, SignInScreen, CreatePlayerScreen, StarterScreen].map((one) => one.load()));
 
 /** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
@@ -109,27 +113,26 @@ export function GameShellView({
   onMarkAllRead,
 }: GameShellViewProps) {
   const unreadCount = countUnread(notifications);
-  const activeView =
-    SCREENS[screen] ??
-    (screen === HOME_DESTINATION ? (
-      <HomeScreen onOpen={onNavigate} />
-    ) : screen === "profile" ? (
-      <ProfileScreen />
-    ) : screen === "notifications" ? (
-      <NotificationsScreen
-        items={notifications}
-        now={now}
-        onSelect={onSelectNotification}
-        onMarkAllRead={onMarkAllRead}
-      />
-    ) : (
-      <section className="anc-pn anc-note">
-        <p>This screen is not built yet.</p>
-        <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
-          Return to Tasks
-        </Button>
-      </section>
-    ));
+  const Screen = Object.hasOwn(SCREENS, screen) ? SCREENS[screen as keyof typeof SCREENS] : null;
+  const activeView = Screen ? (
+    <Screen key={screen} />
+  ) : screen === HOME_DESTINATION ? (
+    <HomeScreen onOpen={onNavigate} />
+  ) : screen === "notifications" ? (
+    <NotificationsScreen
+      items={notifications}
+      now={now}
+      onSelect={onSelectNotification}
+      onMarkAllRead={onMarkAllRead}
+    />
+  ) : (
+    <section className="anc-pn anc-note">
+      <p>This screen is not built yet.</p>
+      <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
+        Return to Tasks
+      </Button>
+    </section>
+  );
 
   return (
     <AppShell
@@ -196,6 +199,22 @@ export function Game({
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
 
+  // Between two fights is a fine moment for a new version of the site. In one it never is.
+  const calm = isAuthenticated && !starter && Boolean(here && !here.fight && !here.contest);
+  const calmNow = useRef({ calm, screen });
+  calmNow.current = { calm, screen };
+  useEffect(() => newVersionMayOpen({ calm: () => calmNow.current.calm, page: () => calmNow.current.screen }), []);
+
+  // Somebody who is signed in starts on Home, so everything else can come after it.
+  useEffect(() => {
+    if (inLiveGame) void fetchAhead(NEXT_PAGES);
+  }, [inLiveGame]);
+  const isNew = me === null;
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) void fetchAhead([CreatePlayerScreen]);
+    if (isNew) void fetchAhead([StarterScreen]);
+  }, [isLoading, isAuthenticated, isNew]);
+
   useEffect(() => {
     if (!notificationsOpen && screen !== "notifications") return;
     setNow(Date.now());
@@ -235,6 +254,7 @@ export function Game({
       playUiClick("tab");
     }
     setNotificationsOpen(false);
+    if (nextScreen !== screen && updateOnTheWay(nextScreen)) return;
     setScreen(nextScreen);
   };
 

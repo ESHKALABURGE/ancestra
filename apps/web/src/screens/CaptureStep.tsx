@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart } from "../ui-kit";
+import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveDefaultClassParts } from "./battleScreenStyles";
 import {
@@ -53,7 +53,7 @@ function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classI
         return (
           <li key={card.part ?? index} title={words}>
             <span aria-hidden="true" className={cx("anc-square", facts && !card.hidden && card.ex && "anc-square--ex", !facts && "anc-square--none")}>
-              <span className="anc-square__art">{facts?.look.artUrl ? <img src={facts.look.artUrl} alt="" draggable={false} /> : "?"}</span>
+              <span className="anc-square__art">{facts?.look.artUrl ? <img src={picture(facts.look.artUrl)} alt="" draggable={false} /> : "?"}</span>
               {facts && <Rarity level={facts.level} />}
             </span>
             <span className="anc-sr-only">{words}</span>

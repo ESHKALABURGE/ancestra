@@ -2,7 +2,9 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { saveErrorsWith } from "./errors/crash";
-import { Game } from "./screens/Game";
+import { ConnectionSign } from "./loading/ConnectionSign";
+import { pageBeforeUpdate } from "./loading/newVersion";
+import { Game, SignInScreen } from "./screens/Game";
 import { Card, PageFrame, ThemeStyles } from "./ui-kit";
 
 const url: string | undefined = import.meta.env.VITE_CONVEX_URL;
@@ -28,15 +30,28 @@ const authApi = {
   signOut: api.auth.signOut,
   isAuthenticated: api.auth.isAuthenticated,
 };
+/** Whether this browser was signed in. Without it the first page is the one to sign in, so its code can come at once. */
+function wasSignedIn(): boolean {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith("__convexAuth"));
+  } catch {
+    return false;
+  }
+}
+
 let client: ConvexReactClient | undefined;
+let startOn: string | undefined;
 function Connected({ url }: { url: string }) {
   if (!client) {
     const server = (client = new ConvexReactClient(url));
     saveErrorsWith((error) => server.mutation(api.errors.save, error));
+    if (!wasSignedIn()) void SignInScreen.load();
+    startOn = pageBeforeUpdate() ?? undefined;
   }
   return (
     <ConvexAuthProvider client={client} api={authApi}>
-      <Game />
+      <Game initialScreen={startOn} />
+      <ConnectionSign />
     </ConvexAuthProvider>
   );
 }

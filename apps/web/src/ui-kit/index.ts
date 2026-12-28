@@ -282,6 +282,7 @@ export {
   type SkillMetricIconProps,
   type SkillMetricKind,
 } from "./SkillCardIcons";
+export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
 
 export {
@@ -289,6 +290,7 @@ export {
   BATTLE_VFX_CANVAS_FALLBACK,
   VFX_PLAYBACK_PACE,
   preloadVfxSprites,
+  warmVfxSprites,
   type BattleVfxCanvasProps,
 } from "./vfx/BattleVfxCanvas";
 export {

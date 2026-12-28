@@ -28,6 +28,7 @@ import {
   type RootClassId,
   type ServerSkillMetadata,
   type VfxDirection,
+  picture,
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveBattleBackdrop, resolveBattleCreatureParts, resolveSkillVfxMeta, type BattleBackdrop } from "./battleScreenStyles";
@@ -352,7 +353,7 @@ function ExAwards({ view, names }: { view: Battle; names: ReturnType<typeof batt
     return (
       <li key={`${award.creatureId}-${award.part}`} data-ex={award.becameEx || undefined} title={words}>
         <span className={cx("anc-square", award.becameEx && "anc-square--ex")}>
-          <span className="anc-square__art">{look.artUrl && <img src={look.artUrl} alt="" draggable={false} />}</span>
+          <span className="anc-square__art">{look.artUrl && <img src={picture(look.artUrl)} alt="" draggable={false} />}</span>
         </span>
         {award.becameEx ? (
           <b aria-hidden="true">Now EX!</b>
@@ -478,7 +479,7 @@ export function BattleScreen({
   };
 
   const shell = {
-    style: { "--anc-b-painting": `url("${backdrop.src}")` } as CSSProperties,
+    style: { "--anc-b-painting": `url("${picture(backdrop.src)}")` } as CSSProperties,
     "data-battle-viewport": "true",
     "data-backdrop-id": backdrop.id,
     "data-backdrop-src": backdrop.src,

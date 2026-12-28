@@ -209,6 +209,7 @@ async function afterAWin(setUp: FightSetUp = {}, t: Game = emptyGame()) {
   expect(await playToTheEnd(fight.person, fight.encounterId)).toBe("win");
   return fight;
 }
+type Won = Awaited<ReturnType<typeof afterAWin>>;
 
 test("a whole capture step: read it, try with and without boosts, a hit saves the creature and a miss saves nothing", async () => {
   const won = await afterAWin();
@@ -501,14 +502,10 @@ test("two tries at once on one creature give one result", async () => {
 });
 
 test("over many seeds a capture succeeds about as often as its chance, for every capture level", { timeout: 120_000 }, async () => {
-  const won = await afterAWin();
-  await won.setEnergy(1_000_000);
-  const fight = await won.fight();
-  const battle = await won.saved();
   const FIGHTS = 120;
 
-  /** Many copies of the won fight, each with its own seed, a table and three wild creatures of one capture level. */
-  const copies = (firstSeed: number, table: string, rareParts: number) =>
+  /** Many copies of a won fight, each with its own seed, a table and three wild creatures of one capture level. */
+  const copies = (won: Won, fight: Doc<"encounters">, battle: Doc<"battles">, firstSeed: number, table: string, rareParts: number) =>
     won.t.run(async (ctx) => {
       const made: { encounterId: Id<"encounters">; seed: number }[] = [];
       const { _id: _fightId, _creationTime: _fightTime, ...fightFields } = fight;
@@ -536,10 +533,14 @@ test("over many seeds a capture succeeds about as often as its chance, for every
     // The chance written above is the one the capture rule gives.
     const chance = chanceOf(one.rareParts, one.boosts, one.modifier);
     expect(chance, one.name).toBeCloseTo(one.chance);
+    // Each level gets a game of its own, so no try has to read past the hundreds of fights before it.
+    const won = await afterAWin();
+    await won.setEnergy(1_000_000);
+    const battle = await won.saved();
     let caught = 0;
     let tries = 0;
     let unlikeTheRule = 0;
-    for (const { encounterId, seed } of await copies(index * 10_000 + 1, one.table, one.rareParts)) {
+    for (const { encounterId, seed } of await copies(won, await won.fight(), battle, index * 10_000 + 1, one.table, one.rareParts)) {
       for (const [wildPlace, wildId] of ["wild-1", "wild-2", "wild-3"].entries()) {
         const result = await won.person.mutation(api.capture.attempt, { encounterId, wildId, boosts: one.boosts });
         tries += 1;

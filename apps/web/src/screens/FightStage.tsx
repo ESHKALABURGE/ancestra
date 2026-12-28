@@ -18,12 +18,14 @@ import {
   SkillCard,
   SkillMetricIcon,
   SkillVfx,
+  warmVfxSprites,
   type CreatureAnimation,
   type CreatureSpritePart,
   type ServerSkillMetadata,
   type SkillMetricKind,
   type VfxAnchorPoint,
 } from "../ui-kit";
+import { picturesDone } from "../loading/page";
 import { cx } from "../ui-kit/cx";
 import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
@@ -288,6 +290,8 @@ export interface ArenaProps {
 }
 
 export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+  const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");
+  useEffect(() => warmVfxSprites(classes.split(" "), picturesDone), [classes]);
   return (
     <div
       ref={arenaRef}
