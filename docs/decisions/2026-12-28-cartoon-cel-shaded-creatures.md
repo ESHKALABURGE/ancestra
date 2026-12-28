@@ -3,7 +3,7 @@ date: 2026-12-28
 owner: Jasper
 status: accepted
 issues: [#523]
-replaces: D-83 (classic 16-bit pixel art style and integer-only unscaled socket rule)
+replaces: D-83 (classic 16-bit pixel art style and integer-only unscaled socket rule); docs/decisions/2026-12-27-creature-canvas-and-rig.md (the 96x96 canvas, layer stack order, and integer socket contract)
 title: Upgrade creature art style to non-16-bit Cartoon Cel Shading with distinct varied-size class silhouettes
 summary: Upgrades creature sprites from 96x96 16-bit pixel art (D-83) to crisp non-16-bit Cartoon Cel Shading with bold #1E172E dark-plum outlines, flat 2-tone shadows, 512x512 varied-size class bodies, 256x256 modular parts with split left/right arm gauntlets, and smooth calibrated per-class sockets rendered with image-rendering auto. Full spec in docs/design/art-rig.md.
 ---
