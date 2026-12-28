@@ -19,6 +19,9 @@ const ready = vi.hoisted(() => ({ bosses: [] as unknown[] }));
 vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: ready.bosses }));
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+  (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal<typeof import("../packages/game-rules/src/encounter/boss-limits.ts")>()),
+);
 
 const BOSS = "region-2-boss";
 /** With the dice here, no step starts a wild fight. */
