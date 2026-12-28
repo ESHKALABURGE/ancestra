@@ -108,8 +108,7 @@ test("a goal counts only its own tasks, and goes when one of those is removed", 
   expect(await view("two-long")).toMatchObject({ days: 2, counts: ["long"], daysDone: 1 });
   await expect(tick("two-long")).rejects.toThrow("This needs 2 days. You have 1 so far.");
   at(WEDNESDAY);
-  await tick("long");
-  await tick("two-long");
+  await tick("long"); // and the goal comes with it
 
   await remove("short");
   expect(await view("two-long")).toMatchObject({ done: true, daysDone: 2 });

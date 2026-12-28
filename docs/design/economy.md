@@ -334,7 +334,7 @@ These do add up: 5 days of cooking pay the goals of 3, 4 and 5 days that are ope
 
 **Most goals count only certain tasks,** so that the smallest ones do not carry a week: not jump rope in Tennis, putting in Golf, dishes and cooking ahead in Cooking, or push-ups and pull-ups in Strength. Every harder step of a task that counts does count too.
 
-The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. Changing a day into a bigger task never takes away a goal that was ticked already. The server names those before the player confirms, so the screen can warn them.
+**They finish by themselves** (Justin, 29 December): the tick that brings the last day brings the goal and its XP too, and so does any later tick in that skill if the days were there already. Nobody ticks a goal, and the page only shows how far it is. A goal cannot be removed or objected to by itself, because it says nothing its days do not say. If removing a daily task leaves too few days, the goal goes with it, and the screen says so before the player confirms. Changing a day into a bigger task never takes a goal away.
 
 ### 3.8 Quests (`#16`, `#84`)
 
@@ -345,8 +345,9 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
 4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
 5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
-6. **Removing a quest works like removing a task** (`docs/design/honesty.md` section 3). The XP goes back, a region can close, and the quest can be done again. The others can object to it in the feed.
-7. **Nothing depends on a quest.** Skipping one costs its XP and nothing else.
+6. **Four goals come by themselves,** because the log already knows the answer: the half marathon (a task of 21 km or more), 3 rounds under 90 in one month, a week with all four, and a month with 12 workouts. Days of this season from before the quest opened count for them. They cannot be ticked, removed or objected to by themselves, like the goals in 3.7. The rules are in `packages/game-rules/src/questsFromLogs.ts`. The two other goals ask something the log does not know: a tournament in a higher class, and a week without takeout.
+7. **Removing a quest works like removing a task** (`docs/design/honesty.md` section 3). The XP goes back, a region can close, and the quest can be done again. The others can object to it in the feed.
+8. **Nothing depends on a quest.** Skipping one costs its XP and nothing else.
 
 **Running**
 

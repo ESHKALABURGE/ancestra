@@ -1,6 +1,7 @@
 import { paginationOptsValidator, type PaginationResult } from "convex/server";
 import { v } from "convex/values";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { cameByItself } from "../packages/game-rules/src/questsFromLogs.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { findQuest, findTask } from "./lifeSkills";
@@ -41,6 +42,8 @@ async function entriesOf(ctx: QueryCtx, me: Doc<"players">, logs: Log[]) {
       /** Only the player who ticked it can remove it. */
       mine: log.playerId === me._id,
       removed: log.removedAt !== undefined,
+      /** It came by itself, when its days added up, and goes when one of them goes. So there is nothing to remove or object to. */
+      ...(cameByItself(log) ? { byItself: true } : {}),
       /** The browser only uses this to show the button. The server checks again when someone objects. */
       canObject: ticker !== undefined && objectRefusal(me, log, ticker, objections, now) === null,
       /** The open ones. A withdrawn objection is not shown. */

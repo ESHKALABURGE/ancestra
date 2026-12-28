@@ -7,7 +7,7 @@ import { RoadBar } from "./RoadBar";
 import { placeholderPainting } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { SkillPane, TasksScreen, TasksView, type TasksViewProps } from "./TasksScreen";
-import { branchesOf, logPicks, pickKey, picksAfterPress, skillView, weekWords, xpOf, type Logged, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
+import { branchesOf, finishedSince, logPicks, pickKey, picksAfterPress, readyGoals, skillView, weekWords, xpOf, type Logged, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
 import { tasksScreenCss } from "./tasksScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
@@ -216,10 +216,25 @@ describe("one skill", () => {
     expect(buttonOf(done, "Label of half").disabled).toBe(true);
   });
 
-  test("a goal counts its days, and can be pressed once there are enough", () => {
+  test("a goal counts its days and is never a button, not when it is full and not when it is done", () => {
     expect(say(pane())).toContain("1/3 Label of week +125 XP");
-    const ready = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3 });
-    expect(buttonOf(pane({ list: { ...LIST, tasks: [ready] } }), "Label of week").disabled).toBe(false);
+    const full = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3 });
+    for (const goal of [full, { ...full, done: true }]) {
+      const tree = pane({ list: { ...LIST, tasks: [goal] } });
+      expect(() => buttonOf(tree, "Label of week")).toThrow("No button");
+      expect(say(tree)).toContain(goal.done ? "Done: Label of week +50 XP" : "3/3 Label of week +50 XP");
+    }
+  });
+
+  test("what finished by itself is told apart from what was finished before, and what is only full", () => {
+    const goal = (id: string, details: Partial<TaskItem>) => task(id, { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3, ...details });
+    const before = { ...LIST, tasks: [goal("old", { done: true }), goal("new", { daysDone: 2, whyNot: "This needs 3 days." }), goal("full", {}), goal("shut", { locked: true, whyNot: "Level 20" })] };
+    const now = { ...before, tasks: before.tasks.map((one) => (one.id === "new" ? { ...one, done: true, daysDone: 3 } : one)) };
+    expect(finishedSince(before, now).map(({ id }) => id)).toEqual(["new"]);
+    expect(finishedSince(now, now)).toEqual([]);
+    expect(readyGoals(before).map(({ id }) => id)).toEqual(["full"]);
+    const tree = pane({ picks: [], logged: [{ item: now.tasks[2]!, entryId: "entry" as never }], finished: finishedSince(before, now) });
+    expect(say(tree)).toContain("Goal done: Label of new +50 XP");
   });
 
   test("a skill at the highest level says so", () => {

@@ -152,6 +152,7 @@ export const tasksScreenCss = `
 
 .anc-tk-goal { display: grid; grid-template-columns: 46px minmax(0, 1fr) 200px 90px; align-items: center; gap: 14px; min-height: 40px; padding: 0 6px; font-size: 1.12rem; font-weight: 700; }
 .anc-tk-goal > span:first-child { color: var(--anc-quiet); font-variant-numeric: tabular-nums; }
+.anc-tk-goal--done > span:first-child { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-tk-later { margin-top: 10px; color: var(--anc-quiet); font-weight: 700; }
 .anc-tk-later summary, .anc-tk-later li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 14px; min-height: 40px; padding: 0 6px; }
 .anc-tk-later summary { cursor: pointer; list-style: none; }

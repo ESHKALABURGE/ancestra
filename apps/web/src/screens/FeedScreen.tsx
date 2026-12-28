@@ -33,8 +33,8 @@ const listed = new Intl.ListFormat("en-GB");
 type RemovalEffects = NonNullable<FunctionReturnType<typeof api.tasks.removalEffects>>;
 
 /** What else removing an entry does, one sentence each. Empty when it only takes back what the entry gave. */
-export function removalEffectsWords({ closes, locks, stopsEggs }: RemovalEffects, now: number): string[] {
-  const lines: string[] = [];
+export function removalEffectsWords({ alsoRemoves = [], closes, locks, stopsEggs }: RemovalEffects, now: number): string[] {
+  const lines = alsoRemoves.map(({ task, xp }) => `“${task}” goes too, with its ${xp} XP.`);
   if (closes) {
     const { region, forMs, movesTo, afterFight } = closes;
     lines.push(
@@ -102,7 +102,7 @@ export function byDay(feed: readonly FeedEntry[], now: number): { day: string; e
 
 /** Whether there is more to an entry than its row: something to do with it, a photo, an objection to read in full, or somebody else's skill map. */
 export const hasMore = (entry: FeedEntry) =>
-  (entry.mine && !entry.removed) || entry.canObject || entry.objections.length > 0 || photosOf(entry).length > 0 || entry.playerId !== undefined;
+  (entry.mine && !entry.removed && !entry.byItself) || entry.canObject || entry.objections.length > 0 || photosOf(entry).length > 0 || entry.playerId !== undefined;
 
 const Time = ({ at }: { at: number }) => <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>;
 
@@ -228,7 +228,7 @@ export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdra
           {who}&rsquo;s skill map
         </Button>
       )}
-      {mine && !removed && (
+      {mine && !removed && !entry.byItself && (
         <div className="anc-fd-entry__remove">
           <RemoveEntry entry={entry} sending={sending} onRemove={onRemove} />
         </div>

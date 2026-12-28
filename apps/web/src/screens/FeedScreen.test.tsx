@@ -110,6 +110,7 @@ test("before removing, the player is told which creatures lock and which eggs st
 
 test("removing an entry that closes a region says which, until when and where the player is moved", () => {
   expect(removalEffectsWords(nothing, 0)).toEqual([]);
+  expect(removalEffectsWords({ ...nothing, alsoRemoves: [{ task: "Run on 3 days this week", xp: 300 }] }, 0)).toEqual(["“Run on 3 days this week” goes too, with its 300 XP."]);
   expect(removalEffectsWords({ ...nothing, closes }, 0)).toEqual([
     `You lose the level for Underglow, and you are in it. It closes to you for 1 day, until ${when.format(closes.forMs)}, even if you earn the level back sooner.`,
     "You will be moved to map 2, 1 of Cinderback.",
