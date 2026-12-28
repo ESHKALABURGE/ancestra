@@ -11,6 +11,7 @@
     "test": "vitest run",
     "validate:content": "node scripts/validate-content.ts",
     "boss": "node scripts/boss.ts",
+    "season": "node scripts/season.ts",
     "decisions:check": "node scripts/build-decisions-index.mjs --check",
     "decisions:build": "node scripts/build-decisions-index.mjs"
   },

@@ -1,0 +1,135 @@
+# Making a season's world in secret
+
+**For the AI session that makes the world.** One session follows this page from top to bottom. A person only starts it and reads "pass" or "fail". What may be made, and why it is secret, is in [the season seed](../design/season-seed.md). This page only says how.
+
+**Status:** every limit in [`scripts/season/limits.ts`](../../scripts/season/limits.ts) is a trial value until all four agree on it in #507. Until then this page is only used for a throwaway world.
+
+## 1. Keeping it a secret
+
+Nobody finds out by accident. So, from the first step to the last:
+
+- **Say nothing about the world in the chat.** Not a name, a number, a class, a map or an idea. When someone asks how it goes, give the step you are on and "pass" or "fail".
+- **Write the world only into the secret folder,** which is outside this repository. The tool refuses a folder inside it.
+- **Do not print a file of the secret folder** in a terminal that a person has open, and do not send one anywhere.
+- **`notes.json` in the secret folder says what to repair.** It names skills and maps, so read it yourself and never quote it.
+- **Save nothing about the world in a memory, a plan, a commit, a card or a pull request.**
+- **Nobody opens the history of this session.** Your own steps are in it. At the end, remind the person of that.
+
+What the commands below print is always safe: "pass", "fail" and the names of rules. `npm run season rules` lists what each rule asks.
+
+## 2. Before you start
+
+- Every line marked Seed in [`SEASON_1_READY.md`](../SEASON_1_READY.md) is true. For a throwaway world this does not matter.
+- Two private settings are on the server, each made with `npm run boss new-key` by whoever looks after it (`D-71`). They must differ:
+  - `BOSS_FILE_KEY` opens the world;
+  - `PICTURE_LIST_KEY` opens only the list of rare pictures, for the picture session.
+- Read these, in this order: the season seed; `content/classes/README.md`; `docs/design/creatures.md` sections 1 to 4 and 8; `docs/design/battle.md` sections 2, 3 and 7; `docs/design/world.md` sections 1 and 6; `docs/design/rare-art-recipe.md` section 3; `scripts/season/limits.ts`. Then read today's skills and maps in `content/`, as the example for the tone and the shape. Nothing of them may be used again.
+
+## 3. The steps
+
+**Step 1. Lay out an empty world.**
+
+```bash
+npm run season start ~/season-secret
+```
+
+Everything that stays the same is filled in: the classes, 150 empty places for skills with their level, body part and picture, the 27 maps with their main entrance, and the fixed values of the wild creatures. Fill in the rest and leave those as they are.
+
+| File | What you write |
+|---|---|
+| `classes/<class>.json` | 25 skills. The words, `target`, `effects`, `exEffects`, and `strongerIf` on a few |
+| `regions/<region>.json` | `tiles` and `landmarks` of nine maps, and the boss on one map of region 2. A side entrance may be left out: it is then marked by itself |
+| `encounters/<list>.json` | How common each class is (`weight`), its `style`, the rare skills, and which class region 2 favours |
+| `boss.json` | The boss and its helpers, as `docs/design/battle.md` section 3 says |
+| `combinations.json` | The strong combinations you put in on purpose. For each one, a list of skills for each of up to three creatures: `[[["a"], ["b"], ["c"]]]` |
+| `pictures.json` | For each rare skill, its id and what its picture shows |
+
+**Step 2. The skills.** Plan all 150 before you write one: for each, only whom it hits and which effects it has. No two may be the same, and that is hard to repair later. Then write one class at a time.
+
+- An ordinary skill suits its picture. Open `apps/web/public/assets/skill-cards/<class>/<artAssetKey>.png` and look at it. Two ordinary skills of the same class and body part may trade pictures. Never use one of today's 30 rare pictures.
+- A rare skill has something new about it, and is not only stronger. Do not change the names of its pictures: they are random on purpose.
+- Begin with strengths like today's. Step 7 tunes them.
+
+**Step 3. The pictures.** For each rare skill, write what an artist needs: what the thing is, its shape, what it is made of and what glows. The class, its colours and the body part are added by the recipe. Leave out the numbers and what the skill does.
+
+**Step 4. The maps.** Draw each region as one piece of land of 45 by 45 tiles, and then cut it into nine. That way the edges match. Then add the safe path, the boss and the landmarks. The kinds of landmarks, and the ground each stands on today, are in `apps/web/src/screens/worldLandmarks/`.
+
+**Step 5. The wild creatures, the boss and the combinations.** The hidden combinations use skills that are already there. Good ones need two or three creatures that help each other.
+
+**Step 6. Check everything but the fights.** Do this after each step above too. It takes a few seconds.
+
+```bash
+npm run season read ~/season-secret
+```
+
+**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes about ten minutes.
+
+```bash
+npm run season tune ~/season-secret
+```
+
+**Step 8. Check everything.** This takes about a minute.
+
+```bash
+npm run season check ~/season-secret
+```
+
+Repair what fails (section 4) and check again, until it says "pass".
+
+**Step 9. Seal it.** This checks once more, and then saves two sealed files. Neither can be read without its key.
+
+```bash
+BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season seal ~/season-secret content/season/season-1
+```
+
+**Step 10. Let the server open it.** A failure names only the step.
+
+```bash
+SEASON_FILE=content/season/season-1.sealed.json BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npx vitest run convex/seasonWorld.test.ts
+```
+
+**Step 11. Hand it over.** Put the sealed world in `convex/sealedWorldFile.ts`, as `convex/README.md` says. Open a pull request with the two sealed files, that change, and the word "pass". Say nothing else about the world in it.
+
+**Step 12. Delete the secret folder,** once step 10 has passed and the pull request is merged. From then on the world can only be read with the key.
+
+## 4. When a rule fails
+
+Open `notes.json` in the secret folder. `toRepair` says what is wrong and where. After a check with fights, `numbers` holds how often everything won, also when it passed.
+
+| Rule | What usually helps |
+|---|---|
+| `skill-twins` | Another target or another second effect. Another number does not count |
+| `ex-extension` | EX changes one effect: one that grows, or one that is new |
+| `classes-even`, `class-circle`, `level-strength`, `skill-strength` | Tune again. If it still fails, change what one or two skills of that class do, and tune again |
+| `ex-strength` | Make the one extension of that skill smaller |
+| `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
+| `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
+| `boss-winnable` | First the boss's sharpness, then its skills |
+| `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
+| `strongest-team` | Look at the skills the strongest teams share, and weaken the one that carries them |
+| `fights-a-day` | Trade open ground for wild growth, or the other way round |
+
+The computer plays the same fights every time, so the same world always gets the same answer. If a rule cannot be kept at all, stop and tell the person which rule it is, and nothing more. Never change a limit yourself.
+
+## 5. The picture session
+
+It runs on Jasper's computer after step 9, and follows [the recipe](../design/rare-art-recipe.md). It never gets the key of the world. The rules of section 1 count for it too.
+
+1. Open the list. It holds the name, class, body part and description of each rare skill, and the names its files must have.
+   ```bash
+   PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season open-pictures content/season/season-1-pictures.sealed.json ~/pictures-secret
+   ```
+2. Make the 72 files by the recipe. Each is called `<name>.png`, after the name in the list.
+3. Check them. It says "pass", or "fail" and which check of the recipe failed.
+   ```bash
+   PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season check-pictures content/season/season-1-pictures.sealed.json ~/pictures-secret
+   ```
+4. Upload each file to the private storage as `convex/README.md` says, run `npx convex run pictures:check`, and delete the folder.
+
+## 6. Changing something later
+
+If something in the sealed world has to change after the season has opened, an AI opens the sealed files into a new secret folder, with the same two keys. It changes only that, and starts again at step 6. It says that something changed, and not what.
+
+```bash
+npm run season open content/season/season-1 ~/season-secret
+```
