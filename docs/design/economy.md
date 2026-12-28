@@ -11,7 +11,7 @@
 - Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
 - **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
@@ -34,12 +34,25 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 ### 1.2 What a day's energy buys (`#137`)
 
-Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, a day somebody plays brings about 190 energy with three skills instead of 260, 140 with two instead of 175, 100 with one instead of 90, and 305 with all six. An average week asks for three runs and not five, so on many days only some of the skills are done. The prices are to be checked again once these tasks are agreed.
+Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. The tables on fights and prices below are from that check, and are to be played again once the new tasks are agreed.
 
-- **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. Nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
+**How long a day of energy lasts with the six skills.** What each activity pays is fitted to minutes of play: Survival and Running together give 20 to 30 minutes a day, one or two more skills give more, and doing everything gives 60 to 90.
+
+| What somebody does, in average weeks | Energy a day | Minutes of play a day |
+| :--- | :---: | :---: |
+| Survival | 145 | 21 |
+| Survival and Running | 195 | 26 |
+| One more skill (Strength) | 260 | 34 |
+| Two more (Strength and Cooking) | 320 | 41 |
+| All six | 425 | 54 |
+| All six, in big weeks | 625 | 84 |
+
+These are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
+
+- **500 energy is a yardstick for the prices, not an ordinary day.** Only all six skills in a big week bring more than that. Nobody plays tennis or golf every day.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
 
-**Fights on a day somebody plays,** as an average over the season:
+**Fights on a day somebody plays,** as an average over the season, with the five skills as they were before:
 
 | Player | All energy on walking | Also eggs, boosts and the boss | The same, but stops after 15 fights |
 | :--- | :---: | :---: | :---: |
@@ -128,6 +141,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 - **Tasks and goals open at level 1, 5, 10, 15, 20 and so on.** That is easy to remember, and there is always a next one to look forward to.
 - **Harder steps pay more XP, and more energy too.** So the bigger step is worth it on the day itself, and not only for the level.
+- **Energy is fitted to minutes of play,** and XP to how fast a skill climbs. That is why the two do not go up together from one skill to the next (1.2).
 - **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, more than almost any single task of the first weeks. In average weeks, the weekly and monthly goals bring 30% of all XP in Running and about half in Tennis, Survival and Cooking.
 - **What not everybody can do as often has a limit a week:** matches, tournaments, rounds, races, long runs, hills and a lesson with a coach. Somebody with a club, a coach or more money cannot run away from the rest. Each kind of dish has a limit too, so cooking something different pays.
 
@@ -139,7 +153,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 4. **Different activities add up.** Serve practice and a match both count, if they are two separate things (3.9).
 5. **You did it or you did not.** No serves to count, nothing to measure beyond the one plain fact in the task. A round of golf under 90 is such a fact, because everybody who plays keeps that score anyway.
 6. **Harder tasks pay more XP, and as much energy or more.** A later step of a branch never pays less energy than an earlier one. The easy tasks pay enough that nobody needs a hard day to be able to play.
-7. **A full day does not pay the same in every skill.** It depends on what the tasks ask of you. Every amount sits in one block of the economy file.
+7. **A full day does not pay the same in every skill.** It depends on what the tasks ask of you, and on how often people really do them: a round of golf once a week pays more than a night of sleep. Every amount sits in one block of the economy file.
 8. **Some branches count only on so many days a week,** for what the body or the wallet cannot do every day, such as one race or two matches. When the week is full the task says when it opens again. Changing the tick of a day into another task of the same branch uses no second day, and removing it, or changing it into another branch, gives the day back.
 9. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP, and in energy if the bigger task pays more. Energy is never taken back by it, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
 
@@ -147,21 +161,21 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
-| Run | Easy run | 1 | Ran 1 km | 60 | 60 | every day |
-| Run | Easy run | 5 | Ran 2 km | 100 | 75 | every day |
-| Run | Easy run | 10 | Ran 3 km | 175 | 90 | every day |
-| Run | Easy run | 15 | Ran 5 km | 240 | 105 | every day |
-| Run | Easy run | 20 | Ran 8 km | 320 | 110 | every day |
-| Run | Long run | 25 | Ran 10 km | 460 | 115 | 2 a week |
-| Run | Long run | 30 | Ran 15 km | 580 | 125 | 2 a week |
-| Run | Long run | 35 | Ran 18 km | 660 | 130 | 2 a week |
-| Run | Long run | 40 | Ran 21 km | 765 | 135 | 2 a week |
-| Run | Long run | 70 | Ran 42 km | 1380 | 160 | 2 a week |
-| Run | Race | 15 | Ran a race of 5 km or more | 340 | 115 | 1 a week |
-| Run | Race | 25 | Ran a race of 10 km or more | 550 | 125 | 1 a week |
-| Run | Race | 30 | Ran a race of 15 km or more | 690 | 135 | 1 a week |
-| Run | Race | 40 | Ran a race of 21 km or more | 910 | 150 | 1 a week |
-| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 120 | 1 a week |
+| Run | Easy run | 1 | Ran 1 km | 60 | 75 | every day |
+| Run | Easy run | 5 | Ran 2 km | 100 | 90 | every day |
+| Run | Easy run | 10 | Ran 3 km | 175 | 110 | every day |
+| Run | Easy run | 15 | Ran 5 km | 240 | 130 | every day |
+| Run | Easy run | 20 | Ran 8 km | 320 | 145 | every day |
+| Run | Long run | 25 | Ran 10 km | 460 | 150 | 2 a week |
+| Run | Long run | 30 | Ran 15 km | 580 | 165 | 2 a week |
+| Run | Long run | 35 | Ran 18 km | 660 | 170 | 2 a week |
+| Run | Long run | 40 | Ran 21 km | 765 | 180 | 2 a week |
+| Run | Long run | 70 | Ran 42 km | 1380 | 210 | 2 a week |
+| Run | Race | 15 | Ran a race of 5 km or more | 340 | 150 | 1 a week |
+| Run | Race | 25 | Ran a race of 10 km or more | 550 | 165 | 1 a week |
+| Run | Race | 30 | Ran a race of 15 km or more | 690 | 180 | 1 a week |
+| Run | Race | 40 | Ran a race of 21 km or more | 910 | 200 | 1 a week |
+| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
 
 - A distance can be one run or several on the same day. From 21 km on it is one go.
 - **A long run counts on 2 days a week, and a race and hills or intervals on 1.** Easy runs count every day.
@@ -174,18 +188,18 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
-| Training | Serve | 1 | Serve practice, 30 minutes | 95 | 50 | every day |
-| Training | Session | 5 | Training session, 1 hour | 165 | 75 | every day |
-| Training | Session | 20 | Training session, 90 minutes | 215 | 85 | every day |
-| Training | Coach | 10 | Lesson with a coach | 195 | 85 | 1 a week |
-| Jump rope |  | 1 | Jump rope, 15 minutes | 35 | 20 | every day |
-| Jump rope |  | 10 | Jump rope, 30 minutes | 65 | 30 | every day |
-| Match | Singles | 1 | Played a singles match | 100 | 45 | 2 a week |
-| Match | Singles | 5 | Won a set in singles | 120 | 50 | 2 a week |
-| Match | Singles | 10 | Won a singles match | 150 | 60 | 2 a week |
-| Match | Tournament | 15 | Played a singles match in a tournament | 180 | 75 | 1 a week |
-| Match | Tournament | 25 | Won a singles match in a tournament | 230 | 85 | 1 a week |
-| Match | Tournament | 30 | Reached a singles final | 290 | 95 | 1 a week |
+| Training | Serve | 1 | Serve practice, 30 minutes | 95 | 75 | every day |
+| Training | Session | 5 | Training session, 1 hour | 165 | 115 | every day |
+| Training | Session | 20 | Training session, 90 minutes | 215 | 135 | every day |
+| Training | Coach | 10 | Lesson with a coach | 195 | 135 | 1 a week |
+| Jump rope |  | 1 | Jump rope, 15 minutes | 35 | 30 | every day |
+| Jump rope |  | 10 | Jump rope, 30 minutes | 65 | 45 | every day |
+| Match | Singles | 1 | Played a singles match | 100 | 75 | 2 a week |
+| Match | Singles | 5 | Won a set in singles | 120 | 85 | 2 a week |
+| Match | Singles | 10 | Won a singles match | 150 | 95 | 2 a week |
+| Match | Tournament | 15 | Played a singles match in a tournament | 180 | 115 | 1 a week |
+| Match | Tournament | 25 | Won a singles match in a tournament | 230 | 130 | 1 a week |
+| Match | Tournament | 30 | Reached a singles final | 290 | 145 | 1 a week |
 
 - **A training session is mostly drills, not match play.** With a partner, a ball machine or a wall is all fine.
 - **An hour of training pays more than winning a normal match,** because everybody can train and not everybody can win.
@@ -199,15 +213,15 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
-| Practice | Range | 1 | Driving range or simulator | 155 | 60 | every day |
-| Practice | Putting | 1 | Practiced putting | 35 | 15 | every day |
-| Round |  | 1 | Played 9 holes | 215 | 65 | 2 a week |
-| Round |  | 5 | Played 18 holes | 305 | 85 | 2 a week |
-| Round |  | 10 | Broke 100 | 360 | 90 | 2 a week |
-| Round |  | 15 | Broke 95 | 405 | 95 | 2 a week |
-| Round |  | 20 | Broke 90 | 470 | 100 | 2 a week |
-| Round |  | 30 | Broke 85 | 560 | 105 | 2 a week |
-| Round |  | 45 | Broke 80 | 665 | 110 | 2 a week |
+| Practice | Range | 1 | Driving range or simulator | 155 | 120 | every day |
+| Practice | Putting | 1 | Practiced putting | 35 | 30 | every day |
+| Round |  | 1 | Played 9 holes | 215 | 130 | 2 a week |
+| Round |  | 5 | Played 18 holes | 305 | 170 | 2 a week |
+| Round |  | 10 | Broke 100 | 360 | 180 | 2 a week |
+| Round |  | 15 | Broke 95 | 405 | 185 | 2 a week |
+| Round |  | 20 | Broke 90 | 470 | 190 | 2 a week |
+| Round |  | 30 | Broke 85 | 560 | 200 | 2 a week |
+| Round |  | 45 | Broke 80 | 665 | 210 | 2 a week |
 
 - **Practice is the range or putting, that is all.** No minutes to count. Putting at home on a carpet is fine.
 - **A round is one line that gets better:** 9 holes, 18 holes, and then your score over 18 holes. "Broke 90" is 89 shots or fewer. Going under 90 once can be luck, so the goal asks for three times in one month.
@@ -218,14 +232,14 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Opens at level | Task | XP | Energy |
 | :--- | :---: | :--- | :---: | :---: |
-| Sleep | 1 | Slept 6 hours | 5 | 10 |
-| Sleep | 1 | Slept 8 hours | 20 | 35 |
-| Water | 1 | Drank 8 glasses of water | 20 | 30 |
-| Food | 1 | Ate one healthy meal | 5 | 10 |
-| Food | 1 | Ate healthy all day | 20 | 30 |
-| Steps | 1 | Walked 5,000 steps | 15 | 20 |
-| Steps | 10 | Walked 7,000 steps | 20 | 25 |
-| Steps | 20 | Walked 10,000 steps | 30 | 35 |
+| Sleep | 1 | Slept 6 hours | 5 | 15 |
+| Sleep | 1 | Slept 8 hours | 20 | 50 |
+| Water | 1 | Drank 8 glasses of water | 20 | 40 |
+| Food | 1 | Ate one healthy meal | 5 | 15 |
+| Food | 1 | Ate healthy all day | 20 | 45 |
+| Steps | 1 | Walked 5,000 steps | 15 | 30 |
+| Steps | 10 | Walked 7,000 steps | 20 | 40 |
+| Steps | 20 | Walked 10,000 steps | 30 | 50 |
 
 - **Four habits with almost no steps.** You can do them today, so the game rewards doing them again. Each habit has its own weekly goal (3.7).
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up.
@@ -238,9 +252,9 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
-| Cook |  | 1 | Cooked a meal at home | 65 | 60 | every day |
-| Cook |  | 10 | Cooked two meals at home | 95 | 75 | every day |
-| Cook |  | 20 | Cooked everything I ate today | 140 | 90 | every day |
+| Cook |  | 1 | Cooked a meal at home | 65 | 65 | every day |
+| Cook |  | 10 | Cooked two meals at home | 95 | 85 | every day |
+| Cook |  | 20 | Cooked everything I ate today | 140 | 105 | every day |
 | Dish | Vegetables | 1 | Cooked a dish with vegetables | 25 | 20 | 1 a week |
 | Dish | Chicken | 1 | Cooked a dish with chicken | 25 | 20 | 1 a week |
 | Dish | Soup | 5 | Cooked a soup | 25 | 20 | 1 a week |
@@ -248,7 +262,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Dish | Beef | 15 | Cooked a dish with beef | 25 | 20 | 1 a week |
 | Dish | Fish or seafood | 20 | Cooked a dish with fish or seafood | 25 | 20 | 1 a week |
 | Cook ahead |  | 1 | Made food for tomorrow | 20 | 15 | every day |
-| Cook ahead |  | 10 | Made food for three days | 45 | 25 | every day |
+| Cook ahead |  | 10 | Made food for three days | 45 | 30 | every day |
 
 - Cooking means making it yourself from ingredients, hot or cold. A rice cooker, microwave or camping stove is fine. Only warming up a ready meal is not cooking.
 - **Cook is how much of the day you cooked, Dish is variety, and Cook ahead is for later.** One meal at home can be ticked under Cook and under Dish.
@@ -259,21 +273,21 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy |
 | :--- | :--- | :---: | :--- | :---: | :---: |
-| Workout | Full body | 1 | Full body workout | 140 | 80 |
-| Workout | Split | 1 | Push, pull or leg workout | 90 | 65 |
-| Workout | One muscle group | 1 | One muscle group, like arms | 50 | 45 |
+| Workout | Full body | 1 | Full body workout | 140 | 100 |
+| Workout | Split | 1 | Push, pull or leg workout | 90 | 80 |
+| Workout | One muscle group | 1 | One muscle group, like arms | 50 | 55 |
 | Pull-ups |  | 1 | Dead hang until I let go, 3 times | 15 | 10 |
 | Pull-ups |  | 5 | 1 pull-up in a day | 25 | 15 |
-| Pull-ups |  | 10 | 3 pull-ups in a day | 30 | 15 |
-| Pull-ups |  | 15 | 5 pull-ups in a day | 40 | 20 |
-| Pull-ups |  | 20 | 10 pull-ups in a day | 55 | 20 |
-| Pull-ups |  | 30 | 15 pull-ups in a day | 70 | 25 |
-| Pull-ups |  | 40 | 25 pull-ups in a day | 95 | 30 |
-| Pull-ups |  | 60 | 50 pull-ups in a day | 135 | 35 |
+| Pull-ups |  | 10 | 3 pull-ups in a day | 30 | 20 |
+| Pull-ups |  | 15 | 5 pull-ups in a day | 40 | 25 |
+| Pull-ups |  | 20 | 10 pull-ups in a day | 55 | 30 |
+| Pull-ups |  | 30 | 15 pull-ups in a day | 70 | 35 |
+| Pull-ups |  | 40 | 25 pull-ups in a day | 95 | 40 |
+| Pull-ups |  | 60 | 50 pull-ups in a day | 135 | 45 |
 | Push-ups |  | 1 | 10 push-ups in a day | 5 | 5 |
-| Push-ups |  | 10 | 25 push-ups in a day | 10 | 5 |
-| Push-ups |  | 20 | 50 push-ups in a day | 20 | 10 |
-| Push-ups |  | 30 | 100 push-ups in a day | 30 | 10 |
+| Push-ups |  | 10 | 25 push-ups in a day | 10 | 10 |
+| Push-ups |  | 20 | 50 push-ups in a day | 20 | 15 |
+| Push-ups |  | 30 | 100 push-ups in a day | 30 | 20 |
 
 - **A workout comes in three sizes, and you tick one a day.** All three are open on day 1. Full body pays the most, then a push, pull or leg day, then one muscle group. Three full body workouts a week and four smaller ones bring about the same XP.
 - **Weights or your own body, at a gym or at home.** Nobody writes down kilos, sets or repetitions. There is no task for doing better than last time, because nobody can check it. **A gym selfie is all the proof there is.**
@@ -462,18 +476,18 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP, and all but putting say how much is enough. They pay enough energy to play, which is the price of rule 6.
-- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 180 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
+- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 255 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
 - **One small tick every day,** after 90 days, next to an average player of that skill:
 
 | Every day only | Level | Average player | Energy a day |
 | :--- | :---: | :---: | :---: |
-| Ran 1 km | 44 | 47 | 60 |
-| Serve practice, 30 minutes | 51 | 45 | 50 |
-| Driving range or simulator | 56 | 41 | 60 |
-| Practiced putting | 22 | 41 | 15 |
-| Cooked a meal at home | 46 | 44 | 60 |
-| One muscle group | 44 | 43 | 45 |
-| Jump rope | 28 | 45 | 28 |
+| Ran 1 km | 44 | 47 | 75 |
+| Serve practice, 30 minutes | 51 | 45 | 75 |
+| Driving range or simulator | 56 | 41 | 120 |
+| Practiced putting | 22 | 41 | 30 |
+| Cooked a meal at home | 46 | 44 | 65 |
+| One muscle group | 44 | 43 | 55 |
+| Jump rope | 28 | 45 | 42 |
 | 10 push-ups and a dead hang | 16 | 43 | 15 |
 
   The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.

@@ -20,7 +20,7 @@ D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LL
 D-35 (the wager caps), D-37 (tasks, quests and perks) and D-47 (the economy file) are Justin's since 28 December: `docs/decisions/2026-12-28-real-life-side-moves-to-justin.md`.
 
 ## Ask them
-1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`, rescaled `5×` in `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`):** **No daily energy cap** (uncapped daily earning; `500` Energy at `5×` scale — equals `100` at `1×` — used only as a typical active-day pricing benchmark in `docs/design/economy.md`).
+1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`, rescaled `5×` in `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`):** **No daily energy cap** (uncapped daily earning; `500` Energy at `5×` scale — equals `100` at `1×` — used only as a yardstick for the prices in `docs/design/economy.md`).
 2. *Moved.* The question about activities per skill now lives in `docs/briefs/justin.md`, question 17. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
 3. *Moved.* The question about tasks per rhythm now lives in `docs/briefs/justin.md`, question 18. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
 4. *Moved.* The question about XP and energy numbers now lives in `docs/briefs/justin.md`, question 16. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.

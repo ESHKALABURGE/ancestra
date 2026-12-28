@@ -51,7 +51,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 17. ~~**Activities per skill:** Which activities does each skill have?~~ **Settled (same decision):** Running has Run and Body care, Tennis and Golf have Practice and Play, Survival has Water, Sleep, Food and Steps, and Cooking has Cook and Kitchen. Tennis and Golf have practice at home from level 1, and one meal never counts in both Survival and Cooking.
 18. ~~**Tasks per rhythm:** How many daily, weekly and monthly tasks?~~ **Settled (same decision):** 11 to 13 daily tasks for each skill that open by level, four weekly and two monthly ones that count days and pay XP only.
 
-*Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against a typical active day of 500 energy.*
+*Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against the yardstick of 500 energy. A typical day brings less: about 195 with Survival and Running, and 425 with all six skills (`docs/design/economy.md` section 1.2).*
 
 *(Note: Optional group idea for an early Saved-Team PvP bridge before Live PvP lives in [docs/MEETING_AGENDA.md](../MEETING_AGENDA.md).)*
 
