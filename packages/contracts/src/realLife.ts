@@ -101,6 +101,8 @@ export const activityLogSchema = z.object({
   removedAt: z.number().optional(),
   /** The one photo its owner added as proof: which stored file it is, and since when. */
   photo: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
+  /** A second photo next to it. Either can be there without the other. */
+  secondPhoto: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 
