@@ -9,6 +9,7 @@ import {
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  HOME_DESTINATION,
   Loading,
   NotificationsDrawer,
   PageFrame,
@@ -24,6 +25,7 @@ import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
+import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -74,6 +76,8 @@ export interface GameShellViewProps {
   notificationsOpen: boolean;
   /** Where the player is in the world, for the painting behind the page. */
   place?: PlaceId;
+  /** The name of that place, which heads the first page. */
+  placeName?: string;
   /** Optional current timestamp in milliseconds for relative notification ages. */
   now?: number;
   onNavigate: (id: string) => void;
@@ -90,6 +94,7 @@ export function GameShellView({
   notifications,
   notificationsOpen,
   place,
+  placeName,
   now,
   onNavigate,
   onOpenNotifications,
@@ -100,7 +105,9 @@ export function GameShellView({
   const unreadCount = countUnread(notifications);
   const activeView =
     SCREENS[screen] ??
-    (screen === "profile" ? (
+    (screen === HOME_DESTINATION ? (
+      <HomeScreen onOpen={onNavigate} />
+    ) : screen === "profile" ? (
       <ProfileScreen />
     ) : screen === "notifications" ? (
       <NotificationsScreen
@@ -124,7 +131,8 @@ export function GameShellView({
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      fullBleed={screen === "world"}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : undefined}
+      fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
         energy: me.energy,
@@ -150,7 +158,7 @@ export function GameShellView({
 
 /** Picks the right screen: sign in, make a player, or play. */
 export function Game({
-  initialScreen = DEFAULT_DESTINATION,
+  initialScreen = HOME_DESTINATION,
   initialNotificationsOpen = false,
 }: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -246,6 +254,7 @@ export function Game({
       notifications={notifications}
       notificationsOpen={notificationsOpen}
       place={lastRegionZoneRef.current ?? undefined}
+      placeName={here?.regionLabel}
       now={now}
       onNavigate={handleNavigate}
       onOpenNotifications={handleToggleNotifications}

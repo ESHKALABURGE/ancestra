@@ -9,6 +9,9 @@ import { StatusBar, type StatusBarProps } from "./StatusBar";
 /** The signature adventure button, centred and raised in the phone dock (screens.md §3). */
 export const FEATURED_DESTINATION = "world";
 
+/** The first page: your team where you are in the world. The little house in the header leads there, not the menu. */
+export const HOME_DESTINATION = "home";
+
 /** The five menu destinations with their pixel icons, in dock order (screens.md §3). */
 export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) => ({
   ...item,
@@ -168,6 +171,7 @@ export function AppShellView({
       </a>
       <PageFrame
         title={title ?? destinationLabel(activeId) ?? ""}
+        onHome={onNavigate && activeId !== HOME_DESTINATION ? () => onNavigate(HOME_DESTINATION) : undefined}
         status={
           <StatusBar
             {...status}

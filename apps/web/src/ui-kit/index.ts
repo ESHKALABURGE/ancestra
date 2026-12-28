@@ -18,6 +18,7 @@ export {
   AppShellView,
   APP_MENU,
   FEATURED_DESTINATION,
+  HOME_DESTINATION,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
   attachSidebarShortcut,
