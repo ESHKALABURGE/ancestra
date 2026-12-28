@@ -1,3 +1,4 @@
+import type { CreatureSkill } from "../../packages/contracts/src/index.ts";
 import { allSkills, type Candidate } from "./candidate";
 import type { Play } from "./cores";
 import { kindOf } from "./effectsHappen";
@@ -26,11 +27,26 @@ export async function suggestCombinations(world: Candidate, play: Play): Promise
   return best.flatMap(({ combination, wins }) => {
     const [least, most] = LIMITS.combinations.wins;
     const payoff = combination[0][0];
+    // Two skills that each help the other would come twice, the other way round.
+    const skills = [...new Set(combination.flat())].sort().join();
     // A little inside the limits, and every one about another skill.
-    if (wins < least + 2 || wins > most - 2 || used.has(payoff)) return [];
-    used.add(payoff);
+    if (wins < least + 2 || wins > most - 2 || used.has(payoff) || used.has(skills)) return [];
+    used.add(payoff).add(skills);
     return [{ combination, winsInAHundred: Number(wins.toFixed(1)) }];
   });
+}
+
+const ON_ENEMIES = ["oneEnemy", "allEnemies"];
+const ON_FRIENDS = ["oneAlly", "allAllies"];
+/**
+ * True when what a helper does can land on the creature the payoff looks at. `same` is when one creature has both.
+ * A shield a friend puts on itself, say, never helps a skill that looks for a shield on its own user.
+ */
+function reaches({ target, strongerIf }: CreatureSkill, helper: CreatureSkill, same: boolean): boolean {
+  const harmful = ["burn", "poison", "speedDown", "expose", "stun"].includes(strongerIf!.has);
+  if (strongerIf!.who === "target" && ON_ENEMIES.includes(target)) return harmful && ON_ENEMIES.includes(helper.target);
+  // What helps lands on the user of a skill on enemies (content/classes/README.md), so only its own creature gets it.
+  return !harmful && (ON_FRIENDS.includes(helper.target) || same);
 }
 
 /** The combinations worth trying. Each one starts with the skill that hits harder. */
@@ -41,9 +57,10 @@ function possible(world: Candidate): Combination[] {
   return payoffs.flatMap((payoff) => {
     const helpers = skills.filter(({ id, effects }) => id !== payoff.id && effects.some((effect) => kindOf(effect) === payoff.strongerIf!.has));
     // One creature that does it all by itself, three times over.
-    const alone = helpers.filter(({ classId, part }) => classId === payoff.classId && part !== payoff.part).map(({ id }) => [[payoff.id, id], [payoff.id, id], [payoff.id, id]]);
+    const alone = helpers.filter((helper) => helper.classId === payoff.classId && helper.part !== payoff.part && reaches(payoff, helper, true)).map(({ id }) => [[payoff.id, id], [payoff.id, id], [payoff.id, id]]);
     // Two others that make it true.
-    const together = helpers.flatMap((one, i) => helpers.slice(i + 1).map((other) => [[payoff.id], [one.id], [other.id]]));
+    const others = helpers.filter((helper) => reaches(payoff, helper, false));
+    const together = others.flatMap((one, i) => others.slice(i + 1).map((other) => [[payoff.id], [one.id], [other.id]]));
     const all = [...alone, ...together];
     // Evenly out of the whole list, so that no class is left out.
     return all.filter((_, i) => i % Math.ceil(all.length / Math.max(1, each)) === 0);
