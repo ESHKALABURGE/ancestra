@@ -42,6 +42,11 @@ test("every creature is named by its side, its class and its place on its side",
   });
 });
 
+test("a boss is called by its own name alone, and its helpers keep their places", () => {
+  const boss = { ...creature("wild-1", "wild", "Cedar"), name: "Old Test" };
+  expect(creatureNames([boss, creature("wild-2", "wild", "Cedar")])).toEqual({ "wild-1": "Old Test", "wild-2": "Wild Cedar 2" });
+});
+
 test("two creatures of the same class never share a name, on one side or across the two", () => {
   const same = ["a", "b", "c"].flatMap((id) => [creature(`mine-${id}`, "player", "Alder"), creature(`wild-${id}`, "wild", "Alder")]);
   const given = Object.values(creatureNames(same));
