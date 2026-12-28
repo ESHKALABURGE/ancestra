@@ -237,8 +237,8 @@ describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log d
   test("the clock, giving up and the cards of the next creature have their place on a phone", () => {
     // The stage, the six cards and their sizes are the ones of every fight: BattleCaptureCollection.phone.test.tsx.
     const phone = mediaBlock(fightScreenCss, PHONE_QUERY);
-    expect(rule(phone, ".anc-b-clock")).toContain("env(safe-area-inset-top");
-    expect(rule(phone, ".anc-b-missed")).toContain("env(safe-area-inset-top");
+    // On the stage's own ground, under the effects, the signs and the messages.
+    expect(rule(phone, ".anc-b-clock, .anc-b-missed")).toContain("grid-area: 2 / 1 / 3 / 2; top: auto;");
     expect(rule(phone, ".anc-b-shell--going .anc-b-run .anc-ask")).toContain("left: 12px; right: 12px;");
     expect(rule(phone, ".anc-b-deck--waiting .anc-b-say")).toContain("position: static");
   });

@@ -364,9 +364,11 @@ export const fightScreenCss = `
   /* The longest names just fit, also on the narrowest phones. */
   .anc-b-hand .anc-mini__name { margin: 0 -4px; font-size: min(0.75rem, 10.9cqw); white-space: nowrap; }
 
-  .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
+  /* On the ground between the two teams: higher up are effects, signs and messages. */
+  .anc-b-clock, .anc-b-missed { grid-area: 2 / 1 / 3 / 2; top: auto; bottom: 10px; }
+  .anc-b-clock { width: 58px; height: 58px; border-width: 5px; }
   .anc-b-clock b { font-size: 1.25rem; }
-  .anc-b-missed { top: calc(133px + env(safe-area-inset-top, 0px)); padding: 1px 10px; font-size: 0.8rem; }
+  .anc-b-missed { bottom: 74px; padding: 1px 10px; font-size: 0.8rem; }
   .anc-b-deck--waiting .anc-b-say { position: static; height: auto; }
   .anc-b-shell--going .anc-b-run .anc-ask { position: fixed; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top, 0px)); width: auto; }
   .anc-b-met__choices:has(.anc-ask) { grid-template-columns: minmax(0, 1fr); }

@@ -128,7 +128,7 @@ export const fightMomentsCss = `
   .anc-b-call__on[data-many] > span + span { margin-left: -12px; }
   .anc-b-call .anc-b-used { width: 46px; height: 34px; }
   .anc-b-call .anc-b-arrow { width: 11px; height: 14px; }
-  .anc-b-shell:has(.anc-b-call) .anc-b-clock, .anc-b-shell:has(.anc-b-call) .anc-b-missed { transform: translate(-50%, 62px); }
+  .anc-b-shell:has(.anc-b-call) .anc-b-clock, .anc-b-shell:has(.anc-b-call) .anc-b-missed { transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .anc-b-wilds li, .anc-b-open, .anc-b-open__sign, .anc-b-open li, .anc-b-call, .anc-b-shell--opening .anc-b-team .anc-b-figure, .anc-b-shell--opening .anc-b-plate { animation: none; }
