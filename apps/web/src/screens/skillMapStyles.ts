@@ -54,16 +54,17 @@ export const skillMapCss = `
 .anc-map-faces button > span:last-child:not(.anc-map-face) { max-width: 150px; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 12px #000; }
 .anc-map-faces button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 1px; }
 @media (hover: hover) { .anc-map-faces button:hover .anc-map-face { opacity: 1; } }
-.anc-map-beside { display: grid; gap: 5px; width: 100%; }
-.anc-map-beside p { display: grid; grid-template-columns: minmax(0, 1fr) 2ch minmax(60px, 1.1fr) minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; font-variant-numeric: tabular-nums; }
+.anc-map-beside { display: grid; grid-template-columns: fit-content(42%) auto minmax(36px, 1fr) auto; align-items: center; gap: 5px 12px; width: min(420px, 100%); font-variant-numeric: tabular-nums; }
+.anc-map-beside p { display: contents; }
 .anc-map-beside b { overflow: hidden; font-size: 1.1rem; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-.anc-map-beside small { overflow: hidden; text-align: left; white-space: nowrap; }
+.anc-map-beside small { text-align: left; white-space: nowrap; }
 .anc-map-beside__way { height: 9px; border-radius: 9px; background: #0d0807; box-shadow: inset 0 1px 2px #000, 0 0 0 1.5px #6b4a2c; overflow: hidden; }
 .anc-map-beside__way > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(#FFE17D, #C98A2C); }
 
 .anc-map-xp { fill: none; stroke: color-mix(in srgb, var(--c) 62%, #ffe7ae); stroke-width: 4.5; stroke-linecap: round; }
 .anc-map-mine { fill: none; stroke: #e6e0d6; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 7; opacity: 0.8; }
 .anc-map-hub .anc-map-yours { font: 800 20px var(--anc-font-body); fill: #d9d3c8; paint-order: stroke; stroke: #0a0606; stroke-width: 6px; }
+.anc-map-core .anc-map-whose { font: 800 20px var(--anc-font-heading); fill: #FFE17D; }
 
 .anc-map-met { fill: url(#anc-map-met); stroke: #0b0605; stroke-width: 1.5; }
 .anc-map-cut { fill: #0d0807; stroke: #000; stroke-width: 1; }
@@ -110,16 +111,18 @@ export const skillMapCss = `
   .anc-map--whole h2 { visibility: hidden; }
   .anc-map-faces { pointer-events: auto; }
   .anc-map--whole .anc-map-faces { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); }
+  /* with more than six skills one of them points up, and the corner is free */
+  .anc-map--whole.anc-map--many .anc-map-faces { left: 90px; transform: none; }
 }
 @media (max-width: ${breakpoints.laptop - 0.02}px) {
   /* the whole map lies under its words here, larger than the screen, and a finger moves it */
   .anc-map--whole .anc-map__stage { grid-area: 1 / 1 / -1 / -1; display: grid; place-content: safe center; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
   .anc-map--whole .anc-map__stage::-webkit-scrollbar { display: none; }
-  .anc-map--whole .anc-map__head { grid-row: 1; grid-column: 1; }
-  .anc-map--whole .anc-map__foot { grid-row: 3; grid-column: 1; }
+  .anc-map--whole .anc-map__head { grid-row: 1; grid-column: 1; padding-bottom: 22px; background: linear-gradient(rgba(0, 0, 0, 0.72) 45%, transparent); }
+  .anc-map--whole .anc-map__foot { grid-row: 3; grid-column: 1; background: linear-gradient(transparent, rgba(0, 0, 0, 0.72) 55%); }
   .anc-map--whole .anc-map__head, .anc-map--whole .anc-map__foot { pointer-events: none; }
-  .anc-map--whole .anc-map__head > * { pointer-events: auto; }
-  .anc-map__board--tall { width: calc(min(100cqw, (100cqh - 200px) * 590 / 760) * 2); height: auto; aspect-ratio: 1180 / 1520; margin-bottom: 74px; overflow: hidden; }
+  .anc-map--whole .anc-map__head > :not(h2) { pointer-events: auto; }
+  .anc-map__board--tall { width: calc(min(100cqw, (100cqh - 200px) * 590 / 760) * 2); height: auto; aspect-ratio: 1180 / 1520; overflow: hidden; background: url("${stone}") center / cover; }
   .anc-map__board--tall > .anc-covered { width: 100%; aspect-ratio: auto; height: 100%; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
@@ -128,13 +131,15 @@ export const skillMapCss = `
   .anc-map-faces { gap: 0; }
   .anc-map-faces button { padding: 0 3px; }
   .anc-map-faces button > span:last-child:not(.anc-map-face) { display: none; }
-  .anc-map-beside p { gap: 8px; }
+  .anc-map-beside { column-gap: 8px; }
+  .anc-map__read .anc-map-beside b { font-size: 0.98rem; }
   .anc-map__foot { gap: 8px; padding: 0 12px 26px; }
   .anc-map__read { flex: 1; height: 106px; gap: 1px; font-size: 0.98rem; line-height: 1.25; }
   .anc-map__read b { font-size: 1.05rem; line-height: 1.2; }
   .anc-map__read small { font-size: 0.86rem; line-height: 1.25; }
 }
-@media (prefers-reduced-motion: reduce) { .anc-map__svg { animation: none; } .anc-covered__mist > canvas, .anc-covered > i, .anc-map__hush { animation: none; } .anc-covered__stone { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-map__svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-covered__mist > canvas, .anc-covered > i, .anc-map__hush { animation: none; } .anc-covered__stone { transition: none; } }
 `;
 
 export function SkillMapStyles() {

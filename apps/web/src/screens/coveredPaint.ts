@@ -49,7 +49,7 @@ const ROOT = 2;
 const ROCK = 3;
 const SLAB = 4;
 const COLOURS: Record<number, readonly [number, number, number]> = {
-  [METAL]: [104, 81, 52],
+  [METAL]: [92, 72, 47],
   [ROOT]: [70, 53, 39],
   [ROCK]: [86, 72, 60],
   [SLAB]: [82, 67, 54],
@@ -81,6 +81,7 @@ export function paintCovered(path: CoveredPath, scale: number): Painted {
   // How far every spot is from the path, and how far along the path it is.
   const away = new Float32Array(size).fill(99);
   const along = new Float32Array(size);
+  const side = new Int8Array(size);
   let gone = 0;
   path.lines.forEach((line, which) => {
     for (let index = 0; index + 1 < line.length; index++) {
@@ -93,6 +94,7 @@ export function paintCovered(path: CoveredPath, scale: number): Painted {
         if (far >= away[spot]!) return;
         away[spot] = far;
         along[spot] = gone + t * long;
+        side[spot] = dx * (y - ay) - dy * (x - ax) < 0 ? -1 : 1;
       });
       gone += long;
     }
@@ -109,13 +111,31 @@ export function paintCovered(path: CoveredPath, scale: number): Painted {
   const what = new Uint8Array(size);
   const there = new Float32Array(size);
 
-  // The path: a channel with a worn rim, and what is left of a band of metal in it.
+  // Two of three are an old road of slabs, of which some are gone. The others are a channel with a worn rim, and what is
+  // left of a band of metal in it.
+  const paved = path.seed % 3 !== 0;
   for (let py = 0, spot = 0; py < height; py++) {
     for (let px = 0; px < width; px++, spot++) {
       const raw = away[spot]!;
       if (raw >= 28) continue;
       const [x, y] = [left + px / scale, top + py / scale];
       const far = raw + (cloud(x * 1.9, y * 1.9) - 0.5) * 5.5 + (cloud(x * 0.6 + 90, y * 0.6) - 0.5) * 5;
+      if (paved) {
+        const step = along[spot]! / 24 + cloud(along[spot]! * 0.22, path.seed * 9) * 1.6 + (cloud(x * 1.1, y * 1.1 + 60) - 0.5) * 0.5;
+        const slab = Math.floor(step);
+        const joint = Math.min(step - slab, 1 - step + slab) * 22;
+        const own = cloud(slab * 37.3 + path.seed * 11, slab * 53.7 + 9);
+        // Some are two stones side by side, and of those one may be gone too.
+        const cut = cloud(slab * 19.1 + 5, slab * 71.3 + path.seed) - 0.5;
+        const twice = Math.abs(cut) > 0.13;
+        const across = raw * side[spot]! - cut * 16 + (cloud(x * 1.3 + 30, y * 1.3) - 0.5) * 4;
+        const stone = twice && across > 0 ? cloud(slab * 43.9, slab * 29.7 + path.seed * 5) : own;
+        const lies = stone > 0.32 ? rise(1, -1.5, far - 11.5 - stone * 3.5) * rise(0.7, 3, joint) * (twice ? rise(0.5, 2.4, Math.abs(across)) : 1) : 0;
+        high[spot] = -4.5 * rise(18, 12, far) + lies * (4 + stone * 6);
+        there[spot] = rise(24, 14, far);
+        if (lies > 0.3) what[spot] = SLAB;
+        continue;
+      }
       const deep = rise(10.5, 5.5, far);
       high[spot] = -7 * deep + 1.8 * Math.exp(-(((far - 13) / 3.2) ** 2));
       there[spot] = rise(22, 10, far);

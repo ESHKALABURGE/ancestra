@@ -13,9 +13,9 @@ export type PvpPage = (typeof PVP_PAGES)[number]["id"];
 
 /**
  * One sheet with three pages (#131, #134): `children` are the challenges. The PvP destination remembers which page is
- * open, so a player returns to the tournament after a tournament match.
+ * open, so a player returns to the tournament after a tournament match. `lookedAt` is whose record was open last.
  */
-export function PvpPages({ page, onPage, now, children }: { page: PvpPage; onPage: (page: PvpPage) => void; now: number; children: ReactNode }) {
+export function PvpPages({ page, onPage, now, lookedAt, onMap, children }: { page: PvpPage; onPage: (page: PvpPage) => void; now: number; lookedAt?: string | null; onMap?: (playerId: string) => void; children: ReactNode }) {
   return (
     <div className="anc-pn anc-pv">
       <PvpHallStyles />
@@ -26,7 +26,7 @@ export function PvpPages({ page, onPage, now, children }: { page: PvpPage; onPag
           </button>
         ))}
       </nav>
-      {page === "tournament" ? <PvpTournament now={now} /> : page === "record" ? <PvpRecord /> : children}
+      {page === "tournament" ? <PvpTournament now={now} /> : page === "record" ? <PvpRecord startWith={lookedAt} onMap={onMap} /> : children}
     </div>
   );
 }

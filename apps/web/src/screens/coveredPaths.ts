@@ -105,7 +105,7 @@ function onePath(seed: number, { near, out, far, long, kind, reach: [wide, high]
   const start: Point = [Math.cos(near) * 96, Math.sin(near) * 96];
   const [dx, dy] = [end[0] - via[0], end[1] - via[1]];
   const span = Math.hypot(dx, dy);
-  const sway = any(0.05, 0.13) * (next() < 0.5 ? -1 : 1);
+  const sway = (long && kind === "gate" ? 0.5 : 1) * any(0.05, 0.12) * (next() < 0.5 ? -1 : 1);
   const bend = (along: number, off: number): Point => [via[0] + dx * along - dy * off, via[1] + dy * along + dx * off];
   const trunk = through([start, via, bend(0.36, sway), bend(0.7, -sway * 0.7), end]);
   const lines = [trunk];
