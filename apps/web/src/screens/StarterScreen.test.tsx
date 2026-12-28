@@ -1,46 +1,45 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import briarothClass from "../../../../content/classes/briaroth.json";
+import emberothClass from "../../../../content/classes/emberoth.json";
+import gravornClass from "../../../../content/classes/gravorn.json";
+import noctharnClass from "../../../../content/classes/noctharn.json";
+import thaluneClass from "../../../../content/classes/thalune.json";
+import zephyrnClass from "../../../../content/classes/zephyrn.json";
+import { PART_SLOT_META } from "../ui-kit";
 import type { Starter } from "./CreatePlayerScreen";
 import {
   CLASS_LINEAGE_LORE,
   resolveStarterLore,
   resolveStarterSkillCards,
   resolveStarterSkillDescription,
-  STARTER_SKILL_DESCRIPTIONS,
   StarterScreen,
 } from "./StarterScreen";
 import { starterScreenCss } from "./starterScreenStyles";
 
-const textOf = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const textOf = (html: string) =>
+  html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+
+const CLASS_FILES = [briarothClass, emberothClass, gravornClass, noctharnClass, thaluneClass, zephyrnClass] as const;
+
+const DESCRIPTION_BY_ID = new Map<string, string>(
+  CLASS_FILES.flatMap((classFile) => classFile.skills.map((skill) => [skill.id, skill.description] as const)),
+);
+
+function descriptionOf(skillId: string): string {
+  const found = DESCRIPTION_BY_ID.get(skillId);
+  if (!found) throw new Error(`Missing skill description in content/classes for ${skillId}`);
+  return found;
+}
 
 const EMBEROTH_STARTER: Starter = {
   className: "Emberoth",
   skills: [
-    {
-      part: "crown",
-      name: "Ember Circlet",
-      description: "A ring of embers settles over every enemy, and they take more damage for a short time.",
-    },
-    {
-      part: "eyes",
-      name: "Spark Glance",
-      description: "A sharp look throws a spark at one enemy, and this creature deals more damage for a short time.",
-    },
-    {
-      part: "arms",
-      name: "Ember Claws",
-      description: "Hot claws hit one enemy and leave it burning.",
-    },
-    {
-      part: "mantle",
-      name: "Smoke Cloak",
-      description: "Hits one enemy, then vanishes in smoke, so enemies cannot choose this creature for a turn.",
-    },
-    {
-      part: "tail",
-      name: "Spark Trail",
-      description: "Races off in a shower of sparks. This creature is much faster for a few turns.",
-    },
+    { part: "crown", name: "Ember Circlet", description: descriptionOf("ember-circlet") },
+    { part: "eyes", name: "Spark Glance", description: descriptionOf("spark-glance") },
+    { part: "arms", name: "Ember Claws", description: descriptionOf("ember-claws") },
+    { part: "mantle", name: "Smoke Cloak", description: descriptionOf("smoke-cloak") },
+    { part: "tail", name: "Spark Trail", description: descriptionOf("spark-trail") },
   ],
 };
 
@@ -49,61 +48,61 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
   {
     className: "Gravorn",
     skills: [
-      { part: "crown", name: "Pebble Ring", description: STARTER_SKILL_DESCRIPTIONS["pebble-ring"] },
-      { part: "eyes", name: "Slate Stare", description: STARTER_SKILL_DESCRIPTIONS["slate-stare"] },
-      { part: "arms", name: "Slate Blades", description: STARTER_SKILL_DESCRIPTIONS["slate-blades"] },
-      { part: "mantle", name: "Pebble Coat", description: STARTER_SKILL_DESCRIPTIONS["pebble-coat"] },
-      { part: "tail", name: "Slate Tail", description: STARTER_SKILL_DESCRIPTIONS["slate-tail"] },
+      { part: "crown", name: "Pebble Ring", description: descriptionOf("pebble-ring") },
+      { part: "eyes", name: "Slate Stare", description: descriptionOf("slate-stare") },
+      { part: "arms", name: "Slate Blades", description: descriptionOf("slate-blades") },
+      { part: "mantle", name: "Pebble Coat", description: descriptionOf("pebble-coat") },
+      { part: "tail", name: "Slate Tail", description: descriptionOf("slate-tail") },
     ],
   },
   {
     className: "Thalune",
     skills: [
-      { part: "crown", name: "Dew Drops", description: STARTER_SKILL_DESCRIPTIONS["dew-drops"] },
-      { part: "eyes", name: "Stream Gaze", description: STARTER_SKILL_DESCRIPTIONS["stream-gaze"] },
-      { part: "arms", name: "Dew Ribbons", description: STARTER_SKILL_DESCRIPTIONS["dew-ribbons"] },
-      { part: "mantle", name: "Dew Veil", description: STARTER_SKILL_DESCRIPTIONS["dew-veil"] },
-      { part: "tail", name: "Dew Trail", description: STARTER_SKILL_DESCRIPTIONS["dew-trail"] },
+      { part: "crown", name: "Dew Drops", description: descriptionOf("dew-drops") },
+      { part: "eyes", name: "Stream Gaze", description: descriptionOf("stream-gaze") },
+      { part: "arms", name: "Dew Ribbons", description: descriptionOf("dew-ribbons") },
+      { part: "mantle", name: "Dew Veil", description: descriptionOf("dew-veil") },
+      { part: "tail", name: "Dew Trail", description: descriptionOf("dew-trail") },
     ],
   },
   {
     className: "Zephyrn",
     skills: [
-      { part: "crown", name: "Breath Plume", description: STARTER_SKILL_DESCRIPTIONS["breath-plume"] },
-      { part: "eyes", name: "Breeze Eyes", description: STARTER_SKILL_DESCRIPTIONS["breeze-eyes"] },
-      { part: "arms", name: "Breath Fins", description: STARTER_SKILL_DESCRIPTIONS["breath-fins"] },
-      { part: "mantle", name: "Breeze Scarf", description: STARTER_SKILL_DESCRIPTIONS["breeze-scarf"] },
-      { part: "tail", name: "Breath Ribbon", description: STARTER_SKILL_DESCRIPTIONS["breath-ribbon"] },
+      { part: "crown", name: "Breath Plume", description: descriptionOf("breath-plume") },
+      { part: "eyes", name: "Breeze Eyes", description: descriptionOf("breeze-eyes") },
+      { part: "arms", name: "Breath Fins", description: descriptionOf("breath-fins") },
+      { part: "mantle", name: "Breeze Scarf", description: descriptionOf("breeze-scarf") },
+      { part: "tail", name: "Breath Ribbon", description: descriptionOf("breath-ribbon") },
     ],
   },
   {
     className: "Noctharn",
     skills: [
-      { part: "crown", name: "Dusk Ears", description: STARTER_SKILL_DESCRIPTIONS["dusk-ears"] },
-      { part: "eyes", name: "Shadow Stare", description: STARTER_SKILL_DESCRIPTIONS["shadow-stare"] },
-      { part: "arms", name: "Dusk Claws", description: STARTER_SKILL_DESCRIPTIONS["dusk-claws"] },
-      { part: "mantle", name: "Shadow Shroud", description: STARTER_SKILL_DESCRIPTIONS["shadow-shroud"] },
-      { part: "tail", name: "Dusk Tail", description: STARTER_SKILL_DESCRIPTIONS["dusk-tail"] },
+      { part: "crown", name: "Dusk Ears", description: descriptionOf("dusk-ears") },
+      { part: "eyes", name: "Shadow Stare", description: descriptionOf("shadow-stare") },
+      { part: "arms", name: "Dusk Claws", description: descriptionOf("dusk-claws") },
+      { part: "mantle", name: "Shadow Shroud", description: descriptionOf("shadow-shroud") },
+      { part: "tail", name: "Dusk Tail", description: descriptionOf("dusk-tail") },
     ],
   },
   {
     className: "Briaroth",
     skills: [
-      { part: "crown", name: "Seed Cap", description: STARTER_SKILL_DESCRIPTIONS["seed-cap"] },
-      { part: "eyes", name: "Seed Eyes", description: STARTER_SKILL_DESCRIPTIONS["seed-eyes"] },
-      { part: "arms", name: "Sprout Fists", description: STARTER_SKILL_DESCRIPTIONS["sprout-fists"] },
-      { part: "mantle", name: "Sprout Cloak", description: STARTER_SKILL_DESCRIPTIONS["sprout-cloak"] },
-      { part: "tail", name: "Sprout Tail", description: STARTER_SKILL_DESCRIPTIONS["sprout-tail"] },
+      { part: "crown", name: "Seed Cap", description: descriptionOf("seed-cap") },
+      { part: "eyes", name: "Seed Eyes", description: descriptionOf("seed-eyes") },
+      { part: "arms", name: "Sprout Fists", description: descriptionOf("sprout-fists") },
+      { part: "mantle", name: "Sprout Cloak", description: descriptionOf("sprout-cloak") },
+      { part: "tail", name: "Sprout Tail", description: descriptionOf("sprout-tail") },
     ],
   },
   {
     className: "Wanderyn",
     skills: [
-      { part: "crown", name: "Spark Tuft", description: STARTER_SKILL_DESCRIPTIONS["spark-tuft"] },
-      { part: "eyes", name: "Dew Eyes", description: STARTER_SKILL_DESCRIPTIONS["dew-eyes"] },
-      { part: "arms", name: "Pebble Knuckles", description: STARTER_SKILL_DESCRIPTIONS["pebble-knuckles"] },
-      { part: "mantle", name: "Breath Wisps", description: STARTER_SKILL_DESCRIPTIONS["breath-wisps"] },
-      { part: "tail", name: "Seed Rattle", description: STARTER_SKILL_DESCRIPTIONS["seed-rattle"] },
+      { part: "crown", name: "Spark Tuft", description: descriptionOf("spark-tuft") },
+      { part: "eyes", name: "Dew Eyes", description: descriptionOf("dew-eyes") },
+      { part: "arms", name: "Pebble Knuckles", description: descriptionOf("pebble-knuckles") },
+      { part: "mantle", name: "Breath Wisps", description: descriptionOf("breath-wisps") },
+      { part: "tail", name: "Seed Rattle", description: descriptionOf("seed-rattle") },
     ],
   },
 ];
@@ -151,7 +150,7 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     expect(words).toContain("In Your Team");
     expect(html).toContain("anc-class-badge--emberoth");
     expect(html).toContain('data-starter-lore-plaque="true"');
-    expect(words).toContain(CLASS_LINEAGE_LORE.emberoth);
+    expect(words).toContain(emberothClass.theme);
     expect(words).toContain("Strong vs Briaroth");
     expect(words).toContain("Weak vs Thalune");
     expect(words).toContain("Start playing");
@@ -191,13 +190,18 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     }
   });
 
-  test("falls back to canonical starter skill descriptions from content/classes when payload omits description", () => {
+  test("prioritizes server skill description when provided and falls back to the part slot hint when blank", () => {
+    const serverDescription = "Custom server copy.";
+    expect(
+      resolveStarterSkillDescription({ part: "crown", name: "Dew Drops", description: `  ${serverDescription}  ` }),
+    ).toBe(serverDescription);
+
     const sparseStarter: Starter = {
       className: "Thalune",
       skills: [
         { part: "crown", name: "Dew Drops", description: "" },
         { part: "eyes", name: "Stream Gaze", description: "   " },
-        { part: "arms", name: "Dew Ribbons", description: "" },
+        { part: "arms", name: "Dew Ribbons", description: serverDescription },
         { part: "mantle", name: "Dew Veil", description: "" },
         { part: "tail", name: "Dew Trail", description: "" },
       ],
@@ -205,28 +209,24 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
 
     const cards = resolveStarterSkillCards(sparseStarter);
     expect(cards.map((c) => c.skillId)).toEqual(["dew-drops", "stream-gaze", "dew-ribbons", "dew-veil", "dew-trail"]);
-    expect(cards[0].description).toBe(STARTER_SKILL_DESCRIPTIONS["dew-drops"]);
-    expect(cards[1].description).toBe(STARTER_SKILL_DESCRIPTIONS["stream-gaze"]);
+    expect(cards[0].description).toBe(`${PART_SLOT_META.crown.label} skill. ${PART_SLOT_META.crown.roleHint}.`);
+    expect(cards[1].description).toBe(`${PART_SLOT_META.eyes.label} skill. ${PART_SLOT_META.eyes.roleHint}.`);
+    expect(cards[2].description).toBe(serverDescription);
 
     const html = renderToStaticMarkup(<StarterScreen starter={sparseStarter} onContinue={() => {}} />);
     const words = textOf(html);
-    expect(words).toContain(STARTER_SKILL_DESCRIPTIONS["dew-drops"]);
-    expect(words).toContain(STARTER_SKILL_DESCRIPTIONS["dew-trail"]);
-
-    // Server description still wins whenever provided
-    expect(
-      resolveStarterSkillDescription({ part: "crown", name: "Dew Drops", description: "Custom server copy." }, "dew-drops"),
-    ).toBe("Custom server copy.");
+    expect(words).toContain(`${PART_SLOT_META.crown.label} skill. ${PART_SLOT_META.crown.roleHint}.`);
+    expect(words).toContain(`${PART_SLOT_META.tail.label} skill. ${PART_SLOT_META.tail.roleHint}.`);
+    expect(words).toContain(serverDescription);
   });
 
-  test("renders official canon lineage lore and zero em dashes across all First Six classes and Wanderyn", () => {
-    expect(Object.keys(STARTER_SKILL_DESCRIPTIONS)).toHaveLength(60);
+  test("loads official lineage lore directly from each class file with zero em dashes across all classes", () => {
+    for (const classFile of CLASS_FILES) {
+      expect(resolveStarterLore(classFile.id)).toBe(classFile.theme);
+    }
 
     for (const loreText of Object.values(CLASS_LINEAGE_LORE)) {
       expect(loreText).not.toContain("\u2014");
-    }
-    for (const desc of Object.values(STARTER_SKILL_DESCRIPTIONS)) {
-      expect(desc).not.toContain("\u2014");
     }
 
     for (const starter of ALL_STARTER_SAMPLES) {
