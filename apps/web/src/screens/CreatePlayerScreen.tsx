@@ -26,6 +26,8 @@ export type Starter = FunctionReturnType<typeof api.players.create>;
 export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => void }) {
   const classes = useQuery(api.players.starterChoices);
   const [classId, setClassId] = useState("");
+  const joining = useQuery(api.players.joining);
+  const [inviteCode, setInviteCode] = useState("");
   const create = useMutation(api.players.create);
   const [displayName, setDisplayName] = useState("");
   const [resetTime, setResetTime] = useState("");
@@ -37,7 +39,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   const selectedChoice = classes?.find(({ id }) => id === classId);
   const className = selectedChoice?.name;
   const selectedParts = isRootClassId(classId) ? DEFAULT_CLASS_PARTS[classId] : [];
-  const identityReady = displayName.trim().length > 0 && resetTime.length > 0;
+  const identityReady = displayName.trim().length > 0 && resetTime.length > 0 && (joining !== "code" || inviteCode.trim().length > 0);
   const ancestorReady = classId.length > 0;
 
   return (
@@ -137,6 +139,22 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                     <strong>You cannot change it later.</strong>
                   </p>
                 </div>
+
+                {joining === "code" && (
+                  <div className="anc-ob-subpanel">
+                    <RpgInput
+                      id="invite-code"
+                      label="Your invite code"
+                      required
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={inviteCode}
+                      onChange={(event) => setInviteCode(event.target.value)}
+                    />
+                    <p className="anc-ob-clock-note">Whoever invited you has it.</p>
+                  </div>
+                )}
               </div>
             </fieldset>
 
@@ -247,7 +265,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
             </fieldset>
 
             <p role="alert" className="anc-ob-alert">
-              {message}
+              {message ?? (joining === "closed" ? "New players cannot join right now." : null)}
             </p>
 
             {/* Stage 3: Dramatic Carved Confirmation Banner or Submit Strip */}
@@ -293,7 +311,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
                       variant="primary"
                       onClick={() => {
                         setAsking(false);
-                        void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId })));
+                        void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId, ...(joining === "code" ? { inviteCode } : {}) })));
                       }}
                     >
                       Yes, make my player

@@ -8,11 +8,17 @@ import { AppShell, AppShellView, StatusBar } from "../ui-kit";
 import { Game, GameShellView } from "./Game";
 import {
   buildProfileView,
+  formatPassportDisputed,
   ProfileScreen,
   ProfileScreenView,
   resolveServerDisputed,
   type ServerProfilePlayer,
 } from "./ProfileScreen";
+import {
+  mountProfileScreenStyles,
+  PROFILE_STYLE_ID,
+  profileScreenCss,
+} from "./profileScreenStyles";
 
 const signOutMock = vi.fn();
 
@@ -33,6 +39,7 @@ type Me = FunctionReturnType<typeof api.players.me>;
 type TaskList = FunctionReturnType<typeof api.tasks.list>;
 type RecordResult = FunctionReturnType<typeof api.record.mine>;
 type DisputedResult = FunctionReturnType<typeof api.disputed.mine>;
+type ErrorsResult = FunctionReturnType<typeof api.errors.latest>;
 
 interface ServerState {
   me?: Me | ServerProfilePlayer | null;
@@ -41,6 +48,7 @@ interface ServerState {
   recordOfPlayer?: Record<string, RecordResult>;
   disputedMine?: DisputedResult;
   disputedOfPlayer?: Record<string, DisputedResult>;
+  errorsLatest?: ErrorsResult;
 }
 
 const serverSays = (state: ServerState) =>
@@ -61,7 +69,7 @@ const serverSays = (state: ServerState) =>
     }
     if (name === "feed:latest") return [];
     if (name === "fights:endedWithoutYou") return [];
-    if (name === "errors:latest") return null;
+    if (name === "errors:latest") return state.errorsLatest ?? null;
     throw new Error(`Unexpected query in ProfileScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
 
@@ -395,5 +403,174 @@ describe("ProfileScreen live api.disputed.mine / api.disputed.ofPlayer (#504 / #
         .replace(/<p class="anc-profile__reset-time">—<\/p>/g, ""),
     );
     expect(proseOnly).not.toContain("\u2014");
+  });
+});
+
+describe("ProfileScreen laptop Daylight Shrine Passport styling (#124, D-48, D-82)", () => {
+  test("profileScreenCss defines Daylight Shrine Passport styles with seal avatar, 3-column crests, reduced motion, ref-counted mount/unmount, and zero em dashes", () => {
+    expect(profileScreenCss).toContain('.anc-profile-shell[data-profile-theme="daylight-shrine"]');
+    expect(profileScreenCss).toContain("max-width: 1040px");
+    expect(profileScreenCss).toContain(".anc-profile-passport");
+    expect(profileScreenCss).toContain(".anc-profile-crest--energy");
+    expect(profileScreenCss).toContain(".anc-profile-crest--owed");
+    expect(profileScreenCss).toContain(".anc-profile-crest--level");
+    expect(profileScreenCss).toContain(".anc-profile-crest--disputed");
+    expect(profileScreenCss).toContain("width: 72px");
+    expect(profileScreenCss).toContain("repeat(3, minmax(0, 1fr))");
+    expect(profileScreenCss).toContain("prefers-reduced-motion: reduce");
+    expect(profileScreenCss).not.toContain("\u2014");
+
+    // Verify head injection and clean removal on unmount.
+    const nodes = new Map<string, { id: string; textContent: string | null; remove: () => void }>();
+    const fakeDoc = {
+      head: {
+        appendChild: (el: { id: string; textContent: string | null; remove: () => void }) => {
+          nodes.set(el.id, el);
+          return el;
+        },
+      },
+      getElementById: (id: string) => nodes.get(id) ?? null,
+      createElement: () => {
+        const node = {
+          id: "",
+          textContent: null as string | null,
+          setAttribute: vi.fn(),
+          remove: () => {
+            nodes.delete(node.id);
+          },
+        };
+        return node;
+      },
+    } as unknown as Document;
+
+    const releaseOne = mountProfileScreenStyles(fakeDoc);
+    const releaseTwo = mountProfileScreenStyles(fakeDoc);
+    expect(nodes.has(PROFILE_STYLE_ID)).toBe(true);
+    expect(nodes.get(PROFILE_STYLE_ID)?.textContent).toBe(profileScreenCss);
+    releaseOne();
+    expect(nodes.has(PROFILE_STYLE_ID)).toBe(true);
+    releaseTwo();
+    expect(nodes.has(PROFILE_STYLE_ID)).toBe(false);
+  });
+
+  test("renders Traveler Shrine Passport crest banner, Energy / Total Level / Disputed % plaques, PvP record copy, and Back to Tasks button", () => {
+    serverSays({
+      me: LIVE_ME,
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EXAMPLE,
+    });
+    const onBack = vi.fn();
+    const html = renderToStaticMarkup(<ProfileScreen onBack={onBack} />);
+    const text = read(html);
+
+    expect(html).toContain('data-profile-theme="daylight-shrine"');
+    expect(html).toContain("anc-profile-passport");
+    expect(text).toContain("TRAVELER SHRINE PASSPORT");
+    expect(text).toContain("Shrine Day · 2026-12-28");
+    expect(text).toContain("Daily Energy");
+    expect(text).toContain("140");
+    expect(text).toContain("Total Level");
+    expect(text).toContain("19");
+    expect(text).toContain("Disputed %");
+    expect(text).toContain("5%");
+    expect(html).toContain(">Back to Tasks</button>");
+
+    // Uses neutral PvP record wording and never mentions Colosseum.
+    expect(text).toContain("Your skills, creatures, and PvP record remain sealed in the shrine whenever you step away.");
+    expect(html).not.toContain("Colosseum");
+    expect(html).toContain("anc-profile-gatehouse");
+    expect(html).toContain("anc-button--danger");
+  });
+
+  test("displays negative owed Daily Energy identically to StatusBar instead of clamping to 0", () => {
+    serverSays({
+      me: { ...LIVE_ME, energy: -25 },
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EMPTY,
+    });
+    const html = renderToStaticMarkup(<ProfileScreen />);
+    const text = read(html);
+
+    expect(html).toContain("anc-profile-crest--owed");
+    expect(text).toContain("-25");
+    expect(text).toContain("Owed energy comes off what you earn next");
+    expect(text).toContain("None yet");
+    expect(formatPassportDisputed(SERVER_DISPUTED_EMPTY)).toBe("None yet");
+    expect(formatPassportDisputed(null)).toBe("None yet");
+    expect(formatPassportDisputed(undefined)).toBe("Loading...");
+    expect(formatPassportDisputed(SERVER_DISPUTED_EXAMPLE)).toBe("5%");
+  });
+
+  test("hides own Daily Energy crest and Sign out gatehouse when inspecting another player on laptop", () => {
+    serverSays({
+      me: LIVE_ME,
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EXAMPLE,
+      recordOfPlayer: { "player-2": OTHER_RECORD },
+      disputedOfPlayer: { "player-2": SERVER_DISPUTED_OTHER },
+    });
+    const html = renderToStaticMarkup(
+      <ProfileScreen
+        playerId="player-2"
+        player={{ displayName: "Justin", totalLevel: 27 }}
+        lifeSkills={LIVE_TASKS.lifeSkills}
+      />,
+    );
+    const text = read(html);
+
+    expect(html).toContain("anc-profile-crests--other");
+    expect(text).toContain("TRAVELER SHRINE RECORD");
+    expect(text).toContain("27");
+    expect(text).toContain("12%");
+    expect(text).not.toContain("Daily Energy");
+    expect(html).not.toContain("anc-profile-gatehouse");
+    expect(html).not.toContain("Sign out");
+  });
+
+  test("Game wires Back to Tasks on the Profile screen route", () => {
+    serverSays({
+      me: LIVE_ME,
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EXAMPLE,
+    });
+    const html = renderToStaticMarkup(<Game initialScreen="profile" />);
+    expect(html).toContain('data-profile-theme="daylight-shrine"');
+    expect(html).toContain(">Back to Tasks</button>");
+    expect(html).not.toContain("Colosseum");
+  });
+
+  test("renders SavedErrors (#551) under own Passport for allowed readers and never on another player's profile", () => {
+    serverSays({
+      me: LIVE_ME,
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EXAMPLE,
+      errorsLatest: [],
+    });
+    const ownHtml = renderToStaticMarkup(<ProfileScreen />);
+    expect(ownHtml).toContain("Errors players ran into");
+    expect(ownHtml).toContain("None so far.");
+
+    serverSays({
+      me: LIVE_ME,
+      tasks: LIVE_TASKS,
+      record: LIVE_RECORD,
+      disputedMine: SERVER_DISPUTED_EXAMPLE,
+      recordOfPlayer: { "player-2": OTHER_RECORD },
+      disputedOfPlayer: { "player-2": SERVER_DISPUTED_OTHER },
+      errorsLatest: [],
+    });
+    const otherHtml = renderToStaticMarkup(
+      <ProfileScreen
+        playerId="player-2"
+        player={{ displayName: "Justin", totalLevel: 27 }}
+        lifeSkills={LIVE_TASKS.lifeSkills}
+      />,
+    );
+    expect(otherHtml).not.toContain("Errors players ran into");
   });
 });

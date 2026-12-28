@@ -1,5 +1,18 @@
-// Auto-generated static lookup from content/classes/*.json for zero-latency root-class VFX & modular sprite resolution.
-import type { CreatureClassId, CreaturePartSlot, RootClassId } from "./creatureRegistry";
+// Practice-world visual lookup + Season 1 Seed server-first skill & body-part art resolvers (#522).
+// Season 1 Seed contract (docs/design/season-seed.md §5):
+// Screens ALWAYS prefer server-supplied `name`, `classId`, `rarity`/`rare`, `description`, `originStory`,
+// `artAssetKey`, and `artUrl`/`rareArtUrl`/`partArtUrl` via `resolveSkillCardVisual` and `getPartVisualAsset`.
+// `SKILL_VISUAL_LOOKUP` is retained strictly as a practice-world fallback when server payloads omit those fields.
+import {
+  isCreatureClassId,
+  isRootClassId,
+  type CreatureClassId,
+  type CreaturePartSlot,
+  type CreaturePartSpec,
+  type RootClassId,
+} from "./creatureRegistry";
+
+export type SkillRarity = "common" | "uncommon" | "rare";
 
 export interface SkillVisualInfo {
   skillId: string;
@@ -7,6 +20,101 @@ export interface SkillVisualInfo {
   part: CreaturePartSlot;
   name: string;
   rare: boolean;
+}
+
+/**
+ * Server-supplied skill metadata accepted by Season 1 Seed-ready UI helpers.
+ * Every field is optional so practice-world responses, test fixtures, and Season 1 generated skill payloads
+ * (with new names, rarities, origin stories, reused art keys, and private rare-art URLs) all resolve with
+ * server data strictly taking precedence over the local practice table.
+ */
+export interface ServerSkillMetadata {
+  skillId?: string | null;
+  name?: string | null;
+  classId?: CreatureClassId | string | null;
+  rootClassId?: CreatureClassId | string | null;
+  part?: CreaturePartSlot | null;
+  partSlot?: CreaturePartSlot | null;
+  rarity?: SkillRarity | string | null;
+  rare?: boolean | null;
+  description?: string | null;
+  exDescription?: string | null;
+  originStory?: string | null;
+  /** Static art filename key when a Season 1 common/uncommon skill reuses an existing picture. */
+  artAssetKey?: string | null;
+  assetKey?: string | null;
+  /** Server-provided card art URL (e.g., private Convex URL for one of the 30 Season 1 rare cards). */
+  artUrl?: string | null;
+  cardArtUrl?: string | null;
+  rareArtUrl?: string | null;
+  /** Server-provided body-part sprite URL (e.g., private Convex URL for one of the 30 Season 1 rare parts). */
+  partArtUrl?: string | null;
+  rarePartArtUrl?: string | null;
+  /** Optional per-hand arms sprite URLs (#536): a rare arms part drawn as two separate hands. */
+  partArtUrlLeft?: string | null;
+  partArtUrlRight?: string | null;
+  rarePartArtUrlLeft?: string | null;
+  rarePartArtUrlRight?: string | null;
+  partBackArtUrl?: string | null;
+  hasBackLayer?: boolean;
+  /** Optional discovery status flags from server payloads (D-75, battle.md §5.2). */
+  hidden?: boolean;
+  discovered?: boolean;
+  known?: boolean;
+  /** Optional nested visual look object for a body part (used even when the skill card is masked as "?"). */
+  partVisual?: Partial<ServerPartLook> | null;
+}
+
+/**
+ * Server-supplied body-part visual appearance for a creature slot (battle.md §5.2, season-seed.md §2.3).
+ * Sent even for undiscovered ("?") skills so players visually spot a rare body part on a wild or opponent
+ * creature before discovering the skill's name, description, or origin story.
+ */
+export interface ServerPartLook {
+  part: CreaturePartSlot;
+  key?: string;
+  skillId?: string | null;
+  classId?: CreatureClassId | string | null;
+  rootClassId?: CreatureClassId | string | null;
+  artAssetKey?: string | null;
+  assetKey?: string | null;
+  partArtUrl?: string | null;
+  rarePartArtUrl?: string | null;
+  /** Optional per-hand arms sprite URLs (#536): a rare arms part drawn as two separate hands. */
+  partArtUrlLeft?: string | null;
+  partArtUrlRight?: string | null;
+  rarePartArtUrlLeft?: string | null;
+  rarePartArtUrlRight?: string | null;
+  artUrl?: string | null;
+  partBackArtUrl?: string | null;
+  hasBackLayer?: boolean;
+  ex?: boolean;
+}
+
+export interface ResolvedSkillCardVisual {
+  skillId?: string;
+  /** Static art asset filename key used when no server-provided artUrl is present. */
+  artAssetKey?: string;
+  name?: string;
+  classId?: CreatureClassId;
+  rootClassId?: RootClassId;
+  part?: CreaturePartSlot;
+  rarity?: SkillRarity;
+  rare: boolean;
+  description?: string;
+  originStory?: string;
+  /** Resolved collectible skill card illustration URL (server rareArtUrl/cardArtUrl/artUrl wins first). */
+  artUrl: string | null;
+  /** Resolved body-part sprite PNG URL (server rarePartArtUrl/partArtUrl wins first). */
+  partArtUrl: string | null;
+  /**
+   * Per-hand arms sprite URLs (#536). Both are null unless the server sent a safe left or right arms URL;
+   * a side the server left out falls back to `partArtUrl` (the single picture, then the practice default).
+   */
+  partArtUrlLeft: string | null;
+  partArtUrlRight: string | null;
+  /** Optional server-provided back-layer PNG URL for split rare mantles. */
+  partBackArtUrl: string | null;
 }
 
 export const SKILL_VISUAL_LOOKUP: Readonly<Record<string, SkillVisualInfo>> = {
@@ -162,17 +270,100 @@ export const SKILL_VISUAL_LOOKUP: Readonly<Record<string, SkillVisualInfo>> = {
   "storm-spiral": { skillId: "storm-spiral", classId: "zephyrn", part: "tail", name: "Storm Spiral", rare: true },
 };
 
-/** Resolves a skill's root genetic class (for elemental battle VFX & modular part PNG paths). */
+/**
+ * Practice-world fallback lookup for a skill's root genetic class & slot metadata.
+ * Prefer `resolveSkillCardVisual(skillFromServer)` in screens so Season 1 server fields always win first.
+ */
 export function lookupSkillVisual(skillId: string): SkillVisualInfo | undefined {
   return SKILL_VISUAL_LOOKUP[skillId];
 }
 
+const ALL_PRACTICE_SKILL_VISUALS: readonly SkillVisualInfo[] = Object.values(SKILL_VISUAL_LOOKUP);
+
+/**
+ * Practice-world fallback lookup by body-part slot and skill display name (used only when a legacy
+ * starter payload omits `skillId` / `artAssetKey` / `artUrl`).
+ */
+export function lookupPracticeSkillByName(
+  part: CreaturePartSlot,
+  name: string,
+  preferredClassId?: string,
+): SkillVisualInfo | undefined {
+  const normalizedName = name.trim().toLowerCase();
+  if (!normalizedName) return undefined;
+  const preferred = preferredClassId?.trim().toLowerCase();
+  return (
+    (preferred
+      ? ALL_PRACTICE_SKILL_VISUALS.find(
+          (entry) => entry.part === part && entry.classId === preferred && entry.name.toLowerCase() === normalizedName,
+        )
+      : undefined) ??
+    ALL_PRACTICE_SKILL_VISUALS.find((entry) => entry.part === part && entry.name.toLowerCase() === normalizedName)
+  );
+}
+
+/** Guard accepting relative app paths, HTTPS/HTTP URLs, data:image URIs, and blob URLs while rejecting unsafe schemes. */
+export function isSafeArtUrl(url: string | null | undefined): url is string {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  return (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("blob:")
+  );
+}
+
+function firstSafeArtUrl(...candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    if (isSafeArtUrl(candidate)) return candidate.trim();
+  }
+  return null;
+}
+
+type SidedPartArtSource =
+  | Partial<Pick<ServerPartLook, "partArtUrlLeft" | "partArtUrlRight" | "rarePartArtUrlLeft" | "rarePartArtUrlRight">>
+  | null
+  | undefined;
+
+/**
+ * Server-sent per-hand arms URLs (#536), safe-filtered. Sources are given highest priority first; within each
+ * source `rarePartArtUrl{Side}` beats `partArtUrl{Side}`. A side stays null when no safe URL was sent for it,
+ * so the caller falls through to the single-picture chain (`rarePartArtUrl` > `partArtUrl` > practice default).
+ * Only the arms slot is split into two hands; any other slot always returns nulls.
+ */
+export function resolveSidedPartArtUrls(
+  slot: CreaturePartSlot | null | undefined,
+  ...sources: SidedPartArtSource[]
+): { left: string | null; right: string | null } {
+  if (slot !== "arms") return { left: null, right: null };
+  return {
+    left: firstSafeArtUrl(...sources.flatMap((src) => [src?.rarePartArtUrlLeft, src?.partArtUrlLeft])),
+    right: firstSafeArtUrl(...sources.flatMap((src) => [src?.rarePartArtUrlRight, src?.partArtUrlRight])),
+  };
+}
+
+function normalizeSkillRarity(value: string | null | undefined): SkillRarity | undefined {
+  if (typeof value !== "string") return undefined;
+  const key = value.trim().toLowerCase();
+  if (key === "common" || key === "uncommon" || key === "rare") return key;
+  return undefined;
+}
+
 /**
  * Resolves the collectible 16-bit skill card illustration path for a skill.
- * Uses the skill's root class from SKILL_VISUAL_LOOKUP, falling back to `fallbackClassId` if provided.
+ * If `rareArtUrl` is supplied by the server, it strictly takes precedence over any static path.
+ * Otherwise uses the skill's root class from `SKILL_VISUAL_LOOKUP`, falling back to `fallbackClassId`.
  * Returns `"/assets/skill-cards/common/plain-attack.png"` for `"plain-attack"` and `null` when unresolvable.
  */
-export function skillCardArtSrc(skillId: string, fallbackClassId?: CreatureClassId): string | null {
+export function skillCardArtSrc(
+  skillId: string,
+  fallbackClassId?: CreatureClassId,
+  rareArtUrl?: string | null,
+): string | null {
+  if (isSafeArtUrl(rareArtUrl)) return rareArtUrl.trim();
   const normalizedId = skillId.trim();
   if (!normalizedId) return null;
   if (normalizedId === "plain-attack") return "/assets/skill-cards/common/plain-attack.png";
@@ -191,3 +382,264 @@ export const DEFAULT_CLASS_PARTS: Readonly<Record<RootClassId, readonly { skillI
   noctharn: [{ skillId: "dusk-ears", classId: "noctharn", part: "crown" }, { skillId: "dusk-gaze", classId: "noctharn", part: "eyes" }, { skillId: "dusk-claws", classId: "noctharn", part: "arms" }, { skillId: "dusk-cloak", classId: "noctharn", part: "mantle" }, { skillId: "dusk-tail", classId: "noctharn", part: "tail" }],
   briaroth: [{ skillId: "seed-cap", classId: "briaroth", part: "crown" }, { skillId: "seed-eyes", classId: "briaroth", part: "eyes" }, { skillId: "seed-slingers", classId: "briaroth", part: "arms" }, { skillId: "seed-husk", classId: "briaroth", part: "mantle" }, { skillId: "seed-rattle", classId: "briaroth", part: "tail" }],
 };
+
+/** Returns a fresh default part spec for a `(RootClassId, CreaturePartSlot)` pair without hardcoding skill names in screens. */
+export function getDefaultPartForSlot(classId: RootClassId, slot: CreaturePartSlot): CreaturePartSpec | undefined {
+  const found = DEFAULT_CLASS_PARTS[classId].find((entry) => entry.part === slot);
+  return found ? { ...found } : undefined;
+}
+
+/**
+ * Resolves the body-part sprite PNG path for a creature gene (Season 1 Seed §2.1 & §2.3).
+ * - Always prefers an explicit server-supplied `rareArtUrl` (private Convex URL for Season 1 rare parts).
+ * - Otherwise resolves `/assets/creatures/<classId>/<slot>/<assetKey>.png`.
+ * - Falls back to the class's default slot artwork when `assetKey` is omitted.
+ */
+export function getPartVisualAsset(
+  classId: CreatureClassId | string,
+  slot: CreaturePartSlot,
+  assetKey?: string | null,
+  rareArtUrl?: string | null,
+): string | null {
+  if (isSafeArtUrl(rareArtUrl)) return rareArtUrl.trim();
+  const normalizedClass = classId.trim().toLowerCase();
+  if (!normalizedClass) return null;
+  const normalizedKey = assetKey?.trim();
+  if (normalizedKey) {
+    return `/assets/creatures/${normalizedClass}/${slot}/${normalizedKey}.png`;
+  }
+  if (isRootClassId(normalizedClass)) {
+    const def = getDefaultPartForSlot(normalizedClass, slot);
+    if (def) return `/assets/creatures/${def.classId}/${slot}/${def.skillId}.png`;
+  }
+  return null;
+}
+
+/**
+ * Server-first Season 1 Seed visual resolver for any skill card, gene, or battle move.
+ * ALWAYS prefers server-supplied `name`, `classId`, `rarity`/`rare`, `description`, `originStory`,
+ * `artAssetKey`, and `artUrl`/`rareArtUrl`/`partArtUrl` over `SKILL_VISUAL_LOOKUP`.
+ * Falls back to `SKILL_VISUAL_LOOKUP` only for fields omitted by practice-world payloads or tests.
+ */
+export function resolveSkillCardVisual(
+  skillFromServer: ServerSkillMetadata,
+  fallbackClassId?: CreatureClassId | string | null,
+): ResolvedSkillCardVisual {
+  const normalizedId = skillFromServer.skillId?.trim() || undefined;
+  const explicitAssetKey = skillFromServer.artAssetKey?.trim() || skillFromServer.assetKey?.trim() || undefined;
+  const practice =
+    (normalizedId ? lookupSkillVisual(normalizedId) : undefined) ??
+    (explicitAssetKey ? lookupSkillVisual(explicitAssetKey) : undefined);
+
+  const serverClassRaw = (skillFromServer.classId ?? skillFromServer.rootClassId ?? "").trim().toLowerCase();
+  const serverClassId = serverClassRaw && isCreatureClassId(serverClassRaw) ? serverClassRaw : undefined;
+  const fallbackRaw = (fallbackClassId ?? "").trim().toLowerCase();
+  const normalizedFallback = fallbackRaw && isCreatureClassId(fallbackRaw) ? fallbackRaw : undefined;
+
+  const classId: CreatureClassId | undefined = serverClassId ?? practice?.classId ?? normalizedFallback;
+  const rootClassId: RootClassId | undefined =
+    (serverClassId && isRootClassId(serverClassId) ? serverClassId : undefined) ??
+    practice?.classId ??
+    (normalizedFallback && isRootClassId(normalizedFallback) ? normalizedFallback : undefined);
+
+  const part: CreaturePartSlot | undefined = skillFromServer.part ?? skillFromServer.partSlot ?? practice?.part;
+
+  const normalizedRarity = normalizeSkillRarity(skillFromServer.rarity);
+  const rare =
+    typeof skillFromServer.rare === "boolean"
+      ? skillFromServer.rare
+      : normalizedRarity !== undefined
+        ? normalizedRarity === "rare"
+        : (practice?.rare ?? false);
+  const rarity: SkillRarity | undefined = normalizedRarity ?? (rare ? "rare" : undefined);
+
+  const name =
+    skillFromServer.name?.trim() ||
+    practice?.name ||
+    (normalizedId === "plain-attack" ? "Plain Attack" : undefined);
+  const description = skillFromServer.description?.trim() || undefined;
+  const originStory = skillFromServer.originStory?.trim() || undefined;
+  const artAssetKey = explicitAssetKey ?? practice?.skillId ?? normalizedId;
+
+  const serverCardUrl = firstSafeArtUrl(
+    skillFromServer.rareArtUrl,
+    skillFromServer.cardArtUrl,
+    skillFromServer.artUrl,
+  );
+
+  let artUrl: string | null = null;
+  if (serverCardUrl) {
+    artUrl = serverCardUrl;
+  } else if (normalizedId === "plain-attack") {
+    artUrl = "/assets/skill-cards/common/plain-attack.png";
+  } else if (explicitAssetKey) {
+    const assetClass = serverClassId ?? lookupSkillVisual(explicitAssetKey)?.classId ?? normalizedFallback;
+    artUrl = assetClass ? `/assets/skill-cards/${assetClass}/${explicitAssetKey}.png` : null;
+  } else if (normalizedId) {
+    artUrl = serverClassId
+      ? `/assets/skill-cards/${serverClassId}/${normalizedId}.png`
+      : skillCardArtSrc(normalizedId, normalizedFallback);
+  }
+
+  const serverPartUrl = firstSafeArtUrl(skillFromServer.rarePartArtUrl, skillFromServer.partArtUrl);
+  const partArtUrl =
+    serverPartUrl ??
+    (part && (rootClassId ?? classId) ? getPartVisualAsset(rootClassId ?? classId!, part, artAssetKey) : null);
+  const partBackArtUrl = firstSafeArtUrl(skillFromServer.partBackArtUrl);
+  const sided = resolveSidedPartArtUrls(part, skillFromServer);
+  const hasSided = Boolean(sided.left || sided.right);
+
+  return {
+    skillId: normalizedId,
+    artAssetKey,
+    name,
+    classId,
+    rootClassId,
+    part,
+    rarity,
+    rare,
+    description,
+    originStory,
+    artUrl,
+    partArtUrl,
+    partArtUrlLeft: hasSided ? (sided.left ?? partArtUrl) : null,
+    partArtUrlRight: hasSided ? (sided.right ?? partArtUrl) : null,
+    partBackArtUrl,
+  };
+}
+
+/**
+ * True when a server skill card is undiscovered and MUST stay masked as "?" (D-75, docs/design/battle.md §5.2).
+ * Handles Convex's canonical `hidden: true` flag plus Season 1 payloads using `discovered: false`,
+ * `known: false`, or `name: "?"`.
+ */
+export function isUndiscoveredSkillCard(
+  card:
+    | {
+        hidden?: boolean;
+        discovered?: boolean;
+        known?: boolean;
+        name?: string | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!card || typeof card !== "object") return false;
+  if (card.hidden === true) return true;
+  if (card.discovered === false) return true;
+  if (card.known === false) return true;
+  if (typeof card.name === "string" && card.name.trim() === "?") return true;
+  return false;
+}
+
+/**
+ * Extracts optional creature-level body-part visual looks (`partLooks` / `visualParts`) when a server
+ * payload supplies them separately from `skills` (battle.md §5.2, season-seed.md §2.3).
+ */
+export function extractCreaturePartLooks(creature: unknown): readonly ServerPartLook[] | undefined {
+  if (!creature || typeof creature !== "object") return undefined;
+  const rec = creature as Record<string, unknown>;
+  const list = Array.isArray(rec.partLooks)
+    ? rec.partLooks
+    : Array.isArray(rec.visualParts)
+      ? rec.visualParts
+      : undefined;
+  if (!list) return undefined;
+  return list.filter(
+    (item): item is ServerPartLook =>
+      Boolean(item) && typeof item === "object" && typeof (item as { part?: unknown }).part === "string",
+  );
+}
+
+/**
+ * Resolves the visible body-part layer for an undiscovered ("?") skill slot (docs/design/battle.md §5.2,
+ * docs/design/season-seed.md §2.3, PR #512).
+ * - Preserves the server-supplied physical part look (`rarePartArtUrl` / `partArtUrl` / `artAssetKey` / `classId`)
+ *   on the creature sprite so players can visually spot rare parts in the wild before discovering the skill card.
+ * - Uses an opaque non-leaking layer id (`card.key ?? "hidden-<slot>"`) so the hidden skill's id never leaks into DOM.
+ * - Falls back to the class default part only when the server has not sent a specific part look.
+ */
+export function resolveHiddenPartVisual(
+  card: Partial<ServerPartLook> & { part: CreaturePartSlot; partVisual?: Partial<ServerPartLook> | null },
+  creatureClassId: string,
+  creaturePartLook?: Partial<ServerPartLook> | null,
+): CreaturePartSpec | undefined {
+  const normalizedCreatureClass = creatureClassId.trim().toLowerCase();
+  const rootFallback: RootClassId | null = isRootClassId(normalizedCreatureClass) ? normalizedCreatureClass : null;
+
+  const nested = card.partVisual ?? undefined;
+  const serverPartUrl = firstSafeArtUrl(
+    creaturePartLook?.rarePartArtUrl,
+    creaturePartLook?.partArtUrl,
+    creaturePartLook?.artUrl,
+    nested?.rarePartArtUrl,
+    nested?.partArtUrl,
+    nested?.artUrl,
+    card.rarePartArtUrl,
+    card.partArtUrl,
+    card.artUrl,
+  );
+  const serverBackUrl = firstSafeArtUrl(
+    creaturePartLook?.partBackArtUrl,
+    nested?.partBackArtUrl,
+    card.partBackArtUrl,
+  );
+  const explicitAssetKey =
+    creaturePartLook?.artAssetKey?.trim() ||
+    creaturePartLook?.assetKey?.trim() ||
+    nested?.artAssetKey?.trim() ||
+    nested?.assetKey?.trim() ||
+    card.artAssetKey?.trim() ||
+    card.assetKey?.trim() ||
+    undefined;
+  const explicitClassRaw = (
+    creaturePartLook?.classId ??
+    creaturePartLook?.rootClassId ??
+    nested?.classId ??
+    nested?.rootClassId ??
+    card.classId ??
+    card.rootClassId ??
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  const explicitClass = explicitClassRaw && isCreatureClassId(explicitClassRaw) ? explicitClassRaw : undefined;
+  const hasBackLayer = Boolean(creaturePartLook?.hasBackLayer || nested?.hasBackLayer || card.hasBackLayer);
+  const ex = Boolean(creaturePartLook?.ex || nested?.ex || card.ex);
+  const sided = resolveSidedPartArtUrls(card.part, creaturePartLook, nested, card);
+
+  if (serverPartUrl || explicitAssetKey || sided.left || sided.right) {
+    const opaqueId = card.key?.trim() || `hidden-${card.part}`;
+    // A side the server left out uses the single picture, else the class default (the opaque id is no file name).
+    if (sided.left || sided.right) {
+      const sideFallback =
+        serverPartUrl ?? getPartVisualAsset(explicitClass ?? rootFallback ?? "", card.part, explicitAssetKey);
+      sided.left = sided.left ?? sideFallback;
+      sided.right = sided.right ?? sideFallback;
+    }
+    return {
+      skillId: opaqueId,
+      classId: explicitClass ?? rootFallback ?? (normalizedCreatureClass || "wanderyn"),
+      part: card.part,
+      ...(ex ? { ex: true } : {}),
+      ...(hasBackLayer ? { hasBackLayer: true } : {}),
+      ...(explicitAssetKey ? { artAssetKey: explicitAssetKey } : {}),
+      ...(serverPartUrl ? { artUrl: serverPartUrl } : {}),
+      ...(serverBackUrl ? { backArtUrl: serverBackUrl } : {}),
+      ...(sided.left ? { artUrlLeft: sided.left } : {}),
+      ...(sided.right ? { artUrlRight: sided.right } : {}),
+    };
+  }
+
+  if (explicitClass && isRootClassId(explicitClass)) {
+    const def = getDefaultPartForSlot(explicitClass, card.part);
+    if (def) return ex ? { ...def, ex: true } : def;
+  }
+
+  if (rootFallback) {
+    const def = getDefaultPartForSlot(rootFallback, card.part);
+    if (def) return ex ? { ...def, ex: true } : def;
+  }
+
+  return undefined;
+}

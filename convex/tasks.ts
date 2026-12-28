@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
+import { LIFE_SKILL_IDS, type LifeSkillId } from "../packages/contracts/src/index.ts";
 import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
+import { levelToOpen, taskState, ticksLostWith } from "../packages/game-rules/src/taskLimits.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -10,20 +11,44 @@ import { classOf, eggsStoppedByRemoving } from "./breeding";
 import { creaturesLockedByRemoving, dropLockedFromTeam, levelToUse } from "./creatureLock";
 import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
+import { findTask, type PaidTask, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
-import { rewardFor, ROLLOVER, TASKS } from "./standIns";
+import { ROLLOVER } from "./standIns";
 import { regionList } from "./theWorld";
 
-/** The tick that already fills this period, if there is one. */
-async function tickFor(ctx: QueryCtx, playerId: Id<"players">, taskId: string, period: string) {
+/** The player's ticks that were not removed, from the start of this day's week or month on, whichever is earlier. */
+async function ticksAround(ctx: QueryCtx, playerId: Id<"players">, day: string) {
+  const [week, month] = [periodOf(day, "weekly", ROLLOVER), periodOf(day, "monthly", ROLLOVER)];
   const logs = await ctx.db
     .query("activityLogs")
-    .withIndex("by_player_task_period", (q) => q.eq("playerId", playerId).eq("taskId", taskId).eq("period", period))
+    .withIndex("by_player_day", (q) => q.eq("playerId", playerId).gte("day", week < month ? week : month))
     .collect();
-  return logs.find((log) => log.removedAt === undefined);
+  return logs.filter((log) => log.removedAt === undefined);
 }
+
+const skillRow = (ctx: QueryCtx, playerId: Id<"players">, lifeSkillId: LifeSkillId) =>
+  ctx.db
+    .query("playerLifeSkills")
+    .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", lifeSkillId))
+    .unique();
+
+const stateOf = (task: PaidTask, ticks: Doc<"activityLogs">[], day: string, level: number) =>
+  taskState(task, { ticks, day, level, skillName: skillName(task.lifeSkillId), tasks: TASKS, rollover: ROLLOVER });
+
+/** One task as the screens get it. The optional fields came with the real tasks (#502). */
+export type TaskView = PaidTask & {
+  done: boolean;
+  /** True while the player's level in this skill is below `opensAtLevel`. */
+  locked?: boolean;
+  /** For weekly and monthly tasks: how many of their `days` count so far. */
+  daysDone?: number;
+  /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP. */
+  tickedInstead?: string;
+  /** Why it cannot be ticked now, in plain words. Left out when it can. */
+  whyNot?: string;
+};
 
 /** The signed-in player's XP in each life skill, and every task with whether it is done. */
 export const list = query({
@@ -36,55 +61,56 @@ export const list = query({
       .query("playerLifeSkills")
       .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
       .collect();
-    return {
-      lifeSkills: LIFE_SKILL_IDS.map((id) => {
-        const xp = xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0;
-        return { id, xp, ...levelFromXp(xp) };
-      }),
-      tasks: await Promise.all(
-        TASKS.map(async (task) => ({
-          ...task,
-          ...rewardFor(task),
-          done: (await tickFor(ctx, player._id, task.id, periodOf(player.day, task.rhythm, ROLLOVER))) !== undefined,
-        })),
-      ),
-    };
+    const lifeSkills = LIFE_SKILL_IDS.map((id) => {
+      const xp = xpRows.find((row) => row.lifeSkillId === id)?.xp ?? 0;
+      return { id, xp, ...levelFromXp(xp) };
+    });
+    const ticks = await ticksAround(ctx, player._id, player.day);
+    const tasks = TASKS.map((task): TaskView => {
+      const { level } = lifeSkills.find((skill) => skill.id === task.lifeSkillId)!;
+      const { done, other, daysDone, refusal } = stateOf(task, ticks, player.day, level);
+      return {
+        ...task,
+        done: done !== undefined,
+        locked: level < levelToOpen(task),
+        daysDone,
+        tickedInstead: other?.taskId,
+        whyNot: refusal ?? undefined,
+      };
+    });
+    return { lifeSkills, tasks };
   },
 });
 
-/** Ticks a task. The browser only says which one; what it pays is decided here. */
+/**
+ * Ticks a task. The browser only says which one; what it pays is decided here.
+ * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
+ * objections, and nothing is removed: the player gets the difference in XP and no more energy.
+ */
 export const tick = mutation({
   args: { taskId: v.string(), day: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const player = await playerForChange(ctx);
-    const task = TASKS.find((t) => t.id === args.taskId);
+    const task = findTask(args.taskId);
     if (!task) throw new ConvexError("That task does not exist.");
     const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
     if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
-    const period = periodOf(day, task.rhythm, ROLLOVER);
-    if (await tickFor(ctx, player._id, task.id, period)) {
-      throw new ConvexError("You already ticked this. It opens again after it resets.");
-    }
+    const { id: taskId, lifeSkillId, rhythm, xp, energy } = task;
+    const skill = await skillRow(ctx, player._id, lifeSkillId);
+    const ticks = await ticksAround(ctx, player._id, day);
+    const { other, refusal } = stateOf(task, ticks, day, levelFromXp(skill?.xp ?? 0).level);
+    if (refusal) throw new ConvexError(refusal);
 
-    const { xp, energy } = rewardFor(task);
-    const { lifeSkillId, rhythm } = task;
-    await ctx.db.insert("activityLogs", {
-      playerId: player._id,
-      taskId: task.id,
-      lifeSkillId,
-      rhythm,
-      day,
-      period,
-      xp,
-      energy,
-      loggedAt: Date.now(),
-    });
-    const skill = await ctx.db
-      .query("playerLifeSkills")
-      .withIndex("by_player_skill", (q) => q.eq("playerId", player._id).eq("lifeSkillId", lifeSkillId))
-      .unique();
-    if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + xp });
-    else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp });
+    const now = Date.now();
+    const moreXp = xp - (other?.xp ?? 0);
+    if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + moreXp });
+    else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
+    if (other) {
+      await ctx.db.patch(other._id, { taskId, xp, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
+      return;
+    }
+    const period = periodOf(day, rhythm, ROLLOVER);
+    await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
     await ctx.db.patch(player._id, { energy: player.energy + energy });
     await recordEnergy(ctx, player, { earned: energy });
   },
@@ -98,6 +124,16 @@ function removeRefusal(player: Doc<"players">, log: Doc<"activityLogs"> | null):
 }
 
 /**
+ * What goes when an entry is removed: the weekly and monthly ticks that no longer have enough days without it, and
+ * `inAll`, the entry with the XP of those added. They are all of the same skill, so it reads as one entry.
+ */
+async function goesWith(ctx: QueryCtx, log: Doc<"activityLogs">) {
+  const others = (await ticksAround(ctx, log.playerId, log.day)).filter((tick) => tick._id !== log._id);
+  const lost = ticksLostWith(log, others, TASKS, ROLLOVER);
+  return { lost, inAll: { ...log, xp: lost.reduce((xp, tick) => xp + tick.xp, log.xp) } };
+}
+
+/**
  * What removing an entry does besides taking back its XP and energy, for the player to read before they confirm
  * (docs/design/world.md sections 3.4 and 3.6). Null when they cannot remove it.
  */
@@ -107,9 +143,12 @@ export const removalEffects = query({
     const player = await findPlayer(ctx);
     const log = await ctx.db.get(entryId);
     if (!player || !log || removeRefusal(player, log)) return null;
-    const closure = await closureByRemoving(ctx, player, log);
-    const locks = await creaturesLockedByRemoving(ctx, player, log);
+    const { lost, inAll } = await goesWith(ctx, log);
+    const closure = await closureByRemoving(ctx, player, inAll);
+    const locks = await creaturesLockedByRemoving(ctx, player, inAll);
     return {
+      /** The weekly and monthly tasks that go with it, because their days no longer add up. Left out when there are none. */
+      ...(lost.length ? { alsoRemoves: lost.map((tick) => ({ task: findTask(tick.taskId)!.label, xp: tick.xp })) } : {}),
       closes: closure && {
         region: closure.region.label,
         /** How long it stays closed, in milliseconds, from the moment the entry is removed. */
@@ -126,7 +165,7 @@ export const removalEffects = query({
         level: levelToUse(creature),
       })),
       /** The nests whose egg stops its timer. */
-      stopsEggs: await eggsStoppedByRemoving(ctx, player, log),
+      stopsEggs: await eggsStoppedByRemoving(ctx, player, inAll),
     };
   },
 });
@@ -134,6 +173,7 @@ export const removalEffects = query({
 /**
  * Removes the player's own entry, however old it is (docs/design/honesty.md section 3). It takes back all the XP and
  * energy the entry gave. The row stays, so the feed can show it was removed and a dispute cannot be hidden.
+ * Weekly and monthly ticks that no longer have enough days without it are removed with it.
  * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out
  * and it stays closed to them for a day. Creatures from a region that locks leave the team.
  */
@@ -144,15 +184,14 @@ export const remove = mutation({
     const log = await ctx.db.get(entryId);
     const refusal = removeRefusal(player, log);
     if (refusal || !log) throw new ConvexError(refusal ?? "");
-    const closure = await closureByRemoving(ctx, player, log);
+    const { lost, inAll } = await goesWith(ctx, log);
+    const closure = await closureByRemoving(ctx, player, inAll);
 
-    await ctx.db.patch(log._id, { removedAt: Date.now() });
-    const skill = await ctx.db
-      .query("playerLifeSkills")
-      .withIndex("by_player_skill", (q) => q.eq("playerId", player._id).eq("lifeSkillId", log.lifeSkillId))
-      .unique();
+    const removedAt = Date.now();
+    for (const { _id } of [log, ...lost]) await ctx.db.patch(_id, { removedAt });
+    const skill = await skillRow(ctx, player._id, log.lifeSkillId);
     if (!skill) throw new Error("There is no record of the XP this task gave.");
-    await ctx.db.patch(skill._id, { xp: skill.xp - log.xp });
+    await ctx.db.patch(skill._id, { xp: skill.xp - inAll.xp });
     await takeBackEnergy(ctx, player, log);
     if (closure) await closeRegion(ctx, player, closure.region.id);
     await leaveLockedRegion(ctx, player._id);

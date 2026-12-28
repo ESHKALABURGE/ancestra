@@ -18,7 +18,8 @@ export default defineConfig({
   test: {
     server: { deps: { inline: [/convex-test/, /@convex-dev/, /password-hash-wasm/] } },
     // The login service checks who signed a token. In tests the database has no real address.
-    env: { CONVEX_CLOUD_URL: "https://test.invalid" },
+    // Everybody may join, except where a test is about the invite code (convex/invites.test.ts).
+    env: { CONVEX_CLOUD_URL: "https://test.invalid", INVITE_CODE: "everyone" },
     include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.ts", "convex/**/*.test.ts", "scripts/**/*.test.ts"],
   },
 });

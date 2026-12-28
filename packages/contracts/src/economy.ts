@@ -3,17 +3,39 @@ import { rewardSchema } from "./realLife.ts";
 
 const price = z.number().int().positive();
 
+/** Level by level: the XP to the next one, and all the XP it takes to get there from the start. */
+const levels = z
+  .array(z.object({ level: z.number().int(), xpToNext: price.nullable(), cumulativeXp: z.number().int().min(0) }))
+  .min(1)
+  .superRefine((rows, ctx) => {
+    let total = 0;
+    rows.forEach((row, index) => {
+      const last = index === rows.length - 1;
+      const problem =
+        row.level !== index + 1
+          ? `must be level ${index + 1}`
+          : row.cumulativeXp !== total
+            ? `cumulativeXp must be ${total}, the sum of the levels before it`
+            : (row.xpToNext === null) !== last
+              ? "only the last level has no next one"
+              : null;
+      if (problem) ctx.addIssue({ code: "custom", path: [index], message: problem });
+      total += row.xpToNext ?? 0;
+    });
+  });
+
 /**
  * content/economy.json: every XP and energy amount in the game (D-47).
  * Only the part the server reads is checked here. The rest of the file is let through as it is.
  */
 export const economySchema = z
   .looseObject({
+    levelCurve: z.looseObject({ levels }),
     energyScale: z.looseObject({ typicalActiveDayBenchmark: price }),
     /** The step and running costs again, written as moves. Optional, because `energyCosts` is their home. */
     worldMovement: z.looseObject({ movesPerEnergy: z.number().positive(), runAwayMoves: z.number().positive() }).optional(),
-    /** What each real-life task pays, by task id. The content check ties it to content/skills/. Optional until the server reads it (#502). */
-    taskRewards: z.record(z.string(), rewardSchema).optional(),
+    /** What each real-life task pays, by task id. The content check ties it to content/skills/. */
+    taskRewards: z.record(z.string(), rewardSchema),
     energyCosts: z.looseObject({
       walkStep: price,
       runAway: price,

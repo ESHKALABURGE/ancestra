@@ -2,6 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { recordEnergy } from "./energy";
+import { findTask } from "./lifeSkills";
 import { playerForChange } from "./session";
 import { emptyGame, newPlayer } from "./test.setup";
 
@@ -11,6 +12,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Two tasks a new player can tick, and what they pay in energy. */
+const TASK = { running: "running-1km", cooking: "cooking-simple" };
+type Skill = keyof typeof TASK;
+const RUN = findTask(TASK.running)!.energy;
+const COOK = findTask(TASK.cooking)!.energy;
+
 async function start() {
   vi.useFakeTimers({ toFake: ["Date"] });
   at("2026-12-27T12:00:00");
@@ -18,16 +25,16 @@ async function start() {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const energy = async () => (await tala.query(api.players.me, {}))!.energy;
-  const tick = (skill: string) => tala.mutation(api.tasks.tick, { taskId: `sample-${skill}` });
+  const tick = (skill: Skill) => tala.mutation(api.tasks.tick, { taskId: TASK[skill] });
   const spend = (spent: number) =>
     tala.run(async (ctx) => {
       const player = await playerForChange(ctx);
       await ctx.db.patch(player._id, { energy: player.energy - spent });
       await recordEnergy(ctx, player, { spent });
     });
-  const remove = async (skill: string, day: string) => {
+  const remove = async (skill: Skill, day: string) => {
     const logs = await t.run((ctx) => ctx.db.query("activityLogs").collect());
-    const log = logs.find((l) => l.day === day && l.taskId === `sample-${skill}` && l.removedAt === undefined)!;
+    const log = logs.find((l) => l.day === day && l.taskId === TASK[skill] && l.removedAt === undefined)!;
     await tala.mutation(api.tasks.remove, { entryId: log._id });
   };
   return { t, tala, energy, tick, spend, remove };
@@ -37,59 +44,59 @@ test("tick, spend by walking, then remove: what was spent is owed, also the next
   const { t, tala, energy, tick, remove } = await start();
   await tick("running");
   await tala.mutation(api.walk.move, { direction: "up" });
-  expect(await energy()).toBe(99);
+  expect(await energy()).toBe(RUN - 1);
   await remove("running", "2026-12-27");
   expect(await energy()).toBe(-1);
   at("2026-12-29T12:00:00"); // a day skipped
   await t.mutation(internal.reset.endFinishedDays, {});
   expect(await energy()).toBe(-1);
   await tick("running");
-  expect(await energy()).toBe(99);
+  expect(await energy()).toBe(RUN - 1);
 });
 
 test("removing a task whose energy was not spent only takes that energy", async () => {
   const { energy, tick, remove } = await start();
   await tick("running");
-  await tick("golf");
-  await remove("golf", "2026-12-27");
-  expect(await energy()).toBe(100);
+  await tick("cooking");
+  await remove("cooking", "2026-12-27");
+  expect(await energy()).toBe(RUN);
 });
 
 test("removing a task from an earlier day charges only what was spent that day", async () => {
   const { energy, tick, spend, remove } = await start();
   await tick("running");
-  await tick("golf");
+  await tick("cooking");
   await spend(125);
   at("2026-12-28T12:00:00");
   await tick("running");
-  await remove("golf", "2026-12-27"); // 125 spent, 100 still earned
-  expect(await energy()).toBe(75);
+  await remove("cooking", "2026-12-27"); // 125 spent, only the run still earned
+  expect(await energy()).toBe(RUN - (125 - RUN));
   await remove("running", "2026-12-27");
-  expect(await energy()).toBe(-25); // 125 in all, never more than was spent
+  expect(await energy()).toBe(RUN - 125); // 125 in all, never more than was spent
 });
 
 test("a debt cannot be wiped by removing the task that paid it", async () => {
   const { energy, tick, spend, remove } = await start();
   await tick("running");
-  await spend(100);
+  await spend(RUN);
   await remove("running", "2026-12-27");
   at("2026-12-28T12:00:00");
   await tick("running");
   expect(await energy()).toBe(0);
   at("2026-12-29T12:00:00");
   await remove("running", "2026-12-28");
-  expect(await energy()).toBe(-100);
+  expect(await energy()).toBe(-RUN);
 });
 
 test("a debt charged in the middle of a day is still owed when that day's own task is removed later", async () => {
   const { energy, tick, spend, remove } = await start();
   await tick("running");
-  await spend(100);
+  await spend(RUN);
   at("2026-12-28T12:00:00");
-  await tick("golf");
+  await tick("cooking");
   await remove("running", "2026-12-27");
-  expect(await energy()).toBe(0);
+  expect(await energy()).toBe(COOK - RUN);
   at("2026-12-29T12:00:00");
-  await remove("golf", "2026-12-28");
-  expect(await energy()).toBe(-100);
+  await remove("cooking", "2026-12-28");
+  expect(await energy()).toBe(-RUN);
 });

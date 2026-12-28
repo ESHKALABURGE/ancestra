@@ -1,5 +1,5 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage } from "../errors/crash";
 import {
@@ -11,7 +11,6 @@ import {
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
   NotificationsDrawer,
-  NotificationsPane,
   PageFrame,
   PixelIcon,
   playUiClick,
@@ -24,6 +23,8 @@ import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
+import { NotificationsScreen } from "./NotificationsScreen";
+import { NotificationsScreenStyles } from "./notificationsScreenStyles";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -40,7 +41,6 @@ const SCREENS: Record<string, ReactNode> = {
   world: <WorldScreen />,
   team: <TeamScreen />,
   pvp: <PvpScreen />,
-  profile: <ProfileScreen />,
 };
 
 /** Sunlit Daylight Shrine loading sanctuary shown while session or player state arrives. */
@@ -89,6 +89,8 @@ export interface GameShellViewProps {
   me: { energy: number; resetInMs?: number; totalLevel: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
+  /** Optional current timestamp in milliseconds for relative notification ages. */
+  now?: number;
   onNavigate: (id: string) => void;
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
@@ -96,12 +98,13 @@ export interface GameShellViewProps {
   onMarkAllRead: () => void;
 }
 
-/** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsPane to live server notices. */
+/** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsScreen to live server notices. */
 export function GameShellView({
   screen,
   me,
   notifications,
   notificationsOpen,
+  now,
   onNavigate,
   onOpenNotifications,
   onCloseNotifications,
@@ -111,12 +114,16 @@ export function GameShellView({
   const unreadCount = countUnread(notifications);
   const activeView =
     SCREENS[screen] ??
-    (screen === "notifications" ? (
-      <NotificationsPane
-        title="Shrine Bell & Notices"
+    (screen === "profile" ? (
+      <ProfileScreen onBack={() => onNavigate(DEFAULT_DESTINATION)} />
+    ) : screen === "notifications" ? (
+      <NotificationsScreen
         items={notifications}
+        now={now}
         onSelect={onSelectNotification}
         onMarkAllRead={onMarkAllRead}
+        onOpenFeed={() => onNavigate("feed")}
+        onBack={() => onNavigate(DEFAULT_DESTINATION)}
       />
     ) : (
       <Card tone="stone" className="anc-core-notice-card">
@@ -145,12 +152,15 @@ export function GameShellView({
       }}
     >
       <CoreScreenStyles />
+      <NotificationsScreenStyles />
       <EndedFights />
       {activeView}
       <NotificationsDrawer
         open={notificationsOpen}
         onClose={onCloseNotifications}
+        className="anc-notifs--drawer"
         items={notifications}
+        now={now}
         onSelect={onSelectNotification}
         onMarkAllRead={onMarkAllRead}
       />
@@ -167,12 +177,20 @@ export function Game({
   const [screen, setScreen] = useState(initialScreen);
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
   const resetInMs = useTimeLeft(me?.resetsAt);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
+
+  useEffect(() => {
+    if (!notificationsOpen && screen !== "notifications") return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [notificationsOpen, screen]);
 
   notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
 
@@ -188,6 +206,7 @@ export function Game({
       if (!notificationsOpen) {
         playUiClick("tab");
       }
+      setNow(Date.now());
       setNotificationsOpen(true);
       return;
     }
@@ -200,6 +219,7 @@ export function Game({
 
   const handleToggleNotifications = () => {
     playUiClick(notificationsOpen ? "back" : "tab");
+    setNow(Date.now());
     setNotificationsOpen((was) => !was);
   };
 
@@ -229,6 +249,7 @@ export function Game({
       me={{ ...me, resetInMs }}
       notifications={notifications}
       notificationsOpen={notificationsOpen}
+      now={now}
       onNavigate={handleNavigate}
       onOpenNotifications={handleToggleNotifications}
       onCloseNotifications={handleCloseNotifications}
