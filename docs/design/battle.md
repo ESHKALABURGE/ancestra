@@ -195,7 +195,7 @@ A boss is a **specially written group that fights by the normal battle rules**. 
 
 - A boss group is one **boss** plus **escorts**, within the usual limit of three creatures a side.
 - **The boss cannot be captured** (`D-18`). It may carry skills no player can ever have, so it can be as strange or as strong as the fight needs.
-- **Escorts can be captured** by the normal roll after a win (`D-19`), with the normal energy gamble.
+- **Escorts can be captured** by the normal roll after a win (`D-19`), with the normal price for a try and the normal energy gamble.
 - Version 1 builds no special boss rules (extra turns, phases, oversized health). The encounter file is shaped so a later boss can carry them without a redesign.
 - Launch needs one boss, for the first locked region (`D-32`).
 

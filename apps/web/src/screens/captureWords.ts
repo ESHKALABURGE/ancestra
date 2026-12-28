@@ -27,8 +27,8 @@ export const priceMarks = ({ newSkills, unknownSkills, rareSkills }: CapturePric
 };
 /** The same for a screen reader. */
 export const priceWords = (price: CapturePrice) => `A try costs ${price.energy} energy: ${priceMarks(price).join(", ").replace("?", "unknown")}.`;
-/** Said when not even a try without boosts can be paid for. Leaving is always free. */
-export const TOO_LITTLE_ENERGY = "Not enough energy. Do a task, or leave it.";
+/** Said when not even a try without boosts can be paid for. */
+export const TOO_LITTLE_ENERGY = "Not enough energy.";
 /** Try, or leave it (1). */
 export const TRY_OR_LEAVE = "Each one gets one try.";
 /** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */

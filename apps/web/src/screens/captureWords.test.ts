@@ -59,7 +59,7 @@ test("why a try costs what it costs is a few marks, and a ? is only ever counted
   const known = { energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 };
   expect(priceMarks(known)).toEqual(["nothing new"]);
   expect(priceWords(known)).toBe("A try costs 5 energy: nothing new.");
-  expect(TOO_LITTLE_ENERGY).toBe("Not enough energy. Do a task, or leave it.");
+  expect(TOO_LITTLE_ENERGY).toBe("Not enough energy.");
 });
 
 test("a choice's spoken name says which creature it is for", () => {

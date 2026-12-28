@@ -198,7 +198,7 @@ test("the price of a try says why in a few marks, and a player who cannot pay an
   const text = resultWords();
   expect(text).toContain("Your chance A try costs 35 energy: 3 new, 2 unknown, 2 rare.");
   expect([...page().matchAll(/<i aria-hidden="true">([^<]+)<\/i>/g)].map(([, mark]) => mark)).toEqual(["3 new", "2 ?", "2 rare"]);
-  expect(text).toContain("Not enough energy. Do a task, or leave it.");
+  expect(text).toContain("Not enough energy.");
   expect(buttonsIn(page()).filter(({ disabled }) => !disabled)).toEqual([LEAVE]);
   // Somebody who can pay for a try, but not for a boost, is not told to go.
   serverSays({ capture: capture([toTry("wild-1", "Cedar", ["Slim", "Fair", "Good", "Good"], 5)]), me: me(5) });

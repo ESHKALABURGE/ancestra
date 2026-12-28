@@ -14,7 +14,7 @@
 ## Finished looks like
 - A battle system as plain TypeScript rules with tests (`packages/game-rules/`): up to three per side (any team size 1–3 vs 1–3), speed order, player picks every move and target, server plays the wild side.
 - A plain battle screen (`apps/web/src/screens/`). Jasper styles it afterwards.
-- Capture: dice roll after a win, with an optional energy gamble that improves hidden odds.
+- Capture: dice roll after a win. Every try costs energy, with an optional energy gamble that improves hidden odds.
 - Breeding: any two creatures, energy cost, hatch timer (powered natively by Convex scheduled timers, `D-53`), inheritance of five genes.
 - EX progress from wins against wild creatures.
 - Live PvP: challenge, agreed wager, timed turns (powered by Convex scheduled timers), skipped turns, forfeit, win and loss record.
