@@ -10,6 +10,7 @@ import {
   hasPassed,
   highestWagerWords,
   lapseWords,
+  offerHeadline,
   offerTimeWords,
   offerWords,
   playerLine,
@@ -49,13 +50,6 @@ export const NOT_A_NUMBER = "Type the wager as a number, such as 0.";
 
 type Send = ReturnType<typeof useSending>["send"];
 
-/** What an offer is about, in a few words. The whole sentence is read out in its place. */
-function headline(challenge: Challenge, sentByYou: boolean): string {
-  const name = challenge.opponent.displayName;
-  if (!challenge.yourTurn) return `Waiting for ${name}`;
-  return sentByYou ? `${name} wants another wager` : `${name} challenges you`;
-}
-
 /** An offer on the table: both players, the size and the wager between them, the time that is left, and the answers. */
 function Offer({
   challenge,
@@ -86,7 +80,7 @@ function Offer({
   return (
     <section className="anc-pv-offer" aria-label={sentByYou ? "The challenge you sent" : "The challenge you received"}>
       <h2 className="anc-orn">
-        <span aria-hidden="true">{headline(challenge, sentByYou)}</span>
+        <span aria-hidden="true">{offerHeadline(challenge, sentByYou)}</span>
         <span className="anc-sr-only">{offerWords(challenge, sentByYou)}</span>
       </h2>
       <div className="anc-pv-duel" aria-hidden="true">

@@ -21,6 +21,7 @@ import {
   type PlaceId,
   type RegionMusicZoneId,
 } from "../ui-kit";
+import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
@@ -143,6 +144,7 @@ export function GameShellView({
     >
       <CoreScreenStyles />
       <EndedFights />
+      <ChallengeCall screen={screen} onView={() => onNavigate("pvp")} />
       {activeView}
       <NotificationsDrawer
         open={notificationsOpen}

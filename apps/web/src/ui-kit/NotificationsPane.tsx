@@ -57,8 +57,11 @@ export function formatWager(wager: number | undefined): string | null {
 /** Time left to answer a challenge, or null when the server sent none. */
 export function formatAnswerBy(ms: number | undefined): string | null {
   if (ms === undefined || !Number.isFinite(ms)) return null;
-  return ms <= 0 ? "Time is up" : `Answer within ${formatCountdown(ms)}`;
+  return ms <= 0 ? "Time is up" : `Answer within ${formatShortTime(ms)}`;
 }
+
+/** An offer lasts a minute, so its last minute is counted in seconds. */
+const formatShortTime = (ms: number) => (ms < 2 * MINUTE ? `${Math.max(0, Math.ceil(ms / 1000))}s` : formatCountdown(ms));
 
 /** Short age such as "5m ago". Null when either time is missing, so no made-up time is shown. */
 export function formatAgo(at: number | undefined, now: number | undefined): string | null {
@@ -241,6 +244,8 @@ export function NotificationsDrawer({ open, onClose, ...pane }: NotificationsDra
 export interface ChallengeAlertProps {
   /** Display name of the challenger. */
   who: string;
+  /** What to say instead of "… challenged you", for an offer that is not the first one. */
+  headline?: string;
   size?: number;
   wager?: number;
   /** Milliseconds until the offer lapses, from the server. Leave out to hide. */
@@ -256,16 +261,29 @@ export interface ChallengeAlertProps {
  * "You have been challenged" banner, pinned over whatever screen is open: above the dock on phone,
  * top right on laptop. Mount it at the app root so it shows anywhere.
  */
-export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss, className }: ChallengeAlertProps) {
-  const details = [formatWager(wager), formatAnswerBy(answerInMs)].filter(Boolean).join(" · ");
+export function ChallengeAlert({ who, size, headline, wager, answerInMs, onView, onDismiss, className }: ChallengeAlertProps) {
+  const said = headline ?? notificationHeadline({ kind: "challenge", who, size });
+  // A headline of its own does not name the size, so the line below it does.
+  const terms = [headline === undefined ? null : formatTeamSize(size), formatWager(wager)].filter(Boolean).join(" · ");
+  const answerBy = formatAnswerBy(answerInMs);
   return (
-    <div className={cx("anc-pn anc-challenge-alert", className)} role="alert">
-      <span className="anc-challenge-alert__icon" aria-hidden="true">
-        <PixelIcon name="pvp" scale={2} />
+    <section className={cx("anc-pn anc-challenge-alert", className)} aria-label="Challenge">
+      {/* Read out once. The time that is left changes every second, and a timer is not read out by itself. */}
+      <span className="anc-sr-only" role="alert">
+        {[said, terms].filter(Boolean).join(". ")}.
       </span>
-      <span className="anc-challenge-alert__content">
-        <strong className="anc-challenge-alert__headline">{notificationHeadline({ kind: "challenge", who, size })}</strong>
-        {details && <span className="anc-challenge-alert__details">{details}</span>}
+      {answerBy === null ? (
+        <span className="anc-challenge-alert__icon" aria-hidden="true">
+          <PixelIcon name="pvp" scale={2} />
+        </span>
+      ) : (
+        <span className="anc-challenge-alert__icon" role="timer" aria-label={answerBy}>
+          {formatShortTime(answerInMs!)}
+        </span>
+      )}
+      <span className="anc-challenge-alert__content" aria-hidden="true">
+        <strong className="anc-challenge-alert__headline">{said}</strong>
+        {terms && <span className="anc-challenge-alert__details">{terms}</span>}
       </span>
       <span className="anc-challenge-alert__actions">
         {onView && (
@@ -279,6 +297,6 @@ export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss
           </button>
         )}
       </span>
-    </div>
+    </section>
   );
 }

@@ -1,10 +1,11 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
-import { isValidElement, type ReactElement } from "react";
+import { Children, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, NotificationsDrawer, PIXEL_ICON_GRID } from "../ui-kit";
+import { ChallengeCall } from "./ChallengeCall";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
@@ -40,6 +41,7 @@ interface ServerState {
   endedFights?: EndedFight[];
   creatures?: FunctionReturnType<typeof api.creatures.list>;
   here?: FunctionReturnType<typeof api.walk.here>;
+  challenges?: FunctionReturnType<typeof api.challenges.mine>;
 }
 
 const serverSays = (state: ServerState) =>
@@ -55,6 +57,7 @@ const serverSays = (state: ServerState) =>
     if (name === "errors:latest") return null;
     if (name === "record:mine") return null;
     if (name === "disputed:mine") return null;
+    if (name === "challenges:mine") return state.challenges ?? null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
@@ -296,6 +299,21 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(html).not.toContain('aria-current="page"');
     serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, creatures: [] });
     expect(renderToStaticMarkup(<Game />)).toContain('<h1 class="anc-frame__title">Home</h1>');
+  });
+
+  test("a waiting challenge is told on any page, and not on PvP", () => {
+    const challenges = {
+      incoming: { id: "c", opponent: { playerId: "p", displayName: "Kristian" }, size: 3, wager: 25, state: "open", yourTurn: true, answerBy: Date.now() + 60_000, acceptedAt: null },
+      outgoing: null,
+      wagerLimits: { perMatchCap: 100, perDayCap: 200, wageredToday: 0, leftToday: 200 },
+    } as unknown as ServerState["challenges"];
+    serverSays({ me: SAMPLE_ME, challenges });
+    expect(read(renderToStaticMarkup(<Game initialScreen="feed" />))).toContain("Kristian challenges you");
+    const shell = { me: SAMPLE_ME, notificationsOpen: false, onNavigate: vi.fn(), onOpenNotifications: vi.fn(), onCloseNotifications: vi.fn(), onSelectNotification: vi.fn(), onMarkAllRead: vi.fn() };
+    const calls = (Children.toArray(GameShellView({ screen: "feed", ...shell }).props.children) as ReactElement<{ screen: string; onView: () => void }>[]).filter(({ type }) => type === ChallengeCall);
+    expect(calls).toHaveLength(1);
+    calls[0].props.onView();
+    expect(shell.onNavigate).toHaveBeenCalledWith("pvp");
   });
 
   test("enables fullBleed on AppShell when viewing the World screen", () => {

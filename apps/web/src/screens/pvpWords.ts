@@ -112,6 +112,13 @@ export const highestWagerWords = (name: string, highestWager: number) =>
 export const offerTimeWords = (offerSeconds: number) =>
   `An offer waits ${secondsWord(offerSeconds)} for an answer and then lapses. Declining or letting it lapse costs nothing.`;
 
+/** What an offer is about, in a few words. Where there is room, the whole sentence is `offerWords`. */
+export function offerHeadline(challenge: Pick<Challenge, "opponent" | "yourTurn">, sentByYou: boolean): string {
+  const name = challenge.opponent.displayName;
+  if (!challenge.yourTurn) return `Waiting for ${name}`;
+  return sentByYou ? `${name} wants another wager` : `${name} challenges you`;
+}
+
 /** One offer on the table: who it is with, the size, the wager, and whose answer it is waiting for. */
 export function offerWords(challenge: Pick<Challenge, "opponent" | "size" | "wager" | "yourTurn">, sentByYou: boolean): string {
   const name = challenge.opponent.displayName;

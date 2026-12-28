@@ -202,10 +202,23 @@ describe("NotificationsDrawer", () => {
 describe("ChallengeAlert", () => {
   test("says who challenged and the offer, as an alert", () => {
     const out = html(<ChallengeAlert who="Ilse" size={3} wager={0} answerInMs={5 * MINUTE} />);
-    expect(out).toContain('role="alert"');
     expect(out).toContain("Ilse challenged you to a 3v3");
-    expect(out).toContain("No wager · Answer within 5m");
+    expect(out).toContain('<span class="anc-challenge-alert__details">No wager</span>');
+    expect(out).toContain('role="timer" aria-label="Answer within 5m"');
     expect(out).not.toContain("<button");
+  });
+
+  test("is read out once: what is read out does not hold the time that is left", () => {
+    const readOut = (answerInMs: number) => /role="alert">([^<]*)</.exec(html(<ChallengeAlert who="Ilse" size={3} wager={25} headline="Ilse challenges you" answerInMs={answerInMs} />))?.[1];
+    expect(readOut(42_000)).toBe("Ilse challenges you. 3v3 · Wager 25 Energy.");
+    expect(readOut(41_000)).toBe(readOut(42_000));
+  });
+
+  test("counts the last minutes of an offer in seconds", () => {
+    expect(formatAnswerBy(59_001)).toBe("Answer within 60s");
+    expect(formatAnswerBy(1)).toBe("Answer within 1s");
+    expect(formatAnswerBy(0)).toBe("Time is up");
+    expect(formatAnswerBy(5 * MINUTE)).toBe("Answer within 5m");
   });
 
   test("shows no details line when the server sent none", () => {

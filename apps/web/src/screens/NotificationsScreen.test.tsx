@@ -110,6 +110,7 @@ const serverSays = (feed: Feed | undefined) =>
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
     if (name === "feed:latest") return feed;
+    if (name === "challenges:mine") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return { lifeSkills: [], tasks: [] };
     if (name === "creatures:list") return [];
