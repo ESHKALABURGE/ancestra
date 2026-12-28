@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { durationWords, hasHatched, HATCHED, hatchWords, HOUR_MS } from "./hatchTime";
+import { durationWords, hasHatched, HATCHED, hatchWords, HOUR_MS, shortDuration } from "./hatchTime";
 
 const MINUTE = 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -43,4 +43,14 @@ test("a hatch time in hours is worded the same way, also when it is not a whole 
   expect(durationWords(24 * HOUR_MS)).toBe("1 day");
   expect(durationWords(38.4 * HOUR_MS)).toBe("1 day 14 hours 24 minutes");
   expect(durationWords(0)).toBe("0 minutes");
+});
+
+test("with little room it says the two biggest parts, and never a shorter time than it is", () => {
+  expect(shortDuration(28 * HOUR_MS + 48 * MINUTE)).toBe("1 d 5 h");
+  expect(shortDuration(47 * HOUR_MS + 30 * MINUTE)).toBe("2 d");
+  expect(shortDuration(24 * HOUR_MS)).toBe("1 d");
+  expect(shortDuration(5 * HOUR_MS + 20 * MINUTE)).toBe("5 h 20 m");
+  expect(shortDuration(HOUR_MS)).toBe("1 h");
+  expect(shortDuration(1000)).toBe("1 m");
+  expect(shortDuration(-1000)).toBe("0 m");
 });

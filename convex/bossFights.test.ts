@@ -723,7 +723,7 @@ test("a boss can use a skill of its own that no class has", async () => {
     ex: false,
     target: PLACEHOLDER_BOSS_SKILL.target,
     effects: PLACEHOLDER_BOSS_SKILL.effects,
-    waitTurns: null,
+    cost: expect.any(Number),
     // It is in no class file, so there is no picture of it to name.
     classId: PLACEHOLDER_BOSS_SKILL.classId,
     rare: PLACEHOLDER_BOSS_SKILL.rare,
@@ -738,9 +738,9 @@ test("a browser is sent nothing about a boss group that it would not be sent abo
   const entry = entryOf(TEST_BOSS_IDS.bossAndTwoEscorts);
   const groupSkills = entry.creatures.map((creature) => BODY_PARTS.map((part) => creature.genes[part].skillId));
 
-  // Before the battle: the same fields as a wild fight, and the entry cost.
+  // Before the battle: the same fields as a wild fight, and the entry cost. Only a wild fight says whether it has one creature.
   const keys = (answer: object | null) => Object.keys(answer!).sort();
-  expect(keys(await fight.view())).toEqual([...keys(await wild.view()), "entryCost"].sort());
+  expect(keys(await fight.view())).toEqual([...keys(await wild.view()).filter((key) => key !== "alone"), "entryCost"].sort());
   expect(JSON.stringify(await fight.view())).not.toContain("placeholder");
 
   const { sent } = await playToTheEnd(fight);
@@ -780,12 +780,11 @@ test("a browser is sent nothing about a boss group that it would not be sent abo
             key: `hidden:${creature.id}:${BODY_PARTS[part]}`,
             part: BODY_PARTS[part],
             partVisual: { part: BODY_PARTS[part], classId: expect.any(String), rare: expect.any(Boolean) },
-            waitTurns: null,
           });
           // And a skill that has not been seen used is nowhere in the answer.
           expect(text).not.toContain(skillId);
         }
-        expect(skill.waitTurns).toBeNull();
+        expect("cost" in skill).toBe(!skill.hidden);
       });
     });
   }

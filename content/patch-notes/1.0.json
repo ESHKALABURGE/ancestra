@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "date": "2026-12-28",
+  "title": "The game opens",
+  "picture": "/assets/battle/bg-wakeshore.png",
+  "notes": [
+    {
+      "kind": "new",
+      "title": "Ancestra is open",
+      "text": "Do something real, earn energy, and explore the island with your creatures.",
+      "picture": "/assets/world/region-wakeshore.png"
+    }
+  ]
+}

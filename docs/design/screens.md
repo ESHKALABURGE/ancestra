@@ -15,6 +15,7 @@
 ## 2. Visual Direction — MVP V1 Base Skin (`D-82` — Settles `#85`)
 
 - **Approved MVP V1 Aesthetic:** **Artsy Option #3 ("Daylight Shrine & Stone")** — warm sunlit parchment/stone panels, crisp dark-ink borders, tactile pressable buttons, and bespoke retro/fantasy RPG iconography.
+- **Two looks:** every screen comes in **cream** (parchment, as above) and in **dark** (dark brown leather with the same wood, metal and gold). Until a player chooses, a phone is dark and anything wider than the tablet breakpoint is cream. **Look** in Profile changes it at once. The choice is kept on the device, not in the database. Skill cards, fights, the map and gold buttons are the same in both. Which colour role to use is in the [UI-kit README](../../apps/web/src/ui-kit/README.md#dark-and-cream).
 - **Lore Adaptation Rule (Agreed in Pitch Huddle 01):** This look serves as our **MVP V1 base skin** so engineering and UI-kit work (`#38`, `#86`, `#169`) start immediately without waiting. Once Jason and Jasper lock the final world lore, colors, frame ornaments, and icon motifs iterate cleanly via theme tokens in `apps/web/src/ui-kit/`.
 - **Does NOT involve (Out of Scope for `#85`):** Final world lore naming, creature art layers (`#27`/`#26`), or final economy payout numbers (`#37`).
 
@@ -22,15 +23,17 @@
 
 ## 3. Navigation Shell (5 Primary Destinations)
 
-Players move across the entire game through **5 primary destinations** (plus top-right quick badges for **Profile** and **Notifications**):
+The game opens on **Home**: the team in its place, what was ticked today, and the **Explore** button that leads into the world. Every other page has a house button at the top left that leads back to it.
 
-| # | Destination | Primary Purpose | Default Landing? |
-| :---: | :--- | :--- | :---: |
-| **1** | **Tasks** | Tick off daily/weekly/monthly real-world tasks, track XP & Energy earned today, view Quests | **Yes (App Home)** |
-| **2** | **Feed** | Shared honesty activity feed (`D-11`), open objections/replies, notifications inbox (`D-13`) | — |
-| **3** | **World** | Overworld region selector, active 2D tile map, arrow movement, paid fast travel, boss tile entry | — |
-| **4** | **Team** | Creature collection, active 1–3 creature battle team picker, gene/EX viewer, breeding (`D-20`) | — |
-| **5** | **PvP** | Live 1v1–3v3 PvP challenges, energy wager haggling, draft lobby, and 4-player Tournament bracket | — |
+From there players move through **5 primary destinations** (plus top-right quick badges for **Profile** and **Notifications**):
+
+| # | Destination | Primary Purpose |
+| :---: | :--- | :--- |
+| **1** | **Tasks** | Tick off daily/weekly/monthly real-world tasks, track XP & Energy earned today, view Quests |
+| **2** | **Feed** | Shared honesty activity feed (`D-11`), open objections/replies, notifications inbox (`D-13`) |
+| **3** | **World** | Overworld region selector, active 2D tile map, arrow movement, paid fast travel, boss tile entry |
+| **4** | **Team** | Creature collection, active 1–3 creature battle team picker, gene/EX viewer, breeding (`D-20`) |
+| **5** | **PvP** | Live 1v1–3v3 PvP challenges, energy wager haggling, draft lobby, and 4-player Tournament bracket |
 
 ### How Players Move Between Screens
 - **On Laptop (Web — Primary Build & QA View):**
@@ -51,7 +54,7 @@ Players move across the entire game through **5 primary destinations** (plus top
 | Screen | Owner (Plain -> Styled) | Core Elements Required on Screen | How You Get There |
 | :--- | :--- | :--- | :--- |
 | **1. Sign-In & Account Setup** | Kristian -> Jasper | Login/signup, display name, one-time **personal daily reset time / timezone** selection at account creation. | Direct URL when logged out. |
-| **2. Home & Tasks** | Jasper (`#87`, `#89`, `#90`/`#170`) | Today's Energy earned & remaining balance; personal daily reset countdown; 5 real-life skills (Running, Tennis, Golf, Survival, Cooking) with daily/weekly/monthly tick-box tasks (`D-05`, `D-52`); skill Lv 1–99 progress bars (`D-60`) & Total Level; One-time Quests tab (`D-37`); soft-lock warning banner if removing a task drops below an unlock (`D-14`). | Primary nav **Tasks** (default landing screen). |
+| **2. Home & Tasks** | Jasper (`#87`, `#89`, `#90`/`#170`) | Today's Energy earned & remaining balance; personal daily reset countdown; 6 real-life skills (Running, Tennis, Golf, Survival, Cooking, and Strength, which is still proposed: `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`) with daily/weekly/monthly tick-box tasks (`D-05`, `D-52`); skill Lv 1–99 progress bars (`D-60`) & Total Level; One-time Quests tab (`D-37`); soft-lock warning banner if removing a task drops below an unlock (`D-14`). | **Home** is the first screen and the house button at the top left; **Tasks** is in the primary nav, and behind the medals on Home. |
 | **3. Shared Feed & Notifications** | Kristian/Jasper (`#122`, `#90`/`#170`) | Chronological feed of all four players' ticked tasks (`D-11`); button to **Object** with reason, logger **Reply**, objector **Withdraw**, logger **Remove entry** (shows Energy rollback/owed warning if spent); dedicated **Notifications** tab/pane highlighting unread objections & replies on login (`D-13`). | Primary nav **Feed** or top-bar **Notifications bell**. |
 | **4. World Map (Region Selector)** | Kristian -> Jasper (`#95`/`#171`) | 3-layer hierarchy view (*Universe -> Region -> 9-Map 3×3 grid*); shows unlocked vs. locked regions, region theme/modifier badge, level requirement / boss gate progress, and **Paid Fast Travel** jump button to any already-visited map (displaying exact Energy cost before confirming). | Primary nav **World** -> *Regions* toggle or map exit. |
 | **5. Active Region / Tile Map** | Kristian -> Jasper (`#95`/`#171`) | 2D tile grid viewport centered on the player (readable camera window on phone; wider view on laptop); **arrow keys / WASD on laptop**, **on-screen D-pad on phone**; live Energy balance + step cost indicator; boss tile challenge button (shows Energy entry cost before entering); quick button back to World Map or Fast Travel. | Primary nav **World** (opens directly into current map). |
@@ -60,4 +63,4 @@ Players move across the entire game through **5 primary destinations** (plus top
 | **8. Breeding Lab** | Justin -> Jasper (`#117`/`#173`) | Pick 2 parent creatures; live **50/50 gene inheritance preview** + mutation chance notice (`D-64`, noting increased mutation risk on repeated breeds) + exact Energy cost + egg hatch timer display; locked cleanly with required Total Level message if not yet unlocked (`D-14`). | Primary nav **Team** -> *Breeding* sub-tab. |
 | **9. Live PvP Lobby & Draft** | Justin -> Jasper (`#131`/`#175`) | List of online/all 3 friends; **Challenge modal** (team size 1v1–3v3 + **Energy wager haggling** counter-offer flow until both accept); live **Draft screen** with 30-second turn timer (`D-72`/`D-73`); launches straight into Battle screen once draft locks. | Primary nav **PvP** (default sub-tab: *Challenges*). |
 | **10. Tournament** | Justin -> Jasper (`#134`/`#176`) | 4-player bracket / round-robin standings, next scheduled match button, past match results, and trophy/winner banner. | Primary nav **PvP** -> *Tournament* sub-tab. |
-| **11. Profile** | Jasper (`#123`, `#124`/`#174`) | Player display name, Total Level, all 5 skill levels & XP progress, **cosmetic Disputed %** (`D-12`), lifetime win/capture stats, personal daily reset time (read-only after signup), and Sign Out button. | Top-bar **Profile chip/avatar** (accessible from every screen). |
+| **11. Profile** | Jasper (`#123`, `#124`/`#174`) | Player display name, Total Level, all 6 skill levels & XP progress, **cosmetic Disputed %** (`D-12`), lifetime win/capture stats, personal daily reset time (read-only after signup), the **Look** switch (dark or cream, for this device), and Sign Out button. | Top-bar **Profile chip/avatar** (accessible from every screen). |

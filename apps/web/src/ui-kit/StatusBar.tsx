@@ -62,8 +62,6 @@ export interface StatusBarProps {
   energy?: number;
   /** Milliseconds until this player's daily reset, from the server. */
   resetInMs?: number;
-  /** Total Level, from the server. */
-  totalLevel?: number;
   /** Unread objections and replies (D-13). */
   unreadCount?: number;
   displayName?: string;
@@ -78,15 +76,13 @@ export interface StatusBarProps {
 }
 
 /**
- * Top-right header strip (screens.md §3, #169): Daily Energy with reset countdown, Total Level pill,
- * compact sound toggle, How to Play guide trigger, notifications bell, and profile chip.
- * It only shows numbers it is given; it never calculates them. On phone it compacts onto one line
- * with Energy (icon, number, countdown), Total Level ("Lv N"), sound toggle, guide button, bell, and avatar.
+ * Top-right header strip (screens.md §3, #169): Daily Energy with reset countdown, sound toggle, How to Play guide,
+ * notifications bell, and profile chip. It only shows numbers it is given; it never calculates them. The total level
+ * leads the road on the Tasks screen. On phone, sound and the guide are on the Profile page.
  */
 export function StatusBar({
   energy,
   resetInMs,
-  totalLevel,
   unreadCount,
   displayName,
   activeId,
@@ -101,7 +97,7 @@ export function StatusBar({
   const energyOwed = energy !== undefined && Number.isFinite(energy) && Math.trunc(energy) < 0;
   return (
     <div className={cx("anc-status", className)} role="group" aria-label="Player status">
-      <span className="anc-status__energy">
+      <span className={cx("anc-status__energy", energyOwed && "anc-status__energy--owed")}>
         <Badge tone={energyOwed ? "danger" : "energy"}>
           <PixelIcon name="energy" scale={1} />
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
@@ -111,12 +107,6 @@ export function StatusBar({
           <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
         </span>
       </span>
-      <Badge tone="level" className="anc-status__level">
-        <span className="anc-status__level-prefix">
-          <span className="anc-status__label">Total </span>Lv
-        </span>{" "}
-        <span className="anc-status__num">{formatCount(totalLevel)}</span>
-      </Badge>
       <StatusSoundToggle compact className="anc-status__sound" />
       <button
         type="button"

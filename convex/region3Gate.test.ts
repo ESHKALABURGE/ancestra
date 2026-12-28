@@ -1,7 +1,7 @@
 // @vitest-environment edge-runtime
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import lockedRegion from "../content/regions/locked-region.json";
-import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type Creature, LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
 import { newKey, seal, type SealedFile } from "./sealedFile.ts";
@@ -70,7 +70,7 @@ async function aTraveller() {
   const setTotalLevel = async (total: number) => {
     const { levelFromXp } = await import("../packages/game-rules/src/levels.ts");
     let xp = 0;
-    while (levelFromXp(xp).level + 4 < total) xp += 5;
+    while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
     await t.run(async (ctx) => {
       const row = await ctx.db.query("playerLifeSkills").first();
       if (row) await ctx.db.patch(row._id, { xp });

@@ -101,9 +101,9 @@ Every encounter table and every boss entry has one number called **sharpness**, 
 
 On a wild creature's turn the server:
 
-1. Lists the skills it can legally use right now, and the legal targets for each.
+1. Lists the skills it has the mana for, and the legal targets for each.
 2. Rolls against sharpness.
-3. **If the roll fails:** picks one of those skills at random and one of its legal targets at random.
+3. **If the roll fails:** picks one of those skills, or the plain attack, at random and one of its legal targets at random.
 4. **If the roll passes:** makes the smart choice for that creature's behaviour style (2.3).
 
 All randomness comes from the server's seeded generator for that battle, so the same battle with the same seed and the same player choices always plays out the same way. Tests rely on this.
@@ -120,8 +120,9 @@ Each wild creature in an encounter table has one **style**. The style says what 
 | **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
 
 - If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
-- **Which attack:** when it attacks, it uses its strongest ready skill on that enemy. The hits, burn and poison written on the skill all count, a burn or a poison with everything it does over its turns.
-- **Which help:** a Guardian helps any ally that has lost Health, the one with the smallest share left first. With more than one way to help it picks Heal, then Shield, then Recovery. A Disruptor picks Stun, then Speed down.
+- **Which attack:** when it attacks, it weighs how strong each skill is against the mana it costs. The hits, burn and poison written on the skill all count, a burn or a poison with everything it does over its turns. One that hits every enemy counts for each of them. A burn or a poison the enemy already has counts for nothing.
+- **Saving up:** if the attack it wants costs more than it has, and waiting for it is worth more than anything it can do now, it rests. If one of its skills gives at least as much mana as Rest, it uses that instead.
+- **Which help:** a Guardian helps an ally that has lost more than 3 in 10 of its Health, the one with the smallest share left first. With more than one way to help it picks Heal, then Shield, then Recovery. It does not renew a shield that is still there. A Disruptor picks Stun, then Speed down, and does not slow an enemy that is slowed already.
 - A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
 - The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
 - More styles can be added later as data.
@@ -134,14 +135,15 @@ Each wild creature in an encounter table has one **style**. The style says what 
 
 ### 2.5 A new player's first day (settles #52)
 
-A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no special first-day rule**: no free creatures, no capture that is certain, and no tutorial.
+A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no rule only for new players**: no free creatures, no capture that is certain, and no tutorial.
 
-The first day is made gentler the same way any map is made easier or harder, through the encounter tables of the starting maps:
+The first day is made gentler on the starting maps themselves:
 
 - **Better capture odds.** Each encounter table has a capture modifier, and the starting maps' tables raise the chance of a capture. The rule belongs to the capture design (#53).
 - **Fights one creature can win.** How many wild creatures a starting table sends, and how sharp they are, is set in the table like any other (sections 2.1 to 2.3) when the tables are written (#67).
+- **One wild creature at a time on the first map.** On the map where everyone starts, the middle map of region 1, a wild group is always one creature. The other eight maps of region 1 still send two in about 1 fight in 5. Decision: `docs/decisions/2026-12-28-one-wild-creature-on-the-first-map.md`.
 
-Both apply to every player on those maps, new or not. Nothing is saved per player.
+All three apply to every player on those maps, new or not. Nothing is saved per player.
 
 **Checked for abuse.**
 
@@ -218,6 +220,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | Strength of the whole group | 35 to 45 points |
 | Styles | Any of the four in section 2.3 |
 | Sharpness | 0.5 to 0.8 |
+| Mana the boss gains each turn | 2 or 3. Every other creature gains 2 |
 | Effects on the boss's own skills | Any from the menu in section 7.1 |
 | Numbers on the boss's own skills | Never bigger than the biggest a player's skill has for the same effect |
 | EX a win gives | 8, like any wild win in region 2 |
@@ -227,13 +230,13 @@ How the points are counted, over all fifteen genes of the group:
 
 - A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
 - One of the boss's own skills is 9 points.
-- The practice boss has 35.
+- The practice boss has 36.
 
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
 - **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
-- **How it is played.** On every turn the computer tries each move once and takes the one that leaves its side best off. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten 36 times in 100.
+- **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 32 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
 - Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
@@ -315,7 +318,8 @@ The EX version of a skill is discovered separately, in the same two ways.
 
 ### 5.2 What a "?" hides, and what it does not
 
-- **Hidden:** the skill's name and its description.
+- **Hidden:** the skill's name, its description and what it costs.
+- **Still shown:** how much mana the creature has, as on every creature.
 - **Still shown:** the body part itself on the creature, which slot it is in, and the creature's class. When the move is used, the player sees what it did: who was hit, the damage, and any effect that landed.
 - A player's own creatures never show a "?".
 
@@ -372,7 +376,7 @@ Agreed at the merge meeting on 27 December as an addition to version 1 (`D-79`).
 
 Every skill is built from a short menu of effects that the battle rules know how to run. Jason combines them freely. If a skill needs something that is not on the menu, open an issue labelled `owner: justin` (`D-49`).
 
-### 7.1 The menu (13 effects)
+### 7.1 The menu (14 effects)
 
 | Group | Effect | What it does |
 |---|---|---|
@@ -389,6 +393,7 @@ Every skill is built from a short menu of effects that the battle rules know how
 | Evasion | **Invisible** | For a turn, the creature cannot be chosen as a target. |
 | Cleanup | **Cleanse** | Removes harmful effects from an ally. |
 | Offence support | **Empower or expose** | A creature deals more damage, or takes more damage, for a few turns. |
+| Mana | **Mana** | Gives mana to the creature using it, to a friend, or to its teammates. Nothing takes mana away. |
 
 How long "a few turns" is, and how strong each effect is, are Jason's numbers.
 
@@ -396,7 +401,8 @@ How long "a few turns" is, and how strong each effect is, are Jason's numbers.
 
 A skill has:
 
-- **One or two effects** from the menu. A **rare** skill may have up to four (#373), and waits longer for it.
+- **One or two effects** from the menu. A **rare** skill may have up to four (#373).
+- **What it costs:** from 0 to 10 mana. The EX version costs the same.
 - **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
 - **How strong it is**, and how long it lasts where that applies.
 - **On some skills, a combo:** one part of the skill is stronger when something is already true. It says four things:
@@ -407,7 +413,9 @@ A skill has:
 
   The EX version has the same combo.
 
-**Waits and the plain attack** (Jason's, `docs/design/creatures.md` sections 4.2 and 4.3, #24): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. The waits are settings.
+**Costs and the plain attack** (`docs/design/creatures.md` sections 4.2 and 4.3): every skill costs mana, and none has a waiting time. Every creature also has a plain attack on one enemy that costs nothing, so it can always move. How much mana a creature starts with and gains are settings.
+
+**The numbers on a card** (`docs/decisions/2026-12-29-a-card-shows-what-the-creature-really-does.md`): on a creature, a card shows what that creature really does with the skill: the strength with its own Attack, against a Defense of 100, rounded, before chance and luck. While something on the creature changes that (Empower, its class effect, the region, or its own combo), the card shows the changed number with an arrow, and says what changed it and by how much. What sits on the enemy never changes the card. The rules work this out with the same functions as a real hit (`packages/game-rules/src/battle/real-numbers.ts`). A burn or poison is shown as its total, which can differ by a point or two from what it does, because each turn of it is rounded.
 
 ### 7.3 Rules the battle system applies
 
@@ -415,6 +423,13 @@ A skill has:
 - **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
 - **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and a weaker one changes nothing. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
 - **Durations are counted in the affected creature's own turns.**
+- **Mana.** Each creature has its own, from 0 to 10.
+  1. It starts a battle with 3 and gains 2 at the start of every one of its turns, also one lost to Stun or to the clock.
+  2. A skill is paid for when it is used. A creature without enough mana cannot use it.
+  3. **Rest** is always allowed. It ends the turn and gives 2 more. On a full bar it gives nothing.
+  4. Mana above 10 is lost. Nothing takes mana from a creature except its own skills.
+  5. When a skill gives mana to the whole team, it goes to the teammates and not back to the creature that paid. A creature that fights alone gets it itself.
+  6. Everyone sees how much mana every creature has.
 - **A turn has a start and an end.** At the start of a creature's turn, in this order:
   1. Sudden death damage, once it has started (section 7.4).
   2. Damage over time. A burn and a poison each hurt it, in the order they landed.
@@ -422,12 +437,12 @@ A skill has:
   4. A stunned creature loses its turn here.
   5. Otherwise the creature chooses its move.
 
-  At the end of every turn, a lost one included, the creature's effect timers and skill waits count down. An effect that lands during a creature's own turn starts counting from its next turn.
+  At the end of every turn, a lost one included, the creature's effect timers count down. An effect that lands during a creature's own turn starts counting from its next turn.
 - **Stun.** A stunned creature cannot be stunned again until it has taken a real turn. A turn lost to Stun counts as a turn taken (section 1).
 - **Provoke** narrows which targets a player may choose. It never chooses for them (`D-16`). Skills that hit all enemies ignore it.
 - **Invisible:**
   1. A side must always have at least one creature that can be targeted. The last targetable creature on a side cannot become invisible, so it does nothing in a one-creature team.
-  2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the waits are, because an ally could otherwise keep hiding it.
+  2. A creature must be targetable for one full turn of its own before it can be invisible again. An ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
   5. A skill that hides the whole team leaves the creature using it in sight. The rest of that skill still reaches everyone.
@@ -459,6 +474,7 @@ The wild creature styles (section 2.3) read the group of each effect: a Guardian
 - **Free immunity from Invisible.** Closed by rule 3.
 - **Stacking one effect many times.** Closed by the no-stacking rule.
 - **Fights that never end.** Closed by sudden death.
+- **Friends who keep filling each other's mana.** Closed. After its cost, a skill gives at most what Rest gives, and one friend gets at most 3 from one use. Two creatures that only feed each other stay where they are and lose the fight.
 - **Defence outweighing offence.** Five effects help a team survive; Empower or expose is there so offence has a tool too. Worth watching in playtests.
 
 ### 7.7 Left out of version 1

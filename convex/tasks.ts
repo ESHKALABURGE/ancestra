@@ -14,6 +14,7 @@ import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { findQuest, findTask, type PaidQuest, type PaidTask, QUESTS, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
+import { dropPhoto } from "./photos";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { regionList } from "./theWorld";
@@ -62,9 +63,11 @@ export type TaskView = PaidTask & {
   done: boolean;
   /** True while the player's level in this skill is below `opensAtLevel`. */
   locked?: boolean;
-  /** For weekly and monthly tasks: how many of their `days` count so far. */
+  /** For weekly and monthly tasks: how many of their `days` count so far, of the tasks in `counts` if it has one. */
   daysDone?: number;
-  /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP. */
+  /** For a task with `perWeek`: on how many days of this week its branch counts already, today included. */
+  usedThisWeek?: number;
+  /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP and energy. */
   tickedInstead?: string;
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
   whyNot?: string;
@@ -90,12 +93,13 @@ export const list = query({
     const ticks = await ticksAround(ctx, player._id, player.day);
     const tasks = TASKS.map((task): TaskView => {
       const level = levelIn(task.lifeSkillId);
-      const { done, other, daysDone, refusal } = stateOf(task, ticks, player.day, level);
+      const { done, other, daysDone, usedThisWeek, refusal } = stateOf(task, ticks, player.day, level);
       return {
         ...task,
         done: done !== undefined,
         locked: level < levelToOpen(task),
         daysDone,
+        usedThisWeek,
         tickedInstead: other?.taskId,
         whyNot: refusal ?? undefined,
       };
@@ -115,12 +119,13 @@ export const list = query({
 /**
  * Ticks a task or a quest. The browser only says which one; what it pays is decided here.
  * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
- * objections, and nothing is removed: the player gets the difference in XP and no more energy.
+ * objections, and nothing is removed: the player gets the difference in XP, and in energy if the bigger one pays more.
  * A quest pays its XP once ever. It may be the same outing as a task, and does not count as a day for a weekly one.
+ * It answers with the entry, so that a screen can offer to add a photo to it straight away (convex/photos.ts).
  */
 export const tick = mutation({
   args: { taskId: v.string(), day: v.optional(v.string()) },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<Id<"activityLogs">> => {
     const player = await playerForChange(ctx);
     const task = findTask(args.taskId);
     const quest = findQuest(args.taskId);
@@ -142,13 +147,18 @@ export const tick = mutation({
     if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + moreXp });
     else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
     if (other) {
-      await ctx.db.patch(other._id, { taskId, xp, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
-      return;
+      // In another branch a bigger task may pay less energy. What the player has may be spent, so nothing is taken back.
+      const moreEnergy = Math.max(0, energy - other.energy);
+      await ctx.db.patch(player._id, { energy: player.energy + moreEnergy });
+      await recordEnergy(ctx, player, { earned: moreEnergy });
+      await ctx.db.patch(other._id, { taskId, xp, energy: other.energy + moreEnergy, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
+      return other._id;
     }
     const period = periodOf(day, rhythm, ROLLOVER);
-    await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
+    const entryId = await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
     await ctx.db.patch(player._id, { energy: player.energy + energy });
     await recordEnergy(ctx, player, { earned: energy });
+    return entryId;
   },
 });
 
@@ -224,7 +234,10 @@ export const remove = mutation({
     const closure = await closureByRemoving(ctx, player, inAll);
 
     const removedAt = Date.now();
-    for (const { _id } of [log, ...lost]) await ctx.db.patch(_id, { removedAt });
+    for (const tick of [log, ...lost]) {
+      await ctx.db.patch(tick._id, { removedAt });
+      await dropPhoto(ctx, tick);
+    }
     const skill = await skillRow(ctx, player._id, log.lifeSkillId);
     if (!skill) throw new Error("There is no record of the XP this task gave.");
     await ctx.db.patch(skill._id, { xp: skill.xp - inAll.xp });

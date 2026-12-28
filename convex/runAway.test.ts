@@ -93,7 +93,8 @@ async function inAFight(setUp: SetUp = {}, t: Game = emptyGame()) {
   const encounterId = await t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === playerId && !one.outcome)!;
-    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? 7 });
+    // One map next to the first one, where a group can be more than one creature (battle.md 2.5).
+    await ctx.db.patch(fight._id, { position: { ...fight.position, map: { x: 0, y: 1 } }, encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? 7 });
     if (setUp.purse) await ctx.db.patch(playerId, setUp.purse);
     return fight._id;
   });
@@ -288,6 +289,7 @@ test("a player may run away before the battle has started, for the same cost, an
     kind: "wild",
     canStart: true,
     runAway: { offered: true, energy: COST },
+    alone: false,
   });
 
   await fight.runAway();

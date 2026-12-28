@@ -347,6 +347,10 @@ export function resolveCreatureFallbackLayers(
           width: w,
           height: h,
           zIndex: CREATURE_Z_ORDER.arms,
+          // The unsplit picture lies flat over the whole body.
+          flipX,
+          rotate: undefined,
+          clip: undefined,
         });
       } else {
         resolved.push({
@@ -391,10 +395,11 @@ export function CreatureSprite({
   const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
-  const { layers, hiddenLayerIds } = useMemo(
-    () => resolveCreatureFallbackLayers(baseLayers, failedSrcs, sockets, facing),
-    [baseLayers, failedSrcs, sockets, facing],
-  );
+  const { layers, hiddenLayerIds } = useMemo(() => {
+    const resolved = resolveCreatureFallbackLayers(baseLayers, failedSrcs, sockets, facing);
+    for (const { id, after } of resolved.layers) if (after && !loadedSrcs.has(after)) resolved.hiddenLayerIds.add(id);
+    return resolved;
+  }, [baseLayers, failedSrcs, loadedSrcs, sockets, facing]);
 
   const srcById = useMemo(() => {
     const map = new Map<string, string>();

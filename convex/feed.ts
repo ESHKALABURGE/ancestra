@@ -34,6 +34,8 @@ export const latest = query({
         loggedAt: log.loggedAt,
         /** When it was last changed to a bigger task, if it ever was. */
         ...(log.swaps ? { changedAt: log.swaps.at(-1)!.at } : {}),
+        /** When its photo was added, if it has one. The photo itself comes from `photos.open`, once a player asks for it. */
+        ...(log.photo ? { photoAddedAt: log.photo.addedAt } : {}),
         /** Only the player who ticked it can remove it. */
         mine: log.playerId === me._id,
         removed: log.removedAt !== undefined,

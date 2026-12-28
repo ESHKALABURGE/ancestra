@@ -39,6 +39,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
+  // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
+  "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "wildId"],
   "capture.leaveRest": ["encounterId"],
@@ -54,6 +56,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "challenges.withdraw": ["challengeId"],
   "creatures.list": [],
   "creatures.rename": ["creatureId", "name"],
+  "creatures.skillBook": [],
   "disputed.mine": [],
   "disputed.ofPlayer": ["playerId"],
   "draft.check": [],
@@ -76,6 +79,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
+  // Only on an entry of your own, and only a small JPEG (convex/photos.test.ts).
+  "photos.add": ["entryId", "photo"],
+  "photos.open": ["entryId"],
+  "photos.remove": ["entryId"],
   "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
   "players.joining": [],
   "players.me": [],
@@ -114,7 +121,10 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 
 // The server's turn timers are the test's own, so none goes off during a test or is left running after it.
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
+// The most a player could ever do: also what only works where the setting is on.
+beforeEach(() => void vi.stubEnv("RUSH_HATCH", "on"));
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -207,7 +217,10 @@ async function tickedAndObjectedTo(t: Game, tala: Contender, luis: Contender) {
   return { entryId, objectionId };
 }
 
-/** A busy game: Tala has an egg, an open tournament, a wild battle and a tick that Luis objected to, and Luis and Mira are in a match. */
+/** The smallest file the server takes for a photo. */
+const PHOTO = new Uint8Array([0xff, 0xd8, 0xff]).buffer;
+
+/** A busy game: Tala has an egg, an open tournament, a wild battle and a tick with a photo that Luis objected to, and Luis and Mira are in a match. */
 async function busyGame() {
   const t = emptyGame();
   const tala = await contender(t, "tala");
@@ -218,6 +231,7 @@ async function busyGame() {
   const encounterId = await intoABattle(t, tala);
   const { challengeId, matchId } = await intoAMatch(luis, mira);
   const { entryId, objectionId } = await tickedAndObjectedTo(t, tala, luis);
+  await tala.person.mutation(api.photos.add, { entryId, photo: PHOTO });
 
   /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
   const values: Record<string, unknown> = {
@@ -245,6 +259,7 @@ async function busyGame() {
     page: "world",
     part: "server",
     password: "a-password",
+    photo: PHOTO,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
     reason: "You were at home.",
@@ -280,6 +295,7 @@ async function busyGame() {
 interface Exported {
   isPublic?: boolean;
   isQuery?: boolean;
+  isAction?: boolean;
   /** Set on a web address of our own (convex/http.ts), which a browser can call as well. */
   isRouter?: boolean;
   exportArgs?: () => string;
@@ -290,12 +306,13 @@ const callable = Object.entries(files).flatMap(([path, file]) =>
     if (!found?.isPublic && !found?.isRouter) return [];
     const accepts = JSON.parse(found.exportArgs?.() ?? "{}") as { type?: string; value?: object };
     const args = accepts.type === "object" ? Object.keys(accepts.value!).sort() : ["anything at all"];
-    return [{ name: `${path.slice(2, -3)}.${name}`, isQuery: found.isQuery === true, args }];
+    return [{ name: `${path.slice(2, -3)}.${name}`, isQuery: found.isQuery === true, isAction: found.isAction === true, args }];
   }),
 );
 /** Calls a function by its name in the list, with any values at all, as a browser can. */
-const callAs = (who: Pick<Person, "query" | "mutation">, { name, isQuery }: { name: string; isQuery: boolean }, args: Record<string, unknown>) => {
+const callAs = (who: Pick<Person, "query" | "mutation" | "action">, { name, isQuery, isAction }: (typeof callable)[number], args: Record<string, unknown>) => {
   const path = name.replace(".", ":");
+  if (isAction) return who.action(makeFunctionReference<"action">(path), args);
   return isQuery ? who.query(makeFunctionReference<"query">(path), args) : who.mutation(makeFunctionReference<"mutation">(path), args);
 };
 /** The ones on the written list. One that is missing from it fails the test below, which says what to do, and no other. */
@@ -372,19 +389,19 @@ describe("made-up XP or energy", () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
-    for (const taskId of ["running-marathon", "tennis-tournament", "golf-9-holes", "golf-week-4"]) {
+    for (const taskId of ["running-marathon", "tennis-coach", "golf-18-holes", "golf-week-3"]) {
       await expectRefused(t, tick(taskId), "opens at", taskId);
     }
-    await tala.person.mutation(api.tasks.tick, { taskId: "running-1km" });
-    await tala.person.mutation(api.tasks.tick, { taskId: "running-stretch" }); // the same day, so still one day
-    for (const taskId of ["running-week-3", "running-week-6", "running-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
+    await tala.person.mutation(api.tasks.tick, { taskId: "cooking-simple" });
+    await tala.person.mutation(api.tasks.tick, { taskId: "cooking-tomorrow" }); // the same day, so still one day
+    for (const taskId of ["cooking-week-3", "cooking-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
   });
 
   test("a locked quest and a finished one are refused, also when it is sent many times at once", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
-    for (const taskId of ["running-first-new-town", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
+    for (const taskId of ["running-goal-half-marathon", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
     const quest = tick("running-first-new-route");
     const sent = await Promise.allSettled([quest(), quest(), quest(), quest()]);
     expect(sent.filter((one) => one.status === "fulfilled")).toHaveLength(1);
@@ -439,7 +456,9 @@ describe("made-up XP or energy", () => {
     await t.run((ctx) => ctx.db.patch(tala.id, { energy: -40, closedRegions }));
     const before = await t.run((ctx) => ctx.db.get(tala.id));
     await tala.person.mutation(api.tasks.tick, { taskId: "running-10km" });
-    expect(await t.run((ctx) => ctx.db.get(tala.id))).toEqual(before);
+    // Only the difference is paid, and it goes towards what is owed.
+    const difference = findTask("running-10km")!.energy - findTask("running-1km")!.energy;
+    expect(await t.run((ctx) => ctx.db.get(tala.id))).toEqual({ ...before, energy: -40 + difference });
     expect(await t.run((ctx) => ctx.db.get(objectionId))).not.toHaveProperty("withdrawnAt");
     expect((await luis.person.query(api.feed.latest, {}))![0]).toMatchObject({ task: "Ran 10 km", objections: [{ id: objectionId }] });
   });
@@ -691,7 +710,8 @@ describe("acting while signed out", () => {
         // login with none (convex/invites.test.ts).
         if (one.name === "players.starterChoices" || (["players.create", "players.joining"].includes(one.name) && caller === noPlayer)) continue;
         const call = callAs(caller, one, argsFor(one.name));
-        if (one.isQuery) expect(await call, `${one.name}, ${who}`).toBeNull();
+        // Like a query, the only action just looks something up (convex/photos.ts).
+        if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
         else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
       }
     }

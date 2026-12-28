@@ -1,3 +1,5 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../../../convex/_generated/api";
 import type { BodyPart, CreatureSkill, EncounterResult, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
@@ -61,6 +63,24 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   empower: "Empower",
   expose: "Expose",
 };
+
+type Fight = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
+type ChangeCause = NonNullable<Extract<Fight["creatures"][number]["skills"][number], { hidden?: false }>["changed"]>["causes"][number];
+
+/** Why a number on a card is not the creature's normal one: "Empower +20%, from Warm Up". */
+export function causeWords(cause: ChangeCause): string {
+  const by = `${cause.percent < 0 ? "-" : "+"}${tidy(Math.abs(cause.percent))}%`;
+  switch (cause.kind) {
+    case "empower":
+      return `${EFFECT_NAMES.empower} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "combo":
+      return `${EFFECT_NAMES[cause.has]} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "classEffect":
+      return `${builtInName(cause.effectId)} ${by}`;
+    case "region":
+      return `This region ${by}`;
+  }
+}
 
 /** An effect with its size, such as "Shield 20" or "Speed down 20%". The server says what the size means. */
 function effectWithSize(kind: EffectKind, size: number): string {
@@ -139,6 +159,7 @@ const DID_NOTHING: Record<DidNothingReason, (target: string) => string> = {
   strongerAlreadyThere: (target) => `${target} already has a stronger one`,
   nothingToRemove: (target) => `${target} has nothing harmful on it`,
   fullHealth: (target) => `${target} is at full Health`,
+  fullMana: (target) => `${target} already has full mana`,
   targetDefeated: (target) => `${target} was already defeated`,
   noEnemyChosen: () => "it needs an enemy, and no enemy was chosen",
 };
@@ -245,6 +266,12 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
       const target = names.creature(event.targetId);
       return `${target} was healed for ${tidy(event.amount)} Health. It has ${tidy(event.healthLeft)} Health now.`;
     }
+    case "manaGained":
+      return `${names.creature(event.targetId)} gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
+    case "rested":
+      return event.amount === 0
+        ? `${names.creature(event.creatureId)} rested. Its mana was already full.`
+        : `${names.creature(event.creatureId)} rested and gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
     case "effectApplied": {
       const target = names.creature(event.targetId);
       if (event.effect === "stun") return `${target} is stunned and will lose its next turn.`;

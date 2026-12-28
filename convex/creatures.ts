@@ -5,9 +5,11 @@ import {
   type BodyPart,
   type Creature,
   type CreatureSkill,
+  type SkillEffect,
 } from "../packages/contracts/src/index.ts";
 import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
 import {
+  attackBonusPercent,
   classAndStats,
   STARTING_CREATURE_STAT_SETTINGS,
   WANDERYN_CLASS_ID,
@@ -17,7 +19,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { classList, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
-import { knownTo, skillDetails, withOrigin, type SkillWithOrigin } from "./discovery";
+import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
+import { knownTo, skillDetails, withOrigin, type SkillDetails, type SkillWithOrigin } from "./discovery";
 import { pictureLinks, skillsOn, type PictureLinks } from "./pictures";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
@@ -31,9 +34,11 @@ export interface CollectionPart {
   skillId: string;
   /**
    * The skill on this part, with what it does for this creature, how it looks and where it comes from.
+   * `basicEffects` has the skill's own numbers, for where it is shown as a skill and not as this creature's. Left out
+   * when they are the same.
    * Null when the class list has no such skill for this part.
    */
-  skill: SkillWithOrigin | null;
+  skill: (SkillWithOrigin & { basicEffects?: SkillEffect[] }) | null;
   ex: boolean;
   exPoints: number;
   /** The points a gene needs to become EX. */
@@ -68,6 +73,12 @@ export interface ReadableCreature extends Listed {
   stats: Stats;
   /** The share of the damage it deals that heals its team, from 0 to 1. Above 0 only for a Thalune. */
   teamHealingShare: number;
+  /**
+   * Why the damage on its cards is not what the same skill does elsewhere: how much its class raises its Attack, in
+   * percent (0 when it does not), and one number of its own skills as it is written and as this creature does it.
+   * `example` is null when every number is the same.
+   */
+  ownNumbers?: { attackBonus: number; example: { from: number; to: number } | null };
 }
 
 /**
@@ -89,30 +100,50 @@ function asListed(
   locked: string | null,
   links: PictureLinks,
 ): CollectionCreature {
+  const skillOf = (part: BodyPart) => {
+    const found = skills.get(row.genes[part].skillId);
+    return found?.part === part ? found : undefined;
+  };
+  const known = BODY_PARTS.every(skillOf) ? classAndStats(row.genes, classList(), STARTING_CREATURE_STAT_SETTINGS) : null;
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
-    const found = skills.get(gene.skillId);
-    const skill = found?.part === part ? found : undefined;
+    const skill = skillOf(part);
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? withOrigin(skill, skillDetails(skill, gene.ex, links)) : null,
+      skill: skill ? { ...withOrigin(skill, skillDetails(skill, gene.ex, links, known?.stats)), ...basicOf(skill, gene.ex, known?.stats) } : null,
       ex: gene.ex,
       exPoints: gene.exPoints,
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
   const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition };
-  if (parts.some((part) => part.skill === null)) return { ...listed, readable: false };
+  if (!known) return { ...listed, readable: false };
 
-  const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
-    row.genes,
-    classList(),
-    STARTING_CREATURE_STAT_SETTINGS,
-  );
+  const { classId, matchingParts, purity, stats, teamHealingShare } = known;
   const className =
     classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
-  return { ...listed, readable: true, classId, className, matchingParts, purity, stats, teamHealingShare };
+  const ownNumbers = { attackBonus: attackBonusPercent(known, STARTING_CREATURE_STAT_SETTINGS), example: firstOwnNumber(parts) };
+  return { ...listed, readable: true, classId, className, matchingParts, purity, stats, teamHealingShare, ownNumbers };
+}
+
+/** The skill's own numbers, when this creature does something else with it. */
+function basicOf(skill: CreatureSkill, ex: boolean, stats: Stats | undefined): { basicEffects?: SkillEffect[] } {
+  const basic = skillDetails(skill, ex).effects;
+  const own = skillDetails(skill, ex, undefined, stats).effects;
+  return own.some((effect, place) => strengthOf(effect) !== strengthOf(basic[place])) ? { basicEffects: basic } : {};
+}
+const strengthOf = (effect: SkillEffect | undefined) => (effect && "strength" in effect ? effect.strength : null);
+
+/** The first number on its cards that is this creature's own: what is written on the skill, and what it does with it. */
+function firstOwnNumber(parts: readonly CollectionPart[]): { from: number; to: number } | null {
+  for (const { skill } of parts) {
+    for (const [place, effect] of (skill?.effects ?? []).entries()) {
+      const [from, to] = [strengthOf(skill?.basicEffects?.[place]), strengthOf(effect)];
+      if (from !== null && to !== null && from !== to) return { from, to };
+    }
+  }
+  return null;
 }
 
 /**
@@ -140,6 +171,51 @@ export const list = query({
     return kept
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
       .map((row) => asListed(row, skills, teamPosition(row), lockOf(row), links));
+  },
+});
+
+/** A skill the player has discovered, on whichever creature they saw it. */
+export interface DiscoveredSkill {
+  skillId: string;
+  part: BodyPart;
+  /** True when only the EX version was discovered: then it is that one's card. */
+  ex: boolean;
+  skill: SkillDetails;
+}
+
+/** What the player knows of all the skills there are (docs/design/battle.md 5.4). */
+export interface SkillBook {
+  discovered: DiscoveredSkill[];
+  /**
+   * How many skills each class has for each body part, discovered or not. This is all that is said about a skill the
+   * player has not discovered: nothing here tells which one is missing, or that a rare one is.
+   */
+  count: Record<string, Record<BodyPart, number>>;
+}
+
+/** The skills side of the collection. It reads the list of what was discovered (convex/discovery.ts) and saves nothing. */
+export const skillBook = query({
+  args: {},
+  handler: async (ctx): Promise<SkillBook | null> => {
+    const player = await findPlayer(ctx);
+    if (!player) return null;
+    const known = await knownTo(ctx, player);
+    const all = classList().flatMap(({ skills }) => skills);
+    const versionOf = ({ id }: CreatureSkill) => [false, true].find((ex) => !isHidden({ skillId: id, ex }, known));
+    const seen = all.flatMap((skill) => {
+      const ex = versionOf(skill);
+      return ex === undefined ? [] : [{ skill, ex }];
+    });
+    const links = await pictureLinks(player, seen.map(({ skill }) => skill), known);
+    return {
+      discovered: seen.map(({ skill, ex }) => ({ skillId: skill.id, part: skill.part, ex, skill: skillDetails(skill, ex, links) })),
+      count: Object.fromEntries(
+        classList().map(({ id, skills }) => [
+          id,
+          Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length])) as Record<BodyPart, number>,
+        ]),
+      ),
+    };
   },
 });
 

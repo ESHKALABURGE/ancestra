@@ -1,11 +1,14 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
+import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
+import { ChallengeCall } from "../../screens/ChallengeCall";
+import { LookSwitch } from "../../screens/LookSwitch";
 import type { CaptureView } from "../../screens/captureWords";
 import { Game } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
@@ -17,9 +20,12 @@ import {
   SECOND,
   WAVE,
   asMove,
+  challenges,
+  draftGoing,
   matchGoing,
   matchOnTheirTurn,
   matchOver,
+  offer,
 } from "../../screens/pvpTestKit";
 import { WorldScreen } from "../../screens/WorldScreen";
 import {
@@ -518,6 +524,8 @@ function makeBattleGoing(overrides: Partial<Battle> = {}): Battle {
         className: "Emberoth",
         health: 100,
         fullHealth: 100,
+        mana: 5,
+        fullMana: 10,
         defeated: false,
         effects: [],
         skills: [
@@ -528,7 +536,7 @@ function makeBattleGoing(overrides: Partial<Battle> = {}): Battle {
             ex: true,
             target: "oneEnemy",
             effects: [{ effect: "strike", strength: 30 }],
-            waitTurns: 0,
+            cost: 2,
           },
         ],
       },
@@ -539,18 +547,22 @@ function makeBattleGoing(overrides: Partial<Battle> = {}): Battle {
         className: "Thalune",
         health: 90,
         fullHealth: 100,
+        mana: 5,
+        fullMana: 10,
         defeated: false,
         effects: [],
-        skills: [{ hidden: true, key: "hidden:w1:crown", part: "crown", waitTurns: null }],
+        skills: [{ hidden: true, key: "hidden:w1:crown", part: "crown" }],
       },
     ],
     turn: {
       creatureId: "p1",
+      rest: { gives: 2 },
       moves: [
         {
           skillId: "ember-claws",
           name: "Ember Claws",
           part: "arms",
+          cost: 2,
           ex: true,
           target: "oneEnemy",
           effects: [{ effect: "strike", strength: 30 }],
@@ -560,6 +572,7 @@ function makeBattleGoing(overrides: Partial<Battle> = {}): Battle {
           skillId: "plain-attack",
           name: "Plain attack",
           part: null,
+          cost: 0,
           ex: false,
           target: "oneEnemy",
           effects: [{ effect: "strike", strength: 20 }],
@@ -609,12 +622,16 @@ function makeCaptureView(caught?: boolean): CaptureView {
   };
 }
 
+let mockDraft: FunctionReturnType<typeof api.draft.mine> = null;
+let mockChallenges: FunctionReturnType<typeof api.challenges.mine> = null;
 let mockWalkHere: Here | undefined;
 let mockCaptureView: CaptureView | null | undefined;
 let mockMoveFn: ReturnType<typeof vi.fn>;
 let mockMutationFn: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  mockChallenges = null;
+  mockDraft = null;
   resetHookRuntime();
   stopAmbientScene();
   registerSkillCardAudioHooks(null);
@@ -643,6 +660,9 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "capture:waiting") return null;
     if (name === "capture:view") return mockCaptureView;
+    if (name === "challenges:mine") return mockChallenges;
+    if (name === "draft:mine") return mockDraft;
+    if (name === "matches:view") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return undefined;
     return undefined;
@@ -1007,6 +1027,68 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(resolveBattleOutcomeAudio(undefined)).toBeNull();
   });
 
+  test("choosing a look clicks, and presses that button at once", () => {
+    const fake = createFakeWindow();
+    (globalThis as { window?: unknown }).window = fake;
+    setAudioContext(MockAudioContext);
+    const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
+    const look = mountComponent(() => LookSwitch(), undefined);
+    const button = (name: string) => findElement(look.render(), (el) => el.type === "button" && (el.props as { children?: unknown }).children === name)!.props as { onClick: () => void; "aria-pressed": boolean };
+    for (const [on, off] of [["Dark", "Cream"], ["Cream", "Dark"]] as const) {
+      const before = ctx.oscillators.length;
+      button(on).onClick();
+      expect(ctx.oscillators.length).toBeGreaterThan(before);
+      expect(button(on)["aria-pressed"]).toBe(true);
+      expect(button(off)["aria-pressed"]).toBe(false);
+    }
+    look.unmount();
+  });
+
+  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {
+    vi.useFakeTimers({ now: NOW });
+    (globalThis as { window?: unknown }).window = createFakeWindow();
+    setAudioContext(MockAudioContext);
+    const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
+    const onView = vi.fn();
+    const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ quiet: screen === "pvp", onView }), { screen: "tasks" });
+    /** Shows a page, and says whether the call stands there and whether it was heard. */
+    const show = (screen: string) => {
+      const before = ctx.oscillators.length;
+      const alert = call.render({ screen }) as ReactElement<{ onGo: () => void; onDismiss: () => void }> | null;
+      return { alert, heard: ctx.oscillators.length > before };
+    };
+
+    expect(show("tasks")).toEqual({ alert: null, heard: false });
+    mockChallenges = challenges({ incoming: offer() });
+    expect(show("pvp")).toEqual({ alert: null, heard: false });
+    expect(show("tasks").heard).toBe(true);
+    vi.advanceTimersByTime(3 * SECOND);
+    expect(show("tasks").heard).toBe(false);
+    const onHome = show("home");
+    expect(onHome.heard).toBe(false);
+
+    onHome.alert!.props.onGo();
+    expect(onView).toHaveBeenCalledOnce();
+    onHome.alert!.props.onDismiss();
+    expect(show("home")).toEqual({ alert: null, heard: false });
+
+    mockChallenges = challenges({ incoming: offer({ wager: 5, answerBy: NOW + 60 * SECOND }) });
+    const again = show("home");
+    expect(again.alert).not.toBeNull();
+    expect(again.heard).toBe(true);
+
+    // Accepted: the pick that is theirs is heard once, also when they made the call small.
+    mockChallenges = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
+    mockDraft = draftGoing();
+    const pick = show("home");
+    expect(pick.heard).toBe(true);
+    pick.alert!.props.onDismiss();
+    const small = show("home");
+    expect(small.alert).not.toBeNull();
+    expect(small.heard).toBe(false);
+    call.unmount();
+  });
+
   test("wires biome ambient, turn-start cue, mystery inspect, target lock, wild cast foley, and deduplicated victory stinger", () => {
     vi.useFakeTimers();
     const fakeWin = createFakeWindow();
@@ -1041,13 +1123,10 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(ctx.oscillators.length).toBe(oscBeforeRerender);
 
     // 3. Tapping wild enemy figure fires velvety mystery inspect chime (D5 -> A5)
-    const wildBtn = findElement(
-      goingTree,
-      (el) => el.type === "button" && (el.props as Record<string, unknown>)["data-fighter-btn"] === "w1",
-    );
-    expect(wildBtn).toBeDefined();
+    const arenaOf = (tree: unknown) => findElement(tree, (el) => el.type === Arena)!.props as ArenaProps;
+    expect(arenaOf(goingTree).creatures.map(({ id }) => id)).toContain("w1");
     const oscBeforeInspect = ctx.oscillators.length;
-    (wildBtn!.props as { onClick: () => void }).onClick();
+    arenaOf(goingTree).onFighter("w1");
     const inspectFreqs = ctx.oscillators
       .slice(oscBeforeInspect)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
@@ -1055,20 +1134,15 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(inspectFreqs).toContain(880);
 
     // 4. Selecting targeted SkillCard and locking onto target fires precision reticle chime (E5 -> B5)
-    const emberCard = findElement(
-      goingTree,
-      (el) => el.type === SkillCard && (el.props as { skillId?: string }).skillId === "ember-claws",
-    );
-    expect(emberCard).toBeDefined();
-    (emberCard!.props as { onClick: () => void }).onClick();
+    const hand = findElement(goingTree, (el) => el.type === Hand)!.props as ComponentProps<typeof Hand>;
+    const claws = hand.choices.find(({ skill }) => skill.skillId === "ember-claws")?.move;
+    expect(claws).toBeDefined();
+    hand.onPress(claws!);
     const targetTree = battle.render({ view: goingView });
-    const targetBtn = findElement(
-      targetTree,
-      (el) => el.type === "button" && (el.props as Record<string, unknown>)["data-targetable"] === "true",
-    );
-    expect(targetBtn).toBeDefined();
+    const [target] = arenaOf(targetTree).aiming!.targets;
+    expect(target).toBeDefined();
     const oscBeforeLock = ctx.oscillators.length;
-    (targetBtn!.props as { onClick: () => void }).onClick();
+    arenaOf(targetTree).onFighter(target);
     const lockFreqs = ctx.oscillators
       .slice(oscBeforeLock)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
@@ -1077,18 +1151,21 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
 
     // 5. Wild skillUsed event plays wild elemental cast foley on the to-left cast beat
     const afterWildTurn = makeBattleGoing({
+      turn: null, // so that no turn cue is among what is heard
       eventCount: 1,
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
-    battle.render({ view: afterWildTurn }); // Enqueues cast beat into fxQueue
-    battle.render({ view: afterWildTurn }); // Dequeues fxQueue -> activeFx
     const oscBeforeWildFx = ctx.oscillators.length;
-    battle.render({ view: afterWildTurn }); // Runs activeFx audio effect -> plays wild elemental foley
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage in the same render, with its sound
     expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
     const oscBeforeWin = ctx.oscillators.length;
-    const wonView = makeBattleGoing({ status: "over", turn: null, result: "win" });
+    const wonView = makeBattleGoing({ status: "over", turn: null, result: "win", eventCount: 1, events: afterWildTurn.events });
+    battle.render({ view: wonView });
+    // The last move is still being seen, so nothing says yet how it ended.
+    expect(ctx.oscillators.length).toBe(oscBeforeWin);
+    arenaOf(castTree).onFxDone();
     battle.render({ view: wonView });
     const winFreqs = ctx.oscillators
       .slice(oscBeforeWin)
@@ -1238,6 +1315,7 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
         yours: true,
         beganAt: NOW - 20 * SECOND,
         endsAt: NOW + 10 * SECOND,
+        rest: { gives: 2 },
         moves: [asMove(LASH, ["b1"]), asMove(WAVE, null), PLAIN],
       },
     });
@@ -1282,6 +1360,7 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
         yours: false,
         beganAt: NOW,
         endsAt: NOW + 3 * SECOND,
+        rest: { gives: 2 },
         moves: null,
       },
     });
@@ -1292,16 +1371,10 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
     expect(oppTurnOscs.some((o) => o.frequency.calls.some((c) => c.value === 740))).toBe(false);
 
     // 5. Inspecting opponent fighter fires velvety mystery inspect chime
-    const oppHitBtn = findElement(
-      matchTree,
-      (el) =>
-        el.type === "button" &&
-        typeof (el.props as { "aria-label"?: string })["aria-label"] === "string" &&
-        (el.props as { "aria-label": string })["aria-label"].includes("Inspect Bea's Birch"),
-    );
-    expect(oppHitBtn).toBeDefined();
+    const arena = findElement(matchTree, (el) => el.type === Arena)!.props as ArenaProps;
+    expect(arena.creatures.find(({ id }) => id === "b1")?.side).toBe("wild");
     const beforeOppInspect = ctx.oscillators.length;
-    (oppHitBtn!.props as { onClick: () => void }).onClick();
+    arena.onFighter("b1");
     const oppInspectFreqs = ctx.oscillators
       .slice(beforeOppInspect)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
@@ -1321,6 +1394,10 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
 
     // 6. Match over (loss) fades out pvp_colosseum ambient and plays gentle minor defeat cadence (E4 -> C4 -> A3)
     const beforeDefeat = ctx.oscillators.length;
+    const lastBlow = pvp.render({ view: matchOver({ youWon: false }), now: NOW + 15 * SECOND });
+    // The last move is still being seen, so nothing says yet how it ended.
+    expect(ctx.oscillators.length).toBe(beforeDefeat);
+    (findElement(lastBlow, (el) => el.type === Arena)!.props as ArenaProps).onFxDone();
     pvp.render({ view: matchOver({ youWon: false }), now: NOW + 15 * SECOND });
     expect(getActiveAmbientScene()).toBe("none");
     const defeatFreqs = ctx.oscillators

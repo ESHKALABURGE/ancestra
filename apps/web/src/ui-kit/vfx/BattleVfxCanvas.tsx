@@ -247,6 +247,9 @@ interface Frame {
   ctx: CanvasRenderingContext2D;
   W: number;
   H: number;
+  /** How far the canvas goes past the stage, to each side and below it. */
+  side: number;
+  below: number;
   /** Cast time in ms, and the same with the slash hit-stop folded in. */
   t: number;
   dt: number;
@@ -698,7 +701,7 @@ function drawAnticipation(f: Frame): void {
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    fillAll(f);
   }
   if (f.rare || f.ex) {
     const a = env(t, dur * 0.02, dur * 0.34, 60, 140);
@@ -824,7 +827,7 @@ function drawFlash(f: Frame): void {
     g.addColorStop(0, rgba(c, a));
     g.addColorStop(1, rgba(c, 0));
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    fillAll(f);
   }
 }
 
@@ -1006,7 +1009,7 @@ function drawLightning(f: Frame): void {
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = 1;
     ctx.fillStyle = rgba(mix(f.S, WHITE, 0.6), sky);
-    ctx.fillRect(0, 0, f.W, f.H);
+    fillAll(f);
   }
 }
 
@@ -1592,9 +1595,14 @@ function drawExBurst(f: Frame): void {
   ctx.restore();
 }
 
+/** The whole canvas, with what goes past the stage. */
+function fillAll({ ctx, W, H, side, below }: Frame): void {
+  ctx.fillRect(-side, 0, W + 2 * side, H + below);
+}
+
 function renderFrame(f: Frame): void {
   const { ctx, W, H } = f;
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(-f.side, 0, W + 2 * f.side, H + f.below);
   drawAnticipation(f);
   drawContrast(f);
   switch (f.r.archetype) {
@@ -1701,14 +1709,19 @@ export function BattleVfxCanvas({
     const drawAt = (elapsedMs: number) => {
       if (!ctx) return;
       const rect = canvas.getBoundingClientRect();
-      const W = Math.max(BATTLE_VFX_CANVAS_FALLBACK.width, Math.round(rect.width));
-      const H = Math.max(BATTLE_VFX_CANVAS_FALLBACK.height, Math.round(rect.height));
+      const box = canvas.parentElement?.getBoundingClientRect() ?? rect;
+      const W = Math.max(BATTLE_VFX_CANVAS_FALLBACK.width, Math.round(box.width));
+      const H = Math.max(BATTLE_VFX_CANVAS_FALLBACK.height, Math.round(box.height));
+      const side = Math.max(0, Math.round((rect.width - box.width) / 2));
+      const below = Math.max(0, Math.round(rect.height - box.height));
       const dpr = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
-      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
+      const wide = Math.round((W + 2 * side) * dpr);
+      const tall = Math.round((H + below) * dpr);
+      if (canvas.width !== wide || canvas.height !== tall) {
+        canvas.width = wide;
+        canvas.height = tall;
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, side * dpr, 0);
 
       const stage = resolveStage(W, H, recipe, origin, targets, dir);
       const src = partPoint(stage.O, recipe.originPart, dir);
@@ -1725,6 +1738,8 @@ export function BattleVfxCanvas({
       const base = {
         W,
         H,
+        side,
+        below,
         r: recipe,
         dir,
         O: stage.O,
@@ -1812,9 +1827,11 @@ export function BattleVfxCanvas({
       data-vfx-recipe={recipe.id}
       style={{
         position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
+        // A screen can let the painting go past its stage, so that it does not end in a straight line there.
+        left: "calc(-1 * var(--anc-paint-side, 0px))",
+        top: 0,
+        width: "calc(100% + 2 * var(--anc-paint-side, 0px))",
+        height: "calc(100% + var(--anc-paint-below, 0px))",
         pointerEvents: "none",
       }}
     />

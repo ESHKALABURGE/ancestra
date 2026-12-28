@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Badge, Card, PixelIcon } from "../ui-kit";
+import { Card, Loading, PixelIcon } from "../ui-kit";
+import { Chevron } from "../ui-kit/Chevron";
 import { TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
 import { useAction } from "./useAction";
 import { when } from "./when";
@@ -794,6 +795,22 @@ export function WorldAtlasView({
     ? (world.regions.find((region) => region.id === zoomedRegionId && region.open) ?? null)
     : null;
 
+  const travelConfirm = going && (
+    <div className="anc-travel-confirm">
+      <span>
+        Travel to map {going.map.x + 1}, {going.map.y + 1} of {going.regionLabel} for {going.cost} energy?
+      </span>
+      <div className="anc-travel-confirm__actions">
+        <button type="button" className="anc-button anc-button--primary" data-shrine-travel-btn="confirm" onClick={onConfirmTravel}>
+          Travel
+        </button>
+        <button type="button" className="anc-button" onClick={onCancelTravel}>
+          Stay here
+        </button>
+      </div>
+    </div>
+  );
+
   if (zoomedRegion) {
     const zoomedBiome = resolveBiomeId({
       regionId: zoomedRegion.id,
@@ -817,42 +834,16 @@ export function WorldAtlasView({
         data-zoomed-region={zoomedRegion.id}
       >
         <div className="anc-region-view__topbar">
-          <button
-            type="button"
-            className="anc-shrine-back-btn anc-region-view__back"
-            data-shrine-back-btn="true"
-            aria-label="Back to World Map"
-            onClick={onBackToOvermap}
-          >
-            <span className="anc-shrine-back-btn__arrow" aria-hidden="true">
-              ←
-            </span>
-            <span>Back to World Map</span>
+          <button type="button" className="anc-round" data-shrine-back-btn="true" aria-label="Back to World Map" onClick={onBackToOvermap}>
+            <Chevron to="left" />
           </button>
-
-          <div className="anc-region-view__identity">
+          <div>
             <h3 className="anc-region-view__title">{zoomedRegion.label}</h3>
-            <span className="anc-region-view__biome">
-              <TerrainTileSwatch
-                biome={zoomedBiome}
-                symbol="."
-                className="anc-region-view__biome-swatch"
-              />
-              <span>{zoomedMeta.islandTitle}</span>
-            </span>
-            {isZoomedCurrent && <Badge tone="energy">You are here</Badge>}
+            {zoomedMeta.islandTitle}
           </div>
-
           <div className="anc-region-view__stats">
-            <Badge tone="success">
-              {zoomedVisitedCount}/{zoomedRegion.maps.length} maps
-            </Badge>
-            {zoomedHasBoss && (
-              <span className="anc-overmap-pill anc-overmap-pill--boss">
-                <PixelIcon name="crown" scale={1} />
-                <span>Boss</span>
-              </span>
-            )}
+            {zoomedHasBoss && <PixelIcon name="crown" scale={2} />}
+            {zoomedVisitedCount}/{zoomedRegion.maps.length} maps
           </div>
         </div>
 
@@ -886,7 +877,7 @@ export function WorldAtlasView({
                       symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord anc-region-tile__coord--current">Map {coord}</span>
+                    <span className="anc-region-tile__coord">{coord}</span>
                     <span className="anc-region-tile__center">
                       <span className="anc-region-tile__traveler-ring" aria-hidden="true">
                         <CompassStarCrest size={42} className="anc-region-tile__compass-star" />
@@ -894,8 +885,7 @@ export function WorldAtlasView({
                       <TravelerFallbackSvg className="anc-region-tile__sprite" />
                     </span>
                     <span className="anc-region-tile__footer anc-region-tile__footer--current">
-                      <CompassStarCrest size={11} className="anc-region-tile__footer-star" />
-                      <span>You are here</span>
+                      You are here
                     </span>
                   </div>
                 );
@@ -932,25 +922,20 @@ export function WorldAtlasView({
                       symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord anc-region-tile__coord--visited">Map {coord}</span>
+                    <span className="anc-region-tile__coord">{coord}</span>
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
-                          <PixelIcon name="crown" scale={1} />
-                          <span>Boss</span>
+                          <PixelIcon name="crown" scale={2} />
+                          <span className="anc-sr-only">Boss</span>
                         </span>
-                      ) : (
-                        <span className="anc-region-tile__seen-badge">Visited</span>
-                      )}
+                      ) : null}
                     </span>
-                    <span className="anc-region-tile__footer anc-region-tile__footer--travel">
+                    <span className="anc-region-tile__footer">
                       <span className="anc-sr-only">Travel ({entry.travelCost} energy)</span>
-                      <span className="anc-region-tile__travel-word" aria-hidden="true">
-                        Travel
-                      </span>
-                      <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
-                        <PixelEnergyIcon size={10} />
-                        <span>{entry.travelCost}E</span>
+                      <span className="anc-shrine-energy-coin" aria-hidden="true">
+                        <PixelEnergyIcon size={12} />
+                        {entry.travelCost}
                       </span>
                     </span>
                   </button>
@@ -973,18 +958,16 @@ export function WorldAtlasView({
                       symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord anc-region-tile__coord--visited">Map {coord}</span>
+                    <span className="anc-region-tile__coord">{coord}</span>
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
-                          <PixelIcon name="crown" scale={1} />
-                          <span>Boss</span>
+                          <PixelIcon name="crown" scale={2} />
+                          <span className="anc-sr-only">Boss</span>
                         </span>
-                      ) : (
-                        <span className="anc-region-tile__seen-badge">Visited</span>
-                      )}
+                      ) : null}
                     </span>
-                    <span className="anc-region-tile__footer anc-region-tile__footer--seen">Seen</span>
+                    <span className="anc-region-tile__footer">Seen</span>
                   </div>
                 );
               }
@@ -999,11 +982,10 @@ export function WorldAtlasView({
                     <span className="anc-mist-puff anc-mist-puff--a" />
                     <span className="anc-mist-puff anc-mist-puff--b" />
                   </span>
-                  <span className="anc-region-tile__coord anc-region-tile__coord--mist">Map {coord}</span>
                   <span className="anc-region-tile__center">
                     <span className="anc-region-tile__q">?</span>
                   </span>
-                  <span className="anc-region-tile__footer anc-region-tile__footer--mist">Unexplored</span>
+                  <span className="anc-sr-only">Map {coord}, unexplored</span>
                 </div>
               );
             })}
@@ -1014,37 +996,12 @@ export function WorldAtlasView({
           {inContest ? (
             <p className="anc-atlas-tip">Fast travel is paused until your active PvP match or draft ends.</p>
           ) : going ? (
-            <p className="anc-travel-confirm">
-              <span className="anc-travel-confirm__prompt">
-                Travel to map {going.map.x + 1}, {going.map.y + 1} of {going.regionLabel} for {going.cost} energy?
-              </span>{" "}
-              <span className="anc-travel-confirm__actions">
-                <button
-                  type="button"
-                  className="anc-shrine-confirm-btn anc-shrine-confirm-btn--go"
-                  data-shrine-travel-btn="confirm"
-                  onClick={onConfirmTravel}
-                >
-                  <span>Travel</span>
-                  <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
-                    <PixelEnergyIcon size={10} />
-                    <span>{going.cost}E</span>
-                  </span>
-                </button>{" "}
-                <button
-                  type="button"
-                  className="anc-shrine-confirm-btn anc-shrine-confirm-btn--stay"
-                  onClick={onCancelTravel}
-                >
-                  Stay here
-                </button>
-              </span>
-            </p>
+            travelConfirm
           ) : (
             <p className="anc-atlas-legend">
               {zoomedTravelOptions.length > 0
-                ? "Click any visited map tile to fast travel. ? marks unexplored mist."
-                : "Walk into neighboring maps to clear the mist and unlock fast travel."}
+                ? "Press a map you have seen to travel there."
+                : "Walk into a map to see it. Then you can travel there."}
             </p>
           )}
 
@@ -1595,11 +1552,6 @@ export function WorldAtlasView({
             </g>
           </svg>
 
-          {/* Compact top-left Cartographer's Atlas watermark */}
-          <div className="anc-overmap-hud" aria-hidden="true">
-            <span className="anc-overmap-hud__caption">Island Cartographer&apos;s Atlas</span>
-          </div>
-
           {/* Layer 5 (Interactive): Boxless, transparent accessible hit-targets synced with SVG Tolkien labels */}
           {territoryEntries.map(({ territory, region, biome, state }) => {
             if (state === "open" && region && biome) {
@@ -1696,32 +1648,24 @@ export function WorldAtlasView({
           role="region"
           aria-label={`${activeLockedBanner.label} unlock requirement`}
         >
-          <div className="anc-overmap-gate-banner__lead">
-            <span className="anc-overmap-gate-banner__crest" aria-hidden="true">
-              <PixelLockIcon size={16} />
-            </span>
-            <div className="anc-overmap-gate-banner__copy">
-              <p className="anc-overmap-gate-banner__title">
-                <strong>{activeLockedBanner.label}</strong>{" "}
-                <Badge tone="locked">{formatLockedGateRequirement(activeLockedBanner.gate)}</Badge>
+          <div>
+            <strong>{activeLockedBanner.label}</strong>
+            {activeLockedBanner.closedUntil !== null && (
+              <p>Closed to you until {when.format(activeLockedBanner.closedUntil)}, because you removed a task while you were here.</p>
+            )}
+            {activeLockedBanner.gate ? (
+              <p>
+                {activeLockedBanner.closedUntil === null ? "Opens" : "After that it opens"} at total level {activeLockedBanner.gate.level}
+                {activeLockedBanner.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
               </p>
-              {activeLockedBanner.closedUntil !== null && (
-                <p className="anc-overmap-gate-banner__detail">
-                  Closed to you until {when.format(activeLockedBanner.closedUntil)}, because you removed a task while you were here.
-                </p>
-              )}
-              {activeLockedBanner.gate && (
-                <p className="anc-overmap-gate-banner__detail">
-                  {activeLockedBanner.closedUntil === null ? "Opens" : "After that it opens"} at total level {activeLockedBanner.gate.level}
-                  {activeLockedBanner.gate.bossBeaten ? "." : ", after you beat the boss that guards it."}
-                </p>
-              )}
-            </div>
+            ) : (
+              activeLockedBanner.closedUntil === null && <p>{formatLockedGateRequirement(null)}</p>
+            )}
           </div>
           {inspectedLocked && (
             <button
               type="button"
-              className="anc-shrine-gate-hide"
+              className="anc-button"
               onClick={() => onInspectLocked(activeLockedBanner.id)}
             >
               Hide
@@ -1731,48 +1675,17 @@ export function WorldAtlasView({
       )}
 
       <div className="anc-overmap-footer">
-        <p className="anc-overmap-footer__hint">
-          Select an open region on the island to zoom into its 3x3 map chart.
-        </p>
+        {!activeLockedBanner && <p className="anc-atlas-legend">Press a region to see its maps.</p>}
 
         <p role="status" className="anc-world-status">
           {message}
         </p>
 
         {inContest ? null : going ? (
-          <p className="anc-travel-confirm">
-            <span className="anc-travel-confirm__prompt">
-              Travel to map {going.map.x + 1}, {going.map.y + 1} of {going.regionLabel} for {going.cost} energy?
-            </span>{" "}
-            <span className="anc-travel-confirm__actions">
-              <button
-                type="button"
-                className="anc-shrine-confirm-btn anc-shrine-confirm-btn--go"
-                data-shrine-travel-btn="confirm"
-                onClick={onConfirmTravel}
-              >
-                <span>Travel</span>
-                <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
-                  <PixelEnergyIcon size={10} />
-                  <span>{going.cost}E</span>
-                </span>
-              </button>{" "}
-              <button
-                type="button"
-                className="anc-shrine-confirm-btn anc-shrine-confirm-btn--stay"
-                onClick={onCancelTravel}
-              >
-                Stay here
-              </button>
-            </span>
-          </p>
+          travelConfirm
         ) : (
           currentTravelOptions.length > 0 && (
-            <div className="anc-overmap-quicktravel" data-shrine-quicktravel="true">
-              <span className="anc-overmap-quicktravel__label">
-                <CompassStarCrest size={12} className="anc-overmap-quicktravel__star" />
-                <span>Quick travel ({current.label}):</span>
-              </span>
+            <div data-shrine-quicktravel="true">
               <div className="anc-travel-routes">
                 {currentTravelOptions.map(({ map, travelCost, boss }) => (
                   <span key={`${map.x},${map.y}`}>
@@ -1780,8 +1693,8 @@ export function WorldAtlasView({
                       type="button"
                       className={
                         boss
-                          ? "anc-shrine-travel-btn anc-shrine-travel-btn--boss"
-                          : "anc-shrine-travel-btn"
+                          ? "anc-button anc-shrine-travel-btn--boss"
+                          : "anc-button"
                       }
                       data-shrine-travel-btn="quick"
                       aria-label={`Go to map ${map.x + 1}, ${map.y + 1} (${travelCost} energy)`}
@@ -1797,15 +1710,13 @@ export function WorldAtlasView({
                       <span className="anc-sr-only">
                         Go to map {map.x + 1}, {map.y + 1} ({travelCost} energy)
                       </span>
-                      <span className="anc-shrine-travel-btn__crest" aria-hidden="true">
-                        <PixelIcon name={boss ? "crown" : "world"} scale={1} />
-                      </span>
-                      <span className="anc-shrine-travel-btn__label" aria-hidden="true">
+                      <PixelIcon name={boss ? "crown" : "world"} scale={1} />
+                      <span aria-hidden="true">
                         Map {map.x + 1}, {map.y + 1}
                       </span>
                       <span className="anc-shrine-energy-coin" aria-hidden="true">
-                        <PixelEnergyIcon size={10} />
-                        <span>{travelCost}E</span>
+                        <PixelEnergyIcon size={12} />
+                        {travelCost}
                       </span>
                     </button>
                   </span>
@@ -1886,12 +1797,7 @@ export function WorldMapCard({
   }, [isControlled, activeZoomedId, setZoomed]);
 
   if (!world) {
-    const loading = (
-      <p className="anc-world-loading">
-        <PixelIcon name="world" scale={2} />
-        <span>Loading…</span>
-      </p>
-    );
+    const loading = <Loading />;
     return embedded ? loading : <Card title="The world">{loading}</Card>;
   }
 

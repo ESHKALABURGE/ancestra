@@ -1,23 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import {
-  Badge,
-  Button,
-  Card,
-  CLASS_META,
-  ClassBadge,
-  CreatureSprite,
-  DEFAULT_CLASS_PARTS,
-  getClassMeta,
-  initialOf,
-  isRootClassId,
-  PageFrame,
-  PixelIcon,
-  RpgInput,
-} from "../ui-kit";
+import { Button, ClassEmblemIcon, getClassMeta, isCreatureClassId, PageFrame, RpgInput, SoundToggleButton } from "../ui-kit";
+import { ClassFigure } from "./ClassFigure";
 import { OnboardingStyles } from "./onboardingStyles";
+import { Over } from "./Over";
 import { useAction } from "./useAction";
 
 export type Starter = FunctionReturnType<typeof api.players.create>;
@@ -36,310 +24,102 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   const [asking, setAsking] = useState(false);
   const { message, run } = useAction();
 
-  const selectedChoice = classes?.find(({ id }) => id === classId);
-  const className = selectedChoice?.name;
-  const selectedParts = isRootClassId(classId) ? DEFAULT_CLASS_PARTS[classId] : [];
-  const identityReady = displayName.trim().length > 0 && resetTime.length > 0 && (joining !== "code" || inviteCode.trim().length > 0);
-  const ancestorReady = classId.length > 0;
+  const chosen = classes?.find(({ id }) => id === classId);
+  const meta = chosen && isCreatureClassId(chosen.id) ? getClassMeta(chosen.id) : null;
 
   return (
-    <PageFrame
-      title="Ancestra"
-      focusMode
-      className="anc-ob-frame"
-      status={
-        <span className="anc-ob-header-pill">
-          <PixelIcon name="region" scale={1} />
-          Traveler Charter
-        </span>
-      }
-    >
+    <PageFrame title="Ancestra" focusMode fullBleed className="anc-ob-frame" status={<SoundToggleButton compact />}>
       <OnboardingStyles />
-      <div className="anc-ob-shell anc-ob-shell--medium anc-ob-create">
-        <div className="anc-ob-quest-banner">
-          <div className="anc-ob-quest-banner__copy">
-            <span className="anc-ob-quest-banner__kicker">
-              <PixelIcon name="sparkle" scale={1} />
-              ONE-TIME SETUP
-            </span>
-            <p className="anc-ob-quest-banner__text">
-              Pick your name, daily reset hour, and first creature.
-            </p>
-          </div>
-          <div className="anc-ob-steps" aria-label="Setup steps">
-            <span className={`anc-ob-step${identityReady ? " anc-ob-step--done" : " anc-ob-step--active"}`}>
-              1 · Name
-            </span>
-            <span
-              className={`anc-ob-step${
-                ancestorReady ? " anc-ob-step--done" : identityReady ? " anc-ob-step--active" : ""
-              }`}
-            >
-              2 · Starter
-            </span>
-            <span className={`anc-ob-step${asking ? " anc-ob-step--active" : ""}`}>3 · Confirm</span>
-          </div>
-        </div>
-
-        <Card title="Make your player">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setAsking(true);
-            }}
-          >
-            {/* Stage 1: Traveler Identity & Daily Reset Shrine Clock */}
-            <fieldset className="anc-ob-fieldset" disabled={asking}>
-              <legend className="anc-ob-legend">
-                <PixelIcon name="tasks" scale={1} />
-                About you
-              </legend>
-
-              <div className="anc-ob-identity-grid">
-                <div className="anc-ob-subpanel">
-                  <RpgInput
-                    id="display-name"
-                    label="The name the others see"
-                    required
-                    maxLength={24}
-                    placeholder="e.g. Sunwalker"
-                    value={displayName}
-                    onChange={(event) => setDisplayName(event.target.value)}
-                  />
-                  <div className="anc-ob-traveler-preview">
-                    <span className="anc-ob-traveler-chip">
-                      <span className="anc-ob-traveler-crest" aria-hidden="true">
-                        {initialOf(displayName || "A")}
-                      </span>
-                      <span className="anc-ob-traveler-name">{displayName.trim() || "Your crest"}</span>
-                    </span>
-                    <Badge tone="neutral">{displayName.length} / 24</Badge>
-                  </div>
-                </div>
-
-                <div className="anc-ob-subpanel">
-                  <div className="anc-ob-clock-row">
-                    <div className="anc-ob-clock-input">
-                      <RpgInput
-                        id="reset-time"
-                        label="Your day resets at"
-                        type="time"
-                        required
-                        value={resetTime}
-                        onChange={(event) => setResetTime(event.target.value)}
-                      />
-                    </div>
-                    <span className="anc-ob-tz-plaque">
-                      <PixelIcon name="world" scale={1} />
-                      <span>{timeZone}</span>
-                    </span>
-                  </div>
-                  <p className="anc-ob-clock-note">
-                    Energy resets and daily tasks reopen at this hour (pick while asleep).{" "}
-                    <strong>You cannot change it later.</strong>
-                  </p>
-                </div>
-
-                {joining === "code" && (
-                  <div className="anc-ob-subpanel">
-                    <RpgInput
-                      id="invite-code"
-                      label="Your invite code"
-                      required
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={inviteCode}
-                      onChange={(event) => setInviteCode(event.target.value)}
-                    />
-                    <p className="anc-ob-clock-note">Whoever invited you has it.</p>
-                  </div>
-                )}
-              </div>
-            </fieldset>
-
-            {/* Stage 2: Visual 6-Class First-Six Ancestor Grid */}
-            <fieldset className="anc-ob-fieldset" disabled={asking}>
-              <legend className="anc-ob-legend">
-                <PixelIcon name="sparkle" scale={1} />
-                Your first creature
-              </legend>
-
-              <div className="anc-ob-ancestor-intro">
+      <img className="anc-ob-painting" src="/assets/battle/bg-wakeshore.png" alt="" />
+      <div className="anc-ob-shade" aria-hidden="true" />
+      <form
+        className="anc-ob-stage anc-ob-create"
+        aria-label="Make your player"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setAsking(true);
+        }}
+      >
+        <h2 className="anc-ob-title">Choose your first creature</h2>
+        {classes ? (
+          <fieldset className="anc-ob-choices" disabled={asking}>
+            <legend>Your first creature. You can only pick once.</legend>
+            {classes.map(({ id, name, theme }) => (
+              <label key={id} className="anc-ob-choice" data-class-choice={id}>
+                <input type="radio" name="class" required value={id} checked={classId === id} onChange={() => setClassId(id)} />
+                <ClassFigure classId={id} name={name} still={classId !== "" && classId !== id} />
+                <b>{name}</b> <span className="anc-sr-only">{theme}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <p className="anc-loading">Loading…</p>
+        )}
+        <div className="anc-pn anc-ob-who">
+          <div className="anc-ob-about">
+            {chosen ? (
+              <>
+                <h2>
+                  {isCreatureClassId(chosen.id) && <ClassEmblemIcon classId={chosen.id} size={28} />} {chosen.name}
+                </h2>
                 <p>
-                  Pick a class; its five skills are a surprise. <strong>You can only pick once.</strong>
+                  {meta && `${meta.role}.`}
+                  {meta?.strongAgainst && ` Strong against ${getClassMeta(meta.strongAgainst).name}, weak against ${getClassMeta(meta.weakAgainst ?? meta.strongAgainst).name}.`}
                 </p>
-                <Badge tone="energy">First Six</Badge>
-              </div>
-
-              {classes === undefined && (
-                <p className="anc-ob-loading">
-                  <PixelIcon name="sparkle" scale={1} />
-                  Loading…
-                </p>
-              )}
-
-              {classes && (
-                <div className="anc-ob-class-grid">
-                  {classes.map(({ id, name, theme }) => {
-                    const meta = getClassMeta(id);
-                    const parts = isRootClassId(id) ? DEFAULT_CLASS_PARTS[id] : [];
-                    const selected = classId === id;
-                    const cardStyle = {
-                      "--anc-ob-class-color": meta.color,
-                      "--anc-ob-class-soft": meta.softBg,
-                    } as CSSProperties;
-
-                    return (
-                      <label
-                        key={id}
-                        style={cardStyle}
-                        data-class-choice={id}
-                        data-selected={selected ? "true" : "false"}
-                        className={`anc-ob-class-card${selected ? " anc-ob-class-card--selected" : ""}${
-                          asking ? " anc-ob-class-card--locked" : ""
-                        }`}
-                      >
-                        <input
-                          className="anc-ob-class-card__radio"
-                          type="radio"
-                          name="class"
-                          required
-                          value={id}
-                          checked={selected}
-                          onChange={() => setClassId(id)}
-                        />
-
-                        <div className="anc-ob-class-card__head">
-                          <ClassBadge classId={id} showElement />
-                          <span className="anc-ob-class-card__seal" aria-hidden="true">
-                            {selected ? (
-                              <>
-                                <PixelIcon name="sparkle" scale={1} />
-                                CHOSEN
-                              </>
-                            ) : (
-                              "PICK"
-                            )}
-                          </span>
-                        </div>
-
-                        <div className="anc-ob-class-card__stage">
-                          <span className="anc-ob-class-card__plinth" aria-hidden="true" />
-                          <CreatureSprite
-                            classId={id}
-                            parts={parts}
-                            scale={2}
-                            animate="idle"
-                            label={`${name} starter preview`}
-                          />
-                        </div>
-
-                        <div className="anc-ob-class-card__body">
-                          <div className="anc-ob-class-card__title-row">
-                            <strong className="anc-ob-class-card__name">{name}</strong>
-                            <span className="anc-ob-class-card__role">{meta.role}</span>
-                          </div>
-                          <p className="anc-ob-class-card__theme">{theme}</p>
-                        </div>
-
-                        {(meta.strongAgainst || meta.weakAgainst) && (
-                          <div className="anc-ob-class-card__matchup">
-                            {meta.strongAgainst && (
-                              <span className="anc-ob-match-up">
-                                Strong vs {CLASS_META[meta.strongAgainst].name}
-                              </span>
-                            )}
-                            {meta.weakAgainst && (
-                              <span className="anc-ob-match-down">
-                                Weak vs {CLASS_META[meta.weakAgainst].name}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </fieldset>
-
-            <p role="alert" className="anc-ob-alert">
-              {message ?? (joining === "closed" ? "New players cannot join right now." : null)}
-            </p>
-
-            {/* Stage 3: Dramatic Carved Confirmation Banner or Submit Strip */}
-            {asking ? (
-              <div className="anc-ob-confirm-banner">
-                <div className="anc-ob-confirm-inner">
-                  <div className="anc-ob-confirm-preview">
-                    {classId && (
-                      <div className="anc-ob-confirm-medallion">
-                        <CreatureSprite
-                          classId={classId}
-                          parts={selectedParts}
-                          scale={1}
-                          animate="idle"
-                          label={`${className ?? classId} seal preview`}
-                        />
-                      </div>
-                    )}
-                    <div className="anc-ob-confirm-copy">
-                      <span className="anc-ob-confirm-kicker">
-                        <PixelIcon name="sparkle" scale={1} />
-                        FINAL SEAL
-                      </span>
-                      <p role="alert" className="anc-ob-confirm-alert">
-                        <strong>
-                          {className} for good? Starter and {resetTime} reset are permanent.
-                        </strong>
-                      </p>
-                      <div className="anc-ob-confirm-facts">
-                        {displayName.trim() && <Badge tone="neutral">{displayName.trim()}</Badge>}
-                        {classId && <ClassBadge classId={classId} size="sm" showElement />}
-                        {resetTime && (
-                          <Badge tone="energy">
-                            Resets {resetTime} · {timeZone}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="anc-ob-confirm-actions">
-                    <Button
-                      variant="primary"
-                      onClick={() => {
-                        setAsking(false);
-                        void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId, ...(joining === "code" ? { inviteCode } : {}) })));
-                      }}
-                    >
-                      Yes, make my player
-                    </Button>
-                    <Button onClick={() => setAsking(false)}>No, go back</Button>
-                  </div>
-                </div>
-              </div>
+                <p className="anc-quiet anc-ob-about__story">{chosen.theme}</p>
+              </>
             ) : (
-              <div className="anc-ob-submit-bar">
-                <div className="anc-ob-submit-summary">
-                  {classId ? (
-                    <>
-                      <span>Chosen:</span>
-                      <ClassBadge classId={classId} showElement />
-                    </>
-                  ) : (
-                    <span>Pick your name, reset hour, and starter to continue.</span>
-                  )}
-                </div>
-                <Button type="submit" variant="primary">
-                  Make my player
-                </Button>
-              </div>
+              <p className="anc-quiet">Press one to read what it is good at. Its five skills are a surprise.</p>
             )}
-          </form>
-        </Card>
-      </div>
+          </div>
+          <fieldset className="anc-ob-fields" disabled={asking}>
+            <RpgInput id="display-name" label="Your name" required maxLength={24} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+            <RpgInput id="reset-time" label="Your day starts at" type="time" required value={resetTime} onChange={(event) => setResetTime(event.target.value)} />
+            {joining === "code" && (
+              <RpgInput
+                id="invite-code"
+                label="Your invite code"
+                required
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={inviteCode}
+                onChange={(event) => setInviteCode(event.target.value)}
+              />
+            )}
+            <p className="anc-quiet">Tasks and energy start again at that time ({timeZone}). Pick an hour when you sleep.</p>
+          </fieldset>
+          <p role="alert" className="anc-ob-alert">
+            {message ?? (joining === "closed" ? "New players cannot join right now." : null)}
+          </p>
+          <Button type="submit" variant="primary">
+            Make my player
+          </Button>
+        </div>
+      </form>
+      {asking && chosen && (
+        <Over label="Are you sure?" onClose={() => setAsking(false)}>
+          <div className="anc-ob-sure">
+            <ClassFigure classId={chosen.id} name={chosen.name} />
+            <h2>{chosen.name} for good?</h2>
+            <p role="alert">
+              You are {displayName.trim()} and your day starts at {resetTime}. The time and your first creature cannot be changed later.
+            </p>
+            <div className="anc-ask__answers">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setAsking(false);
+                  void run(async () => onMade(await create({ displayName, resetTime, timeZone, classId, ...(joining === "code" ? { inviteCode } : {}) })));
+                }}
+              >
+                Yes, for good
+              </Button>
+              <Button onClick={() => setAsking(false)}>No, go back</Button>
+            </div>
+          </div>
+        </Over>
+      )}
     </PageFrame>
   );
 }

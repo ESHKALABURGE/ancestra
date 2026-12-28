@@ -1,407 +1,244 @@
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
-import { useState, type ReactNode } from "react";
+import { useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { LONGEST_CREATURE_NAME, type BodyPart } from "../../../../packages/contracts/src/index.ts";
-import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
+import { ClassEmblemIcon, getClassMeta, Loading, playUiClick, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
 import {
-  Badge,
-  Button,
-  Card,
-  ClassBadge,
-  CreatureSprite,
-  isCreatureClassId,
-  PixelIcon,
-  resolveSkillCardVisual,
-  SkillCard,
-  StatBar,
-  type CreatureClassId,
-  type ServerSkillMetadata,
-} from "../ui-kit";
-import {
-  classColorKey,
-  resolveCollectionCreatureParts,
-  useBattleScreenStyles,
-} from "./battleScreenStyles";
-import { CLASS_STORIES, lookupClassStory, resolveSkillOriginStory } from "./classLore";
+  ACROSS,
+  classCounts,
+  fill,
+  firstShown,
+  ownSkills,
+  pressCreature,
+  pressSkill,
+  skillRows,
+  teamFirst,
+  type OwnSkill,
+  type Shown,
+  type SkillPlace,
+} from "./collectionView";
+import { CreatureDetails, PART_NAMES } from "./CreatureDetails";
+import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
-import { descriptionPhrase, skillPhrase } from "./effectPhrase";
-import { useSending } from "./useSending";
+import { SkillPage } from "./SkillPage";
+import { ManaCost } from "./MiniCard";
+import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
+import { costWords } from "./skillFacts";
+import { useCreatureChoices } from "./teamChoice";
 
-type Collection = NonNullable<FunctionReturnType<typeof api.creatures.list>>;
-type CollectionCreature = Collection[number];
-type CollectionPart = CollectionCreature["parts"][number];
+const GRIDS = [
+  { id: "creatures", label: "Creatures" },
+  { id: "skills", label: "Skills" },
+] as const;
 
-export const PART_NAMES: Record<BodyPart, string> = {
-  crown: "Crown",
-  eyes: "Eyes",
-  arms: "Arms",
-  mantle: "Mantle",
-  tail: "Tail",
-};
+export const NOT_DISCOVERED = "Not discovered yet";
 
-export const ORIGIN_NAMES: Record<CollectionCreature["origin"], string> = {
-  starter: "Starter",
-  captured: "Captured",
-  bred: "Bred",
-};
-
-/** Official canon class stories from content/classes/*.json plus Wanderyn (docs/design/creatures.md 1.6). */
-export const CLASS_LORE: Readonly<Record<CreatureClassId, string>> = CLASS_STORIES;
-
-/** Resolves the canon class story for a creature's class id, or null for unknown/test classes. */
-export function lookupClassLore(classId: string): string | null {
-  return lookupClassStory(classId);
+export interface CollectionViewProps {
+  creatures: readonly OwnCreature[];
+  /** What is known of all the skills there are. Missing until the server has said it. */
+  book?: SkillBook | null;
+  shown: Shown;
+  onShown: (shown: Shown) => void;
+  /** Opens the page about the creature that was pressed. */
+  onDetails: () => void;
+  /** Opens a card: one of the pressed creature's five, the pressed skill, or one that was only seen. */
+  onCard: (skillId: string) => void;
 }
 
-const PURITY_SLOTS = [1, 2, 3, 4, 5] as const;
-
-const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
-
-/** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
-const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** A stat with at most two decimal places, so 10.35 stays 10.35 and 110 stays 110. */
-const tidy = (stat: number) => String(Math.round(stat * 100) / 100);
-/** Visual bar fill clamp (purely decorative; exact stats always come from server values). */
-const barPct = (value: number, ceiling: number) => `${Math.min(100, Math.max(12, Math.round((value / ceiling) * 100)))}%`;
-
-function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClassId: string }) {
-  const name = PART_NAMES[part.part];
-  const serverSkill: ServerSkillMetadata = {
-    ...(part as Partial<ServerSkillMetadata>),
-    ...(part.skill ? (part.skill as Partial<ServerSkillMetadata>) : {}),
-    skillId: part.skillId,
-    part: part.part,
-    name: part.skill?.name,
-  };
-  const visual = resolveSkillCardVisual(serverSkill, creatureClassId);
-  const cardRootClassId = visual.classId;
-  const effectText = part.skill
-    ? skillPhrase(part.skill.effects)
-    : "This skill is missing from the game right now.";
-  const extraWords = part.skill ? descriptionPhrase(part.skill) : "";
-  const fullCardDescription = extraWords ? `${effectText}. ${extraWords}` : effectText;
-  const originStory = part.skill ? resolveSkillOriginStory(part.skill) : undefined;
-
+/** The place of a skill the player has not discovered. It says so, and which part of the body it is, and nothing more. */
+function HiddenSkill({ place }: { place: SkillPlace }) {
+  const [asked, setAsked] = useState(false);
+  const tile = useRef<HTMLButtonElement>(null);
+  // A phone neither points nor takes the focus away, so a press anywhere else closes it.
+  useEffect(() => {
+    if (!asked) return;
+    const elsewhere = ({ target }: PointerEvent) => !tile.current?.contains(target as Node) && setAsked(false);
+    document.addEventListener("pointerdown", elsewhere);
+    return () => document.removeEventListener("pointerdown", elsewhere);
+  }, [asked]);
   return (
-    <div
-      className={cx(
-        "anc-col-part",
-        visual.rootClassId && `anc-col-part--${visual.rootClassId}`,
-        part.ex && "anc-col-part--ex",
-      )}
-      data-collection-part={part.part}
+    <button
+      ref={tile}
+      type="button"
+      className="anc-square anc-square--none anc-square--hidden"
+      aria-label={`${PART_NAMES[place.part]}: ${NOT_DISCOVERED}`}
+      data-asked={asked || undefined}
+      onClick={() => {
+        playUiClick("soft");
+        setAsked(!asked);
+      }}
     >
-      {/* Collectible 16-bit SkillCard with full readable plain-English text and dedicated Origin plaque (#501) */}
-      <SkillCard
-        skillId={part.skill ? part.skillId : undefined}
-        name={part.skill ? part.skill.name : "Unknown skill"}
-        description={fullCardDescription}
-        originStory={originStory}
-        mode="lore"
-        rootClassId={cardRootClassId}
-        partSlot={part.part}
-        rarity={part.skill ? visual.rarity : undefined}
-        rare={part.skill ? visual.rare : false}
-        artAssetKey={part.skill ? visual.artAssetKey : undefined}
-        artUrl={part.skill ? visual.artUrl : undefined}
-        ex={part.ex}
-        interactive={false}
-        size="inspector"
-        className="anc-col-part__card"
-      />
-      {/* Accessible full gene line preserving exact body-part label and EX badge semantics */}
-      <span className="anc-sr-only">
-        {name}: {part.skill ? part.skill.name : "Unknown skill"}{" "}
-        {part.ex && <Badge tone="ex">EX</Badge>} {effectText}
-        {extraWords ? ` ${extraWords}` : ""}
+      <span aria-hidden="true">?</span>
+      <span className="anc-tip" aria-hidden="true">
+        <b>{PART_NAMES[place.part]}</b>
+        <span>{NOT_DISCOVERED}</span>
       </span>
-      {!part.ex && (
-        <div className="anc-col-part__ex-bar">
-          <StatBar
-            label="EX progress"
-            ariaLabel={`${name} EX progress`}
-            value={part.exPoints}
-            max={part.exPointsNeeded}
-            tone="xp"
-          />
-        </div>
-      )}
-    </div>
+    </button>
   );
 }
 
-/** The creatures in the team, first place first. The server says which they are and where each one sits. */
-export const teamIn = (creatures: Collection) =>
-  creatures
-    .filter((creature) => creature.teamPosition !== null)
-    .sort((a, b) => (a.teamPosition ?? 0) - (b.teamPosition ?? 0));
-
-/** The team to ask the server for when a creature's button is pressed: without it if it was in, with it last if not. */
-export const teamAfterPress = (team: CollectionCreature["id"][], pressed: CollectionCreature["id"]) =>
-  team.includes(pressed) ? team.filter((id) => id !== pressed) : [...team, pressed];
-
-export const EMPTY_TEAM = "Your team is empty. Choose a creature below that can fight before you walk on.";
-export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
-export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
-
-/** One illuminated bestiary card for an owned creature (#111). Every number comes from the server. */
-export function CreatureCard({ creature, children }: { creature: CollectionCreature; children?: ReactNode }) {
-  useBattleScreenStyles();
-
-  const classId = creature.readable ? creature.classId : "wanderyn";
-  const colorKey = classColorKey(classId);
-  const spriteParts = resolveCollectionCreatureParts(classId, creature.parts);
-  const classLore = creature.readable ? lookupClassLore(creature.classId) : null;
-
+/** Everything the player owns: creatures on the left, the skills of one class on the right. Pressing one side answers on the other. */
+export function CollectionView({ creatures, book, shown, onShown, onDetails, onCard }: CollectionViewProps) {
+  const skills = ownSkills(creatures);
+  const ordered = teamFirst(creatures);
+  const creature = ordered.find(({ id }) => id === shown.creature);
+  const skill = creature ? undefined : skills.find(({ id }) => id === shown.skill);
+  const has = new Set(creature?.parts.map(({ skillId }) => skillId));
+  const counts = creature && classCounts(creature, skills);
+  const visible = skill ? ordered.filter(({ id }) => skill.on.includes(id)) : ordered;
+  const places = skillRows(skills, shown.classId, book);
+  const discovered = places.filter((place) => place && place.kind !== "hidden").length;
+  const inAll = places.filter(Boolean).length;
+  const lit = ({ id }: Pick<OwnSkill, "id">) => has.has(id) || id === skill?.id;
+  const about = (
+    <button type="button" className="anc-round anc-coll__info" aria-label={skill ? `Open ${skill.card.name}` : creature && `About ${creatureName(creature)}`} onClick={() => (skill ? onCard(skill.id) : onDetails())}>
+      <span aria-hidden="true">i</span>
+    </button>
+  );
   return (
-    <Card title={creatureName(creature)} className={cx("anc-col-card", `anc-col-card--${colorKey}`)}>
-      <div className="anc-col-card__hero">
-        <div className={cx("anc-col-card__stage", `anc-col-card__stage--${colorKey}`)}>
-          <CreatureSprite
-            classId={classId}
-            parts={spriteParts}
-            facing="right"
-            scale={2}
-            animate="idle"
-            showShadow={false}
-            label={creatureName(creature)}
-            className="anc-col-card__sprite"
-          />
-          <span className="anc-col-card__pedestal-ring" aria-hidden="true" />
-        </div>
-        <div className="anc-col-card__meta">
-          <div className="anc-col-card__badges">
-            <p className="anc-col-card__purity-row">
-              <Badge>{ORIGIN_NAMES[creature.origin]}</Badge> {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
-              {creature.readable
-                ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts)`
-                : "This creature is safe, but its class and stats cannot be shown until its missing skill is back."}
-            </p>
-            {creature.readable && isCreatureClassId(creature.classId) && (
-              <div className="anc-col-card__class-pill">
-                <ClassBadge classId={creature.classId} size="sm" showElement />
-              </div>
-            )}
-          </div>
-
-          {creature.readable && (
-            <div className="anc-col-purity-meter" aria-hidden="true">
-              <div className="anc-col-purity-track">
-                <div className="anc-col-purity-track__fill" style={{ width: percent(creature.purity) }} />
-              </div>
-              <div className="anc-col-purity-pips">
-                {PURITY_SLOTS.map((slot) => (
-                  <span
-                    key={slot}
-                    className={cx("anc-col-purity-pip", slot <= creature.matchingParts && "anc-col-purity-pip--lit")}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {classLore && (
-            <div className={cx("anc-col-lore", `anc-col-lore--${colorKey}`)} data-class-lore={colorKey}>
-              <span className="anc-col-lore__kicker">
-                <PixelIcon name="region" scale={1} />
-                <span>Ancestral Story</span>
-              </span>
-              <p className="anc-col-lore__text">{classLore}</p>
-            </div>
-          )}
-
-          {creature.locked && <p className="anc-col-card__locked">{creature.locked}</p>}
-
-          {creature.readable && (
-            <div className="anc-col-stats-box" data-stat-chips="true">
-              <div className="anc-col-stat-chips" aria-hidden="true">
-                <div className="anc-col-stat-chip anc-col-stat-chip--hp">
-                  <span className="anc-col-stat-chip__label">HP</span>
-                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.health)}</strong>
-                  <span className="anc-col-stat-bar anc-col-stat-bar--hp">
-                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.health, 160) }} />
-                  </span>
-                </div>
-                <div className="anc-col-stat-chip anc-col-stat-chip--atk">
-                  <span className="anc-col-stat-chip__label">ATK</span>
-                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.attack)}</strong>
-                  <span className="anc-col-stat-bar anc-col-stat-bar--atk">
-                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.attack, 30) }} />
-                  </span>
-                </div>
-                <div className="anc-col-stat-chip anc-col-stat-chip--def">
-                  <span className="anc-col-stat-chip__label">DEF</span>
-                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.defense)}</strong>
-                  <span className="anc-col-stat-bar anc-col-stat-bar--def">
-                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.defense, 30) }} />
-                  </span>
-                </div>
-                <div className="anc-col-stat-chip anc-col-stat-chip--spd">
-                  <span className="anc-col-stat-chip__label">SPD</span>
-                  <strong className="anc-col-stat-chip__val">{tidy(creature.stats.speed)}</strong>
-                  <span className="anc-col-stat-bar anc-col-stat-bar--spd">
-                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.speed, 35) }} />
-                  </span>
-                </div>
-                <div className="anc-col-stat-chip anc-col-stat-chip--luck">
-                  <span className="anc-col-stat-chip__label">LCK</span>
-                  <strong className="anc-col-stat-chip__val">{percent(creature.stats.luck)}</strong>
-                  <span className="anc-col-stat-bar anc-col-stat-bar--luck">
-                    <span className="anc-col-stat-bar__fill" style={{ width: barPct(creature.stats.luck, 0.4) }} />
-                  </span>
-                </div>
-              </div>
-              <p className="anc-sr-only">
-                Health {tidy(creature.stats.health)}, Attack {tidy(creature.stats.attack)}, Defense {tidy(creature.stats.defense)},
-                Speed {tidy(creature.stats.speed)}, Luck {percent(creature.stats.luck)}
-              </p>
-            </div>
-          )}
-
-          {creature.readable && creature.teamHealingShare > 0 && (
-            <p className="anc-col-healer">
-              <PixelIcon name="thalune" scale={1} />
-              <span>Heals its team for {percent(creature.teamHealingShare)} of the damage it deals.</span>
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="anc-col-parts" data-collection-skill-cards="true">
-        {creature.parts.map((part) => (
-          <PartRow key={part.part} part={part} creatureClassId={classId} />
+    <div className="anc-sheet anc-coll" data-grid={shown.grid} data-by={creature ? "creature" : skill ? "skill" : undefined}>
+      <div className="anc-tabs anc-coll__tabs">
+        {GRIDS.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={shown.grid === id} onClick={() => onShown({ ...shown, grid: id })}>
+            {label}
+          </button>
         ))}
       </div>
 
-      {children}
-    </Card>
-  );
-}
-
-/**
- * Where the player names a creature. `onName` sends what was typed to the server, which decides whether it is
- * allowed. An empty name takes the name away.
- */
-function NameForm({ creature, sending, onName }: { creature: CollectionCreature; sending: boolean; onName: (name: string) => void }) {
-  const [typed, setTyped] = useState(creature.name ?? "");
-  return (
-    <form
-      className="anc-col-name-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onName(typed);
-      }}
-    >
-      <label className="anc-col-name-form__label">
-        Name{" "}
-        <input
-          className="anc-col-name-form__input"
-          maxLength={LONGEST_CREATURE_NAME}
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-        />
-      </label>{" "}
-      <Button type="submit" size="small" disabled={sending} aria-label={`Save name of ${creatureName(creature)}`}>
-        Save name
-      </Button>{" "}
-      {creature.name && (
-        <Button size="small" disabled={sending} aria-label={`Clear name of ${creatureName(creature)}`} onClick={() => onName("")}>
-          Clear name
-        </Button>
-      )}
-    </form>
-  );
-}
-
-/**
- * Illustrated Daylight Shrine Creature Bestiary & Active 3-Slot Party Pedestal (#111).
- * Each press of a team button sends the whole new team to the server, which decides whether it is allowed.
- */
-export function CollectionScreen() {
-  useBattleScreenStyles();
-
-  const creatures = useQuery(api.creatures.list);
-  const chooseTeam = useMutation(api.team.choose);
-  const rename = useMutation(api.creatures.rename);
-  const { message, sending, send } = useSending();
-  if (!creatures) return <Card>Loading…</Card>;
-  if (creatures.length === 0) return <Card title="Your creatures">You do not own any creatures yet.</Card>;
-
-  const team = teamIn(creatures);
-  const full = team.length >= LARGEST_TEAM;
-  const emptySlots = Math.max(0, LARGEST_TEAM - team.length);
-
-  const press = (creature: CollectionCreature) => {
-    const creatureIds = teamAfterPress(team.map((member) => member.id), creature.id);
-    send(() => chooseTeam({ creatureIds }));
-  };
-
-  return (
-    <div className="anc-col-shell">
-      <p role="status">{message}</p>
-      <Card title="Your team" tone="highlight" className="anc-col-pedestal">
-        {team.length === 0 && (
-          <p className="anc-col-pedestal__empty-msg">
-            {creatures.some((creature) => creature.locked === null) ? EMPTY_TEAM : ALL_LOCKED}
-          </p>
-        )}
-        <div className="anc-col-pedestal__slots">
-          {team.map((member) => {
-            const memberClassId = member.readable ? member.classId : "wanderyn";
-            const memberParts = resolveCollectionCreatureParts(memberClassId, member.parts);
-            return (
-              <div key={member.id} className="anc-col-pedestal__slot">
-                <CreatureSprite
-                  classId={memberClassId}
-                  parts={memberParts}
-                  facing="right"
-                  scale={1}
-                  animate="idle"
-                  showShadow={false}
-                  label={creatureName(member)}
-                />
-                <p className="anc-col-pedestal__name">
-                  {member.teamPosition}. {creatureName(member)} <Badge>{ORIGIN_NAMES[member.origin]}</Badge>
-                </p>
-              </div>
-            );
-          })}
-          {Array.from({ length: emptySlots }, (_, index) => (
-            <div key={`empty-slot-${index}`} className="anc-col-pedestal__slot anc-col-pedestal__slot--empty" aria-hidden="true">
-              <span className="anc-col-pedestal__rune" />
-            </div>
-          ))}
+      <section className="anc-coll__creatures" aria-label="Creatures">
+        <header>
+          <h2>{skill ? skill.card.name : creature ? shortName(creature) : "Creatures"}</h2>
+          {(skill || creature) && about}
+          {!creature && <span className="anc-coll__count">{skill ? `${visible.length} of ${ordered.length} have it` : ordered.length}</span>}
+        </header>
+        <div className="anc-five">
+          {fill(visible, skill ? Math.max(ordered.length, ACROSS * ACROSS) : ACROSS * ACROSS).map((one, place) =>
+            one ? (
+              <button
+                key={one.id}
+                type="button"
+                className={cx("anc-facebtn", one.locked !== null && "anc-facebtn--locked")}
+                aria-label={`${creatureName(one)}${one.teamPosition === null ? "" : `, place ${one.teamPosition} in your team`}${one.locked === null ? "" : ", locked"}`}
+                aria-pressed={one === creature}
+                onClick={() => onShown(pressCreature(shown, one, skills))}
+              >
+                <CreatureFace creature={one} mark={one.teamPosition} />
+              </button>
+            ) : (
+              <CreatureFace key={place} />
+            ),
+          )}
         </div>
-      </Card>
-      <div className="anc-col-grid">
-        {creatures.map((creature) => {
-          const inTeam = creature.teamPosition !== null;
+      </section>
+
+      <section className="anc-coll__skills" aria-label="Skills">
+        <header>
+          <h2>{creature ? <><span className="anc-coll__its">Its skills</span><span className="anc-coll__who">{shortName(creature)}</span></> : getClassMeta(shown.classId).name}</h2>
+          {creature ? (
+            <>
+              <span className="anc-coll__whoinfo">{about}</span>
+              <span className="anc-coll__five">
+                {creature.parts.map((part) => {
+                  const card = cardOf(creature, part);
+                  return (
+                    <button key={part.part} type="button" aria-label={`Open ${card.name}`} onClick={() => onCard(part.skillId)}>
+                      {card.art ? <img src={card.art} alt="" /> : "?"}
+                    </button>
+                  );
+                })}
+              </span>
+            </>
+          ) : (
+            <span className="anc-coll__count">{book ? `${discovered} of ${inAll}` : discovered}</span>
+          )}
+        </header>
+        <div className="anc-five">
+          {places.map((one, place) =>
+            one?.kind === "hidden" ? (
+              <HiddenSkill key={`${shown.classId} ${one.id}`} place={one} />
+            ) : one?.kind === "seen" ? (
+              <button key={one.id} type="button" className="anc-square anc-square--seen" aria-label={`${cardLabel(one.card, false)}, seen but not yours${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`} aria-haspopup="dialog" onClick={() => onCard(one.id)}>
+                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <ManaCost cost={one.card.cost} />
+                <Rarity level={one.card.level} />
+              </button>
+            ) : one ? (
+              <button
+                key={one.id}
+                type="button"
+                className={cx("anc-square", one.ex && "anc-square--ex")}
+                aria-label={`${cardLabel(one.card, one.ex)}${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`}
+                aria-pressed={lit(one)}
+                onClick={() => onShown(pressSkill(shown, one.id))}
+              >
+                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <ManaCost cost={one.card.cost} />
+                <Rarity level={one.card.level} />
+              </button>
+            ) : (
+              <span key={place} className="anc-square anc-square--none" aria-hidden="true" />
+            ),
+          )}
+        </div>
+      </section>
+
+      <div className="anc-coll__classes">
+        {ROOT_CLASS_IDS.map((classId) => {
+          const count = counts?.[classId] ?? 0;
           return (
-            <CreatureCard key={creature.id} creature={creature}>
-              <p className="anc-col-card__footer">
-                {inTeam && <Badge tone="info">In your team, place {creature.teamPosition}</Badge>}{" "}
-                <Button
-                  variant={inTeam ? "secondary" : "primary"}
-                  size="small"
-                  disabled={sending || (!inTeam && (full || creature.locked !== null))}
-                  onClick={() => press(creature)}
-                >
-                  {inTeam ? "Take out of team" : "Add to team"}
-                </Button>{" "}
-                {!inTeam && full && TEAM_FULL}
-              </p>
-              {/* Starts again from the saved name whenever that changes. */}
-              <NameForm
-                key={creature.name}
-                creature={creature}
-                sending={sending}
-                onName={(name) => send(() => rename({ creatureId: creature.id, name }))}
-              />
-            </CreatureCard>
+            <button
+              key={classId}
+              type="button"
+              aria-label={`${getClassMeta(classId).name}${counts ? `, ${count} of its skills` : ""}`}
+              aria-pressed={classId === shown.classId}
+              data-none={(counts && count === 0) || undefined}
+              onClick={() => onShown({ ...shown, classId })}
+            >
+              <ClassEmblemIcon classId={classId} size={32} />
+              {count > 0 && <b>{count}</b>}
+            </button>
           );
         })}
       </div>
     </div>
+  );
+}
+
+export function CollectionScreen() {
+  const creatures = useQuery(api.creatures.list);
+  const book = useQuery(api.creatures.skillBook);
+  const { full, message, sending, toggle, name } = useCreatureChoices(creatures ?? []);
+  const [pressed, setPressed] = useState<Shown | null>(null);
+  const [details, setDetails] = useState(false);
+  const [card, setCard] = useState<string | null>(null);
+
+  if (!creatures) return <Loading />;
+  if (creatures.length === 0) return <p className="anc-pn anc-note">You do not own any creatures yet.</p>;
+
+  const shown = pressed ?? firstShown(teamFirst(creatures));
+  const creature = creatures.find(({ id }) => id === shown.creature);
+  const seen = book?.discovered.find(({ skillId }) => skillId === card);
+  const mine = creature ? creature.parts.map((part) => cardOf(creature, part)) : ownSkills(creatures).filter(({ id }) => id === shown.skill).map((skill) => skill.card);
+  // A press on a skill that was only seen opens that one alone.
+  const cards = seen && !ownSkills(creatures).some(({ id }) => id === card) ? [seenCard(seen)] : mine;
+  return (
+    <>
+      <CollectionView creatures={creatures} book={book} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onCard={setCard} />
+      {card !== null && (
+        <SkillPage cards={cards} open={cards.findIndex(({ part }) => part.skillId === card)} onOpen={(index) => setCard(cards[index]?.part.skillId ?? null)} onClose={() => setCard(null)} />
+      )}
+      {details && creature && (
+        <CreatureDetails
+          creature={creature}
+          stats
+          full={full}
+          sending={sending}
+          message={message}
+          onTeam={() => toggle(creature)}
+          onName={(typed) => name(creature, typed)}
+          onClose={() => setDetails(false)}
+        />
+      )}
+    </>
   );
 }

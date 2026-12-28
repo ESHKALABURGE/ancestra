@@ -1,6 +1,6 @@
 // Collectible 16-bit Daylight Shrine skill card and mystery battle card (#39, #467, #481).
 // Display-only UI kit component: renders server-provided skill state and relays player clicks.
-import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import {
   CLASS_META,
   PART_SLOT_META,
@@ -12,6 +12,7 @@ import {
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
+import { Rarity, rarityLevel, rarityName } from "./Rarity";
 import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
 
 export type PartSlot = CreaturePartSlot;
@@ -65,6 +66,8 @@ export interface SkillCardProps {
   skillId?: string;
   name?: string;
   description?: string;
+  /** What the skill does at a glance. It stands above the description. */
+  facts?: ReactNode;
   /**
    * Optional short ancestral origin story (1-2 sentences, #501, #522).
    * Shown ONLY on large lore cards (`mode="lore"` or `showOrigin`) when discovered.
@@ -118,9 +121,6 @@ export interface MysteryBattleCardProps {
 function resolveBadgeTone(badgeText?: string): string | undefined {
   if (!badgeText) return undefined;
   const normalized = badgeText.trim().toLowerCase();
-  if (normalized.startsWith("wait") || normalized.includes("turn") || normalized.includes("cool")) {
-    return "anc-skill-card__badge--wait";
-  }
   if (normalized === "ready") {
     return "anc-skill-card__badge--ready";
   }
@@ -241,6 +241,7 @@ export function SkillCard({
   skillId,
   name,
   description,
+  facts,
   originStory,
   mode,
   showOrigin,
@@ -355,6 +356,7 @@ export function SkillCard({
   const resolvedClassId = resolveClassId(rootClassId, resolvedVisual?.rootClassId);
   const classMeta = CLASS_META[resolvedClassId];
   const isRare = resolvedVisual?.rare ?? false;
+  const level = rarityLevel(resolvedVisual?.rarity, isRare);
   const isPlain = skillId === "plain-attack";
   const displayName = resolvedVisual?.name || (isPlain ? "Plain Attack" : "Skill");
   const artSrc =
@@ -402,12 +404,10 @@ export function SkillCard({
 
   const cardInner = (
     <>
-      {isRare && (
+      {level !== null && (
         <>
-          <span className="anc-skill-card__rare-crest" title="Rare skill" aria-hidden="true">
-            <PixelIcon name="sparkle" scale={1} className="anc-skill-card__rare-icon" />
-          </span>
-          <span className="anc-sr-only">Rare</span>
+          <Rarity level={level} />
+          <span className="anc-sr-only">{level === 3 ? "Rare" : rarityName(level)}</span>
         </>
       )}
 
@@ -509,6 +509,7 @@ export function SkillCard({
           </span>
         ) : (
           <span className="anc-skill-card__body" title={description || summaryText}>
+            {facts}
             <span className="anc-skill-card__desc">{summaryText}</span>
             {targetLabel && (
               <span className="anc-skill-card__target" data-skill-target="true" title={`Target: ${targetLabel}`}>

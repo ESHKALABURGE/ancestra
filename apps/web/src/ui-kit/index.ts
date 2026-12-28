@@ -1,4 +1,11 @@
 // Starter kit of screen pieces (#38, #39, #196, #207, D-48). Screens import from here only.
+export { Chevron } from "./Chevron";
+export { Loading } from "./Loading";
+export { Rarity, rarityLevel, rarityName } from "./Rarity";
+export { creatureLookCss } from "./creatureLook";
+export { chooseLook, currentLook, LOOK_KEY, startLook, useLook } from "./look";
+export { LOOKS, looksCss, lookVariables, type Look, type LookRole } from "./looks";
+export { PLACE_IDS, softLookCss, type PlaceId } from "./softLook";
 export { ThemeStyles } from "./ThemeStyles";
 export { PageFrame, type PageFrameProps } from "./PageFrame";
 export {
@@ -13,6 +20,7 @@ export {
   AppShellView,
   APP_MENU,
   FEATURED_DESTINATION,
+  HOME_DESTINATION,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
   attachSidebarShortcut,
@@ -65,13 +73,12 @@ export {
 export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
 export {
   ProfilePanel,
-  DisputedPanel,
+  disputedSentence,
   formatDisputedPercent,
   formatResetTime,
   taskWords,
   windowWords,
   type DisputedView,
-  type DisputedPanelProps,
   type ProfileCount,
   type ProfilePanelProps,
   type ProfileView,
@@ -108,6 +115,7 @@ export {
   resolveCreatureArmRightPath,
   resolveCreatureMantleBackPath,
   buildCreatureLayers,
+  creatureReach,
   type RootClassId,
   type CreatureClassId,
   type CreaturePartSlot,
@@ -173,6 +181,7 @@ export {
   NotificationsPane,
   NotificationsDrawer,
   NotificationItem,
+  CallAlert,
   ChallengeAlert,
   NOTIFICATION_KIND_META,
   countUnread,
@@ -182,6 +191,7 @@ export {
   formatWager,
   notificationHeadline,
   sortNotifications,
+  type CallAlertProps,
   type ChallengeAlertProps,
   type NotificationItemProps,
   type NotificationKind,
@@ -193,7 +203,6 @@ export {
   HowToPlayGuide,
   GuideTriggerIcon,
   GUIDE_TABS,
-  DAILY_LOOP_STEPS,
   CLASS_ADVANTAGE_CIRCLE,
   nextGuideTabId,
   prevGuideTabId,

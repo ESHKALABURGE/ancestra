@@ -13,17 +13,18 @@
       "name": "Dew Drops",
       "tier": 1,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Cold drops find the gaps in one enemy, which takes more damage, and wash the harmful effects off this creature.",
-      "exDescription": "The drops find bigger gaps, so that enemy takes even more damage.",
+      "cost": 0,
+      "target": "oneAlly",
+      "description": "Heals a friend and gives it mana.",
+      "exDescription": "Heals more.",
       "originStory": "The first water Thalune ever gathered was dew, shaken from the leaves drop by drop. They wore the last of it home on their forehead.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 55, "turns": 2 },
-        { "effect": "cleanse" }
+        { "effect": "heal", "strength": 5 },
+        { "effect": "mana", "strength": 2 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 71, "turns": 2 },
-        { "effect": "cleanse" }
+        { "effect": "heal", "strength": 10 },
+        { "effect": "mana", "strength": 2 }
       ]
     },
     {
@@ -33,17 +34,18 @@
       "name": "Stream Fins",
       "tier": 1,
       "rare": false,
-      "target": "oneAlly",
-      "description": "A stream of clean water washes away the harmful effects on one friend, who then heals each turn.",
-      "exDescription": "The stream runs stronger, so it heals more, for one more turn.",
+      "cost": 3,
+      "target": "allEnemies",
+      "description": "Hits all enemies and heals you over time.",
+      "exDescription": "Hits harder.",
       "originStory": "Thalune walked beside the stream so often that it began to lean toward them. It ran clean over any friend they brought along.",
       "effects": [
-        { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 29, "turns": 3 }
+        { "effect": "sweep", "strength": 10 },
+        { "effect": "recovery", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 54, "turns": 4 }
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "recovery", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -53,17 +55,18 @@
       "name": "River Crest",
       "tier": 2,
       "rare": false,
+      "cost": 5,
       "target": "allEnemies",
-      "description": "A rushing river slows every enemy, while this creature heals each turn.",
-      "exDescription": "The river runs stronger and slows enemies more.",
+      "description": "Hits all enemies and slows them.",
+      "exDescription": "Hits harder.",
       "originStory": "Crossing the river with full jars, Thalune learned to let the water part around them. Anyone who fought it only got slower.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 21, "turns": 3 },
-        { "effect": "recovery", "strength": 60, "turns": 3 }
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
-        { "effect": "recovery", "strength": 60, "turns": 3 }
+        { "effect": "sweep", "strength": 20 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -73,17 +76,18 @@
       "name": "Tide Crown",
       "tier": 2,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "A wave crashes over one enemy, which misses its next turn, and this creature heals.",
-      "exDescription": "The wave leaves more water behind, so this creature heals more.",
+      "cost": 4,
+      "target": "allAllies",
+      "description": "Gives your teammates mana and heals your whole team over time.",
+      "exDescription": "Heals more over time.",
       "originStory": "Thalune once turned back to help a friend and met a great wave head on. It was the wave that fell over.",
       "effects": [
-        { "effect": "stun" },
-        { "effect": "heal", "strength": 8 }
+        { "effect": "mana", "strength": 2 },
+        { "effect": "recovery", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "stun" },
-        { "effect": "heal", "strength": 14 }
+        { "effect": "mana", "strength": 2 },
+        { "effect": "recovery", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -93,17 +97,20 @@
       "name": "Ocean Halo",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "allAllies",
-      "description": "A ring of sea water washes away the harmful effects on the whole team, which then heals each turn.",
-      "exDescription": "The ring heals more and stays for one more turn.",
+      "description": "Clears bad effects from your whole team, heals them over time and shields them.",
+      "exDescription": "Heals more over time.",
       "originStory": "All the water Thalune ever gave away ran downhill and gathered in one place. They say that was the first sea, and this is its shoreline.",
       "effects": [
         { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 12, "turns": 3 }
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
         { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 22, "turns": 4 }
+        { "effect": "recovery", "strength": 20, "turns": 3 },
+        { "effect": "shield", "strength": 15, "turns": 2 }
       ]
     },
     {
@@ -113,17 +120,16 @@
       "name": "Dew Eyes",
       "tier": 1,
       "rare": false,
+      "cost": 2,
       "target": "oneAlly",
-      "description": "Bright drops of dew fall on one friend, who heals and loses its harmful effects.",
-      "exDescription": "The drops are bigger, so the friend heals more.",
+      "description": "Heals a friend over time.",
+      "exDescription": "Heals more over time.",
       "originStory": "A friend was too weak to lift a cup, so Thalune let dew fall from a leaf onto their lips. It took all morning, and it worked.",
       "effects": [
-        { "effect": "heal", "strength": 10 },
-        { "effect": "cleanse" }
+        { "effect": "recovery", "strength": 25, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 14 },
-        { "effect": "cleanse" }
+        { "effect": "recovery", "strength": 30, "turns": 3 }
       ]
     },
     {
@@ -133,16 +139,18 @@
       "name": "Stream Gaze",
       "tier": 1,
       "rare": false,
-      "target": "oneAlly",
-      "description": "A calm look settles on one friend, who heals each turn.",
-      "exDescription": "The calm clears its mind, so that friend also deals more damage for a short time.",
+      "cost": 2,
+      "target": "oneEnemy",
+      "description": "Hits an enemy and makes it take more damage.",
+      "exDescription": "The enemy takes even more damage.",
       "originStory": "Thalune would sit beside the stream with a worried friend and say nothing at all. The friend always stood up feeling better.",
       "effects": [
-        { "effect": "recovery", "strength": 32, "turns": 3 }
+        { "effect": "strike", "strength": 10 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "recovery", "strength": 32, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 75, "turns": 2 }
+        { "effect": "strike", "strength": 10 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
       ]
     },
     {
@@ -152,19 +160,19 @@
       "name": "River Stare",
       "tier": 2,
       "rare": false,
-      "target": "oneAlly",
-      "description": "A steady stare heals one friend at once, and a little more each turn. It heals much more if that friend is already healing each turn.",
-      "exDescription": "The first wave of healing is bigger.",
+      "cost": 5,
+      "target": "oneEnemy",
+      "description": "Hits an enemy and clears bad effects from you.",
+      "exDescription": "Hits harder.",
       "originStory": "A river does not fill a jar and then leave. Thalune went back to the same friend day after day, and each visit did more good than the last.",
       "effects": [
-        { "effect": "heal", "strength": 20 },
-        { "effect": "recovery", "strength": 26, "turns": 3 }
+        { "effect": "strike", "strength": 35 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 27 },
-        { "effect": "recovery", "strength": 26, "turns": 3 }
-      ],
-      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
+        { "effect": "strike", "strength": 40 },
+        { "effect": "cleanse" }
+      ]
     },
     {
       "id": "tide-gaze",
@@ -173,16 +181,18 @@
       "name": "Tide Gaze",
       "tier": 2,
       "rare": false,
+      "cost": 4,
       "target": "allAllies",
-      "description": "A gentle tide rolls over the whole team and heals it.",
-      "exDescription": "The tide rises higher and heals more.",
+      "description": "Heals your whole team, more if they are healing over time.",
+      "exDescription": "Heals more.",
       "originStory": "The tide comes back to every part of the shore, and Thalune came back to every traveler. Nobody was ever left out.",
       "effects": [
-        { "effect": "heal", "strength": 17 }
+        { "effect": "heal", "strength": 15 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 22 }
-      ]
+        { "effect": "heal", "strength": 20 }
+      ],
+      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
     },
     {
       "id": "ocean-eyes",
@@ -191,19 +201,21 @@
       "name": "Ocean Eyes",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "allAllies",
-      "description": "Deep blue eyes heal the whole team at once, and a little more each turn. Friends who are already healing each turn heal much more.",
-      "exDescription": "The healing flows stronger, for one more turn.",
+      "description": "Heals your whole team, heals them over time and makes them hit harder.",
+      "exDescription": "Heals more.",
       "originStory": "Thalune watched the sea for so many years that its depth stayed in their eyes. There is room in there for everyone's troubles.",
       "effects": [
-        { "effect": "heal", "strength": 12 },
-        { "effect": "recovery", "strength": 16, "turns": 3 }
+        { "effect": "heal", "strength": 15 },
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "heal", "strength": 12 },
-        { "effect": "recovery", "strength": 25, "turns": 4 }
-      ],
-      "strongerIf": { "who": "target", "has": "recovery", "makes": "heal", "byPercent": 50 }
+        { "effect": "heal", "strength": 20 },
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+      ]
     },
     {
       "id": "dew-ribbons",
@@ -212,18 +224,18 @@
       "name": "Dew Ribbons",
       "tier": 1,
       "rare": false,
+      "cost": 1,
       "target": "oneEnemy",
-      "description": "Ribbons of water snap at one enemy, and this creature heals.",
-      "exDescription": "The ribbons carry more water back, so this creature heals more.",
+      "description": "Hits an enemy, twice as hard if you are healing over time.",
+      "exDescription": "Hits harder.",
       "originStory": "Thalune tied cloth around their wrists to soak up the morning dew. A quick snap of the cloth was a drink for them, and a surprise for the flies.",
       "effects": [
-        { "effect": "strike", "strength": 19 },
-        { "effect": "heal", "strength": 19 }
+        { "effect": "strike", "strength": 15 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 19 },
-        { "effect": "heal", "strength": 27 }
-      ]
+        { "effect": "strike", "strength": 20 }
+      ],
+      "strongerIf": { "who": "self", "has": "recovery", "makes": "hit", "byPercent": 100 }
     },
     {
       "id": "stream-darts",
@@ -232,18 +244,18 @@
       "name": "Stream Darts",
       "tier": 1,
       "rare": false,
-      "target": "allEnemies",
-      "description": "Throws quick streams of water darts at every enemy, and this creature heals.",
-      "exDescription": "One more dart joins the stream.",
+      "cost": 4,
+      "target": "oneEnemy",
+      "description": "Hits an enemy with quick blows, harder if you are healing over time.",
+      "exDescription": "Hits harder.",
       "originStory": "On hot days, Thalune flicked water at the others until they laughed. They never missed, even with their eyes shut.",
       "effects": [
-        { "effect": "flurry", "strength": 13, "hits": 3 },
-        { "effect": "heal", "strength": 14 }
+        { "effect": "flurry", "strength": 25, "hits": 4 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 14, "hits": 4 },
-        { "effect": "heal", "strength": 14 }
-      ]
+        { "effect": "flurry", "strength": 30, "hits": 4 }
+      ],
+      "strongerIf": { "who": "self", "has": "recovery", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "river-lash",
@@ -252,17 +264,16 @@
       "name": "River Lash",
       "tier": 2,
       "rare": false,
+      "cost": 3,
       "target": "oneEnemy",
-      "description": "Lashes one enemy with quick strikes, and the spray washes away the harmful effects on this creature.",
-      "exDescription": "The lashes hit harder.",
+      "description": "Hits an enemy with quick blows.",
+      "exDescription": "Hits harder.",
       "originStory": "The rope on Thalune's water jar was pulled through the river every day. It always came out clean, and it cracked like a branch.",
       "effects": [
-        { "effect": "flurry", "strength": 24, "hits": 3 },
-        { "effect": "cleanse" }
+        { "effect": "flurry", "strength": 25, "hits": 3 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 26, "hits": 3 },
-        { "effect": "cleanse" }
+        { "effect": "flurry", "strength": 30, "hits": 3 }
       ]
     },
     {
@@ -272,18 +283,18 @@
       "name": "Tide Crushers",
       "tier": 2,
       "rare": false,
+      "cost": 6,
       "target": "allEnemies",
-      "description": "Brings a wave down on every enemy, while this creature heals each turn.",
-      "exDescription": "The tide keeps coming back, so this creature heals more, for one more turn.",
+      "description": "Hits all enemies, harder if you are healing over time.",
+      "exDescription": "Hits harder.",
       "originStory": "Thalune carried a great jar in each hand, up the hill and down again, every day. Arms like that can bring down a wave.",
       "effects": [
-        { "effect": "sweep", "strength": 14 },
-        { "effect": "recovery", "strength": 32, "turns": 3 }
+        { "effect": "sweep", "strength": 20 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 14 },
-        { "effect": "recovery", "strength": 53, "turns": 4 }
-      ]
+        { "effect": "sweep", "strength": 25 }
+      ],
+      "strongerIf": { "who": "self", "has": "recovery", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "ocean-hands",
@@ -292,19 +303,20 @@
       "name": "Ocean Hands",
       "tier": 3,
       "rare": true,
+      "cost": 6,
       "target": "allEnemies",
-      "description": "Huge hands of sea water strike every enemy and drag at them, so they are slower, and this creature heals.",
-      "exDescription": "The hands strike harder.",
+      "description": "Hits all enemies, heals you over time and clears bad effects from you.",
+      "exDescription": "Hits harder.",
       "originStory": "They say Thalune cupped their hands to drink and found the whole sea in them. The water has pulled at everything around it since.",
       "effects": [
-        { "effect": "sweep", "strength": 9 },
-        { "effect": "heal", "strength": 19 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+        { "effect": "sweep", "strength": 25 },
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 11 },
-        { "effect": "heal", "strength": 19 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
+        { "effect": "sweep", "strength": 30 },
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "cleanse" }
       ]
     },
     {
@@ -314,17 +326,16 @@
       "name": "Dew Veil",
       "tier": 1,
       "rare": false,
+      "cost": 1,
       "target": "oneAlly",
-      "description": "A cool veil shields one friend and heals it.",
-      "exDescription": "The veil is thicker, so the shield is bigger.",
+      "description": "Shields a friend.",
+      "exDescription": "The shield is bigger.",
       "originStory": "At midday, Thalune hung wet cloth over a friend who had fallen asleep in the sun. It kept the heat off and left them cool with dew.",
       "effects": [
-        { "effect": "shield", "strength": 12, "turns": 2 },
-        { "effect": "heal", "strength": 8 }
+        { "effect": "shield", "strength": 20, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 22, "turns": 2 },
-        { "effect": "heal", "strength": 8 }
+        { "effect": "shield", "strength": 25, "turns": 2 }
       ]
     },
     {
@@ -334,17 +345,18 @@
       "name": "Stream Cloak",
       "tier": 1,
       "rare": false,
+      "cost": 2,
       "target": "self",
-      "description": "Running water washes away the harmful effects on this creature, which then heals each turn.",
-      "exDescription": "The water heals more and runs for one more turn.",
+      "description": "Heals you over time and shields you.",
+      "exDescription": "Heals more over time.",
       "originStory": "Thalune waded home through the stream with the day's dust on their back. By the other bank, the dust was gone, and so was the bad day.",
       "effects": [
-        { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 20, "turns": 3 }
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "cleanse" },
-        { "effect": "recovery", "strength": 40, "turns": 4 }
+        { "effect": "recovery", "strength": 20, "turns": 3 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
       ]
     },
     {
@@ -354,17 +366,18 @@
       "name": "River Robe",
       "tier": 2,
       "rare": false,
+      "cost": 3,
       "target": "oneAlly",
-      "description": "Wraps one friend in flowing water that shields it and heals it each turn.",
-      "exDescription": "The shield is bigger and lasts one more turn.",
+      "description": "Heals a friend over time and makes it hit harder.",
+      "exDescription": "Heals more over time.",
       "originStory": "A friend came in from the road hot and hurt, so Thalune wrapped them in cloth soaked in the river. They slept until they were well.",
       "effects": [
-        { "effect": "shield", "strength": 27, "turns": 2 },
-        { "effect": "recovery", "strength": 28, "turns": 3 }
+        { "effect": "recovery", "strength": 20, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 36, "turns": 3 },
-        { "effect": "recovery", "strength": 28, "turns": 3 }
+        { "effect": "recovery", "strength": 25, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
       ]
     },
     {
@@ -374,19 +387,19 @@
       "name": "Tide Shell",
       "tier": 2,
       "rare": false,
-      "target": "self",
-      "description": "Closes a shell of water around this creature, which shields it and heals it. The shield is much bigger if this creature is already healing each turn.",
-      "exDescription": "The water inside heals more.",
+      "cost": 2,
+      "target": "oneAlly",
+      "description": "Shields a friend and gives it mana.",
+      "exDescription": "The shield is bigger.",
       "originStory": "Thalune liked to rest in a hollow of the rocks while the tide closed over it and opened again. Nothing could reach them there.",
       "effects": [
-        { "effect": "shield", "strength": 29, "turns": 2 },
-        { "effect": "heal", "strength": 24 }
+        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "mana", "strength": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 29, "turns": 2 },
-        { "effect": "heal", "strength": 34 }
-      ],
-      "strongerIf": { "who": "self", "has": "recovery", "makes": "shield", "byPercent": 50 }
+        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "mana", "strength": 3 }
+      ]
     },
     {
       "id": "ocean-mantle",
@@ -395,19 +408,20 @@
       "name": "Ocean Mantle",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "allAllies",
-      "description": "A wide cloak of sea water shields the whole team, heals it and carries it along, so it is faster for a few turns.",
-      "exDescription": "The shields are bigger.",
+      "description": "Shields your whole team, heals them over time and makes them faster.",
+      "exDescription": "The shield is bigger.",
       "originStory": "They say the sea once rose to Thalune's shoulders and followed them home like a cloak. The others walked beneath it and forgot they were tired.",
       "effects": [
-        { "effect": "shield", "strength": 12, "turns": 2 },
-        { "effect": "heal", "strength": 9 },
-        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
+        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 17, "turns": 2 },
-        { "effect": "heal", "strength": 9 },
-        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 }
+        { "effect": "shield", "strength": 20, "turns": 2 },
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -417,17 +431,18 @@
       "name": "Dew Trail",
       "tier": 1,
       "rare": false,
+      "cost": 1,
       "target": "self",
-      "description": "Slips away along a trail of dew. The harmful effects on this creature are gone, and it is faster for a few turns.",
-      "exDescription": "The trail is slicker, so it is even faster.",
+      "description": "Heals you over time and makes you faster.",
+      "exDescription": "The speed boost is bigger.",
       "originStory": "Thalune left before sunrise, and the only sign was a line of footprints in the dew. By breakfast, all the jars were full.",
       "effects": [
-        { "effect": "cleanse" },
-        { "effect": "speed", "direction": "up", "strength": 45, "turns": 3 }
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "cleanse" },
-        { "effect": "speed", "direction": "up", "strength": 62, "turns": 3 }
+        { "effect": "recovery", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -437,16 +452,18 @@
       "name": "Stream Tail",
       "tier": 1,
       "rare": false,
+      "cost": 3,
       "target": "oneEnemy",
-      "description": "A strong current drags at one enemy, which is much slower for a few turns.",
-      "exDescription": "The current also carries away the harmful effects on this creature.",
+      "description": "Hits an enemy and heals you over time.",
+      "exDescription": "Hits harder.",
       "originStory": "The current tugged at Thalune's jar on every trip, hoping to keep it. Thalune learned that pull by heart.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 50, "turns": 3 }
+        { "effect": "strike", "strength": 15 },
+        { "effect": "recovery", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 50, "turns": 3 },
-        { "effect": "cleanse" }
+        { "effect": "strike", "strength": 20 },
+        { "effect": "recovery", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -456,17 +473,18 @@
       "name": "River Bend",
       "tier": 2,
       "rare": false,
+      "cost": 2,
       "target": "oneAlly",
-      "description": "Carries one friend round the bend. It leaves its harmful effects behind and is faster for a few turns.",
-      "exDescription": "The river runs quicker, so the friend is even faster.",
+      "description": "Makes a friend faster and gives it mana.",
+      "exDescription": "The speed boost is bigger.",
       "originStory": "Thalune showed a tired friend a shortcut where the river turns. The friend left their heavy bag on the bank and was home before anyone.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 44, "turns": 3 },
-        { "effect": "cleanse" }
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 },
+        { "effect": "mana", "strength": 2 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 74, "turns": 3 },
-        { "effect": "cleanse" }
+        { "effect": "speed", "direction": "up", "strength": 25, "turns": 3 },
+        { "effect": "mana", "strength": 2 }
       ]
     },
     {
@@ -476,17 +494,18 @@
       "name": "Tide Tail",
       "tier": 2,
       "rare": false,
-      "target": "oneAlly",
-      "description": "A rising tide lifts one friend, who heals and is faster for a few turns.",
-      "exDescription": "The tide lifts higher and heals more.",
+      "cost": 5,
+      "target": "allEnemies",
+      "description": "Hits all enemies and heals you.",
+      "exDescription": "Hits harder.",
       "originStory": "When a friend could not climb the last rocks, Thalune sat down with them and waited for the tide to lift them up. It always came.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 24, "turns": 3 },
-        { "effect": "heal", "strength": 29 }
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "heal", "strength": 10 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 24, "turns": 3 },
-        { "effect": "heal", "strength": 40 }
+        { "effect": "sweep", "strength": 20 },
+        { "effect": "heal", "strength": 10 }
       ]
     },
     {
@@ -496,19 +515,20 @@
       "name": "Ocean Swell",
       "tier": 3,
       "rare": true,
+      "cost": 6,
       "target": "allAllies",
-      "description": "A great swell carries the whole team, which heals at once, heals more each turn, and is faster for a few turns.",
-      "exDescription": "The swell is bigger and heals more at once.",
+      "description": "Gives your teammates mana, heals your whole team over time and makes them faster.",
+      "exDescription": "Heals more over time.",
       "originStory": "They say the sea once came to meet Thalune and carried all the travelers home on one great wave. Nobody's feet hurt for a month.",
       "effects": [
-        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
-        { "effect": "heal", "strength": 13 },
-        { "effect": "recovery", "strength": 14, "turns": 3 }
+        { "effect": "mana", "strength": 4 },
+        { "effect": "recovery", "strength": 15, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
-        { "effect": "heal", "strength": 19 },
-        { "effect": "recovery", "strength": 14, "turns": 3 }
+        { "effect": "mana", "strength": 4 },
+        { "effect": "recovery", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
       ]
     }
   ]

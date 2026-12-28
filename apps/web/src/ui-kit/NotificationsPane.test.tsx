@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import {
+  CallAlert,
   ChallengeAlert,
   NOTIFICATION_KIND_META,
   NotificationItem,
@@ -14,9 +15,10 @@ import {
   formatWager,
   notificationHeadline,
   sortNotifications,
+  type CallAlertProps,
   type NotificationView,
 } from "./index";
-import { kitCss } from "./styles";
+import { noticeCss } from "./noticeStyles";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 const MINUTE = 60_000;
@@ -110,8 +112,10 @@ describe("formatting helpers", () => {
     expect(list.map((n) => n.id)).toEqual(["n2", "n1", "n3"]);
   });
 
-  test("every kind has a label, icon and badge tone", () => {
+  test("every kind has its own icon and its own color, so neither has to say it alone", () => {
     expect(Object.keys(NOTIFICATION_KIND_META).sort()).toEqual(["challenge", "objection", "reply"]);
+    expect(new Set(Object.values(NOTIFICATION_KIND_META).map(({ icon }) => icon)).size).toBe(3);
+    for (const kind of Object.keys(NOTIFICATION_KIND_META)) expect(noticeCss).toContain(`.anc-notif--${kind} { --anc-notif-light:`);
   });
 });
 
@@ -135,12 +139,13 @@ describe("NotificationsPane", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(out.match(/anc-notif--unread/g)).toHaveLength(2);
-    expect(out).toContain('aria-label="2 unread"');
+    expect(out).toContain('<span class="anc-sr-only">, 2 unread</span>');
+    expect(out.match(/anc-notif__dot/g)).toHaveLength(2);
     expect(out).toContain("Mark all read");
     expect(out).toContain("“You were at the office then”");
     expect(out).toContain("Wager 10 Energy");
     expect(out).toContain("5m ago");
-    expect(out).toMatch(/<section class="anc-notifs" aria-labelledby="[^"]+">/);
+    expect(out).toMatch(/<section class="anc-pn anc-notifs" aria-labelledby="[^"]+">/);
   });
 
   test("hides ages without a current time and rows are not buttons without onSelect", () => {
@@ -173,7 +178,7 @@ describe("NotificationItem", () => {
   });
 
   test("the row is at least a tap target tall", () => {
-    expect(kitCss).toMatch(/\.anc-notif__button \{[^}]*min-height: var\(--anc-tap\)/);
+    expect(noticeCss).toMatch(/\.anc-notif__button \{[^}]*min-height: var\(--anc-tap\)/);
   });
 });
 
@@ -191,18 +196,31 @@ describe("NotificationsDrawer", () => {
   });
 
   test("slides up on phone and in from the right from tablet width", () => {
-    expect(kitCss).toContain("animation: anc-drawer-up");
-    expect(kitCss).toMatch(/@media \(min-width: 768px\) \{\s*\.anc-drawer-backdrop \{[^}]*justify-content: flex-end/);
+    expect(noticeCss).toContain("animation: anc-drawer-up");
+    expect(noticeCss).toMatch(/@media \(min-width: 768px\) \{\s*\.anc-drawer-backdrop \{[^}]*justify-content: flex-end/);
   });
 });
 
 describe("ChallengeAlert", () => {
   test("says who challenged and the offer, as an alert", () => {
     const out = html(<ChallengeAlert who="Ilse" size={3} wager={0} answerInMs={5 * MINUTE} />);
-    expect(out).toContain('role="alert"');
     expect(out).toContain("Ilse challenged you to a 3v3");
-    expect(out).toContain("No wager · Answer within 5m");
+    expect(out).toContain('<span class="anc-challenge-alert__details">No wager</span>');
+    expect(out).toContain('role="timer" aria-label="Answer within 5m"');
     expect(out).not.toContain("<button");
+  });
+
+  test("is read out once: what is read out does not hold the time that is left", () => {
+    const readOut = (answerInMs: number) => /role="alert">([^<]*)</.exec(html(<ChallengeAlert who="Ilse" size={3} wager={25} answerInMs={answerInMs} />))?.[1];
+    expect(readOut(42_000)).toBe("Ilse challenged you to a 3v3. Wager 25 Energy.");
+    expect(readOut(41_000)).toBe(readOut(42_000));
+  });
+
+  test("counts the last minutes of an offer in seconds", () => {
+    expect(formatAnswerBy(59_001)).toBe("Answer within 60s");
+    expect(formatAnswerBy(1)).toBe("Answer within 1s");
+    expect(formatAnswerBy(0)).toBe("Time is up");
+    expect(formatAnswerBy(5 * MINUTE)).toBe("Answer within 5m");
   });
 
   test("shows no details line when the server sent none", () => {
@@ -212,7 +230,8 @@ describe("ChallengeAlert", () => {
   test("View and dismiss call their handlers", () => {
     const onView = vi.fn();
     const onDismiss = vi.fn();
-    const found = buttons(ChallengeAlert({ who: "Ilse", onView, onDismiss }));
+    const alert = ChallengeAlert({ who: "Ilse", onView, onDismiss });
+    const found = buttons(CallAlert(alert.props as CallAlertProps));
     found.find((b) => b.props["aria-label"] === "Dismiss challenge alert")?.props.onClick?.();
     found.find((b) => b.props["aria-label"] === undefined)?.props.onClick?.();
     expect(onDismiss).toHaveBeenCalledOnce();
@@ -220,8 +239,7 @@ describe("ChallengeAlert", () => {
   });
 
   test("respects reduced motion", () => {
-    const reduced = kitCss.slice(kitCss.lastIndexOf("prefers-reduced-motion"));
-    expect(reduced).toContain(".anc-drawer,");
-    expect(reduced).toContain(".anc-challenge-alert,");
+    const reduced = noticeCss.slice(noticeCss.lastIndexOf("prefers-reduced-motion"));
+    expect(reduced).toContain(".anc-drawer, .anc-challenge-alert { animation: none; }");
   });
 });

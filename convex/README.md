@@ -94,6 +94,13 @@ The boss of the practice world needs none of this: it is an open file, listed in
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
 
+## Photos on entries
+
+A player can put one photo on their own entry, as proof (`convex/photos.ts`). Every signed-in player can open it. A photo never gets a web address: the server sends the photo itself, and checks who asks each time. It is deleted when it is replaced or taken off, when its entry is removed, and after `PHOTO_KEPT_DAYS` (`packages/game-rules/src/photo.ts`).
+
+- **Whoever can open the Convex dashboard can see the photos,** and so can a player who saves one to their own phone.
+- **Photos are in the daily backup** (`scripts/README.md`), so a deleted photo stays in the locked copies made before that. They also count towards the size a copy may have, 95 MB: about 550 photos at 170 KB each.
+
 ## Errors players ran into
 
 When the game breaks for a player, the error page tells the server, which saves what failed (`convex/errors.ts`). The list is on the profile page, for the players named in a private setting only. Without the setting nobody sees it, but the errors are still saved.
@@ -109,6 +116,19 @@ When the game breaks for a player, the error page tells the server, which saves 
 3. **Before the secret world goes live,** take that away again (`docs/design/season-seed.md` section 4), and empty the `errors` table together with the rest of the trial:
    ```bash
    npx convex env remove ERROR_NAMES
+   ```
+
+## Switching "Rush hatch" on and off
+
+The button "Rush hatch" on the breeding page makes an egg ready at once, so testers need not wait one to three days. It is off, unless a server is told otherwise: then there is no button, and the server refuses to rush an egg.
+
+1. **Switch it on**, on the test server. For the live server add `--prod`, only while the family is still trying things out.
+   ```bash
+   npx convex env set RUSH_HATCH on
+   ```
+2. **Before Season 1,** take it away again wherever it is on:
+   ```bash
+   npx convex env remove RUSH_HATCH
    ```
 
 ## Reaching a level on the test server

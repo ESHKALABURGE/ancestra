@@ -282,14 +282,14 @@ describe("SkillCard", () => {
     expect(out).toContain("anc-skill-card--ex");
     expect(out).toContain('data-rare="true"');
     expect(out).toContain('data-ex="true"');
-    expect(out).toContain("anc-skill-card__rare-crest");
+    expect(out).toContain('class="anc-rarity" data-level="3"');
     expect(out).toContain("anc-skill-card__ex-shimmer");
     expect(out).toContain("anc-skill-card__ex-pill");
     expect(out).toContain(">EX<");
 
     const notRare = html(<SkillCard skillId="ocean-halo" name="Ocean Halo" rare={false} />);
     expect(notRare).not.toContain("anc-skill-card--rare");
-    expect(notRare).not.toContain("anc-skill-card__rare-crest");
+    expect(notRare).not.toContain("anc-rarity");
   });
 
   test("renders plain-attack with common art img and crossed-blades pixel emblem fallback", () => {
@@ -312,7 +312,7 @@ describe("SkillCard", () => {
     expect(out).not.toContain("\u2014");
   });
 
-  test("supports interactive button, selected glow, disabled cooldown state, and click handling", () => {
+  test("supports interactive button, selected glow, disabled state, and click handling", () => {
     const onClick = vi.fn();
 
     const selectedOut = html(
@@ -339,7 +339,6 @@ describe("SkillCard", () => {
         skillId="flame-whip"
         name="Flame Whip"
         description="Lashes one enemy with fire."
-        badgeText="Wait 1"
         interactive
         disabled
         onClick={onClick}
@@ -349,8 +348,6 @@ describe("SkillCard", () => {
     expect(disabledOut).toContain('disabled=""');
     expect(disabledOut).toContain("anc-skill-card--disabled");
     expect(disabledOut).toContain('data-disabled="true"');
-    expect(disabledOut).toContain("anc-skill-card__badge--wait");
-    expect(disabledOut).toContain("Wait 1");
   });
 
   test("renders mystery mode and MysteryBattleCard with carved ? emblem and zero secret leaks", () => {

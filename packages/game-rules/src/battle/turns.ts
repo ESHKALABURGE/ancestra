@@ -5,12 +5,12 @@
 //   1. Sudden death damage, once the battle has gone on long enough (7.4).
 //   2. Damage over time. A burn and a poison each hurt it, in the order they landed.
 //   3. Recovery. A creature defeated by step 1 or 2 is out before this, so it is not healed.
-//   4. If the creature is stunned it loses this turn, and the Stun is over.
-//   5. Otherwise it chooses its move.
+//   4. It gains its mana for the turn (7.2). A creature about to lose the turn to Stun gains it too.
+//   5. If the creature is stunned it loses this turn, and the Stun is over.
+//   6. Otherwise it chooses its move.
 // After a real move that hit an enemy, and before the turn ends, the creature's built-in effects
 // are asked what they do (`afterMove`). They are asked at no other time, apart from the start of a battle.
-// The end of every turn, including a lost one: the creature's skill waits and effect timers count
-// down. They count at the end, so that an effect that lasts two turns is there for two whole turns.
+// The end of every turn, including a lost one: the creature's effect timers count down. They count at the end, so that an effect that lasts two turns is there for two whole turns.
 import type { Random } from "../random";
 import { countDownEffects, harm, restore, runBuiltIn } from "./effects";
 import type { BattleSettings } from "./settings";
@@ -25,6 +25,7 @@ import {
   type BattleRules,
   type TurnThatHit,
   type WorkingBattle,
+  type WorkingFighter,
 } from "./state";
 import { takeNextTurn } from "./turn-order";
 
@@ -96,7 +97,7 @@ export function moveOn(working: WorkingBattle, rules: BattleRules, events: Battl
     working.actorId = next.actorId;
     working.turnsStarted += 1;
     if (startOfTurn(working, next.actorId, rules, events)) return;
-    endOfTurn(working, next.actorId, null, rules, events);
+    endOfTurn(working, next.actorId, { realTurn: false }, rules, events);
   }
 }
 
@@ -144,6 +145,8 @@ function startOfTurn(working: WorkingBattle, actorId: string, rules: BattleRules
     });
   }
 
+  gainMana(actor, actor.manaGain ?? rules.settings.mana.eachTurn, rules);
+
   if (effectOn(actor, "stun")) {
     actor.effects = actor.effects.filter((effect) => effect.kind !== "stun");
     events.push({ type: "turnLost", creatureId: actorId, reason: "stun" });
@@ -153,27 +156,24 @@ function startOfTurn(working: WorkingBattle, actorId: string, rules: BattleRules
   return true;
 }
 
-/**
- * Runs the end of a creature's turn. `used` is the skill it played and how long that skill now
- * waits, or nothing when the turn passed by itself.
- */
+/** Gives a creature mana, never past a full bar. Returns how much it really gained. */
+export function gainMana(fighter: WorkingFighter, amount: number, rules: BattleRules): number {
+  const gained = Math.max(0, Math.min(amount, rules.settings.mana.full - fighter.mana));
+  fighter.mana += gained;
+  return gained;
+}
+
+/** Runs the end of a creature's turn. It was a real turn unless it passed by itself. */
 export function endOfTurn(
   working: WorkingBattle,
   actorId: string,
-  used: { skillId: string; wait: number } | null,
+  { realTurn }: { realTurn: boolean },
   rules: BattleRules,
   events: BattleEvent[],
 ): void {
   const actor = fighterOf(working, actorId);
   if (actor.defeated) return;
-  // Every waiting skill is one turn closer. The skill just used starts its wait after this turn,
-  // so a wait of 1 keeps it out of the creature's next turn and no longer (#24).
-  for (const [skillId, turns] of Object.entries(actor.waits)) {
-    if (turns > 1) actor.waits[skillId] = turns - 1;
-    else delete actor.waits[skillId];
-  }
-  if (used !== null && used.wait > 0) actor.waits[used.skillId] = used.wait;
   countDownEffects(working, actor, rules, events);
   // A creature that has taken a real turn can be stunned again (7.3).
-  if (used !== null) actor.cannotBeStunned = false;
+  if (realTurn) actor.cannotBeStunned = false;
 }

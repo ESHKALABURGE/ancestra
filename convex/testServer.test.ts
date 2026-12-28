@@ -22,7 +22,7 @@ test("a player reaches exactly the level that opens each thing, and nobody else 
     const { unlocks } = (await tala.query(api.unlocks.list, {}))!;
     expect(unlocks.map((one) => one.reached)).toEqual(unlocks.map((one) => one.level <= level));
   }
-  expect(await ben.query(api.players.me, {})).toMatchObject({ totalLevel: 5 });
+  expect(await ben.query(api.players.me, {})).toMatchObject({ totalLevel: 6 });
 });
 
 test("a task ticked before is kept, and removing it loses the level again", async () => {
@@ -59,10 +59,10 @@ test("nothing here can be called from a browser, not even on the test server", (
 test("a level that is not higher, or that nobody can have, is refused and saves nothing", async () => {
   const t = emptyGame();
   await newPlayer(t, "tala");
-  for (const wrong of [5, 0, -1, 7.5, NaN]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow("Give a whole number above that");
-  for (const wrong of [496, Infinity]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow();
+  for (const wrong of [6, 0, -1, 7.5, NaN]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow("Give a whole number above that");
+  for (const wrong of [595, Infinity]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow();
   expect(await skills(t)).toEqual([]);
-  expect(await raise(t, "tala", 495)).toEqual({ totalLevel: 495 });
+  expect(await raise(t, "tala", 594)).toEqual({ totalLevel: 594 });
 });
 
 test("a name that nobody has, or that two players have, is refused", async () => {

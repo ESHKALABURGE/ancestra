@@ -23,6 +23,20 @@ export function durationWords(milliseconds: number): string {
   return parts.map((part) => counted(part.count, part.unit)).join(" ");
 }
 
+/**
+ * The same length of time where there is little room: its two biggest parts, "1 d 5 h" or "20 m". What is left out is
+ * rounded up, so this never promises an egg sooner than it comes either.
+ */
+export function shortDuration(milliseconds: number): string {
+  const minutes = Math.max(0, Math.ceil(Math.round(milliseconds / SECOND) / 60));
+  const hours = Math.ceil(minutes / MINUTES_IN_HOUR);
+  const parts: (readonly [number, string])[] =
+    minutes >= MINUTES_IN_DAY
+      ? [[Math.floor(hours / 24), "d"], [hours % 24, "h"]]
+      : [[Math.floor(minutes / MINUTES_IN_HOUR), "h"], [minutes % MINUTES_IN_HOUR, "m"]];
+  return parts.filter(([count]) => count > 0).map(([count, unit]) => `${count} ${unit}`).join(" ") || "0 m";
+}
+
 /** True once the egg's time has passed by this clock. */
 export const hasHatched = (hatchesAt: number, now: number) => now >= hatchesAt;
 

@@ -41,8 +41,7 @@ const cellsIn = (html: string) => [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map(([,
 
 test("before the server has answered, the page says it is loading and offers nothing", () => {
   const html = page({ current: undefined, opening: undefined, past: undefined });
-  expect(read(html)).toContain("Tournament Loading…");
-  expect(read(html)).toContain("Past tournaments Loading…");
+  expect(read(html)).toContain("Loading…");
   expect(read(html)).toContain("Everyone plays everyone once");
   expect(buttonsIn(html)).toEqual([]);
 });
@@ -50,10 +49,9 @@ test("before the server has answered, the page says it is loading and offers not
 test("with no tournament ever, one can be opened at the sizes the server allows", () => {
   const html = page({ current: null, opening: opening({ sizes: [1, 2] }) });
   expect(read(html)).toContain("There has not been a tournament yet.");
-  expect([...html.matchAll(/<option value="(\d)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value, label])).toEqual([["1", "1v1"], ["2", "2v2"]]);
   expect(read(html)).toContain("It can have 2 to 4 players.");
-  expect(pressable(html)).toEqual(["Open tournament"]);
-  expect(read(html)).toContain("Past tournaments None yet.");
+  expect(pressable(html)).toEqual(["1v1", "2v2", "Open tournament"]);
+  expect(read(html)).not.toContain("Past tournaments");
 });
 
 test("a player who cannot open one sees the server's reason and no form", () => {
@@ -63,12 +61,12 @@ test("a player who cannot open one sees the server's reason and no form", () => 
   expect(buttonsIn(html)).toEqual([]);
 });
 
-test("open for joining, as the player who opened it: Start works, and Leave says why not", () => {
+test("open for joining, as the player who opened it: Start works, and why they cannot leave is said", () => {
   const html = page({ current: tournament() });
   const said = read(html);
   expect(said).toContain("Ada opened a 3v3 tournament.");
   expect(said).toContain("Joined so far, 3 of at most 4: Ada, Bea and Cal.");
-  expect(said).toContain("Leave You opened this tournament, so you cannot leave it. You can cancel it instead.");
+  expect(said).toContain("You opened this tournament, so you cannot leave it. You can cancel it instead.");
   expect(pressable(html)).toEqual(["Start the tournament", "Vote to cancel"]);
   expect(said).not.toContain("Open a tournament");
 });
@@ -77,10 +75,10 @@ test("open for joining, as a player who joined: Leave works, and Start says who 
   const reason = "Only Bea, who opened this tournament, can start it.";
   const html = page({ current: tournament({ openedBy: BEA, you: { ...tournament().you, leave: YES, start: no(reason) } }) });
   expect(pressable(html)).toEqual(["Leave", "Vote to cancel"]);
-  expect(read(html)).toContain(`Start the tournament ${reason}`);
+  expect(read(html)).toContain(reason);
 });
 
-test("open for joining, as an outsider: Join is there, on or off as the server says", () => {
+test("open for joining, as an outsider: Join is there, or the reason why not", () => {
   const vote = no("Only a player in this tournament can vote to cancel it.");
   const you = { entered: false, join: YES, leave: no("You are not in this tournament."), start: no("Only Bea, who opened this tournament, can start it."), voteToCancel: vote, takeBackVote: vote };
   const outside = tournament({ openedBy: BEA, entrants: [BEA], you });
@@ -88,8 +86,8 @@ test("open for joining, as an outsider: Join is there, on or off as the server s
   const full = no("This tournament is full. It can have at most 4 players.");
   const html = page({ current: { ...outside, you: { ...you, join: full } } });
   expect(pressable(html)).toEqual([]);
-  expect(read(html)).toContain(`Join ${full.reason}`);
-  expect(read(html)).toContain(`Vote to cancel ${vote.reason}`);
+  expect(read(html)).toContain(full.reason);
+  expect(read(html)).toContain(vote.reason);
 });
 
 const STARTED = no("This match has already started.");
@@ -115,13 +113,11 @@ test("running, as a player: every match in order with its status, and buttons on
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(buttonsIn(html).map(({ label, disabled }) => [label, disabled])).toEqual([
     ["Ready", false],
-    ["Concede this match", false],
-    ["Ready", true],
-    ["Concede this match", true],
+    ["Concede", false],
     ["Vote to cancel", false],
   ]);
   expect(said).toContain("Conceding counts as a loss for you and a win for Bea, in this tournament and on your ordinary win and loss records.");
-  expect(said).toContain("Ready This match has already started.");
+  expect(said).toContain("This match has already started.");
   expect(said).toContain("You can forfeit it in the draft or in the match.");
   expect(said).toContain("The final is added here once every group match is over.");
   expect(said).toContain("Ready The match starts when you and Bea have both pressed Ready within 60 seconds of each other.");
@@ -142,15 +138,15 @@ test("a match held up by a challenge can be tried once that challenge has run ou
     players: [listed(CAL), listed(BEA, { canChallenge: false, reason, busyUntil: NOW + 30 * SECOND })],
   };
   expect(pressable(page(answers))).not.toContain("Ready");
-  expect(read(page(answers))).toContain(`Ready ${reason}`);
+  expect(read(page(answers))).toContain(reason);
   expect(pressable(page(answers, NOW + 30 * SECOND))).toContain("Ready");
 });
 
 test("the standings are the server's rows and numbers in the server's order, whatever they are", () => {
   // Numbers and an order that no rule would give: the screen must not put them right.
   const html = page({ current: running({ standings: [row(CAL, 4, { points: 0, played: 9 }), row(ADA, 2, { points: 7, knockoutDifference: -5 }), row(BEA, 1)] }) });
-  expect(cellsIn(html)).toEqual([
-    ["Position", "Player", "Played", "Won", "Lost", "Points", "Creatures knocked out", "Creatures lost", "Knockout difference"],
+  expect([...html.matchAll(/<th scope="col" aria-label="([^"]*)"/g)].map(([, heading]) => heading)).toEqual(["Position", "Player", "Played", "Won", "Lost", "Points", "Creatures knocked out", "Creatures lost", "Knockout difference"]);
+  expect(cellsIn(html).slice(1)).toEqual([
     ["4", "Cal", "9", "1", "1", "0", "3", "3", "0"],
     ["2", "Ada", "2", "1", "1", "7", "3", "3", "-5"],
     ["1", "Bea", "2", "1", "1", "1", "3", "3", "0"],
@@ -187,7 +183,7 @@ test("finished: the champion and the final standings, nothing left to press in i
   expect(said).toContain("Final standings");
   expect(said).toContain("The final decided first and second place. Every number is from the group stage.");
   expect(cellsIn(html).slice(1).map((cells) => cells.slice(0, 2))).toEqual([["1", "Ada"], ["2", "Bea"], ["3", "Cal"]]);
-  expect(pressable(html)).toEqual(["Open tournament"]);
+  expect(pressable(html).filter((label) => !/^\dv\d$/.test(label))).toEqual(["Open tournament"]);
 });
 
 test("cancelled: it says so, with no champion", () => {
@@ -195,7 +191,7 @@ test("cancelled: it says so, with no champion", () => {
   expect(read(html)).toContain("The last tournament was cancelled This 3v3 tournament was cancelled on 15 January 2027 at 14:03. It has no champion.");
   expect(read(html)).toContain("It was not played.");
   expect(read(html)).not.toContain("Champion:");
-  expect(pressable(html)).toEqual(["Open tournament"]);
+  expect(pressable(html).filter((label) => !/^\dv\d$/.test(label))).toEqual(["Open tournament"]);
   const early = read(page({ current: tournament({ state: "cancelled", cancelledAt: NOW }) }));
   expect(early).toContain("cancelled before it started");
   expect(early).not.toContain("Standings");
@@ -222,7 +218,7 @@ test("a check is owed only when the server says so, once for each step", () => {
   expect(read(page({ current: due }))).toContain("The server is working out what comes next…");
 });
 
-test("the PvP destination has two pages, and shows the one that is open", () => {
+test("the PvP destination has three pages, and shows the one that is open", () => {
   const shown = (open: "challenges" | "tournament") => {
     serverSays({ current: null, opening: opening(), past: [] });
     return renderToStaticMarkup(
@@ -231,7 +227,7 @@ test("the PvP destination has two pages, and shows the one that is open", () => 
       </PvpPages>,
     );
   };
-  expect(pressable(shown("challenges"))).toEqual(["Challenges", "Tournament"]);
+  expect(pressable(shown("challenges"))).toEqual(["Challenge", "Tournament", "Record"]);
   expect(read(shown("challenges"))).toContain("The lobby");
   expect(read(shown("challenges"))).not.toContain("How a tournament works");
   expect(read(shown("tournament"))).toContain("How a tournament works");

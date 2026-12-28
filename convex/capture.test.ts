@@ -118,7 +118,8 @@ async function stepIntoAFight(t: Game, person: Person, name: string, setUp: Figh
   return t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
-    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? WINNING_SEED });
+    // One map next to the first one, where a group can be more than one creature (battle.md 2.5).
+    await ctx.db.patch(fight._id, { position: { ...fight.position, map: { x: 0, y: 1 } }, encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? WINNING_SEED });
     return fight._id;
   });
 }

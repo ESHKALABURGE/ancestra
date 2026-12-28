@@ -410,12 +410,14 @@ export interface DraftCreature {
  * what a player sees, for their own creatures and for the other player's picks alike.
  *
  * It sends its name, its class and, for each part, the same skill fields the collection sends (convex/creatures.ts), but not where the skill comes from.
+ * The damage on a card is what this creature really does with the skill.
  * It leaves out stats, purity, EX points and where the creature came from.
  * A skill of the other player's creature that this player has not discovered is sent as a "?" card (#197,
  * docs/design/battle.md section 5). The class still shows. `known` is everything the viewer has discovered.
  */
 export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; own: boolean; links?: PictureLinks }): DraftCreature {
   const cards = skillCardsFromGenes(viewer.known, { id: row._id, genes: row.genes }, viewer.own, viewer.links);
+  const known = canBeRead(row.genes) ? classAndStats(row.genes, classList(), STARTING_CREATURE_STAT_SETTINGS) : null;
   const parts = BODY_PARTS.map((part, place): DraftPart => {
     const card = cards[place];
     if (!viewer.own && card.hidden) return card;
@@ -425,12 +427,12 @@ export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; o
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? skillDetails(skill, gene.ex, viewer.links) : null,
+      skill: skill ? skillDetails(skill, gene.ex, viewer.links, known?.stats) : null,
       ex: gene.ex,
     };
   });
-  if (!canBeRead(row.genes)) return { id: row._id, name: row.name, classId: null, className: null, parts };
-  const { classId } = classAndStats(row.genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
+  if (!known) return { id: row._id, name: row.name, classId: null, className: null, parts };
+  const { classId } = known;
   const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
   return { id: row._id, name: row.name, classId, className, parts };
 }

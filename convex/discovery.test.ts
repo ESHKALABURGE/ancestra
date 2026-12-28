@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
-import { BODY_PARTS, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
   playMove,
@@ -27,6 +27,7 @@ import {
   skillCards,
   skillCardsFromGenes,
   type Discovered,
+  type ShownSkillCard,
 } from "./discovery";
 import schema from "./schema";
 import { DISCOVERY_TABLE_IDS, DISCOVERY_TEST_CLASSES, VEIL_CLASS } from "./test.discovery";
@@ -114,7 +115,8 @@ async function inAFight(setUp: FightSetUp = {}, t: Game = emptyGame()) {
   const encounterId = await t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
-    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? DISCOVERY_TABLE_IDS.plain, seed: setUp.seed ?? 7 });
+    // One map next to the first one, where a group can be more than one creature (battle.md 2.5).
+    await ctx.db.patch(fight._id, { position: { ...fight.position, map: { x: 0, y: 1 } }, encounterRef: setUp.table ?? DISCOVERY_TABLE_IDS.plain, seed: setUp.seed ?? 7 });
     return fight._id;
   });
   const player = () => playerOf(t, name);
@@ -155,6 +157,10 @@ async function everythingABrowserCanAsk({ person, encounterId, creatureIds }: Fi
 /** The text that only one version of a skill has: its numbers, as a card would carry them. */
 const numbersOf = (skill: CreatureSkill, ex: boolean) =>
   (ex ? skill.exEffects : skill.effects).flatMap((effect) => ("strength" in effect ? [`"strength":${effect.strength}`] : []));
+
+/** What a creature of these made-up classes does with a skill: with an Attack of 100 that is its strength, in whole points. */
+const asDone = (effects: readonly SkillEffect[]) =>
+  effects.map((effect) => ("strength" in effect && !["speed", "empowerExpose", "mana"].includes(effect.effect) ? { ...effect, strength: Math.round(effect.strength) } : effect));
 
 /** All that is sent about a skill the player has not discovered: the part, and how it looks. */
 const hiddenCard = (creatureId: string, { part, classId, rare }: CreatureSkill) => ({
@@ -228,12 +234,16 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
       const { skill, ex, own } = held[index];
       if (own || known.has(keyOf({ skillId: skill.id, ex }))) {
         // The real card, whole: its name and what this version does.
-        expect(card).toEqual({ ...shownSkillCard(skill, ex), waitTurns: own ? expect.any(Number) : null });
-        for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : []), ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
+        // Everything on the card is the skill's, but for its numbers: those are what this creature does with it.
+        const { effects, changed, ...rest } = card as ShownSkillCard;
+        const { effects: written, ...expected } = shownSkillCard(skill, ex);
+        expect(rest).toEqual(expected);
+        expect(changed?.normal ?? effects).toEqual(asDone(written));
+        for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : [])]) expect(viewText).toContain(word);
         if (!own) shownWild.push(keyOf({ skillId: skill.id, ex }));
       } else {
         // A "?" card: its body part and how that looks, a stand-in made of the creature and the part, and nothing else.
-        expect(card).toEqual({ ...hiddenCard(creature.id, skill), waitTurns: null });
+        expect(card).toEqual(hiddenCard(creature.id, skill));
         hiddenCards += 1;
       }
     });
@@ -292,6 +302,9 @@ async function fightAndWatch(setUp: FightSetUp) {
     const sent = [answer, ...(await everythingABrowserCanAsk(fight, eventCount))];
     const { hiddenCards, shownWild } = checkWhatWasSent(sent, known, holders, view);
     mostHiddenCards = Math.max(mostHiddenCards, hiddenCards);
+    // The collection may show any skill that is known, so it is checked by itself: those in it are, whichever creature had them.
+    const book = (await fight.person.query(api.creatures.skillBook, {}))!;
+    for (const one of book.discovered) expect(known).toContain(keyOf(one));
 
     // The moment a "?" move is used it is discovered (5.3): the very answer that reports the move names it.
     const justUsed = revealedByEvents(events.slice(eventCount)).map(keyOf).filter((key) => wildVersions.has(key));
@@ -538,6 +551,43 @@ test("the capture step and the collection send no skill of a wild creature: only
   expect(hiddenCards).toBeGreaterThan(0);
 });
 
+test("the collection is told what was discovered and how many there are, and nothing else of the rest (5.4)", async () => {
+  const t = emptyGame();
+  const person = await newPlayer(t, "tala");
+  const book = async () => (await person.query(api.creatures.skillBook, {}))!;
+  const counts = Object.fromEntries(
+    DISCOVERY_TEST_CLASSES.map(({ id, skills }) => [id, Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length]))]),
+  );
+  // A player who knows nothing gets the numbers, and no name, id, picture or rarity.
+  expect(await book()).toEqual({ discovered: [], count: counts });
+
+  const [seen, seenAsEx, ...unseen] = VEIL_SKILLS;
+  await t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").first())!;
+    await ctx.db.patch(player._id, { discovered: [plain(seen.id), exOf(seenAsEx.id)] });
+  });
+  await give(t, "tala", blue());
+  const saved = await everythingSaved(t);
+  const { discovered, count } = await book();
+  const card = (id: string) => discovered.find(({ skillId }) => skillId === id)!;
+  expect(discovered.map(({ skillId, ex }) => ({ skillId, ex }))).toEqual(
+    expect.arrayContaining([plain(seen.id), exOf(seenAsEx.id), ...BODY_PARTS.map((part) => plain(blue()[part].skillId))]),
+  );
+  expect(discovered).toHaveLength(2 + BODY_PARTS.length);
+  expect(card(seen.id).skill).toMatchObject({ name: seen.name, effects: seen.effects });
+  // Only its EX version was seen, so it is that card. Of a plain one the EX words are not sent.
+  expect(card(seenAsEx.id).skill.effects).toEqual(seenAsEx.exEffects);
+  expect(card(seen.id).skill).not.toHaveProperty("exDescription");
+  // The numbers do not move with what is known, and the rest is not named anywhere.
+  expect(count).toEqual(counts);
+  const sent = JSON.stringify({ discovered, count });
+  expect(unseen.length).toBeGreaterThan(0);
+  for (const { id, name } of unseen) for (const text of [id, name]) expect(sent).not.toContain(`"${text}"`);
+  // Looking saves nothing, and nobody who is signed out is told anything.
+  expect(await everythingSaved(t)).toEqual(saved);
+  expect(await t.query(api.creatures.skillBook, {})).toBeNull();
+});
+
 test("discovery gives nothing: saving one writes the player's list, once, and nothing else", async () => {
   const fight = await inAFight();
   const { _id } = await fight.player();
@@ -660,7 +710,7 @@ test("a ? card carries the body part and a stand-in made of the creature and the
 test("the real card is sent when the viewer has discovered that version, or the creature is their own", () => {
   const rake = skillOf("thorn-rake");
   const look = { classId: "test-veil", rare: false, artAssetKey: "thorn-rake" };
-  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, target: "oneEnemy", effects: rake.effects, ...look };
+  const real = { skillId: "thorn-rake", name: "Thorn Rake", description: rake.description, part: "arms", ex: false, cost: 2, target: "oneEnemy", effects: rake.effects, ...look };
   // The EX card says what EX adds as well. The plain card does not.
   const realEx = { ...real, ex: true, exDescription: rake.exDescription, effects: rake.exEffects };
   const on = { creatureId: "wild-1", own: false };

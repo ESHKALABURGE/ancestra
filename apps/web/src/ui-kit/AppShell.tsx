@@ -3,10 +3,14 @@ import { HowToPlayGuide } from "./HowToPlayGuide";
 import { NavBar, PRIMARY_DESTINATIONS, type NavItem } from "./NavBar";
 import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
+import type { PlaceId } from "./softLook";
 import { StatusBar, type StatusBarProps } from "./StatusBar";
 
 /** The signature adventure button, centred and raised in the phone dock (screens.md §3). */
 export const FEATURED_DESTINATION = "world";
+
+/** The first page: your team where you are in the world. The little house in the header leads there, not the menu. */
+export const HOME_DESTINATION = "home";
 
 /** The five menu destinations with their pixel icons, in dock order (screens.md §3). */
 export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) => ({
@@ -106,6 +110,8 @@ export interface AppShellProps {
   focusMode?: boolean;
   /** Removes outer main padding and max-width cap so immersive views fill edge-to-edge. */
   fullBleed?: boolean;
+  /** Where the player is in the world: its painting shows behind the page. */
+  place?: PlaceId;
   /** Initial desktop sidebar collapsed state when uncontrolled (defaults to false). */
   defaultSidebarCollapsed?: boolean;
   /** Controlled desktop sidebar collapsed state. */
@@ -130,6 +136,8 @@ export interface AppShellViewProps {
   title?: ReactNode;
   focusMode?: boolean;
   fullBleed?: boolean;
+  /** Where the player is in the world: its painting shows behind the page. */
+  place?: PlaceId;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
   guideOpen?: boolean;
@@ -148,6 +156,7 @@ export function AppShellView({
   title,
   focusMode = false,
   fullBleed = false,
+  place,
   sidebarCollapsed = false,
   onToggleSidebar,
   guideOpen = false,
@@ -162,6 +171,7 @@ export function AppShellView({
       </a>
       <PageFrame
         title={title ?? destinationLabel(activeId) ?? ""}
+        onHome={onNavigate && activeId !== HOME_DESTINATION ? () => onNavigate(HOME_DESTINATION) : undefined}
         status={
           <StatusBar
             {...status}
@@ -175,6 +185,7 @@ export function AppShellView({
         nav={<NavBar items={APP_MENU} activeId={activeId} onSelect={onNavigate} />}
         focusMode={focusMode}
         fullBleed={fullBleed}
+        place={place}
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={onToggleSidebar}
         mainId={MAIN_CONTENT_ID}
@@ -201,6 +212,7 @@ export function AppShell({
   title,
   focusMode = false,
   fullBleed = false,
+  place,
   defaultSidebarCollapsed = false,
   sidebarCollapsed: controlledCollapsed,
   onSidebarCollapsedChange,
@@ -254,6 +266,7 @@ export function AppShell({
       title={title}
       focusMode={focusMode}
       fullBleed={fullBleed}
+      place={place}
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={toggleSidebar}
       guideOpen={guideOpen}

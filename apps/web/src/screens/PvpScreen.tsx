@@ -1,13 +1,13 @@
 import { useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Card } from "../ui-kit";
+import { Loading } from "../ui-kit";
+import { ChallengeCall } from "./ChallengeCall";
 import { closedEndings, watchedEndings } from "./keptIds";
 import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages, type PvpPage } from "./PvpPages";
-import { usePvpScreenStyles } from "./pvpScreenStyles";
 import type { Challenges, DraftView, MatchView } from "./pvpWords";
 import { useClock } from "./useSending";
 
@@ -58,14 +58,13 @@ export function pvpStep({ challenges, draft, match }: PvpAnswers, closed: readon
   return lobby;
 }
 
-/** The PvP Colosseum destination styled in the Daylight Shrine 16-bit RPG theme (#131). */
-export function PvpScreen() {
-  usePvpScreenStyles();
+/** The PvP destination (#131). */
+export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   const challenges = useQuery(api.challenges.mine);
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
   const closed = closedEndings.useIds();
-  const [page, setPage] = useState<PvpPage>("challenges");
+  const [page, setPage] = useState<PvpPage>(startOn);
   const now = useClock();
 
   const at = pvpStep({ challenges, draft, match }, closed);
@@ -74,24 +73,22 @@ export function PvpScreen() {
   useLayoutEffect(() => {
     if (shown) watchedEndings.add(shown);
   }, [shown]);
-  if (at.step === "loading") return <Card className="anc-pvp-loading">Loading…</Card>;
+  if (at.step === "loading") return <Loading />;
   if (at.step === "draft") {
     const { closes } = at;
-    return (
-      <div className="anc-pvp-shell">
-        <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />
-      </div>
-    );
+    return <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
   }
   if (at.step === "match") {
     const { closes } = at;
     return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
   }
   return (
-    <div className="anc-pvp-shell">
+    <>
       <PvpPages page={page} onPage={setPage} now={now}>
         <PvpLobby challenges={at.challenges} now={now} />
       </PvpPages>
-    </div>
+      {/* A draft or a match takes the whole page by itself. An offer is on the first tab only, so the others call. */}
+      <ChallengeCall quiet={page === "challenges"} onView={() => setPage("challenges")} />
+    </>
   );
 }

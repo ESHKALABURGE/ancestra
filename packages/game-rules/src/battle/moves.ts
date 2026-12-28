@@ -1,8 +1,6 @@
-// What a creature may do on its turn: which of its skills are ready, and who each may be aimed at.
-// The waiting times and the plain attack are Jason's (#24). Provoke and Invisible are in
-// docs/design/battle.md section 7.3.
+// What a creature may do on its turn: which of its skills it can pay for, and who each may be aimed at.
+// Mana, Rest and the plain attack are in docs/design/battle.md section 7.2, Provoke and Invisible in 7.3.
 import type { CreatureSkill, SkillEffect } from "../../../contracts/src/index.ts";
-import { EFFECT_GROUPS } from "../skills";
 import { canBeTargeted } from "./effects";
 import type { BattleSettings } from "./settings";
 import {
@@ -21,8 +19,8 @@ import {
 export type BattleSkill = Pick<CreatureSkill, "id" | "target" | "effects" | "strongerIf">;
 
 /**
- * The plain attack (#24): a small attack on one enemy that every creature has and that is always
- * ready, so a creature can always move. It is not a gene and has no EX version.
+ * The plain attack (#24): a small attack on one enemy that every creature has. It costs no mana
+ * and gives none, so a creature can always move. It is not a gene and has no EX version.
  */
 export function plainAttack(settings: BattleSettings): BattleSkill {
   return {
@@ -58,48 +56,34 @@ export function rarityOf(skill: Pick<CreatureSkill, "tier" | "rare">, settings: 
   return skill.tier >= settings.rarityByTier.uncommonFromTier ? "uncommon" : "common";
 }
 
-/**
- * How many of its own turns a skill waits after it is used (#24). The longest wait that fits counts.
- * It is read from the skill's normal effects, so a skill waits the same whether or not it is EX.
- */
-export function waitFor(
-  skill: Pick<CreatureSkill, "tier" | "rare" | "target" | "effects">,
-  settings: BattleSettings,
-): number {
-  const { waits } = settings;
-  const rarity = rarityOf(skill, settings);
-  const has = (name: SkillEffect["effect"]) => skill.effects.some((effect) => effect.effect === name);
-  const onlyAttacksOneEnemy =
-    skill.target === "oneEnemy" && skill.effects.every((effect) => EFFECT_GROUPS[effect.effect] === "damage");
-  const byRarity = { rare: waits.rare, uncommon: waits.uncommon, common: onlyAttacksOneEnemy ? waits.commonSingleAttack : waits.common };
-  const fits = [byRarity[rarity]];
-  if (has("stun")) fits.push(waits.stun);
-  if (has("cleanse") && skill.target === "allAllies") fits.push(waits.cleanseWholeTeam);
-  if (has("invisible")) fits.push(rarity === "rare" ? waits.invisibleOnRare : waits.invisible);
-  return Math.max(...fits);
+/** The mana a skill costs (7.2). Its EX version costs the same. A skill that does not say goes by its rarity. */
+export function costOf(skill: Pick<CreatureSkill, "cost" | "tier" | "rare" | "effects">, settings: BattleSettings): number {
+  if (skill.cost !== undefined) return skill.cost;
+  const { costWhenNotSaid } = settings.mana;
+  const stopsOrHides = skill.effects.some(({ effect }) => effect === "stun" || effect === "invisible");
+  return costWhenNotSaid[rarityOf(skill, settings)] + (stopsOrHides ? costWhenNotSaid.moreForStunOrInvisible : 0);
 }
 
-/** True when the skill is not waiting. The plain attack never waits. */
-export function isReady(fighter: Fighter, skillId: string): boolean {
-  return !((fighter.waits[skillId] ?? 0) > 0);
-}
+/** True when the creature holds enough mana for this skill of its own. */
+export const canPay = (fighter: Pick<Fighter, "mana">, skill: CreatureSkill, settings: BattleSettings): boolean =>
+  costOf(skill, settings) <= fighter.mana;
 
 /**
- * Every move the creature whose turn it is may play: each of its skills that is ready, then the
- * plain attack, each with the targets it may choose. Provoke and Invisible are applied here.
- * It is never empty while the battle is going, and it is empty once the battle is over.
+ * Every skill the creature whose turn it is may use: each one it can pay for, then the plain attack, each with
+ * the targets it may choose. Provoke and Invisible are applied here. It is never empty while the battle is going,
+ * and it is empty once the battle is over. Rest (`REST_ID`) is not listed: it is always allowed.
  */
 export function legalMoves(battle: Battle, rules: BattleRules): LegalMove[] {
   if (battle.winner !== null || battle.actorId === null) return [];
   const actor = fighterOf(battle, battle.actorId);
-  const skills: BattleSkill[] = [...actor.skills.filter((skill) => isReady(actor, skill.id)), plainAttack(rules.settings)];
+  const skills: BattleSkill[] = [...actor.skills.filter((skill) => canPay(actor, skill, rules.settings)), plainAttack(rules.settings)];
   return skills.map((skill) => ({ skillId: skill.id, targets: targetsFor(battle, actor, skill.target) }));
 }
 
 /**
  * The targets the creature whose turn it is may choose for one of its skills, or for the plain attack.
  * Returns nothing when the skill does not take a chosen target: it hits a whole team, or the creature itself.
- * It does not look at whether the skill is ready. `legalMoves` does.
+ * It does not look at whether the creature can pay for the skill. `legalMoves` does.
  */
 export function legalTargets(battle: Battle, skillId: string): string[] | null {
   if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");

@@ -4,12 +4,8 @@ import { z } from "zod";
  * "Skill" means two things in this game. In code they never share a name:
  * a LifeSkill is Running or Cooking; a CreatureSkill is a move in battle.
  */
-export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking"] as const;
-/**
- * What a saved row may say. "strength" is not in the game yet: the database learns the name first, so that nothing saved
- * has to change on the day the skill opens.
- */
-export const lifeSkillId = z.enum([...LIFE_SKILL_IDS, "strength"]);
+export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking", "strength"] as const;
+export const lifeSkillId = z.enum(LIFE_SKILL_IDS);
 export type LifeSkillId = z.infer<typeof lifeSkillId>;
 
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);

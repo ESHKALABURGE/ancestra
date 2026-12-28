@@ -538,7 +538,7 @@ describe("SSR and zero-AudioContext safety", () => {
     expect(toggleHtml).toContain("Sound On");
     expect(toggleHtml).not.toContain("\u2014");
 
-    const statusHtml = html(<StatusBar energy={25} totalLevel={14} displayName="Jasper" />);
+    const statusHtml = html(<StatusBar energy={25} displayName="Jasper" />);
     expect(statusHtml).toContain("anc-status__sound");
     expect(statusHtml).toContain("anc-sound-toggle");
     expect(statusHtml).toContain('aria-pressed="true"');
