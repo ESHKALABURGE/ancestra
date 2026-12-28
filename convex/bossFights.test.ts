@@ -20,7 +20,7 @@ import type { CaptureView } from "./capture";
 import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, shownPrice } from "./test.setup";
 import { WORLD } from "./world";
 import { WALKING } from "./walkSettings";
 
@@ -166,7 +166,8 @@ async function meet(who: APlayer, encounterRef: string, setUp: FightSetUp = {}) 
   const started = async () => (await view()) as Started;
   const start = () => person.mutation(api.battles.start, {});
   const captureView = () => person.query(api.capture.view, { encounterId }) as Promise<CaptureView | null>;
-  const attempt = (wildId: string, boosts = 0) => person.mutation(api.capture.attempt, { encounterId, wildId, boosts });
+  const attempt = async (wildId: string, boosts = 0) =>
+    person.mutation(api.capture.attempt, { encounterId, wildId, boosts, price: await shownPrice(person, encounterId, wildId, boosts) });
   return { ...who, encounterId, fight, saved, battles, view, started, start, captureView, attempt };
 }
 type AFight = Awaited<ReturnType<typeof meet>>;
@@ -443,7 +444,8 @@ test("a second win is not recorded twice, and fighting again the next day costs 
   expect((await first.player()).bossesBeaten).toEqual([bossId]);
   const firstAwards = (await first.started()).exAwards;
   const firstOffer = await first.captureView();
-  expect((await first.attempt("wild-2")).wildId).toBe("wild-2");
+  const firstTry = await first.attempt("wild-2");
+  expect(firstTry.wildId).toBe("wild-2");
 
   // The boss is still on its tile. The next day the same player walks onto it again: a new fight against the same boss.
   setClock("2026-12-28T20:00");
@@ -454,7 +456,7 @@ test("a second win is not recorded twice, and fighting again the next day costs 
 
   // The same cost, charged again.
   expect(await second.player()).toMatchObject({ energy: ENTRY_COST, bossesBeaten: [bossId] });
-  expect(await second.energySpent()).toBe(2 * ENTRY_COST);
+  expect(await second.energySpent()).toBe(2 * ENTRY_COST + firstTry.energySpent);
   // The same EX: the boss's value for each creature, and nothing extra for a first win or a repeat.
   const secondAwards = (await second.started()).exAwards;
   expect(firstAwards).toHaveLength(3);

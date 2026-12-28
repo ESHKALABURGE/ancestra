@@ -61,7 +61,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     id: "team",
     label: "Creatures",
     tips: [
-      { id: "capture-rolls", words: "Beat it, then try to catch it. You get one try.", picture: <Creature classId="briaroth" /> },
+      { id: "capture-rolls", words: "Beat it, then try to catch it. A try costs energy, and you get one.", picture: <Creature classId="briaroth" /> },
       { id: "breeding-parents", words: "Two parents make an egg. The baby takes after them.", picture: <><Creature classId="emberoth" /><Creature classId="thalune" /></> },
       { id: "team-classes", words: "Take three of different classes. Each beats the next:", picture: <PixelIcon name="team" scale={2} /> },
     ],

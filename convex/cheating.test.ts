@@ -11,7 +11,7 @@ import { findTask } from "./lifeSkills";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, shownPrice, signUp } from "./test.setup";
 import { UNLOCKS } from "./unlocks";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
@@ -45,7 +45,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
-  "capture.attempt": ["boosts", "encounterId", "wildId"],
+  "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
   "capture.leaveRest": ["encounterId"],
   "capture.view": ["encounterId"],
   "capture.waiting": [],
@@ -519,7 +519,7 @@ describe("made-up XP or energy", () => {
     const encounterId = await intoABattle(t, tala);
     await win(tala.person);
     await tala.setEnergy(-5);
-    await expectRefused(t, () => tala.person.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 1 }), "you have -5");
+    await expectRefused(t, async () => tala.person.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 1, price: await shownPrice(tala.person, encounterId, "wild-1", 1) }), "you have -5");
     await expectRefused(
       t,
       () => tala.person.mutation(api.breeding.start, { firstId: tala.creatures[0], secondId: tala.creatures[1] }),
@@ -563,7 +563,7 @@ describe("a move out of turn", () => {
 });
 
 describe("a faked capture or breeding result", () => {
-  test("a capture takes a real number of boosts, and never the result", async () => {
+  test("a capture takes a real number of boosts and the price on the page, and never the result", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const encounterId = await intoABattle(t, tala);
@@ -571,6 +571,8 @@ describe("a faked capture or breeding result", () => {
     const attempt = (extra: Record<string, unknown>) => () =>
       tala.person.mutation(makeFunctionReference<"mutation">("capture:attempt"), { encounterId, wildId: "wild-1", boosts: 0, ...extra });
     for (const boosts of STRANGE_NUMBERS) await expectRefused(t, attempt({ boosts }), "from 0 to 3 boosts", `${boosts} boosts`);
+    // The price sent is only compared with the server's own, so a lower one buys nothing.
+    for (const price of [...STRANGE_NUMBERS, 0, 1]) await expectRefused(t, attempt({ price }), "Nothing was spent", `price ${price}`);
     for (const extra of [{ caught: true }, { chance: 1 }, { roll: 0 }, { seed: 1 }, { creatureId: tala.creatures[0] }]) {
       await expectRefused(t, attempt(extra), "Unexpected field", JSON.stringify(extra));
     }

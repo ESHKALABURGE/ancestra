@@ -227,7 +227,10 @@ export const fightScreenCss = `
 .anc-cap-skills .anc-square--ex::after { content: none; }
 .anc-cap__choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .anc-cap__choices { min-height: 84px; }
-.anc-cap__choices > p { grid-column: 1 / -1; text-align: center; }
+.anc-cap__choices > p { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.anc-cap__choices > .anc-cap__poor { justify-content: center; font-weight: 700; text-align: center; }
+.anc-cap__why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.anc-cap__why i { padding: 1px 9px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--anc-line); font-style: normal; font-size: 0.88rem; white-space: nowrap; }
 .anc-cap__tried { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .anc-cap__choice > .anc-button { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; height: 84px; padding: 0; border-radius: 18px; }
 .anc-cap__boosts { display: flex; gap: 6px; }

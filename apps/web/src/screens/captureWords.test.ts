@@ -14,7 +14,10 @@ import {
   leaveRestSureWords,
   leftBehindWords,
   leftWords,
+  priceMarks,
+  priceWords,
   ROLLING,
+  TOO_LITTLE_ENERGY,
   TRY_OR_LEAVE,
 } from "./captureWords";
 
@@ -24,8 +27,8 @@ test("the step opens by saying what can be done: try each creature once, or leav
   expect(TRY_OR_LEAVE).toBe("Each one gets one try.");
 });
 
-test("before the player pays, the step says that a plain try is free, that a boost is never certain and that the energy is spent either way", () => {
-  expect(GAMBLE_RULES).toBe("The first choice is free. A boost can raise the chance, but is never certain, and its energy is spent either way.");
+test("before the player pays, the step says that every try costs energy whatever comes of it, what makes it dearer, and that a boost is never certain", () => {
+  expect(GAMBLE_RULES).toBe("Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain.");
 });
 
 test("the four words for the chance are explained in their order, lowest first", () => {
@@ -43,11 +46,20 @@ test("the player's energy", () => {
 });
 
 test("a choice says how many boosts, the word for the chance and what it costs", () => {
-  expect(choiceLabel({ boosts: 0, hint: "Fair", energy: 0 })).toBe("No boost: Fair, free");
+  expect(choiceLabel({ boosts: 0, hint: "Fair", energy: 15 })).toBe("No boost: Fair, 15 energy");
   expect(choiceLabel({ boosts: 1, hint: "Good", energy: 5 })).toBe("1 boost: Good, 5 energy");
   expect(choiceLabel({ boosts: 2, hint: "Good", energy: 15 })).toBe("2 boosts: Good, 15 energy");
   expect(choiceLabel({ boosts: 3, hint: "Strong", energy: 35 })).toBe("3 boosts: Strong, 35 energy");
-  expect(choiceLabel({ boosts: 0, hint: "Slim", energy: 0 })).toBe("No boost: Slim, free");
+});
+
+test("why a try costs what it costs is a few marks, and a ? is only ever counted", () => {
+  const price = { energy: 45, newSkills: 2, unknownSkills: 1, rareSkills: 3 };
+  expect(priceMarks(price)).toEqual(["2 new", "1 ?", "3 rare"]);
+  expect(priceWords(price)).toBe("A try costs 45 energy: 2 new, 1 unknown, 3 rare.");
+  const known = { energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 };
+  expect(priceMarks(known)).toEqual(["nothing new"]);
+  expect(priceWords(known)).toBe("A try costs 5 energy: nothing new.");
+  expect(TOO_LITTLE_ENERGY).toBe("Not enough energy.");
 });
 
 test("a choice's spoken name says which creature it is for", () => {
@@ -77,8 +89,7 @@ test("no sentence has a number for the chance", () => {
     TRY_OR_LEAVE,
     GAMBLE_RULES,
     HINT_RULE,
-      ROLLING,
-    choiceLabel({ boosts: 0, hint: "Fair", energy: 0 }),
+    ROLLING,
     attemptWords({ energySpent: 0, caught: true }),
     attemptWords({ energySpent: 0, caught: false }),
     leftBehindWords("Wild Cedar"),

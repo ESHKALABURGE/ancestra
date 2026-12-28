@@ -6,6 +6,7 @@ import {
   STARTING_CAPTURE_LEVEL_SETTINGS,
   type CaptureLevel,
 } from "../packages/game-rules/src/capture/capture-level.ts";
+import { capturePrice, type CapturePrice, type SeenPart } from "../packages/game-rules/src/capture/capture-price.ts";
 import {
   hintFor,
   MOST_BOOSTS,
@@ -24,12 +25,12 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { battleIn, battleOf, encounterTableFor, fightRandom, PLAYER_SIDE } from "./battles";
 import { bossEncounterFor } from "./bossFights";
-import { energyForBoosts, BOOST_ENERGY_COSTS } from "./captureSettings";
+import { energyForBoosts, BOOST_ENERGY_COSTS, TRY_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { classList, skillById, skillList } from "./theWorld";
 import { regionsOfFight } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
-import { discover } from "./discovery";
+import { discover, knownTo, skillCardsFromGenes } from "./discovery";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 
@@ -44,8 +45,11 @@ import { asOfToday, findPlayer, playerForChange } from "./session";
 //   order of the tries, the boosts, closing the app or calling twice can never give it another number.
 // - A wild creature that has been tried has a row in `captureAttempts`. That row is what makes one roll the
 //   only roll (1), and it is where the screen reads what happened.
-// - The energy for boosts is taken, and recorded, whether or not the capture succeeds (3). Trying with no
-//   boost is free (7).
+// - Every try costs energy (7): a price for the creature, plus the boosts. It is taken, and recorded, whether or not
+//   the capture succeeds (3). The price is worked out from the same cards the player is sent, so it can never say
+//   more about a "?" than the card does (`priceFor`).
+// - The browser sends the price the player agreed to. If it is not the price now, or a page from before tries had a
+//   price sends none, the try is refused and nothing is paid.
 // - A caught creature joins the collection with no EX on any gene, whatever it had in the wild (1, D-65). It is
 //   "fully healed" with nothing to do: a creature's Health exists only inside a battle (convex/battles.ts).
 // - When the chance ends: a capture step left unfinished waits for the player until their daily reset. From
@@ -71,7 +75,9 @@ const YOU_LEFT_THEM = "You left those creatures. They cannot be tried any more."
 const NOT_IN_THE_FIGHT = "That creature was not in this fight.";
 const ALREADY_TRIED = "You have already tried to capture that creature. Each one gets one try.";
 const WRONG_BOOSTS = `A capture takes from 0 to ${MOST_BOOSTS} boosts.`;
-const cannotPay = (cost: number, energy: number) => `Those boosts cost ${cost} energy and you have ${energy}.`;
+const OLD_PAGE = "A try costs energy now. Reload the game to see the price.";
+const priceChanged = (cost: number) => `That try costs ${cost} energy now. Nothing was spent.`;
+const cannotPay = (cost: number, energy: number) => `That try costs ${cost} energy and you have ${energy}.`;
 
 type Genes = Creature["genes"];
 type Fight = Doc<"encounters">;
@@ -208,22 +214,43 @@ const asAttempt = (creature: Capturable, modifier: number, boosts: number): Capt
   boosts,
 });
 
+/**
+ * What one try costs this player before boosts, for any creature of a fight. It reads the skill cards the player is
+ * sent and never the creature behind them: a "?" card goes in as unknown, whatever is under it (battle.md 5).
+ * A skill is new when none of the creatures they have now has it, so one they released counts as new again.
+ */
+async function priceFor(ctx: QueryCtx, player: Doc<"players">): Promise<(creature: Capturable) => CapturePrice> {
+  const known = await knownTo(ctx, player);
+  const rows = await ctx.db
+    .query("creatures")
+    .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
+    .collect();
+  const has = new Set(rows.filter((row) => row.releasedAt === undefined).flatMap(({ genes }) => BODY_PARTS.map((part) => genes[part].skillId)));
+  return (creature) =>
+    capturePrice(
+      skillCardsFromGenes(known, creature, false).map((card): SeenPart =>
+        card.hidden ? "unknown" : { rare: skillById().get(card.skillId)!.rare, isNew: !has.has(card.skillId) },
+      ),
+      TRY_ENERGY_COSTS,
+    );
+}
+
 /** One number of boosts the player may choose for a creature, as the capture screen shows it. */
 export interface CaptureChoice {
   /** How many boosts: 0 for a plain try, up to the most allowed. */
   boosts: number;
   /** The one word for the chance with this many boosts (4). The chance itself is never sent. */
   hint: HintWord;
-  /** What this many boosts cost together, in energy. 0 for a plain try. */
+  /** What the try costs with this many boosts, in energy. Send it back as `price`. */
   energy: number;
-  /** True when the player has that much energy right now. A plain try can always be paid for. */
+  /** True when the player has that much energy right now. */
   canPay: boolean;
 }
 
 /** What happened when a creature was tried. */
 export interface CaptureResult {
   boosts: number;
-  /** The energy the boosts cost. It was spent whether or not the capture succeeded (3). */
+  /** The energy the try and its boosts cost. It was spent whether or not the capture succeeded (3). */
   energySpent: number;
   caught: boolean;
   /** The creature in the player's collection that it became. Null when the capture failed. */
@@ -245,6 +272,8 @@ export interface CaptureCreatureView {
    * Null once it has been tried, left, or left behind.
    */
   choices: CaptureChoice[] | null;
+  /** What a try without boosts costs this player and why, from what they can see of the creature. Null when `choices` is. */
+  price: CapturePrice | null;
 }
 
 /** Everything the capture screen is told about one won fight. */
@@ -293,6 +322,7 @@ export const view = query({
     if (!found || !found.step.offers) return null;
     const { fight, step } = found;
     const leftByYou = step.saved.leftTheRestAt !== undefined;
+    const priceOf = await priceFor(ctx, player);
 
     return {
       encounterId: fight._id,
@@ -301,15 +331,16 @@ export const view = query({
       boostPrices: [...BOOST_ENERGY_COSTS],
       creatures: step.creatures.map((creature): CaptureCreatureView => {
         const tried = step.attempts.find((attempt) => attempt.wildId === creature.id);
+        const price = priceOf(creature);
         const choices: CaptureChoice[] = [];
         // The word for every number of boosts is sent before the player pays, so they can see whether a boost moves it (4).
         for (let boosts = 0; boosts <= MOST_BOOSTS; boosts += 1) {
-          const energy = energyForBoosts(boosts);
+          const energy = price.energy + energyForBoosts(boosts);
           choices.push({
             boosts,
             hint: hintFor(asAttempt(creature, step.modifier, boosts), STARTING_CAPTURE_SETTINGS),
             energy,
-            canPay: energy === 0 || player.energy >= energy,
+            canPay: player.energy >= energy,
           });
         }
         return {
@@ -319,7 +350,7 @@ export const view = query({
           attempt: tried
             ? { boosts: tried.boosts, energySpent: tried.energySpent, caught: tried.caught, creatureId: tried.creatureId ?? null }
             : null,
-          choices: tried || step.leftBehind || leftByYou ? null : choices,
+          ...(tried || step.leftBehind || leftByYou ? { choices: null, price: null } : { choices, price }),
         };
       }),
     };
@@ -327,15 +358,16 @@ export const view = query({
 });
 
 /**
- * Tries to capture one wild creature of a fight the player won: takes the energy for the boosts, makes the
- * creature's one roll, and on a success adds it to the player's collection.
+ * Tries to capture one wild creature of a fight the player won: takes the energy for the try and its boosts, makes
+ * the creature's one roll, and on a success adds it to the player's collection.
  *
- * The browser sends only which creature and how many boosts. With no `encounterId` it is the last fight the
+ * The browser sends which creature, how many boosts, and the `price` the player pressed. The price is only compared
+ * with the server's own, so it can stop a try and never make one cheaper. With no `encounterId` it is the last fight the
  * player won today, as in `view`; the screen should pass the id `view` gave it.
  */
 export const attempt = mutation({
-  args: { encounterId: v.optional(v.id("encounters")), wildId: v.string(), boosts: v.number() },
-  handler: async (ctx, { encounterId, wildId, boosts }): Promise<CaptureResult & { encounterId: Id<"encounters">; wildId: string }> => {
+  args: { encounterId: v.optional(v.id("encounters")), wildId: v.string(), boosts: v.number(), price: v.optional(v.number()) },
+  handler: async (ctx, { encounterId, wildId, boosts, price }): Promise<CaptureResult & { encounterId: Id<"encounters">; wildId: string }> => {
     const player = await playerForChange(ctx);
 
     let fight: Fight;
@@ -362,8 +394,11 @@ export const attempt = mutation({
     // Each creature gets one roll, and there is no second try (1).
     if (step.attempts.some((made) => made.wildId === wildId)) throw new ConvexError(ALREADY_TRIED);
     if (!Number.isInteger(boosts) || boosts < 0 || boosts > MOST_BOOSTS) throw new ConvexError(WRONG_BOOSTS);
-    const energySpent = energyForBoosts(boosts);
-    if (energySpent > 0 && player.energy < energySpent) throw new ConvexError(cannotPay(energySpent, player.energy));
+    // A page from before tries had a price sends none. It is told so, and never charged.
+    if (price === undefined) throw new ConvexError(OLD_PAGE);
+    const energySpent = (await priceFor(ctx, player))(creature).energy + energyForBoosts(boosts);
+    if (price !== energySpent) throw new ConvexError(priceChanged(energySpent));
+    if (player.energy < energySpent) throw new ConvexError(cannotPay(energySpent, player.energy));
 
     // The roll: the fight's own run of numbers, carried on from where the battle left it (1). This creature's
     // number is fixed by its place in the wild group, so nothing the player does can change which one it gets.
@@ -394,7 +429,7 @@ export const attempt = mutation({
     }
 
     // The energy is spent whether or not the capture succeeded. That is the gamble (3).
-    if (energySpent > 0) await ctx.db.patch(player._id, { energy: player.energy - energySpent });
+    await ctx.db.patch(player._id, { energy: player.energy - energySpent });
     await recordEnergy(ctx, player, { spent: energySpent });
 
     const row: WithoutSystemFields<Doc<"captureAttempts">> = {

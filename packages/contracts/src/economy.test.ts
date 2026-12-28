@@ -48,6 +48,18 @@ test("each capture boost has to cost more than the one before it", () => {
   expect(problems(withCosts({ captureBoosts: [15, 15, 55] }))).toEqual(["energyCosts.captureBoosts: each boost must cost more than the one before it"]);
 });
 
+test("a try at a creature is never free, ends in 0 or 5, and costs no less for more new skills", () => {
+  const withTry = (change: object) => problems(withCosts({ captureTry: { ...real.energyCosts.captureTry, ...change } }));
+  expect(withTry({})).toEqual([]);
+  for (const start of [0, 3, 7, -5, undefined]) expect(withTry({ start }).length, `start ${start}`).toBeGreaterThan(0);
+  expect(withTry({ perRareSkill: 12 })).toHaveLength(1);
+  expect(withTry({ byNewSkills: [0, 10, 5, 10, 10, 10] })).toEqual(["energyCosts.captureTry.byNewSkills: more new skills can never cost less"]);
+  expect(withTry({ byNewSkills: [0, 5] })).toHaveLength(1);
+  // The dearest creature there can be, with every boost, still costs less than a day (D-10).
+  const day = real.energyScale.typicalActiveDayBenchmark;
+  expect(withTry({ perRareSkill: 100 })).toEqual([`energyCosts.captureTry: with every boost must be less than one day's energy, which is ${day} (D-10)`]);
+});
+
 test("the step and running costs cannot say two different things, and may be left out of the second place", () => {
   const twice = { ...withCosts({ runAway: 3 }), worldMovement: { movesPerEnergy: 1, runAwayMoves: 2 } };
   expect(problems(twice)).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);

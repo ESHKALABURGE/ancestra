@@ -12,12 +12,23 @@ export type CaptureCreature = CaptureView["creatures"][number];
 export type CaptureChoice = NonNullable<CaptureCreature["choices"]>[number];
 /** What happened when a creature was tried. */
 export type CaptureResult = NonNullable<CaptureCreature["attempt"]>;
+/** What a try costs before boosts, and why (7). */
+export type CapturePrice = NonNullable<CaptureCreature["price"]>;
 type Hint = CaptureChoice["hint"];
 
 /** The step's opening line while something can still be tried (1). */
 export const captureLead = (beaten: number): string => (beaten === 1 ? "Catch it?" : "Catch them?");
-/** Over the choices for one creature: what the words and the prices on them are. */
-export const YOUR_CHANCE = "Your chance, and what it costs";
+/** Over the choices for one creature: what the words on them are. */
+export const YOUR_CHANCE = "Your chance";
+/** Why a try costs what it costs, as the small marks next to the price: "2 new", "1 ?", "1 rare" (7). */
+export const priceMarks = ({ newSkills, unknownSkills, rareSkills }: CapturePrice): string[] => {
+  const marks = [newSkills > 0 && `${newSkills} new`, unknownSkills > 0 && `${unknownSkills} ?`, rareSkills > 0 && `${rareSkills} rare`].filter((mark) => mark !== false);
+  return marks.length > 0 ? marks : ["nothing new"];
+};
+/** The same for a screen reader. */
+export const priceWords = (price: CapturePrice) => `A try costs ${price.energy} energy: ${priceMarks(price).join(", ").replace("?", "unknown")}.`;
+/** Said when not even a try without boosts can be paid for. */
+export const TOO_LITTLE_ENERGY = "Not enough energy.";
 /** Try, or leave it (1). */
 export const TRY_OR_LEAVE = "Each one gets one try.";
 /** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */
@@ -26,7 +37,7 @@ export const leaveRestSureWords = (names: readonly string[]) =>
   `Are you sure? You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
 export const LEAVE_REST_YES = "Yes, leave them";
 /** What must be said before the player pays (3 and 7). */
-export const GAMBLE_RULES = "The first choice is free. A boost can raise the chance, but is never certain, and its energy is spent either way.";
+export const GAMBLE_RULES = "Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain.";
 /** Said while the server is making a roll. */
 export const ROLLING = "Making the roll…";
 /** The mark next to a creature that was caught, one that got away, and one that was left behind. */
@@ -44,13 +55,12 @@ export const HINT_RULE = `From the lowest chance to the highest: ${Object.values
 
 /** "1 boost", "2 boosts". */
 const boostsWord = (boosts: number) => `${boosts} ${boosts === 1 ? "boost" : "boosts"}`;
-/** "free", or "5 energy". */
-const costWord = (energy: number) => (energy === 0 ? "free" : `${energy} energy`);
+const costWord = (energy: number) => `${energy} energy`;
 
 /** The player's energy right now. */
 export const energyWords = (energy: number) => `You have ${energy} energy.`;
 
-/** One choice, as its button says it: "No boost: Fair, free" or "2 boosts: Good, 15 energy". */
+/** One choice, as its button says it: "No boost: Fair, 15 energy" or "2 boosts: Good, 60 energy". */
 export const choiceLabel = (choice: Pick<CaptureChoice, "boosts" | "hint" | "energy">) =>
   `${choice.boosts === 0 ? "No boost" : boostsWord(choice.boosts)}: ${choice.hint}, ${costWord(choice.energy)}`;
 
@@ -58,10 +68,10 @@ export const choiceLabel = (choice: Pick<CaptureChoice, "boosts" | "hint" | "ene
 export const choiceSpokenName = (creatureName: string, choice: Pick<CaptureChoice, "boosts" | "hint" | "energy">) =>
   `Try to capture ${creatureName}. ${choiceLabel(choice)}`;
 
-/** Asked before a boosted try is sent, which spends energy either way (3, #332). A plain try is free and just goes. */
-export const boostSureWords = (energy: number) => `Are you sure? ${costWord(energy)} is spent whether or not the capture works.`;
+/** Asked before a try is sent, which spends energy either way (3, #332). */
+export const trySureWords = (energy: number) => `Are you sure? ${costWord(energy)} is spent whether or not the capture works.`;
 /** What the button that goes ahead says. */
-export const boostYesWords = (energy: number) => `Yes, spend ${costWord(energy)}`;
+export const tryYesWords = (energy: number) => `Yes, spend ${costWord(energy)}`;
 
 /** Why a choice cannot be pressed. `energy` is the player's energy, or null while it is not known. */
 export const cannotPayWords = (cost: number, energy: number | null) =>
