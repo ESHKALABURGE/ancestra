@@ -198,7 +198,7 @@ describe("AppShell", () => {
     expect(out.startsWith(`<a class="anc-skip" href="#${MAIN_CONTENT_ID}">Skip to content</a>`)).toBe(true);
     expect(out).toContain('<h1 class="anc-frame__title">Team</h1>');
     expect(out).toContain('<span class="anc-status__num">5</span>');
-    expect(out.match(/<svg class="anc-icon"/g)).toHaveLength(6); // five menu icons + bell
+    expect(out.match(/<svg class="anc-icon"/g)).toHaveLength(7); // five menu icons + energy + bell
     expect(out.match(/aria-current="page"/g)).toHaveLength(1);
     expect(out).toContain(`<main class="anc-frame__main" id="${MAIN_CONTENT_ID}" tabindex="-1">Roster</main>`);
   });
@@ -225,8 +225,7 @@ describe("AppShell", () => {
   test("menu, bell and chip all report through onNavigate", () => {
     const onNavigate = vi.fn();
     const tree = AppShellView({ activeId: "tasks", onNavigate });
-    const elements = collect(tree);
-    const menuButtons = elements.filter((el) => (el.props as { className?: string }).className === "anc-nav__button");
+    const menuButtons = byClass(tree, "anc-nav__button");
     expect(menuButtons).toHaveLength(5);
     (menuButtons[3].props as { onClick: () => void }).onClick();
     (byClass(tree, "anc-iconbtn")[0].props as { onClick: () => void }).onClick();
@@ -237,6 +236,19 @@ describe("AppShell", () => {
   test("without onNavigate the header buttons get no click handler", () => {
     const tree = AppShellView({ activeId: "tasks" });
     expect((byClass(tree, "anc-chip")[0].props as { onClick?: unknown }).onClick).toBeUndefined();
+  });
+
+  test("onOpenNotifications overrides the bell handler and notificationsOpen marks the bell active", () => {
+    const onNavigate = vi.fn();
+    const onOpenNotifications = vi.fn();
+    const tree = AppShellView({ activeId: "tasks", onNavigate, onOpenNotifications, notificationsOpen: true });
+    (byClass(tree, "anc-iconbtn")[0].props as { onClick: () => void }).onClick();
+    expect(onOpenNotifications).toHaveBeenCalledOnce();
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    const out = html(<AppShell activeId="tasks" onNavigate={onNavigate} onOpenNotifications={onOpenNotifications} notificationsOpen />);
+    expect(out).toMatch(/aria-label="Notifications" aria-current="page"/);
+    expect(out).toContain('<h1 class="anc-frame__title">Tasks</h1>');
   });
 
   test("fullBleed prop applies the full-bleed class on AppShell and PageFrame", () => {
