@@ -34,7 +34,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 ### 1.2 What a day's energy buys (`#137`)
 
-Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, a day somebody plays brings about 195 energy with three skills instead of 260, 145 with two instead of 175, 110 with one instead of 90, and 310 with all six. An average week asks for three runs and not five, so on many days only some of the skills are done. The prices are to be checked again once these tasks are agreed.
+Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, a day somebody plays brings about 190 energy with three skills instead of 260, 140 with two instead of 175, 100 with one instead of 90, and 305 with all six. An average week asks for three runs and not five, so on many days only some of the skills are done. The prices are to be checked again once these tasks are agreed.
 
 - **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. Nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
@@ -105,7 +105,7 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 41 to 48 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 40 to 47 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
@@ -128,7 +128,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 - **Tasks and goals open at level 1, 5, 10, 15, 20 and so on.** That is easy to remember, and there is always a next one to look forward to.
 - **Harder steps pay more XP, and more energy too.** So the bigger step is worth it on the day itself, and not only for the level.
-- **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, more than almost any single task of the first weeks. In average weeks, the weekly and monthly goals bring 28% of all XP in Running and about half in Tennis, Survival and Cooking.
+- **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, more than almost any single task of the first weeks. In average weeks, the weekly and monthly goals bring 30% of all XP in Running and about half in Tennis, Survival and Cooking.
 - **What not everybody can do as often has a limit a week:** matches, rounds, races, long runs, hills and a lesson with a coach. Somebody with a club, a coach or more money cannot run away from the rest. Each kind of dish has a limit too, so cooking something different pays.
 
 ### 3.1 The rules, the same for every skill
@@ -147,9 +147,9 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
-| Run | Easy run | 1 | Ran 1 km | 85 | 90 | every day |
-| Run | Easy run | 5 | Ran 2 km | 130 | 95 | every day |
-| Run | Easy run | 10 | Ran 3 km | 175 | 100 | every day |
+| Run | Easy run | 1 | Ran 1 km | 60 | 60 | every day |
+| Run | Easy run | 5 | Ran 2 km | 100 | 75 | every day |
+| Run | Easy run | 10 | Ran 3 km | 175 | 90 | every day |
 | Run | Easy run | 15 | Ran 5 km | 240 | 105 | every day |
 | Run | Easy run | 20 | Ran 8 km | 320 | 110 | every day |
 | Run | Long run | 25 | Ran 10 km | 460 | 115 | 2 a week |
@@ -194,7 +194,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Activity | Branch | Opens at level | Task | XP | Energy | Counts |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: |
 | Practice | Range | 1 | Driving range or simulator | 155 | 60 | every day |
-| Practice | Putting | 1 | Practiced putting | 65 | 25 | every day |
+| Practice | Putting | 1 | Practiced putting | 35 | 15 | every day |
 | Round |  | 1 | Played 9 holes | 215 | 65 | 2 a week |
 | Round |  | 5 | Played 18 holes | 305 | 85 | 2 a week |
 | Round |  | 10 | Broke 110 | 360 | 90 | 2 a week |
@@ -321,7 +321,7 @@ The player ticks them like any other task. The server counts the days and refuse
 Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 30 real-life firsts, five for each skill. The last one of each skill is its goal for the season. It has the mark `goal` in the file and pays the most, 300 XP. It may open earlier than a quest that pays less. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
 
 1. **A quest can be done once ever.** It pays **XP only**, never energy (`D-52`).
-2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. Where a quest says "never", such as a route you had never run, it does mean never.
+2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. The one exception is the goal of Strength: workouts of this season from before it opened count for its 12. Where a quest says "never", such as a route you had never run, it does mean never.
 3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
 4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
 5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
@@ -386,7 +386,7 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | 10 | First workout with somebody | In the same room or on the phone. | 60 |
 | 20 | First workout in a new place | A park, a gym or a hotel room. | 80 |
 | 30 | First plank of 2 minutes | In one go, on your arms or your hands. | 200 |
-| 20 | **First month with 12 workouts** (the goal) | At the gym or at home, any kind of workout. | 300 |
+| 20 | **First month with 12 workouts** (the goal) | At the gym or at home, any kind of workout. Workouts from before this opened count too. | 300 |
 
 **No perks in version 1.** A perk would be a lasting bonus for the player, such as cheaper travel. Version 1 has none (Justin, 28 December). This is not about the special effects of creature classes, such as burn. Those stay.
 
@@ -423,9 +423,9 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 | Skill | 7 | 14 | 28 | 42 | 60 | 90 | The goal opens on day |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Running | 6 / 5 / 4 | 12 / 9 / 6 | 20 / 15 / 11 | 27 / 20 / 14 | 37 / 27 / 19 | 48 / 37 / 27 | 67 / after 90 / after 90 |
+| Running | 5 / 4 / 3 | 10 / 8 / 5 | 18 / 13 / 9 | 26 / 18 / 13 | 35 / 25 / 17 | 47 / 36 / 24 | 70 / after 90 / after 90 |
 | Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 23 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 44 / 39 / 31 | 22 / 28 / 40 |
-| Golf | 8 / 7 / 5 | 14 / 12 / 9 | 22 / 18 / 15 | 28 / 24 / 19 | 33 / 29 / 23 | 41 / 36 / 29 | 23 / 30 / 44 |
+| Golf | 8 / 7 / 5 | 14 / 11 / 9 | 21 / 18 / 15 | 27 / 23 / 19 | 33 / 28 / 23 | 40 / 35 / 29 | 24 / 31 / 45 |
 | Survival | 8 / 6 / 5 | 14 / 11 / 8 | 23 / 17 / 13 | 29 / 22 / 16 | 35 / 28 / 20 | 43 / 34 / 25 | 23 / 35 / 61 |
 | Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
 | Strength | 8 / 7 / 6 | 14 / 11 / 9 | 22 / 18 / 14 | 28 / 23 / 18 | 35 / 28 / 22 | 43 / 35 / 28 | 23 / 33 / 48 |
@@ -434,21 +434,21 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
-| 6 skills, average weeks | 6 (6) | 9 (9) | 19 (17) |
-| 6 skills at 80% | 8 (8) | 13 (12) | 25 (23) |
-| 4 skills at 80% | 12 (11) | 21 (19) | 48 (42) |
-| 3 skills, average weeks | 13 (12) | 23 (22) | 51 (46) |
-| 3 skills at 80% | 17 (16) | 34 (30) | 76 (64) |
-| 3 skills at 60% | 27 (23) | 53 (45) | after 90 |
-| 2 skills, average weeks | 22 (20) | 41 (36) | after 90 (79) |
-| 2 skills at 80% | 32 (26) | 62 (50) | after 90 |
-| 1 skill, average weeks | 56 (45) | after 90 (81) | after 90 |
-| 1 skill at 80% | 81 (62) | after 90 | after 90 |
+| 6 skills, average weeks | 6 (6) | 10 (9) | 19 (17) |
+| 6 skills at 80% | 8 (8) | 13 (12) | 26 (24) |
+| 4 skills at 80% | 12 (12) | 23 (21) | 49 (43) |
+| 3 skills, average weeks | 13 (13) | 24 (22) | 53 (47) |
+| 3 skills at 80% | 18 (17) | 35 (31) | 77 (66) |
+| 3 skills at 60% | 29 (25) | 56 (47) | after 90 |
+| 2 skills, average weeks | 23 (21) | 43 (38) | after 90 (80) |
+| 2 skills at 80% | 35 (28) | 65 (52) | after 90 |
+| 1 skill, average weeks | 58 (47) | after 90 (83) | after 90 |
+| 1 skill at 80% | 86 (65) | after 90 | after 90 |
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
-- **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 51 in average weeks, but around day 76 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
+- **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 53 in average weeks, but around day 77 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
 - **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. The other five goals open for everybody, on day 28 to 35 at 80%.
-- **Running every day is no longer far ahead.** Always the longest distance that still counts is level 79 after 90 days, and an average runner has 48. Nobody runs like that, so no real player gets there.
+- **Running every day is no longer far ahead.** Always the longest distance that still counts is level 79 after 90 days, and an average runner has 47. Nobody runs like that, so no real player gets there.
 - **Small tasks count for a lot when they are done every single day.** The smallest tick of every activity, every day, brings a skill to level 35 to 57 in 90 days.
 - Quests are not in these numbers. **Beyond 90 days is not checked.**
 
@@ -456,22 +456,21 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP, and all but putting say how much is enough. They pay enough energy to play, which is the price of rule 6.
-- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 190 energy and opens region 3 around day 54, as fast as three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
+- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 180 energy and opens region 3 around day 62, later than three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
 - **One small tick every day,** after 90 days, next to an average player of that skill:
 
 | Every day only | Level | Average player | Energy a day |
 | :--- | :---: | :---: | :---: |
-| Ran 1 km | 47 | 48 | 90 |
+| Ran 1 km | 44 | 47 | 60 |
 | Serve practice, 30 minutes | 51 | 44 | 50 |
-| Driving range or simulator | 56 | 41 | 60 |
-| Practiced putting | 30 | 41 | 25 |
+| Driving range or simulator | 56 | 40 | 60 |
+| Practiced putting | 22 | 40 | 15 |
 | Cooked a meal at home | 46 | 44 | 60 |
 | One muscle group | 44 | 43 | 45 |
 | Jump rope | 28 | 44 | 28 |
 | 10 push-ups and a dead hang | 16 | 43 | 15 |
 
   The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.
-- **Two of these pay a lot for a few minutes, and are not settled:** 1 km, which takes 7 minutes and pays more energy than a full body workout (90 against 80), and putting, which can be a few putts on the carpet and pays as much XP as a cooked meal (65).
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a healthy day too early:** if you break it later that day, you remove the tick yourself, like any other.
 - **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP (the goal of the skill is left out of this), more than one goal, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
@@ -490,9 +489,9 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 | Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 6 skills, average weeks | What Opens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Launch Play** | **Total Level `6`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
-| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 12 | Day 17 | Day 27 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 21 | Day 34 | Day 53 | Day 9 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 48 | Day 76 | After day 90 | Day 19 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 12 | Day 18 | Day 29 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 23 | Day 35 | Day 56 | Day 10 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 49 | Day 77 | After day 90 | Day 19 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
 Four skills at 80%, and three skills with average weeks, are close to the group's timeline: breeding at the end of week 2, rare creatures in week 3 or 4, and region 3 in week 7 or 8. Three skills at 80% are later than it: region 3 in week 11.
 
@@ -500,12 +499,12 @@ Four skills at 80%, and three skills with average weeks, are close to the group'
 
 | Player | Day 1 | Day 7 | Day 14 | Day 21 | Day 42 | Day 60 | Day 90 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 skill at 80% | 6 | 10 | 14 | 17 | 25 | 32 | 42 |
-| 2 skills at 80% | 7 | 15 | 23 | 30 | 46 | 58 | 75 |
-| 3 skills at 60% | 7 | 17 | 27 | 34 | 52 | 64 | 83 |
-| 3 skills at 80% | 8 | 21 | 35 | 45 | 69 | 86 | 111 |
-| 4 skills at 80% | 9 | 27 | 46 | 59 | 92 | 115 | 147 |
-| 6 skills, average weeks | 11 | 48 | 83 | 110 | 172 | 212 | 264 |
+| 1 skill at 80% | 6 | 9 | 13 | 16 | 23 | 30 | 41 |
+| 2 skills at 80% | 7 | 14 | 22 | 29 | 45 | 56 | 74 |
+| 3 skills at 60% | 7 | 17 | 26 | 33 | 50 | 62 | 81 |
+| 3 skills at 80% | 8 | 21 | 33 | 43 | 67 | 84 | 109 |
+| 4 skills at 80% | 9 | 27 | 45 | 58 | 90 | 113 | 146 |
+| 6 skills, average weeks | 11 | 47 | 82 | 108 | 170 | 210 | 262 |
 
 *Averages of many tries, so a day more or less than the table above is normal.*
 

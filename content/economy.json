@@ -33,9 +33,9 @@
     "notes": "Paid on entry win or lose (D-63, D-81); unlimited paid tries before first win and 1 attempt/day after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start (1,1/1,1) to Boss map (region-2 0,1/0,1, main entrance 7,7 to boss tile 7,5 = 2 steps): 3 pre-kill tries = 20 fast travel (4 maps x 5) + 225 entry (3 x 75) + 6 minimum approach steps (3 x 2 from main entrance 7,7) = 251 Energy (up to 265 if random loss wake-ups land on side entrances 7-9 steps away), about half of the 500 benchmark. Post-kill 1/day visit = 20 fast travel + 2 approach steps + 75 entry = 97 Energy (~19% of 500 benchmark)."
   },
   "taskRewards": {
-    "running-1km": { "xp": 85, "energy": 90 },
-    "running-2km": { "xp": 130, "energy": 95 },
-    "running-3km": { "xp": 175, "energy": 100 },
+    "running-1km": { "xp": 60, "energy": 60 },
+    "running-2km": { "xp": 100, "energy": 75 },
+    "running-3km": { "xp": 175, "energy": 90 },
     "running-5km": { "xp": 240, "energy": 105 },
     "running-8km": { "xp": 320, "energy": 110 },
     "running-10km": { "xp": 460, "energy": 115 },
@@ -67,7 +67,7 @@
     "tennis-month-8": { "xp": 400, "energy": 0 },
     "tennis-month-12": { "xp": 350, "energy": 0 },
     "golf-range": { "xp": 155, "energy": 60 },
-    "golf-putting": { "xp": 65, "energy": 25 },
+    "golf-putting": { "xp": 35, "energy": 15 },
     "golf-9-holes": { "xp": 215, "energy": 65 },
     "golf-18-holes": { "xp": 305, "energy": 85 },
     "golf-broke-110": { "xp": 360, "energy": 90 },

@@ -28,4 +28,4 @@ The tasks and the balance check are in `docs/design/economy.md` section 3.
 
 A list of tasks says what you can tick. A goal says what the season is for, and it decides which steps a skill needs. Six skills also give more people something they already do.
 
-The trade-off is a change to a locked list just before the season, and slower progress for somebody with few skills or many missed days. Three skills open region 3 around day 51 in average weeks, and around day 76 when one day in five is missed. With the old tasks that was day 43.
+The trade-off is a change to a locked list just before the season, and slower progress for somebody with few skills or many missed days. Three skills open region 3 around day 53 in average weeks, and around day 77 when one day in five is missed. With the old tasks that was day 43.
