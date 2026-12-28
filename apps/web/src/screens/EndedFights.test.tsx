@@ -59,7 +59,7 @@ test("a match says who won, how, and what happened to the wagers", () => {
 });
 
 test("an ending that was closed, or watched on its own screen, is not told again, and the others still are", () => {
-  expect(pressable(page(fight(), match()))).toEqual(["Close", "Close"]);
+  expect(pressable(page(fight(), match()))).toEqual(["Close"]);
   closedEndings.add("fight-1");
   expect(words(fight(), match())).not.toContain("wild fight");
   expect(words(fight(), match())).toContain("against Bea");
@@ -68,6 +68,14 @@ test("an ending that was closed, or watched on its own screen, is not told again
   // It is the browser's store that remembers, so it holds after the app is closed and opened.
   expect([...kept.values()].map((ids) => ids.trim())).toEqual(["fight-1", "match-1"]);
   expect(words(fight({ id: "fight-2" }))).toContain("Your wild fight ended");
+});
+
+test("several matches of a tournament are one piece of news, and one press closes everything", () => {
+  const over = (id: string) => ({ ...match({ wager: 0 }, true), id }) as EndedFight;
+  const html = page(over("m1"), over("m2"), fight());
+  expect(read(html)).toContain("2 of your tournament matches are over");
+  expect(html.match(/<h2/g)).toHaveLength(2);
+  expect(pressable(html)).toEqual(["Close"]);
 });
 
 test("a browser that refuses to save still closes the message until the app is closed", () => {
