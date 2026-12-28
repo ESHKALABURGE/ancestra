@@ -130,7 +130,7 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 - **Not enough energy to run:** the option is not available. The player can still fight on.
 - **Interrupted** (app closed or signal lost): the fight is saved and waits. The player must finish it before walking again. If it is still unfinished at their daily reset, it counts as a **loss**, not as running away.
 
-The running cost is an exception to `D-44` (a wild battle costs no energy beyond the steps). Jasper sets the amount in the economy file (`D-47`).
+The running cost is an exception to `D-44` (a wild battle costs no energy beyond the steps). Justin sets the amount in the economy file (`D-47`).
 
 ### 2.2 What the map sends
 
@@ -169,7 +169,7 @@ The server handles both messages. The browser never reports a result.
 ### 2.4 Checked for abuse
 
 - **Closing the app to dodge a loss:** the fight waits, then counts as a loss.
-- **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Jasper should check it in the economy simulation.
+- **Running away to hunt for rare creatures:** costs energy every time, plus the moves to find the next fight. It is cheaper than losing, so Justin should check it when the numbers are tuned (#137).
 - **Losing on purpose for a free trip to an entrance:** possible, and close to harmless because it gives no reward, stays on the same map and may lead the wrong way.
 - **Closing the app to wake up somewhere else:** closed, because the server picks once, when the fight ends, and saves it.
 - **Running from a boss and trying again:** the entry cost is charged again.
@@ -307,13 +307,13 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 - Every reward and price in the game changed to that scale at the same moment (#372). If only some of them had, a day's energy would be worth five times too much or too little.
 - Energy a player already had, or owed, was multiplied by five, and every move already paid for was given back as 1 energy.
 
-The amounts are Jasper's and live in `content/economy.json` (`D-47`).
+The amounts are Justin's and live in `content/economy.json` (`D-47`).
 
 ### 5.3 Fast travel
 
 - A player can jump to the main entrance of any map that they have **already visited** and that is in a region open to them.
 - The cost **grows with distance**, counted as the fewest maps away along open borders. A map that touches only at a corner counts as one map away, because a corner step can lead there.
-- It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Jasper sets the amounts.
+- It is always **cheaper than walking** the same way, or nobody would use it, and stays under one day's energy (`D-10`). Justin sets the amounts.
 - The player sees the cost and confirms before travelling.
 - Not allowed during an unfinished fight, or in a draft or a match against another player (section 5.1).
 
@@ -344,7 +344,7 @@ Decided by Kristian on 27 December. What a step costs is in section 5.2.
 - **EX.** At about 100 wins for a full team, a player who spends every energy on walking could finish in about two days. If that is too fast, change the EX target (`D-65`, Justin's) or these two numbers.
 - **Travel.** Every walk now brings fights, about 6 on the way to the boss. If that makes getting anywhere tiring, lower the chance first.
 
-The encounter chance of each tile type is a world setting. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Jasper sets it (`D-47`).
+The encounter chance of each tile type is a world setting. In code, the chance is written once, in the shared list of tile types (section 6.1). The step cost belongs in the economy file, where Justin sets it (`D-47`).
 
 **Checked for abuse:**
 
