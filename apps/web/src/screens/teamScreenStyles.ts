@@ -38,6 +38,7 @@ export const teamScreenCss = `
 .anc-minibtn, .anc-slot, .anc-facebtn, .anc-strip { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .anc-minibtn--on .anc-mini, .anc-slot--read .anc-mini { box-shadow: inset 0 0 0 2px #FFE17D, 0 0 0 3px var(--anc-color-sunlight); }
 .anc-minibtn:focus-visible, .anc-slot:focus-visible, .anc-facebtn:focus-visible, .anc-strip:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 18px; }
+.anc-facebtn:focus-visible { border-radius: 50%; }
 
 /* ---------- a tip: read it by pointing ---------- */
 .anc-tip { position: absolute; z-index: 60; display: flex; flex-direction: column; gap: 5px; width: 330px; padding: 14px 18px; border-radius: 16px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 14px 26px rgba(0, 0, 0, 0.7); color: var(--anc-color-ink); font: 600 1.06rem/1.35 var(--anc-font-body); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 120ms; }
@@ -76,7 +77,6 @@ export const teamScreenCss = `
 .anc-note p { margin: 0; }
 .anc-team[data-page="team"] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .anc-team[data-page="collection"], .anc-team[data-page="breeding"] { height: auto; min-height: 100%; }
-.anc-team[data-page="breeding"] > :last-child { min-width: 0; padding: 24px 48px 38px; }
 .anc-coll { --anc-face: 102; display: grid; grid-template-columns: auto auto 64px; justify-content: center; gap: 0 46px; margin-top: 30px; padding: 26px 48px 38px; }
 .anc-coll__tabs, .anc-coll__who, .anc-coll__whoinfo { display: none; }
 .anc-coll > section { position: relative; }
@@ -189,7 +189,6 @@ export const teamScreenCss = `
   .anc-team { min-height: 0; }
   .anc-team[data-page="team"] { min-height: 560px; }
   .anc-team__tabs { width: auto; margin: 12px 16px 0; }
-  .anc-team[data-page="breeding"] > :last-child { padding: 18px 16px 42px; }
   .anc-stage > .anc-fig { --anc-fig: 250; left: 98px; bottom: -20px; margin-left: 0; }
   .anc-faces { --anc-face: 58; left: 16px; top: 12px; gap: 9px; }
   .anc-stage__prev, .anc-stage__next, .anc-tip { display: none; }
