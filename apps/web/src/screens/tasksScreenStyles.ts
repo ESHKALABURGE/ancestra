@@ -73,11 +73,13 @@ export const tasksScreenCss = `
 
 /* one skill */
 .anc-tk-skill { display: flex; flex-direction: column; min-height: 0; padding: 16px 34px 18px; }
-.anc-tk-skill__head { display: grid; grid-template-columns: 40px 62px minmax(0, 1fr) 240px; align-items: center; gap: 18px; }
+.anc-tk-skill__head { display: grid; grid-template-columns: 40px 62px minmax(0, 1fr) 240px auto; align-items: center; gap: 18px; }
 .anc-tk-skill__head .anc-medal { width: 62px; height: 62px; }
 .anc-tk-skill__head h2 { margin: 0; color: var(--anc-heading); font: 800 2rem/1.25 var(--anc-font-heading); }
 .anc-tk-skill__xp { display: grid; gap: 4px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .anc-tk-back { width: 40px; height: 40px; }
+.anc-map-button svg { width: 26px; height: 26px; }
+.anc-map-button > span { display: none; }
 .anc-tk-skill__list { flex: 1; min-height: 0; margin: 6px -14px 0; padding: 0 14px 18px; overflow-y: auto; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
 .anc-tk-skill__list section { display: grid; gap: 9px; }
 .anc-tk-skill__list .anc-orn { margin: 10px 0 0; font-size: 1.1rem; }
@@ -168,7 +170,12 @@ export const tasksScreenCss = `
 .anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }
 
 /* the road */
-.anc-road { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 34px; min-height: 116px; padding: 0 100px 0 40px; }
+.anc-road { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 34px; min-height: 116px; padding: 0 28px 0 40px; }
+.anc-road__line { margin-right: 50px; }
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-road .anc-map-button { display: flex; align-items: center; gap: 8px; width: auto; height: 48px; padding: 0 20px 0 14px; border-radius: 24px; }
+  .anc-road .anc-map-button > span { display: inline; font: 800 1.06rem/1 var(--anc-font-heading); }
+}
 .anc-road__total { display: flex; align-items: center; gap: 16px; margin: 0; color: var(--anc-heading); font: 800 1.25rem/1.3 var(--anc-font-heading); }
 .anc-road__total b { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(#4A2E1A, #1F130B); box-shadow: 0 0 0 3px var(--anc-rim-gold), 0 0 0 5px #2A180C; color: #FFE34D; font-size: 1.9rem; text-shadow: 0 2px 0 #000; }
 .anc-road__line { position: relative; top: -9px; }
@@ -183,7 +190,7 @@ export const tasksScreenCss = `
   .anc-tray { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 110px; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
-  .anc-tk { gap: 24px; min-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .anc-tk { gap: 22px; min-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
   .anc-frame__main:has(> .anc-tk) { padding-bottom: 30px; }
   .anc-tray { gap: 14px; padding: 14px; grid-auto-rows: 72px; border-radius: 20px; }
   .anc-tile { border-radius: 13px; }
@@ -204,11 +211,11 @@ export const tasksScreenCss = `
   .anc-tk--one .anc-road { display: none; }
   .anc-tk--one { grid-template-rows: auto minmax(0, 1fr); height: 100%; }
   .anc-tk-skill { padding: 12px 14px; }
-  .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 124px; gap: 10px; }
+  .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 96px 36px; gap: 8px; }
   .anc-tk-skill__head .anc-medal { display: none; }
-  .anc-tk-skill__head h2 { font-size: 1.35rem; }
+  .anc-tk-skill__head h2 { font-size: 1.2rem; white-space: nowrap; }
   .anc-tk-back { width: 36px; height: 36px; }
-  .anc-tk-skill__xp { font-size: 0.94rem; }
+  .anc-tk-skill__xp { font-size: 0.88rem; }
   .anc-tk-skill__list { margin: 2px -8px 0; padding: 0 8px 14px; }
   .anc-tk-skill__list section { gap: 8px; }
   .anc-tk-skill__list .anc-orn { margin-top: 8px; font-size: 0.98rem; }
@@ -228,7 +235,9 @@ export const tasksScreenCss = `
   .anc-tk-skill .anc-orn small { font-size: 0.88rem; }
   .anc-tk-log { width: 100%; height: 46px; font-size: 1.2rem; }
 
-  .anc-road { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 46px; padding: 0 18px; }
+  .anc-road { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; min-height: 46px; padding: 0 8px 0 18px; }
+  .anc-map-button { width: 36px; height: 36px; }
+  .anc-map-button svg { width: 21px; height: 21px; }
   .anc-road__total { gap: 6px; font: 700 0.98rem/1.2 var(--anc-font-body); color: inherit; white-space: nowrap; }
   .anc-road__total b { display: inline; width: auto; height: auto; background: none; box-shadow: none; color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); text-shadow: none; }
   .anc-road__line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

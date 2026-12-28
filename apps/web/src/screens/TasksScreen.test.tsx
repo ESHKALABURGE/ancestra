@@ -366,3 +366,17 @@ test("on a phone every plate is a finger high, and no text uses an em dash", () 
   expect(tasksScreenCss).not.toContain("\u2014");
   expect(text(renderToStaticMarkup(<TasksScreen initialSkill="running" />))).not.toContain("\u2014");
 });
+
+describe("the way to the skill map", () => {
+  const view = (more: Partial<TasksViewProps>) => {
+    serverSays({ road: ROAD });
+    return renderToStaticMarkup(
+      <TasksView list={LIST} open={null} picks={[]} logged={[]} sending={false} message={null} onOpen={vi.fn()} onPress={vi.fn()} onLog={vi.fn()} onMap={vi.fn()} {...more} />,
+    );
+  };
+
+  test("is there once: beside the total level, or in the skill that is open", () => {
+    expect(view({}).match(/aria-label="Skill map"/g)).toHaveLength(1);
+    expect(view({ open: "running" }).match(/aria-label="Skill map"/g)).toHaveLength(1);
+  });
+});

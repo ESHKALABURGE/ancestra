@@ -16,3 +16,15 @@ export const skillName = (id: string): string => NAMES[id] ?? id.charAt(0).toUpp
 /** The skill's pixel icon, or the one for XP when it has none yet. */
 export const skillGlyph = (id: string): CorePixelGlyphName =>
   (LIFE_SKILL_GUILD_META as Readonly<Record<string, { glyph: CorePixelGlyphName }>>)[id]?.glyph ?? "xp";
+
+const COLORS: Readonly<Record<string, string>> = {
+  running: "#2fa596",
+  tennis: "#d07a2e",
+  golf: "#7ba53f",
+  survival: "#4390c6",
+  cooking: "#c44a32",
+  strength: "#8a66c2",
+};
+
+/** The colour of the skill's jewels on the skill map, or gold when it has none of its own yet. */
+export const skillColor = (id: string): string => COLORS[id] ?? "#c0923e";

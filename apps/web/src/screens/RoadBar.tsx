@@ -1,8 +1,9 @@
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { MapButton } from "./SkillMapButton";
 
 /** The total level and the road it is on: every stop is a total level that opens something (D-08, D-14). */
-export function RoadBar() {
+export function RoadBar({ onMap }: { onMap?: () => void } = {}) {
   const road = useQuery(api.unlocks.list);
   if (!road) return null;
   const stops = [...road.unlocks].sort((a, b) => a.level - b.level);
@@ -36,6 +37,7 @@ export function RoadBar() {
         <span>{next ? next.name : "All open"}</span>
         {next && <b>{next.level}</b>}
       </div>
+      {onMap && <MapButton onPress={onMap} />}
     </section>
   );
 }

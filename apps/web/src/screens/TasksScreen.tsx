@@ -5,6 +5,8 @@ import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { RoadBar } from "./RoadBar";
+import { MapButton } from "./SkillMapButton";
+import { SkillMapScreen } from "./SkillMapScreen";
 import { SkillMedal, SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { TasksScreenStyles } from "./tasksScreenStyles";
@@ -231,10 +233,12 @@ export interface SkillPaneProps {
   onPress: (item: Loggable) => void;
   onLog: () => void;
   onBack: () => void;
+  /** Opens the skill map on this skill. */
+  onMap?: () => void;
 }
 
 /** One skill: what counts today, what pays once, the goals, and what opens next. Nothing counts before Log. */
-export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onLog, onBack }: SkillPaneProps) {
+export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onLog, onBack, onMap }: SkillPaneProps) {
   const { skill, today, goal: aim, quests, goals, later } = view;
   const isPicked = (item: Loggable) => picks.some((one) => one.id === item.id);
   const tasks = today.flatMap((activity) => activity.tasks);
@@ -258,6 +262,7 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
           <span>{skill.xpForNextLevel === null ? "Highest level" : `${skill.xpIntoLevel} / ${skill.xpForNextLevel} XP`}</span>
           <Meter value={skill.xpForNextLevel === null ? 1 : skill.xpIntoLevel} of={skill.xpForNextLevel ?? 1} xp />
         </div>
+        {onMap && <MapButton onPress={onMap} />}
       </header>
 
       <div className="anc-tk-skill__list">
@@ -341,10 +346,12 @@ export interface TasksViewProps {
   onOpen: (id: string | null) => void;
   onPress: (item: Loggable) => void;
   onLog: () => void;
+  /** Opens the skill map, on one skill or on all of them. */
+  onMap?: (skill: string | null) => void;
 }
 
 /** The Tasks screen: the skills, today or one skill, and the road of the total level. */
-export function TasksView({ list, open, picks, logged, afterLog, sending, message, onOpen, onPress, onLog }: TasksViewProps) {
+export function TasksView({ list, open, picks, logged, afterLog, sending, message, onOpen, onPress, onLog, onMap }: TasksViewProps) {
   const views = list.lifeSkills.map((skill) => skillView(list, skill));
   const shown = views.find(({ skill }) => skill.id === open);
   return (
@@ -352,11 +359,12 @@ export function TasksView({ list, open, picks, logged, afterLog, sending, messag
       <TasksScreenStyles />
       <SkillTray skills={list.lifeSkills} open={shown?.skill.id ?? null} onOpen={onOpen} />
       {shown ? (
-        <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} afterLog={afterLog} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} />
+        <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} afterLog={afterLog} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} onMap={onMap && (() => onMap(shown.skill.id))} />
       ) : (
         <Today views={views} onOpen={onOpen} />
       )}
-      <RoadBar />
+      {/* An open skill has its own way to the map. */}
+      <RoadBar onMap={onMap && !shown ? () => onMap(null) : undefined} />
       <p role="status" className={message ? "anc-tk-message" : "anc-sr-only"}>
         {message}
       </p>
@@ -372,8 +380,27 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const [picks, setPicks] = useState<readonly Loggable[]>([]);
   const [logged, setLogged] = useState<readonly Loggable[]>([]);
   const [sending, setSending] = useState(false);
+  const [map, setMap] = useState<{ from: string | null } | null>(null);
 
   if (!list) return <Loading />;
+
+  const openSkill = (id: string | null) => {
+    setOpen(id);
+    setPicks([]);
+    setLogged([]);
+  };
+  if (map) {
+    return (
+      <SkillMapScreen
+        list={list}
+        from={map.from}
+        onLeave={(skill) => {
+          setMap(null);
+          if (skill !== open) openSkill(skill);
+        }}
+      />
+    );
+  }
 
   const log = () =>
     void run(async () => {
@@ -397,13 +424,10 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
       logged={logged}
       sending={sending}
       message={message}
-      onOpen={(id) => {
-        setOpen(id);
-        setPicks([]);
-        setLogged([]);
-      }}
+      onOpen={openSkill}
       onPress={(item) => setPicks((now) => picksAfterPress(now, item))}
       onLog={log}
+      onMap={(from) => setMap({ from })}
     />
   );
 }
