@@ -18,6 +18,8 @@ vi.mock("./bosses", async (importOriginal) => {
 });
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+// The practice boss has the same name and comes first in the practice world, so here there is none.
+vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 
 const BOSS = "region-2-boss";
 const { level: LEVEL } = UNLOCKS["locked-region"];
