@@ -17,6 +17,7 @@
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
 import { randomIndex, shuffled, type Random } from "../random";
+import { mapKey, START_MAP, type MapPlace } from "../worldMap";
 
 /** The most wild creatures in one group (D-17, D-45). */
 export const MOST_WILD_CREATURES = 3;
@@ -55,7 +56,7 @@ export interface EncounterTable {
   id: string;
   /** The region this table belongs to, as content/regions/ names it. */
   regionId: string;
-  /** The chance, from 0 to 1, that a wild creature makes its smart choice on a turn (battle.md 2.1). Not read here. */
+  /** How well its creatures think, from 0 to 1 (battle.md 2.1). Not read here. */
   sharpness: number;
   /**
    * Added to the capture chance of every creature met through this table (capture.md 2).
@@ -128,6 +129,18 @@ export interface WildCreature {
 }
 
 /**
+ * The table a fight on this map is drawn from. On the map where everyone starts, a wild group is always one
+ * creature, because a new player has one creature too (battle.md 2.5). Every other map uses the table as it is written.
+ * It holds for every player who stands there, new or not, so nothing is saved per player.
+ */
+export function tableOnMap(table: EncounterTable, place: MapPlace): EncounterTable {
+  return mapKey(place) === mapKey(START_MAP) ? { ...table, groupSizes: [{ size: 1, weight: 1 }] } : table;
+}
+
+/** How many wild creatures a fight has. It is the first thing drawn from the fight's seed, so it can be known before the group is made. */
+export const wildGroupSize = (table: EncounterTable, random: Random): number => pickByWeight(table.groupSizes, random).size;
+
+/**
  * Makes the wild group for one fight: one to three wild creatures, each with five genes.
  *
  * How a group is drawn:
@@ -153,7 +166,7 @@ export function makeWildGroup(
   checkEncounterTable(table, classes);
 
   const mixedPartChance = table.mixedPartChance ?? settings.mixedPartChance;
-  const size = pickByWeight(table.groupSizes, random).size;
+  const size = wildGroupSize(table, random);
   const group: WildCreature[] = [];
   for (let count = 0; count < size; count += 1) {
     const entry = pickByWeight(table.creatures, random);

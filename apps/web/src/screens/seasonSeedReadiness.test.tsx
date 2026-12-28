@@ -13,11 +13,14 @@ import {
   resolveDefaultClassParts,
   resolveSkillVfxMeta,
 } from "./battleScreenStyles";
-import { CreatureCard } from "./CollectionScreen";
+import { CollectionView } from "./CollectionScreen";
+import { firstShown } from "./collectionView";
 import type { Starter } from "./CreatePlayerScreen";
+import { cardOf } from "./skillCardOf";
+import { SkillPage } from "./SkillPage";
 import { PvpMatch } from "./PvpMatch";
-import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpScreenStyles";
-import { resolveStarterParts, resolveStarterSkillCards, StarterScreen } from "./StarterScreen";
+import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
+import { resolveStarterParts, resolveStarterSkillCards, SkillWords, StarterScreen } from "./StarterScreen";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
@@ -103,7 +106,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ex: false,
       target: "oneEnemy" as const,
       effects: [{ effect: "strike" as const, strength: 34 }],
-      waitTurns: 0,
+      cost: 2,
       classId: "noctharn",
       rarity: "rare",
       originStory: "Lit only once beneath the caldera.",
@@ -123,6 +126,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Emberoth",
           health: 120,
           fullHealth: 120,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [seasonSkill],
@@ -134,6 +139,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Thalune",
           health: 100,
           fullHealth: 100,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [seasonSkill],
@@ -141,6 +148,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ],
       turn: {
         creatureId: "p1",
+        rest: { gives: 2 },
         moves: [{ ...seasonSkill, targets: ["w1"] }],
       },
       upcomingTurns: ["p1", "w1"],
@@ -163,7 +171,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/sealed-flare-part.png"');
     // Active fights render mode="battle" cards and never show origin stories (#501, #538).
     expect(html).not.toContain("Lit only once beneath the caldera.");
-    expect(html).toContain("anc-b-figure__pip--noctharn");
     expect(html).not.toContain("\u2014");
   });
 
@@ -202,15 +209,20 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ],
     } as unknown as CollectionCreature;
 
-    const html = renderToStaticMarkup(<CreatureCard creature={creature} />);
+    const collection = renderToStaticMarkup(
+      <CollectionView creatures={[creature]} shown={{ ...firstShown([creature]), classId: "thalune" }} onShown={vi.fn()} onDetails={vi.fn()} onFamily={vi.fn()} onCard={vi.fn()} />,
+    );
+    expect(collection).toContain('aria-label="Starlit Bough, rare"');
+    expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-card.png"');
+    expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-part.png"');
+
+    const card = cardOf(creature, creature.parts[0]!);
+    expect(card).toMatchObject({ classId: "thalune", rare: true });
+    const html = renderToStaticMarkup(<SkillPage cards={[card]} open={0} onOpen={vi.fn()} onClose={vi.fn()} />);
     expect(html).toContain("Starlit Bough");
-    expect(html).toContain("anc-col-part--thalune");
-    expect(html).toContain("anc-skill-card--thalune");
-    expect(html).toContain("anc-skill-card--rare");
     expect(html).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-card.png"');
-    expect(html).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-part.png"');
     expect(html).toContain("Blooms only under winter tides.");
-    expect(html).not.toContain("\u2014");
+    expect(html + collection).not.toContain("\u2014");
   });
 
   test("StarterScreen resolves Season 1 generated starters without practice skill-name matching", () => {
@@ -301,11 +313,12 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-card.png"');
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-part.png"');
     expect(html).toContain('src="/assets/skill-cards/zephyrn/breeze-eyes.png"');
-    expect(html).toContain("Woven above the highest ridge.");
     expect(html).not.toContain("\u2014");
+    // The story is read after a press on the card.
+    expect(renderToStaticMarkup(<SkillWords card={cards[0]} />)).toContain("Woven above the highest ridge.");
   });
 
-  test("PvpMatch and pvpScreenStyles strictly honor Season 1 server skill metadata over static lookup", () => {
+  test("PvpMatch and pvpLooks strictly honor Season 1 server skill metadata over static lookup", () => {
     expect(resolveSkillElement("s1-custom-surge", "gravorn", { classId: "thalune" })).toBe("thalune");
 
     const draftParts = partsForDraftCreature({
@@ -333,7 +346,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       ex: false,
       target: "oneEnemy" as const,
       effects: [{ effect: "strike" as const, strength: 30 }],
-      waitTurns: 0,
+      cost: 2,
       classId: "briaroth",
       rarity: "rare",
       originStory: "A rare Season 1 Colosseum technique.",
@@ -369,6 +382,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Gravorn",
           health: 120,
           fullHealth: 120,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [seasonPvpSkill],
@@ -380,6 +395,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Emberoth",
           health: 110,
           fullHealth: 110,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [seasonPvpSkill],
@@ -389,6 +406,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
         creatureId: "a1",
         yours: true,
         endsAt: now + 25_000,
+        rest: { gives: 2 },
         moves: [{ ...seasonPvpSkill, targets: ["b1"] }],
       },
       upcomingTurns: ["a1", "b1"],
@@ -407,7 +425,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/pvp-nova-part.png"');
     // Active PvP fights render mode="battle" cards and never show origin stories (#501, #538).
     expect(html).not.toContain("A rare Season 1 Colosseum technique.");
-    expect(html).toContain("anc-pm-figure__pip--briaroth");
     expect(html).not.toContain("\u2014");
   });
 
@@ -430,6 +447,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Emberoth",
           health: 120,
           fullHealth: 120,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [],
@@ -441,6 +460,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Thalune",
           health: 100,
           fullHealth: 100,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [
@@ -461,7 +482,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
               ex: false,
               target: "oneEnemy",
               effects: [{ effect: "strike", strength: 55 }],
-              waitTurns: null,
+              cost: 2,
               classId: "noctharn",
               rareArtUrl: hiddenRareCardUrl,
               rarePartArtUrl: hiddenRareTailPartUrl,
@@ -496,7 +517,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(battleHtml).toContain(">?<");
     expect(battleHtml).toContain("Crown: ?");
     expect(battleHtml).toContain("Tail: ?");
-    expect(battleHtml.match(/anc-b-figure__pip--mystery/g)).toHaveLength(2);
     expect(battleHtml).not.toContain("Forbidden Abyss Lash");
     expect(battleHtml).not.toContain("Secret damage text");
     expect(battleHtml).not.toContain("Secret origin story");
@@ -524,6 +544,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Gravorn",
           health: 120,
           fullHealth: 120,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           skills: [],
@@ -535,6 +557,8 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
           className: "Briaroth",
           health: 115,
           fullHealth: 115,
+          mana: 5,
+          fullMana: 10,
           defeated: false,
           effects: [],
           partLooks: [{ part: "crown", classId: "emberoth", partArtUrl: hiddenRareCrownPartUrl }],
@@ -554,7 +578,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
               ex: false,
               target: "oneEnemy",
               effects: [{ effect: "strike", strength: 42 }],
-              waitTurns: null,
+              cost: 2,
               classId: "zephyrn",
               partArtUrl: hiddenRareTailPartUrl,
               rareArtUrl: hiddenRareCardUrl,
@@ -575,7 +599,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(pvpHtml).toContain(`src="${hiddenRareCrownPartUrl}"`);
     expect(pvpHtml).toContain(`src="${hiddenRareTailPartUrl}"`);
     expect(pvpHtml.match(/data-mystery="true"/g)).toHaveLength(2);
-    expect(pvpHtml.match(/anc-pm-figure__pip--mystery/g)).toHaveLength(2);
     expect(pvpHtml).toContain("Crown: ?");
     expect(pvpHtml).toContain("Arms: ?");
     expect(pvpHtml).not.toContain("s1-pvp-secret-arms");

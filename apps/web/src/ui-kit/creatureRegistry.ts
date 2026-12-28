@@ -1,5 +1,6 @@
 // Canonical creature class metadata, 5-part anatomy, z-order layers, and calibrated per-class
 // Cartoon Cel-Shaded anchor sockets (#39, #523, D-23, amends D-83).
+import { BODY_FIT, DEFAULT_PART_FIT, crownReach, fitPart, type BodyFit, type Piece, type Point } from "./creatureFit";
 import type { CreatureLayer } from "./CreatureLayers";
 import type { PixelIconName } from "./PixelIcon";
 import { colors, CREATURE_NATIVE_SIZE } from "./tokens";
@@ -36,11 +37,15 @@ export const CREATURE_Z_ORDER = {
   shadow: 0,
   tail: 10,
   mantleBack: 14,
+  /** The far side of a crown and the far horn: behind the head, in front of a cape. */
+  crownBack: 18,
   body: 20,
   mantleFront: 30,
   arms: 31,
   armLeft: 31,
   armRight: 32,
+  /** Plain skin over the painted eyes, under the eye part. */
+  eyesSkin: 39,
   eyes: 40,
   crown: 41,
   ex: 50,
@@ -218,136 +223,60 @@ export type ClassSocketMap = Record<
   CreatureSocket
 >;
 
-/** Scale factor converting visually verified 512px calibration `[cx, cy, size]` into the 96-unit logical canvas (`96 / 512 = 0.1875`). */
+/** From the 512px body picture to the 96-unit logical canvas (`96 / 512 = 0.1875`). */
 const CAL_TO_NATIVE = CREATURE_NATIVE_SIZE / CREATURE_ART_CANVAS_SIZE;
 
-type CalibratedTuple = readonly [cx: number, cy: number, size: number];
-
-interface ClassCalibration512 {
-  crown: CalibratedTuple;
-  eyes: CalibratedTuple;
-  mantle: CalibratedTuple;
-  armLeft: CalibratedTuple;
-  armRight: CalibratedTuple;
-  tail: CalibratedTuple;
-}
-
-function toCalibratedSocket([cx, cy, size]: CalibratedTuple, zIndex: number): CreatureSocket {
-  const dim = size * CAL_TO_NATIVE;
+function toSocket(piece: Piece, [ax, ay]: Point, zIndex: number): CreatureSocket {
   return {
-    x: (cx - size / 2) * CAL_TO_NATIVE,
-    y: (cy - size / 2) * CAL_TO_NATIVE,
-    anchorX: cx * CAL_TO_NATIVE,
-    anchorY: cy * CAL_TO_NATIVE,
-    width: dim,
-    height: dim,
+    x: piece.x * CAL_TO_NATIVE,
+    y: piece.y * CAL_TO_NATIVE,
+    width: piece.width * CAL_TO_NATIVE,
+    height: piece.height * CAL_TO_NATIVE,
+    anchorX: ax * CAL_TO_NATIVE,
+    anchorY: ay * CAL_TO_NATIVE,
     zIndex,
   };
 }
 
-function buildClassSocketMap(cal: ClassCalibration512): ClassSocketMap {
-  const [lx, ly] = cal.armLeft;
-  const [rx, ry] = cal.armRight;
+const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/** A name no picture has, so that a part gets the usual measurements of its slot. */
+const ANY_PICTURE = "";
+
+function buildClassSocketMap(body: BodyFit): ClassSocketMap {
+  const whole = { x: 0, y: 0, width: CREATURE_NATIVE_SIZE, height: CREATURE_NATIVE_SIZE };
+  const { near, far } = body.eyes;
+  const face = far ? middle(near.at, far.at) : near.at;
+  const eyes = (near.width / DEFAULT_PART_FIT.eyes.width) * CREATURE_PART_CANVAS_SIZE;
+  const { left, right } = body.hands;
+  const [armLeft, armRight] = fitPart(body, "arms", ANY_PICTURE);
+  const [mantle] = fitPart(body, "mantle", ANY_PICTURE);
   return {
-    shadow: {
-      x: 0,
-      y: 0,
-      width: CREATURE_NATIVE_SIZE,
-      height: CREATURE_NATIVE_SIZE,
-      anchorX: 48,
-      anchorY: 82,
-      zIndex: CREATURE_Z_ORDER.shadow,
-    },
-    body: {
-      x: 0,
-      y: 0,
-      width: CREATURE_NATIVE_SIZE,
-      height: CREATURE_NATIVE_SIZE,
-      anchorX: 48,
-      anchorY: 54,
-      zIndex: CREATURE_Z_ORDER.body,
-    },
-    crown: toCalibratedSocket(cal.crown, CREATURE_Z_ORDER.crown),
-    eyes: toCalibratedSocket(cal.eyes, CREATURE_Z_ORDER.eyes),
-    mantleBack: toCalibratedSocket(cal.mantle, CREATURE_Z_ORDER.mantleBack),
-    mantleFront: toCalibratedSocket(cal.mantle, CREATURE_Z_ORDER.mantleFront),
-    armLeft: toCalibratedSocket(cal.armLeft, CREATURE_Z_ORDER.armLeft),
-    armRight: toCalibratedSocket(cal.armRight, CREATURE_Z_ORDER.armRight),
-    arms: {
-      x: 0,
-      y: 0,
-      width: CREATURE_NATIVE_SIZE,
-      height: CREATURE_NATIVE_SIZE,
-      anchorX: ((lx + rx) / 2) * CAL_TO_NATIVE,
-      anchorY: ((ly + ry) / 2) * CAL_TO_NATIVE,
-      zIndex: CREATURE_Z_ORDER.arms,
-    },
-    tail: toCalibratedSocket(cal.tail, CREATURE_Z_ORDER.tail),
+    shadow: { ...whole, anchorX: 48, anchorY: 82, zIndex: CREATURE_Z_ORDER.shadow },
+    body: { ...whole, anchorX: 48, anchorY: 54, zIndex: CREATURE_Z_ORDER.body },
+    crown: toSocket(fitPart(body, "crown", ANY_PICTURE)[0], body.top.at, CREATURE_Z_ORDER.crown),
+    eyes: toSocket({ x: face[0] - eyes / 2, y: face[1] - eyes / 2, width: eyes, height: eyes }, face, CREATURE_Z_ORDER.eyes),
+    mantleBack: toSocket(mantle, body.back.at, CREATURE_Z_ORDER.mantleBack),
+    mantleFront: toSocket(mantle, body.back.at, CREATURE_Z_ORDER.mantleFront),
+    armLeft: toSocket(armLeft, left.hand, CREATURE_Z_ORDER.armLeft),
+    armRight: toSocket(armRight, right.hand, CREATURE_Z_ORDER.armRight),
+    arms: { ...whole, anchorX: middle(left.hand, right.hand)[0] * CAL_TO_NATIVE, anchorY: middle(left.hand, right.hand)[1] * CAL_TO_NATIVE, zIndex: CREATURE_Z_ORDER.arms },
+    tail: toSocket(fitPart(body, "tail", ANY_PICTURE)[0], body.rump.at, CREATURE_Z_ORDER.tail),
   };
 }
 
 /**
- * Visually verified per-class anchor sockets for all 7 varied-size Cartoon Cel-Shaded bodies (#523).
- * Derived cleanly from 512px `[cx, cy, size]` measurements using `k = 96 / 512 = 0.1875`.
+ * Where each slot sits on each body: the place a part with the usual measurements gets. The numbers come from
+ * `BODY_FIT` in `creatureFit.ts`, where a measured part picture gets its own place.
  */
-export const CREATURE_SOCKETS: Record<CreatureClassId, ClassSocketMap> = {
-  gravorn: buildClassSocketMap({
-    crown: [274, 38, 152],
-    eyes: [290, 94, 98],
-    mantle: [256, 144, 500],
-    armLeft: [100, 342, 150],
-    armRight: [422, 340, 150],
-    tail: [78, 334, 215],
-  }),
-  emberoth: buildClassSocketMap({
-    crown: [306, 74, 132],
-    eyes: [324, 114, 76],
-    mantle: [236, 188, 350],
-    armLeft: [120, 270, 126],
-    armRight: [406, 282, 126],
-    tail: [126, 332, 215],
-  }),
-  briaroth: buildClassSocketMap({
-    crown: [282, 126, 136],
-    eyes: [298, 176, 94],
-    mantle: [256, 250, 440],
-    armLeft: [120, 362, 130],
-    armRight: [394, 356, 130],
-    tail: [104, 352, 200],
-  }),
-  thalune: buildClassSocketMap({
-    crown: [258, 108, 116],
-    eyes: [268, 142, 76],
-    mantle: [252, 210, 255],
-    armLeft: [196, 304, 88],
-    armRight: [314, 300, 88],
-    tail: [182, 318, 195],
-  }),
-  noctharn: buildClassSocketMap({
-    crown: [262, 42, 114],
-    eyes: [268, 78, 76],
-    mantle: [252, 156, 265],
-    armLeft: [200, 266, 86],
-    armRight: [312, 266, 86],
-    tail: [182, 298, 195],
-  }),
-  zephyrn: buildClassSocketMap({
-    crown: [264, 126, 106],
-    eyes: [276, 166, 72],
-    mantle: [246, 222, 245],
-    armLeft: [176, 294, 80],
-    armRight: [336, 286, 80],
-    tail: [176, 302, 185],
-  }),
-  wanderyn: buildClassSocketMap({
-    crown: [268, 184, 118],
-    eyes: [286, 232, 94],
-    mantle: [248, 302, 240],
-    armLeft: [176, 376, 84],
-    armRight: [328, 364, 84],
-    tail: [164, 390, 175],
-  }),
-};
+export const CREATURE_SOCKETS = Object.fromEntries(
+  CREATURE_CLASS_IDS.map((id) => [id, buildClassSocketMap(BODY_FIT[id])]),
+) as Record<CreatureClassId, ClassSocketMap>;
+
+export function getBodyFit(classId: string): BodyFit {
+  const key = classId.trim().toLowerCase();
+  return BODY_FIT[isCreatureClassId(key) ? key : "wanderyn"];
+}
 
 export function getClassSockets(classId: string): ClassSocketMap {
   const key = classId.trim().toLowerCase();
@@ -413,10 +342,43 @@ function mirrorLayerX(x: number, width: number, flipX: boolean): number {
   return flipX ? CREATURE_NATIVE_SIZE - x - width : x;
 }
 
+/** The name a picture is measured by: its file in the game, or the skill's own when the server sent the picture. */
+export function pictureName(src: string, assetKey: string): string {
+  return /^\/assets\/creatures\/[^/]+\/[^/]+\/([^/]+?)(?:-left|-right|-back)?\.png$/.exec(src)?.[1] ?? assetKey;
+}
+
+/** The file name of a part's picture, or nothing for a creature without that part. */
+export function partPicture(parts: readonly CreaturePartSpec[], slot: CreaturePartSlot): string | null {
+  const part = parts.find((one) => one.part === slot);
+  if (!part) return null;
+  return pictureName(part.rarePartArtUrl?.trim() || part.partArtUrl?.trim() || part.artUrl?.trim() || "", part.artAssetKey?.trim() || part.skillId);
+}
+
+/** How high a creature stands with its crown on, as a share of the height of its picture. What stands above it starts there. */
+export function creatureReach(classId: string, parts: readonly CreaturePartSpec[]): number {
+  const crown = parts.find(({ part }) => part === "crown");
+  if (!crown) return 1 - getBodyFit(classId).top.at[1] / CREATURE_ART_CANVAS_SIZE;
+  const assetKey = crown.artAssetKey?.trim() || crown.skillId;
+  const src = crown.rarePartArtUrl?.trim() || crown.partArtUrl?.trim() || crown.artUrl?.trim() || "";
+  return crownReach(getBodyFit(classId), pictureName(src, assetKey));
+}
+
+/** Which layer a piece of a part is: the start of its id, and how far to the front it lies. */
+const PIECE_LAYERS: Record<NonNullable<Piece["half"]>, readonly [name: string, z: number]> = {
+  skin: ["eyesSkin", CREATURE_Z_ORDER.eyesSkin],
+  far: ["eyesFar", CREATURE_Z_ORDER.eyes],
+  near: ["eyes", CREATURE_Z_ORDER.eyes],
+  behind: ["crownBack", CREATURE_Z_ORDER.crownBack],
+  front: ["crown", CREATURE_Z_ORDER.crown],
+  over: ["mantleFront", CREATURE_Z_ORDER.mantleFront],
+  left: ["armLeft", CREATURE_Z_ORDER.armLeft],
+  right: ["armRight", CREATURE_Z_ORDER.armRight],
+};
+
 /**
  * Builds the sorted CreatureLayer[] stack for a creature from its classId and genetic parts.
  * Guarantees canonical z-order:
- * shadow(0) < tail(10) < mantleBack(14) < body(20) < mantleFront(30) < armLeft(31) < armRight(32) < eyes(40) < crown(41).
+ * shadow(0) < tail(10) < mantleBack(14) < crownBack(18) < body(20) < mantleFront(30) < armLeft(31) < armRight(32) < eyesSkin(39) < eyes(40) < crown(41).
  */
 export function buildCreatureLayers(
   classId: string,
@@ -424,8 +386,24 @@ export function buildCreatureLayers(
   options?: { includeShadow?: boolean; facing?: "right" | "left" },
 ): CreatureLayer[] {
   const sockets = getClassSockets(classId);
+  const body = getBodyFit(classId);
   const flipX = options?.facing === "left";
   const layers: CreatureLayer[] = [];
+
+  /** One layer for one piece. A body that looks to the left has everything mirrored: the place, the turn and the picture. */
+  const place = (piece: Piece, layer: Pick<CreatureLayer, "id" | "src" | "zIndex" | "ex" | "fallbackSrc" | "after" | "sparkle">): void => {
+    const width = piece.width * CAL_TO_NATIVE;
+    layers.push({
+      ...layer,
+      x: mirrorLayerX(piece.x * CAL_TO_NATIVE, width, flipX),
+      y: piece.y * CAL_TO_NATIVE,
+      width,
+      height: piece.height * CAL_TO_NATIVE,
+      flipX: flipX !== Boolean(piece.flip),
+      ...(piece.rotate ? { rotate: flipX ? -piece.rotate : piece.rotate } : {}),
+      ...(piece.clip ? { clip: piece.clip } : {}),
+    });
+  };
 
   if (options?.includeShadow) {
     layers.push({
@@ -439,56 +417,24 @@ export function buildCreatureLayers(
     });
   }
 
-  const bodyWidth = sockets.body.width ?? CREATURE_NATIVE_SIZE;
-  const bodyHeight = sockets.body.height ?? CREATURE_NATIVE_SIZE;
+  const bodySrc = resolveCreatureBodyPath(classId);
   layers.push({
     id: "body",
-    src: resolveCreatureBodyPath(classId),
-    x: mirrorLayerX(sockets.body.x, bodyWidth, flipX),
-    y: sockets.body.y,
+    src: bodySrc,
+    x: 0,
+    y: 0,
     zIndex: CREATURE_Z_ORDER.body,
-    width: bodyWidth,
-    height: bodyHeight,
+    width: CREATURE_NATIVE_SIZE,
+    height: CREATURE_NATIVE_SIZE,
     flipX,
   });
 
   for (const p of parts) {
+    const { ex } = p;
     const assetKey = p.artAssetKey?.trim() || p.skillId;
     const explicitPartSrc = p.rarePartArtUrl?.trim() || p.partArtUrl?.trim() || p.artUrl?.trim() || "";
-    if (p.part === "mantle") {
-      const backSocket = sockets.mantleBack;
-      const backW = backSocket.width ?? CREATURE_NATIVE_SIZE;
-      const backH = backSocket.height ?? CREATURE_NATIVE_SIZE;
-      const explicitBackSrc = p.backArtUrl?.trim() || "";
-
-      if (p.hasBackLayer || explicitBackSrc) {
-        layers.push({
-          id: `mantleBack-${p.skillId}`,
-          src: explicitBackSrc || resolveCreatureMantleBackPath(p.classId, assetKey),
-          x: mirrorLayerX(backSocket.x, backW, flipX),
-          y: backSocket.y,
-          zIndex: CREATURE_Z_ORDER.mantleBack - 2,
-          width: backW,
-          height: backH,
-          flipX,
-          ex: p.ex,
-        });
-      }
-
-      // Cel-shaded mantles render behind the body (z=14) so capes and wings frame every class's shoulders cleanly.
-      layers.push({
-        id: `mantle-${p.skillId}`,
-        src: explicitPartSrc || resolveCreaturePartPath(p.classId, "mantle", assetKey),
-        x: mirrorLayerX(backSocket.x, backW, flipX),
-        y: backSocket.y,
-        zIndex: CREATURE_Z_ORDER.mantleBack,
-        width: backW,
-        height: backH,
-        flipX,
-        ex: p.ex,
-      });
-      continue;
-    }
+    const src = explicitPartSrc || resolveCreaturePartPath(p.classId, p.part, assetKey);
+    const pieces = fitPart(body, p.part, pictureName(src, assetKey));
 
     if (p.part === "arms") {
       const leftSrc = p.artUrlLeft?.trim() || "";
@@ -496,88 +442,57 @@ export function buildCreatureLayers(
 
       // Single unsplit server arms URL (no per-hand URLs): preserve the single-picture arms socket path (#536).
       if (explicitPartSrc && !leftSrc && !rightSrc) {
-        const armsSocket = sockets.arms;
-        const armsW = armsSocket.width ?? CREATURE_NATIVE_SIZE;
-        const armsH = armsSocket.height ?? CREATURE_NATIVE_SIZE;
         layers.push({
           id: `arms-${p.skillId}`,
           src: explicitPartSrc,
-          x: mirrorLayerX(armsSocket.x, armsW, flipX),
-          y: armsSocket.y,
+          x: 0,
+          y: 0,
           zIndex: CREATURE_Z_ORDER.arms,
-          width: armsW,
-          height: armsH,
+          width: CREATURE_NATIVE_SIZE,
+          height: CREATURE_NATIVE_SIZE,
           flipX,
-          ex: p.ex,
+          ex,
         });
         continue;
       }
 
-      // Split cel-shaded left/right hand gauntlets (#523, #536):
-      // Mount each hand picture onto its own armLeft / armRight socket with mirrorLayerX symmetry.
+      // Split cel-shaded left/right hand gauntlets (#523, #536): each hand picture goes to its own hand.
       const hasSidedUrl = Boolean(leftSrc || rightSrc);
-      const unsplitFallback = explicitPartSrc || resolveCreaturePartPath(p.classId, "arms", assetKey);
-
-      const leftSocket = sockets.armLeft;
-      const leftW = leftSocket.width ?? CREATURE_NATIVE_SIZE;
-      const leftH = leftSocket.height ?? CREATURE_NATIVE_SIZE;
-      const resolvedLeftSrc =
-        leftSrc || (hasSidedUrl && explicitPartSrc ? explicitPartSrc : resolveCreatureArmLeftPath(p.classId, assetKey));
-      layers.push({
-        id: `armLeft-${p.skillId}`,
-        src: resolvedLeftSrc,
-        ...(hasSidedUrl
-          ? explicitPartSrc && resolvedLeftSrc !== explicitPartSrc
-            ? { fallbackSrc: explicitPartSrc }
-            : {}
-          : { fallbackSrc: unsplitFallback }),
-        x: mirrorLayerX(leftSocket.x, leftW, flipX),
-        y: leftSocket.y,
-        zIndex: CREATURE_Z_ORDER.armLeft,
-        width: leftW,
-        height: leftH,
-        flipX,
-        ex: p.ex,
-      });
-
-      const rightSocket = sockets.armRight;
-      const rightW = rightSocket.width ?? CREATURE_NATIVE_SIZE;
-      const rightH = rightSocket.height ?? CREATURE_NATIVE_SIZE;
-      const resolvedRightSrc =
-        rightSrc || (hasSidedUrl && explicitPartSrc ? explicitPartSrc : resolveCreatureArmRightPath(p.classId, assetKey));
-      layers.push({
-        id: `armRight-${p.skillId}`,
-        src: resolvedRightSrc,
-        ...(hasSidedUrl
-          ? explicitPartSrc && resolvedRightSrc !== explicitPartSrc
-            ? { fallbackSrc: explicitPartSrc }
-            : {}
-          : { fallbackSrc: unsplitFallback }),
-        x: mirrorLayerX(rightSocket.x, rightW, flipX),
-        y: rightSocket.y,
-        zIndex: CREATURE_Z_ORDER.armRight,
-        width: rightW,
-        height: rightH,
-        flipX,
-        ex: p.ex,
-      });
+      for (const piece of pieces) {
+        const isLeft = piece.half === "left";
+        const ownSrc = isLeft ? resolveCreatureArmLeftPath(p.classId, assetKey) : resolveCreatureArmRightPath(p.classId, assetKey);
+        const handSrc = (isLeft ? leftSrc : rightSrc) || (hasSidedUrl && explicitPartSrc) || ownSrc;
+        const fallbackSrc = hasSidedUrl ? explicitPartSrc : src;
+        const [name, zIndex] = PIECE_LAYERS[isLeft ? "left" : "right"];
+        place(piece, { id: `${name}-${p.skillId}`, src: handSrc, zIndex, ex, ...(fallbackSrc && fallbackSrc !== handSrc ? { fallbackSrc } : {}) });
+      }
       continue;
     }
 
-    const socket = sockets[p.part];
-    const width = socket.width ?? CREATURE_NATIVE_SIZE;
-    const height = socket.height ?? CREATURE_NATIVE_SIZE;
-    layers.push({
-      id: `${p.part}-${p.skillId}`,
-      src: explicitPartSrc || resolveCreaturePartPath(p.classId, p.part, assetKey),
-      x: mirrorLayerX(socket.x, width, flipX),
-      y: socket.y,
-      zIndex: socket.zIndex,
-      width,
-      height,
-      flipX,
-      ex: p.ex,
-    });
+    if (p.part === "mantle") {
+      const explicitBackSrc = p.backArtUrl?.trim() || "";
+      if (p.hasBackLayer || explicitBackSrc) {
+        place(pieces[0], {
+          id: `mantleBack-${p.skillId}`,
+          src: explicitBackSrc || resolveCreatureMantleBackPath(p.classId, assetKey),
+          zIndex: CREATURE_Z_ORDER.mantleBack - 2,
+          ex,
+        });
+      }
+    }
+
+    let skins = 0;
+    for (const piece of pieces) {
+      const [name, zIndex] = piece.half ? PIECE_LAYERS[piece.half] : [p.part, PART_SLOT_META[p.part].zIndex];
+      if (piece.half === "skin") {
+        // Never without the eye part itself: a creature must not lose its eyes while the picture is on its way.
+        place(piece, { id: `${name}${skins++}-${p.skillId}`, src: bodySrc, zIndex, after: src });
+        continue;
+      }
+      // The gleam is on the whole part, the sparkle only once.
+      const isSecond = piece.half === "far" || piece.half === "over" || (piece.half === "behind" && pieces.length > 1);
+      place(piece, { id: `${name}-${p.skillId}`, src, zIndex, ex, ...(isSecond ? { sparkle: false } : {}) });
+    }
   }
 
   return layers.sort((a, b) => a.zIndex - b.zIndex);

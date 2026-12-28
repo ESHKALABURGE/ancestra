@@ -1,38 +1,51 @@
 import { useState } from "react";
-import { Button, PixelIcon } from "../ui-kit";
-import { useBattleScreenStyles } from "./battleScreenStyles";
 import { BreedingScreen } from "./BreedingScreen";
 import { CollectionScreen } from "./CollectionScreen";
+import type { OwnCreature } from "./CreatureLook";
+import { FamilyTree } from "./FamilyTree";
+import { FamilyTreeStyles } from "./familyTreeStyles";
+import { TeamPage } from "./TeamPage";
+import { TeamScreenStyles } from "./teamScreenStyles";
 
-/** The pages under Team in docs/design/screens.md: the roster and team first, then breeding. */
+/** The pages under Team in docs/design/screens.md: the three that fight, everything you own, and breeding. */
 export const TEAM_PAGES = [
-  { id: "roster", label: "Roster & Team" },
+  { id: "team", label: "Team" },
+  { id: "collection", label: "Collection" },
   { id: "breeding", label: "Breeding" },
 ] as const;
-export type TeamPage = (typeof TEAM_PAGES)[number]["id"];
+export type TeamPageId = (typeof TEAM_PAGES)[number]["id"];
 
-const TAB_ICONS: Record<TeamPage, "team" | "sparkle"> = {
-  roster: "team",
-  breeding: "sparkle",
-};
-
-/** The Team destination: Daylight Shrine carved-timber tab switch between Roster & Team and Breeding (#111, #117). */
-export function TeamScreen({ startOn = "roster" }: { startOn?: TeamPage }) {
-  useBattleScreenStyles();
-  const [page, setPage] = useState<TeamPage>(startOn);
+/** The Team destination: three pages behind one row of tabs (#111, #117). A family tree opens over any of them. */
+export function TeamScreen({ startOn = "team" }: { startOn?: TeamPageId }) {
+  const [page, setPage] = useState<TeamPageId>(startOn);
+  const [picking, setPicking] = useState(false);
+  const open = (to: TeamPageId, toPick = false) => {
+    setPage(to);
+    setPicking(toPick);
+  };
+  const [family, setFamily] = useState<OwnCreature["id"] | null>(null);
   return (
-    <div className="anc-team-shell">
-      <div className="anc-team-tabs" role="navigation" aria-label="Team pages">
-        {TEAM_PAGES.map(({ id, label }) => (
-          <span key={id} className="anc-team-tabs__item">
-            <PixelIcon name={TAB_ICONS[id]} scale={1} />
-            <Button variant={page === id ? "primary" : "secondary"} size="small" aria-pressed={page === id} onClick={() => setPage(id)}>
+    <>
+      {family !== null && <FamilyTree creatureId={family} onLeave={() => setFamily(null)} />}
+      {/* The page stays as it was behind the tree: the same creature in front, and the same two picked. */}
+      <div className="anc-team" data-page={page} hidden={family !== null}>
+        <TeamScreenStyles />
+        <FamilyTreeStyles />
+        <nav className="anc-tabs anc-team__tabs" aria-label="Team pages">
+          {TEAM_PAGES.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={page === id} onClick={() => open(id)}>
               {label}
-            </Button>{" "}
-          </span>
-        ))}
+            </button>
+          ))}
+        </nav>
+        {page === "team" ? (
+          <TeamPage onCollection={() => open("collection", true)} onFamily={setFamily} />
+        ) : page === "collection" ? (
+          <CollectionScreen onFamily={setFamily} onPicked={picking ? () => open("team") : undefined} />
+        ) : (
+          <BreedingScreen onFamily={setFamily} />
+        )}
       </div>
-      {page === "roster" ? <CollectionScreen /> : <BreedingScreen />}
-    </div>
+    </>
   );
 }

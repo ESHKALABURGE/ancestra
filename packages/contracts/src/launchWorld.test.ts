@@ -115,12 +115,20 @@ test("the early maps have the most path: the start map first, then the ones besi
   expect(least(1)).toBeGreaterThan(most(2));
 });
 
-test("the road has a gap at every map's edge and on every entrance, so no map is crossed without risk", () => {
+test("the road has a gap at every map's edge, so no map is crossed without risk", () => {
   for (const { id, maps } of regions) {
-    for (const { map, entrance, tiles } of maps) {
+    for (const { map, tiles } of maps) {
       const edge = tiles[0] + tiles[14] + tiles.map((row) => row[0] + row[14]).join("");
-      expect([id, map, tiles[entrance.y][entrance.x]]).not.toContain("+");
       expect([id, map, edge.includes("+")]).toEqual([id, map, false]);
+    }
+  }
+});
+
+test("where a road reaches a map's main entrance, that tile is road too, so the middle of a crossing starts no fight", () => {
+  for (const { id, maps } of regions) {
+    for (const { map, entrance: { x, y }, tiles } of maps) {
+      const touchesRoad = [tiles[y - 1]?.[x], tiles[y + 1]?.[x], tiles[y][x - 1], tiles[y][x + 1]].includes("+");
+      if (touchesRoad) expect([id, map, tiles[y][x]]).toEqual([id, map, "+"]);
     }
   }
 });

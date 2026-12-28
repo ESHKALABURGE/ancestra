@@ -94,6 +94,13 @@ The boss of the practice world needs none of this: it is an open file, listed in
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
 
+## Photos on entries
+
+A player can put one photo on their own entry, as proof (`convex/photos.ts`). Every signed-in player can open it. A photo never gets a web address: the server sends the photo itself, and checks who asks each time. It is deleted when it is replaced or taken off, when its entry is removed, and after `PHOTO_KEPT_DAYS` (`packages/game-rules/src/photo.ts`).
+
+- **Whoever can open the Convex dashboard can see the photos,** and so can a player who saves one to their own phone.
+- **Photos are in the daily backup** (`scripts/README.md`), so a deleted photo stays in the locked copies made before that. They also count towards the size a copy may have, 95 MB: about 550 photos at 170 KB each.
+
 ## Errors players ran into
 
 When the game breaks for a player, the error page tells the server, which saves what failed (`convex/errors.ts`). The list is on the profile page, for the players named in a private setting only. Without the setting nobody sees it, but the errors are still saved.
@@ -111,17 +118,30 @@ When the game breaks for a player, the error page tells the server, which saves 
    npx convex env remove ERROR_NAMES
    ```
 
-## Reaching a level on the test server
+## Help for testing: "Rush hatch" and the test tools
 
-Breeding, rare creatures and the locked region open at the total levels in `content/economy.json`, which take weeks of tasks. To try them sooner, somebody with access to the Convex project can give a player the XP. It is a command, not a button: a browser cannot call it.
+So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
 
-1. **Mark the test server, once.** Never do this on the live one (no `--prod`): without it, the command refuses to run.
-   ```bash
-   npx convex env set TEST_SERVER yes
-   ```
-2. **Raise a player to a total level**, by the name they have in the game:
-   ```bash
-   npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'
-   ```
+**In Season 0, the days before Season 1, they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
+
+- **To switch them off on one server at once,** without new code. For the live server add `--prod`:
+  ```bash
+  npx convex env set TESTING_HELP off
+  ```
+- **For Season 1,** make `TRYING_OUT` in `convex/testingHelp.ts` `false`, or take the help out. What was reached with it goes when the database is emptied for the season.
+
+- They change only what belongs to whoever presses them.
+- **Something's wrong**, in Profile, under the bell and in the log of a fight, is no test tool: it is on the live site too. It copies a short text for the family chat and sends nothing.
+- **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server), and press **Fill my team**. Both windows have to stay in sight, or a player counts as away.
+- **Start over** needs new players to be able to join: with the invite code, or without one where everybody may. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
+- **End my day** moves what you did back by one day. It does not give back energy wagered today, and eggs keep their time.
+
+### Reaching a level for somebody else
+
+The same as the button for levels, as a command, for somebody with access to the Convex project. A browser cannot call it, and it works where the test tools do.
+
+```bash
+npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'
+```
 
 It gives just enough XP, to the lowest skills first, and never lowers a level. To try losing a level, tick a task first, run the command, then remove the task. The locked region also needs a win over the region 2 boss, which this does not give.

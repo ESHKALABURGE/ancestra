@@ -8,6 +8,7 @@ import { internalMutation, internalQuery, type QueryCtx } from "./_generated/ser
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { fromBytes, toBytes } from "./sealedFile.ts";
 import { isSealed, openWorld, skillById } from "./theWorld";
+import { wildGroupOf } from "./wildGroup";
 
 // Which picture a skill uses, and who may see it (#520, docs/design/season-seed.md sections 2.3 and 4).
 //
@@ -210,13 +211,20 @@ export function partLook(skill: CreatureSkill, links: PictureLinks = NO_LINKS): 
   });
 }
 
+const hasSkill = (creatures: readonly Pick<Creature, "genes">[], skillId: string) =>
+  creatures.some(({ genes }) => Object.values(genes).some((gene) => gene.skillId === skillId));
+
 /** Whether a creature with this skill stands in front of the player there. The same rules as the screens themselves. */
-async function isInFront(ctx: Pick<QueryCtx, "db">, playerId: Id<"players">, { kind, id: text }: SeenIn, skillId: string): Promise<boolean> {
+async function isInFront(ctx: QueryCtx, player: Doc<"players">, { kind, id: text }: SeenIn, skillId: string): Promise<boolean> {
+  const playerId = player._id;
   if (kind === "fight") {
     const id = ctx.db.normalizeId("encounters", text);
     const saved = id && (await ctx.db.query("battles").withIndex("by_encounter", (q) => q.eq("encounterId", id)).first());
-    if (!saved || saved.playerId !== playerId) return false;
-    return saved.wild.some(({ genes }) => Object.values(genes).some((gene) => gene.skillId === skillId));
+    if (saved) return saved.playerId === playerId && hasSkill(saved.wild, skillId);
+    // A fight that has not started: its wild creatures stand there already (convex/wildGroup.ts).
+    const fight = id && (await ctx.db.get(id));
+    if (!fight || fight.playerId !== player._id || fight.outcome) return false;
+    return hasSkill((await wildGroupOf(ctx, player, fight))?.group ?? [], skillId);
   }
   if (kind === "match") {
     const id = ctx.db.normalizeId("matches", text);
@@ -253,7 +261,7 @@ export const find = internalQuery({
     const known = whatIsKnown(player.discovered, owned.map(({ genes }) => genes), STARTING_DISCOVERY_SETTINGS);
     if (!isDiscovered(skill.id, known)) {
       if (ticket.picture === "card" || !ticket.seenIn) return null;
-      if (!(await isInFront(ctx, player._id, ticket.seenIn, skill.id))) return null;
+      if (!(await isInFront(ctx, player, ticket.seenIn, skill.id))) return null;
     }
     if (!isSealed()) return ticket.picture === "card" ? null : { file: practiceFile(skill, ticket.picture) };
     const name = skill.rarePictures?.[ticket.picture];

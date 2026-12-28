@@ -11,6 +11,7 @@ import {
   type BattleEvent,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { FIGHT_OPENING_MS } from "../packages/game-rules/src/battle/opening.ts";
 import { skipTurn } from "../packages/game-rules/src/battle/skipped-turn.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS, STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { orderFor, type DraftSide } from "../packages/game-rules/src/pvp/draft.ts";
@@ -149,9 +150,11 @@ async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTe
   return { t, tala, luis, mira, challengeId, draftId, teams, playerA, bySide };
 }
 
-/** The same, with the id of the match. Nobody has to start it. */
+/** The same, with the id of the match. Nobody has to start it. The opening has just been seen: the first turn begins now. */
 async function started(t: Game, setUp: SetUp = {}) {
+  vi.setSystemTime(Date.now() - FIGHT_OPENING_MS);
   const game = await drafted(t, setUp);
+  vi.advanceTimersByTime(FIGHT_OPENING_MS);
   return { ...game, matchId: (await saved(t))._id };
 }
 type InPlay = Awaited<ReturnType<typeof started>>;
@@ -237,7 +240,8 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
   expect(row).toMatchObject({ _id: begun.matchId, draftId: game.draftId, playerAId: tala.id, playerBId: luis.id, randomDraws: expect.any(Number) });
   expect(Number.isInteger(row.seed)).toBe(true);
   expectAt(row.startedAt, NOON + 10 * SECOND);
-  expectAt(row.turnBeganAt, NOON + 10 * SECOND);
+  // The clock of the first turn waits for the opening, so nobody loses seconds to it.
+  expect(row.turnBeganAt! - row.startedAt).toBe(FIGHT_OPENING_MS);
   expect([tala.id, luis.id]).toContain(row.turnPlayerId);
   expect(row.result).toBeUndefined();
   expect(() => matchSchema.parse(row)).not.toThrow();
@@ -389,7 +393,7 @@ test("each player sees the other's move in the one view both watch, without doin
     const moverBefore = turn.view;
     // Before the move both are told the same match: the same creatures, turn order and events.
     const shared = ({ creatures, upcomingTurns, tieBreakOrder, events, eventCount }: Started) => ({
-      creatures: creatures.map(({ yours, skills, ...rest }) => rest),
+      creatures: creatures.map(({ yours, skills, plainAttack, ...rest }) => rest),
       upcomingTurns,
       tieBreakOrder,
       events,
@@ -439,24 +443,26 @@ test("the legal moves and targets are sent only to the player whose turn it is, 
     const forOther = await sentTo(game[turn.other].person);
     sent.push(forMover, forOther);
 
-    // The mover is sent every ready skill and the plain attack, each with who it may be aimed at.
+    // The mover is sent every skill it can pay for and the plain attack, each with who it may be aimed at.
     const actor = turn.view.creatures.find((creature) => creature.id === turn.view.turn!.creatureId)!;
-    const ready = actor.skills.flatMap((skill) => (!skill.hidden && skill.waitTurns === 0 ? [skill.skillId] : []));
-    expect(turn.view.turn!.moves!.map((move) => move.skillId)).toEqual([...ready, PLAIN_ATTACK_ID]);
+    const payable = actor.skills.flatMap((skill) => (!skill.hidden && skill.cost <= actor.mana ? [skill.skillId] : []));
+    expect(turn.view.turn!.moves!.map((move) => move.skillId)).toEqual([...payable, PLAIN_ATTACK_ID]);
     expect(forMover).toContain('"targets"');
     // The other player is sent no move and no target at all.
     expect(forOther).not.toContain('"targets"');
     expect(forOther).toContain('"moves":null');
-    expect(forOther).not.toContain("Plain attack");
+    expect(forOther).toContain('"rest":null');
 
-    // Each is sent five cards for every creature, as the draft showed them, but the waits of their own only.
+    // Each is sent five cards for every creature, as the draft showed them, and everyone's mana. A "?" card does not say what it costs.
     for (const shown of [turn.view, await view(game[turn.other].person)]) {
       for (const creature of shown.creatures) {
         expect(creature.skills.map((skill) => skill.part)).toEqual([...BODY_PARTS]);
-        expect(creature.skills.every((skill) => (creature.yours ? typeof skill.waitTurns === "number" : skill.waitTurns === null))).toBe(true);
+        expect(creature.skills.every((skill) => "cost" in skill === !skill.hidden)).toBe(true);
         expect(Object.keys(creature).sort()).toEqual(
-          ["className", "classId", "defeated", "effects", "fullHealth", "health", "id", "side", "skills", "yours"].sort(),
+          ["className", "classId", "defeated", "effects", "fullHealth", "fullMana", "health", "id", "mana", "side", "skills", "yours", ...(creature.yours ? ["plainAttack"] : [])].sort(),
         );
+        // Both know the plain attack of their own creatures before their turn: the same card the turn then has as a move.
+        if (creature.yours) expect(creature.plainAttack).toMatchObject({ skillId: PLAIN_ATTACK_ID, cost: 0 });
       }
     }
     const answer = await game[turn.mover].person.mutation(api.matches.move, attack(turn.view));
@@ -555,19 +561,31 @@ test("a move is refused in plain words, the same words as in a wild fight, and a
   expect(await saved(t)).toEqual(before);
   expect(await view(game[turn.mover].person)).toEqual(turn.view);
 
-  // The waits apply as in any battle: the made-up Stun waits five of the creature's own turns after it is used.
+  // Mana works as in any battle: the made-up Stun costs 3 of the 5 on the first turn.
   await move("placeholder-red-crown-1", theirs);
   // The stunned creature loses its turn, so the same player moves again at once: two turns in a row.
   const next = await turnOf(game);
   expect(next.mover).toBe(turn.mover);
   expect(next.view.events.some((event) => event.type === "turnLost" && event.creatureId === theirs)).toBe(true);
-  const stun = next.view.creatures.find((creature) => creature.id === mine)!.skills.find((skill) => skill.part === "crown")!;
-  expect(stun).toMatchObject({ skillId: "placeholder-red-crown-1", waitTurns: STARTING_BATTLE_RULES.settings.waits.stun });
-  expect(next.view.turn!.moves!.map((one) => one.skillId)).not.toContain("placeholder-red-crown-1");
-  await expect(move("placeholder-red-crown-1", theirs)).rejects.toThrow("That skill is not ready yet.");
-  // The other player is not told how long it still waits.
+  expect(next.view.creatures.find((creature) => creature.id === mine)).toMatchObject({ mana: 4, fullMana: 10 });
+  await move("placeholder-red-mantle-1");
+  // The other player sees everyone's mana too.
   const forOther = await view(game[turn.other].person);
-  expect(forOther.creatures.find((creature) => creature.id === mine)!.skills.map((skill) => skill.waitTurns)).toEqual([null, null, null, null, null]);
+  expect(forOther.creatures.find((creature) => creature.id === mine)!.mana).toBe(
+    (await view(game[turn.mover].person)).creatures.find((creature) => creature.id === mine)!.mana,
+  );
+});
+
+test("Rest gives 2 extra mana, is offered to the mover alone", async () => {
+  const t = emptyGame();
+  const game = await started(t, { size: 1 });
+  const turn = await turnOf(game);
+  expect(turn.view.turn!.rest).toEqual({ gives: 2 });
+  expect((await view(game[turn.other].person)).turn!.rest).toBeNull();
+  const mine = turn.view.turn!.creatureId;
+  await game[turn.mover].person.mutation(api.matches.move, { skillId: "rest" });
+  const after = await view(game[turn.other].person);
+  expect(after.events).toContainEqual({ type: "rested", creatureId: mine, amount: 2, manaLeft: 7 });
 });
 
 test("a match uses the one set of starting rules: an EX skill fights as its EX version, and is shown as EX", async () => {
@@ -588,7 +606,6 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
       key: `hidden:${game.teams.tala[0]}:arms`,
       part: "arms",
       partVisual: { part: "arms", classId: "placeholder-red", rare: false },
-      waitTurns: null,
     },
     expect.objectContaining(plain),
   ]);
@@ -1387,6 +1404,25 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(timedOut((await saved(t)).events)).toEqual([]);
   });
 
+  test("a move chosen for a turn that is over is not played for the next one: it came late over a bad line, or from a second tab", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 1 });
+    const chosen = await turnOf(game);
+    const late = { ...attack(chosen.view), seen: chosen.view.eventCount };
+    await outwait(t);
+    const other = await turnOf(game);
+    expect(other.mover).not.toBe(chosen.mover);
+    await game[other.mover].person.mutation(api.matches.move, { ...attack(other.view), seen: other.view.eventCount });
+    // The same creature's turn again, and the same skill would be fine. But it was chosen for another moment.
+    const again = await turnOf(game);
+    expect(again.mover).toBe(chosen.mover);
+    const before = await saved(t);
+    await expect(game[again.mover].person.mutation(api.matches.move, late)).rejects.toThrow("That turn is over already.");
+    expect(await saved(t)).toEqual(before);
+    const answer = await game[again.mover].person.mutation(api.matches.move, { ...attack(again.view), seen: again.view.eventCount });
+    expect(answer.eventsFrom).toBe(again.view.eventCount);
+  });
+
   test("a timer that goes off after the match has ended does nothing", async () => {
     const t = emptyGame();
     const game = await started(t, { size: 2 });
@@ -1545,7 +1581,7 @@ test("a skill a player has not discovered never reaches their browser, at any st
           if (creature.yours || used.has(`${skillId} ${ex}`)) expect(card).toMatchObject({ skillId, ex, part, name: skills.get(skillId)!.name });
           else {
             const { classId, rare } = skills.get(skillId)!;
-            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare }, waitTurns: null });
+            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare } });
           }
         });
       }

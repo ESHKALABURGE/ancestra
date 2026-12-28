@@ -1,18 +1,15 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
-import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { Button, type NotificationView } from "../ui-kit";
+import type { NotificationView } from "../ui-kit";
 import type { FeedEntry } from "./FeedScreen";
-import { Game } from "./Game";
+import { Game, loadEveryPage } from "./Game";
+import { notificationsFromChallenges } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
-import {
-  mountNotificationsScreenStyles,
-  NOTIFICATIONS_STYLE_ID,
-  notificationsScreenCss,
-} from "./notificationsScreenStyles";
+import { challenges, NOW as OFFERED, offer, SECOND } from "./pvpTestKit";
+import type { Challenges } from "./pvpWords";
 
 vi.mock("convex/react", () => ({
   useConvexAuth: vi.fn(),
@@ -110,28 +107,25 @@ const LIVE_FEED: NonNullable<Feed> = [
 
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-function collectUiButtons(node: unknown, out: ReactElement[] = []): ReactElement[] {
-  if (Array.isArray(node)) {
-    for (const child of node) collectUiButtons(child, out);
-  } else if (isValidElement(node)) {
-    if (node.type === Button) out.push(node);
-    const props = node.props as { children?: unknown };
-    collectUiButtons(props.children, out);
-  }
-  return out;
-}
-
-const serverSays = (feed: Feed | undefined) =>
+const serverSays = (feed: Feed | undefined, open: Challenges | null = null) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
     if (name === "feed:latest") return feed;
+    if (name === "challenges:mine") return open;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return { lifeSkills: [], tasks: [] };
+    if (name === "creatures:list") return [];
+    if (name === "tournaments:current") return null;
     if (name === "unlocks:list") return { total: 19, unlocks: [] };
+    if (name === "walk:worldMap") return null;
+    if (name === "walk:here") return null;
     throw new Error(`Unexpected query in NotificationsScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   const storage = new Map<string, string>();
@@ -144,129 +138,76 @@ beforeEach(() => {
   vi.mocked(useConvexAuth).mockReturnValue({ isLoading: false, isAuthenticated: true, isRefreshing: false });
 });
 
-describe("Notifications laptop Daylight Shrine styling (#124, D-13, D-48, D-82)", () => {
-  test("notificationsScreenCss defines Daylight Shrine styles for pane & drawer with gold unread rail, right-aligned timestamps, empty frame, ref-counted cleanup, and reduced motion", () => {
-    expect(notificationsScreenCss).toContain(".anc-notifs-page");
-    expect(notificationsScreenCss).toContain(".anc-notifs-banner");
-    expect(notificationsScreenCss).toContain(".anc-notifs--screen");
-    expect(notificationsScreenCss).toContain(".anc-notifs--drawer");
-    expect(notificationsScreenCss).toContain("inset 6px 0 0 var(--anc-color-sunlight)");
-    expect(notificationsScreenCss).toContain(".anc-notif__ago");
-    expect(notificationsScreenCss).toContain("margin-left: auto");
-    expect(notificationsScreenCss).toContain(".anc-notifs__empty");
-    expect(notificationsScreenCss).toContain("width: min(460px, calc(100vw - 32px))");
-    expect(notificationsScreenCss).toContain("prefers-reduced-motion: reduce");
-    expect(notificationsScreenCss).not.toContain("\u2014");
-
-    // Verify head injection and clean removal on unmount.
-    const nodes = new Map<string, { id: string; textContent: string | null; remove: () => void }>();
-    const fakeDoc = {
-      head: {
-        appendChild: (el: { id: string; textContent: string | null; remove: () => void }) => {
-          nodes.set(el.id, el);
-          return el;
-        },
-      },
-      getElementById: (id: string) => nodes.get(id) ?? null,
-      createElement: () => {
-        const node = {
-          id: "",
-          textContent: null as string | null,
-          setAttribute: vi.fn(),
-          remove: () => {
-            nodes.delete(node.id);
-          },
-        };
-        return node;
-      },
-    } as unknown as Document;
-
-    const releaseOne = mountNotificationsScreenStyles(fakeDoc);
-    const releaseTwo = mountNotificationsScreenStyles(fakeDoc);
-    expect(nodes.has(NOTIFICATIONS_STYLE_ID)).toBe(true);
-    expect(nodes.get(NOTIFICATIONS_STYLE_ID)?.textContent).toBe(notificationsScreenCss);
-    releaseOne();
-    expect(nodes.has(NOTIFICATIONS_STYLE_ID)).toBe(true);
-    releaseTwo();
-    expect(nodes.has(NOTIFICATIONS_STYLE_ID)).toBe(false);
-  });
-
-  test("NotificationsScreen renders Shrine Bell Ledger banner, parchment notice cards, unread gold highlight, timestamps, and quick actions", () => {
-    const onOpenFeed = vi.fn();
-    const onBack = vi.fn();
-    const html = renderToStaticMarkup(
-      <NotificationsScreen
-        items={SAMPLE_ITEMS}
-        now={NOW}
-        onSelect={vi.fn()}
-        onMarkAllRead={vi.fn()}
-        onOpenFeed={onOpenFeed}
-        onBack={onBack}
-      />,
-    );
+describe("Notifications as a page and over a page (#124, D-13, D-48)", () => {
+  test("one sheet lists what happened, what was said and how long ago, with what is new marked", () => {
+    const html = renderToStaticMarkup(<NotificationsScreen items={SAMPLE_ITEMS} now={NOW} onSelect={vi.fn()} onMarkAllRead={vi.fn()} />);
     const text = read(html);
 
-    expect(html).toContain('data-notifications-theme="daylight-shrine"');
-    expect(html).toContain("anc-notifs--screen");
-    expect(text).toContain("SHRINE BELL LEDGER");
-    expect(text).toContain("1 unread");
-    expect(text).toContain("2 notices");
-    expect(html).toContain(">Open Feed</button>");
-    expect(html).toContain(">Back to Tasks</button>");
-    expect(text).toContain("Shrine Bell &amp; Notices");
+    expect(html.match(/class="anc-pn /g)).toHaveLength(1);
+    expect(html).toContain("anc-notifs--page");
+    expect(text).toContain("Notifications , 1 unread");
     expect(html.match(/anc-notif--unread/g)).toHaveLength(1);
     expect(html).toContain('<span class="anc-notif__ago">5m ago</span>');
     expect(html).toContain('<span class="anc-notif__ago">2h ago</span>');
     expect(text).toContain("Kristian objected to your Run 5km");
+    expect(text).toContain("GPS split looked short.");
     expect(text).toContain("Justin replied to your objection on Cook a real meal");
+    expect(html).toContain(">Mark all read</button>");
+    expect(html.match(/<button type="button" class="anc-notif__button"/g)).toHaveLength(2);
     expect(text).not.toContain("\u2014");
-
-    // Verify banner buttons invoke their callbacks cleanly.
-    const tree = NotificationsScreen({
-      items: SAMPLE_ITEMS,
-      now: NOW,
-      onOpenFeed,
-      onBack,
-    });
-    const btns = collectUiButtons(tree) as ReactElement<{ children?: string; onClick?: () => void }>[];
-    expect(btns).toHaveLength(2);
-    btns.find((b) => b.props.children === "Open Feed")?.props.onClick?.();
-    btns.find((b) => b.props.children === "Back to Tasks")?.props.onClick?.();
-    expect(onOpenFeed).toHaveBeenCalledOnce();
-    expect(onBack).toHaveBeenCalledOnce();
   });
 
-  test("NotificationsScreen renders clean empty and loading states with zero em dashes", () => {
-    const emptyHtml = renderToStaticMarkup(<NotificationsScreen items={[]} now={NOW} />);
-    expect(read(emptyHtml)).toContain("All caught up");
-    expect(read(emptyHtml)).toContain("0 notices");
-    expect(read(emptyHtml)).toContain("Nothing new.");
-    expect(read(emptyHtml)).not.toContain("\u2014");
+  test("says when there is nothing, and when it is still loading", () => {
+    const empty = renderToStaticMarkup(<NotificationsScreen items={[]} now={NOW} onMarkAllRead={vi.fn()} />);
+    expect(read(empty)).toContain("Nothing new.");
+    expect(empty).not.toContain("<button");
 
-    const loadingHtml = renderToStaticMarkup(<NotificationsScreen items={undefined} now={NOW} />);
-    expect(read(loadingHtml)).toContain("Syncing notices");
-    expect(read(loadingHtml)).toContain("Loading notifications");
-    expect(read(loadingHtml)).not.toContain("\u2014");
+    const loading = renderToStaticMarkup(<NotificationsScreen items={undefined} now={NOW} />);
+    expect(read(loading)).toContain("Loading notifications");
+    expect(read(loading)).not.toContain("Nothing new.");
+    expect(read(empty + loading)).not.toContain("\u2014");
   });
 
-  test("Game styles both the NotificationsDrawer and full NotificationsScreen with live timestamps", () => {
+  test("Game shows the same live notices in the drawer and on the page", () => {
     serverSays(LIVE_FEED);
 
     const drawerHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);
     expect(drawerHtml).toContain('role="dialog" aria-modal="true" aria-label="Notifications"');
-    expect(drawerHtml).toContain("anc-notifs--drawer");
     expect(drawerHtml).toContain("anc-notif__ago");
     expect(drawerHtml.match(/anc-notif--unread/g)).toHaveLength(2);
     expect(read(drawerHtml)).toContain("Kristian objected to your Run 5km");
 
     const screenHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
     const mainHtml = screenHtml.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
-    expect(screenHtml).toContain('data-notifications-theme="daylight-shrine"');
-    expect(screenHtml).toContain("anc-notifs--screen");
+    expect(screenHtml).toContain("anc-notifs--page");
     expect(screenHtml).toContain("anc-notif__ago");
-    expect(read(mainHtml)).toContain("Shrine Bell &amp; Notices");
+    expect(read(mainHtml)).toContain("Kristian objected to your Run 5km");
     expect(read(mainHtml)).not.toContain("\u2014");
     const drawerDialog = drawerHtml.match(/<div class="anc-drawer"[\s\S]*$/)?.[0] ?? "";
     expect(read(drawerDialog)).not.toContain("\u2014");
+  });
+
+  test("an open challenge is in the bell, so the bell never says there is nothing new while one waits", () => {
+    serverSays([], challenges({ incoming: offer({ answerBy: Date.now() + 40 * SECOND }) }));
+    const html = renderToStaticMarkup(<Game initialNotificationsOpen />);
+    expect(read(html)).toContain("Bea challenged you to a 3v3");
+    expect(read(html)).toContain("Wager 10 Energy");
+    expect(read(html)).not.toContain("Nothing new.");
+    expect(html).toContain("Notifications, 1 unread");
+  });
+
+  test("a challenge is in the bell only while this player can answer it", () => {
+    const listed = (open: Challenges | null | undefined, now = OFFERED, readIds: string[] = []) => notificationsFromChallenges(open, now, readIds);
+    const [waiting] = listed(challenges({ incoming: offer() }));
+    expect(waiting).toMatchObject({ kind: "challenge", who: "Bea", size: 3, wager: 10, unread: true });
+    expect(listed(challenges({ incoming: offer() }), OFFERED, [waiting.id])[0].unread).toBe(false);
+    expect(listed(challenges({ incoming: offer() }), OFFERED + 42 * SECOND)).toEqual([]);
+    expect(listed(challenges({ incoming: offer({ yourTurn: false }) }))).toEqual([]);
+    expect(listed(challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null }) }))).toEqual([]);
+    for (const none of [null, undefined, challenges()]) expect(listed(none)).toEqual([]);
+    // Another wager for a challenge this player sent themselves.
+    const counter = listed(challenges({ outgoing: offer({ answerBy: OFFERED + 60 * SECOND }) }));
+    expect(read(renderToStaticMarkup(<NotificationsScreen items={counter} now={OFFERED} />))).toContain("Bea wants another wager");
+    expect(counter[0].id).not.toBe(waiting.id);
   });
 });

@@ -20,6 +20,7 @@ import {
   resolveCreaturePartPath,
   type CreatureSpritePart,
 } from "./index";
+import { BODY_FIT } from "./creatureFit";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 
@@ -37,11 +38,13 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
       shadow: 0,
       tail: 10,
       mantleBack: 14,
+      crownBack: 18,
       body: 20,
       mantleFront: 30,
       arms: 31,
       armLeft: 31,
       armRight: 32,
+      eyesSkin: 39,
       eyes: 40,
       crown: 41,
       ex: 50,
@@ -91,27 +94,17 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
     expect(CREATURE_SOCKETS.gravorn.armLeft.width!).toBeGreaterThan(CREATURE_SOCKETS.zephyrn.armLeft.width!);
   });
 
-  test("converts visually verified 512px calibration cleanly via k = 96 / 512 = 0.1875", () => {
+  test("the sockets are the measurements of the body, on the 96-unit canvas", () => {
     const k = 96 / 512;
-    const gravorn = CREATURE_SOCKETS.gravorn;
-    expect(gravorn.crown.anchorX).toBeCloseTo(274 * k, 5);
-    expect(gravorn.crown.anchorY).toBeCloseTo(38 * k, 5);
-    expect(gravorn.crown.width).toBeCloseTo(152 * k, 5);
-    expect(gravorn.crown.x).toBeCloseTo((274 - 152 / 2) * k, 5);
-    expect(gravorn.crown.y).toBeCloseTo((38 - 152 / 2) * k, 5);
-    expect(gravorn.mantleBack.anchorX).toBeCloseTo(256 * k, 5);
-    expect(gravorn.mantleBack.anchorY).toBeCloseTo(144 * k, 5);
-    expect(gravorn.mantleBack.width).toBeCloseTo(500 * k, 5);
-
-    const briaroth = CREATURE_SOCKETS.briaroth;
-    expect(briaroth.mantleBack.anchorX).toBeCloseTo(256 * k, 5);
-    expect(briaroth.mantleBack.anchorY).toBeCloseTo(250 * k, 5);
-    expect(briaroth.mantleBack.width).toBeCloseTo(440 * k, 5);
-
-    const wanderyn = CREATURE_SOCKETS.wanderyn;
-    expect(wanderyn.armLeft.anchorX).toBeCloseTo(176 * k, 5);
-    expect(wanderyn.armRight.anchorX).toBeCloseTo(328 * k, 5);
-    expect(wanderyn.tail.width).toBeCloseTo(175 * k, 5);
+    for (const id of CREATURE_CLASS_IDS) {
+      const { top, back, hands, rump } = BODY_FIT[id];
+      const sockets = CREATURE_SOCKETS[id];
+      expect([sockets.crown.anchorX, sockets.crown.anchorY], id).toEqual([top.at[0] * k, top.at[1] * k]);
+      expect([sockets.mantleBack.anchorX, sockets.mantleBack.anchorY], id).toEqual([back.at[0] * k, back.at[1] * k]);
+      expect([sockets.armLeft.anchorX, sockets.armLeft.anchorY], id).toEqual([hands.left.hand[0] * k, hands.left.hand[1] * k]);
+      expect([sockets.armRight.anchorX, sockets.armRight.anchorY], id).toEqual([hands.right.hand[0] * k, hands.right.hand[1] * k]);
+      expect(sockets.tail.width, id).toBeCloseTo(rump.width * k, 5);
+    }
   });
 
   test("resolves canonical creature body, part, and split left/right arm paths", () => {
@@ -128,18 +121,19 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
     );
   });
 
-  test("buildCreatureLayers orders shadow -> tail -> mantleBack -> mantle -> body -> armLeft -> armRight -> eyes -> crown", () => {
+  test("buildCreatureLayers orders the layers from the ground shadow to the crown, with a halo behind the head", () => {
     const layers = buildCreatureLayers("emberoth", SAMPLE_PARTS, { includeShadow: true, facing: "right" });
     expect(layers.map((l) => l.id)).toEqual([
       "shadow",
       "tail-vine-whip",
       "mantleBack-shadow-cloak",
       "mantle-shadow-cloak",
+      "crownBack-sunfire-halo",
       "body",
       "armLeft-granite-fists",
       "armRight-granite-fists",
+      "eyesSkin0-tide-gaze",
       "eyes-tide-gaze",
-      "crown-sunfire-halo",
     ]);
     expect(layers.find((l) => l.id === "body")?.src).toBe("/assets/creatures/emberoth/body.png");
     expect(layers.find((l) => l.id === "mantle-shadow-cloak")?.zIndex).toBe(14);
@@ -152,7 +146,7 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
     expect(layers.find((l) => l.id === "armRight-granite-fists")?.src).toBe(
       "/assets/creatures/gravorn/arms/granite-fists-right.png",
     );
-    expect(layers.find((l) => l.id === "crown-sunfire-halo")?.ex).toBe(true);
+    expect(layers.find((l) => l.id === "crownBack-sunfire-halo")?.ex).toBe(true);
     expect(layers.find((l) => l.id === "armLeft-granite-fists")?.ex).toBeUndefined();
   });
 

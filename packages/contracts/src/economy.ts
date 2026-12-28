@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { BODY_PARTS } from "./creatures.ts";
 import { rewardSchema } from "./realLife.ts";
 
 const price = z.number().int().positive();
+/** An amount inside a price: it ends in 0 or 5, so what is added up does too. */
+const part = z.number().int().min(0).multipleOf(5);
 
 /** Level by level: the XP to the next one, and all the XP it takes to get there from the start. */
 const levels = z
@@ -42,6 +45,16 @@ export const economySchema = z
       walkStep: price,
       runAway: price,
       fastTravelPerMap: price,
+      /** One try at a creature, before any boost (docs/design/capture.md section 7). It always costs something. */
+      captureTry: z.looseObject({
+        start: part.min(5),
+        /** What is added for 0 new skills, for 1, and so on up to all of a creature's parts. Never less for more. */
+        byNewSkills: z
+          .array(part)
+          .length(BODY_PARTS.length + 1)
+          .refine((added) => added.every((one, index) => index === 0 || one >= added[index - 1]), "more new skills can never cost less"),
+        perRareSkill: part,
+      }),
       /** The first boost, then the second, then the third. Each costs more than the last. */
       captureBoosts: z
         .array(price)
@@ -51,6 +64,8 @@ export const economySchema = z
       pvpWagerCapPerMatch: price,
       pvpWagerCapPerDay: price,
     }),
+    /** What the energy button of the test tools gives. It works only while the game is being tried out (convex/testTools.ts). */
+    testTools: z.looseObject({ energyPerPress: price }),
     /** The total level that opens each thing (docs/decisions/2026-12-27-total-level-unlocks.md). */
     totalLevelUnlocks: z
       .looseObject({
@@ -76,6 +91,11 @@ export const economySchema = z
       if (typeof cost === "number" && cost >= day) {
         ctx.addIssue({ code: "custom", path: ["energyCosts", name], message: `must be less than one day's energy, which is ${day} (D-10)` });
       }
+    }
+    const { captureTry, captureBoosts } = energyCosts;
+    const dearestTry = captureTry.start + Math.max(...captureTry.byNewSkills) + BODY_PARTS.length * captureTry.perRareSkill + captureBoosts.reduce((sum, one) => sum + one, 0);
+    if (dearestTry >= day) {
+      ctx.addIssue({ code: "custom", path: ["energyCosts", "captureTry"], message: `with every boost must be less than one day's energy, which is ${day} (D-10)` });
     }
     if (!worldMovement) return;
     const { movesPerEnergy, runAwayMoves } = worldMovement;

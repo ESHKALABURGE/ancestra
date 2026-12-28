@@ -11,6 +11,7 @@ Agreed shared TypeScript types and automatic schema validators (Zod) for Players
 | `src/creatures.ts` | A class, a battle skill, a gene, and one owned creature |
 | `src/world.ts` | A region, a map and its tiles, the list of tile types, and a position in the world |
 | `src/encounter.ts` | A fight handed from the map to the battle |
+| `src/patchNotes.ts` | A patch note, and a release with its notes. The database never holds them |
 
 **"Skill" means two things in this game**, so in code they never share a name: a `LifeSkill` is Running or Cooking, and a `CreatureSkill` is a move in battle.
 

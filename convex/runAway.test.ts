@@ -93,7 +93,8 @@ async function inAFight(setUp: SetUp = {}, t: Game = emptyGame()) {
   const encounterId = await t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === playerId && !one.outcome)!;
-    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? 7 });
+    // One map next to the first one, where a group can be more than one creature (battle.md 2.5).
+    await ctx.db.patch(fight._id, { position: { ...fight.position, map: { x: 0, y: 1 } }, encounterRef: setUp.table ?? TEST_TABLE_IDS.threeHunters, seed: setUp.seed ?? 7 });
     if (setUp.purse) await ctx.db.patch(playerId, setUp.purse);
     return fight._id;
   });
@@ -282,7 +283,9 @@ test("whatever the player has to pay with, the view offers exactly what the serv
 test("a player may run away before the battle has started, for the same cost, and nothing is drawn or given", async () => {
   const fight = await inAFight();
   const teamBefore = await fight.team();
-  expect(await fight.view()).toEqual({
+  const { wild, ...told } = (await fight.view()) as NotStarted;
+  expect(wild!.length).toBeGreaterThan(1);
+  expect(told).toEqual({
     status: "notStarted",
     encounterId: fight.encounterId,
     kind: "wild",
@@ -294,7 +297,7 @@ test("a player may run away before the battle has started, for the same cost, an
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
   expect(await fight.player()).toMatchObject({ position: place, energy: 19 - COST });
-  // No battle was ever made for it, so no wild creature was drawn, and there is nothing to show or to play.
+  // No battle was ever made for it, so nothing of the wild creatures was saved, and there is nothing to show or to play.
   expect(await fight.battles()).toEqual([]);
   expect(await fight.view()).toBeNull();
   await expectNoEx(fight, teamBefore);

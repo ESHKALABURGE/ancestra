@@ -16,3 +16,6 @@ export const TASK_REWARDS = economy.taskRewards;
 
 /** The XP of each quest, by quest id. Use QUESTS in convex/lifeSkills.ts. */
 export const QUEST_REWARDS = economy.questRewards;
+
+/** What the test tools give, on the test server only (testTools.ts). */
+export const TEST_TOOLS = economy.testTools;

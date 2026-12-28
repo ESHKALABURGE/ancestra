@@ -1,9 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import type { CreatureSkill } from "../packages/contracts/src/index.ts";
 import {
-  legalMoves,
-  plainAttack,
   playMove,
   startBattleWithEvents,
   STARTING_BATTLE_RULES,
@@ -15,6 +12,7 @@ import {
   type Fighter,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { FIGHT_OPENING_MS } from "../packages/game-rules/src/battle/opening.ts";
 import { rulesForPvpFight } from "../packages/game-rules/src/battle/region-modifier.ts";
 import {
   afterRealMove,
@@ -35,14 +33,20 @@ import {
   fightRandom,
   MOVE_NOT_ALLOWED,
   moveRefusal,
-  PLAIN_ATTACK_NAME,
+  mustBeThisTurn,
+  movesOf,
+  plainAttackCard,
+  restOffer,
+  withMana,
+  type RestOffer,
   PLAYER_SIDE,
   UPCOMING_TURNS_SENT,
   type BattleSkillView,
+  type MoveView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
 import { namesOf } from "./creatures";
-import { discover, eventsFor, knownTo, revealedByEvents, shownSkillCard, skillCards, type Known, type SkillCard } from "./discovery";
+import { discover, eventsFor, knownTo, numbersIn, revealedByEvents, skillCards, type Known, type NumbersInBattle, type SkillCard } from "./discovery";
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema, type MATCH_FORFEIT_REASONS } from "./matchShape";
@@ -129,7 +133,7 @@ const isIn = (match: Pick<Match, "playerAId" | "playerBId">, playerId: PlayerId)
   match.playerAId === playerId || match.playerBId === playerId;
 
 /** The battle of a match as the battle rules read it. Null for a match that was forfeited before its first turn. */
-export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle as Battle | undefined) ?? null;
+export const battleInMatch = (match: Pick<Match, "battle">) => (match.battle ? withMana(match.battle as Battle) : null);
 /** Everything that has happened in a match's battle, oldest first. */
 export const eventsInMatch = (match: Pick<Match, "events">) => match.events as BattleEvent[];
 
@@ -349,12 +353,13 @@ async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number):
     events: played.events,
     randomDraws: random.used(),
     turnPlayerId: first,
-    turnBeganAt: now,
+    // The first turn's clock starts when the opening is over, so nobody loses seconds of their turn to it (1.1). A player
+    // who taps the opening away may move at once.
+    turnBeganAt: now + FIGHT_OPENING_MS,
     timedOutInARow: { ...NO_TIMED_OUT_TURNS },
   } satisfies Saved;
   matchSchema.parse(row);
   const begun = (await ctx.db.get(await ctx.db.insert("matches", row)))!;
-  // The first turn's clock starts now, as the match does (1.1).
   await startTurnTimer(ctx, begun);
   return begun;
 }
@@ -438,10 +443,10 @@ export async function beginDraftedMatch(ctx: MutationCtx, playerId: PlayerId, no
  * move does not.
  */
 export const move = mutation({
-  args: { skillId: v.string(), targetId: v.optional(v.string()) },
+  args: { skillId: v.string(), targetId: v.optional(v.string()), seen: v.optional(v.number()) },
   handler: async (
     ctx,
-    { skillId, targetId },
+    { skillId, targetId, seen: sawEvents },
   ): Promise<
     MatchStatus & {
       /** The number of the first event below, counting every event of the match from 0. */
@@ -466,6 +471,8 @@ export const move = mutation({
     }
     // Too late: this turn's time has run out. The server's timer skips it (convex/matchTimer.ts).
     if (match.turnBeganAt !== undefined && turnHasRunOut(match.turnBeganAt, now, MATCH_SETTINGS)) throw new ConvexError(TURN_RAN_OUT);
+    const before = eventsInMatch(match);
+    mustBeThisTurn(sawEvents, before);
 
     // The same checks, in the same words, as a move in a wild fight.
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -473,7 +480,6 @@ export const move = mutation({
     if (refusal) throw new ConvexError(refusal);
 
     const random = fightRandom(match.seed, match.randomDraws);
-    const before = eventsInMatch(match);
     let played: Played;
     try {
       const result = playMove(battle, chosen, MATCH_RULES, random.next);
@@ -541,15 +547,20 @@ export interface MatchCreatureView {
   /** Health left, and its full Health. */
   health: number;
   fullHealth: number;
+  /** The mana it holds, and what a full bar holds (battle.md 7.2). Sent for every creature, to both players. */
+  mana: number;
+  fullMana: number;
   defeated: boolean;
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * Its five skills, in body-part order. For the player's own creature each says how many of its own turns
-   * until it is ready (0 when it is ready). For the other player's creature `waitTurns` is always null, and a
-   * skill this player has not discovered is a "?" card that says only which body part it is (#197).
+   * Its five skills, in body-part order. For the player's own creature each says the mana it costs. For
+   * the other player's creature, a skill this player has not discovered is a "?" card that says only which body part
+   * it is, and not what it costs (#197).
    */
-  skills: (SkillCard & { waitTurns: number | null })[];
+  skills: SkillCard[];
+  /** The plain attack as this creature does it, to plan with while the other player chooses. Only for the player's own. */
+  plainAttack?: BattleSkillView;
 }
 
 /** Everything the match screen is told. */
@@ -575,9 +586,11 @@ export type MatchView =
       creatures: MatchCreatureView[];
       /**
        * Whose turn it is. Null once the match is over.
-       * `moves` is what the creature may play, each skill that is ready and the plain attack, with the
+       * `moves` is what the creature may play, each skill it can pay for and the plain attack, with the
        * creatures each may be aimed at (null when the skill takes no chosen target). It is sent ONLY to the
        * player whose turn it is: for the other player `moves` is null.
+       * `rest` is the other thing it may always do: send "rest" as the skill, with no target (battle.md 7.2). It is
+       * sent only to the player whose turn it is too.
        * `beganAt` is when this turn began, and `endsAt` is when its time runs out, both in milliseconds by
        * the server's clock (1.1). They are moments, not a countdown: the screen works out what is left. If
        * nothing has been played by `endsAt` the server skips the turn by itself, and a move sent at or after
@@ -590,7 +603,8 @@ export type MatchView =
         yours: boolean;
         beganAt: number;
         endsAt: number;
-        moves: (BattleSkillView & { targets: string[] | null })[] | null;
+        moves: MoveView[] | null;
+        rest: RestOffer | null;
       } | null;
       /** How many seconds every turn has (1.1). A setting. */
       turnSeconds: number;
@@ -624,11 +638,11 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * creatures and the other player's alike.
  *
  * The other player's creature is sent with five cards, as the draft already showed them (`asDraftCreature` in
- * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other. How long
- * each still waits is not sent. Never sent for any creature: its genes, stats, turn bar or EX points.
+ * convex/draft.ts): the real card for a skill this player has discovered, and a "?" card for any other, which
+ * does not say what the skill costs. Never sent for any creature: its genes, stats, turn bar or EX points.
  * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.
  */
-function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks): MatchCreatureView {
+function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks, numbers: NumbersInBattle): MatchCreatureView {
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -639,25 +653,13 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
     className: classNameOf(classId),
     health: fighter.health,
     fullHealth: fighter.stats.health,
+    mana: fighter.mana,
+    fullMana: MATCH_RULES.settings.mana.full,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
-    skills: skillCards(known, fighter, yours, links).map((card) => ({
-      ...card,
-      waitTurns: yours && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
-    })),
+    skills: skillCards(known, fighter, yours, links, numbers),
+    ...(yours ? { plainAttack: plainAttackCard(MATCH_RULES, fighter.id, numbers) } : {}),
   };
-}
-
-/** What the creature whose turn it is may play, as the wild battle screen is told it (`view` in convex/battles.ts). */
-function movesOf(battle: Battle, actor: Fighter, links: PictureLinks): (BattleSkillView & { targets: string[] | null })[] {
-  return legalMoves(battle, MATCH_RULES).map(({ skillId, targets }) => {
-    const own: CreatureSkill | undefined = actor.skills.find((skill) => skill.id === skillId);
-    const { target, effects } = plainAttack(MATCH_RULES.settings);
-    const skill = own
-      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
-      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
-    return { ...skill, targets };
-  });
 }
 
 async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEvent: number | undefined): Promise<MatchView> {
@@ -679,6 +681,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
   const fighters = battle?.fighters ?? [];
   const links = await pictureLinks(viewer, fighters.flatMap((fighter) => fighter.skills), known, { kind: "match", id: match._id });
   const names = await namesOf(ctx, fighters.map((fighter) => fighter.id as Id<"creatures">));
+  const numbers = battle && numbersIn(battle, MATCH_RULES, known, youAre);
   return {
     status: match.result ? "over" : "going",
     matchId: match._id,
@@ -689,7 +692,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
     size: draft.size,
     wager: draft.wager,
     startedAt: match.startedAt,
-    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id), links)),
+    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id), links, numbers!)),
     turn: going
       ? {
           creatureId: actor.id,
@@ -698,7 +701,8 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
           beganAt: match.turnBeganAt!,
           endsAt: turnEndsAt(match.turnBeganAt!, MATCH_SETTINGS),
           // The legal moves and targets go only to the player whose turn it is.
-          moves: actor.side === youAre ? movesOf(battle, actor, links) : null,
+          moves: actor.side === youAre ? movesOf(battle, MATCH_RULES, actor, links, numbers!) : null,
+          rest: actor.side === youAre ? restOffer(actor, MATCH_RULES) : null,
         }
       : null,
     turnSeconds: MATCH_SETTINGS.turnSeconds,

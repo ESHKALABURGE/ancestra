@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { breakpoints, colors, cssVariables, MIN_TAP_TARGET, PIXEL_SCALES } from "./tokens";
+import { lookVariables } from "./looks";
 import { kitCss } from "./styles";
 
 function luminance(hex: string): number {
@@ -56,7 +57,7 @@ describe("tokens", () => {
 
 describe("stylesheet", () => {
   test("every var() the stylesheet uses is defined", () => {
-    const defined = new Set(Object.keys(cssVariables()));
+    const defined = new Set([...Object.keys(cssVariables()), ...Object.keys(lookVariables("cream"))]);
     defined.add("--anc-stat-color");
     defined.add("--anc-tilt-x");
     defined.add("--anc-tilt-y");

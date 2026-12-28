@@ -1,7 +1,7 @@
 {
   "id": "locked-region-shallow-water",
   "regionId": "locked-region",
-  "sharpness": 0.8,
+  "sharpness": 0.7,
   "captureModifier": 0,
   "exValue": 10,
   "exGenes": 0,

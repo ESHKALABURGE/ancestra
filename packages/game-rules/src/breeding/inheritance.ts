@@ -58,6 +58,28 @@ export function mutationChance(first: Parent, second: Parent, settings: Inherita
 }
 
 /**
+ * Every skill a mutation could put in the place of `flipped`: the same part and the same class, the same tier or
+ * lower, and not rare (1.2).
+ */
+export const mutationFits = (flipped: CreatureSkill, skills: readonly CreatureSkill[]): CreatureSkill[] =>
+  skills.filter(
+    (skill) =>
+      skill.id !== flipped.id &&
+      skill.part === flipped.part &&
+      skill.classId === flipped.classId &&
+      skill.tier <= flipped.tier &&
+      !skill.rare,
+  );
+
+/** The skill a parent carries on one part. An error when there is no such skill for that part. */
+export function geneOn(parent: Parent, part: BodyPart, byId: ReadonlyMap<string, CreatureSkill>): CreatureSkill {
+  const skill = byId.get(parent.genes[part]);
+  if (!skill) throw new Error(`No skill has the id ${parent.genes[part]}.`);
+  if (skill.part !== part) throw new Error(`The skill ${skill.id} does not belong on the ${part}.`);
+  return skill;
+}
+
+/**
  * Works out an offspring's five genes.
  *
  * For each part the coin flip goes first and picks a parent. The mutation roll goes second
@@ -76,32 +98,18 @@ export function breedOffspring(
 ): Offspring {
   const chance = mutationChance(first, second, settings);
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
-  const geneOf = (parent: Parent, part: BodyPart): CreatureSkill => {
-    const skill = byId.get(parent.genes[part]);
-    if (!skill) throw new Error(`No skill has the id ${parent.genes[part]}.`);
-    if (skill.part !== part) throw new Error(`The skill ${skill.id} does not belong on the ${part}.`);
-    return skill;
-  };
 
   const genes = {} as Genes;
   const flips = {} as Offspring["flips"];
   const mutatedParts: BodyPart[] = [];
   for (const part of BODY_PARTS) {
-    const fromFirst = geneOf(first, part);
-    const fromSecond = geneOf(second, part);
+    const fromFirst = geneOn(first, part, byId);
+    const fromSecond = geneOn(second, part, byId);
     flips[part] = random() < 0.5 ? "first" : "second";
     let gene = flips[part] === "first" ? fromFirst : fromSecond;
 
     if (random() < chance) {
-      const flipped = gene;
-      const fits = skills.filter(
-        (skill) =>
-          skill.id !== flipped.id &&
-          skill.part === part &&
-          skill.classId === flipped.classId &&
-          skill.tier <= flipped.tier &&
-          !skill.rare,
-      );
+      const fits = mutationFits(gene, skills);
       if (fits.length > 0) {
         gene = fits[randomIndex(random, fits.length)];
         mutatedParts.push(part);

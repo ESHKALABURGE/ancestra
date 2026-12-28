@@ -42,6 +42,11 @@ test("every creature is named by its side, its class and its place on its side",
   });
 });
 
+test("a boss is called by its own name alone, and its helpers keep their places", () => {
+  const boss = { ...creature("wild-1", "wild", "Cedar"), name: "Old Test" };
+  expect(creatureNames([boss, creature("wild-2", "wild", "Cedar")])).toEqual({ "wild-1": "Old Test", "wild-2": "Wild Cedar 2" });
+});
+
 test("two creatures of the same class never share a name, on one side or across the two", () => {
   const same = ["a", "b", "c"].flatMap((id) => [creature(`mine-${id}`, "player", "Alder"), creature(`wild-${id}`, "wild", "Alder")]);
   const given = Object.values(creatureNames(same));
@@ -273,6 +278,14 @@ const SENTENCES: [string, BattleEvent, string][] = [
     { type: "recovery", byId: "mine-b", skillId: "made-up-mend", targetId: "mine-b", amount: 8, healthLeft: 98 },
     "Your Birch 2 recovered 8 Health. It has 98 Health now.",
   ],
+  ["mana given to a friend", { type: "manaGained", ...from, targetId: "mine-b", amount: 2, manaLeft: 7 }, "Your Birch 2 gained 2 mana. It has 7 mana now."],
+  [
+    "mana that found a full bar",
+    { type: "effectDidNothing", ...from, targetId: "mine-b", effect: "mana", reason: "fullMana" },
+    "Mana did nothing: Your Birch 2 already has full mana.",
+  ],
+  ["Rest", { type: "rested", creatureId: "mine-b", amount: 2, manaLeft: 7 }, "Your Birch 2 rested and gained 2 mana. It has 7 mana now."],
+  ["Rest on a full bar", { type: "rested", creatureId: "mine-b", amount: 0, manaLeft: 10 }, "Your Birch 2 rested. Its mana was already full."],
   ["the player's side winning", { type: "ended", winner: "player" }, "The fight is over. Your team won."],
   ["the wild side winning", { type: "ended", winner: "wild" }, "The fight is over. The wild creatures won."],
 ];
@@ -297,6 +310,8 @@ test("every kind of event, every reason an effect did nothing and every reason o
     suddenDeathDamage: true,
     damageOverTime: true,
     recovery: true,
+    manaGained: true,
+    rested: true,
     ended: true,
   };
   const didNothing: Record<DidNothingReason, true> = {
@@ -306,6 +321,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     strongerAlreadyThere: true,
     nothingToRemove: true,
     fullHealth: true,
+    fullMana: true,
     targetDefeated: true,
     noEnemyChosen: true,
   };
@@ -329,7 +345,7 @@ test("no sentence shows an id, and every sentence ends as a sentence", () => {
 });
 
 test("how a fight ended is told in plain words, with the daily reset named when it ended the fight", () => {
-  expect(resultWords("win", "played")).toBe("You won. You stay where you are.");
+  expect(resultWords("win", "played")).toBe("You won.");
   expect(resultWords("loss", "played")).toBe("You lost, and woke up at an entrance of this map.");
   expect(resultWords("fled", "played")).toBe("You ran away. You stay where you are.");
   expect(resultWords("loss", "reset")).toBe(
@@ -344,16 +360,16 @@ test("running away says what it costs", () => {
 
 test("a boss's entry cost is said in plain words, whether or not the player can pay it", () => {
   expect(entryCostWords({ energy: 20, canPay: true })).toBe(
-    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back.",
+    "It costs 20 energy, win or lose.",
   );
   expect(entryCostWords({ energy: 20, canPay: false })).toBe(
-    "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
+    "It costs 20 energy. You do not have that much yet.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
   // Once today's fight is used, when the next one opens matters and the cost does not.
   for (const canPay of [true, false]) {
     expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
-      "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.",
+      "You fought this boss today. You can again from 03:00.",
     );
   }
 });
@@ -376,7 +392,7 @@ test("a skill card the player may read says its part, its name, what it does and
 test("a skill the player has not discovered shows only its body part and a ?", () => {
   expect(skillCardWords({ hidden: true, part: "crown" }, PARTS)).toBe("Crown: ?");
   // Whatever else arrived with a "?" card is never put into words.
-  const withMore = { hidden: true as const, part: "tail" as const, key: "hidden:wild-1:tail", waitTurns: null };
+  const withMore = { hidden: true as const, part: "tail" as const, key: "hidden:wild-1:tail" };
   expect(skillCardWords(withMore, PARTS)).toBe("Tail: ?");
 });
 

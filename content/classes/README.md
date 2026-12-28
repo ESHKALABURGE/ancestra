@@ -14,13 +14,12 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 | `part` | The body part. Each class has five skills for each of the five parts. |
 | `tier` | 1 is common, 2 is uncommon, 3 is rare. |
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
+| `cost` | How much mana the skill costs, from 0 to 10. The EX version costs the same. The content check asks for it on every skill. |
 | `target` | Who the skill is used on. The EX version always has the same target. |
 | `description`, `exDescription` | What the skill does, and what EX adds, in plain words. They hold no numbers, so they can never disagree with the data. |
 | `originStory` | Where the skill comes from: one or two short sentences about the ancestor. The rules are in `docs/design/creatures.md` section 1.6. It is optional in the shared shape. No screen shows it yet (#501). |
 | `effects`, `exEffects` | One or two effects from the menu (`docs/design/battle.md` section 7). A rare skill may have up to four. `exEffects` is the whole EX skill, not only the part that is added. |
 | `strongerIf` | A combo, on the few skills that have one. See below. |
-
-Waiting times are not in the file. They follow from the tier and the effects (#24).
 
 ## Who an effect lands on
 
@@ -33,6 +32,8 @@ A skill has one `target`, but some skills attack an enemy and also help the crea
 So one skill never both attacks an enemy and helps a different friend.
 
 Harmful effects are Strike, Sweep, Flurry, Damage over time, Stun, Speed down and Expose. The others are helpful, including Provoke, which makes enemies attack the creature that has it.
+
+**Two effects on a skill for the whole team leave its user out:** Invisible and Mana. They go to the teammates. A creature that fights alone still gets the mana itself.
 
 ## Combos: `strongerIf`
 
@@ -63,13 +64,75 @@ Damage over time may say `"kind": "burn"` or `"kind": "poison"`. A creature can 
 | Heal, Shield | Points of Health given or soaked up. |
 | Recovery | Points of Health in total, shared equally between its turns. |
 | Speed, Empower, Expose | Percent. 25 means 25% more, or 25% less for Speed down. |
+| Mana | Points of mana for each creature that gets it. |
 
 `turns` counts the turns of the creature that has the effect. When a creature puts an effect on itself, the turn it does so does not count.
 
+## Mana
+
+The rules of the battle are in `docs/design/battle.md` section 7.3. A creature starts with 3 mana, gains 2 on each of its turns and holds at most 10. So it has 5 on its first turn, and about 2 to spend on every turn after that. Resting gives 2 more, but costs the turn.
+
+**What a class does with its mana is what makes it play differently.** Give each class one style, and let its skills serve it:
+
+| Class | Its style |
+|---|---|
+| Emberoth | Spends early. A cheap fire, then a hit on what burns. |
+| Thalune | Feeds the team with mana and healing. |
+| Gravorn | Saves behind a shield, then lands one heavy blow. |
+| Zephyrn | Lives on cheap, quick moves. |
+| Noctharn | Poisons cheaply, hides while it saves, then strikes. |
+| Briaroth | Slows the enemy, which then has fewer turns and less mana. |
+
+**What a skill costs:**
+
+| It does | Cost |
+|---|---|
+| Very little, or gives mana and little else | 0 |
+| One light thing, or a hit that is strong only after another skill | 1 |
+| One ordinary thing | 2 or 3 |
+| Two good things, a strong hit, or something for a whole team | 4 or 5 |
+| Stuns, or hits every enemy hard | 1 or 2 more than it would cost without that |
+| A blow worth saving for | 6 to 8 |
+
+- **Every body part needs a cheap skill among its common ones,** and every class one or two that cost nothing, so a new creature has a good first turn.
+- **Every class needs something worth saving for,** a skill that costs 5 or more on several of its parts. Otherwise nobody ever rests.
+- **A fast creature has more turns, so also more mana.** Keep the hits of a fast class smaller, and do not give it more mana skills than the others.
+
+**Skills that give mana.** The content check holds every skill to the first two:
+
+- **After its cost, a skill gives at most 2,** as much as Rest. For the team, count both teammates.
+- **At most 3 to one friend** from one use, and 4 to each teammate.
+- **Nothing takes mana from an enemy.**
+- **Give it a second effect.** Moving mana around is hardly worth a turn by itself. In test fights a skill that only fed the team was the best move 2 or 3 times in 100. With some healing it was the best move about 1 time in 6.
+- **One to three such skills in a class** are enough, and up to five in the class that feeds the team.
+
+## What a skill is worth
+
+Count points to see whether a skill fits its cost. **A skill is worth 10 points, and 5 more for each mana it costs.**
+
+| Effect | Points |
+|---|---|
+| Strike, Sweep, Flurry | Its strength |
+| Damage over time, Heal | 0.9 for each strength |
+| Shield, Recovery | 0.8 for each strength |
+| Expose | 0.7 for each percent |
+| Speed up or down | 0.55 for each percent |
+| Empower | 0.5 for each percent |
+| Mana | 5 for each mana given |
+| Stun | 20 |
+| Invisible | 15 |
+| Provoke | 8 |
+| Cleanse | 6 |
+
+- **On all enemies or the whole team, count it 2.2 times.**
+- **A combo counts for 40% of its bonus,** because it does not always work. A hit of 15 that can be twice as strong is worth 21.
+- **A common skill** is within 10 points of what it costs, **an uncommon** 0 to 20 points above it, and **a rare** 15 to 45 points above it. So a rarer skill is better, but a common one with the right plan is still worth its place.
+- The points only find skills that are far off. Fights played by the computer decide.
+
 ## Rules for designing a skill
 
-- **No two skills do the same thing**, across all the classes. The same effect on a different target counts as different: Spark Trail speeds up its user, and Comet Tail speeds up a friend.
+- **No two skills do the same thing**, across all the classes. The same effect on a different target counts as different: Pebble Coat shields its user, and Dew Veil shields a friend.
 - **EX is the same skill with one extension** (#24). Nothing the normal skill does gets weaker or goes away.
 - **EX is slightly stronger.** In test fights it should win about 2 more fights in 100, and never more than about 4.
-- **A rare skill does something special.** It has up to four effects, usually reaches a whole team, and waits 4 turns. It should feel different, not only have bigger numbers.
-- **It still does not win alone.** In test fights a common skill sits near 48 wins in 100, an uncommon near 50 and a rare near 53.
+- **A rare skill does something special.** It has up to four effects, usually reaches a whole team, and costs 4 mana or more. It should change how its class plays, not only have bigger numbers.
+- **It still does not win alone.** In test fights three against three, a common or uncommon skill sits near 49 wins in 100 and a rare near 55.

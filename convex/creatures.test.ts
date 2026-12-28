@@ -71,6 +71,7 @@ test("a player sees their creature with its class, purity, stats and five skills
       name: "Placeholder Blue Arms 1",
       description: "Made-up words of Placeholder Blue Arms 1.",
       target: "oneEnemy",
+      cost: 2,
       effects: [{ effect: "strike", strength: 25 }],
       classId: "placeholder-blue",
       rare: false,

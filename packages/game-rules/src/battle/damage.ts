@@ -71,7 +71,23 @@ export interface HitToAdjust {
  * Adjustments apply to hits, and once to damage over time as it lands (creatures.md 6.4). They never apply
  * to sudden death.
  */
-export type DamageAdjustment = (hit: HitToAdjust) => number;
+export interface DamageAdjustment {
+  (hit: HitToAdjust): number;
+  /**
+   * What the player is told changed the damage, when this sits on the creature that hits. An adjustment that only
+   * looks at the creature that is hit has none, because it never changes the attacker's own numbers (`real-numbers.ts`).
+   */
+  cause?: (hit: HitToAdjust) => AdjustmentCause;
+}
+
+/** What changed a creature's own numbers. */
+export type AdjustmentCause =
+  /** Empower on the creature, and the creature and skill that put it there. No skill when the rules themselves did. */
+  | { kind: "empower"; byId: string; skillId: string | null }
+  /** The creature's own class effect, by its id. */
+  | { kind: "classEffect"; effectId: string }
+  /** The region the fight is in. */
+  | { kind: "region" };
 
 /**
  * Turns the shares from every adjustment on one hit into the number the damage is multiplied by.

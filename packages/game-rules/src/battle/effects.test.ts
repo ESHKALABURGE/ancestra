@@ -7,12 +7,13 @@ import {
   effectsOn,
   eventsOf,
   frozen,
-  noWaits,
+  plentyOfMana,
   of,
   play,
   rest,
   restUntil,
   rules,
+  rulesWith,
   speedOf,
   start,
   testSkill,
@@ -94,7 +95,7 @@ describe("Heal", () => {
     battle = rest(battle).battle;
     battle = play(battle, PLAIN_ATTACK_ID, "me").battle;
     const { battle: after, events } = play(battle, HEAL, "me");
-    expect(eventsOf(events, "heal")[0]).toMatchObject({ amount: 15, healthLeft: 100 });
+    expect(eventsOf(events, "heal")[0]).toMatchObject({ amount: 10, healthLeft: 100 });
     expect(of(after, "me").health).toBe(100);
   });
 
@@ -125,11 +126,11 @@ describe("Shield", () => {
   test("keeps what is left for the next hit", () => {
     let battle = play(duel(), SHIELD).battle;
     const first = play(battle, PLAIN_ATTACK_ID, "me");
-    expect(eventsOf(first.events, "damage")[0]).toMatchObject({ amount: 15, absorbed: 15, healthLost: 0, healthLeft: 100 });
-    expect(of(first.battle, "me").effects[0]).toMatchObject({ kind: "shield", size: 10 });
+    expect(eventsOf(first.events, "damage")[0]).toMatchObject({ amount: 10, absorbed: 10, healthLost: 0, healthLeft: 100 });
+    expect(of(first.battle, "me").effects[0]).toMatchObject({ kind: "shield", size: 15 });
     battle = rest(first.battle).battle;
-    const second = play(battle, PLAIN_ATTACK_ID, "me");
-    expect(eventsOf(second.events, "damage")[0]).toMatchObject({ amount: 15, absorbed: 10, healthLost: 5, healthLeft: 95 });
+    const second = play(battle, PLAIN_ATTACK_ID, "me", rulesWith({ plainAttackStrength: 20 }));
+    expect(eventsOf(second.events, "damage")[0]).toMatchObject({ amount: 20, absorbed: 15, healthLost: 5, healthLeft: 95 });
   });
 
   test("expires after the turns it lasts, counted in its creature's own turns", () => {
@@ -255,18 +256,18 @@ describe("Stun", () => {
   });
 
   test("a stunned creature cannot be stunned again until it has taken a real turn", () => {
-    const first = play(duel(), STUN, "foe", noWaits);
+    const first = play(duel(), STUN, "foe", plentyOfMana);
     expect(eventsOf(first.events, "turnLost")).toHaveLength(1);
     // The foe has lost one turn and has not had a real one since.
-    const second = play(first.battle, STUN, "foe", noWaits);
+    const second = play(first.battle, STUN, "foe", plentyOfMana);
     expect(eventsOf(second.events, "effectDidNothing")).toEqual([
       { type: "effectDidNothing", byId: "me", skillId: STUN, targetId: "foe", effect: "stun", reason: "cannotBeStunnedYet" },
     ]);
     expect(eventsOf(second.events, "turnLost")).toEqual([]);
     expect(second.battle.actorId).toBe("foe");
     // After its real turn it can be stunned again.
-    const afterRealTurn = rest(second.battle, noWaits).battle;
-    const third = play(afterRealTurn, STUN, "foe", noWaits);
+    const afterRealTurn = rest(second.battle, plentyOfMana).battle;
+    const third = play(afterRealTurn, STUN, "foe", plentyOfMana);
     expect(eventsOf(third.events, "turnLost")).toHaveLength(1);
   });
 
@@ -422,22 +423,22 @@ describe("Invisible", () => {
   });
 
   test("rule 2: it must be targetable for one full turn of its own before it can be invisible again", () => {
-    let battle = play(twoOnOne(), INVISIBLE, undefined, noWaits).battle; // a hides on its first turn
-    battle = restUntil(battle, "a", noWaits).battle;
-    battle = rest(battle, noWaits).battle; // its second turn: the invisibility ends
+    let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle; // a hides on its first turn
+    battle = restUntil(battle, "a", plentyOfMana).battle;
+    battle = rest(battle, plentyOfMana).battle; // its second turn: the invisibility ends
     expect(effectsOn(battle, "a")).toEqual([]);
     // A teammate cannot hide it again straight away.
-    const byAlly = applyEffect(battle, "a", effect("invisible", 0, 1, "b"), noWaits);
+    const byAlly = applyEffect(battle, "a", effect("invisible", 0, 1, "b"), plentyOfMana);
     expect(byAlly.events).toEqual([
       { type: "effectDidNothing", byId: "b", skillId: null, targetId: "a", effect: "invisible", reason: "mustBeSeenFirst" },
     ]);
     // Nor can it hide itself on its third turn, which is the full turn it must be seen for.
-    battle = restUntil(battle, "a", noWaits).battle;
-    const third = play(battle, INVISIBLE, undefined, noWaits);
+    battle = restUntil(battle, "a", plentyOfMana).battle;
+    const third = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(eventsOf(third.events, "effectDidNothing")[0]).toMatchObject({ reason: "mustBeSeenFirst" });
     // On its fourth turn it can.
-    battle = restUntil(third.battle, "a", noWaits).battle;
-    const fourth = play(battle, INVISIBLE, undefined, noWaits);
+    battle = restUntil(third.battle, "a", plentyOfMana).battle;
+    const fourth = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(effectsOn(fourth.battle, "a")).toEqual(["invisible"]);
   });
 
@@ -499,9 +500,9 @@ describe("Invisible", () => {
   });
 
   test("rule 4: Invisible removes Provoke from the creature it lands on", () => {
-    let battle = play(twoOnOne(), PROVOKE, undefined, noWaits).battle;
-    battle = restUntil(battle, "a", noWaits).battle;
-    const { battle: after, events } = play(battle, INVISIBLE, undefined, noWaits);
+    let battle = play(twoOnOne(), PROVOKE, undefined, plentyOfMana).battle;
+    battle = restUntil(battle, "a", plentyOfMana).battle;
+    const { battle: after, events } = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(events.slice(1)).toEqual([
       { type: "effectRemoved", targetId: "a", effect: "provoke", reason: "cancelled", byId: "a", skillId: INVISIBLE },
       { type: "effectApplied", byId: "a", skillId: INVISIBLE, targetId: "a", effect: "invisible", size: 0, turns: 1 },
@@ -510,10 +511,10 @@ describe("Invisible", () => {
   });
 
   test("rule 4: Provoke removes Invisible from the creature it lands on", () => {
-    let battle = play(twoOnOne(), INVISIBLE, undefined, noWaits).battle;
-    battle = restUntil(battle, "a", noWaits).battle;
+    let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle;
+    battle = restUntil(battle, "a", plentyOfMana).battle;
     expect(effectsOn(battle, "a")).toEqual(["invisible"]);
-    const { battle: after, events } = play(battle, PROVOKE, undefined, noWaits);
+    const { battle: after, events } = play(battle, PROVOKE, undefined, plentyOfMana);
     expect(events.slice(1)).toEqual([
       { type: "effectRemoved", targetId: "a", effect: "invisible", reason: "cancelled", byId: "a", skillId: PROVOKE },
       { type: "effectApplied", byId: "a", skillId: PROVOKE, targetId: "a", effect: "provoke", size: 0, turns: 2 },
@@ -522,14 +523,14 @@ describe("Invisible", () => {
   });
 
   test("rule 2 still holds when Provoke ended the invisibility: the turn it ended in is not a full turn of being seen", () => {
-    let battle = play(twoOnOne(), INVISIBLE, undefined, noWaits).battle;
-    battle = restUntil(battle, "a", noWaits).battle;
-    battle = play(battle, PROVOKE, undefined, noWaits).battle; // its second turn: Provoke ends the invisibility
-    battle = restUntil(battle, "a", noWaits).battle;
-    const third = play(battle, INVISIBLE, undefined, noWaits);
+    let battle = play(twoOnOne(), INVISIBLE, undefined, plentyOfMana).battle;
+    battle = restUntil(battle, "a", plentyOfMana).battle;
+    battle = play(battle, PROVOKE, undefined, plentyOfMana).battle; // its second turn: Provoke ends the invisibility
+    battle = restUntil(battle, "a", plentyOfMana).battle;
+    const third = play(battle, INVISIBLE, undefined, plentyOfMana);
     expect(eventsOf(third.events, "effectDidNothing")[0]).toMatchObject({ reason: "mustBeSeenFirst" });
-    battle = restUntil(third.battle, "a", noWaits).battle;
-    expect(effectsOn(play(battle, INVISIBLE, undefined, noWaits).battle, "a")).toEqual(["invisible"]);
+    battle = restUntil(third.battle, "a", plentyOfMana).battle;
+    expect(effectsOn(play(battle, INVISIBLE, undefined, plentyOfMana).battle, "a")).toEqual(["invisible"]);
   });
 });
 
@@ -596,10 +597,10 @@ describe("Empower or expose", () => {
   });
 
   test("a skill can strike and then expose, and the next hit is the bigger one", () => {
-    const first = play(duel({}, { health: 1000 }), STRIKE_AND_EXPOSE, "foe", noWaits);
+    const first = play(duel({}, { health: 1000 }), STRIKE_AND_EXPOSE, "foe", plentyOfMana);
     expect(eventsOf(first.events, "damage")[0].amount).toBe(40);
     expect(eventsOf(first.events, "effectApplied")[0]).toMatchObject({ effect: "expose", size: 15, turns: 2, targetId: "foe" });
-    const second = play(rest(first.battle).battle, STRIKE_AND_EXPOSE, "foe", noWaits);
+    const second = play(rest(first.battle, plentyOfMana).battle, STRIKE_AND_EXPOSE, "foe", plentyOfMana);
     expect(eventsOf(second.events, "damage")[0].amount).toBe(46);
   });
 });
@@ -657,7 +658,7 @@ describe("the same effect does not stack", () => {
   test("a shield is as strong as what it can still absorb", () => {
     let battle = play(duel(), SHIELD).battle; // 25
     battle = play(battle, PLAIN_ATTACK_ID, "me").battle; // 10 left
-    const { battle: after } = play(battle, TEAM_SHIELD, undefined, noWaits); // 15
+    const { battle: after } = play(battle, TEAM_SHIELD, undefined, plentyOfMana); // 15
     expect(of(after, "me").effects).toHaveLength(1);
     expect(of(after, "me").effects[0]).toMatchObject({ kind: "shield", size: 15 });
   });

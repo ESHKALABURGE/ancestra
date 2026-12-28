@@ -1,8 +1,10 @@
 import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
 import { BODY_PARTS, creatureClassSchema, type Economy, economySchema, lifeSkillFileSchema, questFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { manaProblems } from "../packages/game-rules/src/creature/mana-limits.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { sideEntranceProblems } from "./entrance-checks.ts";
+import { isPatchNoteFile, patchNoteProblems, type PictureExists } from "./patch-note-checks.ts";
 import { questProblems, taskProblems } from "./task-checks.ts";
 
 export interface ContentFile {
@@ -27,10 +29,12 @@ const SHAPES = {
 type Folder = keyof typeof SHAPES;
 type Parsed = { [F in Folder]: { path: string; data: z.infer<(typeof SHAPES)[F]> }[] };
 
-export function checkContent(files: ContentFile[]): CheckResult {
+/** `pictureExists` answers for the pictures of patch notes. Left out, only how they are written is checked. */
+export function checkContent(files: ContentFile[], pictureExists?: PictureExists): CheckResult {
   const problems: string[] = [];
   const unchecked: string[] = [];
   const parsed: Parsed = { regions: [], classes: [], skills: [], quests: [] };
+  const patchNotes: { path: string; data: unknown }[] = [];
   let economy: Economy | undefined;
 
   for (const { path, text } of files) {
@@ -50,6 +54,10 @@ export function checkContent(files: ContentFile[]): CheckResult {
       const result = economySchema.safeParse(data);
       if (result.success) economy = result.data;
       else report(result.error);
+      continue;
+    }
+    if (isPatchNoteFile(path)) {
+      patchNotes.push({ path, data });
       continue;
     }
     const folder = path.split("/")[0];
@@ -109,11 +117,14 @@ export function checkContent(files: ContentFile[]): CheckResult {
   }
   problems.push(...taskProblems(parsed.skills, economy), ...questProblems(parsed.quests, economy));
   problems.push(...sideEntranceProblems(parsed.regions));
+  problems.push(...patchNoteProblems(patchNotes, pictureExists));
   // A new player's first creature is drawn from the common skills of the class they pick (#48).
   for (const { path, data } of parsed.classes) {
     for (const part of BODY_PARTS) {
       if (!starterSkills(data, part).length) problems.push(`${path}: no common skill (tier 1) for the ${part}, so a starter cannot be drawn`);
     }
+    // What a skill costs, and the most mana it may give (docs/design/battle.md 7.2).
+    for (const skill of data.skills) problems.push(...manaProblems(skill).map((problem) => `${path}: ${skill.id} ${problem}`));
   }
   return { problems, unchecked };
 }

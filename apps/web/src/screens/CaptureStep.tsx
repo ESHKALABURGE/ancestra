@@ -1,17 +1,14 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, CreatureAvatar, PixelIcon, playCapturePulse, playUiClick, type CreatureSpritePart } from "../ui-kit";
-import { resolveDefaultClassParts, useBattleScreenStyles } from "./battleScreenStyles";
+import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart, picture } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
+import { resolveDefaultClassParts } from "./battleScreenStyles";
 import {
   attemptWords,
-  boostPricesWords,
-  boostSureWords,
-  boostYesWords,
   cannotPayWords,
-  CAPTURE_LEAD,
+  captureLead,
   CAUGHT,
-  choiceLabel,
   choiceSpokenName,
   energyWords,
   GAMBLE_RULES,
@@ -22,23 +19,74 @@ import {
   leaveRestSureWords,
   LEFT,
   LEFT_BEHIND,
+  priceMarks,
+  priceWords,
+  TOO_LITTLE_ENERGY,
+  trySureWords,
+  tryYesWords,
   leftBehindWords,
   leftWords,
-  NOTHING_LEFT,
   ROLLING,
   TRY_OR_LEAVE,
+  YOUR_CHANCE,
+  type CapturePrice,
+  type CaptureResult,
   type CaptureView,
 } from "./captureWords";
 import { ConfirmButton } from "./ConfirmButton";
+import { PART_NAMES } from "./CreatureDetails";
+import { fightCardOf, type FightSkill } from "./FightStage";
+import { celebrate } from "./moments/moments";
+import { useCreatureChoices } from "./teamChoice";
 
-// Daylight Shrine post-victory capture step (cards #107, #111).
-// Design: docs/design/capture.md; server: convex/capture.ts.
+// Catching what was beaten, after a win (docs/design/capture.md; the server is convex/capture.ts).
 //
-// Sits inside the battle screen's victory shrine. Everything shown comes directly from the server's
-// `api.capture.view`: eligible wild creatures, boost tier labels and prices, and attempt outcomes.
-// The browser never computes or reveals numeric odds or rolls.
+// Everything shown comes from the server's `api.capture.view`: the creatures, the word for the chance, the prices
+// and how each try went. The browser never works out or shows a chance in numbers.
 
-const BOOST_PIPS = [1, 2, 3] as const;
+const BOOSTS = [1, 2, 3] as const;
+
+/** What a wild creature is made of, as far as the player has seen it: worth knowing before paying for it. */
+function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classId: string }) {
+  if (skills.length === 0) return null;
+  return (
+    <ul className="anc-cap-skills">
+      {skills.map((card, index) => {
+        const seen = !card.hidden && !isUndiscoveredSkillCard(card);
+        const facts = seen ? fightCardOf(card, classId) : null;
+        const part = card.part ? PART_NAMES[card.part] : "";
+        const words = facts ? [facts.name, rarityName(facts.level), card.hidden || !card.ex ? null : "EX"].filter(Boolean).join(", ") : `${part}: ?`;
+        return (
+          <li key={card.part ?? index} title={words}>
+            <span aria-hidden="true" className={cx("anc-square", facts && !card.hidden && card.ex && "anc-square--ex", !facts && "anc-square--none")}>
+              <span className="anc-square__art">{facts?.look.artUrl ? <img src={picture(facts.look.artUrl)} alt="" draggable={false} /> : "?"}</span>
+              {facts && <Rarity level={facts.level} />}
+            </span>
+            <span className="anc-sr-only">{words}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What a try costs and why, in marks: the price, then how many skills are new, unknown and rare. */
+function Price({ price }: { price: CapturePrice }) {
+  return (
+    <span className="anc-cap__why">
+      <span className="anc-sr-only">{priceWords(price)}</span>
+      <span className="anc-cap__price" aria-hidden="true">
+        <PixelIcon name="energy" scale={1} />
+        {price.energy}
+      </span>
+      {priceMarks(price).map((mark) => (
+        <i key={mark} aria-hidden="true">
+          {mark}
+        </i>
+      ))}
+    </span>
+  );
+}
 
 /**
  * The capture step of one won fight, and the way back to the map. Only the way back when the server says the
@@ -51,6 +99,7 @@ export function CaptureStep({
   send,
   onLeave,
   wildPartsById,
+  wildSkillsById: skillsNow,
 }: {
   encounterId: CaptureView["encounterId"];
   nameOf: (creatureId: string) => string;
@@ -59,10 +108,13 @@ export function CaptureStep({
   onLeave: () => void;
   /** Resolved battle sprite parts keyed by wild creature id so captured creatures match what the player just fought. */
   wildPartsById?: Readonly<Record<string, readonly CreatureSpritePart[]>>;
+  /** The skill cards of each creature as the fight showed them, a "?" for each one nobody has seen. */
+  wildSkillsById?: Readonly<Record<string, readonly FightSkill[]>>;
 }) {
-  useBattleScreenStyles();
-
-  const view = useQuery(api.capture.view, { encounterId });
+  const viewNow = useQuery(api.capture.view, { encounterId });
+  /** How everything stood before a try. It stays like that until the player has been told how the try went. */
+  const [held, setHeld] = useState<{ view: typeof viewNow; skills: typeof skillsNow } | null>(null);
+  const { view, skills: wildSkillsById } = held ?? { view: viewNow, skills: skillsNow };
   const me = useQuery(api.players.me);
   const attempt = useMutation(api.capture.attempt);
   const leaveRest = useMutation(api.capture.leaveRest);
@@ -91,150 +143,118 @@ export function CaptureStep({
   if (!view) return <BackToTheMap sending={sending} onLeave={onLeave} />;
 
   const energy = me?.energy ?? null;
-  const prices = boostPricesWords(view.boostPrices);
   // The server takes the choices away once a creature has been tried or left behind.
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const undecided = view.creatures.filter(canTry);
   const open = undecided.length > 0;
-  const tryIt = (wildId: string, boosts: number) => {
-    playCapturePulse();
-    send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
+  const tryIt = (wildId: string, boosts: number, price: number) => {
+    const wild = view.creatures.find(({ id }) => id === wildId)!;
+    let answer: (caught: boolean | null) => void = () => {};
+    const caught = new Promise<boolean | null>((resolve) => (answer = resolve));
+    const creature = { classId: wild.classId, parts: wildPartsById?.[wildId] ?? resolveDefaultClassParts(wild.classId), name: nameOf(wildId) };
+    if (celebrate({ kind: "catch", creature, caught, onAnswer: () => setHeld(null) })) setHeld({ view, skills: wildSkillsById });
+    else playCapturePulse();
+    send(async () => {
+      try {
+        answer((await attempt({ encounterId: view.encounterId, wildId, boosts, price })).caught);
+      } finally {
+        // A try the server refused has no answer. A promise that has one already keeps it.
+        answer(null);
+      }
+    });
   };
 
   return (
-    <div className="anc-cap-shrine">
-      {open ? (
-        <div className="anc-cap-intro">
-          <p>
-            <strong>{CAPTURE_LEAD}</strong> {TRY_OR_LEAVE}
-          </p>
-          <p>{GAMBLE_RULES}</p>
-          <p>
-            {HINT_RULE} {prices}
-          </p>
+    <div className="anc-cap">
+      {open && (
+        <div className="anc-cap__lead">
+          <p>{captureLead(view.creatures.length)}</p>
           {energy !== null && (
-            <p className="anc-cap-energy-pill">
-              <PixelIcon name="sparkle" scale={1} />
-              <span>{energyWords(energy)}</span>
-            </p>
+            <span className="anc-cap__energy">
+              <PixelIcon name="energy" scale={2} />
+              <span className="anc-sr-only">{energyWords(energy)}</span>
+              <b aria-hidden="true">{energy}</b>
+            </span>
           )}
+          <details>
+            <summary>How it works</summary>
+            <p>
+              {TRY_OR_LEAVE} {GAMBLE_RULES} {HINT_RULE}
+            </p>
+          </details>
         </div>
-      ) : (
-        <p className="anc-cap-card__note">
-          <strong>{NOTHING_LEFT}</strong>
-        </p>
       )}
       {sending && (
-        <p className="anc-cap-rolling">
-          <PixelIcon name="sparkle" scale={1} />
-          <span>{ROLLING}</span>
+        <p className="anc-cap__rolling" role="status">
+          {ROLLING}
         </p>
       )}
-      <div className="anc-cap-grid">
+      <div className="anc-cap__grid">
         {view.creatures.map((creature) => {
           const name = nameOf(creature.id);
-          const spriteParts = wildPartsById?.[creature.id] ?? resolveDefaultClassParts(creature.classId);
-
-          if (creature.attempt) {
-            return (
-              <div
-                key={creature.id}
-                className={`anc-cap-card ${creature.attempt.caught ? "anc-cap-card--caught" : "anc-cap-card--escaped"}`}
-              >
-                <div className="anc-cap-card__head">
-                  <CreatureAvatar
-                    classId={creature.classId}
-                    parts={spriteParts}
-                    facing="left"
-                    size="md"
-                    active={creature.attempt.caught}
-                    defeated={!creature.attempt.caught}
-                    label={name}
-                  />
-                  <p className="anc-cap-card__title">
-                    <strong>{name}</strong>{" "}
-                    {creature.attempt.caught ? <Badge tone="success">{CAUGHT}</Badge> : <Badge>{GOT_AWAY}</Badge>}
-                  </p>
-                </div>
-                <p className="anc-cap-card__note">{attemptWords(name, creature.attempt)}</p>
-              </div>
-            );
-          }
-
-          if (!canTry(creature)) {
-            return (
-              <div key={creature.id} className="anc-cap-card anc-cap-card--left">
-                <div className="anc-cap-card__head">
-                  <CreatureAvatar
-                    classId={creature.classId}
-                    parts={spriteParts}
-                    facing="left"
-                    size="md"
-                    defeated
-                    label={name}
-                  />
-                  <p className="anc-cap-card__title">
-                    <strong>{name}</strong> <Badge>{view.leftByYou ? LEFT : LEFT_BEHIND}</Badge>
-                  </p>
-                </div>
-                <p className="anc-cap-card__note">{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
-              </div>
-            );
-          }
-
+          const parts = wildPartsById?.[creature.id] ?? resolveDefaultClassParts(creature.classId);
+          const { attempt: tried } = creature;
+          const open = canTry(creature);
+          const state = tried ? (tried.caught ? "caught" : "away") : open ? "open" : "left";
+          const mark = { caught: CAUGHT, away: GOT_AWAY, left: view.leftByYou ? LEFT : LEFT_BEHIND, open: null }[state];
           return (
-            <div key={creature.id} className="anc-cap-card anc-cap-card--open">
-              <div className="anc-cap-card__head">
-                <CreatureAvatar
-                  classId={creature.classId}
-                  parts={spriteParts}
-                  facing="left"
-                  size="md"
-                  label={name}
-                />
-                <p className="anc-cap-card__title">
-                  <strong>{name}</strong>
-                </p>
+            <section key={creature.id} className="anc-field anc-cap__one" data-state={state} aria-label={name}>
+              <div className="anc-fig">
+                <CreatureSprite classId={creature.classId} parts={[...parts]} facing="left" scale={4} animate={state === "open" || state === "caught" ? "idle" : "none"} showShadow={false} label={name} />
               </div>
-              <div className="anc-cap-choices">
-                {(creature.choices ?? []).map((choice) => (
-                  <p key={choice.boosts} className={`anc-cap-choice anc-cap-choice--hint-${choice.hint.toLowerCase()}`}>
-                    <span className="anc-cap-pips" aria-hidden="true">
-                      {BOOST_PIPS.map((pip) => (
-                        <span key={pip} className={`anc-cap-pip ${choice.boosts >= pip ? "anc-cap-pip--lit" : ""}`} />
-                      ))}
-                    </span>
-                    {/* A boost is spent whether or not it works, so it is asked about first. A plain try is free. */}
-                    {choice.energy > 0 ? (
-                      <ConfirmButton
-                        variant="primary"
-                        label={choiceLabel(choice)}
-                        spokenName={choiceSpokenName(name, choice)}
-                        question={boostSureWords(choice.energy)}
-                        yes={boostYesWords(choice.energy)}
-                        disabled={sending || !choice.canPay}
-                        onConfirm={() => tryIt(creature.id, choice.boosts)}
-                      />
-                    ) : (
-                      <Button
-                        variant="primary"
-                        disabled={sending || !choice.canPay}
-                        aria-label={choiceSpokenName(name, choice)}
-                        onClick={() => tryIt(creature.id, choice.boosts)}
-                      >
-                        {choiceLabel(choice)}
-                      </Button>
-                    )}
-                    {!choice.canPay && <span className="anc-cap-cannot-pay"> {cannotPayWords(choice.energy, energy)}</span>}
+              <div className="anc-cap__who">
+                <h3>{name}</h3> {mark && <b className="anc-cap__mark">{mark}</b>}{" "}
+                <WildSkills skills={wildSkillsById?.[creature.id] ?? []} classId={creature.classId} />
+              </div>
+              {tried ? (
+                <Tried attempt={tried} />
+              ) : !open ? (
+                <p>{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
+              ) : (
+                <div className="anc-cap__choices">
+                  <p>
+                    <span>{YOUR_CHANCE}</span> {creature.price && <Price price={creature.price} />}
                   </p>
-                ))}
-              </div>
-            </div>
+                  {(creature.choices ?? []).map((choice) => {
+                    const label = (
+                      <>
+                        <span className="anc-cap__boosts" aria-hidden="true">
+                          {BOOSTS.map((boost) => (
+                            <i key={boost} data-lit={choice.boosts >= boost || undefined} />
+                          ))}
+                        </span>
+                        <span className="anc-cap__hint">{choice.hint}</span>
+                        <span className="anc-cap__price">
+                          <PixelIcon name="energy" scale={1} />
+                          {choice.energy}
+                        </span>
+                      </>
+                    );
+                    return (
+                      <div key={choice.boosts} className="anc-cap__choice" title={choice.canPay ? undefined : cannotPayWords(choice.energy, energy)}>
+                        {/* The energy is spent whether or not it works, so it is asked about first. */}
+                        <ConfirmButton
+                          disabled={sending || !choice.canPay}
+                          spokenName={choiceSpokenName(name, choice)}
+                          variant={choice.boosts === 0 ? "primary" : undefined}
+                          label={label}
+                          question={trySureWords(choice.energy)}
+                          yes={tryYesWords(choice.energy)}
+                          onConfirm={() => tryIt(creature.id, choice.boosts, choice.energy)}
+                        />
+                        {!choice.canPay && <span className="anc-sr-only"> {cannotPayWords(choice.energy, energy)}</span>}
+                      </div>
+                    );
+                  })}
+                  {creature.choices?.[0]?.canPay === false && <p className="anc-cap__poor">{TOO_LITTLE_ENERGY}</p>}
+                </div>
+              )}
+            </section>
           );
         })}
       </div>
       {open ? (
-        <p className="anc-cap-footer">
+        <div className="anc-b-end__back">
           <ConfirmButton
             label={LEAVE_REST}
             question={leaveRestSureWords(undecided.map((creature) => nameOf(creature.id)))}
@@ -247,7 +267,7 @@ export function CaptureStep({
               })
             }
           />
-        </p>
+        </div>
       ) : (
         <BackToTheMap sending={sending} onLeave={onLeave} />
       )}
@@ -255,10 +275,30 @@ export function CaptureStep({
   );
 }
 
+/** What there is to know and to do about a creature that was tried. One that was caught can join the team at once, if there is room. */
+function Tried({ attempt }: { attempt: CaptureResult }) {
+  const creatures = useQuery(api.creatures.list, attempt.creatureId ? {} : "skip");
+  const { full, message, sending, toggle } = useCreatureChoices(creatures ?? []);
+  const caught = creatures?.find(({ id }) => id === attempt.creatureId);
+  const inTeam = caught ? caught.teamPosition !== null : false;
+  const words = inTeam ? "It is in your team now." : attemptWords(attempt);
+  return (
+    <div className="anc-cap__tried">
+      {words && <p>{words}</p>}
+      {caught && !inTeam && !full && caught.locked === null && (
+        <Button disabled={sending} onClick={() => toggle(caught)}>
+          Add to team
+        </Button>
+      )}
+      {message && <p role="status">{message}</p>}
+    </div>
+  );
+}
+
 /** The way back to the map once a fight is over and there is nothing left to decide. */
 export function BackToTheMap({ sending, onLeave }: { sending: boolean; onLeave: () => void }) {
   return (
-    <p className="anc-cap-footer">
+    <div className="anc-b-end__back">
       <Button
         variant="primary"
         disabled={sending}
@@ -269,6 +309,6 @@ export function BackToTheMap({ sending, onLeave }: { sending: boolean; onLeave: 
       >
         Back to the map
       </Button>
-    </p>
+    </div>
   );
 }

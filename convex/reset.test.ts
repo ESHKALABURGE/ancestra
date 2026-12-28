@@ -1,6 +1,7 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import { findTask } from "./lifeSkills";
 import { emptyGame, newPlayer } from "./test.setup";
 
 const at = (time: string) => vi.setSystemTime(Date.parse(`${time}+08:00`));
@@ -24,7 +25,7 @@ test("two players with different reset times each get their own new day", async 
     return saved.map((player, i) => ({ energy: player.energy, open: open[i] }));
   };
   const fresh = { energy: 0, open: true };
-  const used = { energy: 90, open: false };
+  const used = { energy: findTask("running-1km")!.energy, open: false };
 
   at("2026-12-28T02:59:00"); // after midnight, but nobody's day has ended
   expect(await state()).toEqual([used, used]);
@@ -47,7 +48,7 @@ test("a new day clears energy that is left, but not energy that is owed (D-68)",
   await t.mutation(internal.reset.endFinishedDays, {});
   expect(await t.run((ctx) => ctx.db.query("players").first())).toMatchObject({ energy: -15 });
   await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 75 });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: findTask("running-1km")!.energy - 15 });
 });
 
 test("a weekly task stays done until the week turns over", async () => {
@@ -61,8 +62,7 @@ test("a weekly task stays done until the week turns over", async () => {
   await run();
   at("2026-12-26T12:00:00");
   await run();
-  const weekly = { taskId: "running-week-3" };
-  await tala.mutation(api.tasks.tick, weekly);
+  const weekly = { taskId: "running-week-3" }; // it came by itself, with the third run
   at("2026-12-27T12:00:00");
   await expect(tala.mutation(api.tasks.tick, weekly)).rejects.toThrow("already ticked");
   at("2026-12-28T12:00:00"); // Monday: a new week, with no days in it yet

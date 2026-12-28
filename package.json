@@ -9,8 +9,13 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",
+    "check": "node scripts/check.ts",
+    "check:quick": "node scripts/check.ts --quick",
+    "pictures": "python3 scripts/shrink-pictures.py",
     "validate:content": "node scripts/validate-content.ts",
+    "release": "node scripts/release.ts",
     "boss": "node scripts/boss.ts",
+    "enemies": "node scripts/enemies.ts",
     "backup": "node scripts/backup.ts",
     "decisions:check": "node scripts/build-decisions-index.mjs --check",
     "decisions:build": "node scripts/build-decisions-index.mjs"

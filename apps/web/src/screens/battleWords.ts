@@ -1,3 +1,5 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../../../convex/_generated/api";
 import type { BodyPart, CreatureSkill, EncounterResult, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
@@ -30,13 +32,15 @@ export const UNKNOWN_CREATURE = "A creature";
  * What every creature in a fight is called, by its id: its side, its name or class, and its place on its side, such
  * as "Your Emberoth 1", "Your Mossy (Emberoth) 1" or "Wild Thalune 2". The place is always there, so two creatures
  * of the same class, or with the same name, on one side are never called the same. The server sends each side in order, and that order is the place.
+ * Of the wild side only a boss has a name, and there is one of it, so it is called by that name alone.
  */
 export function creatureNames(creatures: readonly NamedCreature[]): Record<string, string> {
   const placed: Record<string, number> = {};
   const names: Record<string, string> = {};
   for (const creature of creatures) {
     const place = (placed[creature.side] = (placed[creature.side] ?? 0) + 1);
-    names[creature.id] = `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
+    names[creature.id] =
+      creature.side === "wild" && creature.name ? creature.name : `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
   }
   return names;
 }
@@ -61,6 +65,24 @@ export const EFFECT_NAMES: Record<EffectKind, string> = {
   empower: "Empower",
   expose: "Expose",
 };
+
+type Fight = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
+type ChangeCause = NonNullable<Extract<Fight["creatures"][number]["skills"][number], { hidden?: false }>["changed"]>["causes"][number];
+
+/** Why a number on a card is not the creature's normal one: "Empower +20%, from Warm Up". */
+export function causeWords(cause: ChangeCause): string {
+  const by = `${cause.percent < 0 ? "-" : "+"}${tidy(Math.abs(cause.percent))}%`;
+  switch (cause.kind) {
+    case "empower":
+      return `${EFFECT_NAMES.empower} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "combo":
+      return `${EFFECT_NAMES[cause.has]} ${by}${cause.skill ? `, from ${cause.skill}` : ""}`;
+    case "classEffect":
+      return `${builtInName(cause.effectId)} ${by}`;
+    case "region":
+      return `This region ${by}`;
+  }
+}
 
 /** An effect with its size, such as "Shield 20" or "Speed down 20%". The server says what the size means. */
 function effectWithSize(kind: EffectKind, size: number): string {
@@ -128,6 +150,7 @@ const MENU_NAMES: Record<Extract<BattleEvent, { type: "effectDidNothing" }>["eff
   invisible: "Invisible",
   cleanse: "Cleanse",
   empowerExpose: "Empower or expose",
+  mana: "Mana",
 };
 
 /** Why an effect did nothing. `target` is the name of the creature it was meant for. */
@@ -138,6 +161,7 @@ const DID_NOTHING: Record<DidNothingReason, (target: string) => string> = {
   strongerAlreadyThere: (target) => `${target} already has a stronger one`,
   nothingToRemove: (target) => `${target} has nothing harmful on it`,
   fullHealth: (target) => `${target} is at full Health`,
+  fullMana: (target) => `${target} already has full mana`,
   targetDefeated: (target) => `${target} was already defeated`,
   noEnemyChosen: () => "it needs an enemy, and no enemy was chosen",
 };
@@ -244,6 +268,12 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
       const target = names.creature(event.targetId);
       return `${target} was healed for ${tidy(event.amount)} Health. It has ${tidy(event.healthLeft)} Health now.`;
     }
+    case "manaGained":
+      return `${names.creature(event.targetId)} gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
+    case "rested":
+      return event.amount === 0
+        ? `${names.creature(event.creatureId)} rested. Its mana was already full.`
+        : `${names.creature(event.creatureId)} rested and gained ${event.amount} mana. It has ${event.manaLeft} mana now.`;
     case "effectApplied": {
       const target = names.creature(event.targetId);
       if (event.effect === "stun") return `${target} is stunned and will lose its next turn.`;
@@ -290,7 +320,7 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
 
 /** How a fight ended, in plain words. The server says how it ended and why; this only words it. */
 export function resultWords(result: EncounterResult | null, endedBy: "played" | "reset" | null): string {
-  if (result === "win") return "You won. You stay where you are.";
+  if (result === "win") return "You won.";
   if (result === "fled") return "You ran away. You stay where you are.";
   if (result === "loss") {
     return endedBy === "reset"
@@ -326,12 +356,10 @@ export interface EntryCostToSay {
  */
 export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
   if (opensAgainAt !== undefined) {
-    return `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
+    return `You fought this boss today. You can again from ${opensAgainAt}.`;
   }
-  const cost = `Fighting this boss costs ${tidy(energy)} energy`;
-  return canPay
-    ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`
-    : `${cost}, and you do not have that much. You cannot fight it until you do.`;
+  const cost = `It costs ${tidy(energy)} energy`;
+  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much yet.`;
 }
 
 /** What marks the boss among the wild creatures of a boss fight. */

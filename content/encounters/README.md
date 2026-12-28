@@ -6,7 +6,7 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 
 | Field | What it means |
 |---|---|
-| `sharpness` | How often a wild creature makes its smart choice, from 0 to 1. |
+| `sharpness` | How well a wild creature thinks, from 0 to 1 (`docs/design/battle.md` section 2.1). |
 | `captureModifier` | Added to the chance of a capture: 0.2 is 20 points easier. |
 | `exValue` | The EX points a win gives one gene of each creature on the winning team. |
 | `exGenes` | How many of a wild creature's five skills are the EX version. |
@@ -22,7 +22,8 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 
 `region-2-practice-boss.json` is the boss of region 2 in the practice world. Everyone may read it. It is listed in `convex/bossEncounters.ts`. It has the same shape as a real boss (`BossEncounter` in `packages/game-rules/src/encounter/boss-encounter.ts`) and fits the same public limits.
 
-- **The boss** is an Emberoth that attacks everyone and burns. It can never be captured.
-- **Its two helpers** can: a Gravorn that shields and heals, and a Briaroth that slows and stuns. Each carries two rare skills that region 2 has anyway. Nothing in the group is EX.
-- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills won 1 in 8 with very simple play, a bit more than half with careful play, and 1 in 3 with a mix of the two. That counts burn and poison in what a wild creature picks (#519); before that it is easier.
+- **The boss** has a name (`name`), a line on its tile (`tileLine`) and two skills of its own (`ownSkills`) that belong together. It can never be captured. What it is up to is in the file. Do not open it if you want to find out in the game.
+- **Its two helpers** can be captured. Their rare skills are ones region 2 has anyway. Nothing in the group is EX.
+- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills and careful play won 30 of 100. The boss gains 3 mana each turn (`manaGain`), and everyone else gains 2.
+- **After changing it,** run `npm run enemies` to see how hard it has become.
 - **It is only for the practice world.** A server that runs a sealed world never uses it, even if the real boss has the same name.

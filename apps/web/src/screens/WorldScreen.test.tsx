@@ -35,7 +35,7 @@ type Battle = Exclude<NonNullable<Fight>, { status: "notStarted" }>;
 
 /** What the screen asked about a fight, in order: the question's arguments, or "skip" when it did not ask. */
 let askedAboutFight: unknown[] = [];
-const serverSays = (answers: { here?: Here; fight?: Fight; world?: World }) =>
+const serverSays = (answers: { here?: Here; fight?: Fight; world?: World; creatures?: unknown }) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (name === "battles:view") askedAboutFight.push(args ?? {});
@@ -44,6 +44,7 @@ const serverSays = (answers: { here?: Here; fight?: Fight; world?: World }) =>
     if (name === "battles:view") return answers.fight;
     if (name === "walk:worldMap") return answers.world;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return answers.creatures;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 
@@ -93,13 +94,14 @@ const going: Battle = {
   encounterId,
   kind: "wild",
   creatures: [
-    { id: "mine-a", side: "player", classId: "made-up-alder", className: "Alder", health: 110, fullHealth: 110, defeated: false, effects: [], skills: [] },
-    { id: "wild-1", side: "wild", classId: "made-up-cedar", className: "Cedar", health: 90, fullHealth: 100, defeated: false, effects: [], skills: [] },
+    { id: "mine-a", side: "player", classId: "made-up-alder", className: "Alder", health: 110, fullHealth: 110, mana: 5, fullMana: 10, defeated: false, effects: [], skills: [] },
+    { id: "wild-1", side: "wild", classId: "made-up-cedar", className: "Cedar", health: 90, fullHealth: 100, mana: 3, fullMana: 10, defeated: false, effects: [], skills: [] },
   ],
   turn: {
     creatureId: "mine-a",
+    rest: { gives: 2 },
     moves: [
-      { skillId: "plain-attack", name: "Plain attack", part: null, ex: false, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], targets: ["wild-1"] },
+      { skillId: "plain-attack", name: "Plain attack", part: null, cost: 0, ex: false, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }], targets: ["wild-1"] },
     ],
   },
   upcomingTurns: ["mine-a", "wild-1"],
@@ -117,7 +119,7 @@ test("with no fight, the world screen is the map", () => {
   serverSays({ here: here(false), fight: null });
   const text = words();
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(text).not.toContain("appear");
 });
 
@@ -140,15 +142,13 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
     world,
   });
   expect(words()).toContain(reason);
-  expect(words()).toContain("Tile 5, 7");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain("You are on tile 5, 7.");
   expect(renderToStaticMarkup(<WorldScreen />)).not.toContain('aria-label="Walk"');
-  expect(words()).not.toContain("Arrow keys work too");
   expect(words({ initialOverlay: "atlas" })).not.toContain("Go to map");
 
   // As soon as the server says it is over, everything is back.
   serverSays({ here: here(false), fight: null, world });
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
-  expect(words()).toContain("Arrow keys work too");
   expect(words({ initialOverlay: "atlas" })).toContain("Go to map 3, 2 (1 energy)");
   expect(words()).not.toContain(reason);
 });
@@ -183,20 +183,40 @@ test("a fight that cannot be fought as a real battle yet keeps the old card, on 
   const text = words();
   expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too");
-  expect(text).not.toContain("Wild creatures appear!");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
+  expect(text).not.toContain("Wild creatures!");
 });
 
 test("a fight that can really be fought takes the map's place, and the old card is gone", () => {
   serverSays({ here: here(true), fight: notStarted(true) });
   const text = words();
-  expect(text).toContain("Wild creatures appear! Fight them, or run away. Fight Run away");
+  expect(text).toContain("Wild creatures! Fight Run away");
   expect(text).not.toContain("fighting always wins");
   expect(text).not.toContain("Made-up Region");
 });
 
+test("without energy the map leads to the tasks, and says nothing about a boss nobody can pay", () => {
+  const tired = { ...here(false), canMove: false };
+  serverSays({ here: tired, fight: null });
+  expect(words()).toContain("You are out of energy. Earn energy");
+  serverSays({ here: here(false), fight: null });
+  expect(words()).not.toContain("out of energy");
+});
+
+test("somebody who never caught a creature is shown where they hide, until they stand there", () => {
+  const starter = [{ origin: "starter" }];
+  const grown = { ...here(false), tiles: Array.from({ length: 15 }, () => "*".repeat(15)) };
+  const seen = (now: typeof grown, creatures: unknown) => {
+    serverSays({ here: now, fight: null, creatures });
+    return words();
+  };
+  expect(seen(here(false), starter)).toContain("Creatures hide here:");
+  expect(seen(grown, starter)).not.toContain("Creatures hide here:");
+  expect(seen(here(false), [...starter, { origin: "captured" }])).not.toContain("Creatures hide here:");
+});
+
 test("the map renders connected safe path autotiles and the Terrain Key explains every tile including safe path", () => {
-  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
+  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, (_, y) => (y === 0 ? "*.=".padEnd(15, "+") : "+".repeat(15))) }, fight: null });
   const mapHtml = renderToStaticMarkup(<WorldScreen />);
   expect(mapHtml).toContain('data-tile-symbol="+"');
   expect(mapHtml).toContain('data-tile-mask="15"');
@@ -207,15 +227,18 @@ test("the map renders connected safe path autotiles and the Terrain Key explains
   const keyHtml = renderToStaticMarkup(<WorldScreen initialOverlay="key" />);
   expect(keyHtml).toContain('data-terrain-swatch="+"');
   const keyText = words({ initialOverlay: "key" });
-  expect(keyText).toContain("+ safe path");
-  expect(keyText).toContain("= deep water (blocked)");
+  expect(keyText).toContain("safe path");
+  expect(keyText).toContain("deep water (blocked)");
+  expect(keyText).toContain("wild growth most creatures");
+  // Only what is on this map.
+  expect(keyText).not.toContain("rock");
   expect(keyText).not.toContain("—");
 });
 
 test("opening the world screen in the middle of a fight shows the fight where it was", () => {
   serverSays({ here: here(true), fight: going });
   const text = words();
-  expect(text).toContain("Your Alder 1's turn Choose a move.");
+  expect(text).toContain("Alder's turn Choose a move.");
   expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 1");
   expect(text).toContain("Wild Cedar 1 Health 90 / 100");
   expect(text).not.toContain("fighting always wins");
@@ -232,21 +255,21 @@ test("the screen asks the server for the player's open fight, and for nothing it
 test("a boss on offer says its price before anything starts, and the player can still walk on", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true } }, fight: null });
   const text = words();
-  expect(text).toContain("A boss and its escorts are here! Fight them, or walk on. Fighting this boss costs 7 energy, win or lose.");
-  expect(text).toContain("Arrow keys work too");
+  expect(text).toContain("A boss and its escorts are here! It costs 7 energy, win or lose.");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(fightButton()).not.toContain("disabled");
   expect(text).not.toContain("—");
 });
 
 test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
-  expect(words()).toContain("Fighting this boss costs 7 energy, and you do not have that much.");
+  expect(words()).toContain("It costs 7 energy. You do not have that much yet.");
   expect(fightButton()).toContain("disabled");
 });
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
-  expect(words()).toContain("You can fight it again from 03:00, when your next day starts.");
+  expect(words()).toContain("You can again from 03:00.");
   expect(fightButton()).toContain("disabled");
 });
 
@@ -274,8 +297,8 @@ test("the map marks the main entrance and the side ones, and explains them in Te
   expect(html).toContain("anc-tile--side-entrance");
 
   const keyText = words({ initialOverlay: "key" });
-  expect(keyText).toContain("Side entrance (e)");
-  expect(keyText).toContain("If you lose a fight, you wake up at one of these or at E.");
+  expect(keyText).toContain("Side entrance");
+  expect(keyText).toContain("If you lose a fight, you wake up at an entrance.");
 });
 
 /** Collects every interactive button handler in a React element tree by its accessible label. */
@@ -312,7 +335,7 @@ const sampleWorldMap: NonNullable<World> = {
   ],
 };
 
-test("floating in-world arrow pad renders inside the full-screen world viewport and can be toggled", () => {
+test("floating in-world arrow pad renders inside the full-screen world viewport", () => {
   serverSays({ here: here(false), fight: null });
   const html = renderToStaticMarkup(<WorldScreen />);
 
@@ -326,12 +349,6 @@ test("floating in-world arrow pad renders inside the full-screen world viewport 
   expect(html).not.toContain('id="anc-world-atlas-overlay"');
   expect(html).not.toContain('id="anc-world-key-popover"');
   expect(html).not.toContain("—");
-
-  // Controls toggle can hide the floating arrow pad for keyboard-only players.
-  const hiddenPadHtml = renderToStaticMarkup(<WorldScreen initialShowControls={false} />);
-  expect(hiddenPadHtml).toContain('data-world-viewport=""');
-  expect(hiddenPadHtml).not.toContain('data-world-pad-dock=""');
-  expect(hiddenPadHtml).toContain('aria-label="Show walk controls"');
 });
 
 test("clicking Map or pressing M opens and closes the floating Island Atlas overlay", () => {
@@ -348,7 +365,6 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
       inContest: false,
       message: null,
       overlay,
-      showControls: true,
       onMove: () => {},
       onFight: () => {},
       onRunAway: () => {},
@@ -359,7 +375,6 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
       onCloseOverlay: () => {
         overlay = "none";
       },
-      onToggleControls: () => {},
     });
 
   // Click Map button -> opens floating Island Atlas overlay.
@@ -401,7 +416,7 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
 });
 
 test("clicking Terrain Key or pressing K toggles the floating Terrain Key popover", () => {
-  const mapData = { ...here(false), boss: { x: 10, y: 2 } };
+  const mapData = { ...here(false), boss: { x: 10, y: 2 }, tiles: Array.from({ length: 15 }, () => ".".repeat(15)) };
   serverSays({ here: mapData, fight: null });
 
   let overlay: WorldOverlay = "none";
@@ -414,7 +429,6 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
       inContest: false,
       message: null,
       overlay,
-      showControls: true,
       onMove: () => {},
       onFight: () => {},
       onRunAway: () => {},
@@ -425,7 +439,6 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
       onCloseOverlay: () => {
         overlay = "none";
       },
-      onToggleControls: () => {},
     });
 
   // Click Terrain Key button -> opens floating Terrain Key popover.
@@ -434,10 +447,10 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
 
   const openHtml = renderToStaticMarkup(<WorldScreen initialOverlay={overlay} />);
   expect(openHtml).toContain('id="anc-world-key-popover"');
-  expect(openHtml).toContain("Traveler");
-  expect(openHtml).toContain("Entrance (E)");
-  expect(openHtml).toContain("Side entrance (e)");
-  expect(openHtml).toContain("Boss (B)");
+  expect(openHtml).toContain("You</span>");
+  expect(openHtml).toContain("Entrance</span>");
+  expect(openHtml).toContain("Side entrance</span>");
+  expect(openHtml).toContain("Boss</span>");
   expect(openHtml).toContain("open ground");
   expect(openHtml).not.toContain("—");
 
@@ -870,14 +883,12 @@ test("connected autotiling renders all 3 launch biomes with zero em dashes and c
     inContest: false,
     message: null,
     overlay: "none",
-    showControls: true,
     onMove: (dir) => moved.push(dir),
     onFight: () => {},
     onRunAway: () => {},
     onBossFight: () => {},
     onToggleOverlay: () => {},
     onCloseOverlay: () => {},
-    onToggleControls: () => {},
   });
   const findGridRenderCell = (node: ReactNode): ((at: { x: number; y: number }) => ReactNode) | null => {
     if (Array.isArray(node)) {
@@ -988,11 +999,11 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
   );
   expect(macroHtml).toContain('data-shrine-quicktravel="true"');
   expect(macroHtml).toContain('data-shrine-travel-btn="quick"');
-  expect(macroHtml).toContain("anc-shrine-travel-btn");
+  expect(macroHtml).toContain("anc-button");
   expect(macroHtml).toContain("anc-shrine-travel-btn--boss");
   expect(macroHtml).toContain("anc-shrine-energy-coin");
-  expect(macroHtml).toContain(">5E<");
-  expect(macroHtml).toContain(">10E<");
+  expect(macroHtml).toMatch(/<\/svg>5<\/span>/);
+  expect(macroHtml).toMatch(/<\/svg>10<\/span>/);
   expect(macroHtml).not.toContain("—");
 
   // Region Zoom-In renders carved timber Back to World Map button, active compass-star tile, Boss trim, visited travel tiles, and unvisited stone cells.
@@ -1013,7 +1024,6 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
     />,
   );
   expect(regionHtml).toContain('data-shrine-back-btn="true"');
-  expect(regionHtml).toContain("anc-shrine-back-btn");
   expect(regionHtml).toContain("Back to World Map");
   expect(regionHtml).toContain('data-shrine-travel-btn="tile"');
   expect(regionHtml).toContain('data-shrine-travel-btn="confirm"');

@@ -24,6 +24,8 @@ vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 const page = (view: DraftView, onLeave?: () => void) => renderToStaticMarkup(<PvpDraft view={view} now={NOW} onLeave={onLeave} />);
 const words = (view: DraftView, onLeave?: () => void) => read(page(view, onLeave));
+/** The buttons that do something: a creature or a skill is only read by pressing it. */
+const answers = (html: string) => buttonsIn(html).flatMap(({ label, name, disabled }) => (name === undefined && !disabled ? [label] : []));
 const LEAVE_WARNING = "Leaving the draft forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
 
 test("a draft that has not begun says so, with the size, the held wager and what leaving costs", () => {
@@ -45,18 +47,17 @@ test("on your pick the screen says who is player A, the order, whose pick it is,
   expect(said).toContain(LEAVE_WARNING);
 });
 
-test("on your pick each of your creatures that can be picked has its parts and a Pick button", () => {
+test("on your pick each of your creatures that can be picked can be read, and the chosen one can be picked", () => {
   const html = page(draftGoing());
   const said = read(html);
   expect(said).toContain("Your creatures that can be picked");
   expect(said).toContain("Alder");
   expect(said).toContain("Arms: Made-up Alder arms. Strike, strength 30.");
   expect(said).toContain("Arms: Made-up Cedar arms (EX). Strike, strength 30.");
-  expect(buttonsIn(html)).toEqual([
-    { label: "Leave the draft", name: undefined, disabled: false },
-    { label: "Pick", name: "Pick Alder", disabled: false },
-    { label: "Pick", name: "Pick Cedar", disabled: false },
-  ]);
+  // The creatures are pressed to read them. Picking is one button of its own, and it says whom.
+  expect(buttonsIn(html).flatMap(({ name }) => (name && !name.startsWith("Read ") ? [name] : []))).toEqual(["Birch", "Alder", "Cedar"]);
+  expect(html).toMatch(/aria-label="Alder" aria-pressed="true"/);
+  expect(answers(html)).toEqual(["Pick Alder", "Leave the draft"]);
 });
 
 test("both teams so far are shown: yours, and the other player's picks as the server sent them", () => {
@@ -72,9 +73,9 @@ test("on the other player's pick the screen says whose it is and no creature can
   const view = draftGoing({ yourPick: false, waitingFor: ["A"] });
   expect(words(view)).toContain("It is Bea's pick. Waiting for Bea.");
   expect(words(view)).not.toContain("It is your pick.");
-  expect(pressable(page(view))).toEqual(["Leave the draft"]);
-  expect(buttonsIn(page(view)).filter((button) => button.label === "Pick")).toHaveLength(2);
-  expect(words(view)).toContain("Not your pick");
+  expect(answers(page(view))).toEqual(["Leave the draft"]);
+  expect(buttonsIn(page(view)).find(({ label }) => label === "Pick Alder")?.disabled).toBe(true);
+  expect(words(view)).toContain("Bea is picking");
 });
 
 test("a creature whose class cannot be read, or with a missing skill, is still drawn", () => {
@@ -90,7 +91,7 @@ test("in a 1v1 both pick in secret, and before the reveal nothing of the other p
   expect(said).toContain("Pick your creature now. Bea has not picked yet.");
   expect(said).toContain("Bea's team so far Bea has not picked yet. You will see the pick once both of you have picked.");
   expect(said).not.toContain("The order of the picks");
-  expect(pressable(page(draftSecret()))).toEqual(["Leave the draft", "Pick", "Pick"]);
+  expect(answers(page(draftSecret()))).toEqual(["Pick Alder", "Leave the draft"]);
 });
 
 test("in a 1v1 the other player locking in is said, and never what they picked", () => {
@@ -105,7 +106,7 @@ test("in a 1v1 once you have locked in, you wait and can pick nothing more", () 
   expect(words(view)).toContain("You have locked in your pick. Waiting for Bea.");
   expect(words(view)).toContain("Your team is full.");
   expect(words(view)).toContain("Your team so far Alder");
-  expect(pressable(page(view))).toEqual(["Leave the draft"]);
+  expect(answers(page(view))).toEqual(["Leave the draft"]);
 });
 
 test("after the reveal a complete draft shows both teams and nothing more can be picked or left", () => {
@@ -126,7 +127,7 @@ test("after the reveal a complete draft shows both teams and nothing more can be
   expect(said).toContain("Bea's team so far Birch");
   expect(said).toContain("Mantle: Made-up Birch mantle. Strike, strength 30.");
   expect(said).not.toContain("This pick ends at");
-  expect(buttonsIn(page(view))).toEqual([]);
+  expect(answers(page(view))).toEqual([]);
 });
 
 test("a draft the other player forfeited says who, why, and that you took the wagers", () => {
@@ -160,8 +161,8 @@ test("a forfeit that is not saved yet says the wagers are being settled, and is 
 
 test("a forfeited draft has no Pick or Leave button, and Back to the lobby only when there is a way back", () => {
   const view = draftForfeited([{ playerId: BEA.playerId, reason: "left" }], ADA);
-  expect(buttonsIn(page(view))).toEqual([]);
-  expect(pressable(page(view, () => {}))).toEqual(["Back to the lobby"]);
+  expect(answers(page(view))).toEqual([]);
+  expect(answers(page(view, () => {}))).toEqual(["Back to the lobby"]);
 });
 
 test("a forfeited secret draft does not say anything about the other player's hidden pick", () => {
@@ -220,15 +221,14 @@ test("a creature with a name of its own is shown by it, with its class, on both 
   const named = (id: string, className: string, name: string) => ({ ...draftCreature(id, className), name });
   const html = page(draftGoing({ canPick: [named("a1", "Alder", "Mossy")], theirPicks: [named("b1", "Birch", "<b>Bo</b>")] }));
   expect(read(html)).toContain("Mossy (Alder)");
-  expect(buttonsIn(html)).toContainEqual({ label: "Pick", name: "Pick Mossy (Alder)", disabled: false });
+  expect(answers(html)).toContain("Pick Mossy (Alder)");
   // A name is only ever text.
   expect(html).toContain("&lt;b&gt;Bo&lt;/b&gt; (Birch)");
 });
 
-test("a locked creature is listed with why, and has no button to pick it", () => {
+test("a locked creature can be read, says why it is locked, and has no button to pick it", () => {
   const reason = "This creature is locked. You can use it again at total level 10.";
-  const html = page(draftGoing({ canPick: [draftCreature("a1", "Alder")], locked: [{ ...draftCreature("a2", "Cedar"), reason }] }));
+  const html = page(draftGoing({ canPick: [], locked: [{ ...draftCreature("a2", "Cedar"), reason }] }));
   expect(html).toContain(reason);
-  expect(html).toContain('aria-label="Pick Alder"');
-  expect(html).not.toContain('aria-label="Pick Cedar"');
+  expect(answers(html)).toEqual(["Leave the draft"]);
 });

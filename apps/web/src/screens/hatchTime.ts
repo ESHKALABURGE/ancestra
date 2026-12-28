@@ -1,4 +1,4 @@
-// The wording for how long an egg has left. This is display only: the browser's clock is compared with the
+// The wording for how long an egg has left. This is display only: the server's time (serverTime.ts) is compared with the
 // hatch time the server sent. Whether an egg may be collected is decided by the server.
 
 const SECOND = 1000;
@@ -21,6 +21,20 @@ export function durationWords(milliseconds: number): string {
   ].filter((part) => part.count > 0);
   if (parts.length === 0) return "0 minutes";
   return parts.map((part) => counted(part.count, part.unit)).join(" ");
+}
+
+/**
+ * The same length of time where there is little room: its two biggest parts, "1 d 5 h" or "20 m". What is left out is
+ * rounded up, so this never promises an egg sooner than it comes either.
+ */
+export function shortDuration(milliseconds: number): string {
+  const minutes = Math.max(0, Math.ceil(Math.round(milliseconds / SECOND) / 60));
+  const hours = Math.ceil(minutes / MINUTES_IN_HOUR);
+  const parts: (readonly [number, string])[] =
+    minutes >= MINUTES_IN_DAY
+      ? [[Math.floor(hours / 24), "d"], [hours % 24, "h"]]
+      : [[Math.floor(minutes / MINUTES_IN_HOUR), "h"], [minutes % MINUTES_IN_HOUR, "m"]];
+  return parts.filter(([count]) => count > 0).map(([count, unit]) => `${count} ${unit}`).join(" ") || "0 m";
 }
 
 /** True once the egg's time has passed by this clock. */

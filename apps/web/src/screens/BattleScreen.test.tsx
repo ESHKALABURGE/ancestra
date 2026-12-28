@@ -20,7 +20,8 @@ import {
 } from "./BattleScreen";
 import { kitCss } from "../ui-kit/styles";
 import { battleNames } from "./battleWords";
-import { battleScreenCss } from "./battleScreenStyles";
+import { fightScreenCss } from "./fightScreenStyles";
+import { heard, heardButtons } from "./fightTestKit";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -41,6 +42,7 @@ const page = (
   initialInspectedId?: string | null,
   regionModifier?: BattleRegionModifier | null,
   initialActiveFx?: CastBeat | null,
+  initialLogOpen?: boolean,
 ) =>
   renderToStaticMarkup(
     <BattleScreen
@@ -50,17 +52,27 @@ const page = (
       initialInspectedId={initialInspectedId}
       regionModifier={regionModifier}
       initialActiveFx={initialActiveFx}
+      initialLogOpen={initialLogOpen}
     />,
   );
-/** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
-const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const read = heard;
 const words = (view: FightView, startWith?: WaitingMove) => read(page(view, startWith));
-/** Every button on the page: what it says and whether it can be pressed. */
-const buttons = (view: FightView, startWith?: WaitingMove) =>
-  [...page(view, startWith).matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => ({
-    label,
-    disabled: /\sdisabled(=|\s|$)/.test(attributes),
-  }));
+/** Every button on the page, by the name a screen reader gives it, and whether it can be pressed. */
+const buttons = (view: FightView, startWith?: WaitingMove) => heardButtons(page(view, startWith));
+/** The buttons that use a move, run away or leave. Looking at a creature and opening the list are left out. */
+const choices = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).filter(({ label }) => !/^(Look at |What happened)/.test(label));
+/** A move's button by the name alone: the first word group of its label. */
+const nameOnly = (label: string) => label.replace(/(, [^.]*)?\. .*$/, "");
+/** The moves that can be pressed right now. */
+const ready = (view: FightView, startWith?: WaitingMove) => choices(view, startWith).filter(({ disabled }) => !disabled).map(({ label }) => nameOnly(label));
+/** What happened, opened: one row for each turn. */
+const log = (view: FightView) => /<div class="anc-pn anc-b-log__sheet">[\s\S]*?(<\/ol>|<\/p>)/.exec(page(view, undefined, null, null, null, true))![0];
+/** What it says to somebody who listens. The name of a card is a button there, after the sentence. */
+const happened = (view: FightView) => read(log(view));
+const cssRule = (selector: string) => {
+  const at = fightScreenCss.indexOf(`\n${selector} {`);
+  return at < 0 ? "" : fightScreenCss.slice(at + 1, fightScreenCss.indexOf("}", at));
+};
 // MADE-UP TEST CONTENT, in the shape the server sends.
 const encounterId = "encounter-1" as FightView["encounterId"];
 const skill = (name: string, details: Partial<Skill> = {}): Skill => ({
@@ -70,7 +82,7 @@ const skill = (name: string, details: Partial<Skill> = {}): Skill => ({
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 30 }],
-  waitTurns: 0,
+  cost: 2,
   ...details,
 });
 const creature = (id: string, side: Creature["side"], className: string, details: Partial<Creature> = {}): Creature => ({
@@ -80,6 +92,8 @@ const creature = (id: string, side: Creature["side"], className: string, details
   className,
   health: 110,
   fullHealth: 110,
+  mana: 5,
+  fullMana: 10,
   defeated: false,
   effects: [],
   skills: [],
@@ -88,19 +102,19 @@ const creature = (id: string, side: Creature["side"], className: string, details
 const LASH = skill("Lash");
 const WAVE = skill("Wave", { target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }], ex: true });
 const MEND = skill("Mend", { target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "heal", strength: 15 }] });
-const SHELL = skill("Shell", { target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], waitTurns: 2 });
-const HUSH = skill("Hush", { effects: [{ effect: "stun" }], waitTurns: 1 });
+const SHELL = skill("Shell", { target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], cost: 8 });
+const HUSH = skill("Hush", { effects: [{ effect: "stun" }], cost: 7 });
 /** A "?" card, as the server sends a skill the player has not discovered: its body part and nothing about the skill. */
 const hidden = (creatureId: string, part: Card["part"] & string): Card => ({
   hidden: true,
   key: `hidden:${creatureId}:${part}`,
   part,
-  waitTurns: null,
 });
 const PLAIN: TurnMove = {
   skillId: "plain-attack",
   name: "Plain attack",
   part: null,
+  cost: 0,
   ex: false,
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 20 }],
@@ -109,7 +123,7 @@ const PLAIN: TurnMove = {
 /** Running away as the server offers it, or not. */
 const CAN_RUN: RunAway = { offered: true, energy: 2 };
 const CANNOT_RUN: RunAway = { offered: false, energy: 2 };
-const asMove = ({ waitTurns: _waitTurns, ...rest }: Skill, targets: string[] | null): TurnMove => ({ ...rest, targets });
+const asMove = (card: Skill, targets: string[] | null): TurnMove => ({ ...card, targets });
 
 /** A fight that is going: two of one class on each side, and it is the first of the player's creatures' turn. */
 const going = (details: Partial<Battle> = {}): Battle => ({
@@ -124,6 +138,7 @@ const going = (details: Partial<Battle> = {}): Battle => ({
   ],
   turn: {
     creatureId: "mine-a",
+    rest: { gives: 2 },
     moves: [asMove(LASH, ["wild-1", "wild-2"]), asMove(WAVE, null), asMove(MEND, ["mine-a", "mine-b"]), PLAIN],
   },
   upcomingTurns: ["mine-a", "wild-2", "mine-b", "wild-1", "mine-a", "wild-2"],
@@ -139,20 +154,24 @@ const going = (details: Partial<Battle> = {}): Battle => ({
 });
 const over = (result: Battle["result"], endedBy: Battle["endedBy"], details: Partial<Battle> = {}): Battle =>
   going({ status: "over", turn: null, upcomingTurns: [], result, endedBy, runAway: null, ...details });
+const wildLook = (id: string, className: string) => ({ id, classId: `made-up-${className.toLowerCase()}`, className, parts: [] });
 const notStarted = (canStart: boolean, runAway: RunAway = CAN_RUN): Waiting => ({
   status: "notStarted",
   encounterId,
   kind: "wild",
   canStart,
   runAway,
+  wild: [wildLook("wild-1", "Cedar"), wildLook("wild-2", "Dune")],
 });
 /** A boss fight that has not started, with what entering it costs. */
-const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kind: "boss", entryCost: { energy: 20, canPay } });
+const bossNotStarted = (canPay: boolean): Waiting => ({ ...notStarted(true), kind: "boss", wild: undefined, entryCost: { energy: 20, canPay } });
 
 test("a fight that can be fought and has not started offers Fight and Run away, and nothing else", () => {
   const text = words(notStarted(true));
-  expect(text).toContain("Wild creatures appear! Fight them, or run away.");
-  expect(text).not.toContain("fighting always wins");
+  // They stand there, each with the name of its class, and one that is alone is named in the title.
+  expect(text).toContain("Cedar Dune 2 wild creatures! Fight Run away");
+  expect(words({ ...notStarted(true), wild: [wildLook("wild-1", "Cedar")] })).toContain("A wild Cedar! Fight Run away");
+  expect(page(notStarted(true)).match(/data-wild-id="wild-\d"/g)).toHaveLength(2);
   expect(buttons(notStarted(true))).toEqual([
     { label: "Fight", disabled: false },
     { label: "Run away", disabled: false },
@@ -164,7 +183,9 @@ test("running away is offered with what it costs", () => {
   const paid = "Run away Running away costs 2 energy.";
   expect(words(notStarted(true))).toContain(`Fight ${paid}`);
   expect(words(going())).toContain(paid);
-  expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain(`Choose another move ${paid}`);
+  expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain(paid);
+  // And the button itself shows the number, for whoever looks instead of listens.
+  expect(page(going()).match(/class="anc-b-cost"[\s\S]*?<\/svg>2</g)).toHaveLength(1);
 });
 
 test("a player who cannot pay to run away is not shown the button, and is told why and that they can fight on", () => {
@@ -173,35 +194,30 @@ test("a player who cannot pay to run away is not shown the button, and is told w
   const hasRunAway = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).some((button) => button.label === "Run away");
 
   const before = notStarted(true, CANNOT_RUN);
-  expect(words(before)).toContain(`Wild creatures appear! Fight them. Fight ${why}`);
-  expect(words(before)).not.toContain("or run away");
+  expect(words(before)).toContain(`2 wild creatures! Fight ${why}`);
+  // The reason is there to be seen, not only to be heard.
+  expect(page(before)).toContain(`<p>${why}</p>`);
   expect(buttons(before)).toEqual([{ label: "Fight", disabled: false }]);
 
   const during = going({ runAway: CANNOT_RUN });
   expect(words(during)).toContain(why);
   expect(hasRunAway(during)).toBe(false);
   // Every move can still be picked.
-  expect(buttons(during).filter((button) => !button.disabled).map((button) => button.label)).toEqual([
-    "Made-up Lash",
-    "Made-up Wave",
-    "Made-up Mend",
-    "Plain attack",
-  ]);
+  expect(ready(during)).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Plain attack", "Rest"]);
 
   const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
-  expect(words(during, picked)).toContain(`Choose another move ${why}`);
+  expect(words(during, picked)).toContain(why);
   expect(hasRunAway(during, picked)).toBe(false);
 });
 
 test("a boss fight that has not started says what entering costs, beside the Fight button", () => {
   const boss = bossNotStarted(true);
   const text = words(boss);
-  expect(text).toContain("A boss fight");
-  expect(text).toContain("A boss and its escorts are here! Fight them, or run away.");
-  expect(text).not.toContain("Wild creatures appear!");
+  expect(text).toContain("A boss!");
+  expect(text).not.toContain("Wild creatures!");
   // The cost is said before the button that takes it.
   expect(text).toContain(
-    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back. Fight Run away",
+    "It costs 20 energy, win or lose. Fight Run away",
   );
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: false },
@@ -209,12 +225,13 @@ test("a boss fight that has not started says what entering costs, beside the Fig
   ]);
   // A wild fight costs nothing to enter, and says nothing about a cost.
   expect(words(notStarted(true))).not.toContain("costs 20 energy");
-  expect(words(notStarted(true))).not.toContain("boss");
+  expect(words(notStarted(true))).not.toMatch(/boss/i);
+  expect(page(boss)).toMatch(/Fight<\/span><span class="anc-b-cost" aria-hidden="true"><svg[\s\S]*?<\/svg>20</);
 });
 
 test("a player who cannot pay a boss's entry cost is told so, cannot press Fight, and can still run away", () => {
   const boss = bossNotStarted(false);
-  expect(words(boss)).toContain("Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.");
+  expect(words(boss)).toContain("It costs 20 energy. You do not have that much yet.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -223,7 +240,7 @@ test("a player who cannot pay a boss's entry cost is told so, cannot press Fight
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   const boss: Waiting = { ...bossNotStarted(true), entryCost: { energy: 20, canPay: true, opensAgainAt: "03:00" } };
-  expect(words(boss)).toContain("You have already fought this boss today. You can fight it again from 03:00, when your next day starts.");
+  expect(words(boss)).toContain("You fought this boss today. You can again from 03:00.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -248,10 +265,11 @@ test("only a fight that can really be fought, is being fought or has ended takes
 
 test("on the player's turn the screen says whose turn it is and lists its moves, each with what it does and who it is aimed at", () => {
   const text = words(going());
-  expect(text).toContain("Your Alder 1's turn Choose a move.");
-  expect(text).toContain("Made-up Lash Strike, strength 30. Target: one enemy.");
-  expect(text).toContain("Made-up Wave EX Sweep, strength 15. Target: all enemies.");
-  expect(text).toContain("Made-up Mend Cleanse plus Heal 15. Target: one ally.");
+  expect(page(going())).toContain('aria-label="Your Alder 1&#x27;s turn"');
+  expect(text).toContain("Alder's turn Choose a move.");
+  expect(text).toContain("Made-up Lash. Strike, strength 30. Target: one enemy.");
+  expect(text).toContain("Made-up Wave, EX. Sweep, strength 15. Target: all enemies.");
+  expect(text).toContain("Made-up Mend. Cleanse plus Heal 15. Target: one ally.");
 });
 
 test("each move and each discovered wild skill says what it does in its own words, and an EX one what EX adds", () => {
@@ -259,23 +277,27 @@ test("each move and each discovered wild skill says what it does in its own word
   const pour = skill("Pour", { description: "It pours.", exDescription: "It floods.", ex: true });
   const view = going({
     creatures: [creature("mine-a", "player", "Alder", { skills: [drizzle, pour] }), creature("wild-1", "wild", "Cedar", { skills: [pour, hidden("wild-1", "tail")] })],
-    turn: { creatureId: "mine-a", moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
+    turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(drizzle, ["wild-1"]), PLAIN] },
   });
   const text = words(view);
-  expect(text).toContain("Made-up Drizzle Strike, strength 30. Target: one enemy. It rains. Made-up Pour EX");
-  expect(text).toContain("It cannot be used right now. It pours. EX: It floods. Plain attack");
-  expect(text).toContain("Arms: Made-up Pour (EX). Strike, strength 30. Target: one enemy. It pours. EX: It floods. Tail: ?");
+  expect(text).toContain("Made-up Drizzle. Strike, strength 30. Target: one enemy. Costs 2 mana. It rains. Made-up Pour, EX.");
+  expect(text).toContain("Not enough mana. It costs 2. It pours. EX: It floods. Plain attack");
+  expect(text).toContain("Arms: Made-up Pour (EX). Strike, strength 30. Target: one enemy. It pours. EX: It floods. Costs 2 mana. Tail: ?");
 });
 
 test("only an EX skill has the EX mark", () => {
-  expect(page(going()).match(/anc-badge--ex/g)).toHaveLength(1);
+  const html = page(going());
+  // Once on the big card and once on the small one a phone shows, both of the one EX skill.
+  expect(html.match(/anc-skill-card--ex/g)).toHaveLength(1);
+  expect(html.match(/anc-mini__ex/g)).toHaveLength(1);
+  expect(buttons(going()).filter(({ label }) => /\bEX\b/.test(label)).map(({ label }) => nameOnly(label))).toEqual(["Made-up Wave"]);
 });
 
-test("a skill that is waiting says how many turns are left and cannot be picked", () => {
+test("a skill it cannot pay for says what it costs and cannot be picked", () => {
   const text = words(going());
-  expect(text).toContain("Made-up Shell Shield 25 for 2 turns. Target: itself. Waiting, 2 turns left.");
-  expect(text).toContain("Made-up Hush Stun. Target: one enemy. Waiting, 1 turn left.");
-  const pressable = Object.fromEntries(buttons(going()).map((button) => [button.label, !button.disabled]));
+  expect(text).toContain("Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
+  expect(text).toContain("Made-up Hush. Stun. Target: one enemy. Not enough mana. It costs 7.");
+  const pressable = Object.fromEntries(choices(going()).map((button) => [nameOnly(button.label), !button.disabled]));
   expect(pressable).toEqual({
     "Made-up Lash": true,
     "Made-up Wave": true,
@@ -283,17 +305,18 @@ test("a skill that is waiting says how many turns are left and cannot be picked"
     "Made-up Shell": false,
     "Made-up Hush": false,
     "Plain attack": true,
+    Rest: true,
     "Run away": true,
   });
 });
 
 test("the plain attack is always there, after the creature's own skills", () => {
-  const labels = buttons(going()).map((button) => button.label);
-  expect(labels).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Made-up Shell", "Made-up Hush", "Plain attack", "Run away"]);
-  expect(words(going())).toContain("Plain attack Strike, strength 20. Target: one enemy.");
-  // Even with every skill waiting, the plain attack can be pressed.
-  const allWaiting = going({ turn: { creatureId: "mine-a", moves: [PLAIN] } });
-  expect(buttons(allWaiting).filter((button) => !button.disabled).map((button) => button.label)).toEqual(["Plain attack", "Run away"]);
+  const labels = choices(going()).map((button) => nameOnly(button.label));
+  expect(labels).toEqual(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Made-up Shell", "Made-up Hush", "Plain attack", "Rest", "Run away"]);
+  expect(words(going())).toContain("Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.");
+  // Even with no mana for any skill, the plain attack can be pressed.
+  const allWaiting = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [PLAIN] } });
+  expect(ready(allWaiting)).toEqual(["Plain attack", "Rest", "Run away"]);
 });
 
 test("pressing a move that takes no chosen target sends it at once, and one that needs a target waits for it", () => {
@@ -301,6 +324,22 @@ test("pressing a move that takes no chosen target sends it at once, and one that
   expect(afterMovePress("mine-a", asMove(LASH, ["wild-1"]))).toEqual({ wait: { creatureId: "mine-a", skillId: "made-up-lash" } });
   // One legal target is still the player's to choose: the browser never chooses a target.
   expect(afterMovePress("mine-a", PLAIN)).toEqual({ wait: { creatureId: "mine-a", skillId: "plain-attack" } });
+  // Pressing the picked move again puts it back, and nothing is sent.
+  expect(afterMovePress("mine-a", PLAIN, { picked: "plain-attack" })).toEqual({ wait: null });
+});
+
+test("on a phone the first press only reads a move, and the second one uses it", () => {
+  const phone = { phone: true };
+  const wave = asMove(WAVE, null);
+  expect(afterMovePress("mine-a", wave, phone)).toEqual({ wait: { creatureId: "mine-a", skillId: "made-up-wave" } });
+  expect(afterMovePress("mine-a", wave, { ...phone, picked: "made-up-lash" })).toEqual({ wait: { creatureId: "mine-a", skillId: "made-up-wave" } });
+  expect(afterMovePress("mine-a", wave, { ...phone, picked: "made-up-wave" })).toEqual({ send: { skillId: "made-up-wave" } });
+  // A move that needs a target never goes by pressing its card twice.
+  expect(afterMovePress("mine-a", PLAIN, { ...phone, picked: "plain-attack" })).toEqual({ wait: null });
+  // What it does and what to press next are on the screen.
+  const text = words(going(), { creatureId: "mine-a", skillId: "made-up-wave" });
+  expect(text).toContain("Press it again to use it.");
+  expect(text).not.toContain("Choose a move.");
 });
 
 test("a move waits for its target only while it is still a move of the creature whose turn it is", () => {
@@ -315,24 +354,24 @@ test("a move waits for its target only while it is still a move of the creature 
   expect(moveAwaitingTarget(turn, { creatureId: "mine-a", skillId: "made-up-wave" })).toBeNull();
 });
 
-test("after a move that needs a target is picked, the targets the server allows are offered by name", () => {
+test("after a move that needs a target is picked, the targets the server allows are offered by name, on the creatures themselves", () => {
+  const targets = (view: FightView, startWith: WaitingMove) => buttons(view, startWith).filter(({ label }) => label.startsWith("Target "));
   const picked = { creatureId: "mine-a", skillId: "made-up-lash" };
-  expect(words(going(), picked)).toContain("Your Alder 1's turn Choose a target for Made-up Lash. Wild Cedar 1 Wild Cedar 2 Choose another move");
-  expect(buttons(going(), picked)).toEqual([
-    { label: "Wild Cedar 1", disabled: false },
-    { label: "Wild Cedar 2", disabled: false },
-    { label: "Choose another move", disabled: false },
-    { label: "Run away", disabled: false },
+  expect(words(going(), picked)).toContain("Made-up Lash Hits 1 enemy for 30. Choose an enemy.");
+  expect(targets(going(), picked)).toEqual([
+    { label: "Target Wild Cedar 1 with Made-up Lash", disabled: false },
+    { label: "Target Wild Cedar 2 with Made-up Lash", disabled: false },
   ]);
+  // Every other move stays there to change to, and nobody is a target before a move is picked.
+  expect(ready(going(), picked)).toEqual(expect.arrayContaining(["Made-up Lash", "Made-up Wave", "Made-up Mend", "Plain attack", "Run away"]));
+  expect(buttons(going()).some(({ label }) => label.startsWith("Target "))).toBe(false);
   // Only the targets the server sent are offered: here Provoke has narrowed them to one.
-  const narrowed = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
-  expect(buttons(narrowed, picked).map((button) => button.label)).toEqual(["Wild Cedar 2", "Choose another move", "Run away"]);
+  const narrowed = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  expect(targets(narrowed, picked).map(({ label }) => label)).toEqual(["Target Wild Cedar 2 with Made-up Lash"]);
   // An ally skill offers the player's own creatures.
-  expect(buttons(going(), { creatureId: "mine-a", skillId: "made-up-mend" }).map((button) => button.label)).toEqual([
-    "Your Alder 1",
-    "Your Alder 2",
-    "Choose another move",
-    "Run away",
+  expect(targets(going(), { creatureId: "mine-a", skillId: "made-up-mend" }).map(({ label }) => label)).toEqual([
+    "Target Your Alder 1 with Made-up Mend",
+    "Target Your Alder 2 with Made-up Mend",
   ]);
 });
 
@@ -345,9 +384,9 @@ test("the upcoming turn order is always shown, in the server's order, with the c
 });
 
 test("the turn order is whatever the server sends: a new answer after a skill changes it is a new list", () => {
-  const changed = going({ upcomingTurns: ["mine-b", "mine-a", "wild-1", "wild-2"], turn: { creatureId: "mine-b", moves: [PLAIN] } });
+  const changed = going({ upcomingTurns: ["mine-b", "mine-a", "wild-1", "wild-2"], turn: { creatureId: "mine-b", rest: { gives: 2 }, moves: [PLAIN] } });
   expect(words(changed)).toContain("Turn order Your Alder 2 Moving now Your Alder 1 Wild Cedar 1 Wild Cedar 2 ");
-  expect(words(changed)).toContain("Your Alder 2's turn");
+  expect(page(changed)).toContain('aria-label="Your Alder 2&#x27;s turn"');
 });
 
 test("two creatures of the same class are named apart, the same way everywhere on the screen", () => {
@@ -360,16 +399,21 @@ test("two creatures of the same class are named apart, the same way everywhere o
   });
   const text = words(view);
   for (const name of ["Your Alder 1", "Your Alder 2", "Wild Cedar 1", "Wild Cedar 2"]) expect(text).toContain(name);
-  expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Your Alder 2 Health 64.5 / 110 Nothing on it.");
-  expect(text).toContain("Wild creatures Wild Cedar 1 Health 110 / 110 Nothing on it. Wild Cedar 2 ");
-  expect(text).toContain("What happened Your Alder 2 used its plain attack on Wild Cedar 2. Wild Cedar 2 was hit for 20 damage. It has 90 Health left.");
+  expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Look at Your Alder 1 Your Alder 2 Health 64.5 / 110 Nothing on it. Look at Your Alder 2");
+  expect(text).toContain("Wild creatures Wild Cedar 1 Health 110 / 110 Nothing on it. Look at Wild Cedar 1 Wild Cedar 2 ");
+  expect(happened(view)).toContain("Your Alder 2 used its plain attack on Wild Cedar 2. Wild Cedar 2 was hit for 20 damage. It has 90 Health left.");
 });
 
-test("each creature's Health is a bar with its numbers, named for a screen reader", () => {
+test("each creature's Health and mana are bars, named for a screen reader, the wild ones' too", () => {
   const html = page(going());
   expect(html).toContain('aria-label="Your Alder 2 Health"');
   expect(html).toMatch(/role="progressbar" aria-label="Your Alder 2 Health" aria-valuemin="0" aria-valuemax="110" aria-valuenow="64.5"/);
-  expect(html.match(/role="progressbar"/g)).toHaveLength(4);
+  expect(html.match(/aria-label="[^"]* Health"/g)).toHaveLength(4);
+  expect(html).toMatch(/role="progressbar" aria-label="Wild Cedar 1 mana" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5"/);
+  expect(html.match(/aria-label="[^"]* mana" aria-valuemin/g)).toHaveLength(4);
+  // As many notches as the server says a full bar holds.
+  expect(html.match(/--notch:/g)).toHaveLength(4 * 10);
+  expect(page(going({ creatures: [creature("mine-a", "player", "Alder", { fullMana: 12 })] })).match(/--notch:/g)).toHaveLength(12);
 });
 
 test("a defeated creature is marked as defeated", () => {
@@ -404,24 +448,48 @@ test("what is on a creature is told in plain words", () => {
   expect(text).toContain("Wild Cedar 1 Health 110 / 110 On it: Stunned.");
 });
 
-test("what happened is a list, oldest first and newest last, and says so when nothing has happened", () => {
-  expect(words(going())).toContain("What happened Nothing yet.");
+test("what happened is a row for every turn, newest first, and says so when nothing has happened", () => {
+  // It is closed until somebody opens it, and then nothing of it is on the page.
+  expect(words(going())).not.toContain("Nothing yet.");
+  expect(page(going())).not.toContain('class="anc-b-turn"');
+  expect(happened(going())).toContain("What happened Nothing yet.");
   const view = going({
     events: [
       { type: "builtInEffect", byId: "wild-1", effectId: "standing-stones" },
       { type: "effectApplied", byId: "wild-1", skillId: null, targetId: "wild-1", effect: "shield", size: 12, turns: 3 },
+      { type: "skillUsed", byId: "mine-a", skillId: LASH.skillId, ex: false, targetId: "wild-1" },
+      { type: "damage", byId: "mine-a", skillId: LASH.skillId, targetId: "wild-1", amount: 30, lucky: false, absorbed: 0, healthLost: 30, healthLeft: 80, defeated: false },
       { type: "turnLost", creatureId: "wild-2", reason: "stun" },
     ],
-    eventCount: 3,
+    eventCount: 5,
   });
-  expect(words(view)).toContain(
-    "What happened Wild Cedar 1's own effect went off: Standing Stones. Wild Cedar 1 now has Shield 12 for 3 turns. Wild Cedar 2 is stunned and lost its turn. ",
-  );
-  expect(page(view).match(/<li>/g)).toHaveLength(6 + 3);
+  const said = happened(view);
+  const inOrder = ["Wild Cedar 2 is stunned and lost its turn.", "Your Alder 1 used Made-up Lash on Wild Cedar 1. Wild Cedar 1 was hit for 30 damage.", "Wild Cedar 1's own effect went off: Standing Stones."];
+  const at = inOrder.map((sentence) => said.indexOf(sentence));
+  expect(at).not.toContain(-1);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  const html = log(view);
+  // Two turns are drawn. What a class does by itself before the first turn is only heard.
+  expect(html.match(/class="anc-b-turn"/g)).toHaveLength(2);
+  expect(html).toContain('class="anc-b-turn" data-side="player"');
+  expect(html).toContain('class="anc-b-turn" data-side="wild"');
+  expect(html).toContain('data-kind="stunned"');
+  expect(html).toMatch(/<b>-30<\/b>/);
+});
+
+test("a fight that has only just begun opens with who goes first, and one that is opened again does not", () => {
+  const opens = (view: FightView) => renderToStaticMarkup(<BattleScreen view={view} onLeave={() => {}} justBegun />);
+  const sign = (view: FightView) => /<h2 role="status">([^<]*)<\/h2>/.exec(opens(view))?.[1];
+  expect(sign(going())).toBe("Your Alder goes first");
+  const events: Battle["events"] = [{ type: "skillUsed", byId: "wild-1", skillId: "plain-attack", ex: false, targetId: "mine-a" }];
+  // The server has played their turn already. They still go first.
+  expect(sign(going({ events, eventCount: 1 }))).toBe("Wild Cedar goes first");
+  expect(sign(going({ events, eventCount: 1, kind: "boss", bossId: "wild-1" }))).toBe("The boss goes first");
+  expect(page(going())).not.toContain('role="status">Your Alder goes first');
 });
 
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
-  ["won", "win", "played", "You won. You stay where you are."],
+  ["won", "win", "played", "Victory"],
   ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],
   ["run from", "fled", "played", "You ran away. You stay where you are."],
   [
@@ -435,15 +503,17 @@ const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
 test.each(ENDINGS)("a fight that was %s says so, and offers only the way back to the map", (_how, result, endedBy, sentence) => {
   const view = over(result, endedBy, { events: [{ type: "turnLost", creatureId: "wild-2", reason: "stun" }], eventCount: 1 });
   const text = words(view);
-  expect(text).toContain(`The fight is over ${sentence} Back to the map`);
-  expect(buttons(view)).toEqual([{ label: "Back to the map", disabled: false }]);
+  expect(text).toContain(`${sentence} Back to the map`);
+  expect(page(view)).toContain('aria-label="The fight is over"');
+  expect(text).toContain({ win: "Victory", loss: "Defeat", fled: "You got away" }[result!]);
+  expect(choices(view)).toEqual([{ label: "Back to the map", disabled: false }]);
   // Nothing is said about running away once the fight is over.
   expect(text).not.toMatch(/run away|running away/i);
   // No move can be picked and there is no turn order once it is over. The two sides and what happened stay up.
   expect(text).not.toContain("Choose a move");
   expect(text).not.toContain("Turn order");
   expect(text).toContain("Your team Your Alder 1");
-  expect(text).toContain("What happened Wild Cedar 2 is stunned and lost its turn.");
+  expect(happened(view)).toContain("What happened Wild Cedar 2 is stunned and lost its turn.");
 });
 
 test("the screen has a status line for the server's sentence", () => {
@@ -465,8 +535,8 @@ test("after a win, the result says what each gene earned toward EX", () => {
 });
 
 test("a wild creature lists its five body parts: a skill the player has not discovered is its part and a ?", () => {
-  const bite = skill("Bite", { waitTurns: null });
-  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const bite = skill("Bite", { cost: 2 });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], cost: 2 });
   const view = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE, MEND, SHELL, HUSH] }),
@@ -478,8 +548,8 @@ test("a wild creature lists its five body parts: a skill the player has not disc
   });
   const text = words(view);
   expect(text).toContain(
-    "Wild Cedar 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: Made-up Bite. Strike, strength 30. Target: one enemy. " +
-      "Mantle: ? Tail: Made-up Gust (EX). Sweep, strength 18. Target: all enemies.",
+    "Wild Cedar 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: Made-up Bite. Strike, strength 30. Target: one enemy. Costs 2 mana. " +
+      "Mantle: ? Tail: Made-up Gust (EX). Sweep, strength 18. Target: all enemies. Costs 2 mana.",
   );
   expect(text).toContain("Wild Cedar 2 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: ? Mantle: ? Tail: ? ");
   // A "?" card has no name to show and nothing to press, and nothing about it is on the page but its part.
@@ -490,20 +560,21 @@ test("a wild creature lists its five body parts: a skill the player has not disc
 test("a player's own creatures never show a ?: their skills are the moves on their turn, each by name", () => {
   const text = words(going());
   expect(text).not.toContain("?");
-  expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Your Alder 2 Health");
+  expect(page(going(), undefined, "mine-a")).not.toContain("data-mystery");
+  expect(text).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it. Look at Your Alder 1 Your Alder 2 Health");
 });
 
 test("a ? card among the creature's own skills, which the server never sends, breaks nothing: every move is still offered", () => {
   const view = going({
     creatures: [creature("mine-a", "player", "Alder", { skills: [hidden("mine-a", "arms"), WAVE] }), creature("wild-1", "wild", "Cedar")],
-    turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
+    turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-1"]), asMove(WAVE, null), PLAIN] },
   });
-  expect(buttons(view).map((button) => button.label)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Run away"]);
+  expect(ready(view)).toEqual(["Made-up Wave", "Made-up Lash", "Plain attack", "Rest", "Run away"]);
   expect(words(view)).not.toMatch(/undefined|null|NaN/);
 });
 
 test("a move that has just been discovered reads by its name in what happened, and its card is shown", () => {
-  const bite = skill("Bite", { waitTurns: null });
+  const bite = skill("Bite", { cost: 2 });
   const used: Battle["events"] = [
     { type: "skillUsed", byId: "wild-1", skillId: bite.skillId, ex: false, targetId: "mine-a" },
     { type: "damage", byId: "wild-1", skillId: bite.skillId, targetId: "mine-a", amount: 30, lucky: false, absorbed: 0, healthLost: 30, healthLeft: 80, defeated: false },
@@ -517,20 +588,20 @@ test("a move that has just been discovered reads by its name in what happened, a
     eventCount: 2,
   });
   expect(words(after)).toContain("Arms: Made-up Bite. Strike, strength 30. Target: one enemy.");
-  expect(words(after)).toContain("What happened Wild Cedar 1 used Made-up Bite on Your Alder 1. Your Alder 1 was hit for 30 damage. It has 80 Health left.");
+  expect(happened(after)).toContain("Wild Cedar 1 used Made-up Bite on Your Alder 1. Your Alder 1 was hit for 30 damage. It has 80 Health left.");
   // If an event ever pointed at a "?" card, it would name no skill and show no id.
   const pointing = going({
     creatures: before.creatures,
     events: [{ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:arms", ex: false, targetId: "mine-a" }],
     eventCount: 1,
   });
-  expect(words(pointing)).toContain("What happened Wild Cedar 1 used a skill on Your Alder 1.");
+  expect(happened(pointing)).toContain("Wild Cedar 1 used a skill on Your Alder 1.");
   expect(page(pointing)).not.toContain("hidden:");
 });
 
 test("the bottom command dock shows only the active attacking creature's skills, not all six fighters' lists", () => {
   const flare = skill("Flare", { part: "crown" });
-  const fang = skill("Fang", { part: "arms", waitTurns: null });
+  const fang = skill("Fang", { part: "arms", cost: 2 });
   const threeVthree = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
@@ -542,6 +613,7 @@ test("the bottom command dock shows only the active attacking creature's skills,
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(LASH, ["wild-1", "wild-2", "wild-3"]), asMove(WAVE, null), PLAIN],
     },
   });
@@ -568,8 +640,8 @@ test("the bottom command dock shows only the active attacking creature's skills,
 });
 
 test("clicking an enemy figure opens the Enemy Skill Inspector with revealed skills and ? cards, and clicking another enemy switches it", () => {
-  const bite = skill("Bite", { part: "arms", waitTurns: null });
-  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], waitTurns: null });
+  const bite = skill("Bite", { part: "arms", cost: 2 });
+  const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], cost: 2 });
   const view = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
@@ -594,8 +666,11 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
   expect(inspectWild1).toContain('data-inspect-skill="made-up-bite"');
   expect(inspectWild1).toContain('data-inspect-skill="made-up-gust"');
   expect(inspectWild1.match(/data-mystery="true"/g)).toHaveLength(3);
-  expect(read(inspectWild1)).toContain("Wild Cedar 1 Enemy skills");
-  expect(read(inspectWild1)).toContain("Close");
+  expect(inspectWild1).toMatch(/role="dialog" aria-modal="true" aria-label="Wild Cedar 1"/);
+  expect(heardButtons(inspectWild1)).toContainEqual({ label: "Close", disabled: false });
+  // What a skill does is written out, and a "?" says only that nobody has seen it.
+  expect(read(inspectWild1.replaceAll(' aria-hidden="true"', ""))).toContain("Hits all enemies for 18");
+  expect(read(inspectWild1)).toContain("Not seen yet");
   expect(inspectWild1).not.toContain("hidden:");
 
   // Switching to Enemy 2 replaces the inspector with Enemy 2's 5 MysterySkillCard "?" cards.
@@ -604,13 +679,13 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
   expect(inspectWild2).not.toContain('data-inspect-skill="made-up-bite"');
   expect(inspectWild2.match(/data-mystery="true"/g)).toHaveLength(5);
 
-  // Clicking a non-active ally opens the Ally Inspector with Inspecting badge and Back to active attacker button.
+  // One of the player's own creatures opens the same way, with the skills it cannot use on this turn.
   const inspectAlly = page(view, undefined, "mine-b");
   expect(inspectAlly).toContain('data-inspector="ally" data-inspected-id="mine-b"');
   expect(inspectAlly).toContain('data-inspect-skill="made-up-mend"');
   expect(inspectAlly).toContain('data-inspect-skill="made-up-shell"');
-  expect(read(inspectAlly)).toContain("Inspecting");
-  expect(read(inspectAlly)).toContain("Back to active attacker");
+  expect(inspectAlly).not.toContain('data-mystery="true"');
+  expect(heardButtons(inspectAlly)).toContainEqual({ label: "Close", disabled: false });
 });
 
 test("clicking a legal enemy figure while awaiting target sends the move with that enemy's targetId", () => {
@@ -628,7 +703,7 @@ test("clicking a legal enemy figure while awaiting target sends the move with th
   });
 
   // Clicking a figure that is NOT a legal target (e.g. Provoke narrowed targets to wild-2 only) never sends an illegal move.
-  const provoked = going({ turn: { creatureId: "mine-a", moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
+  const provoked = going({ turn: { creatureId: "mine-a", rest: { gives: 2 }, moves: [asMove(LASH, ["wild-2"]), PLAIN] } });
   const provokedAwaiting = moveAwaitingTarget(provoked.turn, picked);
   expect(afterFighterPress("wild-1", provokedAwaiting, null)).toEqual({ inspect: "wild-1" });
   expect(afterFighterPress("wild-2", provokedAwaiting, null)).toEqual({
@@ -640,7 +715,10 @@ test("clicking a legal enemy figure while awaiting target sends the move with th
   expect(html).toContain('aria-label="Target Wild Cedar 2 with Made-up Lash"');
   expect(html).toContain('data-fighter-btn="wild-2" data-targetable="true"');
   expect(html).not.toContain('data-fighter-btn="wild-1" data-targetable="true"');
-  expect(html).toContain("anc-b-figure__reticle");
+  // It can also be seen who may be hit: that one is ringed, and the others step back.
+  const looks = Object.fromEntries([...html.matchAll(/class="(anc-b-figure [^"]*)"[^>]*data-fighter-id="([^"]*)"/g)].map(([, classes, id]) => [id, classes]));
+  expect(looks["wild-2"]).toContain("anc-b-figure--targetable");
+  expect(looks["wild-1"]).toContain("anc-b-figure--safe");
 });
 
 test("battle screen user-facing copy contains zero em dashes", () => {
@@ -714,7 +792,7 @@ test("active battle renders zero-scroll viewport container, painted region backd
     part: "mantle",
     target: "self",
     effects: [{ effect: "shield", strength: 28, turns: 2 }],
-    waitTurns: 2,
+    cost: 8,
   });
 
   const view = going({
@@ -727,49 +805,41 @@ test("active battle renders zero-scroll viewport container, painted region backd
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(sunfire, null), asMove(flameWhip, ["wild-1"]), PLAIN],
     },
   });
 
   const html = page(view, undefined, null, { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 });
-  // Zero-scroll viewport shell + painted region backdrop
-  expect(html).toContain("anc-b-shell--viewport");
+  // One screen, on the painting of the region
+  expect(html).toContain("anc-b-shell--going");
   expect(html).toContain('data-battle-viewport="true"');
   expect(html).toContain('data-backdrop-id="cinderback"');
   expect(html).toContain('data-backdrop-src="/assets/battle/bg-cinderback.png"');
   expect(html).toContain("/assets/battle/bg-cinderback.png");
-  // Pre-battle also uses the zero-scroll viewport backdrop shell, while ended battle allows clean capture scrolling
-  expect(page(notStarted(true))).toContain("anc-b-shell--viewport");
+  expect(page(notStarted(true))).toContain("anc-b-shell--met");
   expect(page(over("win", "played"))).toContain("anc-b-shell--ended");
-  expect(page(over("win", "played"))).not.toContain("anc-b-shell--viewport");
 
   // Collectible SkillCard instances in bottom command dock with illustrated 16-bit artwork & root-class frames
   expect(html).toContain("anc-b-card-hand");
   expect(html).toContain('data-skill-card="true"');
-  expect(html).toContain("anc-skill-card--dock");
   expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
   expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
   expect(html).toContain('src="/assets/skill-cards/thalune/ocean-mantle.png"');
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain("anc-skill-card--ex");
   expect(html).toContain("anc-skill-card--plain");
-  expect(html).toContain("Wait 2t");
 
   // Floating collapsed top-right Log (N) drawer out of vertical flow
   expect(html).toContain('data-log-drawer="true" data-log-open="false"');
   expect(html).toContain('data-log-toggle="true"');
-  expect(html).toContain("Log (0)");
 
-  // Stylesheet enforces zero-scroll viewport lock, dedicated topbar/log columns, grounded 3v3 floor stagger, bigger sprite scaling, and zero CSS tile grid on arena
-  expect(battleScreenCss).toContain(".anc-frame__main:has(> .anc-b-shell--viewport)");
-  expect(battleScreenCss).toContain('"topbar log"');
-  expect(battleScreenCss).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-  expect(battleScreenCss).toContain("calc(100dvh - 56px)");
-  expect(battleScreenCss).toContain("calc(100dvh - 116px)");
-  expect(battleScreenCss).toContain("clamp(128px, 19vh, 184px)");
-  expect(battleScreenCss).toContain("clamp(108px, 16vh, 148px)");
-  expect(battleScreenCss).toContain("clamp(76px, 21vw, 108px)");
-  expect(battleScreenCss).not.toContain("anc-b-arena__scenery");
+  // Nothing scrolls while fighting: the page is as tall as the screen, and the stage takes what the moves leave.
+  // Only the result scrolls, inside itself, because catching can be longer than a phone.
+  expect(fightScreenCss).toMatch(/\.anc-frame:has\(\.anc-b-shell\) \{[^}]*height: 100dvh;[^}]*overflow: hidden;/);
+  expect(cssRule(".anc-b-shell")).toContain("grid-template-rows: minmax(0, 1fr) auto;");
+  expect(cssRule(".anc-b-arena")).toContain("container-type: size;");
+  expect(cssRule(".anc-b-end")).toContain("overflow-y: auto;");
   expect(read(html)).not.toContain("\u2014");
 });
 
@@ -798,7 +868,7 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
     ex: true,
     target: "oneEnemy",
     effects: [{ effect: "stun" }],
-    waitTurns: null,
+    cost: 2,
   });
   const view = going({
     creatures: [
@@ -811,7 +881,7 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
   });
 
   const html = page(view, undefined, "wild-1");
-  expect(html).toContain("anc-b-inspector-backdrop");
+  expect(html).toContain('class="anc-over"');
   expect(html).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
   expect(html).toContain('data-inspect-skill="eclipse-crown"');
   expect(html).toContain("anc-skill-card--inspector");
@@ -900,7 +970,7 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
       { effect: "flurry", strength: 28, hits: 3 },
       { effect: "damageOverTime", kind: "poison", strength: 12, turns: 2 },
     ],
-    waitTurns: null,
+    cost: 2,
   });
 
   const view = going({
@@ -913,41 +983,30 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
     ],
     turn: {
       creatureId: "mine-a",
+      rest: { gives: 2 },
       moves: [asMove(furnaceHorns, null), PLAIN],
     },
   });
 
   const html = page(view, undefined, "wild-1");
-  // Bottom dock renders root-class skin, class emblem medallion, metric icons (sweep + burn + plain strike), and target pills
-  expect(html).toContain('data-has-metrics="true"');
-  expect(html).toContain('data-skill-metrics="true"');
-  expect(html).toContain('data-class-emblem-badge="emberoth"');
-  expect(html).toContain('data-metric-kind="sweep"');
-  expect(html).toContain('data-metric-kind="burn"');
-  expect(html).toContain('data-metric-kind="strike"');
+  const dock = /data-command-dock="mine-a"[\s\S]*?<\/section>/.exec(html)![0];
+  const inspector = html.slice(html.indexOf('data-inspector="enemy"'));
+  // Each card wears its class, one line of small pictures with numbers, and few words. The rest is one press away.
+  expect(dock).toContain('data-class-emblem-badge="emberoth"');
+  expect(dock).toMatch(/data-metric-icon="\w+"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>22<\/b>/);
+  expect(dock).toMatch(/data-metric-icon="strike"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>20<\/b>/);
+  expect(dock).toContain("Hits all enemies");
   expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
-  expect(html).toContain("All Enemies");
-  expect(html).toContain("1 Enemy");
 
-  // Floating Enemy Inspector also renders full dark Noctharn skin + flurry + poison visual metrics alongside ? mystery card
-  expect(html).toContain('data-class-emblem-badge="noctharn"');
-  expect(html).toContain('data-metric-kind="flurry"');
-  expect(html).toContain('data-metric-kind="poison"');
-  expect(html).toContain("3x");
-  expect(html).toContain('data-mystery="true"');
+  // A closer look at a wild creature shows the same cards, and a ? for what nobody has seen.
+  expect(inspector).toContain('data-class-emblem-badge="noctharn"');
+  expect(inspector).toMatch(/3 times/);
+  expect(inspector).toMatch(/[Pp]oison/);
+  expect(inspector).toContain('data-mystery="true"');
 
   // Plain Attack uses neutral wanderyn emblem matching its sunlit parchment theme rather than the attacker's class emblem
   expect(html).toContain('data-class-emblem-badge="wanderyn"');
 
-  // Seamless full-bleed stage wraps both 3v3 arena and translucent overlay dock (no opaque beige bottom panel)
-  expect(html).toContain('data-seamless-stage="true"');
-  expect(html).toContain('data-overlay-dock="true"');
-  expect(html).toContain("anc-b-dock__bar-bg");
-  expect(battleScreenCss).toContain("rgba(26, 18, 12, 0.78)");
-  expect(battleScreenCss).toContain("backdrop-filter: blur(6px)");
-  // Rear and foreground fighters sit solidly grounded on the stone courtyard path with lower-center cue pill above the dock
-  expect(battleScreenCss).toContain("transform: translateY(-20px)");
-  expect(battleScreenCss).toContain("bottom: 4px");
   expect(read(html)).not.toContain("\u2014");
 
   // Active PvE fights (both dock cards and large inspector cards + "?" mystery cards) NEVER show origin stories (#501, D-75)
@@ -1001,37 +1060,19 @@ test("parseEventCastBeats wires each cast beat to its generic battle effectType 
   ]);
 });
 
-test("battleScreenCss pins formations to a single grounded grid row, locks 4:3 proportional cards, and scales fighter classes by lore", () => {
-  expect(battleScreenCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--viewport\)\s*\{[^}]*min-height:\s*0;/);
-  expect(battleScreenCss).toMatch(
-    /\.anc-b-arena\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/,
-  );
-  expect(battleScreenCss).toMatch(/\.anc-b-arena__field\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*align-items:\s*stretch;/);
-  expect(battleScreenCss).toMatch(/\.anc-b-formation\s*\{[^}]*height:\s*100%;[^}]*justify-content:\s*flex-end;/);
-  expect(battleScreenCss).toMatch(/\.anc-b-formation__label\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;/);
-  expect(battleScreenCss).toMatch(
-    /\.anc-b-formation__slots--n2\s*>\s*\.anc-b-figure,\s*\.anc-b-formation__slots--n3\s*>\s*\.anc-b-figure\s*\{[^}]*grid-row:\s*1;/,
-  );
-  expect(battleScreenCss).toMatch(/\.anc-b-deck\s*\{[^}]*flex:\s*0 0 auto;[^}]*padding:\s*4px 14px 10px;/);
-  // Centered proportional card hand with height driven by strict 4:3 art
-  expect(battleScreenCss).toContain("justify-content: center;");
-  expect(battleScreenCss).toContain("flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px);");
-  expect(battleScreenCss).toContain("width: clamp(104px, min(14.8vw, 19.5dvh), 164px);");
-  expect(battleScreenCss).toContain("height: auto !important;");
-  expect(battleScreenCss).toContain("@media (max-height: 820px)");
-  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(86px, 14.5dvh, 122px);");
-  expect(battleScreenCss).toContain("@media (max-height: 700px)");
-  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(74px, 13dvh, 104px);");
-  // Lore-accurate relative creature scales anchored at feet
-  expect(battleScreenCss).toContain(".anc-b-figure--gravorn { --anc-class-scale: 1.24; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--briaroth { --anc-class-scale: 1.18; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--emberoth { --anc-class-scale: 1.15; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--noctharn { --anc-class-scale: 0.98; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--thalune { --anc-class-scale: 0.92; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--zephyrn { --anc-class-scale: 0.85; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--wanderyn { --anc-class-scale: 0.82; }");
-  expect(battleScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.12; }");
-  expect(battleScreenCss).toContain("transform: scale(tan(atan2(var(--anc-scaled-fighter-size), 96px)));");
+test("fighters keep their size next to each other: each class by its story, and the boss larger, standing on their feet", () => {
+  for (const [who, scale] of Object.entries({ gravorn: 1.24, briaroth: 1.18, emberoth: 1.15, noctharn: 0.98, thalune: 0.92, zephyrn: 0.85, wanderyn: 0.82 })) {
+    expect(fightScreenCss).toContain(`.anc-b-figure--${who} { --anc-class-scale: ${scale}; }`);
+  }
+  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.35;");
+  expect(cssRule(".anc-b-figure")).toContain("--scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));");
+  expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(tan(atan2(calc(var(--fighter) * var(--scale)), 96px)));");
+  expect(cssRule(".anc-b-figure__sprite")).toContain("transform-origin: center bottom;");
+});
+
+test("every card in the hand has the same size, whatever its words", () => {
+  expect(cssRule(".anc-b-hand")).toContain("repeat(auto-fit, var(--card))");
+  expect(cssRule(".anc-b-hand .anc-slot")).toMatch(/width: var\(--card\); height: calc\(var\(--card\) \* 1\.365\);/);
 });
 
 test("kitCss locks every skill card illustration window to strict 4:3 with auto card height", () => {

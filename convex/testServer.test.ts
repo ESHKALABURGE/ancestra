@@ -9,7 +9,7 @@ type Game = ReturnType<typeof emptyGame>;
 const raise = (t: Game, displayName: string, totalLevel: number) => t.mutation(internal.testServer.raiseLevel, { displayName, totalLevel });
 const skills = (t: Game) => t.run((ctx) => ctx.db.query("playerLifeSkills").collect());
 
-beforeEach(() => vi.stubEnv("TEST_SERVER", "yes"));
+beforeEach(() => vi.stubEnv("TESTING_HELP", "on"));
 afterEach(() => vi.unstubAllEnvs());
 
 test("a player reaches exactly the level that opens each thing, and nobody else changes", async () => {
@@ -22,7 +22,7 @@ test("a player reaches exactly the level that opens each thing, and nobody else 
     const { unlocks } = (await tala.query(api.unlocks.list, {}))!;
     expect(unlocks.map((one) => one.reached)).toEqual(unlocks.map((one) => one.level <= level));
   }
-  expect(await ben.query(api.players.me, {})).toMatchObject({ totalLevel: 5 });
+  expect(await ben.query(api.players.me, {})).toMatchObject({ totalLevel: 6 });
 });
 
 test("a task ticked before is kept, and removing it loses the level again", async () => {
@@ -37,17 +37,15 @@ test("a task ticked before is kept, and removing it loses the level again", asyn
   expect(await breedingOpen()).toBe(false);
 });
 
-test("it does nothing on a server that is not marked as the test server", async () => {
+test("it does nothing where the help for testing is off", async () => {
   const t = emptyGame();
   await newPlayer(t, "tala");
-  for (const setting of [undefined, "", "no", "true", "YES"]) {
-    vi.stubEnv("TEST_SERVER", setting);
-    await expect(raise(t, "tala", 40), String(setting)).rejects.toThrow("only works on the test server");
-  }
+  vi.stubEnv("TESTING_HELP", "off");
+  await expect(raise(t, "tala", 40)).rejects.toThrow("only works while the game is being tried out");
   expect(await skills(t)).toEqual([]);
 });
 
-test("nothing here can be called from a browser, not even on the test server", () => {
+test("nothing here can be called from a browser, not even while the game is tried out", () => {
   // Convex answers a browser only for what is public. cheating.test.ts makes sure of the same for every file.
   expect(Object.keys(testServer)).toEqual(["raiseLevel"]);
   for (const [name, one] of Object.entries(testServer)) {
@@ -59,10 +57,10 @@ test("nothing here can be called from a browser, not even on the test server", (
 test("a level that is not higher, or that nobody can have, is refused and saves nothing", async () => {
   const t = emptyGame();
   await newPlayer(t, "tala");
-  for (const wrong of [5, 0, -1, 7.5, NaN]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow("Give a whole number above that");
-  for (const wrong of [496, Infinity]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow();
+  for (const wrong of [6, 0, -1, 7.5, NaN]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow("Give a whole number above that");
+  for (const wrong of [595, Infinity]) await expect(raise(t, "tala", wrong), String(wrong)).rejects.toThrow();
   expect(await skills(t)).toEqual([]);
-  expect(await raise(t, "tala", 495)).toEqual({ totalLevel: 495 });
+  expect(await raise(t, "tala", 594)).toEqual({ totalLevel: 594 });
 });
 
 test("a name that nobody has, or that two players have, is refused", async () => {

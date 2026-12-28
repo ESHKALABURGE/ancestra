@@ -213,3 +213,9 @@ function checkSettings(settings: CreatureStatSettings): void {
     }
   }
 }
+
+/** How much a creature's class raises its Attack, in percent, for the parts it has. 0 when its class gives something else. */
+export function attackBonusPercent({ classId, matchingParts }: Pick<ClassAndPurity, "classId" | "matchingParts">, settings: CreatureStatSettings): number {
+  const bonus = Object.hasOwn(settings.classBonuses, classId) ? settings.classBonuses[classId] : undefined;
+  return bonus?.kind === "raiseStat" && bonus.stat === "attack" ? (bonus.percent[matchingParts] ?? 0) : 0;
+}

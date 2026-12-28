@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Objection } from "../packages/contracts/src/index.ts";
 import { gameDay } from "../packages/game-rules/src/day.ts";
+import { cameByItself } from "../packages/game-rules/src/questsFromLogs.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx } from "./_generated/server";
 import { findPlayer } from "./session";
@@ -37,6 +38,7 @@ export function objectRefusal(
 ): string | null {
   if (log.playerId === me._id) return "You cannot object to your own entry. You can remove it.";
   if (log.removedAt !== undefined) return "This entry was already removed.";
+  if (cameByItself(log)) return "This came by itself. Object to one of its days.";
   if (objections.some((one) => one.objectorId === me._id && isOpen(one))) return "You already objected to this.";
   if (!stillInTime(log, ticker, now)) return "It is too late to object to this.";
   return null;

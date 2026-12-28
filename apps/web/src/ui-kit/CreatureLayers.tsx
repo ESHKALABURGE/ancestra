@@ -1,7 +1,8 @@
 import { CREATURE_NATIVE_SIZE, PIXEL_SCALES, type PixelScale } from "./tokens";
 import { cx } from "./cx";
+import { picture } from "./pictures";
 
-/** Battle / portrait animation states (#207): subtle breathing idle, hit flash+recoil, or attack lunge. */
+/** Battle / portrait animation states (#207): standing still, and the flash of a hit. How the body moves is in ui-kit/puppet. */
 export type CreatureAnimation = "idle" | "hit" | "attack" | "none";
 
 /** Direction the creature faces in battle or portraits. */
@@ -24,8 +25,16 @@ export interface CreatureLayer {
   /** Logical height on the 96-unit canvas. Defaults to the full canvas. */
   height?: number;
   flipX?: boolean;
+  /** Turned clockwise round its middle, in degrees, after it is mirrored. */
+  rotate?: number;
+  /** What is shown of the picture, as a CSS `clip-path`, for a part that is drawn in two halves. */
+  clip?: string;
+  /** Hidden until this other picture is there. */
+  after?: string;
   /** EX gene: draws the programmatic gleam + sparkle on this layer only (D-26). */
   ex?: boolean;
+  /** False for the second half of a part, so that an EX part sparkles once. */
+  sparkle?: boolean;
 }
 
 export interface CreatureLayersProps {
@@ -38,7 +47,7 @@ export interface CreatureLayersProps {
   canvasSize?: number;
   /** Optional battle animation state (#207). */
   animate?: CreatureAnimation;
-  /** Direction used for attack lunge animations. Defaults to "right". */
+  /** The side it looks to. Defaults to "right". */
   facing?: CreatureFacing;
   /** Optional callback when an individual layer image finishes loading. */
   onLayerLoad?: (id: string) => void;
@@ -111,7 +120,7 @@ export function CreatureLayers({
         return (
           <img
             key={layer.id}
-            src={layer.src}
+            src={picture(layer.src)}
             alt=""
             draggable={false}
             data-layer={layer.id}
@@ -132,12 +141,14 @@ export function CreatureLayers({
               width: w,
               height: h,
               zIndex: toPixel(layer.zIndex),
+              ...(layer.rotate ? { transform: `rotate(${toCoord(layer.rotate)}deg)${layer.flipX ? " scaleX(-1)" : ""}` } : {}),
+              ...(layer.clip ? { clipPath: layer.clip } : {}),
             }}
           />
         );
       })}
       {ordered
-        .filter((layer) => layer.ex && !(hiddenLayerIds?.has(layer.id) ?? false))
+        .filter((layer) => layer.ex && layer.sparkle !== false && !(hiddenLayerIds?.has(layer.id) ?? false))
         .map((layer) => (
           <span
             key={`sparkle-${layer.id}`}

@@ -1,28 +1,29 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, Card, PixelIcon, StatBar } from "../ui-kit";
-import { PvpRecord } from "./PvpRecord";
-import { countdownPercent, usePvpScreenStyles } from "./pvpScreenStyles";
+import { Button, PixelIcon } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
+import { Bolt, Crest, Pills, Ring, WagerField, YourCrest } from "./PvpBits";
 import {
   acceptCostWords,
   canTry,
-  energy,
   hasPassed,
   highestWagerWords,
   lapseWords,
+  offerHeadline,
   offerTimeWords,
   offerWords,
   playerLine,
-  secondsLeft,
   versus,
   wagerLimitWords,
   type Challenge,
+  type Challengeable,
   type Challenges,
+  type WagerLimits,
 } from "./pvpWords";
 import { useSending } from "./useSending";
 
-// The Daylight Shrine Colosseum Challenge Hall (cards #130, #131, docs/design/pvp.md 2.1 to 2.4, screen 9).
+// Challenging another player (cards #130, #131, docs/design/pvp.md 2.1 to 2.4, screen 9).
 //
 // Everything on it is the server's: who can be challenged and why not, the sizes that can be offered, the
 // highest wager, the caps, and when an offer lapses. The browser keeps only what is typed into a form. It sends
@@ -32,7 +33,7 @@ import { useSending } from "./useSending";
 // time has passed by this clock is shown as run out, with no buttons, and a player the server called busy with
 // such a challenge can be tried again. The server still has the last word on every one of them.
 
-/** What is typed into the challenge form. */
+/** What is chosen or typed in the challenge form. */
 export interface ChallengeForm {
   playerId?: string;
   size?: number;
@@ -49,7 +50,7 @@ export const NOT_A_NUMBER = "Type the wager as a number, such as 0.";
 
 type Send = ReturnType<typeof useSending>["send"];
 
-/** One offer on the table, with countdown plaque, gold wager seal, and the answers the player may give. */
+/** An offer on the table: both players, the size and the wager between them, the time that is left, and the answers. */
 function Offer({
   challenge,
   sentByYou,
@@ -71,100 +72,126 @@ function Offer({
   const decline = useMutation(api.challenges.decline);
   const counter = useMutation(api.challenges.counter);
   const withdraw = useMutation(api.challenges.withdraw);
-  const [counterWith, setCounterWith] = useState("");
+  const [counterWith, setCounterWith] = useState(String(challenge.wager));
   const name = challenge.opponent.displayName;
   const challengeId = challenge.id;
-  const lapsed = challenge.answerBy !== null && hasPassed(challenge.answerBy, now);
-  const remaining = challenge.answerBy === null ? 0 : secondsLeft(challenge.answerBy, now);
-  const urgent = !lapsed && challenge.answerBy !== null && remaining <= 10;
-  const timerPct = countdownPercent(challenge.answerBy, offerSeconds, now);
   const counterWager = wagerTyped(counterWith);
 
   return (
-    <div className={`anc-pvp-offer ${lapsed ? "anc-pvp-offer--lapsed" : challenge.yourTurn ? "anc-pvp-offer--action" : ""}`}>
-      <p className="anc-pvp-offer__headline">{offerWords(challenge, sentByYou)}</p>
-      <div className={`anc-pvp-offer__timer-box ${urgent ? "anc-pvp-offer__timer-box--urgent" : ""}`}>
-        <p className="anc-pvp-offer__timer">{lapseWords(challenge.answerBy, now)}</p>
-        {challenge.answerBy !== null && !lapsed && (
-          <div className="anc-pvp-clock-track" aria-hidden="true">
-            <div
-              className={`anc-pvp-clock-fill ${urgent ? "anc-pvp-clock-fill--urgent" : ""}`}
-              style={{ width: `${timerPct}%` }}
-            />
-          </div>
-        )}
+    <section className="anc-pv-offer" aria-label={sentByYou ? "The challenge you sent" : "The challenge you received"}>
+      <h2 className="anc-orn">
+        <span aria-hidden="true">{offerHeadline(challenge, sentByYou)}</span>
+        <span className="anc-sr-only">{offerWords(challenge, sentByYou)}</span>
+      </h2>
+      <div className="anc-pv-duel" aria-hidden="true">
+        <span className="anc-pv-duel__side">
+          <YourCrest big />
+          You
+        </span>
+        <span className="anc-pv-duel__terms">
+          <b>{versus(challenge.size)}</b>
+          <span>{challenge.wager > 0 ? <Bolt>{challenge.wager} each</Bolt> : "No wager"}</span>
+          {challenge.answerBy !== null && <Ring until={challenge.answerBy} seconds={offerSeconds} now={now} />}
+        </span>
+        <span className="anc-pv-duel__side">
+          <Crest name={name} big foe />
+          {name}
+        </span>
       </div>
-      <div className="anc-pvp-offer__seals">
-        <Badge tone="info">{versus(challenge.size)}</Badge>
-        <Badge tone={challenge.wager > 0 ? "energy" : "neutral"}>
-          {challenge.wager > 0 ? `${energy(challenge.wager)} wager` : "No wager"}
-        </Badge>
-        {!lapsed && <Badge tone={challenge.yourTurn ? "success" : "locked"}>{challenge.yourTurn ? "Your answer" : "Waiting"}</Badge>}
-      </div>
-      {!lapsed && challenge.yourTurn && (
+      <p className="anc-sr-only">{lapseWords(challenge.answerBy, now)}</p>
+      {challenge.yourTurn ? (
         <>
-          <p className="anc-pvp-offer__cost">{acceptCostWords(challenge.wager)}</p>
-          <p className="anc-pvp-actions">
+          <div className="anc-pv-answers">
             {/* The wager goes with the answer, so the server can tell if the offer changed in between. */}
             <Button variant="primary" disabled={sending} onClick={() => send(() => accept({ challengeId, wager: challenge.wager }))}>
               Accept
-            </Button>{" "}
-            <Button variant="danger" disabled={sending} onClick={() => send(() => decline({ challengeId }), `You declined ${name}'s offer.`)}>
+            </Button>
+            <Button disabled={sending} onClick={() => send(() => decline({ challengeId }), `You declined ${name}'s offer.`)}>
               Decline
             </Button>
-          </p>
-          <div className="anc-pvp-counter-box">
-            <p>
-              <label htmlFor="pvp-counter-wager">Or counter with a different wager, in energy</label>{" "}
-              <input
-                id="pvp-counter-wager"
-                type="number"
-                min={0}
-                max={highestWager}
-                step={1}
-                value={counterWith}
-                onChange={(event) => setCounterWith(event.target.value)}
-              />{" "}
+          </div>
+          <p className="anc-pv-small">{acceptCostWords(challenge.wager)}</p>
+          <details className="anc-pv-more">
+            <summary>Ask for another wager</summary>
+            <div className="anc-pv-counter">
+              <WagerField id="pvp-counter-wager" label="Another wager, in energy" value={counterWith} highest={highestWager} onChange={setCounterWith} />
               <Button
-                disabled={sending || counterWager === null}
+                disabled={sending || counterWager === null || counterWager === challenge.wager}
                 onClick={() => counterWager !== null && send(() => counter({ challengeId, wager: counterWager }), `You sent ${name} a counter-offer.`)}
               >
-                Counter
-              </Button>{" "}
-              {highestWager !== undefined && highestWagerWords(name, highestWager)} Only the wager can change. The size stays.
-            </p>
-          </div>
+                Ask {name}
+              </Button>
+              {highestWager !== undefined && <p className="anc-pv-small">{highestWagerWords(name, highestWager)}</p>}
+            </div>
+          </details>
         </>
-      )}
-      {!lapsed && !challenge.yourTurn && (
-        <p className="anc-pvp-actions">
+      ) : (
+        <div className="anc-pv-answers anc-pv-answers--one">
           <Button disabled={sending} onClick={() => send(() => withdraw({ challengeId }), `You withdrew your offer to ${name}.`)}>
             Withdraw
-          </Button>{" "}
-          <span>Withdrawing costs nothing.</span>
-        </p>
+          </Button>
+        </div>
       )}
+    </section>
+  );
+}
+
+/** The players as equal tiles. One who cannot be challenged now says why. */
+function Players({ players, chosen, now, onChoose }: { players: Challengeable["players"]; chosen: string | undefined; now: number; onChoose: (playerId: string) => void }) {
+  return (
+    <div className="anc-pv-players" role="group" aria-label="Players">
+      {players.map((player) => {
+        const ready = canTry(player, now);
+        return (
+          <button
+            key={player.playerId}
+            type="button"
+            className="anc-pv-player"
+            aria-pressed={ready ? player.playerId === chosen : undefined}
+            disabled={!ready}
+            onClick={() => onChoose(player.playerId)}
+          >
+            <Crest name={player.displayName} foe />
+            <b>{player.displayName}</b>
+            {!ready && <small aria-hidden="true">{player.reason}</small>}
+            <span className="anc-sr-only">{playerLine(player, now)}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
+const Rules = ({ offerSeconds, limits }: { offerSeconds: number | undefined; limits: WagerLimits }) => (
+  <details className="anc-pv-more">
+    <summary>How it works</summary>
+    <ul>
+      {offerSeconds !== undefined && <li>{offerTimeWords(offerSeconds)}</li>}
+      {wagerLimitWords(limits).map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  </details>
+);
+
 /**
- * The Sunlit Colosseum Challenge Hall (#131). `challenges` is the server's answer about the player's own offers,
- * `now` is the browser's clock, and `startWith` is what the challenge form opens with.
+ * The challenges (#131). `challenges` is the server's answer about the player's own offers, `now` is the browser's
+ * clock, and `startWith` is what the challenge form opens with. While an offer is on the table there is only that.
  */
 export function PvpLobby({ challenges, now, startWith = {} }: { challenges: Challenges; now: number; startWith?: ChallengeForm }) {
-  usePvpScreenStyles();
   const view = useQuery(api.challenges.challengeable);
   const sendChallenge = useMutation(api.challenges.send);
   const { message, sending, send } = useSending();
   const [form, setForm] = useState(startWith);
 
   // Only an offer that is still open belongs here. An accepted one is the draft's.
-  const open = (challenge: Challenge | null) => (challenge?.state === "open" ? challenge : null);
-  const received = open(challenges.incoming);
-  const sent = open(challenges.outgoing);
+  const offers = [
+    { challenge: challenges.incoming, sentByYou: false },
+    { challenge: challenges.outgoing, sentByYou: true },
+  ].flatMap(({ challenge, sentByYou }) => (challenge?.state === "open" ? [{ challenge, sentByYou }] : []));
+  const isOver = ({ answerBy }: Challenge) => answerBy !== null && hasPassed(answerBy, now);
+  const going = offers.filter(({ challenge }) => !isOver(challenge));
   const highestFor = (challenge: Challenge) => view?.players.find((player) => player.playerId === challenge.opponent.playerId)?.highestWager;
-  const offerSeconds = view?.offerSeconds ?? 60;
 
   // The form offers only what the server sent: the players who can be tried, and for the chosen one their sizes.
   const choices = view?.players.filter((player) => canTry(player, now)) ?? [];
@@ -173,162 +200,65 @@ export function PvpLobby({ challenges, now, startWith = {} }: { challenges: Chal
   const wagerText = form.wager ?? "0";
   const wager = wagerTyped(wagerText);
 
-  const limits = challenges.wagerLimits;
-
   return (
-    <>
-      <p role="status" className="anc-pvp-status-toast">
+    <div className={cx("anc-pv-hall", going.length > 0 && "anc-pv-hall--offer")}>
+      <p role="status" className="anc-pv-message">
         {message}
       </p>
-      <div className="anc-pvp-offers-grid">
-        <Card title="Challenges you received" tone={received?.yourTurn ? "highlight" : "parchment"}>
-          {received ? (
-            <Offer
-              challenge={received}
-              sentByYou={false}
-              highestWager={highestFor(received)}
-              offerSeconds={offerSeconds}
-              now={now}
-              sending={sending}
-              send={send}
-            />
-          ) : (
-            <p className="anc-pvp-muted">None right now.</p>
-          )}
-        </Card>
-        <Card title="Challenges you sent" tone={sent?.yourTurn ? "highlight" : "parchment"}>
-          {sent ? (
-            <Offer
-              challenge={sent}
-              sentByYou
-              highestWager={highestFor(sent)}
-              offerSeconds={offerSeconds}
-              now={now}
-              sending={sending}
-              send={send}
-            />
-          ) : (
-            <p className="anc-pvp-muted">None right now.</p>
-          )}
-        </Card>
-      </div>
-      <div className="anc-pvp-hall-grid">
-        <Card title="Players">
-          {!view && <p>Loading…</p>}
-          {view && (
-            <p className="anc-pvp-notice-strip">
-              <PixelIcon name="pvp" scale={1} />
-              <span>{offerTimeWords(view.offerSeconds)}</span>
-            </p>
-          )}
-          {view?.players.length === 0 && <p className="anc-pvp-muted">There are no other players yet.</p>}
+      {going.map(({ challenge, sentByYou }) => (
+        <Offer
+          key={challenge.id}
+          challenge={challenge}
+          sentByYou={sentByYou}
+          highestWager={highestFor(challenge)}
+          offerSeconds={view?.offerSeconds ?? 60}
+          now={now}
+          sending={sending}
+          send={send}
+        />
+      ))}
+      {going.length === 0 && (
+        <section className="anc-pv-form" aria-labelledby="anc-pv-choose">
+          {offers.length > 0 && <p className="anc-pv-lapsed">{lapseWords(offers[0]!.challenge.answerBy, now)}</p>}
+          <h2 className="anc-orn" id="anc-pv-choose">
+            Challenge a player
+          </h2>
+          {!view && <p className="anc-pv-empty">Loading…</p>}
+          {view?.players.length === 0 && <p className="anc-pv-empty">There are no other players yet.</p>}
           {view && view.players.length > 0 && (
-            <div className="anc-pvp-roster">
-              {view.players.map((player) => {
-                const ready = canTry(player, now);
-                return (
-                  <div key={player.playerId} className={`anc-pvp-duelist ${ready ? "anc-pvp-duelist--ready" : "anc-pvp-duelist--busy"}`}>
-                    <span className="anc-pvp-duelist__crest" aria-hidden="true">
-                      <PixelIcon name={ready ? "pvp" : "bell"} scale={1} />
-                    </span>
-                    <div className="anc-pvp-duelist__body">
-                      <p className="anc-pvp-duelist__line">
-                        <strong>{player.displayName}:</strong> {playerLine(player, now)}
-                      </p>
-                      {player.canChallenge && (
-                        <div className="anc-pvp-duelist__chips">
-                          {player.sizes.map((offered) => (
-                            <Badge key={offered} tone="info">
-                              {versus(offered)}
-                            </Badge>
-                          ))}
-                          <Badge tone="energy">Max {energy(player.highestWager)}</Badge>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <Players players={view.players} chosen={chosen?.playerId} now={now} onChoose={(playerId) => setForm({ ...form, playerId })} />
           )}
-        </Card>
-        <div className="anc-pvp-shell">
-          <Card title="Challenge a player" tone={chosen ? "highlight" : "parchment"}>
-            {!view && <p>Loading…</p>}
-            {view && !chosen && <p className="anc-pvp-muted">Nobody can be challenged right now.</p>}
-            {chosen && size !== undefined && (
-              <div className="anc-pvp-form">
-                <p className="anc-pvp-field">
-                  <label htmlFor="pvp-player">Player</label>{" "}
-                  <select id="pvp-player" value={chosen.playerId} onChange={(event) => setForm({ ...form, playerId: event.target.value })}>
-                    {choices.map((player) => (
-                      <option key={player.playerId} value={player.playerId}>
-                        {player.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </p>
-                <p className="anc-pvp-field">
-                  <label htmlFor="pvp-size">Match size</label>{" "}
-                  <span className="anc-pvp-field__row">
-                    <select id="pvp-size" value={size} onChange={(event) => setForm({ ...form, size: Number(event.target.value) })}>
-                      {chosen.sizes.map((offered) => (
-                        <option key={offered} value={offered}>
-                          {versus(offered)}
-                        </option>
-                      ))}
-                    </select>{" "}
-                    <span className="anc-pvp-note">Both of you bring that many creatures.</span>
-                  </span>
-                </p>
-                <p className="anc-pvp-field">
-                  <label htmlFor="pvp-wager">Wager, in energy</label>{" "}
-                  <span className="anc-pvp-field__row">
-                    <input
-                      id="pvp-wager"
-                      type="number"
-                      min={0}
-                      max={chosen.highestWager}
-                      step={1}
-                      value={wagerText}
-                      onChange={(event) => setForm({ ...form, wager: event.target.value })}
-                    />{" "}
-                    <span className="anc-pvp-note">{highestWagerWords(chosen.displayName, chosen.highestWager)}</span>
-                  </span>
-                </p>
-                <p className="anc-pvp-actions">
-                  <Button
-                    variant="primary"
-                    disabled={sending || wager === null}
-                    onClick={() =>
-                      wager !== null &&
-                      send(() => sendChallenge({ playerId: chosen.playerId, size, wager }), `You challenged ${chosen.displayName}.`)
-                    }
-                  >
-                    Send challenge
-                  </Button>{" "}
-                  <span className="anc-pvp-note">
-                    {wager === null && NOT_A_NUMBER} Nothing is paid or held until a challenge is accepted.
-                  </span>
-                </p>
+          {view && view.players.length > 0 && !chosen && <p className="anc-pv-empty">Nobody can be challenged right now.</p>}
+          {chosen && size !== undefined && (
+            <>
+              <div className="anc-pv-terms">
+                <div>
+                  <h3>Creatures each</h3>
+                  <Pills label="Match size" options={chosen.sizes} chosen={size} say={versus} onChoose={(offered) => setForm({ ...form, size: offered })} />
+                </div>
+                <div>
+                  <h3>
+                    Wager <small>up to {chosen.highestWager}</small>
+                  </h3>
+                  <WagerField id="pvp-wager" label="Wager, in energy" value={wagerText} highest={chosen.highestWager} onChange={(typed) => setForm({ ...form, wager: typed })} />
+                </div>
               </div>
-            )}
-          </Card>
-          <Card title="Wager limits" tone="stone">
-            <div className="anc-pvp-limits__lines">
-              {wagerLimitWords(limits).map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-            {limits.perDayCap !== null && limits.perDayCap > 0 && (
-              <div className="anc-pvp-limits__meter">
-                <StatBar label="Daily wager used" value={limits.wageredToday} max={limits.perDayCap} tone="energy" />
+              <div className="anc-pv-go">
+                <Button
+                  variant="primary"
+                  disabled={sending || wager === null}
+                  onClick={() => wager !== null && send(() => sendChallenge({ playerId: chosen.playerId, size, wager }), `You challenged ${chosen.displayName}.`)}
+                >
+                  <PixelIcon name="pvp" scale={2} />
+                  Send challenge
+                </Button>
+                <p className="anc-pv-small">{wager === null ? NOT_A_NUMBER : `Nothing is paid until ${chosen.displayName} accepts.`}</p>
               </div>
-            )}
-          </Card>
-        </div>
-      </div>
-      <PvpRecord />
-    </>
+            </>
+          )}
+          <Rules offerSeconds={view?.offerSeconds} limits={challenges.wagerLimits} />
+        </section>
+      )}
+    </div>
   );
 }

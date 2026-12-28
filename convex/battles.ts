@@ -4,6 +4,7 @@ import {
   LARGEST_TEAM,
   legalMoves,
   PLAIN_ATTACK_ID,
+  REST_ID,
   plainAttack,
   playMove,
   startBattleWithEvents,
@@ -25,13 +26,8 @@ import {
   STARTING_CREATURE_STAT_SETTINGS,
   WANDERYN_CLASS_ID,
 } from "../packages/game-rules/src/creature/class-and-stats.ts";
-import {
-  makeWildGroup,
-  STARTING_WILD_GROUP_SETTINGS,
-  type EncounterTable,
-  type WildCreature,
-} from "../packages/game-rules/src/encounter/wild-group.ts";
-import { seededRandom, type Random } from "../packages/game-rules/src/random.ts";
+import type { WildCreature } from "../packages/game-rules/src/encounter/wild-group.ts";
+import type { Random } from "../packages/game-rules/src/random.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -43,21 +39,26 @@ import {
   eventsFor,
   knownTo,
   revealedByEvents,
+  numbersIn,
   shownSkillCard,
   skillCards,
+  skillCardsFromGenes,
   type Known,
+  type NumbersInBattle,
   type ShownSkillCard,
   type SkillCard,
 } from "./discovery";
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
-import { pictureLinks, type PictureLinks } from "./pictures";
+import { pictureLinks, skillLook, skillsOn, type PartLook, type PictureLinks } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { teamOf } from "./team";
 import { classList, encounterTables, isSealed, regionList, skillById } from "./theWorld";
-import { hasUnlock } from "./unlocks";
+import { classIdOf, encounterTableFor, fightRandom, wildGroupOf, wildId } from "./wildGroup";
+
+export { encounterTableFor, fightRandom } from "./wildGroup";
 
 // The server side of a wild battle (card #103). The designs are docs/design/battle.md (sections 2, 4 and 6) and
 // docs/design/world.md section 2; section numbers below point there.
@@ -73,7 +74,7 @@ import { hasUnlock } from "./unlocks";
 //   can be played only while its fight is open. So when a fight ends any other way, by running away
 //   (convex/fights.ts) or at the daily reset (convex/session.ts), its battle stops being playable with it.
 // - "Full heal after every fight" (D-29): a creature's Health exists only inside a battle. Nothing about Health,
-//   effects or waiting skills is ever written back to a player's creature, and each battle is built new from
+//   effects or mana is ever written back to a player's creature, and each battle is built new from
 //   the creatures' genes, so every creature starts its next fight at full Health with nothing on it.
 // - The rules object holds functions, so it is never saved. It is built again on every call from the fight's
 //   region (`rulesForFight`).
@@ -126,9 +127,18 @@ const MOST_WILD_MOVES_IN_A_ROW = 1000;
 const NOT_IN_A_FIGHT = "You are not in a fight.";
 const NOT_STARTED = "This fight has not started yet.";
 const FIGHT_OVER = "That fight is over.";
+const TURN_OVER = "That turn is over already. Choose again.";
+/**
+ * Refuses a move that was chosen for an earlier turn. `seen` is how many events the screen knew when the player chose.
+ * Without it a move that was sent late over a bad line, or from a second tab, would be played for the next turn.
+ * A page from before this was asked sends nothing, and its moves count as they did.
+ */
+export function mustBeThisTurn(seen: number | undefined, events: readonly BattleEvent[]) {
+  if (seen !== undefined && seen !== events.length) throw new ConvexError(TURN_OVER);
+}
 const NOT_YOUR_TURN = "It is not your creature's turn.";
 const NOT_ITS_SKILL = "Your creature does not have that skill.";
-const NOT_READY = "That skill is not ready yet.";
+const NOT_ENOUGH_MANA = "Your creature does not have enough mana for that skill.";
 const TAKES_NO_TARGET = "That skill does not take a target.";
 const NEEDS_TARGET = "Choose a target for that skill.";
 const NOT_A_TARGET = "That skill cannot be used on that creature right now.";
@@ -149,16 +159,6 @@ type Fight = Doc<"encounters">;
 // ---------------------------------------------------------------------------------------------------------------
 // What other server code may call
 // ---------------------------------------------------------------------------------------------------------------
-
-/**
- * The encounter table a fight is fought from. Null when there is none: it is a boss fight, which is fought from
- * a boss entry instead (`bossEncounterFor` in convex/bossFights.ts), there are no classes, or no table has the
- * name on the fight.
- */
-export function encounterTableFor(fight: Pick<Fight, "kind" | "encounterRef">): EncounterTable | null {
-  if (fight.kind !== "wild" || classList().length === 0) return null;
-  return encounterTables().find((table) => table.id === fight.encounterRef) ?? null;
-}
 
 /** True when this fight can be fought as a real battle. Until then the player can only run away from it. */
 export const realBattleCanBeMade = async (fight: Pick<Fight, "kind" | "encounterRef">) =>
@@ -203,7 +203,12 @@ export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
     .unique();
 
 /** The battle as the battle rules read it. A won fight's EX award is kept beside it for now (convex/exProgress.ts) and is left out. */
-export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => saved.battle as Battle;
+export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => withMana(saved.battle as Battle);
+/** A battle saved before creatures had mana: every creature in it holds what a battle starts with. */
+export const withMana = (battle: Battle): Battle =>
+  battle.fighters.every((fighter) => fighter.mana !== undefined)
+    ? battle
+    : { ...battle, fighters: battle.fighters.map((fighter) => ({ ...fighter, mana: fighter.mana ?? STARTING_BATTLE_RULES.settings.mana.start })) };
 /** Everything that has happened in a saved battle, oldest first. */
 export const eventsIn = (saved: Doc<"battles">) => saved.events as BattleEvent[];
 
@@ -212,24 +217,6 @@ export const playerCreatureIds = (saved: Pick<Doc<"battles">, "battle">) =>
   battleIn(saved)
     .fighters.filter((fighter) => fighter.side === PLAYER_SIDE)
     .map((fighter) => fighter.id as Id<"creatures">);
-
-/**
- * The fight's own run of random numbers, carrying on after the numbers it has already used. The whole fight
- * draws from one run in order, so no two turns ever get the same numbers, and the same seed with the same
- * choices always gives the same fight.
- */
-export function fightRandom(seed: number, alreadyUsed = 0): { next: Random; used: () => number } {
-  const source = seededRandom(seed);
-  for (let skipped = 0; skipped < alreadyUsed; skipped += 1) source();
-  let used = alreadyUsed;
-  return {
-    next: () => {
-      used += 1;
-      return source();
-    },
-    used: () => used,
-  };
-}
 
 /** True when every gene's skill is in the class list for its part, so the creature's class and stats can be worked out. */
 export const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => skillById().get(genes[part].skillId)?.part === part);
@@ -356,12 +343,16 @@ export async function beginBattle(
   },
 ): Promise<"win" | "loss" | null> {
   const { team, group, sharpness, random, boss } = wildSide;
-  const wild = group.map((creature, index) => ({ id: `${WILD_SIDE}-${index + 1}`, genes: creature.genes, style: creature.style }));
+  const wild = group.map((creature, index) => ({ id: wildId(index), genes: creature.genes, style: creature.style }));
   const rules = rulesForFight(fight);
   const played: Played = startBattleWithEvents(
     [
       ...team.map((creature) => asBattleCreature(creature._id, PLAYER_SIDE, creature.genes)),
-      ...wild.map((creature, place) => asBattleCreature(creature.id, WILD_SIDE, creature.genes, place === boss?.place ? boss.classes : classList())),
+      ...wild.map((creature, place) => {
+        if (place !== boss?.place) return asBattleCreature(creature.id, WILD_SIDE, creature.genes);
+        const itself = asBattleCreature(creature.id, WILD_SIDE, creature.genes, boss.classes);
+        return boss.manaGain === undefined ? itself : { ...itself, manaGain: boss.manaGain };
+      }),
     ],
     rules,
     random.next,
@@ -421,27 +412,22 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
     await beginBattle(ctx, paid, fight, { team, ...bossSideOf(boss), random: fightRandom(fight.seed) });
     return { encounterId: fight._id };
   }
-  const table = encounterTableFor(fight);
-  if (!table) throw new ConvexError(NOTHING_TO_FIGHT);
+  // The creatures the player has been looking at since the fight appeared (convex/wildGroup.ts).
+  const drawn = await wildGroupOf(ctx, player, fight);
+  if (!drawn) throw new ConvexError(NOTHING_TO_FIGHT);
   const team = await teamForFight(ctx, player, fight);
-  // The wild group is the first thing drawn from the fight's seed (world.md 2.2).
-  const random = fightRandom(fight.seed);
-  // Below the level for rare creatures, no wild creature carries a rare skill (world.md 6.2). The level is read here,
-  // once: the group is saved with the battle, so XP gained or lost later never changes it.
-  const settings = (await hasUnlock(ctx, player, "rare-creatures"))
-    ? STARTING_WILD_GROUP_SETTINGS
-    : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
-  const group = makeWildGroup(table, classList(), settings, random.next);
-  await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
+  await beginBattle(ctx, player, fight, { team, group: drawn.group, sharpness: drawn.table.sharpness, random: drawn.random });
   return { encounterId: fight._id };
 }
 
 /** Why the creature whose turn it is may not play this move, in plain words. Null when it may. */
 export function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, chosen: Move): string | null {
+  // Rest is always allowed (battle.md 7.2).
+  if (chosen.skillId === REST_ID) return chosen.targetId === undefined ? null : TAKES_NO_TARGET;
   const known = chosen.skillId === PLAIN_ATTACK_ID || actor.skills.some((skill) => skill.id === chosen.skillId);
   if (!known) return NOT_ITS_SKILL;
   const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === chosen.skillId);
-  if (!legal) return NOT_READY;
+  if (!legal) return NOT_ENOUGH_MANA;
   if (legal.targets === null) return chosen.targetId === undefined ? null : TAKES_NO_TARGET;
   if (chosen.targetId === undefined) return NEEDS_TARGET;
   return legal.targets.includes(chosen.targetId) ? null : NOT_A_TARGET;
@@ -449,13 +435,14 @@ export function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, 
 
 /**
  * Plays the move the player chose for their creature whose turn it is, then every wild turn that follows.
- * The browser sends only the skill and, when the skill needs one, the target. Returns what happened.
+ * The browser sends only the skill and, when the skill needs one, the target. To rest it sends "rest" as the skill.
+ * Returns what happened.
  */
 export const move = mutation({
-  args: { skillId: v.string(), targetId: v.optional(v.string()) },
+  args: { skillId: v.string(), targetId: v.optional(v.string()), seen: v.optional(v.number()) },
   handler: async (
     ctx,
-    { skillId, targetId },
+    { skillId, targetId, seen: sawEvents },
   ): Promise<{
     encounterId: Id<"encounters">;
     /** The number of the first event below, counting every event of the fight from 0. */
@@ -482,6 +469,8 @@ export const move = mutation({
     const actor = battle.fighters.find((fighter) => fighter.id === battle.actorId);
     if (battle.winner !== null || !actor) throw new ConvexError(FIGHT_OVER);
     if (actor.side !== PLAYER_SIDE) throw new ConvexError(NOT_YOUR_TURN);
+    const before = eventsIn(saved);
+    mustBeThisTurn(sawEvents, before);
 
     const rules = rulesForFight(fight);
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -489,7 +478,6 @@ export const move = mutation({
     if (refusal) throw new ConvexError(refusal);
 
     const random = fightRandom(fight.seed, saved.randomDraws);
-    const before = eventsIn(saved);
     let played: Played;
     try {
       const result = playMove(battle, chosen, rules, random.next);
@@ -519,29 +507,78 @@ export const move = mutation({
 /** One skill as the battle screen shows it, when the player may read it. Its shape has one home: convex/discovery.ts. */
 export type BattleSkillView = ShownSkillCard;
 
+/** What Rest would do for the creature whose turn it is (battle.md 7.2). */
+export interface RestOffer {
+  /** The extra mana it would gain, never past a full bar. */
+  gives: number;
+}
+export const restOffer = (actor: Pick<Fighter, "mana">, { settings: { mana } }: BattleRules): RestOffer => ({
+  gives: Math.max(0, Math.min(mana.rest, mana.full - actor.mana)),
+});
+
+/** One move of the creature whose turn it is: the card, and whom it may be aimed at. */
+export type MoveView = BattleSkillView & { targets: string[] | null };
+
+/** The plain attack as a card, with what this creature does with it. */
+export const plainAttackCard = (rules: BattleRules, creatureId: string, numbers: NumbersInBattle): BattleSkillView => ({
+  skillId: PLAIN_ATTACK_ID,
+  name: PLAIN_ATTACK_NAME,
+  part: null,
+  ex: false,
+  cost: 0,
+  target: plainAttack(rules.settings).target,
+  ...numbers(creatureId, PLAIN_ATTACK_ID),
+});
+
+/** What the creature whose turn it is may play: each skill it can pay for, then the plain attack. A PvP match uses it too (convex/matches.ts). */
+export function movesOf(battle: Battle, rules: BattleRules, actor: Fighter, links: PictureLinks, numbers: NumbersInBattle): MoveView[] {
+  return legalMoves(battle, rules).map(({ skillId, targets }) => {
+    const own = actor.skills.find((skill) => skill.id === skillId);
+    const skill = own
+      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links, numbers(actor.id, skillId))
+      : plainAttackCard(rules, actor.id, numbers);
+    return { ...skill, targets };
+  });
+}
+
 /** One creature as the battle screen shows it. */
 export interface BattleCreatureView {
   /** Its id inside the battle. For the player's creature this is the creature's own id. */
   id: string;
   side: BattleSide;
-  /** The name the player gave it. Left out until they give one, and for every wild creature. */
+  /** The name the player gave it, or a boss's own. Left out until they give one, and for every other wild creature. */
   name?: string;
   classId: string;
   className: string;
   /** Health left, and its full Health. */
   health: number;
   fullHealth: number;
+  /** The mana it holds, and what a full bar holds (battle.md 7.2). Sent for every creature, the wild ones too. */
+  mana: number;
+  fullMana: number;
   defeated: boolean;
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
    * Its five skills, in body-part order: crown, eyes, arms, mantle, tail.
    *
-   * The player's own creature: every card can be read, each with how many of its own turns until it is ready
-   * (0 when it is ready). A wild creature: a skill the player has discovered can be read, and any other is a
-   * "?" card that says only which body part it is (battle.md 5.2). `waitTurns` is always null.
+   * The player's own creature: every card can be read, each with the mana it costs. A wild creature: a skill the
+   * player has discovered can be read, and any other is a "?" card that says only which body part it is, and not
+   * what it costs (battle.md 5.2).
    */
-  skills: (SkillCard & { waitTurns: number | null })[];
+  skills: SkillCard[];
+}
+
+/**
+ * One wild creature before the fight: its class and how its five parts look, which is what anybody standing in front of
+ * it sees (5.2). Its skills, numbers and style are not here, and neither is whether a skill is EX.
+ */
+export interface WildCreatureLook {
+  /** The id it will have in the battle. */
+  id: string;
+  classId: string;
+  className: string;
+  parts: PartLook[];
 }
 
 /** Everything the battle screen is told. */
@@ -552,8 +589,10 @@ export type BattleView =
    * `entryCost` is what starting the battle of a boss fight costs, whether the player can pay it now, and when
    * the boss opens again if they have had today's fight with it (battle.md 3.3). It is taken when the battle
    * starts. Left out for a wild fight, which costs nothing.
+   * `wild` is every wild creature that stands there, as the battle will start with them. Left out when there is nothing
+   * to fight, and for a boss fight: nobody sees a boss before the fight (3.5).
    */
-  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost }
+  | { status: "notStarted"; encounterId: Id<"encounters">; kind: Fight["kind"]; canStart: boolean; runAway: RunAwayOffer; entryCost?: BossEntryCost; wild?: WildCreatureLook[] }
   | {
       status: "going" | "over";
       encounterId: Id<"encounters">;
@@ -563,11 +602,13 @@ export type BattleView =
       /** The player's creatures in team order, then the wild creatures. */
       creatures: BattleCreatureView[];
       /**
-       * Whose turn it is, and what they may play: each skill that is ready and the plain attack. `targets` are
+       * Whose turn it is, and what they may play: each skill it can pay for and the plain attack. `targets` are
        * the creatures it may be aimed at, or null when the skill takes no chosen target. Null once the fight is over.
+       * `rest` is the other thing it may always do: send "rest" as the skill, with no target. `gives` is the mana it
+       * would gain by it, 0 when its bar is full.
        * While the fight is going it is always one of the player's creatures.
        */
-      turn: { creatureId: string; moves: (BattleSkillView & { targets: string[] | null })[] } | null;
+      turn: { creatureId: string; moves: MoveView[]; rest: RestOffer } | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
@@ -594,14 +635,11 @@ export const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
 
 /** One creature as this player may see it. `known` is everything the player has discovered, and `name` is its own name, if it has one. */
-function creatureView(fighter: Fighter, known: Known, name: string | undefined, links: PictureLinks): BattleCreatureView {
+function creatureView(fighter: Fighter, known: Known, name: string | undefined, links: PictureLinks, numbers: NumbersInBattle): BattleCreatureView {
   const own = fighter.side === PLAYER_SIDE;
-  // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so it
-  // cannot be read out of the page, and how long a wild creature's skills still wait is never sent.
-  const skills = skillCards(known, fighter, own, links).map((card) => ({
-    ...card,
-    waitTurns: own && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
-  }));
+  // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so
+  // neither it nor what it costs can be read out of the page.
+  const skills = skillCards(known, fighter, own, links, numbers);
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -611,10 +649,31 @@ function creatureView(fighter: Fighter, known: Known, name: string | undefined, 
     className: classNameOf(classId),
     health: fighter.health,
     fullHealth: fighter.stats.health,
+    mana: fighter.mana,
+    fullMana: STARTING_BATTLE_RULES.settings.mana.full,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
     skills,
   };
+}
+
+/**
+ * How the wild creatures of a fight look before it starts. A part the player has not discovered goes through the same
+ * door as its "?" card in the fight, so its picture is all it gives away (convex/pictures.ts).
+ */
+async function wildLooks(ctx: QueryCtx, player: Doc<"players">, fight: Fight, group: readonly WildCreature[]): Promise<WildCreatureLook[]> {
+  const known = await knownTo(ctx, player);
+  const links = await pictureLinks(player, skillsOn(group), known, { kind: "fight", id: fight._id });
+  return group.map(({ genes }, place) => {
+    const id = wildId(place);
+    const classId = classIdOf(genes);
+    const parts = skillCardsFromGenes(known, { id, genes }, false, links).map((card): PartLook => {
+      if (card.hidden) return card.partVisual ?? { part: card.part, classId, rare: false };
+      const { rareArtUrl: _card, ...look } = skillLook(skillById().get(card.skillId)!, links);
+      return { part: card.part!, ...look };
+    });
+    return { id, classId, className: classNameOf(classId), parts };
+  });
 }
 
 /**
@@ -627,8 +686,8 @@ function creatureView(fighter: Fighter, known: Known, name: string | undefined, 
  * Closing and reopening the app is only asking this again.
  *
  * Never sent: the seed, a wild creature's style, the table's sharpness, a wild creature's genes or stats, a wild
- * creature's skill the player has not discovered (battle.md 5: it is sent as a "?" card), how long a wild
- * creature's skills still wait, any creature's turn bar, or anything else that would let a player work out what
+ * creature's skill the player has not discovered (battle.md 5: it is sent as a "?" card), any
+ * creature's turn bar, or anything else that would let a player work out what
  * the wild side will do or what is about to be rolled.
  */
 export const view = query({
@@ -642,6 +701,7 @@ export const view = query({
     if (!saved) {
       // A fight that ended with no battle (the player ran, or the day was over) has nothing to show.
       if (fight.outcome) return null;
+      const drawn = await wildGroupOf(ctx, player, fight);
       return {
         status: "notStarted",
         encounterId: fight._id,
@@ -649,6 +709,7 @@ export const view = query({
         canStart: await realBattleCanBeMade(fight),
         runAway: runAwayOfferFor(player),
         ...(fight.kind === "boss" ? { entryCost: await bossEntryCostFor(ctx, player, fight.encounterRef) } : {}),
+        ...(drawn ? { wild: await wildLooks(ctx, player, fight, drawn.group) } : {}),
       };
     }
 
@@ -656,6 +717,9 @@ export const view = query({
     const events = eventsIn(saved);
     const known = await knownTo(ctx, player);
     const names = await namesOf(ctx, playerCreatureIds(saved));
+    // Of the wild side, only a boss can have a name.
+    const bossName = saved.bossId === undefined ? undefined : (await bossEncounterFor(fight))?.name;
+    if (saved.bossId !== undefined && bossName !== undefined) names.set(saved.bossId as Id<"creatures">, bossName);
     const skills = battle.fighters.flatMap((fighter) => fighter.skills);
     const links = await pictureLinks(player, skills, known, { kind: "fight", id: fight._id });
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
@@ -664,23 +728,18 @@ export const view = query({
     const rules = rulesForFight(fight);
     const actor = going ? battle.fighters.find((fighter) => fighter.id === battle.actorId) : undefined;
     const from = Number.isInteger(sinceEvent) ? Math.min(Math.max(sinceEvent!, 0), events.length) : 0;
+    const numbers = numbersIn(battle, rules, known, PLAYER_SIDE);
     return {
       status: going ? "going" : "over",
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links)),
+      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
         ? {
             creatureId: actor.id,
-            moves: legalMoves(battle, rules).map(({ skillId, targets }) => {
-              const own = actor.skills.find((skill) => skill.id === skillId);
-              const { target, effects } = plainAttack(rules.settings);
-              const skill: BattleSkillView = own
-                ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
-                : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
-              return { ...skill, targets };
-            }),
+            moves: movesOf(battle, rules, actor, links, numbers),
+            rest: restOffer(actor, rules),
           }
         : null,
       upcomingTurns: going ? turnQueue(battle, rules, UPCOMING_TURNS_SENT) : [],

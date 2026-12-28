@@ -22,7 +22,7 @@ export const savedCaptureAttemptSchema = z
     wildId: z.string(),
     /** How many boosts the player added, from 0 to 3. */
     boosts: z.number().int().min(0).max(MOST_BOOSTS),
-    /** The energy those boosts cost. It was taken whether or not the capture succeeded (section 3). */
+    /** The energy the try and its boosts cost together. It was taken whether or not the capture succeeded (section 3). */
     energySpent: z.number().int().min(0),
     /** True when the capture succeeded. */
     caught: z.boolean(),

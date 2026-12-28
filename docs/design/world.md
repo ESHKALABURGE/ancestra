@@ -143,7 +143,7 @@ The running cost is an exception to `D-44` (a wild battle costs no energy beyond
 | `encounterRef` | Which encounter table or which boss to use |
 | `team` | The player's one to three creatures (`D-45`) |
 
-The battle side picks the actual wild creatures from the table, using its own seeded randomness.
+The battle side picks the actual wild creatures from the table, using its own seeded randomness. The seed is drawn when the encounter appears, so the player already sees these creatures before pressing Fight (`docs/design/battle.md` section 1.5).
 
 **Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
 
@@ -303,7 +303,7 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 
 **Every step costs 1 energy, and running away from a fight costs 2** (section 2). There is no separate count of paid moves.
 
-- This is on Jasper's larger energy scale, where a typical active day is 500 energy. A day still buys as many steps as before: the old scale was 100 a day, with 5 moves for each energy.
+- This is on Jasper's larger energy scale, where prices are set against 500 energy. A typical day brings less, about 195 to 425 (`docs/design/economy.md` section 1.2). The same energy still buys as many steps as before: the old scale was 100 a day, with 5 moves for each energy.
 - Every reward and price in the game changed to that scale at the same moment (#372). If only some of them had, a day's energy would be worth five times too much or too little.
 - Energy a player already had, or owed, was multiplied by five, and every move already paid for was given back as 1 energy.
 
@@ -331,7 +331,7 @@ Decided by Kristian on 27 December. What a step costs is in section 5.2.
 
 **What this gives, worked out from the chance, not from play.** It counts open ground only; section 6.4 has the numbers for wild growth.
 
-| On a typical active day of 500 energy (`D-59`) | Result |
+| With 500 energy, more than a typical day brings (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
 | Fights, if all of it goes on walking | About 50 |
@@ -383,7 +383,7 @@ Each region has two encounter tables: one for **land** (open ground and wild gro
 
 **Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
 
-- The server checks the level once, when the battle starts and the wild creatures are drawn. XP gained or lost after that never changes the fight.
+- The server checks the level once, when the encounter appears, because the player sees the wild creatures from then on. XP gained or lost after that never changes them.
 - The player is not told that a skill was changed.
 - Every table must have an ordinary skill for each part of each of its classes. The server refuses a table that does not.
 - Boss fights are not affected. A boss's escorts carry their rare skills at any level (`D-63`).
@@ -411,5 +411,6 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 - **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
 - **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
-- **The road stops short of every map's edge and of every map's entrance.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **The road stops short of every map's edge.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **What looks like road is road.** The middle of a crossing, where the main entrance is, is safe path as well, and a road is never drawn into a tile that can start a fight.
 - **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

@@ -13,17 +13,18 @@
       "name": "Pebble Ring",
       "tier": 1,
       "rare": false,
+      "cost": 0,
       "target": "self",
-      "description": "A ring of pebbles circles its head. This creature heals, and enemies must choose it when they attack one target.",
-      "exDescription": "More pebbles join the ring, so this creature heals more.",
+      "description": "Shields you and gives you mana.",
+      "exDescription": "The shield is bigger.",
       "originStory": "Gravorn laid a ring of pebbles around the place where they slept, to say that somebody was home. Trouble always knocked there first.",
       "effects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "heal", "strength": 27 }
+        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "mana", "strength": 1 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 2 },
-        { "effect": "heal", "strength": 38 }
+        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "mana", "strength": 1 }
       ]
     },
     {
@@ -33,17 +34,18 @@
       "name": "Slate Visor",
       "tier": 1,
       "rare": false,
+      "cost": 2,
       "target": "oneEnemy",
-      "description": "Lowers a stone visor that shields this creature and spots a weak point, so one enemy takes more damage.",
-      "exDescription": "It spots a bigger weak point, so that enemy takes even more damage.",
+      "description": "Makes an enemy take more damage and shields you.",
+      "exDescription": "The enemy takes even more damage.",
       "originStory": "Gravorn held a flat piece of slate over their eyes to keep the rain off. Through the gap, they could see just where a rock would crack.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 48, "turns": 2 },
-        { "effect": "shield", "strength": 50, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 62, "turns": 2 },
-        { "effect": "shield", "strength": 50, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 2 }
       ]
     },
     {
@@ -53,17 +55,18 @@
       "name": "Boulder Brow",
       "tier": 2,
       "rare": false,
+      "cost": 4,
       "target": "oneEnemy",
-      "description": "A heavy glare slows one enemy, and enemies must choose this creature when they attack one target.",
-      "exDescription": "The glare is heavier, so the enemy is even slower, and both effects last one more turn.",
+      "description": "Hits an enemy and makes enemies attack you.",
+      "exDescription": "Hits harder.",
       "originStory": "A boulder blocked the path, so Gravorn leaned their forehead on it and pushed. By evening it had moved, and nothing has hurried past Gravorn since.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 46, "turns": 3 },
+        { "effect": "strike", "strength": 25 },
         { "effect": "provoke", "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 50, "turns": 4 },
-        { "effect": "provoke", "turns": 3 }
+        { "effect": "strike", "strength": 30 },
+        { "effect": "provoke", "turns": 2 }
       ]
     },
     {
@@ -73,17 +76,18 @@
       "name": "Cliff Horns",
       "tier": 2,
       "rare": false,
+      "cost": 2,
       "target": "self",
-      "description": "Stands as firm as a cliff. This creature is shielded, and enemies must choose it when they attack one target.",
+      "description": "Makes enemies attack you and shields you.",
       "exDescription": "The shield is bigger.",
       "originStory": "Gravorn held up a leaning cliff with their own head while the others finished the wall. The cliff stayed up, and so did Gravorn.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "shield", "strength": 42, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 2 }
       ],
       "exEffects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "shield", "strength": 53, "turns": 2 }
+        { "effect": "shield", "strength": 25, "turns": 2 }
       ]
     },
     {
@@ -93,19 +97,22 @@
       "name": "Mountain Crown",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "self",
-      "description": "Rises like a mountain. This creature is shielded and heals each turn, and enemies must choose it when they attack one target.",
-      "exDescription": "It stands firm for one more turn and heals more.",
+      "description": "Makes enemies attack you, heals you over time, shields you and gives you mana.",
+      "exDescription": "Heals more over time.",
       "originStory": "Gravorn added a stone to the pile every day and never took one away. They say it became the first mountain, and this is its peak.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "recovery", "strength": 74, "turns": 3 },
-        { "effect": "shield", "strength": 32, "turns": 2 }
+        { "effect": "recovery", "strength": 25, "turns": 3 },
+        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "mana", "strength": 2 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 3 },
-        { "effect": "recovery", "strength": 84, "turns": 3 },
-        { "effect": "shield", "strength": 32, "turns": 2 }
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "recovery", "strength": 30, "turns": 3 },
+        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "mana", "strength": 2 }
       ]
     },
     {
@@ -115,15 +122,16 @@
       "name": "Pebble Gaze",
       "tier": 1,
       "rare": false,
+      "cost": 1,
       "target": "self",
-      "description": "Rests like a stone in the sun, and this creature heals each turn.",
-      "exDescription": "The rest is deeper, so it heals more, for one more turn.",
+      "description": "Heals you over time.",
+      "exDescription": "Heals more over time.",
       "originStory": "After work, Gravorn sat among the sun-warmed pebbles and did not move until supper. It was the best rest in the world.",
       "effects": [
-        { "effect": "recovery", "strength": 54, "turns": 3 }
+        { "effect": "recovery", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "recovery", "strength": 101, "turns": 4 }
+        { "effect": "recovery", "strength": 25, "turns": 3 }
       ]
     },
     {
@@ -133,17 +141,16 @@
       "name": "Slate Stare",
       "tier": 1,
       "rare": false,
-      "target": "allEnemies",
-      "description": "A cold stare finds the cracks in every enemy, which take more damage, while this creature heals each turn.",
-      "exDescription": "It finds deeper cracks, so they take even more damage.",
+      "cost": 1,
+      "target": "oneEnemy",
+      "description": "Makes an enemy take more damage.",
+      "exDescription": "The enemy takes even more damage.",
       "originStory": "Slate splits along lines that most people never see. Gravorn would look at a piece all morning, then tap it, and it fell open.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 28, "turns": 2 },
-        { "effect": "recovery", "strength": 35, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 38, "turns": 2 },
-        { "effect": "recovery", "strength": 35, "turns": 3 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 30, "turns": 2 }
       ]
     },
     {
@@ -153,19 +160,19 @@
       "name": "Boulder Stare",
       "tier": 2,
       "rare": false,
+      "cost": 2,
       "target": "self",
-      "description": "Refuses to move. This creature is shielded and heals each turn. It heals much more if it was already shielded.",
-      "exDescription": "The shield is bigger.",
+      "description": "Makes enemies attack you and gives you mana.",
+      "exDescription": "The taunt lasts longer.",
       "originStory": "The wind told Gravorn to move, and then the rain did. Gravorn stayed, and the longer they stayed, the better they felt.",
       "effects": [
-        { "effect": "shield", "strength": 30, "turns": 2 },
-        { "effect": "recovery", "strength": 34, "turns": 3 }
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "mana", "strength": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 42, "turns": 2 },
-        { "effect": "recovery", "strength": 34, "turns": 3 }
-      ],
-      "strongerIf": { "who": "self", "has": "shield", "makes": "heal", "byPercent": 50 }
+        { "effect": "provoke", "turns": 3 },
+        { "effect": "mana", "strength": 3 }
+      ]
     },
     {
       "id": "cliff-glare",
@@ -174,17 +181,18 @@
       "name": "Cliff Glare",
       "tier": 2,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Dares one enemy to come closer. That enemy takes much more damage, and enemies must choose this creature when they attack one target.",
-      "exDescription": "The dare is bolder, so the extra damage is bigger and lasts one more turn.",
+      "cost": 4,
+      "target": "allEnemies",
+      "description": "Makes all enemies take more damage and slows them.",
+      "exDescription": "All enemies take even more damage.",
       "originStory": "When a storm came for the shelter, Gravorn stood outside and glared at it. The storm forgot the shelter and picked a fight with Gravorn.",
       "effects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 62, "turns": 2 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "empowerExpose", "kind": "expose", "strength": 70, "turns": 3 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 }
       ]
     },
     {
@@ -194,19 +202,18 @@
       "name": "Mountain Gaze",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "allAllies",
-      "description": "Watches over the whole team, which heals at once, heals more each turn, and is shielded.",
-      "exDescription": "The team heals more each turn.",
+      "description": "Shields your whole team and makes them hit harder.",
+      "exDescription": "The shield is bigger.",
       "originStory": "From the top of their pile of stones, Gravorn could see every friend. They sat up there each evening until the last one was home.",
       "effects": [
-        { "effect": "shield", "strength": 13, "turns": 2 },
-        { "effect": "recovery", "strength": 15, "turns": 3 },
-        { "effect": "heal", "strength": 7 }
+        { "effect": "shield", "strength": 20, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 13, "turns": 2 },
-        { "effect": "recovery", "strength": 22, "turns": 3 },
-        { "effect": "heal", "strength": 7 }
+        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
       ]
     },
     {
@@ -216,18 +223,18 @@
       "name": "Pebble Knuckles",
       "tier": 1,
       "rare": false,
+      "cost": 1,
       "target": "oneEnemy",
-      "description": "Punches one enemy and stands in the way, so enemies must choose this creature when they attack one target.",
-      "exDescription": "The punch hits harder.",
+      "description": "Hits an enemy, twice as hard if you are shielded.",
+      "exDescription": "Hits harder.",
       "originStory": "Gravorn knocked on every stone before using it, to hear whether it was sound. They knocked on trouble the same way, and it always turned around.",
       "effects": [
-        { "effect": "strike", "strength": 19 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "strike", "strength": 15 }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 22 },
-        { "effect": "provoke", "turns": 2 }
-      ]
+        { "effect": "strike", "strength": 20 }
+      ],
+      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 100 }
     },
     {
       "id": "slate-blades",
@@ -236,17 +243,16 @@
       "name": "Slate Blades",
       "tier": 1,
       "rare": false,
+      "cost": 5,
       "target": "oneEnemy",
-      "description": "Quick cuts from thin stone blades hit one enemy, and the blades fold into a shield. The cuts are much deeper if this creature is already shielded.",
-      "exDescription": "One more blade joins in for an extra hit.",
+      "description": "Hits an enemy with quick blows, harder if you are shielded.",
+      "exDescription": "Hits harder.",
       "originStory": "Broken slate is as sharp as a knife and as flat as a door. Gravorn never threw a piece away, because it could always be both.",
       "effects": [
-        { "effect": "flurry", "strength": 16, "hits": 3 },
-        { "effect": "shield", "strength": 21, "turns": 2 }
+        { "effect": "flurry", "strength": 30, "hits": 2 }
       ],
       "exEffects": [
-        { "effect": "flurry", "strength": 18, "hits": 4 },
-        { "effect": "shield", "strength": 21, "turns": 2 }
+        { "effect": "flurry", "strength": 35, "hits": 2 }
       ],
       "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
     },
@@ -257,16 +263,17 @@
       "name": "Boulder Fists",
       "tier": 2,
       "rare": false,
+      "cost": 5,
       "target": "oneEnemy",
-      "description": "A rock-hard punch leaves one enemy dazed, so it misses its next turn.",
-      "exDescription": "The punch hits harder.",
+      "description": "Hits an enemy and stuns it.",
+      "exDescription": "Hits harder.",
       "originStory": "There was a stone that would not fit, so Gravorn hit it with a fist. It fit.",
       "effects": [
-        { "effect": "strike", "strength": 12 },
+        { "effect": "strike", "strength": 20 },
         { "effect": "stun" }
       ],
       "exEffects": [
-        { "effect": "strike", "strength": 15 },
+        { "effect": "strike", "strength": 25 },
         { "effect": "stun" }
       ]
     },
@@ -277,18 +284,18 @@
       "name": "Cliff Breakers",
       "tier": 2,
       "rare": false,
+      "cost": 6,
       "target": "allEnemies",
-      "description": "Slams the ground and hits every enemy, while the shaking knocks the harmful effects off this creature.",
-      "exDescription": "The slam hits harder.",
+      "description": "Hits all enemies, harder if you are shielded.",
+      "exDescription": "Hits harder.",
       "originStory": "To find good stone, Gravorn struck the foot of the cliff and waited to see what fell. It was also a fine way to shake out a dusty coat.",
       "effects": [
-        { "effect": "sweep", "strength": 15 },
-        { "effect": "cleanse" }
+        { "effect": "sweep", "strength": 20 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 17 },
-        { "effect": "cleanse" }
-      ]
+        { "effect": "sweep", "strength": 25 }
+      ],
+      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
     },
     {
       "id": "mountain-hammers",
@@ -297,19 +304,21 @@
       "name": "Mountain Hammers",
       "tier": 3,
       "rare": true,
-      "target": "allEnemies",
-      "description": "Great stone hammers hit every enemy, and the fallen rock shields this creature. They land much harder if it was already shielded.",
-      "exDescription": "More rock falls, so the shield is bigger.",
+      "cost": 8,
+      "target": "oneEnemy",
+      "description": "Hits an enemy, makes it take more damage and shields you.",
+      "exDescription": "Hits harder.",
       "originStory": "Gravorn broke a road through the mountain with hammers nobody else could lift. The rubble piled up beside them and became the walls.",
       "effects": [
-        { "effect": "sweep", "strength": 16 },
-        { "effect": "shield", "strength": 30, "turns": 2 }
+        { "effect": "strike", "strength": 65 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 16 },
-        { "effect": "shield", "strength": 44, "turns": 2 }
-      ],
-      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 50 }
+        { "effect": "strike", "strength": 75 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
+      ]
     },
     {
       "id": "pebble-coat",
@@ -318,15 +327,16 @@
       "name": "Pebble Coat",
       "tier": 1,
       "rare": false,
+      "cost": 2,
       "target": "self",
-      "description": "A coat of small stones shields this creature.",
-      "exDescription": "The shield is bigger and lasts one more turn.",
+      "description": "Shields you.",
+      "exDescription": "The shield is bigger.",
       "originStory": "Gravorn picked up useful pebbles all day long and put them in their pockets. By evening, it was as good as armor.",
       "effects": [
-        { "effect": "shield", "strength": 38, "turns": 2 }
+        { "effect": "shield", "strength": 25, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 57, "turns": 3 }
+        { "effect": "shield", "strength": 30, "turns": 3 }
       ]
     },
     {
@@ -336,15 +346,18 @@
       "name": "Slate Plates",
       "tier": 1,
       "rare": false,
-      "target": "oneAlly",
-      "description": "Slides stone plates in front of one friend, who is shielded.",
-      "exDescription": "The plates are thicker, so the shield is bigger and lasts one more turn.",
+      "cost": 2,
+      "target": "oneEnemy",
+      "description": "Hits an enemy and shields you.",
+      "exDescription": "The shield is bigger.",
       "originStory": "The first shelter was a flat stone, held up over a friend in the rain. Gravorn's arms ached all night, and the friend stayed dry.",
       "effects": [
-        { "effect": "shield", "strength": 36, "turns": 2 }
+        { "effect": "strike", "strength": 10 },
+        { "effect": "shield", "strength": 15, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 47, "turns": 3 }
+        { "effect": "strike", "strength": 10 },
+        { "effect": "shield", "strength": 20, "turns": 2 }
       ]
     },
     {
@@ -354,16 +367,17 @@
       "name": "Boulder Shell",
       "tier": 2,
       "rare": false,
+      "cost": 3,
       "target": "self",
-      "description": "Rolls up inside a boulder. The harmful effects on this creature are gone, and it is shielded.",
-      "exDescription": "The shield is bigger and lasts one more turn.",
+      "description": "Shields you and clears bad effects from you.",
+      "exDescription": "The shield is bigger.",
       "originStory": "Caught out in a hailstorm, Gravorn curled up so tightly that they looked like a boulder. They rolled all the way home without a mark.",
       "effects": [
-        { "effect": "shield", "strength": 48, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 2 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 60, "turns": 3 },
+        { "effect": "shield", "strength": 30, "turns": 2 },
         { "effect": "cleanse" }
       ]
     },
@@ -374,15 +388,16 @@
       "name": "Cliff Wall",
       "tier": 2,
       "rare": false,
+      "cost": 4,
       "target": "allAllies",
-      "description": "Raises a stone wall that shields the whole team.",
-      "exDescription": "The wall is stronger and stands for one more turn.",
+      "description": "Shields your whole team.",
+      "exDescription": "The shield is bigger.",
       "originStory": "Stone by stone, Gravorn's wall grew until every traveler could fit behind it. It was the first place that anyone called home.",
       "effects": [
-        { "effect": "shield", "strength": 21, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 24, "turns": 3 }
+        { "effect": "shield", "strength": 25, "turns": 2 }
       ]
     },
     {
@@ -392,16 +407,17 @@
       "name": "Mountain Back",
       "tier": 3,
       "rare": true,
+      "cost": 5,
       "target": "allAllies",
-      "description": "The team shelters behind its back. The harmful effects on them are gone, and they are shielded.",
-      "exDescription": "The shields are bigger.",
+      "description": "Shields your whole team and clears bad effects from them.",
+      "exDescription": "The shield is bigger.",
       "originStory": "One night the wall fell down, so Gravorn became the wall. The others slept behind their back until morning and never knew.",
       "effects": [
-        { "effect": "shield", "strength": 8, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 2 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 11, "turns": 2 },
+        { "effect": "shield", "strength": 30, "turns": 2 },
         { "effect": "cleanse" }
       ]
     },
@@ -412,17 +428,18 @@
       "name": "Pebble Rattle",
       "tier": 1,
       "rare": false,
-      "target": "self",
-      "description": "Rattles its tail to tease its enemies, who must choose it when they attack one target, and it is faster for a few turns.",
-      "exDescription": "It keeps up the noise for one more turn, and is even faster.",
+      "cost": 1,
+      "target": "allEnemies",
+      "description": "Slows all enemies and makes enemies attack you.",
+      "exDescription": "Slows more.",
       "originStory": "Gravorn dragged a string of pebbles along to scare pests away. It turns out that pests follow a noise, so Gravorn learned to run.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "provoke", "turns": 3 },
-        { "effect": "speed", "direction": "up", "strength": 36, "turns": 3 }
+        { "effect": "provoke", "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -432,17 +449,16 @@
       "name": "Slate Tail",
       "tier": 1,
       "rare": false,
-      "target": "oneAlly",
-      "description": "Drops a slab of stone in front of one friend, who is shielded and cannot be chosen for a turn.",
-      "exDescription": "The slab is thicker, so the shield is bigger.",
+      "cost": 4,
+      "target": "allEnemies",
+      "description": "Hits all enemies.",
+      "exDescription": "Hits harder.",
       "originStory": "Rocks began to fall while a friend was out in the open. Gravorn swung a slab in front of them, and when the dust cleared, the friend was nowhere to be seen.",
       "effects": [
-        { "effect": "shield", "strength": 36, "turns": 2 },
-        { "effect": "invisible" }
+        { "effect": "sweep", "strength": 15 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 47, "turns": 2 },
-        { "effect": "invisible" }
+        { "effect": "sweep", "strength": 20 }
       ]
     },
     {
@@ -452,17 +468,18 @@
       "name": "Boulder Flail",
       "tier": 2,
       "rare": false,
-      "target": "oneEnemy",
-      "description": "Swings a boulder that leaves one enemy dazed, so it misses its next turn, and dares the others to come closer.",
-      "exDescription": "It keeps up the dare for one more turn.",
+      "cost": 6,
+      "target": "allEnemies",
+      "description": "Hits all enemies and makes them take more damage.",
+      "exDescription": "Hits harder.",
       "originStory": "Gravorn moved the biggest boulders by rope, swinging them into place. It was wise to stand well back, and not everyone was wise.",
       "effects": [
-        { "effect": "stun" },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "sweep", "strength": 15 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "stun" },
-        { "effect": "provoke", "turns": 3 }
+        { "effect": "sweep", "strength": 20 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
       ]
     },
     {
@@ -472,16 +489,17 @@
       "name": "Cliff Sweeper",
       "tier": 2,
       "rare": false,
+      "cost": 5,
       "target": "allEnemies",
-      "description": "Sweeps its tail through every enemy, and they must choose this creature when they attack one target.",
-      "exDescription": "The sweep hits harder.",
+      "description": "Hits all enemies and makes enemies attack you.",
+      "exDescription": "Hits harder.",
       "originStory": "Every evening, Gravorn swept the loose stones away from the door. It was noisy work, and everything outside knew who to be angry with.",
       "effects": [
-        { "effect": "sweep", "strength": 12 },
+        { "effect": "sweep", "strength": 15 },
         { "effect": "provoke", "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 15 },
+        { "effect": "sweep", "strength": 20 },
         { "effect": "provoke", "turns": 2 }
       ]
     },
@@ -492,19 +510,20 @@
       "name": "Mountain Quake",
       "tier": 3,
       "rare": true,
+      "cost": 7,
       "target": "allEnemies",
-      "description": "Shakes the ground under every enemy, which hits them, leaves them open to more damage and makes them turn on this creature.",
-      "exDescription": "The ground shakes harder, so they take even more damage.",
+      "description": "Hits all enemies, slows them and shields you.",
+      "exDescription": "Hits harder.",
       "originStory": "They say the whole world jumped when Gravorn set the last stone on the mountain. Everything alive turned to look at them.",
       "effects": [
-        { "effect": "sweep", "strength": 13 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 14, "turns": 2 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "sweep", "strength": 30 },
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
       ],
       "exEffects": [
-        { "effect": "sweep", "strength": 13 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 22, "turns": 2 },
-        { "effect": "provoke", "turns": 2 }
+        { "effect": "sweep", "strength": 35 },
+        { "effect": "speed", "direction": "down", "strength": 5, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 2 }
       ]
     }
   ]

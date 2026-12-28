@@ -23,10 +23,12 @@ import {
   read,
   record,
 } from "./pvpTestKit";
+import { fixture, running } from "./tournamentTestKit";
+import type { Tournament } from "./tournamentWords";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
-const serverSays = (answers: PvpAnswers) =>
+const serverSays = (answers: PvpAnswers, tournament?: Tournament) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (args === "skip") return undefined;
@@ -35,6 +37,9 @@ const serverSays = (answers: PvpAnswers) =>
     if (name === "matches:view") return answers.match;
     if (name === "challenges:challengeable") return { offerSeconds: 60, wagerLimits: LIMITS, players: [] };
     if (name === "record:mine") return record();
+    if (name === "players:me") return { displayName: "Willow" };
+    if (name === "tournaments:current" && tournament) return tournament;
+    if (name.startsWith("tournaments:") || name === "record:ofPlayer") return undefined;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 beforeEach(() => {
@@ -109,7 +114,24 @@ test("a signed-in player with no data yet sees a plain Loading line", () => {
 test("the destination draws the lobby when there is no accepted challenge", () => {
   serverSays(NOTHING);
   expect(words()).toContain("Challenge a player");
-  expect(words()).toContain("Your record");
+  expect(pressable(page()).slice(0, 3)).toEqual(["Challenge", "Tournament", "Record"]);
+});
+
+test("an offer is on the first tab, and the other two tabs call for it", () => {
+  serverSays({ ...NOTHING, challenges: challenges({ incoming: offer() }) });
+  expect(page()).not.toContain('role="alert"');
+  for (const tab of ["tournament", "record"] as const) {
+    const html = renderToStaticMarkup(<PvpScreen startOn={tab} />);
+    expect(read(html), tab).toContain("Bea challenges you");
+    expect(pressable(html), tab).toContain("View");
+  }
+});
+
+test("a draft takes the whole page, whichever tab was open", () => {
+  serverSays({ challenges: ACCEPTED, draft: draftGoing(), match: null });
+  for (const tab of ["tournament", "record"] as const) {
+    expect(read(renderToStaticMarkup(<PvpScreen startOn={tab} />)), tab).toContain("Draft against Bea");
+  }
 });
 
 test("the destination draws the draft for an accepted challenge", () => {
@@ -129,14 +151,24 @@ test("the destination draws the match once the draft is complete", () => {
 
 test("the destination draws a finished match, or a forfeited draft, with a way back to the lobby", () => {
   serverSays({ ...NOTHING, match: matchOver() });
-  expect(words()).toContain("Your match against Bea is over");
-  expect(pressable(page())).toEqual(["Back to the lobby"]);
+  expect(page()).toContain('aria-label="Your match against Bea is over"');
+  // The creatures can be pressed too: a button with a picture and no words.
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby", "Something's wrong"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");
-  expect(pressable(page())).toEqual(["Back to the lobby"]);
+  expect(pressable(page())).toEqual(["Birch", "Back to the lobby"]);
 });
 
-test("the PvP screens import no game rules to work anything out: only types, and the plain attack's id to name it", () => {
+test("after a match of the tournament the way back leads to the tournament", () => {
+  const over = matchOver();
+  const played = fixture(0, ADA, BEA, { status: "finished", matchId: over.status === "over" ? over.matchId : null });
+  serverSays({ ...NOTHING, match: over }, running({ fixtures: [played] }));
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the tournament", "Something's wrong"]);
+  serverSays({ ...NOTHING, match: over }, running({ fixtures: [{ ...played, matchId: null }] }));
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby", "Something's wrong"]);
+});
+
+test("the PvP screens import no game rules to work anything out: only types, and the ids of the plain attack and of Rest", () => {
   const folder = dirname(fileURLToPath(import.meta.url));
   const sources = readdirSync(folder).filter((name) => /^(Pvp|pvpWords|matchWords|useSending)/.test(name) && !name.includes(".test."));
   expect(sources).toEqual(expect.arrayContaining(["PvpScreen.tsx", "PvpLobby.tsx", "PvpRecord.tsx", "PvpDraft.tsx", "PvpMatch.tsx", "pvpWords.ts", "matchWords.ts"]));
@@ -149,5 +181,5 @@ test("the PvP screens import no game rules to work anything out: only types, and
       taken.push(...names.split(",").map((each) => each.trim()).filter((each) => each !== "" && !each.startsWith("type ")));
     }
   }
-  expect(taken).toEqual(["PLAIN_ATTACK_ID"]);
+  expect(taken.sort()).toEqual(["PLAIN_ATTACK_ID", "REST_ID"]);
 });

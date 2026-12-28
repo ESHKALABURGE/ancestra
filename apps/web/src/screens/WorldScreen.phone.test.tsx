@@ -17,7 +17,9 @@ type Here = FunctionReturnType<typeof api.walk.here>;
 type World = FunctionReturnType<typeof api.walk.worldMap>;
 
 const PHONE_QUERY = `@media (max-width: ${WORLD_PHONE_MAX_WIDTH})`;
-const LANDSCAPE_PHONE_QUERY = `@media (max-width: ${WORLD_PHONE_MAX_WIDTH}) and (max-height: 500px)`;
+/** Under the laptop breakpoint there is no room beside the map, so the bar goes under it. */
+const NARROW_QUERY = `@media (max-width: ${breakpoints.laptop - 0.02}px)`;
+const LANDSCAPE_PHONE_QUERY = `${NARROW_QUERY} and (max-height: 500px)`;
 
 /** The body of the first `@media` block whose prelude is exact `query` followed by `{`. */
 function mediaBlock(css: string, query: string): string {
@@ -41,6 +43,7 @@ function rule(css: string, selector: string): string {
 }
 
 const phone = mediaBlock(worldScreenCss, PHONE_QUERY);
+const narrow = mediaBlock(worldScreenCss, NARROW_QUERY);
 const landscapePhone = mediaBlock(worldScreenCss, LANDSCAPE_PHONE_QUERY);
 
 const sampleTiles = Array.from({ length: 15 }, (_, row) =>
@@ -113,6 +116,7 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "walk:worldMap") return sampleWorld;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return undefined;
     throw new Error(`Unexpected query in phone world test: ${name}`);
   }) as typeof useQuery);
 
@@ -133,7 +137,6 @@ describe("phone breakpoint parity and isolation (#171)", () => {
   test("phone-only hiding rules never leak into tablet or laptop CSS", () => {
     const outside = worldScreenCss.replace(phone, "").replace(landscapePhone, "");
     expect(outside).not.toContain("--anc-world-dock-clearance");
-    expect(outside).not.toMatch(/\.anc-world-hint\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.anc-overmap-beacon__tooltip\s*\{[^}]*display:\s*none/);
   });
 });
@@ -156,17 +159,11 @@ describe("overworld 15x15 viewport, floating HUD, and zero horizontal overflow o
     expect(framed).toContain("min-height: 0");
   });
 
-  test("places compact top HUD and single-row tool dock above the 15x15 board without covering tiles", () => {
-    const topbar = rule(phone, ".anc-world-topbar");
-    expect(topbar).toContain("position: relative");
-    expect(topbar).toContain("order: 1");
-    expect(topbar).toContain("max-width: 100%");
-
-    const stage = rule(phone, ".anc-world-stage");
+  test("gives the whole width to the 15x15 board, and puts the name, the tools and the arrows in a bar under it that covers no tile", () => {
+    const stage = rule(narrow, ".anc-world-stage");
     expect(stage).toContain("position: relative");
-    expect(stage).toContain("order: 2");
+    expect(stage).toContain("order: 1");
     expect(stage).toContain("max-width: 100%");
-    expect(stage).toContain("padding: 0 0 var(--anc-world-dock-clearance)");
 
     const board = rule(phone, ".anc-world-board");
     expect(board).toContain("width: min(100cqw, 100cqh)");
@@ -175,13 +172,11 @@ describe("overworld 15x15 viewport, floating HUD, and zero horizontal overflow o
     expect(board).toContain("border-left: 0");
     expect(board).toContain("border-right: 0");
 
-    const dock = rule(phone, ".anc-world-dock");
-    expect(dock).toContain("flex-wrap: nowrap");
-    expect(dock).toContain("width: 100%");
-
-    expect(rule(phone, ".anc-world-kbd")).toContain("display: none");
-    expect(rule(phone, ".anc-world-hint")).toContain("display: none");
-    expect(rule(landscapePhone, ".anc-world-topbar")).toContain("flex-wrap: nowrap");
+    const bar = rule(narrow, ".anc-world-bar");
+    expect(bar).toContain("position: relative");
+    expect(bar).toContain("order: 2");
+    expect(rule(narrow, ".anc-world-where, .anc-world-dock, .anc-world-bar .anc-world-pad-dock")).toContain("position: static");
+    expect(rule(landscapePhone, ".anc-world-viewport")).toContain("flex-direction: row");
   });
 });
 
@@ -195,11 +190,11 @@ describe("touch D-pad (>= 44px), instant touch-action, and safe clearance above 
       "--anc-world-dock-clearance: calc(10px + env(safe-area-inset-bottom, 0px))",
     );
 
-    expect(rule(phone, ".anc-world-pad-dock")).toContain("bottom: var(--anc-world-dock-clearance)");
-    expect(rule(phone, ".anc-world-bottom-left")).toContain("bottom: var(--anc-world-dock-clearance)");
-    expect(rule(phone, ".anc-world-encounter-dock")).toContain("bottom: var(--anc-world-dock-clearance)");
+    // The bar with the arrows ends above the medallion: its padding is at least the 22px the medallion rises.
+    const [, bottom] = rule(narrow, ".anc-world-bar").match(/padding: \S+ \S+ (\d+)px/) ?? [];
+    expect(Number(bottom)).toBeGreaterThanOrEqual(MIN_TAP_TARGET / 2);
     expect(rule(phone, ".anc-world-key-popover")).toContain("bottom: var(--anc-world-dock-clearance)");
-    expect(rule(phone, ".anc-world-atlas-backdrop")).toContain("padding: 4px 4px var(--anc-world-dock-clearance)");
+    expect(rule(phone, ".anc-world-atlas-backdrop")).toContain("padding: 10px 8px var(--anc-world-dock-clearance)");
   });
 
   test("keeps D-pad buttons and all phone action controls at >= 44px with touch-action: manipulation", () => {
@@ -217,16 +212,12 @@ describe("touch D-pad (>= 44px), instant touch-action, and safe clearance above 
     expect(compassBtn).toContain("min-height: var(--anc-tap)");
 
     for (const selector of [
-      ".anc-world-toolbtn",
-      ".anc-world-closebtn",
-      ".anc-encounter-banner__actions .anc-button",
-      ".anc-shrine-gate-hide",
-      ".anc-shrine-travel-btn",
-      ".anc-shrine-confirm-btn",
-      ".anc-shrine-back-btn",
+      ".anc-world-notice__choices .anc-button",
+      ".anc-world-atlas-panel .anc-button",
     ]) {
       expect(rule(phone, selector), selector).toContain("min-height: var(--anc-tap)");
     }
+    expect(Number(rule(worldScreenCss, ".anc-world-tool").match(/height: (\d+)px/)?.[1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
 
     const pins = rule(phone, ".anc-map-pin,\n  .anc-map-pin-locked");
     expect(pins).toContain("min-height: var(--anc-tap)");
@@ -256,7 +247,7 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(parseFontPx(".anc-lotr-name--locked")).toBeGreaterThanOrEqual(18);
     expect(parseFontPx(".anc-lotr-name--uncharted")).toBeGreaterThanOrEqual(15);
 
-    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-9px)");
+    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-20px)");
     expect(rule(phone, ".anc-lotr-meta-row")).toContain("transform: translateY(9px)");
     expect(rule(phone, ".anc-overmap-beacon__tooltip")).toContain("display: none");
   });
@@ -266,7 +257,6 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(panelBody).toContain("overflow-y: auto");
     expect(panelBody).toContain("overflow-x: hidden");
     expect(panelBody).toContain("max-width: 100%");
-    expect(rule(phone, ".anc-world-atlas-panel__shortcut")).toContain("display: none");
 
     expect(rule(phone, ".anc-travel-routes")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     expect(rule(phone, ".anc-travel-confirm__actions")).toContain("width: 100%");
@@ -274,6 +264,9 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(rule(phone, ".anc-region-view")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-grid-stage")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-tile")).toContain("min-height: 104px");
+    // While it asks whether to travel, every tile gives room to the two buttons, also one with a price on it.
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile")).toContain("min-height: 80px");
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center")).toContain("min-height: 0");
   });
 });
 
@@ -283,7 +276,7 @@ describe("clean SSR rendering inside #169 mobile AppShell", () => {
       <AppShell
         activeId="world"
         fullBleed
-        status={{ energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Jasper" }}
+        status={{ energy: 40, resetInMs: 3_600_000, displayName: "Jasper" }}
       >
         <WorldScreen />
       </AppShell>,
@@ -315,7 +308,7 @@ describe("clean SSR rendering inside #169 mobile AppShell", () => {
   });
 
   test("renders Terrain Key drawer, World Overmap, and Zoomed Region Atlas cleanly inside AppShell", () => {
-    const status = { energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Jasper" };
+    const status = { energy: 40, resetInMs: 3_600_000, displayName: "Jasper" };
 
     const keyHtml = renderToStaticMarkup(
       <AppShell activeId="world" fullBleed status={status}>

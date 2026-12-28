@@ -440,6 +440,7 @@ const GENERIC: Readonly<Record<string, VfxRecipe>> = {
   speedDown: generic("speedDown", ["hex-curse", "thalune-halo", null, "single-enemy", 1, "droplet", "slow", "Dragging current"], FAMILY.thalune[3]),
   invisible: generic("invisible", ["shadow-veil", "noctharn-vortex", null, "self", 1, "smoke", "invisible", "Fading veil"], FAMILY.noctharn[1]),
   cleanse: generic("cleanse", ["halo-bloom", "thalune-halo", null, "ally", 1, "star", "cleanse", "Purifying ring"], ["#6FD6FF", "#FFF3B0", "#FFFFFF"]),
+  mana: generic("mana", ["halo-bloom", "thalune-halo", null, "ally", 1, "star", "cleanse", "Mana ring"], ["#1F5FC4", "#4FA8F5", "#D6F1FF"]),
   empower: generic("empower", ["halo-bloom", "emberoth-halo", null, "self", 1, "spark", "empower", "Rising power"], GOLD),
   expose: generic("expose", ["hex-curse", "noctharn-sigil", null, "single-enemy", 1, "rune", "expose", "Weak-point brand"], ["#D63A4A", "#FF9A7A", "#FFF0EC"]),
 };
@@ -455,7 +456,7 @@ function effectKey(effectType?: string | null, effectKind?: string | null): stri
 
 const ACCENT_FOR: Readonly<Record<string, VfxStatusAccent>> = {
   burn: "burn", poison: "poison", dot: "thorns", stun: "stun", speedDown: "slow", speedUp: "haste", expose: "expose",
-  empower: "empower", provoke: "provoke", invisible: "invisible", cleanse: "cleanse", shield: "shield", heal: "heal", recovery: "regen",
+  empower: "empower", provoke: "provoke", invisible: "invisible", cleanse: "cleanse", mana: "cleanse", shield: "shield", heal: "heal", recovery: "regen",
 };
 
 /** Picks the recipe that best fits an effect, preferring the given body part. Deterministic on ties. */

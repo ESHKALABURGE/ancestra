@@ -15,6 +15,7 @@ const PHRASES: [SkillEffect, string][] = [
   [{ effect: "speed", direction: "up", strength: 20, turns: 2 }, "Speed up 20% for 2 turns"],
   [{ effect: "invisible" }, "Invisible"],
   [{ effect: "cleanse" }, "Cleanse"],
+  [{ effect: "mana", strength: 2 }, "Mana 2"],
   [{ effect: "empowerExpose", kind: "empower", strength: 20, turns: 2 }, "Empower 20% for 2 turns"],
 ];
 
@@ -29,7 +30,7 @@ test("damage over time is called burn or poison when the skill says which", () =
 
 test("every effect on the menu has a phrase", () => {
   const menu = skillEffectSchema.options.map((option) => option.shape.effect.value);
-  expect(menu).toHaveLength(13);
+  expect(menu).toHaveLength(14);
   expect(PHRASES.map(([effect]) => effect.effect).sort()).toEqual([...menu].sort());
 });
 

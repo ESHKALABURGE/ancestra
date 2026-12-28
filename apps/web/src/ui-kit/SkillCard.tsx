@@ -1,6 +1,6 @@
 // Collectible 16-bit Daylight Shrine skill card and mystery battle card (#39, #467, #481).
 // Display-only UI kit component: renders server-provided skill state and relays player clicks.
-import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import {
   CLASS_META,
   PART_SLOT_META,
@@ -12,7 +12,10 @@ import {
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
+import { Rarity, rarityLevel, rarityName } from "./Rarity";
 import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
+import { picture } from "./pictures";
+import { getSkillCardAudioHooks, type SkillCardAudioInfo } from "./skillCardSounds";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
@@ -20,39 +23,6 @@ export type SkillCardMode = "battle" | "lore";
 
 /** Maximum 3D micro-tilt angle (in degrees) on interactive pointer hover (#481). */
 export const SKILL_CARD_MAX_TILT_DEG = 4.5;
-
-export interface SkillCardAudioInfo {
-  index: number;
-  rootClassId: CreatureClassId;
-  ex: boolean;
-  disabled: boolean;
-}
-
-export interface SkillCardAudioHooks {
-  onHover?: (info: SkillCardAudioInfo) => void;
-  onPress?: (info: SkillCardAudioInfo) => void;
-  onDisabledPress?: (info: SkillCardAudioInfo) => void;
-}
-
-let globalSkillCardAudioHooks: SkillCardAudioHooks | null = null;
-
-/**
- * Registers global default audio hooks for every interactive SkillCard across PvE, PvP, and Team.
- * Returns a cleanup callback that unregisters only if this hook set is still active.
- */
-export function registerSkillCardAudioHooks(hooks: SkillCardAudioHooks | null): () => void {
-  globalSkillCardAudioHooks = hooks;
-  return () => {
-    if (globalSkillCardAudioHooks === hooks) {
-      globalSkillCardAudioHooks = null;
-    }
-  };
-}
-
-/** Returns the currently registered global SkillCard audio hooks, if any. */
-export function getSkillCardAudioHooks(): SkillCardAudioHooks | null {
-  return globalSkillCardAudioHooks;
-}
 
 export interface SkillCardMetric {
   kind: SkillMetricKind;
@@ -65,6 +35,8 @@ export interface SkillCardProps {
   skillId?: string;
   name?: string;
   description?: string;
+  /** What the skill does at a glance. It stands above the description. */
+  facts?: ReactNode;
   /**
    * Optional short ancestral origin story (1-2 sentences, #501, #522).
    * Shown ONLY on large lore cards (`mode="lore"` or `showOrigin`) when discovered.
@@ -118,9 +90,6 @@ export interface MysteryBattleCardProps {
 function resolveBadgeTone(badgeText?: string): string | undefined {
   if (!badgeText) return undefined;
   const normalized = badgeText.trim().toLowerCase();
-  if (normalized.startsWith("wait") || normalized.includes("turn") || normalized.includes("cool")) {
-    return "anc-skill-card__badge--wait";
-  }
   if (normalized === "ready") {
     return "anc-skill-card__badge--ready";
   }
@@ -241,6 +210,7 @@ export function SkillCard({
   skillId,
   name,
   description,
+  facts,
   originStory,
   mode,
   showOrigin,
@@ -355,6 +325,7 @@ export function SkillCard({
   const resolvedClassId = resolveClassId(rootClassId, resolvedVisual?.rootClassId);
   const classMeta = CLASS_META[resolvedClassId];
   const isRare = resolvedVisual?.rare ?? false;
+  const level = rarityLevel(resolvedVisual?.rarity, isRare);
   const isPlain = skillId === "plain-attack";
   const displayName = resolvedVisual?.name || (isPlain ? "Plain Attack" : "Skill");
   const artSrc =
@@ -402,12 +373,10 @@ export function SkillCard({
 
   const cardInner = (
     <>
-      {isRare && (
+      {level !== null && (
         <>
-          <span className="anc-skill-card__rare-crest" title="Rare skill" aria-hidden="true">
-            <PixelIcon name="sparkle" scale={1} className="anc-skill-card__rare-icon" />
-          </span>
-          <span className="anc-sr-only">Rare</span>
+          <Rarity level={level} />
+          <span className="anc-sr-only">{level === 3 ? "Rare" : rarityName(level)}</span>
         </>
       )}
 
@@ -467,7 +436,7 @@ export function SkillCard({
           {showArt && artSrc && (
             <img
               className={cx("anc-skill-card__art-img", artLoaded && "anc-skill-card__art-img--loaded")}
-              src={artSrc}
+              src={picture(artSrc)}
               alt=""
               loading="lazy"
               draggable={false}
@@ -509,6 +478,7 @@ export function SkillCard({
           </span>
         ) : (
           <span className="anc-skill-card__body" title={description || summaryText}>
+            {facts}
             <span className="anc-skill-card__desc">{summaryText}</span>
             {targetLabel && (
               <span className="anc-skill-card__target" data-skill-target="true" title={`Target: ${targetLabel}`}>
@@ -561,14 +531,14 @@ export function SkillCard({
       pointerInsideRef.current = true;
       const info = buildAudioInfo(e.currentTarget);
       invokeAudioHook(onCardHover, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onHover, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onHover, info);
     };
 
     const handleFocus = (e: FocusEvent<HTMLButtonElement>) => {
       if (pointerInsideRef.current) return;
       const info = buildAudioInfo(e.currentTarget);
       invokeAudioHook(onCardHover, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onHover, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onHover, info);
     };
 
     const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
@@ -589,11 +559,11 @@ export function SkillCard({
       const info = buildAudioInfo(e.currentTarget);
       if (disabled) {
         invokeAudioHook(onCardPress, info);
-        invokeAudioHook(globalSkillCardAudioHooks?.onDisabledPress, info);
+        invokeAudioHook(getSkillCardAudioHooks()?.onDisabledPress, info);
         return;
       }
       invokeAudioHook(onCardPress, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onPress, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onPress, info);
       onClick?.();
     };
 

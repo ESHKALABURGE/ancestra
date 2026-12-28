@@ -1,0 +1,41 @@
+# Changelog
+
+Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
+
+## 1.1: Creatures come alive
+
+29 December 2026
+
+### New
+
+- **New screens, dark or cream.** Every page has a new look and fits your phone. Choose dark or cream in Profile.
+- **Creatures come alive.** They swing their own arms and tail, their parts sit where they belong, and every skill has its own sound.
+- **Mana and new skills.** Skills cost mana, and you can rest to save up.
+- **Fights you can follow.** See who you meet before you fight, who goes first, and who used which card. The log is all pictures.
+- **Smarter creatures, and a boss.** Wild creatures think harder further on, and a try to catch one costs energy. The boss's helpers are worth it.
+- **Six real-life skills.** Strength joins, with skill trees and three-month goals. Goals now finish by themselves, from what you log.
+- **Photo proof.** Add up to two photos to what you log, like a selfie and your run. The others see them in the Feed.
+- **Everybody's skill map.** Press a face to see how far the others are. And where do those old covered paths lead?
+- **Family trees.** See which of your first creatures a creature comes from, and how many generations ago.
+- **Eggs worth waiting for.** See what could hatch and how likely it is, watch the egg crack open, and name who comes out.
+- **Bigger moments.** Wins, catches, eggs and EX skills get the light they deserve. One tap ends them all.
+- **Family records.** Who ran the most in a week? Press the cup in the Feed. You can also search the Feed there now.
+- **Day and night.** Morning, evening and night now fall over the island, at the hour where you live.
+- **While we are testing.** Eggs can hatch at once until Season 1. Something wrong? One press in Profile copies what we need to know.
+
+### Better
+
+- **A tournament that calls you.** Every page tells you when it opens, when somebody is ready for you, and who won. Two matches can run at once.
+- **Easier and faster.** The game opens much faster, reads well on small phones, and always shows what to do next.
+
+### Balance
+
+- **A calmer first map.** You meet one wild creature at a time there, and roads are really safe.
+
+## 1.0: The game opens
+
+28 December 2026
+
+### New
+
+- **Ancestra is open.** Do something real, earn energy, and explore the island with your creatures.

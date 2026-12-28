@@ -6,7 +6,7 @@ import region2 from "../content/regions/region-2.json";
 import { BODY_PARTS, type BodyPart, type Creature } from "../packages/contracts/src/index.ts";
 import { playMove, startBattleWithEvents } from "../packages/game-rules/src/battle/battle.ts";
 import { pickWildMove, type WildStyle } from "../packages/game-rules/src/battle/wild-picker.ts";
-import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
+import { classesForBoss, type BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
 import { checkBossEncounter } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
@@ -32,7 +32,7 @@ vi.mock("./sealedWorldFile", () => ({
   },
 }));
 
-const boss = practiceBoss as BossEncounter;
+const boss = practiceBoss as unknown as BossEncounter;
 const bossMap = { region: region2.cell, map: { x: 0, y: 1 } };
 /** The map of region 2 with the way into the locked region in the middle of its top edge. */
 const gateMap = { region: region2.cell, map: { x: 1, y: 0 } };
@@ -55,13 +55,23 @@ test("the practice world has it as its boss: it answers to the name on the map, 
   expect(checkBossEncounter(practiceBoss, CLASSES)).toEqual({ passes: true, problems: [] });
 });
 
-test("it is plain: only skills players can have, and no rare one from the locked region", () => {
-  expect(boss.ownSkills).toEqual([]);
+test("its own skills are on the boss alone, with words and a picture, and its helpers are worth catching", () => {
+  const everySkill = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
+  expect(boss.ownSkills.length).toBeGreaterThan(0);
+  for (const skill of boss.ownSkills) {
+    expect(everySkill.has(skill.id)).toBe(false);
+    expect(skill.description && skill.exDescription && skill.originStory).toBeTruthy();
+    // It wears the picture of an ordinary skill of the same class and body part, never a rare one.
+    expect(everySkill.get(skill.artAssetKey!)).toMatchObject({ classId: skill.classId, part: skill.part, rare: false });
+  }
+  const helpers = boss.creatures.filter(({ role }) => role === "escort");
+  expect(new Set(helpers.map(({ genes }) => everySkill.get(genes.crown.skillId)!.classId)).size).toBe(helpers.length);
   const rare = new Set(CLASSES.flatMap((creatureClass) => creatureClass.skills).filter((skill) => skill.rare).map((skill) => skill.id));
   const inRegion2 = ENCOUNTER_TABLES.find((table) => table.id === "region-2-land")!.rareSkillIds;
-  for (const { genes } of boss.creatures) {
+  for (const { genes } of helpers) {
+    // Each has a rare skill, and only one that this region has anyway.
     const carried = BODY_PARTS.map((part) => genes[part].skillId).filter((skillId) => rare.has(skillId));
-    expect(carried).toHaveLength(2);
+    expect(carried.length).toBeGreaterThan(0);
     for (const skillId of carried) expect(inRegion2).toContain(skillId);
   }
   // A win gives the EX of any wild win in the region (battle.md 3.3).
@@ -78,7 +88,7 @@ function genesOf(classId: string, most: number, random: () => number): Creature[
   return Object.fromEntries(BODY_PARTS.map((part) => [part, gene(part)])) as Creature["genes"];
 }
 
-test("a team without rare skills can beat it, and usually does not when it only hits the weakest enemy", () => {
+test("a team without rare skills can beat it, and is never sure to, however well it plays", () => {
   const rules = rulesForFight({ position: { ...bossMap, tile: { x: 7, y: 5 } } });
   const styles = new Map<string, WildStyle>(boss.creatures.map(({ style }, place) => [`wild-${place + 1}`, style]));
   const FIGHTS = 200;
@@ -90,7 +100,10 @@ test("a team without rare skills can beat it, and usually does not when it only 
     let { battle, events } = startBattleWithEvents(
       [
         ...team.map((classId, place) => asBattleCreature(`mine-${place + 1}`, "player", genesOf(classId, 2, random))),
-        ...boss.creatures.map(({ genes }, place) => asBattleCreature(`wild-${place + 1}`, "wild", genes)),
+        ...boss.creatures.map(({ genes, role }, place) => ({
+          ...asBattleCreature(`wild-${place + 1}`, "wild", genes, role === "boss" ? classesForBoss(CLASSES, boss) : undefined),
+          ...(role === "boss" && { manaGain: boss.manaGain }),
+        })),
       ],
       rules,
       random,
@@ -105,11 +118,10 @@ test("a team without rare skills can beat it, and usually does not when it only 
     }
     if (battle.winner === "player") wins += 1;
   }
-  // About 1 in 5 when it was written, and 1 in 8 once wild creatures count burn and poison (#519). A player who thinks
-  // ahead wins far more often.
+  // About 45 in 100 here. Played as docs/design/battle.md 3.5 says, it is about 3 in 10.
   // The room is wide, so that tuning a skill does not break this, and a boss nobody or everybody beats does.
-  expect(wins / FIGHTS).toBeGreaterThan(0.02);
-  expect(wins / FIGHTS).toBeLessThan(0.4);
+  expect(wins / FIGHTS).toBeGreaterThan(0.15);
+  expect(wins / FIGHTS).toBeLessThan(0.65);
 });
 
 /** A team at the end of a long road: every skill is EX. Even simple play wins with it about 9 times in 10. */
@@ -152,7 +164,7 @@ test("beating it on its tile, with total level 100, opens the locked region, and
   const fightIt = async (seed: number) => {
     await placeAt(bossMap);
     await walk("up", 2);
-    expect((await tala.query(api.walk.here, {}))!.bossOffer).toMatchObject({ canPay: true });
+    expect((await tala.query(api.walk.here, {}))!.bossOffer).toMatchObject({ canPay: true, name: boss.name, tileLine: boss.tileLine });
     vi.mocked(Math.random).mockReturnValue(seed / 2 ** 32);
     const { encounterId } = await tala.mutation(api.bossTile.fight, {});
     vi.mocked(Math.random).mockReturnValue(NO_WILD_FIGHT);
@@ -173,6 +185,13 @@ test("beating it on its tile, with total level 100, opens the locked region, and
   }
   expect(last.result).toBe("win");
   expect((await player()).bossesBeaten).toEqual([boss.id]);
+  // Its name is on it, and on nobody else of its side. After the win, its helpers can be caught and it cannot.
+  const after = (await tala.query(api.battles.view, { encounterId: last.encounterId }))!;
+  if (after.status === "notStarted") throw new Error("This fight has been fought.");
+  expect(after.creatures.filter(({ side }) => side === "wild").map(({ name }) => name)).toEqual([boss.name, undefined, undefined]);
+  const caught = (await tala.query(api.capture.view, { encounterId: last.encounterId }))!;
+  expect(caught.creatures.map(({ id }) => id)).toEqual(["wild-2", "wild-3"]);
+  for (const { choices } of caught.creatures) expect(choices).not.toBeNull();
   await tala.mutation(api.capture.leaveRest, { encounterId: last.encounterId });
 
   // With both, the way is open.

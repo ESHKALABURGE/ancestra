@@ -81,7 +81,7 @@ test("a fight that is going is finished first, and the player is moved when it e
     if (end === "won") await winOpenFight(t, "tala");
     else {
       vi.setSystemTime(Date.parse("2026-12-29T12:00:00+08:00"));
-      await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+      await tala.mutation(api.tasks.tick, { taskId: "golf-9-holes" });
       vi.setSystemTime(Date.parse("2026-12-28T12:00:00+08:00"));
     }
     expect((await player(t)).position).toEqual(OUTSIDE);
@@ -153,7 +153,7 @@ test("before removing, the player is told which region closes and where they go,
   // Nobody is told about an entry that is gone or somebody else's.
   expect(await tala.query(api.tasks.removalEffects, { entryId })).toBeNull();
   const luis = await playerWithStarter(t, "luis");
-  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-9-holes" });
   const golf = await t.run(async (ctx) => (await ctx.db.query("activityLogs").order("desc").first())!);
   expect(await luis.query(api.tasks.removalEffects, { entryId: golf._id })).toBeNull();
   expect(await tala.query(api.tasks.removalEffects, { entryId: golf._id })).toEqual({ closes: null, locks: [], stopsEggs: [] });
@@ -164,7 +164,7 @@ test("changing a tick to a bigger task never closes a region or moves anybody, e
   const { tala, remove } = await insideOnOneTask(t);
   const before = await player(t);
   await tala.mutation(api.tasks.tick, { taskId: "running-5km" });
-  expect(await player(t)).toEqual(before);
+  expect(await player(t)).toEqual({ ...before, energy: before.energy + findTask("running-5km")!.energy - findTask("running-1km")!.energy });
   expect(await region3(tala)).toMatchObject({ open: true, closedUntil: null });
   // It is still one entry, so removing it takes the level and closes the region as before.
   await remove();
@@ -184,9 +184,8 @@ test("a region also closes when the weekly task that goes with a removed one had
   }
   await setTotalLevel(t, "tala", level);
   const { _id, xp } = await t.run(async (ctx) => (await ctx.db.query("playerLifeSkills").withIndex("by_player_skill", (q) => q.eq("playerId", playerId)).first())!);
-  // With the weekly task they have the level, and 60 XP to spare: more than the run gives, less than both.
-  await t.run((ctx) => ctx.db.patch(_id, { xp: xp + 60 - findTask("running-week-3")!.xp }));
-  await tala.mutation(api.tasks.tick, { taskId: "running-week-3" });
+  // With the weekly task, which came by itself, they have the level, and 60 XP to spare: more than the run gives, less than both.
+  await t.run((ctx) => ctx.db.patch(_id, { xp: xp + 60 }));
   await setPlayer(t, { position: INSIDE, bossesBeaten: ["region-2-boss"] });
   const run = await t.run(async (ctx) => (await ctx.db.query("activityLogs").first())!);
   expect((await tala.query(api.tasks.removalEffects, { entryId: run._id }))!.closes).toMatchObject({ region: locked.label });

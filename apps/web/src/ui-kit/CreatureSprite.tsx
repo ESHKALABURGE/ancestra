@@ -8,11 +8,15 @@ import {
   CREATURE_Z_ORDER,
   getClassMeta,
   getClassSockets,
+  partPicture,
   type ClassSocketMap,
   type CreatureClassId,
   type CreaturePartSpec,
 } from "./creatureRegistry";
 import { cx } from "./cx";
+import { partFit } from "./creatureFit";
+import type { Act, Stance } from "./puppet/moves";
+import { Puppet } from "./puppet/Puppet";
 import { colors, CREATURE_NATIVE_SIZE, type PixelScale } from "./tokens";
 
 export type CreatureSpritePart = CreaturePartSpec;
@@ -26,8 +30,11 @@ export interface CreatureSpriteProps {
   facing?: CreatureFacing;
   /** Integer pixel zoom (1, 2, 3 or 4). Defaults to 2 (192×192px). */
   scale?: PixelScale | number;
-  /** Stepped 16-bit battle animation (#207). Defaults to "none". */
+  /** "none" is one still picture, for a small round portrait. Anything else is a puppet that breathes (docs/design/art-rig.md §4). Defaults to "none". */
   animate?: CreatureAnimation;
+  /** In a fight: how it stands, and the last thing it did or that was done to it. */
+  stance?: Stance;
+  act?: Act | null;
   /** Accessible label. Defaults to a plain-language summary of class and EX count. */
   label?: string;
   /** Whether to include the ground shadow layer. Defaults to true. */
@@ -347,6 +354,10 @@ export function resolveCreatureFallbackLayers(
           width: w,
           height: h,
           zIndex: CREATURE_Z_ORDER.arms,
+          // The unsplit picture lies flat over the whole body.
+          flipX,
+          rotate: undefined,
+          clip: undefined,
         });
       } else {
         resolved.push({
@@ -364,9 +375,12 @@ export function resolveCreatureFallbackLayers(
   return { layers: resolved, hiddenLayerIds };
 }
 
+/** Pictures this page has shown before. The browser has them at hand, so a creature that comes back is there at once. */
+const everLoaded = new Set<string>();
+
 /**
  * High-level 96-unit logical layered Cartoon Cel-Shaded creature sprite component (#39, #523).
- * Resolves 512x512 body & 256x256 part PNGs from `CREATURE_SOCKETS` with graceful split-arm fallback and SVG placeholder while loading.
+ * Resolves 512x512 body & 256x256 part PNGs from `CREATURE_SOCKETS` with graceful split-arm fallback and SVG placeholder for a missing body.
  */
 export function CreatureSprite({
   classId,
@@ -374,6 +388,8 @@ export function CreatureSprite({
   facing = "right",
   scale = 2,
   animate = "none",
+  stance,
+  act,
   label,
   showShadow = true,
   className,
@@ -383,18 +399,22 @@ export function CreatureSprite({
   const meta = getClassMeta(classId);
   const sockets = useMemo(() => getClassSockets(classId), [classId]);
 
+  // A puppet is built looking to the right and mirrored as a whole, so that everything it does is mirrored too.
+  const moves = animate !== "none";
+  const built = moves ? "right" : facing;
   const baseLayers = useMemo(
-    () => buildCreatureLayers(classId, parts, { includeShadow: false, facing }),
-    [classId, parts, facing],
+    () => buildCreatureLayers(classId, parts, { includeShadow: false, facing: built }),
+    [classId, parts, built],
   );
 
-  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set(everLoaded));
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
-  const { layers, hiddenLayerIds } = useMemo(
-    () => resolveCreatureFallbackLayers(baseLayers, failedSrcs, sockets, facing),
-    [baseLayers, failedSrcs, sockets, facing],
-  );
+  const { layers, hiddenLayerIds } = useMemo(() => {
+    const resolved = resolveCreatureFallbackLayers(baseLayers, failedSrcs, sockets, built);
+    for (const { id, after } of resolved.layers) if (after && !loadedSrcs.has(after)) resolved.hiddenLayerIds.add(id);
+    return resolved;
+  }, [baseLayers, failedSrcs, loadedSrcs, sockets, built]);
 
   const srcById = useMemo(() => {
     const map = new Map<string, string>();
@@ -405,6 +425,7 @@ export function CreatureSprite({
   const handleLoad = (id: string) => {
     const src = srcById.get(id);
     if (!src) return;
+    everLoaded.add(src);
     setLoadedSrcs((prev) => {
       if (prev.has(src)) return prev;
       const next = new Set(prev);
@@ -429,12 +450,20 @@ export function CreatureSprite({
     label ??
     `${meta.name} creature${parts.length > 0 ? ` with ${parts.length} parts` : ""}${exCount > 0 ? ` (${exCount} EX)` : ""}`;
 
+  const eyesPicture = partPicture(parts, "eyes");
+  const blinks = eyesPicture !== null && !partFit("eyes", eyesPicture).mask;
   const bodySrc = srcById.get("body");
   const bodyReady = Boolean(bodySrc && loadedSrcs.has(bodySrc) && !failedSrcs.has(bodySrc));
+
+  // The creature appears as a whole: no part floats about before its body is there. The simple figure is only for a body
+  // whose picture is really missing.
+  const settled = layers.every(({ id, src }) => hiddenLayerIds.has(id) || loadedSrcs.has(src) || failedSrcs.has(src));
+  const pictures = !bodySrc || failedSrcs.has(bodySrc) ? "missing" : !bodyReady ? "coming" : settled ? "ready" : "partly";
 
   return (
     <div
       className={cx("anc-creature-sprite", className)}
+      data-pictures={pictures}
       style={{ width: box, height: box }}
       data-class-id={meta.id}
       data-facing={facing}
@@ -453,17 +482,34 @@ export function CreatureSprite({
         {!bodyReady && (
           <FallbackCreatureSvg classId={classId} parts={parts} facing={facing} showShadow={showShadow} />
         )}
-        <CreatureLayers
-          layers={layers}
-          label={computedLabel}
-          scale={s}
-          animate="none"
-          facing={facing}
-          onLayerLoad={handleLoad}
-          onLayerError={handleError}
-          hiddenLayerIds={hiddenLayerIds}
-          className="anc-creature-sprite__layers"
-        />
+        {moves ? (
+          <Puppet
+            classId={classId}
+            layers={layers}
+            mantlePicture={partPicture(parts, "mantle")}
+            label={computedLabel}
+            scale={s}
+            facing={facing}
+            stance={stance}
+            act={act}
+            blinks={blinks}
+            onLayerLoad={handleLoad}
+            onLayerError={handleError}
+            hiddenLayerIds={hiddenLayerIds}
+          />
+        ) : (
+          <CreatureLayers
+            layers={layers}
+            label={computedLabel}
+            scale={s}
+            animate="none"
+            facing={facing}
+            onLayerLoad={handleLoad}
+            onLayerError={handleError}
+            hiddenLayerIds={hiddenLayerIds}
+            className="anc-creature-sprite__layers"
+          />
+        )}
       </div>
     </div>
   );

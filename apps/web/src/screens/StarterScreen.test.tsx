@@ -15,9 +15,9 @@ import {
   resolveStarterLore,
   resolveStarterSkillCards,
   resolveStarterSkillDescription,
+  SkillWords,
   StarterScreen,
 } from "./StarterScreen";
-import { starterScreenCss } from "./starterScreenStyles";
 
 const textOf = (html: string) =>
   html
@@ -116,86 +116,44 @@ const ALL_STARTER_SAMPLES: readonly Starter[] = [
   },
 ];
 
-describe("Ceremonial StarterScreen styles (#487)", () => {
-  test("locks desktop reveal to a zero-scroll 100dvh viewport, unclips lore card text, and guards mobile overflow", () => {
-    expect(starterScreenCss).toContain("height: 100dvh;");
-    expect(starterScreenCss).toContain("max-height: 100dvh;");
-    expect(starterScreenCss).toContain("overflow: hidden;");
-    expect(starterScreenCss).toContain("overflow-x: hidden;");
-    expect(starterScreenCss).toContain("grid-template-columns: repeat(5, minmax(0, 1fr));");
-    expect(starterScreenCss).toContain("scroll-snap-type: x mandatory;");
-    expect(starterScreenCss).toContain("-webkit-line-clamp: unset;");
-    expect(starterScreenCss).toContain("image-rendering: pixelated;");
-    expect(starterScreenCss).toContain("@media (prefers-reduced-motion: reduce)");
-  });
-});
-
-describe("Ceremonial StarterScreen showcase (#487)", () => {
-  test("renders zero-scroll ceremonial container, archway pedestal, CreatureSprite scale 3, lineage lore plaque, and hero CTA", () => {
+describe("StarterScreen (#487)", () => {
+  test("shows the creature with its class body, its own five parts, its story, and one button", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={EMBEROTH_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
-    expect(html).toContain('data-starter-ceremony="zero-scroll"');
-    expect(html).toContain("data-ancestra-starter-ceremony");
-    expect(html).toContain("anc-ob-frame--starter");
-    expect(html).toContain("anc-sr-archway");
-    expect(html).toContain("anc-ob-pedestal-stage");
-    expect(html).toContain("anc-ob-sunbeams");
-    expect(html).toContain("anc-ob-aura-sparkles");
-
-    // Crisp 16-bit scale-3 creature sprite with class body and 5 starting part layers
-    expect(html).toContain('class="anc-creature-sprite anc-ob-pedestal-sprite"');
     expect(html).toContain('data-class-id="emberoth"');
-    expect(html).toContain('data-scale="3"');
     expect(html).toContain("anc-creature--anim-idle");
     expect(html).toContain("/assets/creatures/emberoth/body.png");
     expect(html).toContain("/assets/creatures/emberoth/crown/ember-circlet.png");
     expect(html).toContain("/assets/creatures/emberoth/tail/spark-trail.png");
-
-    // Ceremonial header, pills, official canon lineage lore plaque, and primary CTA
-    expect(words).toContain("FIRST ANCESTRAL AWAKENED");
-    expect(words).toContain("EMBEROTH");
-    expect(words).toContain("Starter Companion");
-    expect(words).toContain("In Your Team");
-    expect(html).toContain("anc-class-badge--emberoth");
-    expect(html).toContain('data-starter-lore-plaque="true"');
+    expect(words).toContain("Emberoth");
+    expect(words).toContain("It is in your team already.");
     expect(words).toContain(emberothClass.theme);
-    expect(words).toContain("Strong vs Briaroth");
-    expect(words).toContain("Weak vs Thalune");
     expect(words).toContain("Start playing");
   });
 
-  test("renders all 5 starting skills as collectible root-class inspector SkillCards with full-text descriptions and zero metrics icons", () => {
+  test("shows all five skills as cards of their class, each a button that says what it does, without battle numbers", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={EMBEROTH_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
-    // Tactile card hand wrapper for #482 3D tilt/fan-spread & #484 elemental audio hooks
-    expect(html).toContain('data-card-hand="true"');
-
-    // Exactly 5 collectible root-class inspector SkillCards, interactive, NO metrics icons
     expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
     expect(html.match(/data-size="inspector"/g)).toHaveLength(5);
+    expect(html.match(/data-card-mode="lore"/g)).toHaveLength(5);
     expect(html.match(/anc-skill-card--emberoth/g)).toHaveLength(5);
-    expect(html.match(/anc-skill-card--interactive/g)).toHaveLength(5);
-    expect(html.match(/data-class-emblem-badge="emberoth"/g)).toHaveLength(5);
-    expect(html.match(/class="anc-skill-card__body"/g)).toHaveLength(5);
     expect(html.match(/class="anc-skill-card__desc"/g)).toHaveLength(5);
+    expect(html.match(/class="anc-slot" aria-pressed="false"/g)).toHaveLength(5);
 
-    // Must NOT render battle metrics icon trays
     expect(html).not.toContain('data-has-metrics="true"');
     expect(html).not.toContain('data-skill-metrics="true"');
     expect(html).not.toContain("anc-skill-card__metrics");
 
-    // Real 16-bit skill card illustrations and full readable plain-English text for all 5 slots
-    expect(html).toContain('src="/assets/skill-cards/emberoth/ember-circlet.png"');
-    expect(html).toContain('src="/assets/skill-cards/emberoth/spark-glance.png"');
-    expect(html).toContain('src="/assets/skill-cards/emberoth/ember-claws.png"');
-    expect(html).toContain('src="/assets/skill-cards/emberoth/smoke-cloak.png"');
-    expect(html).toContain('src="/assets/skill-cards/emberoth/spark-trail.png"');
-
+    for (const picture of ["ember-circlet", "spark-glance", "ember-claws", "smoke-cloak", "spark-trail"]) {
+      expect(html).toContain(`src="/assets/skill-cards/emberoth/${picture}.png"`);
+    }
     for (const skill of EMBEROTH_STARTER.skills) {
       expect(words).toContain(skill.name);
       expect(words).toContain(skill.description);
+      expect(html).toContain(`${skill.name}. ${escapeHtml(skill.description ?? "")}"`);
     }
   });
 
@@ -267,26 +225,20 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     });
 
     for (const starter of ALL_STARTER_SAMPLES) {
-      const html = renderToStaticMarkup(<StarterScreen starter={withServerOrigins(starter)} onContinue={() => {}} />);
-      const words = textOf(html);
-
-      expect(html.match(/data-card-mode="lore"/g)).toHaveLength(5);
-      expect(html.match(/data-skill-origin="true"/g)).toHaveLength(5);
-
-      for (const skill of starter.skills) {
-        const expectedDesc = skill.description ?? "";
-        const expectedOrigin = originByName.get(skill.name)!;
-        expect(expectedDesc).toBeTruthy();
-        expect(expectedOrigin).toBeTruthy();
-        expect(words).toContain(expectedDesc);
-        expect(words).toContain(expectedOrigin);
-        const escapedDesc = escapeHtml(expectedDesc);
-        const escapedOrigin = escapeHtml(expectedOrigin);
-        expect(html).toContain(`<span class="anc-skill-card__origin-text">${escapedOrigin}</span>`);
-        // Effect appears strictly inside .anc-skill-card__body before the separate .anc-skill-card__origin block
-        expect(html.indexOf(escapedDesc)).toBeLessThan(html.indexOf(escapedOrigin));
-      }
-      expect(words).not.toContain("\u2014");
+      const cards = resolveStarterSkillCards(withServerOrigins(starter));
+      expect(cards).toHaveLength(5);
+      cards.forEach((card, i) => {
+        // What a skill does and where it comes from are read apart, in that order, once it is pressed.
+        const html = renderToStaticMarkup(<SkillWords card={card} />);
+        const does = escapeHtml(starter.skills[i].description ?? "");
+        const story = escapeHtml(originByName.get(starter.skills[i].name)!);
+        expect(does).toBeTruthy();
+        expect(story).toBeTruthy();
+        expect(html).toContain(`<p>${does}</p>`);
+        expect(html).toContain(`data-skill-origin="true">${story}</p>`);
+        expect(html.indexOf(does)).toBeLessThan(html.indexOf(story));
+        expect(html).not.toContain("\u2014");
+      });
     }
 
     // Without server-sent originStory, Starter Reveal renders zero origin plaques and leaks zero client-bundled origins (D-75)
@@ -294,6 +246,9 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     expect(noOriginHtml).not.toContain('data-skill-origin="true"');
     expect(noOriginHtml).not.toContain('data-has-origin="true"');
     expect(noOriginHtml).not.toContain('class="anc-skill-card__origin"');
+    for (const card of resolveStarterSkillCards(EMBEROTH_STARTER)) {
+      expect(renderToStaticMarkup(<SkillWords card={card} />)).not.toContain("data-skill-origin");
+    }
     for (const skill of EMBEROTH_STARTER.skills) {
       expect(noOriginHtml).not.toContain(escapeHtml(originByName.get(skill.name)!));
     }
@@ -319,12 +274,5 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     expect(resolved[0].originStory).toBe(serverOrigin);
     expect(resolved[1].originStory).toBeUndefined();
     expect(resolved[2].originStory).toBeUndefined();
-
-    // Mobile snap-scroll slot width gives ample phone readability (~296px on 390px screens), with strict 4:3 artwork, unified auto height, and snug origin text
-    expect(starterScreenCss).toContain("flex: 0 0 min(296px, 84vw);");
-    expect(starterScreenCss).toContain("aspect-ratio: 4 / 3;");
-    expect(starterScreenCss).toContain("height: auto !important;");
-    expect(starterScreenCss).toContain("max-height: none !important;");
-    expect(starterScreenCss).toContain(".anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__origin {\n  flex: 0 0 auto;\n}");
   });
 });
