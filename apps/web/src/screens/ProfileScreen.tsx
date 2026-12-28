@@ -141,7 +141,7 @@ export function ProfileScreenView({ profile, energy, onSignOut, testTools, onRec
             {testTools}
             <ReportButton />
             {onSignOut && (
-              <Button size="small" className="anc-profile__out" onClick={onSignOut}>
+              <Button size="small" onClick={onSignOut}>
                 Sign out
               </Button>
             )}

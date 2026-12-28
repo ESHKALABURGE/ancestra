@@ -34,7 +34,8 @@ export const profileScreenCss = `
 .anc-profile__owed { color: var(--anc-refused); font-weight: 700; }
 .anc-profile__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .anc-profile__tools > .anc-button { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
-.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { flex-basis: 100%; grid-column: 1 / -1; }
+/* below all the buttons, so that none of them moves away from the others */
+.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { order: 1; flex-basis: 100%; grid-column: 1 / -1; }
 .anc-look { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 18px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
 .anc-look > .anc-tabs { width: min(300px, 100%); }
 
