@@ -1,6 +1,6 @@
 // Collectible 16-bit Daylight Shrine skill card and mystery battle card (#39, #467, #481).
 // Display-only UI kit component: renders server-provided skill state and relays player clicks.
-import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import {
   CLASS_META,
   PART_SLOT_META,
@@ -66,6 +66,8 @@ export interface SkillCardProps {
   skillId?: string;
   name?: string;
   description?: string;
+  /** What the skill does at a glance. It stands above the description. */
+  facts?: ReactNode;
   /**
    * Optional short ancestral origin story (1-2 sentences, #501, #522).
    * Shown ONLY on large lore cards (`mode="lore"` or `showOrigin`) when discovered.
@@ -239,6 +241,7 @@ export function SkillCard({
   skillId,
   name,
   description,
+  facts,
   originStory,
   mode,
   showOrigin,
@@ -506,6 +509,7 @@ export function SkillCard({
           </span>
         ) : (
           <span className="anc-skill-card__body" title={description || summaryText}>
+            {facts}
             <span className="anc-skill-card__desc">{summaryText}</span>
             {targetLabel && (
               <span className="anc-skill-card__target" data-skill-target="true" title={`Target: ${targetLabel}`}>

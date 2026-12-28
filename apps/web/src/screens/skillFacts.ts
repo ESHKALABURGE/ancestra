@@ -1,24 +1,17 @@
 // What a skill does, said short enough for a card. The numbers and whom it hits come from the server; this only finds
-// the words, and which one number stands on the card's badge.
+// the words, and the small pictures with numbers that stand on a card.
 import type { CreatureSkill, SkillEffect } from "../../../../packages/contracts/src/index.ts";
 import type { SkillMetricKind } from "../ui-kit/SkillCardIcons";
 
-/** The shapes a badge can have. `plain` is a round one with a picture instead of a number. */
-export type BadgeShape = "damage" | "heal" | "burn" | "poison" | "shield" | "faster" | "slower" | "exposed" | "stronger" | "mana" | "plain";
-
-export interface SkillBadge {
-  shape: BadgeShape;
-  /** The number on it, or null when the effect has none, like a stun. */
-  number: string | null;
-  icon: SkillMetricKind;
-}
-
-/** Which way something on the creature moves the number on the badge, or nothing while it is the creature's normal one. */
+/** Which way something on the creature moves a number, or nothing while it is the creature's normal one. */
 export type Trend = "up" | "down" | null;
-export function badgeTrend({ effects: [now], changed }: Pick<SkillToSay, "effects"> & { changed?: { normal: readonly SkillEffect[] } }): Trend {
-  const normal = changed?.normal[0];
-  if (!now || !normal || !("strength" in now) || !("strength" in normal) || now.strength === normal.strength) return null;
-  return now.strength > normal.strength ? "up" : "down";
+
+/** One thing a skill does, as a small picture and its number. */
+export interface SkillFact {
+  icon: SkillMetricKind;
+  /** Null when there is none, like for a stun. */
+  number: string | null;
+  trend: Trend;
 }
 
 /** What a skill costs, for those who listen: the crystal on a card is only a picture. */
@@ -38,41 +31,42 @@ const WHO: Record<CreatureSkill["target"], string> = {
 };
 const turns = (count: number) => `${count} ${count === 1 ? "turn" : "turns"}`;
 
-/** The badge of the skill's first effect: the thing it is for. */
-export function skillBadge({ effects }: SkillToSay): SkillBadge | null {
-  const [first] = effects;
-  if (!first) return null;
-  switch (first.effect) {
+/** A card has room for this many. A skill says first what it is for, so what is left out is the least of it, and is in the words. */
+export const MOST_FACTS = 3;
+
+/** What a skill does, in its own order: for a hit that burns, the hit and then the burn. */
+export const skillFacts = ({ effects, changed }: Pick<SkillToSay, "effects"> & { changed?: { normal: readonly SkillEffect[] } }): SkillFact[] =>
+  effects.slice(0, MOST_FACTS).map((effect, place) => ({ ...pictured(effect), trend: trendOf(effect, changed?.normal[place]) }));
+
+function trendOf(now: SkillEffect, normal: SkillEffect | undefined): Trend {
+  if (!normal || !("strength" in now) || !("strength" in normal) || now.strength === normal.strength) return null;
+  return now.strength > normal.strength ? "up" : "down";
+}
+
+function pictured(effect: SkillEffect): Omit<SkillFact, "trend"> {
+  switch (effect.effect) {
     case "strike":
     case "sweep":
     case "flurry":
-      return { shape: "damage", number: String(first.strength), icon: first.effect };
     case "heal":
     case "recovery":
-      return { shape: "heal", number: String(first.strength), icon: first.effect };
-    case "damageOverTime":
-      return first.kind === "poison"
-        ? { shape: "poison", number: String(first.strength), icon: "poison" }
-        : { shape: "burn", number: String(first.strength), icon: "burn" };
     case "shield":
-      return { shape: "shield", number: String(first.strength), icon: "shield" };
+      return { icon: effect.effect, number: String(effect.strength) };
+    case "damageOverTime":
+      return { icon: effect.kind ?? "dot", number: String(effect.strength) };
     case "speed":
-      return first.direction === "up"
-        ? { shape: "faster", number: `${first.strength}%`, icon: "speedUp" }
-        : { shape: "slower", number: `${first.strength}%`, icon: "speedDown" };
+      return { icon: effect.direction === "up" ? "speedUp" : "speedDown", number: `${effect.strength}%` };
     case "empowerExpose":
-      return first.kind === "empower"
-        ? { shape: "stronger", number: `${first.strength}%`, icon: "empower" }
-        : { shape: "exposed", number: `${first.strength}%`, icon: "expose" };
+      return { icon: effect.kind, number: `${effect.strength}%` };
     case "mana":
-      return { shape: "mana", number: `+${first.strength}`, icon: "mana" };
+      return { icon: "mana", number: `+${effect.strength}` };
     case "stun":
     case "provoke":
     case "invisible":
     case "cleanse":
-      return { shape: "plain", number: null, icon: first.effect };
+      return { icon: effect.effect, number: null };
     default: {
-      const missing: never = first;
+      const missing: never = effect;
       return missing;
     }
   }

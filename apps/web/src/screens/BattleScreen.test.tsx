@@ -964,10 +964,10 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   const html = page(view, undefined, "wild-1");
   const dock = /data-command-dock="mine-a"[\s\S]*?<\/section>/.exec(html)![0];
   const inspector = html.slice(html.indexOf('data-inspector="enemy"'));
-  // Each card wears its class, one badge with its main number, and few words. The rest is one press away.
+  // Each card wears its class, one line of small pictures with numbers, and few words. The rest is one press away.
   expect(dock).toContain('data-class-emblem-badge="emberoth"');
-  expect(dock).toMatch(/anc-shape--damage[\s\S]*?<b>22<\/b>/);
-  expect(dock).toMatch(/anc-shape--damage[\s\S]*?<b>20<\/b>/);
+  expect(dock).toMatch(/data-metric-icon="\w+"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>22<\/b>/);
+  expect(dock).toMatch(/data-metric-icon="strike"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>20<\/b>/);
   expect(dock).toContain("Hits all enemies");
   expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
 

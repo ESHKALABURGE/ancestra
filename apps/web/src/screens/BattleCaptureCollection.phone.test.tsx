@@ -466,7 +466,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
     // The smallest phones get smaller pictures instead of a scrolling page.
-    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 44px");
+    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 34px");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {

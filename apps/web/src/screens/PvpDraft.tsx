@@ -29,7 +29,7 @@ import {
   type DraftBegun,
   type DraftView,
 } from "./pvpWords";
-import { MiniCard } from "./SkillBadge";
+import { MiniCard } from "./MiniCard";
 import { MISSING_SKILL } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useDraftCheck } from "./useDraftCheck";
@@ -69,11 +69,11 @@ interface Shown {
 function smallCard(creature: DraftCreature, part: DraftCreature["parts"][number]): { card: ReactNode; name: string; words: string; cost?: number; own?: string } {
   if (isHiddenCard(part)) {
     const name = PART_NAMES[part.part];
-    return { card: <MiniCard art={null} name={name} badge={null} cost={null} level={null} />, name, words: "You have not met this skill yet." };
+    return { card: <MiniCard art={null} name={name} cost={null} level={null} />, name, words: "You have not met this skill yet." };
   }
-  if (!part.skill) return { card: <MiniCard art={null} name="Unknown skill" badge={null} cost={null} level={null} />, name: "Unknown skill", words: MISSING_SKILL };
-  const { look, name, badge, level, full, own } = fightCardOf({ ...part.skill, skillId: part.skillId, part: part.part, ex: part.ex } as Parameters<typeof fightCardOf>[0], creature.classId ?? "wanderyn");
-  return { card: <MiniCard art={look.artUrl ?? null} name={name} badge={badge} cost={part.skill.cost} level={level} ex={part.ex} />, name, words: full, cost: part.skill.cost, own };
+  if (!part.skill) return { card: <MiniCard art={null} name="Unknown skill" cost={null} level={null} />, name: "Unknown skill", words: MISSING_SKILL };
+  const { look, name, facts, level, full, own } = fightCardOf({ ...part.skill, skillId: part.skillId, part: part.part, ex: part.ex } as Parameters<typeof fightCardOf>[0], creature.classId ?? "wanderyn");
+  return { card: <MiniCard art={look.artUrl ?? null} name={name} facts={facts} cost={part.skill.cost} level={level} ex={part.ex} />, name, words: full, cost: part.skill.cost, own };
 }
 
 /** A creature to press. What its five skills are is read out right after it. */

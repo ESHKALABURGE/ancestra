@@ -151,6 +151,7 @@ export const fightScreenCss = `
 .anc-b-look header > div { display: grid; gap: 10px; width: 300px; }
 .anc-b-look h2 { font-size: 1.5rem; white-space: nowrap; }
 .anc-b-look h2 svg { color: #C98A1B; }
+.anc-b-look .anc-b-mana { width: 100%; margin-top: 0; border-radius: 8px; }
 .anc-b-look__effects { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 700; }
 .anc-b-look__effects li { display: flex; align-items: center; gap: 8px; }
 .anc-b-look__cards { display: grid; grid-template-columns: repeat(5, 186px); justify-content: space-between; margin: 34px 0 0; padding: 0; list-style: none; }
@@ -329,10 +330,10 @@ export const fightScreenCss = `
   .anc-b-rest__gives::before { width: 24px; height: 28px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 63px; aspect-ratio: auto; }
-  .anc-b-hand .anc-mini { --anc-mini-name: 26px; }
-  .anc-b-hand .anc-mini__name { white-space: nowrap; }
-  .anc-b-hand .anc-slot:nth-child(3n + 1) .anc-shape { left: -5px; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 50px; aspect-ratio: auto; }
+  .anc-b-hand .anc-mini { --anc-mini-name: 22px; }
+  /* The longest names just fit, also on the narrowest phones. */
+  .anc-b-hand .anc-mini__name { margin: 0 -4px; font-size: min(0.75rem, 10.9cqw); white-space: nowrap; }
 
   .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
   .anc-b-clock b { font-size: 1.25rem; }
@@ -379,7 +380,7 @@ export const fightScreenCss = `
 }
 @media (max-width: 385px) { .anc-b-order li:nth-child(n + 5) { display: none; } }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
-  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 44px; }
+  .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 34px; }
   .anc-b-deck { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }

@@ -8,7 +8,7 @@ import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
 import { ClassLine, CreatureFace, CreatureFigure, CreatureStats, classWords, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { onPhone } from "./onPhone";
-import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
+import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { useCreatureChoices } from "./teamChoice";
@@ -27,6 +27,7 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
         <SkillCard
           skillId={card.part.skill ? card.part.skillId : undefined}
           name={card.name}
+          facts={<SkillFacts facts={card.facts} />}
           description={card.short}
           rootClassId={card.classId as never}
           partSlot={part}
@@ -37,17 +38,16 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
           interactive={false}
           size="inspector"
         />
-        <SkillBadge badge={card.badge} />
         <ManaCost cost={card.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={card.art} name={card.name} badge={card.badge} cost={card.cost} level={card.level} />
+        <MiniCard art={card.art} name={card.name} facts={card.facts} cost={card.cost} level={card.level} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
         <span>{card.full}</span>
         {card.own && <span className="anc-quiet">{card.own}</span>}
-        {card.badge && <span className="anc-quiet">{ex ? "EX" : `EX ${exPoints} / ${exPointsNeeded}`}</span>}
+        {card.part.skill && <span className="anc-quiet">{ex ? "EX" : `EX ${exPoints} / ${exPointsNeeded}`}</span>}
       </span>
     </button>
   );

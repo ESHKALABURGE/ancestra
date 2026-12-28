@@ -1,10 +1,10 @@
-// One skill on one creature, ready to show: its painting, its badge and its words.
+// One skill on one creature, ready to show: its painting, its facts and its words.
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
 import { rarityLevel, rarityName, resolveSkillCardVisual, type ServerSkillMetadata } from "../ui-kit";
 import { classOf, type OwnCreature, type OwnPart } from "./CreatureLook";
 import { resolveSkillOriginStory } from "./classLore";
-import { costWords, fullWords, shortWords, skillBadge, type SkillBadge } from "./skillFacts";
+import { costWords, fullWords, shortWords, skillFacts, type SkillFact } from "./skillFacts";
 
 /** What the player knows of all the skills there are. */
 export type SkillBook = NonNullable<FunctionReturnType<typeof api.creatures.skillBook>>;
@@ -14,8 +14,8 @@ export const MISSING_SKILL = "This skill is missing from the game right now.";
 export interface CardFacts {
   part: OwnPart;
   name: string;
-  /** Null while the skill is missing from the game: then nothing can be said about it. */
-  badge: SkillBadge | null;
+  /** What it does, as small pictures with numbers. Empty while the skill is missing from the game: then nothing can be said about it. */
+  facts: readonly SkillFact[];
   /** The mana it costs, from the server. Null while the skill is missing. */
   cost: number | null;
   art: string | null;
@@ -49,12 +49,12 @@ function cardFor(part: OwnPart, fallback: string): CardFacts {
   const look = resolveSkillCardVisual(server, fallback);
   const classId = look.classId ?? fallback;
   if (!skill) {
-    return { part, name: "Unknown skill", badge: null, cost: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
+    return { part, name: "Unknown skill", facts: [], cost: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
   }
   return {
     part,
     name: skill.name,
-    badge: skillBadge(skill),
+    facts: skillFacts(skill),
     cost: skill.cost ?? null,
     art: look.artUrl ?? null,
     classId,

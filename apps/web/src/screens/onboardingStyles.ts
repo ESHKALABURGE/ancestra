@@ -84,7 +84,6 @@ export const onboardingCss = `
 .anc-sr-hand .anc-slot { width: 100%; height: auto; aspect-ratio: 192 / 262; }
 .anc-sr-hand .anc-slot[aria-pressed="true"] { transform: translateY(-8px); }
 .anc-sr-hand .anc-slot[aria-pressed="true"] .anc-skill-card { box-shadow: 0 0 0 4px var(--anc-color-sunlight), 0 0 22px #FFAB2E; }
-.anc-sr-hand .anc-slot .anc-skill-card__header { padding-left: 10px; }
 
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 779.98px) {
   .anc-sr-hero .anc-fig { --anc-fig: 300; }

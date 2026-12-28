@@ -9,6 +9,8 @@ import { heard, heardButtons } from "./fightTestKit";
 import { PvpDraft } from "./PvpDraft";
 import { draftCreature, draftGoing, hiddenCard, NOW } from "./pvpTestKit";
 import { cardOf } from "./skillCardOf";
+import { MiniCard } from "./MiniCard";
+import { skillFacts } from "./skillFacts";
 import { SkillPage } from "./SkillPage";
 import { StarterScreen } from "./StarterScreen";
 import { TeamPage } from "./TeamPage";
@@ -59,9 +61,20 @@ describe("every skill card says what the skill costs, also when that is nothing"
   });
 });
 
-test("the crystal and the badge stand on two different corners of a card", () => {
+test("the crystal is the one big shape on a card, and the name keeps clear of it", () => {
   const rule = (selector: string) => creatureLookCss.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
-  expect(rule(".anc-shape")).toMatch(/left: -\d+px; top: -\d+px/);
   expect(rule(".anc-mana")).toMatch(/right: -\d+px; top: -\d+px/);
   expect(rule(".anc-mini .anc-mana")).toMatch(/right: -\d+px; top: -\d+px/);
+  expect(creatureLookCss).not.toContain("anc-shape");
+  // A crystal of 50px that hangs 13px over the edge covers 31px of the header, inside a frame of 6px.
+  const [, right] = /padding: 2px (\d+)px 2px \d+px/.exec(rule(".anc-slot .anc-skill-card__header"))!;
+  expect(Number(right)).toBeGreaterThanOrEqual(31);
+});
+
+test("every card has the line with what the skill does, also one that nobody can read, so a row stays even", () => {
+  const mini = (facts?: ReturnType<typeof skillFacts>) => renderToStaticMarkup(<MiniCard art={null} name="Made-up" facts={facts} cost={null} level={null} />);
+  expect(mini().match(/class="anc-facts"/g)).toHaveLength(1);
+  const html = mini(skillFacts({ effects: [{ effect: "strike", strength: 14 }, { effect: "damageOverTime", kind: "burn", strength: 27, turns: 2 }, { effect: "stun" }, { effect: "mana", strength: 2 }] }));
+  expect([...html.matchAll(/data-metric-icon="(\w+)"/g)].map(([, icon]) => icon)).toEqual(["strike", "burn", "stun"]);
+  expect([...html.matchAll(/<b>(.*?)<\/b>/g)].map(([, number]) => number)).toEqual(["14", "27"]);
 });
