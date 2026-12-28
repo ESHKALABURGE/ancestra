@@ -97,6 +97,9 @@ export const profileScreenCss = `
   gap: var(--anc-space-sm);
 }
 
+/* What's new stands with sound and the guide on a phone, and up here on a wider screen */
+.anc-phone-tools > .anc-wn-open { grid-column: 1 / -1; }
+
 /* ---- Crisp Energy / Total Level / Disputed % Stat Plaques ---- */
 .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-crests {
   display: grid;
@@ -499,6 +502,7 @@ export const profileScreenCss = `
     max-width: 100%;
     gap: var(--anc-space-xs);
   }
+  .anc-profile-passport__meta .anc-wn-open { display: none; }
   .anc-profile-shell[data-profile-theme="daylight-shrine"] .anc-profile-passport__meta .anc-badge {
     max-width: 100%;
     white-space: normal;

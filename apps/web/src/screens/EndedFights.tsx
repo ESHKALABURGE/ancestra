@@ -32,12 +32,17 @@ export function endedWords(ended: EndedFight): string[] {
   return [contestWords(contest, { yours: true }), wagerOutcomeWords(contest.wager, winner, contest.opponent.displayName)];
 }
 
-/** Opens over any page, one box for each ending the player has neither watched nor closed. */
-export function EndedFights() {
-  const ended = useQuery(api.fights.endedWithoutYou) ?? [];
+/** The endings the player has neither watched nor closed. Undefined until the server has answered. */
+export function useUntoldEndings(): EndedFight[] | undefined {
+  const ended = useQuery(api.fights.endedWithoutYou);
   const told = [...watchedEndings.useIds(), ...closedEndings.useIds()];
-  const untold = ended.filter(({ id }) => !told.includes(id));
-  if (untold.length === 0) return null;
+  return ended?.filter(({ id }) => !told.includes(id));
+}
+
+/** Opens over any page, one box for each ending the player has not been told about. */
+export function EndedFights() {
+  const untold = useUntoldEndings();
+  if (!untold?.length) return null;
   return (
     <div className="anc-over anc-over--said" role="dialog" aria-label="What ended while you were away">
       {untold.map((each) => (

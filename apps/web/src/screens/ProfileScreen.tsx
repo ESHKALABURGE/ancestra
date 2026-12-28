@@ -19,6 +19,7 @@ import {
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
 import { skillName } from "./skillNames";
+import { WhatsNewButton } from "./WhatsNew";
 
 /** One live skill row from `api.tasks.list`. */
 export interface ServerLifeSkill {
@@ -132,7 +133,7 @@ export function ProfileScreenView({ profile, onSignOut }: ProfileScreenViewProps
   return <ProfilePanel profile={profile} onSignOut={profile?.isOwn ? onSignOut : undefined} />;
 }
 
-/** Sound and the guide on a phone, where the top bar has no room for what is rarely needed. Wider screens keep them there. */
+/** Sound, the guide and the news on a phone, where the top bar has no room for what is rarely needed. Wider screens keep them there. */
 export function PhoneTools() {
   const [guideOpen, setGuideOpen] = useState(false);
   return (
@@ -141,6 +142,7 @@ export function PhoneTools() {
       <Button size="small" aria-haspopup="dialog" aria-expanded={guideOpen} onClick={() => setGuideOpen(true)}>
         How to play
       </Button>
+      <WhatsNewButton className="anc-wn-open" />
       {guideOpen && <HowToPlayGuide open onClose={() => setGuideOpen(false)} />}
     </div>
   );
@@ -188,6 +190,7 @@ function ProfilePassportBanner({
         </div>
         <div className="anc-profile-passport__meta">
           {isOwn && day && <Badge tone="info">Shrine Day · {day}</Badge>}
+          {isOwn && <WhatsNewButton variant="ghost" className="anc-wn-open" />}
           {onBack && (
             <Button size="small" variant="ghost" onClick={onBack}>
               Back to Tasks

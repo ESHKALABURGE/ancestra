@@ -29,6 +29,7 @@ import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NotificationsScreenStyles } from "./notificationsScreenStyles";
+import { NEWS, seenNews } from "./patchNotes";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -37,6 +38,7 @@ import { TasksScreen } from "./TasksScreen";
 import { TeamScreen } from "./TeamScreen";
 import { useOnlineSignal } from "./useOnlineSignal";
 import { useTimeLeft } from "./useTimeLeft";
+import { WhatsNewOnce } from "./WhatsNew";
 import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
@@ -106,6 +108,8 @@ export interface GameShellViewProps {
   place?: PlaceId;
   /** Optional current timestamp in milliseconds for relative notification ages. */
   now?: number;
+  /** Whether the news may open by itself: nothing is going on that it could interrupt. */
+  quiet?: boolean;
   onNavigate: (id: string) => void;
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
@@ -121,6 +125,7 @@ export function GameShellView({
   notificationsOpen,
   place,
   now,
+  quiet = false,
   onNavigate,
   onOpenNotifications,
   onCloseNotifications,
@@ -170,6 +175,7 @@ export function GameShellView({
       <CoreScreenStyles />
       <NotificationsScreenStyles />
       <EndedFights />
+      <WhatsNewOnce quiet={quiet} />
       {activeView}
       <NotificationsDrawer
         open={notificationsOpen}
@@ -228,10 +234,20 @@ export function Game({
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
-  if (me === null) return <CreatePlayerScreen onMade={setStarter} />;
+  if (me === null) {
+    // Whoever plays for the first time has no older version to compare with.
+    const begin = (made: Starter) => {
+      seenNews.addMany(NEWS.marks);
+      setStarter(made);
+    };
+    return <CreatePlayerScreen onMade={begin} />;
+  }
   if (!me) return <ShrineLoadingScreen />;
 
   const notifications = notificationsFromFeed(feed, readIds);
+
+  // Fights and matches are played on the World and PvP pages, and their results are read there.
+  const quiet = Boolean(here && !here.fight && !here.contest) && screen !== "world" && screen !== "pvp" && !notificationsOpen;
 
   const handleNavigate = (nextScreen: string) => {
     if (nextScreen === "notifications") {
@@ -283,6 +299,7 @@ export function Game({
       notificationsOpen={notificationsOpen}
       place={lastRegionZoneRef.current ?? undefined}
       now={now}
+      quiet={quiet}
       onNavigate={handleNavigate}
       onOpenNotifications={handleToggleNotifications}
       onCloseNotifications={handleCloseNotifications}
