@@ -26,7 +26,7 @@ import { battleIn, battleOf, encounterTableFor, fightRandom, PLAYER_SIDE } from 
 import { bossEncounterFor } from "./bossFights";
 import { energyForBoosts, BOOST_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
-import { CLASSES } from "./classes";
+import { classList, skillById, skillList } from "./theWorld";
 import { regionsOfFight } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
@@ -73,9 +73,6 @@ const ALREADY_TRIED = "You have already tried to capture that creature. Each one
 const WRONG_BOOSTS = `A capture takes from 0 to ${MOST_BOOSTS} boosts.`;
 const cannotPay = (cost: number, energy: number) => `Those boosts cost ${cost} energy and you have ${energy}.`;
 
-const SKILLS = CLASSES.flatMap((creatureClass) => creatureClass.skills);
-const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
-
 type Genes = Creature["genes"];
 type Fight = Doc<"encounters">;
 
@@ -113,7 +110,7 @@ type CaptureStep = (
 };
 
 /** True when every gene's skill is in the class list for its part, so the creature's class and level can be worked out. */
-const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => SKILL_BY_ID.get(genes[part].skillId)?.part === part);
+const canBeRead = (genes: Genes) => BODY_PARTS.every((part) => skillById().get(genes[part].skillId)?.part === part);
 
 /**
  * True when the fight ended on an earlier day of this player's than today (D-78). `player` is the player as of
@@ -148,10 +145,10 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
     const defeated = fighters.find((fighter) => fighter.id === wild.id)?.defeated === true;
     // A creature with a skill taken out of the game since the fight has no capture level, so it cannot be tried.
     if (!defeated || !canBeRead(wild.genes)) return [];
-    const { classId } = classAndPurity(wild.genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
+    const { classId } = classAndPurity(wild.genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
     const className =
-      classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
-    const level = captureLevel(wild.genes, SKILLS, STARTING_CAPTURE_LEVEL_SETTINGS);
+      classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
+    const level = captureLevel(wild.genes, skillList(), STARTING_CAPTURE_LEVEL_SETTINGS);
     return [{ id: wild.id, place, genes: wild.genes, classId, className, level }];
   });
   if (creatures.length === 0) return { offers: false, reason: NOTHING_TO_CAPTURE, bossId };

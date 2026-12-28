@@ -412,7 +412,12 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   const own = (await tala.person.query(api.creatures.list, {}))!.find((creature) => creature.id === tala.creatures[0])!;
   const readable = own.parts.map(({ part, skillId, skill, ex }) => ({ part, skillId, skill, ex }));
   const creature = { id: tala.creatures[0], classId: "placeholder-red", className: "Placeholder Red" };
-  const hidden = (part: string) => ({ hidden: true, key: `hidden:${tala.creatures[0]}:${part}`, part });
+  const hidden = (part: string) => ({
+    hidden: true,
+    key: `hidden:${tala.creatures[0]}:${part}`,
+    part,
+    partVisual: { part, classId: "placeholder-red", rare: false },
+  });
 
   // Tala sees her own pick with the same part and skill fields as the collection. Her own creatures never show a "?".
   expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, parts: readable }]);

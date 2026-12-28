@@ -27,7 +27,7 @@ import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { BREEDING_SETTINGS, BREEDING_ENERGY_COST } from "./breedingSettings";
-import { CLASSES } from "./classes";
+import { classList, skillById, skillList } from "./theWorld";
 import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
@@ -48,8 +48,6 @@ import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type Lo
 //   and the eggs in the nests pause (D-68). The saved `hatchesAt` never changes: `timerOf` adds the time locked.
 // - A creature from a region whose level is lost cannot breed, and an egg whose child would be locked pauses too (#430).
 
-const SKILLS: CreatureSkill[] = CLASSES.flatMap((creatureClass) => creatureClass.skills);
-const SKILL_BY_ID = new Map(SKILLS.map((skill) => [skill.id, skill]));
 const HOUR = 60 * 60 * 1000;
 
 const NOT_YOURS = "You can only breed creatures you own.";
@@ -75,10 +73,10 @@ function sentenceFor(refusal: BreedRefusal, energy: number): string {
 
 /** A creature's class and purity, worked out from its genes (D-22). Null when a gene's skill is not in the class list. */
 export function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
-  if (BODY_PARTS.some((part) => SKILL_BY_ID.get(genes[part].skillId)?.part !== part)) return null;
-  const found = classAndPurity(genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
+  if (BODY_PARTS.some((part) => skillById().get(genes[part].skillId)?.part !== part)) return null;
+  const found = classAndPurity(genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
   const className =
-    found.classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === found.classId)?.name ?? found.classId);
+    found.classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === found.classId)?.name ?? found.classId);
   return { ...found, className };
 }
 
@@ -186,7 +184,7 @@ async function readPair(
 
 /** How long this pair's egg takes, in hours, from the rarity of the parents' ten genes (3.4). */
 function hatchHoursFor([first, second]: [Parent, Parent]): number {
-  const levels = [first, second].flatMap((parent) => BODY_PARTS.map((part) => SKILL_BY_ID.get(parent.genes[part])!.tier));
+  const levels = [first, second].flatMap((parent) => BODY_PARTS.map((part) => skillById().get(parent.genes[part])!.tier));
   return hatchHours(levels, BREEDING_SETTINGS);
 }
 
@@ -345,7 +343,7 @@ export const start = mutation({
 
     // The seed is made here and kept with the egg, so the roll can be checked later and is never made twice.
     const seed = Math.floor(Math.random() * 2 ** 32);
-    const offspring = breedOffspring(first, second, SKILLS, STARTING_INHERITANCE_SETTINGS, seededRandom(seed));
+    const offspring = breedOffspring(first, second, skillList(), STARTING_INHERITANCE_SETTINGS, seededRandom(seed));
     let nest = 1;
     while (eggs.some((egg) => egg.nest === nest)) nest += 1;
     // Real hours from this moment, not from the daily reset (3.4).

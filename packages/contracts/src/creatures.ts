@@ -78,6 +78,16 @@ export const creatureSkillSchema = z
     exDescription: z.string().min(1).optional(),
     /** Where the skill comes from: a short story, flavor only. Optional, so files without one still pass. */
     originStory: z.string().min(1).optional(),
+    /**
+     * The picture it uses, by file name, when that is not its own id (#520). For a sealed world, whose ordinary skills
+     * reuse the pictures of the practice world. Left out, its id names its picture.
+     */
+    artAssetKey: id.optional(),
+    /**
+     * The pictures of a sealed world's rare skill, by the names they are kept under in the server's private storage
+     * (convex/pictures.ts). The names say nothing about the skill. Arms are also cut into a left and a right hand.
+     */
+    rarePictures: z.strictObject({ card: id, part: id, left: id.optional(), right: id.optional() }).optional(),
     /** A whole number; 1 is the most common. The levels are Jason's (#136). */
     tier: z.number().int().min(1),
     /** A rare skill is found only in particular regions (D-28). */
