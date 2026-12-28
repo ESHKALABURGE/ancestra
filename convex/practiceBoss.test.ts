@@ -90,7 +90,10 @@ test("a team without rare skills can beat it, and usually does not when it only 
     let { battle, events } = startBattleWithEvents(
       [
         ...team.map((classId, place) => asBattleCreature(`mine-${place + 1}`, "player", genesOf(classId, 2, random))),
-        ...boss.creatures.map(({ genes }, place) => asBattleCreature(`wild-${place + 1}`, "wild", genes)),
+        ...boss.creatures.map(({ genes, role }, place) => ({
+          ...asBattleCreature(`wild-${place + 1}`, "wild", genes),
+          ...(role === "boss" && { manaGain: boss.manaGain }),
+        })),
       ],
       rules,
       random,
@@ -105,8 +108,7 @@ test("a team without rare skills can beat it, and usually does not when it only 
     }
     if (battle.winner === "player") wins += 1;
   }
-  // About 1 in 5 when it was written, and 1 in 8 once wild creatures count burn and poison (#519). A player who thinks
-  // ahead wins far more often.
+  // About 1 in 5 when it was written. A player who thinks ahead wins more often.
   // The room is wide, so that tuning a skill does not break this, and a boss nobody or everybody beats does.
   expect(wins / FIGHTS).toBeGreaterThan(0.02);
   expect(wins / FIGHTS).toBeLessThan(0.4);

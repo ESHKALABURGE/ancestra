@@ -1,6 +1,7 @@
 {
   "id": "region-2-boss",
-  "sharpness": 0.65,
+  "sharpness": 0.7,
+  "manaGain": 3,
   "captureModifier": 0,
   "exValue": 8,
   "creatures": [
@@ -34,7 +35,7 @@
         "eyes": { "skillId": "elderwood-gaze", "ex": false, "exPoints": 0 },
         "arms": { "skillId": "bramble-grips", "ex": false, "exPoints": 0 },
         "mantle": { "skillId": "bramble-coat", "ex": false, "exPoints": 0 },
-        "tail": { "skillId": "sprout-tail", "ex": false, "exPoints": 0 }
+        "tail": { "skillId": "vine-tail", "ex": false, "exPoints": 0 }
       }
     }
   ],

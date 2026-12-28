@@ -24,5 +24,5 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 
 - **The boss** is an Emberoth that attacks everyone and burns. It can never be captured.
 - **Its two helpers** can: a Gravorn that shields and heals, and a Briaroth that slows and stuns. Each carries two rare skills that region 2 has anyway. Nothing in the group is EX.
-- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills won 1 in 8 with very simple play, a bit more than half with careful play, and 1 in 3 with a mix of the two. That counts burn and poison in what a wild creature picks (#519); before that it is easier.
+- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills won 1 in 6 with very simple play and 3 in 10 with careful play. The boss gains 3 mana each turn (`manaGain`), and everyone else gains 2.
 - **It is only for the practice world.** A server that runs a sealed world never uses it, even if the real boss has the same name.
