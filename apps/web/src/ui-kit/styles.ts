@@ -858,17 +858,15 @@ html, body {
 .anc-creature {
   position: relative;
   display: inline-block;
-  overflow: hidden;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  overflow: visible;
+  image-rendering: auto;
 }
 .anc-creature--empty { border: 2px dashed var(--anc-color-stone-dark); border-radius: var(--anc-radius-sm); }
 .anc-creature__layer {
   position: absolute;
   display: block;
   max-width: none;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
   pointer-events: none;
   user-select: none;
 }
@@ -902,8 +900,7 @@ html, body {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 .anc-creature-sprite__anim {
   position: relative;

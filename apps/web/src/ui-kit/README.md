@@ -4,7 +4,7 @@
 
 Shared screen pieces (page frame, carved timber nav, parchment cards, tactile buttons, badges, stat bars, creature rig & avatar, 6-element battle VFX engine, mystery skill cards, region modifier banners, modals, form inputs, and color tokens) that all screens share (`D-48`). Only Jasper changes visual styling here.
 
-Look: Artsy #3 **"Daylight Shrine — Sunlit 16-Bit Pixel RPG"** (`D-82`), crisp pixel-art creatures (`D-83`). Specs: `docs/design/screens.md`, `docs/design/art-rig.md`.
+Look: Artsy #3 **"Daylight Shrine"** (`D-82`) with non-16-bit **Cartoon Cel-Shaded creatures** (`#523`, amending `D-83`). Specs: `docs/design/screens.md`, `docs/design/art-rig.md`.
 
 ## How to use it
 
@@ -50,8 +50,8 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `ClassBadge` | Elemental pill badges for the First Six (`emberoth`, `gravorn`, `thalune`, `zephyrn`, `noctharn`, `briaroth`) + `wanderyn`, with matching 12×12 pixel emblems & WCAG AA lore colors. |
 | `StatBar` | Pixel-notched XP, Energy, HP progress bars. Display-only. |
 | `SkillLevelsPanel` | Total Level plus each real-life skill's level and XP bar (`TotalLevelBadge`, `SkillLevelRow`, `DEMO_SKILL_LEVELS`). |
-| `CreatureLayers` | Low-level compositor stacking layers at whole-pixel positions with `animate` (`"idle" \| "hit" \| "attack" \| "none"`), `facing`, and EX gleam + pixel sparkle overlay (`D-26`). |
-| `CreatureSprite` | High-level 96×96 layered creature sprite resolving `/assets/creatures/...` via `CREATURE_SOCKETS` (arms strictly over mantleFront) with a crisp 16-bit pixel SVG fallback while loading (`#39`, `#207`). |
+| `CreatureLayers` | Low-level compositor stacking HD cel-shaded layers with smooth calibrated coordinates, `animate` (`"idle" \| "hit" \| "attack" \| "none"`), `facing`, and EX gleam + sparkle overlay (`D-26`, `#523`). |
+| `CreatureSprite` | High-level 96-unit logical layered creature sprite resolving `512×512` cel-shaded class bodies and `256×256` parts (including split `armLeft`/`armRight` gauntlets with unsplit fallback and `mantleBack` behind body) via `CREATURE_SOCKETS` (`#39`, `#207`, `#523`). |
 | `CreatureAvatar` | Compact framed shrine portrait badge wrapping `CreatureSprite` (`sm`, `md`, `lg`, `active`, `defeated`, `hasEx`). |
 | `SkillVfx` | Pure $0 HTML5 Canvas + CSS pixelated 6-element battle VFX engine tied strictly to the skill's `rootClassId`, with `rare` and `ex` prismatic intensity (`#207`). |
 | `SkillCard` / `MysteryBattleCard` | Collectible 16-bit Daylight Shrine skill card with full root-class elemental skins, top-right `ClassEmblemIcon` medallions, scannable `SkillMetricIcon` badge trays (`metrics` + `targetLabel`), Rare crest, EX golden double-border shimmer, pixel art window (`skillCardArtSrc`), 3D pointer-tracking micro-tilt, dynamic specular foil glint, pure-CSS sibling hand fan-spread, press-squish, audio hooks (`onCardHover`, `onCardPress`, `registerSkillCardAudioHooks`), `prefers-reduced-motion` accessibility, and mystic `?` mode (`#39`, `#467`, `#481`). |

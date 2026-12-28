@@ -1,12 +1,14 @@
-// High-level 96×96 layered creature sprite with per-class sockets, animations, EX gleam,
-// and a crisp 16-bit pixel SVG fallback while PNG layers load (#39, #207, D-23, D-26, D-83).
-import { useEffect, useMemo, useState } from "react";
-import { CreatureLayers, snapScale, type CreatureAnimation, type CreatureFacing } from "./CreatureLayers";
+// High-level 96-unit layered Cartoon Cel-Shaded creature sprite with calibrated per-class sockets,
+// split left/right arm gauntlets with unsplit fallback, animations, EX gleam, and SVG loading fallback
+// (#39, #207, #523, D-23, D-26, amends D-83).
+import { useMemo, useState } from "react";
+import { CreatureLayers, snapScale, type CreatureAnimation, type CreatureFacing, type CreatureLayer } from "./CreatureLayers";
 import {
   buildCreatureLayers,
   CREATURE_Z_ORDER,
   getClassMeta,
   getClassSockets,
+  type ClassSocketMap,
   type CreatureClassId,
   type CreaturePartSpec,
 } from "./creatureRegistry";
@@ -310,8 +312,61 @@ function FallbackCreatureSvg({
 }
 
 /**
- * High-level 96×96 layered creature sprite component (#39).
- * Resolves real PNG asset paths from `CREATURE_SOCKETS` and renders a crisp pixel-art SVG fallback while loading.
+ * Resolves runtime fallback URLs and hidden layer IDs when a split layer (such as `-left.png` / `-right.png` arms)
+ * fails to load before #524 merges or on a rare unsplit asset.
+ * Ensures an unsplit arm fallback renders once at `sockets.arms` instead of duplicating across both hands.
+ */
+export function resolveCreatureFallbackLayers(
+  baseLayers: readonly CreatureLayer[],
+  failedSrcs: ReadonlySet<string>,
+  sockets: ClassSocketMap,
+  facing: CreatureFacing,
+): { layers: CreatureLayer[]; hiddenLayerIds: Set<string> } {
+  const resolved: CreatureLayer[] = [];
+  const hiddenLayerIds = new Set<string>();
+  const usedFallbacks = new Set<string>();
+  const flipX = facing === "left";
+
+  for (const layer of baseLayers) {
+    if (!failedSrcs.has(layer.src)) {
+      resolved.push(layer);
+      continue;
+    }
+
+    if (layer.fallbackSrc && !usedFallbacks.has(layer.fallbackSrc) && !failedSrcs.has(layer.fallbackSrc)) {
+      usedFallbacks.add(layer.fallbackSrc);
+      const isArmLayer = layer.id.startsWith("armLeft-") || layer.id.startsWith("armRight-");
+      if (isArmLayer) {
+        const w = sockets.arms.width ?? CREATURE_NATIVE_SIZE;
+        const h = sockets.arms.height ?? CREATURE_NATIVE_SIZE;
+        resolved.push({
+          ...layer,
+          src: layer.fallbackSrc,
+          x: flipX ? CREATURE_NATIVE_SIZE - sockets.arms.x - w : sockets.arms.x,
+          y: sockets.arms.y,
+          width: w,
+          height: h,
+          zIndex: CREATURE_Z_ORDER.arms,
+        });
+      } else {
+        resolved.push({
+          ...layer,
+          src: layer.fallbackSrc,
+        });
+      }
+      continue;
+    }
+
+    resolved.push(layer);
+    hiddenLayerIds.add(layer.id);
+  }
+
+  return { layers: resolved, hiddenLayerIds };
+}
+
+/**
+ * High-level 96-unit logical layered Cartoon Cel-Shaded creature sprite component (#39, #523).
+ * Resolves 512x512 body & 256x256 part PNGs from `CREATURE_SOCKETS` with graceful split-arm fallback and SVG placeholder while loading.
  */
 export function CreatureSprite({
   classId,
@@ -326,10 +381,19 @@ export function CreatureSprite({
   const s = snapScale(scale);
   const box = CREATURE_NATIVE_SIZE * s;
   const meta = getClassMeta(classId);
+  const sockets = useMemo(() => getClassSockets(classId), [classId]);
 
-  const layers = useMemo(
+  const baseLayers = useMemo(
     () => buildCreatureLayers(classId, parts, { includeShadow: false, facing }),
     [classId, parts, facing],
+  );
+
+  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+
+  const { layers, hiddenLayerIds } = useMemo(
+    () => resolveCreatureFallbackLayers(baseLayers, failedSrcs, sockets, facing),
+    [baseLayers, failedSrcs, sockets, facing],
   );
 
   const srcById = useMemo(() => {
@@ -337,9 +401,6 @@ export function CreatureSprite({
     for (const layer of layers) map.set(layer.id, layer.src);
     return map;
   }, [layers]);
-
-  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
-  const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
   const handleLoad = (id: string) => {
     const src = srcById.get(id);
@@ -362,14 +423,6 @@ export function CreatureSprite({
       return next;
     });
   };
-
-  const hiddenLayerIds = useMemo(() => {
-    const hidden = new Set<string>();
-    for (const layer of layers) {
-      if (failedSrcs.has(layer.src)) hidden.add(layer.id);
-    }
-    return hidden;
-  }, [layers, failedSrcs]);
 
   const exCount = parts.filter((p) => p.ex).length;
   const computedLabel =
