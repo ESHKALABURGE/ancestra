@@ -490,10 +490,13 @@ describe("SkillCard", () => {
     expect(blankOrigin).not.toContain('data-skill-origin="true"');
     expect(blankOrigin).not.toContain("anc-skill-card__origin");
 
-    // Stylesheet defines distinct origin styling + phone readability rules
+    // Stylesheet defines distinct origin styling, tall 4:3 lore artwork, and snug non-stretching text boxes
     expect(kitCss).toContain(".anc-skill-card__origin");
     expect(kitCss).toContain(".anc-skill-card__origin-label");
     expect(kitCss).toContain(".anc-skill-card__origin-text");
+    expect(kitCss).toContain(".anc-skill-card--lore .anc-skill-card__art");
+    expect(kitCss).toContain("aspect-ratio: 4 / 3;");
+    expect(kitCss).toContain("min-height: clamp(148px, 14vw, 185px);");
     expect(kitCss).toContain(".anc-skill-card--lore .anc-skill-card__origin-text");
   });
 

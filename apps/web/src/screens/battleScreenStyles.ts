@@ -2618,17 +2618,19 @@ export const battleScreenCss = `
   max-width: none;
   flex: 1 1 auto;
   height: auto;
-  min-height: 292px;
+  min-height: 0;
 }
 
 .anc-col-part__card .anc-skill-card__art {
-  flex: 0 0 108px;
-  min-height: 108px;
+  flex: 1 0 auto;
+  aspect-ratio: 4 / 3;
+  min-height: clamp(155px, 14vw, 192px);
 }
 
 .anc-col-part__card .anc-skill-card__body {
   flex: 0 0 auto;
   justify-content: flex-start;
+  min-height: 0;
   padding: 6px 8px;
 }
 
@@ -2642,7 +2644,7 @@ export const battleScreenCss = `
 }
 
 .anc-col-part__card .anc-skill-card__origin {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 .anc-col-part__ex-bar {

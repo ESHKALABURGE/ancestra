@@ -2294,10 +2294,27 @@ button.anc-skill-card {
 
 /* Dedicated Ancestral Origin / Lore Plaque (Team & Starter Reveal large cards only, #501) */
 .anc-skill-card--lore {
+  min-height: 0;
   height: auto;
 }
+.anc-skill-card--lore .anc-skill-card__inner {
+  height: auto;
+  flex: 1 1 auto;
+}
+.anc-skill-card--lore .anc-skill-card__art {
+  flex: 1 0 auto;
+  aspect-ratio: 4 / 3;
+  min-height: clamp(148px, 14vw, 185px);
+}
+.anc-skill-card--lore .anc-skill-card__art-img {
+  object-fit: cover;
+  object-position: center;
+}
 .anc-skill-card--lore .anc-skill-card__body {
+  flex: 0 0 auto;
   justify-content: flex-start;
+  min-height: 0;
+  padding: 6px 8px;
 }
 .anc-skill-card--lore .anc-skill-card__desc {
   display: block;
@@ -2315,7 +2332,7 @@ button.anc-skill-card {
   border-radius: var(--anc-radius-sm);
   background: linear-gradient(180deg, rgba(255, 252, 240, 0.96) 0%, rgba(242, 230, 200, 0.94) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  flex-shrink: 0;
+  flex: 0 0 auto;
   min-width: 0;
   text-align: left;
 }

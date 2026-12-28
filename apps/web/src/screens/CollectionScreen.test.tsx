@@ -407,7 +407,9 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
   expect(html).not.toContain(flameWhip.originStory);
   expect(html.match(/data-skill-origin="true"/g)).toHaveLength(2);
 
-  // Team phone layout defaults to single full-width column below 540px (crisp readability at 390px)
+  // Team phone layout defaults to single full-width column below 540px, with tall 4:3 artwork and snug origin text
   expect(battleScreenCss).toContain(".anc-col-parts {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);");
+  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__art {\n  flex: 1 0 auto;\n  aspect-ratio: 4 / 3;\n  min-height: clamp(155px, 14vw, 192px);");
+  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__origin {\n  flex: 0 0 auto;\n}");
   expect(text).not.toContain("\u2014");
 });

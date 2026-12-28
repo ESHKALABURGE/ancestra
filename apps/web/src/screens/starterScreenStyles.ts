@@ -477,7 +477,7 @@ export const starterScreenCss = `
   width: 100%;
   max-width: 312px;
   flex: 1 1 auto;
-  min-height: 310px;
+  min-height: 0;
   height: auto;
   margin: 0 auto;
   padding: 6px;
@@ -488,8 +488,9 @@ export const starterScreenCss = `
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
-  flex: 0 0 96px;
-  min-height: 96px;
+  flex: 1 0 auto;
+  aspect-ratio: 4 / 3;
+  min-height: clamp(155px, 44vw, 192px);
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__body {
@@ -509,7 +510,7 @@ export const starterScreenCss = `
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__origin {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 /* Tablet Layout (768px - 1023px) */
@@ -560,8 +561,10 @@ export const starterScreenCss = `
   .anc-ob-skill-hand {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: minmax(0, auto);
     gap: var(--anc-space-md);
     align-items: stretch;
+    align-content: start;
     overflow: visible;
     scroll-snap-type: none;
     padding: 12px 6px 10px;
@@ -572,15 +575,19 @@ export const starterScreenCss = `
   .anc-ob-skill-slot {
     flex: initial;
     width: 100%;
-    height: 100%;
     min-height: 0;
+    max-height: 100%;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card {
     max-width: none;
     min-height: 0;
-    height: 100%;
-    max-height: 396px;
+    height: auto;
+    max-height: 100%;
+  }
+
+  .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
+    min-height: clamp(148px, 14vw, 185px);
   }
 }
 
@@ -648,12 +655,15 @@ export const starterScreenCss = `
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__inner {
+    height: auto;
+    flex: 1 1 auto;
     overflow-y: auto;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
-    flex: 0 1 78px;
-    min-height: 62px;
+    flex: 1 0 auto;
+    aspect-ratio: 4 / 3;
+    min-height: clamp(148px, 18vh, 185px);
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__desc {
