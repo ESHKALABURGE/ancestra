@@ -21,6 +21,8 @@ export const breedingScreenCss = `
 .anc-breed__middle--waiting .anc-egg { filter: grayscale(1); opacity: 0.4; }
 .anc-breed__middle .anc-button { margin-top: 6px; }
 .anc-breed__say, .anc-breed__go { grid-column: 1 / -1; justify-self: center; }
+/* It says who hatched, and the light of the moment comes up over it. */
+:root:has(.anc-mo[data-moment="hatch"]) .anc-breed__say { visibility: hidden; }
 .anc-breed__say { min-height: 1.4em; margin: 0; font-size: 1.06rem; font-weight: 700; line-height: 1.4; }
 .anc-breed .anc-breed__go { width: min(100% - 8px, 380px); min-height: 64px; margin-bottom: 6px; font-size: 1.4rem; }
 .anc-breed__cost { font: 800 1em/1 var(--anc-font-body); }
