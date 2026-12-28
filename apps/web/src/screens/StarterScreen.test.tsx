@@ -320,10 +320,11 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     expect(resolved[1].originStory).toBeUndefined();
     expect(resolved[2].originStory).toBeUndefined();
 
-    // Mobile snap-scroll slot width gives ample phone readability (~296px on 390px screens), with grand 4:3 artwork and snug origin text
+    // Mobile snap-scroll slot width gives ample phone readability (~296px on 390px screens), with strict 4:3 artwork, unified auto height, and snug origin text
     expect(starterScreenCss).toContain("flex: 0 0 min(296px, 84vw);");
     expect(starterScreenCss).toContain("aspect-ratio: 4 / 3;");
-    expect(starterScreenCss).toContain("min-height: clamp(148px, 18vh, 185px);");
+    expect(starterScreenCss).toContain("height: auto !important;");
+    expect(starterScreenCss).toContain("max-height: none !important;");
     expect(starterScreenCss).toContain(".anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__origin {\n  flex: 0 0 auto;\n}");
   });
 });

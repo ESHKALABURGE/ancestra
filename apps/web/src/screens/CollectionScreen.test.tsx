@@ -407,9 +407,11 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
   expect(html).not.toContain(flameWhip.originStory);
   expect(html.match(/data-skill-origin="true"/g)).toHaveLength(2);
 
-  // Team phone layout defaults to single full-width column below 540px, with tall 4:3 artwork and snug origin text
+  // Team phone layout defaults to single full-width column below 540px, with unified auto-height cards, strict 4:3 artwork, snug origin text, and non-overlapping footer
   expect(battleScreenCss).toContain(".anc-col-parts {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);");
-  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__art {\n  flex: 1 0 auto;\n  aspect-ratio: 4 / 3;\n  min-height: clamp(155px, 14vw, 192px);");
+  expect(battleScreenCss).toContain("flex: 1 0 auto;\n  height: auto !important;\n  max-height: none !important;");
+  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__art {\n  flex: 0 0 auto;\n  aspect-ratio: 4 / 3;\n  width: 100%;\n  height: auto;\n  min-height: 0;");
   expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__origin {\n  flex: 0 0 auto;\n}");
+  expect(battleScreenCss).toContain(".anc-col-card__footer {\n  margin: 12px 0 0;");
   expect(text).not.toContain("\u2014");
 });

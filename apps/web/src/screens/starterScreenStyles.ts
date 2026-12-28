@@ -476,21 +476,26 @@ export const starterScreenCss = `
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card {
   width: 100%;
   max-width: 312px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
-  height: auto;
+  height: auto !important;
+  max-height: none !important;
   margin: 0 auto;
   padding: 6px;
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__inner {
   gap: 5px;
+  height: auto;
+  flex: 1 0 auto;
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   aspect-ratio: 4 / 3;
-  min-height: clamp(155px, 44vw, 192px);
+  width: 100%;
+  height: auto;
+  min-height: 0;
 }
 
 .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__body {
@@ -575,45 +580,53 @@ export const starterScreenCss = `
   .anc-ob-skill-slot {
     flex: initial;
     width: 100%;
+    height: auto;
+    align-items: flex-start;
     min-height: 0;
-    max-height: 100%;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card {
     max-width: none;
     min-height: 0;
-    height: auto;
-    max-height: 100%;
+    height: auto !important;
+    max-height: none !important;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
-    min-height: clamp(148px, 14vw, 185px);
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    min-height: 0;
   }
 }
 
-@media (min-width: ${breakpoints.laptop}px) and (min-height: 680px) {
+@media (min-width: ${breakpoints.laptop}px) and (min-height: 780px) {
   .anc-frame.anc-ob-frame--starter {
     height: 100vh;
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
   }
+}
 
+@media (min-width: ${breakpoints.laptop}px) and (min-height: 680px) {
   .anc-frame.anc-ob-frame--starter .anc-frame__header {
     padding: 6px var(--anc-space-lg);
   }
 
   .anc-frame.anc-ob-frame--starter .anc-frame__main {
-    padding: 8px var(--anc-space-lg) 10px;
+    padding: 8px var(--anc-space-lg) 14px;
     min-height: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .anc-sr-viewport {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     min-height: 0;
-    height: 100%;
-    grid-template-rows: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    height: auto;
+    grid-template-rows: auto auto;
+    align-content: start;
     gap: 10px;
   }
 
@@ -625,20 +638,31 @@ export const starterScreenCss = `
   .anc-sr-viewport .anc-ob-pedestal-stage {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 8px var(--anc-space-xl);
-    grid-template-columns: minmax(308px, 0.9fr) minmax(0, 1.4fr);
+    padding: 8px var(--anc-space-xl) 10px;
+    grid-template-columns: minmax(256px, 0.72fr) minmax(0, 1.54fr);
+  }
+
+  .anc-sr-dais-col {
+    padding-top: 0;
   }
 
   .anc-sr-viewport .anc-ob-pedestal-sprite-wrap {
-    margin-top: -12px;
+    margin-top: -54px;
+  }
+
+  .anc-sr-viewport .anc-ob-pedestal-sprite {
+    transform: scale(0.76);
+    transform-origin: center bottom;
+    margin-bottom: -10px;
   }
 
   .anc-sr-viewport .anc-ob-pedestal-plinth {
-    margin-top: -50px;
+    margin-top: -28px;
+    width: min(224px, 84%);
   }
 
   .anc-sr-spotlight-pill {
-    margin-top: 4px;
+    margin-top: 2px;
   }
 
   .anc-sr-chronicle-col {
@@ -656,14 +680,16 @@ export const starterScreenCss = `
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__inner {
     height: auto;
-    flex: 1 1 auto;
-    overflow-y: auto;
+    flex: 1 0 auto;
+    overflow: visible;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__art {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     aspect-ratio: 4 / 3;
-    min-height: clamp(148px, 18vh, 185px);
+    width: 100%;
+    height: auto;
+    min-height: 0;
   }
 
   .anc-ob-skill-hand .anc-skill-card.anc-sr-lore-card .anc-skill-card__desc {

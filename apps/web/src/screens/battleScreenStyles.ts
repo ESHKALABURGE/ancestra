@@ -2584,7 +2584,7 @@ export const battleScreenCss = `
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  align-items: stretch;
+  align-items: start;
 }
 
 @media (min-width: 540px) {
@@ -2610,21 +2610,31 @@ export const battleScreenCss = `
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  height: auto;
 }
 
 .anc-col-part__card {
   width: 100%;
   max-width: none;
-  flex: 1 1 auto;
-  height: auto;
+  flex: 1 0 auto;
+  height: auto !important;
+  max-height: none !important;
   min-height: 0;
 }
 
-.anc-col-part__card .anc-skill-card__art {
+.anc-col-part__card .anc-skill-card__inner {
+  height: auto;
   flex: 1 0 auto;
+}
+
+.anc-col-part__card .anc-skill-card__art {
+  flex: 0 0 auto;
   aspect-ratio: 4 / 3;
-  min-height: clamp(155px, 14vw, 192px);
+  width: 100%;
+  height: auto;
+  min-height: 0;
 }
 
 .anc-col-part__card .anc-skill-card__body {
@@ -2648,6 +2658,7 @@ export const battleScreenCss = `
 }
 
 .anc-col-part__ex-bar {
+  flex: 0 0 auto;
   padding: 4px 6px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
@@ -2663,7 +2674,7 @@ export const battleScreenCss = `
 }
 
 .anc-col-card__footer {
-  margin: 0;
+  margin: 12px 0 0;
   padding-top: var(--anc-space-sm);
   border-top: 2px solid var(--anc-color-parchment-deep);
   display: flex;
