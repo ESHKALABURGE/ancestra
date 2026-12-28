@@ -2297,6 +2297,82 @@ button.anc-skill-card {
   line-clamp: 2;
 }
 
+/* Dedicated Ancestral Origin / Lore Plaque (Team & Starter Reveal large cards only, #501) */
+.anc-skill-card--lore {
+  flex: 0 0 auto;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+.anc-skill-card--lore .anc-skill-card__inner {
+  height: auto;
+  flex: 1 0 auto;
+}
+.anc-skill-card--lore .anc-skill-card__art {
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.anc-skill-card--lore .anc-skill-card__art-img {
+  object-fit: cover;
+  object-position: center;
+}
+.anc-skill-card--lore .anc-skill-card__body {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 6px 8px;
+}
+.anc-skill-card--lore .anc-skill-card__desc {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+.anc-skill-card__origin {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1.5px solid var(--anc-color-timber);
+  border-left: 3px solid var(--anc-color-sunlight-deep);
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, rgba(255, 252, 240, 0.96) 0%, rgba(242, 230, 200, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  flex: 0 0 auto;
+  min-width: 0;
+  text-align: left;
+}
+.anc-skill-card__origin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--anc-font-pixel);
+  font-size: 0.52rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--anc-color-timber-dark);
+}
+.anc-skill-card__origin-icon {
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.anc-skill-card__origin-text {
+  display: block;
+  font-family: var(--anc-font-body);
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.36;
+  color: ${ink};
+  word-break: break-word;
+}
+
 /* ==========================================================================
    Full Root-Class Elemental Collectible Card Skins (High Contrast >= 11:1)
    ========================================================================== */
@@ -2383,6 +2459,14 @@ button.anc-skill-card {
   color: #FFF7EB;
 }
 .anc-skill-card--emberoth .anc-skill-card__desc { color: #FFF4E2; }
+.anc-skill-card--emberoth .anc-skill-card__origin {
+  border-color: #8F441B;
+  border-left-color: #F2A73B;
+  background: linear-gradient(180deg, #1E0B07 0%, #150704 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 120, 0.14);
+}
+.anc-skill-card--emberoth .anc-skill-card__origin-label { color: #FFD178; }
+.anc-skill-card--emberoth .anc-skill-card__origin-text { color: #FCEBD4; }
 
 /* 2. GRAVORN (Stone): Carved granite-slate & terracotta-ochre + hammered bronze bevel */
 .anc-skill-card--gravorn {
@@ -2419,6 +2503,14 @@ button.anc-skill-card {
   color: #FFF9EE;
 }
 .anc-skill-card--gravorn .anc-skill-card__desc { color: #F7F0E1; }
+.anc-skill-card--gravorn .anc-skill-card__origin {
+  border-color: #6B573D;
+  border-left-color: #C9A469;
+  background: linear-gradient(180deg, #1A1613 0%, #13100D 100%);
+  box-shadow: inset 0 1px 0 rgba(242, 224, 186, 0.14);
+}
+.anc-skill-card--gravorn .anc-skill-card__origin-label { color: #E7CB96; }
+.anc-skill-card--gravorn .anc-skill-card__origin-text { color: #F1E8D7; }
 
 /* 3. THALUNE (Water): Luminous ocean-azure & seafoam-teal + pearl-cyan bevel */
 .anc-skill-card--thalune {
@@ -2455,6 +2547,14 @@ button.anc-skill-card {
   color: #F4FDFF;
 }
 .anc-skill-card--thalune .anc-skill-card__desc { color: #ECFBFF; }
+.anc-skill-card--thalune .anc-skill-card__origin {
+  border-color: #25627D;
+  border-left-color: #6EDDF0;
+  background: linear-gradient(180deg, #081824 0%, #05111B 100%);
+  box-shadow: inset 0 1px 0 rgba(165, 238, 252, 0.14);
+}
+.anc-skill-card--thalune .anc-skill-card__origin-label { color: #9AF0FF; }
+.anc-skill-card--thalune .anc-skill-card__origin-text { color: #E0F8FF; }
 
 /* 4. ZEPHYRN (Wind): Sky-emerald & tempest-teal + bright mint-gold bevel */
 .anc-skill-card--zephyrn {
@@ -2491,6 +2591,14 @@ button.anc-skill-card {
   color: #F4FFFA;
 }
 .anc-skill-card--zephyrn .anc-skill-card__desc { color: #EEFFF7; }
+.anc-skill-card--zephyrn .anc-skill-card__origin {
+  border-color: #2A6458;
+  border-left-color: #86EBD2;
+  background: linear-gradient(180deg, #091D19 0%, #061512 100%);
+  box-shadow: inset 0 1px 0 rgba(184, 252, 234, 0.14);
+}
+.anc-skill-card--zephyrn .anc-skill-card__origin-label { color: #B4F7E2; }
+.anc-skill-card--zephyrn .anc-skill-card__origin-text { color: #E2FFF4; }
 
 /* 5. NOCTHARN (Night): Midnight obsidian-violet + glowing amethyst bevel */
 .anc-skill-card--noctharn {
@@ -2527,6 +2635,14 @@ button.anc-skill-card {
   color: #FBF6FF;
 }
 .anc-skill-card--noctharn .anc-skill-card__desc { color: #F5ECFF; }
+.anc-skill-card--noctharn .anc-skill-card__origin {
+  border-color: #4C2F7D;
+  border-left-color: #B487FF;
+  background: linear-gradient(180deg, #100A1D 0%, #0A0613 100%);
+  box-shadow: inset 0 1px 0 rgba(210, 180, 255, 0.14);
+}
+.anc-skill-card--noctharn .anc-skill-card__origin-label { color: #DEC2FF; }
+.anc-skill-card--noctharn .anc-skill-card__origin-text { color: #EFE4FF; }
 
 /* 6. BRIAROTH (Seed): Lush woodland-emerald & bark + sunlit leaf-gold bevel */
 .anc-skill-card--briaroth {
@@ -2563,6 +2679,14 @@ button.anc-skill-card {
   color: #FAFFEF;
 }
 .anc-skill-card--briaroth .anc-skill-card__desc { color: #F3FCE2; }
+.anc-skill-card--briaroth .anc-skill-card__origin {
+  border-color: #36632F;
+  border-left-color: #B6DF63;
+  background: linear-gradient(180deg, #0B1B0E 0%, #07130A 100%);
+  box-shadow: inset 0 1px 0 rgba(204, 245, 148, 0.14);
+}
+.anc-skill-card--briaroth .anc-skill-card__origin-label { color: #D4F489; }
+.anc-skill-card--briaroth .anc-skill-card__origin-text { color: #E9F9D4; }
 
 /* 7. WANDERYN & PLAIN ATTACK: Warm antique sunlit parchment & carved timber */
 .anc-skill-card--wanderyn,
@@ -2632,6 +2756,21 @@ button.anc-skill-card {
 }
 .anc-skill-card--wanderyn .anc-skill-card__desc,
 .anc-skill-card--plain .anc-skill-card__desc {
+  color: ${ink};
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin,
+.anc-skill-card--plain .anc-skill-card__origin {
+  border-color: var(--anc-color-timber);
+  border-left-color: var(--anc-color-sunlight-deep);
+  background: linear-gradient(180deg, #FFFDF5 0%, var(--anc-color-parchment-light) 100%);
+  box-shadow: inset 0 1px 0 var(--anc-color-white);
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin-label,
+.anc-skill-card--plain .anc-skill-card__origin-label {
+  color: var(--anc-color-timber-dark);
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin-text,
+.anc-skill-card--plain .anc-skill-card__origin-text {
   color: ${ink};
 }
 
@@ -2983,6 +3122,21 @@ button.anc-skill-card {
   .anc-skill-card--dock .anc-skill-card__body {
     padding: 3px 4px;
     min-height: 3.1em;
+  }
+  .anc-skill-card--lore .anc-skill-card__desc {
+    font-size: 0.82rem;
+    line-height: 1.38;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin-label {
+    font-size: 0.56rem;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin-text {
+    font-size: 0.8rem;
+    line-height: 1.42;
   }
 }
 

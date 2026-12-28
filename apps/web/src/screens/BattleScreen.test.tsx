@@ -1,6 +1,8 @@
 import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import emberothClass from "../../../../content/classes/emberoth.json";
+import noctharnClass from "../../../../content/classes/noctharn.json";
 import {
   afterFighterPress,
   afterMovePress,
@@ -944,6 +946,14 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(battleScreenCss).toContain("transform: translateY(-20px)");
   expect(battleScreenCss).toContain("bottom: 4px");
   expect(read(html)).not.toContain("\u2014");
+
+  // Active PvE fights (both dock cards and large inspector cards + "?" mystery cards) NEVER show origin stories (#501, D-75)
+  const furnaceOrigin = emberothClass.skills.find((s) => s.id === "furnace-horns")!.originStory;
+  const venomOrigin = noctharnClass.skills.find((s) => s.id === "venom-claws")!.originStory;
+  expect(html).not.toContain('data-skill-origin="true"');
+  expect(html).not.toContain("anc-skill-card__origin");
+  expect(html).not.toContain(furnaceOrigin);
+  expect(html).not.toContain(venomOrigin);
 });
 
 test("parseEventCastBeats wires each cast beat to its generic battle effectType and effectKind cleanly", () => {

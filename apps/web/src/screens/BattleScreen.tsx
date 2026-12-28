@@ -1033,6 +1033,7 @@ export function BattleScreen({
                             skillId={card.skillId}
                             name={card.name}
                             description={cardDesc}
+                            mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}
@@ -1169,6 +1170,7 @@ export function BattleScreen({
                             skillId={skill.skillId}
                             name={skill.name}
                             description={cardDesc}
+                            mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}

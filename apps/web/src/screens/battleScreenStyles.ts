@@ -2535,20 +2535,48 @@ export const battleScreenCss = `
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-sunlight) 100%);
 }
 
-/* Official Canon Class Lineage Lore Strip */
+/* Official Canon Class Story Plaque (#488, #501) */
 .anc-col-lore {
+  display: grid;
+  gap: 5px;
   margin: 0;
-  padding: 6px 10px;
-  border: 1.5px solid rgba(122, 86, 44, 0.42);
+  padding: 8px 11px;
+  border: 1.5px solid rgba(122, 86, 44, 0.48);
   border-left: 4px solid var(--anc-color-sunlight-deep);
   border-radius: var(--anc-radius-sm);
-  background: linear-gradient(90deg, rgba(255, 248, 224, 0.88) 0%, rgba(244, 232, 200, 0.52) 100%);
-  color: var(--anc-color-ink-soft);
+  background: linear-gradient(180deg, #FFFDF6 0%, var(--anc-color-parchment-light) 64%, var(--anc-color-parchment) 100%);
+  box-shadow: inset 0 1px 0 var(--anc-color-white), 0 2px 0 rgba(30, 23, 46, 0.14);
+  min-width: 0;
+}
+
+.anc-col-lore--emberoth { border-left-color: var(--anc-color-class-emberoth); }
+.anc-col-lore--gravorn { border-left-color: var(--anc-color-class-gravorn); }
+.anc-col-lore--thalune { border-left-color: var(--anc-color-class-thalune); }
+.anc-col-lore--zephyrn { border-left-color: var(--anc-color-class-zephyrn); }
+.anc-col-lore--noctharn { border-left-color: var(--anc-color-class-noctharn); }
+.anc-col-lore--briaroth { border-left-color: var(--anc-color-class-briaroth); }
+.anc-col-lore--wanderyn { border-left-color: var(--anc-color-class-wanderyn); }
+
+.anc-col-lore__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--anc-font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--anc-color-timber-dark);
+}
+
+.anc-col-lore__text {
+  margin: 0;
+  color: ${ink};
   font-family: var(--anc-font-body);
-  font-size: 0.84rem;
-  font-style: italic;
+  font-size: 0.88rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.44;
+  word-break: break-word;
 }
 
 .anc-col-card__locked {
@@ -2641,21 +2669,22 @@ export const battleScreenCss = `
   justify-self: start;
 }
 
-/* ---- 5 Collectible Full-Text SkillCards + EX Progress Bars ---- */
+/* ---- 5 Collectible Full-Text SkillCards + Origin Plaques + EX Progress Bars (#501) ---- */
 .anc-col-parts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
 }
 
-@media (max-width: 380px) {
+@media (min-width: 540px) {
   .anc-col-parts {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
-@media (min-width: 680px) {
+@media (min-width: 780px) {
   .anc-col-parts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2671,26 +2700,38 @@ export const battleScreenCss = `
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  height: auto;
 }
 
 .anc-col-part__card {
   width: 100%;
   max-width: none;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+
+.anc-col-part__card .anc-skill-card__inner {
   height: auto;
-  min-height: 236px;
+  flex: 1 0 auto;
 }
 
 .anc-col-part__card .anc-skill-card__art {
-  flex: 0 0 110px;
-  min-height: 110px;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: auto;
+  min-height: 0;
 }
 
 .anc-col-part__card .anc-skill-card__body {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   justify-content: flex-start;
-  padding: 6px 7px;
+  min-height: 0;
+  padding: 6px 8px;
 }
 
 .anc-col-part__card .anc-skill-card__desc {
@@ -2698,11 +2739,16 @@ export const battleScreenCss = `
   -webkit-line-clamp: unset;
   line-clamp: unset;
   overflow: visible;
-  font-size: 0.76rem;
-  line-height: 1.36;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.anc-col-part__card .anc-skill-card__origin {
+  flex: 0 0 auto;
 }
 
 .anc-col-part__ex-bar {
+  flex: 0 0 auto;
   padding: 4px 6px;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
@@ -2718,7 +2764,7 @@ export const battleScreenCss = `
 }
 
 .anc-col-card__footer {
-  margin: 0;
+  margin: 12px 0 0;
   padding-top: var(--anc-space-sm);
   border-top: 2px solid var(--anc-color-parchment-deep);
   display: flex;
