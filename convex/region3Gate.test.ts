@@ -60,7 +60,7 @@ async function aTraveller() {
     ),
   );
   await t.run((ctx) =>
-    ctx.db.patch(playerId, { teamIds, energy: 100, position: { ...bossMap, tile: { x: 7, y: 7 } }, visitedMaps: ["0,1/0,1", "0,1/1,0"] }),
+    ctx.db.patch(playerId, { teamIds, energy: 200, position: { ...bossMap, tile: { x: 7, y: 7 } }, visitedMaps: ["0,1/0,1", "0,1/1,0"] }),
   );
   const setTotalLevel = async (total: number) => {
     const { levelFromXp } = await import("../packages/game-rules/src/levels.ts");
@@ -172,8 +172,8 @@ test("a boss file this server cannot open is not ready: the tile does nothing, a
     await walk("down", 1);
     await walk("up", 1);
   }
-  const { energy } = await player();
-  expect(energy).toBeGreaterThan(90);
+  // Only the ten steps were paid for.
+  expect(await player()).toMatchObject({ energy: 190 });
   expect(await t.run((ctx) => ctx.db.query("encounters").collect())).toEqual([]);
   for (const spy of said) expect(spy).not.toHaveBeenCalled();
 });

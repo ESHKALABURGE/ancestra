@@ -52,9 +52,10 @@ import {
 } from "./discovery";
 import { ENCOUNTER_TABLES } from "./encounterTables";
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
+import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { WALKING } from "./standIns";
+import { WALKING } from "./walkSettings";
 import { teamOf } from "./team";
 import { hasUnlock } from "./unlocks";
 import { WORLD } from "./world";
@@ -255,7 +256,7 @@ const teamProblem = (team: Doc<"creatures">[]) =>
 export async function teamForFight(ctx: QueryCtx, player: Doc<"players">, fight: Fight): Promise<Doc<"creatures">[]> {
   const sent = await teamOf(ctx, { ...player, teamIds: fight.teamIds });
   if (teamProblem(sent) === null) return sent.slice(0, LARGEST_TEAM);
-  const now = await teamOf(ctx, player);
+  const now = await usableTeamOf(ctx, player);
   const problem = teamProblem(now);
   if (problem) throw new ConvexError(problem);
   return now.slice(0, LARGEST_TEAM);

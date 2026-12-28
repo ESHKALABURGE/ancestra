@@ -108,6 +108,49 @@ describe("SignInScreen (#387)", () => {
     expect(words).toContain("Sign in");
     expect(words).toContain("I am new here");
   });
+
+  test("renders full-bleed island background without boxed hero monument, includes SoundToggleButton, horizon guardians, and zero em dashes (#493)", () => {
+    const html = renderToStaticMarkup(<SignInScreen />);
+    const words = textOf(html);
+
+    // Full-bleed viewport background & unboxed floating hero
+    expect(html).toContain('data-fullbleed-signin="true"');
+    expect(html).toContain('data-full-bleed="true"');
+    expect(html).toContain("anc-ob-backdrop");
+    expect(html).toContain("anc-ob-backdrop__img");
+    expect(html).toContain('alt="Sunlit 16-bit island shrine, coast, and volcano"');
+    expect(html).not.toContain("anc-ob-hero-monument");
+
+    // Floating translucent top bar with Daylight Shrine badge & SoundToggleButton
+    expect(words).toContain("Daylight Shrine");
+    expect(html).toContain("anc-sound-toggle");
+    expect(html).toContain('aria-pressed="true"');
+
+    // Cohesive frosted warm-parchment auth shrine portal
+    expect(html).toContain("anc-ob-auth-shrine");
+    expect(html).toContain("anc-ob-auth-card");
+
+    // Bottom horizon ribbon with all 6 First Six guardians
+    expect(html).toContain("anc-ob-horizon-ribbon");
+    expect(html.match(/class="anc-ob-horizon-guardian"/g)).toHaveLength(6);
+    for (const guardianName of ["Emberoth", "Gravorn", "Thalune", "Zephyrn", "Noctharn", "Briaroth"]) {
+      expect(words).toContain(guardianName);
+    }
+
+    // Core feature pills & zero em dashes
+    expect(words).toContain("SIX ANCIENT LINEAGES");
+    expect(words).toContain("Real tasks earn Energy");
+    expect(words).toContain("Explore a 9x9 island");
+    expect(words).toContain("3v3 battles &amp; breeding");
+    expect(words).not.toContain("\u2014");
+
+    // Full-bleed & frosted glass styles present in onboardingCss
+    expect(onboardingCss).toContain(".anc-ob-backdrop__img");
+    expect(onboardingCss).toContain("object-fit: cover");
+    expect(onboardingCss).toContain("rgba(253, 246, 227, 0.91)");
+    expect(onboardingCss).toContain("backdrop-filter: blur(12px)");
+    expect(onboardingCss).toContain(".anc-ob-ambient-mote");
+  });
 });
 
 describe("CreatePlayerScreen (#387)", () => {

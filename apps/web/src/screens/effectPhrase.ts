@@ -1,4 +1,5 @@
-import type { SkillEffect } from "../../../../packages/contracts/src/index.ts";
+import type { CreatureSkill, SkillEffect } from "../../../../packages/contracts/src/index.ts";
+import type { CreatureClassId, RootClassId, SkillCardMetric } from "../ui-kit";
 
 const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
 const forTurns = (turns: number) => `for ${turnsWord(turns)}`;
@@ -64,3 +65,85 @@ export function descriptionPhrase({ description, exDescription }: SkillWordsToSa
 
 /** A line about a skill with the skill's own words at the end, if it has any. */
 export const withDescription = (line: string, words: SkillWordsToSay) => [line, descriptionPhrase(words)].filter(Boolean).join(" ");
+
+/** Short target badge labels for collectible 16-bit SkillCard metric trays. */
+export const TARGET_SHORT_LABELS: Readonly<Record<CreatureSkill["target"], string>> = {
+  oneEnemy: "1 Enemy",
+  allEnemies: "All Enemies",
+  oneAlly: "1 Ally",
+  allAllies: "All Allies",
+  self: "Self",
+};
+
+/** Compact target badge label for collectible SkillCard trays. */
+export function targetShortLabel(target: CreatureSkill["target"]): string {
+  return TARGET_SHORT_LABELS[target];
+}
+
+/**
+ * Converts server-provided `SkillEffect[]` into scannable 16-bit `SkillCardMetric[]` badges.
+ * Strictly honors `effect.kind` when provided by the server; for untagged legacy `damageOverTime`,
+ * uses `rootClassId` to show Fire (`burn`) vs Night (`poison`) icons.
+ */
+export function skillEffectsToMetrics(
+  effects: readonly SkillEffect[],
+  rootClassId?: RootClassId | CreatureClassId | string,
+): SkillCardMetric[] {
+  const classKey = rootClassId?.trim().toLowerCase();
+  return effects.map((effect): SkillCardMetric => {
+    const label = effectPhrase(effect);
+    switch (effect.effect) {
+      case "strike":
+        return { kind: "strike", value: String(effect.strength), label };
+      case "sweep":
+        return { kind: "sweep", value: String(effect.strength), sub: "ALL", label };
+      case "flurry":
+        return { kind: "flurry", value: String(effect.strength), sub: `${effect.hits}x`, label };
+      case "heal":
+        return { kind: "heal", value: `+${effect.strength}`, label };
+      case "shield":
+        return { kind: "shield", value: String(effect.strength), sub: `${effect.turns}T`, label };
+      case "recovery":
+        return { kind: "recovery", value: `+${effect.strength}`, sub: `${effect.turns}T`, label };
+      case "damageOverTime": {
+        const kind =
+          effect.kind === "burn"
+            ? "burn"
+            : effect.kind === "poison"
+              ? "poison"
+              : classKey === "emberoth"
+                ? "burn"
+                : classKey === "noctharn"
+                  ? "poison"
+                  : "dot";
+        return { kind, value: String(effect.strength), sub: `${effect.turns}T`, label };
+      }
+      case "stun":
+        return { kind: "stun", value: "STUN", label };
+      case "provoke":
+        return { kind: "provoke", value: "TAUNT", sub: `${effect.turns}T`, label };
+      case "speed":
+        return {
+          kind: effect.direction === "up" ? "speedUp" : "speedDown",
+          value: `${effect.direction === "up" ? "+" : "-"}${effect.strength}%`,
+          sub: `${effect.turns}T`,
+          label,
+        };
+      case "invisible":
+        return { kind: "invisible", value: "STEALTH", label };
+      case "cleanse":
+        return { kind: "cleanse", value: "CLEANSE", label };
+      case "empowerExpose":
+        return {
+          kind: effect.kind === "empower" ? "empower" : "expose",
+          value: `${effect.kind === "empower" ? "+" : "-"}${effect.strength}%`,
+          sub: `${effect.turns}T`,
+          label,
+        };
+      default: {
+        const missing: never = effect;
+        return missing;
+      }
+    }
+  });
+}

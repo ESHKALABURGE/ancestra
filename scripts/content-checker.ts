@@ -1,6 +1,6 @@
 import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
-import { BODY_PARTS, creatureClassSchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, economySchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { sideEntranceProblems } from "./entrance-checks.ts";
 
@@ -43,6 +43,11 @@ export function checkContent(files: ContentFile[]): CheckResult {
         problems.push(`${path}: ${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`);
       }
     };
+    if (path === "economy.json") {
+      const result = economySchema.safeParse(data);
+      if (!result.success) report(result.error);
+      continue;
+    }
     const folder = path.split("/")[0];
     if (!Object.hasOwn(SHAPES, folder)) {
       unchecked.push(path);

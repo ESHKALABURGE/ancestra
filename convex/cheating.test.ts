@@ -6,6 +6,7 @@ import { PLAIN_ATTACK_ID } from "../packages/game-rules/src/battle/battle.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { CHALLENGE_SETTINGS } from "./challengeSettings";
+import { ENERGY_COSTS } from "./economy";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
 import { UNLOCKS } from "./standIns";
@@ -74,6 +75,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "tasks.list": [],
+  "tasks.removalEffects": ["entryId"],
   "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],
@@ -369,7 +371,7 @@ describe("made-up XP or energy", () => {
     );
 
     await tala.person.mutation(api.capture.leaveRest, { encounterId });
-    await t.run((ctx) => ctx.db.patch(tala.id, { movesLeft: 0, visitedMaps: ["1,1/1,1", "1,1/0,1"] }));
+    await t.run((ctx) => ctx.db.patch(tala.id, { visitedMaps: ["1,1/1,1", "1,1/0,1"] }));
     await expectRefused(t, () => tala.person.mutation(api.walk.move, { direction: "right" }), "out of energy");
     await expectRefused(t, () => tala.person.mutation(api.walk.travel, { region: { x: 1, y: 1 }, map: { x: 0, y: 1 } }), "you have -5");
   });
@@ -377,13 +379,13 @@ describe("made-up XP or energy", () => {
   test("the same energy cannot pay for two journeys sent at once", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
-    await tala.setEnergy(1);
+    await tala.setEnergy(ENERGY_COSTS.fastTravelPerMap);
     await t.run((ctx) => ctx.db.patch(tala.id, { visitedMaps: ["1,1/1,1", "1,1/0,1", "1,1/2,1"] }));
     const go = (x: number) => tala.person.mutation(api.walk.travel, { region: { x: 1, y: 1 }, map: { x, y: 1 } });
     const results = await Promise.allSettled([go(0), go(2)]);
     expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(await t.run((ctx) => ctx.db.get(tala.id))).toMatchObject({ energy: 0 });
-    expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energySpent: 1 }]);
+    expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energySpent: ENERGY_COSTS.fastTravelPerMap }]);
   });
 });
 

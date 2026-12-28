@@ -92,7 +92,8 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
   - **Deep water** is lava.
   - **Wild growth** is cracked, glowing ground. It still means more fights.
   - **Trees** are sharp rocks. They still block the way.
-- **Shallow water beside lava is still open.** Only Thalune, the water class, lives on it, which is odd next to lava. That is for Justin and Jason to settle.
+- **There is no water in the volcano (#464).** Regions 2 and 3 have no shallow water. The ground beside lava is wild growth instead.
+- **The land has a natural shape (#464).** Region 1 has an uneven coast, a river from the hills to the sea, and undergrowth round its forests. In region 2 the lava runs downhill from the cone to the southern edge. Region 3 is a cave with thick walls round its lava lakes.
 - **No opening scene in version 1.** Waking up on the island is the setting. A scene would be story, which version 1 leaves out.
 - **The names** were chosen by Kristian on 28 December (#378). Players see only the names. These notes still use the numbers where the order matters, and the files and saved data keep their old ids: `region-1`, `region-2` and `locked-region`.
 
@@ -121,7 +122,7 @@ Chosen by Kristian on 27 December. The player wakes up on an island, and the thr
 |---|---|---|
 | **Win** | Stays on the same tile | Nothing |
 | **Lose** | One of the entrances of the **map** they are on, picked at random (section 1.1) | The walk back |
-| **Run away** | Stays on the same tile | Energy: about **twice the cost of one move** |
+| **Run away** | Stays on the same tile | Energy: **twice the cost of one step** |
 
 - **Healing:** creatures heal fully after every fight, however it ends (`D-29`).
 - **Losing** takes nothing else. The player keeps everything they own.
@@ -243,10 +244,14 @@ The lock looks only at the level the player has now. The game does not have to k
 |---|---|
 | A locked creature in the team | It is taken out. The player puts it back themselves once it unlocks |
 | A team with nobody left | The player cannot take a step until they choose a creature that can fight. The game says so and never picks for them |
-| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back. This is Justin's area, so it needs Justin's yes |
+| An egg whose child would be locked | Its timer stops, and continues from where it stopped when the level is back |
 | A wild or boss fight already going | It is played to its end with the same team, and the result counts. After that the locked creature leaves the team |
+| A draft already going | Picks already made stand. A locked creature cannot be picked after that. A player left with too few to pick forfeits, as in any draft |
+| A match already going | It is played to its end with the same teams |
+| Challenges and tournaments | A locked creature does not count when the game checks whether a player has enough creatures |
+| Releasing a creature | A player cannot release their last creature that can never lock, such as the starter. The other release rules are in [breeding-ex.md](breeding-ex.md) section 3.6 |
 
-**Still open:** how releasing a creature works with this, and a draft or a match already going. Proposals are on card #379, and they need Justin's yes.
+Justin said yes to the rules for eggs, releasing, drafts and matches on 28 December (#379).
 
 **Checked for abuse:**
 
@@ -296,14 +301,13 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 
 ### 5.2 What walking costs
 
-One energy for one move would use up a day too fast on maps this size, so moves are paid for in **batches**.
+**Every step costs 1 energy, and running away from a fight costs 2** (section 2). There is no separate count of paid moves.
 
-- **Kristian's proposal: 1 energy buys about 5 moves.** Crossing one map in a straight line, 15 tiles, then costs about 3 energy.
-- The energy is taken on the first move of a batch. The player sees how many paid moves are left.
-- Paid moves are saved on the server, so refreshing the page never loses or resets them. Unused ones are cleared at the player's daily reset, like energy.
-- **Running away from a fight** (section 2) uses about two moves' worth, from the same batch.
+- This is on Jasper's larger energy scale, where a typical active day is 500 energy. A day still buys as many steps as before: the old scale was 100 a day, with 5 moves for each energy.
+- Every reward and price in the game changed to that scale at the same moment (#372). If only some of them had, a day's energy would be worth five times too much or too little.
+- Energy a player already had, or owed, was multiplied by five, and every move already paid for was given back as 1 energy.
 
-Jasper sets the real numbers in the economy file (`D-47`) after his simulation.
+The amounts are Jasper's and live in `content/economy.json` (`D-47`).
 
 ### 5.3 Fast travel
 
@@ -317,7 +321,7 @@ Being moved after a loss (section 2) or a soft lock (section 3) is not fast trav
 
 ### 5.4 How often a step starts a fight (settles #35)
 
-Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 energy for about 5 moves**.
+Decided by Kristian on 27 December. What a step costs is in section 5.2.
 
 - **Any tile a player can walk on** can start a wild fight, apart from the exceptions in section 6.1.
 - Each move has a **1 in 10** chance of starting a fight. Wild growth has a higher chance (section 6.1).
@@ -327,13 +331,13 @@ Decided by Kristian on 27 December. The step cost stays as proposed in 5.2: **1 
 
 **What this gives, worked out from the chance, not from play.** It counts open ground only; section 6.4 has the numbers for wild growth.
 
-| On a typical active day of 100 energy (`D-59`) | Result |
+| On a typical active day of 500 energy (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
 | Fights, if all of it goes on walking | About 50 |
 | Fights, if half of it does | About 25 |
 | Crossing one map, 15 moves | 1 or 2 fights |
-| Walking from the start map to the boss | About 12 energy and 6 fights, usually between 4 and 8 |
+| Walking from the start map to the boss | About 60 energy and 6 fights, usually between 4 and 8 |
 
 **Watch in the first playtest:**
 
@@ -345,7 +349,7 @@ The encounter chance of each tile type is a world setting. In code, the chance i
 **Checked for abuse:**
 
 - **Refreshing or closing the app to avoid a fight:** closed, because the server rolls and remembers.
-- **Running from fights to search for a rare creature:** each new search costs the running cost and the walk to the next fight, about 2 to 3 energy on average.
+- **Running from fights to search for a rare creature:** each new search costs the running cost and the walk to the next fight, about 12 energy on average on open ground.
 - **Pacing back and forth between two tiles:** allowed. It is ordinary hunting, and every move is paid for.
 
 ## 6. Tile types (settles #285)
@@ -367,7 +371,7 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 | **Trees** | No | None | None |
 
 - **Wild growth means more fights, not different creatures.** A player who wants to hunt walks through it; a player who wants to get somewhere goes round it.
-- **Shallow water is where a player goes to look for Thalune.**
+- **Shallow water is where a player goes to look for Thalune.** It is only in region 1 (section 1.5). In the other two regions Thalune is met on land.
 - **A safe path is a way through, not a way out.** It costs the same to walk on as any other tile. Region 1 has the most of it, as a road with gaps. Region 2 has only broken pieces, and region 3 has none.
 - **The 1 in 5 is a starting number.** Kristian asked for more fights in wild growth and has not set how many more. It is one setting.
 - The names are plain on purpose, so that they fit every region. A theme may change how a type looks, never what it does: in the volcano, deep water is lava, and there are no real trees or grass (section 1.5).
@@ -375,7 +379,7 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 
 ### 6.2 Which encounter table a tile uses
 
-Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. What is inside the table is Justin's (#67), including how a table holds one class only.
+Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. The shallow-water tables of regions 2 and 3 are not used by any tile now (section 1.5). What is inside the table is Justin's (#67), including how a table holds one class only.
 
 **Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
 
@@ -398,7 +402,7 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 ### 6.4 Checked for abuse
 
-- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 100 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
+- **Pacing in wild growth for more fights:** allowed, and every move is paid for. A fight comes about every 5 moves instead of every 10. If a player spent a whole 500 energy this way, it would be about 100 fights instead of about 50. That makes EX faster too, so Jasper should include it in the economy simulation and Justin should check the EX target (`D-65`).
 - **Pacing in shallow water for one class:** allowed. It is the point of the tile. It gives no more fights than open ground.
 - **Avoiding fights:** a safe path has gaps, and the content check refuses a map that breaks rule 5 (section 6.3). So nobody leaves the start region without risk.
 - **Longer walks:** blocked tiles make a player go round, which costs energy. The launch maps should keep the way from the start to the boss close to its straight length.

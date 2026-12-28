@@ -26,6 +26,7 @@ import type * as challengeShape from "../challengeShape.js";
 import type * as challenges from "../challenges.js";
 import type * as classes from "../classes.js";
 import type * as contest from "../contest.js";
+import type * as creatureLock from "../creatureLock.js";
 import type * as creatureRegions from "../creatureRegions.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
@@ -33,13 +34,16 @@ import type * as discovery from "../discovery.js";
 import type * as draft from "../draft.js";
 import type * as draftSettings from "../draftSettings.js";
 import type * as draftShape from "../draftShape.js";
+import type * as economy from "../economy.js";
 import type * as eggShape from "../eggShape.js";
 import type * as encounterTables from "../encounterTables.js";
 import type * as energy from "../energy.js";
+import type * as energyScale from "../energyScale.js";
 import type * as exProgress from "../exProgress.js";
 import type * as feed from "../feed.js";
 import type * as fightEnd from "../fightEnd.js";
 import type * as fights from "../fights.js";
+import type * as lockedRegion from "../lockedRegion.js";
 import type * as matchSettings from "../matchSettings.js";
 import type * as matchShape from "../matchShape.js";
 import type * as matchTimer from "../matchTimer.js";
@@ -66,6 +70,7 @@ import type * as unlocks from "../unlocks.js";
 import type * as users from "../users.js";
 import type * as wagerCaps from "../wagerCaps.js";
 import type * as walk from "../walk.js";
+import type * as walkSettings from "../walkSettings.js";
 import type * as world from "../world.js";
 
 import type {
@@ -93,6 +98,7 @@ declare const fullApi: ApiFromModules<{
   challenges: typeof challenges;
   classes: typeof classes;
   contest: typeof contest;
+  creatureLock: typeof creatureLock;
   creatureRegions: typeof creatureRegions;
   creatures: typeof creatures;
   crons: typeof crons;
@@ -100,13 +106,16 @@ declare const fullApi: ApiFromModules<{
   draft: typeof draft;
   draftSettings: typeof draftSettings;
   draftShape: typeof draftShape;
+  economy: typeof economy;
   eggShape: typeof eggShape;
   encounterTables: typeof encounterTables;
   energy: typeof energy;
+  energyScale: typeof energyScale;
   exProgress: typeof exProgress;
   feed: typeof feed;
   fightEnd: typeof fightEnd;
   fights: typeof fights;
+  lockedRegion: typeof lockedRegion;
   matchSettings: typeof matchSettings;
   matchShape: typeof matchShape;
   matchTimer: typeof matchTimer;
@@ -133,6 +142,7 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   wagerCaps: typeof wagerCaps;
   walk: typeof walk;
+  walkSettings: typeof walkSettings;
   world: typeof world;
 }>;
 

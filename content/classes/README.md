@@ -16,6 +16,7 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
 | `target` | Who the skill is used on. The EX version always has the same target. |
 | `description`, `exDescription` | What the skill does, and what EX adds, in plain words. They hold no numbers, so they can never disagree with the data. |
+| `originStory` | Where the skill comes from: one or two short sentences about the ancestor. The rules are in `docs/design/creatures.md` section 1.6. The shared shape does not know this field yet, so no screen shows it yet. |
 | `effects`, `exEffects` | One or two effects from the menu (`docs/design/battle.md` section 7). A rare skill may have up to four. `exEffects` is the whole EX skill, not only the part that is added. |
 | `strongerIf` | A combo, on the few skills that have one. See below. |
 

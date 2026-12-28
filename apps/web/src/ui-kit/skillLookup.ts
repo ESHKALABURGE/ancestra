@@ -1,5 +1,5 @@
 // Auto-generated static lookup from content/classes/*.json for zero-latency root-class VFX & modular sprite resolution.
-import type { CreaturePartSlot, RootClassId } from "./creatureRegistry";
+import type { CreatureClassId, CreaturePartSlot, RootClassId } from "./creatureRegistry";
 
 export interface SkillVisualInfo {
   skillId: string;
@@ -165,6 +165,21 @@ export const SKILL_VISUAL_LOOKUP: Readonly<Record<string, SkillVisualInfo>> = {
 /** Resolves a skill's root genetic class (for elemental battle VFX & modular part PNG paths). */
 export function lookupSkillVisual(skillId: string): SkillVisualInfo | undefined {
   return SKILL_VISUAL_LOOKUP[skillId];
+}
+
+/**
+ * Resolves the collectible 16-bit skill card illustration path for a skill.
+ * Uses the skill's root class from SKILL_VISUAL_LOOKUP, falling back to `fallbackClassId` if provided.
+ * Returns `"/assets/skill-cards/common/plain-attack.png"` for `"plain-attack"` and `null` when unresolvable.
+ */
+export function skillCardArtSrc(skillId: string, fallbackClassId?: CreatureClassId): string | null {
+  const normalizedId = skillId.trim();
+  if (!normalizedId) return null;
+  if (normalizedId === "plain-attack") return "/assets/skill-cards/common/plain-attack.png";
+  const visual = lookupSkillVisual(normalizedId);
+  const rootClassId = visual?.classId ?? fallbackClassId;
+  if (!rootClassId) return null;
+  return `/assets/skill-cards/${rootClassId}/${normalizedId}.png`;
 }
 
 /** Default visual parts for a class (used for starter previews or when a wild creature's skill is hidden by '?'). */

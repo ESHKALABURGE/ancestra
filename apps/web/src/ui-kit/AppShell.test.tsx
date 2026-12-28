@@ -239,6 +239,19 @@ describe("AppShell", () => {
     expect((byClass(tree, "anc-chip")[0].props as { onClick?: unknown }).onClick).toBeUndefined();
   });
 
+  test("onOpenNotifications overrides the bell handler and notificationsOpen marks the bell active", () => {
+    const onNavigate = vi.fn();
+    const onOpenNotifications = vi.fn();
+    const tree = AppShellView({ activeId: "tasks", onNavigate, onOpenNotifications, notificationsOpen: true });
+    (byClass(tree, "anc-iconbtn")[0].props as { onClick: () => void }).onClick();
+    expect(onOpenNotifications).toHaveBeenCalledOnce();
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    const out = html(<AppShell activeId="tasks" onNavigate={onNavigate} onOpenNotifications={onOpenNotifications} notificationsOpen />);
+    expect(out).toMatch(/aria-label="Notifications" aria-current="page"/);
+    expect(out).toContain('<h1 class="anc-frame__title">Tasks</h1>');
+  });
+
   test("fullBleed prop applies the full-bleed class on AppShell and PageFrame", () => {
     const normal = html(<AppShell activeId="tasks">Body</AppShell>);
     expect(normal).not.toContain("anc-frame--full-bleed");

@@ -17,6 +17,7 @@ import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { CLASSES } from "./classes";
+import { creatureLocks } from "./creatureLock";
 import { skillWords, type SkillWords } from "./discovery";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
@@ -46,6 +47,8 @@ interface Listed {
   origin: Creature["origin"];
   /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
   parts: CollectionPart[];
+  /** Why the player cannot use it now, with the total level it needs (convex/creatureLock.ts). Null when they can. */
+  locked: string | null;
   /** Its place in the player's team: 1 for the first creature, then 2, then 3. Null when it is not in the team. */
   teamPosition: number | null;
 }
@@ -83,6 +86,7 @@ function asListed(
   row: Doc<"creatures">,
   skills: ReadonlyMap<string, CreatureSkill>,
   teamPosition: number | null,
+  locked: string | null,
 ): CollectionCreature {
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
@@ -97,7 +101,7 @@ function asListed(
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
-  const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, teamPosition };
+  const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition };
   if (parts.some((part) => part.skill === null)) return { ...listed, readable: false };
 
   const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
@@ -126,12 +130,13 @@ export const list = query({
       .collect();
     const skills = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
     const team = (await teamOf(ctx, player)).map((row) => row._id);
+    const lockOf = await creatureLocks(ctx, player);
     /** 1, 2 or 3 for a creature in the team, and null for any other. */
     const teamPosition = (row: Doc<"creatures">) => (team.includes(row._id) ? team.indexOf(row._id) + 1 : null);
     return rows
       .filter((row) => row.releasedAt === undefined)
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
-      .map((row) => asListed(row, skills, teamPosition(row)));
+      .map((row) => asListed(row, skills, teamPosition(row), lockOf(row)));
   },
 });
 

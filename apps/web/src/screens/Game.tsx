@@ -1,10 +1,26 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { AppShell, Card, DEFAULT_DESTINATION, PageFrame } from "../ui-kit";
+import {
+  AppShell,
+  Button,
+  Card,
+  countUnread,
+  CreatureSprite,
+  DEFAULT_CLASS_PARTS,
+  DEFAULT_DESTINATION,
+  NotificationsDrawer,
+  NotificationsPane,
+  PageFrame,
+  PixelIcon,
+  type NotificationView,
+} from "../ui-kit";
+import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
+import { readNotifications } from "./keptIds";
+import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -23,23 +39,172 @@ const SCREENS: Record<string, ReactNode> = {
   profile: <ProfileScreen />,
 };
 
+/** Sunlit Daylight Shrine loading sanctuary shown while session or player state arrives. */
+export function ShrineLoadingScreen() {
+  return (
+    <PageFrame title="Ancestra" focusMode>
+      <CoreScreenStyles />
+      <div className="anc-core-loader-wrap">
+        <Card tone="highlight" className="anc-core-loader">
+          <div className="anc-core-loader__banner">
+            <PixelIcon name="region" scale={1} />
+            <span>DAYLIGHT SHRINE</span>
+            <PixelIcon name="sparkle" scale={1} />
+          </div>
+          <div className="anc-core-loader__body">
+            <div className="anc-core-loader__stage">
+              <div className="anc-core-loader__pedestal" aria-hidden="true" />
+              <CreatureSprite
+                classId="emberoth"
+                parts={DEFAULT_CLASS_PARTS.emberoth}
+                scale={2}
+                animate="idle"
+                label="Shrine guardian awaiting your return"
+                className="anc-core-loader__sprite"
+              />
+            </div>
+            <h2 className="anc-core-loader__heading">Opening the Sunlit Shrine</h2>
+            <p className="anc-core-loader__status" role="status" aria-live="polite">
+              <span>Loading…</span>
+              <span className="anc-core-loader__dots" aria-hidden="true">
+                <span className="anc-core-loader__dot" />
+                <span className="anc-core-loader__dot" />
+                <span className="anc-core-loader__dot" />
+              </span>
+            </p>
+            <p className="anc-core-loader__hint">Gathering your quests, daily energy, and companions.</p>
+          </div>
+        </Card>
+      </div>
+    </PageFrame>
+  );
+}
+
+export interface GameShellViewProps {
+  screen: string;
+  me: { energy: number; totalLevel: number; displayName: string };
+  notifications?: readonly NotificationView[];
+  notificationsOpen: boolean;
+  onNavigate: (id: string) => void;
+  onOpenNotifications: () => void;
+  onCloseNotifications: () => void;
+  onSelectNotification: (item: NotificationView) => void;
+  onMarkAllRead: () => void;
+}
+
+/** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsPane to live server notices. */
+export function GameShellView({
+  screen,
+  me,
+  notifications,
+  notificationsOpen,
+  onNavigate,
+  onOpenNotifications,
+  onCloseNotifications,
+  onSelectNotification,
+  onMarkAllRead,
+}: GameShellViewProps) {
+  const unreadCount = countUnread(notifications);
+  const activeView =
+    SCREENS[screen] ??
+    (screen === "notifications" ? (
+      <NotificationsPane
+        title="Shrine Bell & Notices"
+        items={notifications}
+        onSelect={onSelectNotification}
+        onMarkAllRead={onMarkAllRead}
+      />
+    ) : (
+      <Card tone="stone" className="anc-core-notice-card">
+        <p className="anc-core-notice-card__copy">This screen is not built yet.</p>
+        <div className="anc-core-notice-card__actions">
+          <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
+            Return to Tasks
+          </Button>
+        </div>
+      </Card>
+    ));
+
+  return (
+    <AppShell
+      activeId={screen}
+      onNavigate={onNavigate}
+      onOpenNotifications={onOpenNotifications}
+      notificationsOpen={notificationsOpen}
+      fullBleed={screen === "world"}
+      status={{
+        energy: me.energy,
+        totalLevel: me.totalLevel,
+        displayName: me.displayName,
+        unreadCount: unreadCount > 0 ? unreadCount : undefined,
+      }}
+    >
+      <CoreScreenStyles />
+      <EndedFights />
+      {activeView}
+      <NotificationsDrawer
+        open={notificationsOpen}
+        onClose={onCloseNotifications}
+        items={notifications}
+        onSelect={onSelectNotification}
+        onMarkAllRead={onMarkAllRead}
+      />
+    </AppShell>
+  );
+}
+
 /** Picks the right screen: sign in, make a player, or play. */
-export function Game() {
+export function Game({
+  initialScreen = DEFAULT_DESTINATION,
+  initialNotificationsOpen = false,
+}: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const [screen, setScreen] = useState(DEFAULT_DESTINATION);
+  const [screen, setScreen] = useState(initialScreen);
+  const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
+  const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
+  const readIds = readNotifications.useIds();
   useOnlineSignal(isAuthenticated && Boolean(me));
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
   if (me === null) return <CreatePlayerScreen onMade={setStarter} />;
-  if (!me) return <PageFrame title="Ancestra">Loading…</PageFrame>;
+  if (!me) return <ShrineLoadingScreen />;
+
+  const notifications = notificationsFromFeed(feed, readIds);
+
+  const handleNavigate = (id: string) => {
+    if (id === "notifications") {
+      setNotificationsOpen(true);
+      return;
+    }
+    setNotificationsOpen(false);
+    setScreen(id);
+  };
+
+  const handleSelectNotification = (item: NotificationView) => {
+    readNotifications.add(item.id);
+    setNotificationsOpen(false);
+    setScreen(destinationForNotification(item));
+  };
+
+  const handleMarkAllRead = () => {
+    if (!notifications) return;
+    readNotifications.addMany(notifications.map((item) => item.id));
+  };
 
   return (
-    <AppShell activeId={screen} onNavigate={setScreen} status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}>
-      <EndedFights />
-      {SCREENS[screen] ?? <Card>This screen is not built yet.</Card>}
-    </AppShell>
+    <GameShellView
+      screen={screen}
+      me={me}
+      notifications={notifications}
+      notificationsOpen={notificationsOpen}
+      onNavigate={handleNavigate}
+      onOpenNotifications={() => setNotificationsOpen((was) => !was)}
+      onCloseNotifications={() => setNotificationsOpen(false)}
+      onSelectNotification={handleSelectNotification}
+      onMarkAllRead={handleMarkAllRead}
+    />
   );
 }

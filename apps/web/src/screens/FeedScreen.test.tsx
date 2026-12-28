@@ -1,8 +1,9 @@
 import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { FeedScreen, removeSureWords, type FeedEntry } from "./FeedScreen";
+import { FeedScreen, removalEffectsWords, RemoveEntry, removeSureWords, type FeedEntry } from "./FeedScreen";
 import { buttonsIn, read } from "./pvpTestKit";
+import { when } from "./when";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -21,7 +22,8 @@ const entry = (details: Partial<FeedEntry> = {}): FeedEntry => ({
   ...details,
 });
 const page = (...feed: FeedEntry[]) => {
-  vi.mocked(useQuery).mockReturnValue(feed);
+  // A removal is only looked up once the player presses Remove.
+  vi.mocked(useQuery).mockImplementation(((_question: unknown, args?: unknown) => (args === "skip" ? undefined : feed)) as typeof useQuery);
   return renderToStaticMarkup(<FeedScreen />);
 };
 
@@ -42,6 +44,42 @@ test("before removing, the player is told what they lose, and that spent energy 
     "Are you sure? You lose the 50 XP and 20 energy it gave. Any of that energy you already spent comes off what you earn next.",
   );
   expect(removeSureWords({ xp: 200, energy: 0 })).toBe("Are you sure? You lose the 200 XP it gave.");
+});
+
+const closes = { region: "Underglow", forMs: 24 * 60 * 60 * 1000, movesTo: { region: "Cinderback", map: { x: 1, y: 0 } }, afterFight: false };
+const nothing = { closes: null, locks: [], stopsEggs: [] };
+
+test("before removing, the player is told which creatures lock and which eggs stop", () => {
+  const creature = (name: string | undefined, className: string, level: number) => ({ id: className as never, name, className, level });
+  const kept = "A locked creature leaves your team and cannot fight or breed. You keep it, and everything about it.";
+  expect(removalEffectsWords({ ...nothing, locks: [creature("Mossy", "Emberoth", 10), creature(undefined, "Thalune", 10)] }, 0)).toEqual([
+    "Locked until total level 10: Mossy (Emberoth) and Thalune.",
+    kept,
+  ]);
+  expect(removalEffectsWords({ ...nothing, stopsEggs: [2] }, 0)).toEqual(["The egg in nest 2 will stop hatching, and goes on once you have the level again."]);
+  expect(removalEffectsWords({ ...nothing, stopsEggs: [1, 4] }, 0)).toEqual(["The eggs in nests 1 and 4 will stop hatching, and go on once you have the level again."]);
+});
+
+test("removing an entry that closes a region says which, until when and where the player is moved", () => {
+  expect(removalEffectsWords(nothing, 0)).toEqual([]);
+  expect(removalEffectsWords({ ...nothing, closes }, 0)).toEqual([
+    `You lose the level for Underglow, and you are in it. It closes to you for 1 day, until ${when.format(closes.forMs)}, even if you earn the level back sooner.`,
+    "You will be moved to map 2, 1 of Cinderback.",
+  ]);
+  expect(removalEffectsWords({ ...nothing, closes: { ...closes, afterFight: true } }, 0)[1]).toBe(
+    "When your fight is over, you will be moved to map 2, 1 of Cinderback.",
+  );
+});
+
+test("the removal can only be confirmed once the player has been told what it does", () => {
+  const ask = (effects: unknown) => {
+    vi.mocked(useQuery).mockReturnValue(effects);
+    return renderToStaticMarkup(<RemoveEntry entry={entry({ mine: true })} sending={false} onRemove={() => {}} asking />);
+  };
+  expect(read(ask(undefined))).toContain("Checking what you would lose…");
+  expect(buttonsIn(ask(undefined))[0]).toMatchObject({ label: "Yes, remove it", disabled: true });
+  expect(read(ask({ ...nothing, closes }))).toContain("You will be moved to map 2, 1 of Cinderback.");
+  expect(buttonsIn(ask({ ...nothing, closes }))[0]).toMatchObject({ label: "Yes, remove it", disabled: false });
 });
 
 const objection = (details: Partial<FeedEntry["objections"][number]> = {}): FeedEntry["objections"][number] => ({

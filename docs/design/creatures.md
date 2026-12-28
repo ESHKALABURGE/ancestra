@@ -80,6 +80,32 @@ Each class is strong against one class and weak against one other. Together the 
 - **It changes damage only**, and it is the same in wild fights and against other players.
 - **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
 
+### 1.6 The story behind each class and each skill (#488)
+
+Each class file in `content/classes/` holds a short story of the ancestor in `theme`, and one origin for each of its 25 skills in `originStory`. An origin is one or two short sentences about a small moment in the ancestor's life. It is flavor only: `description` says what the skill does, and the origin never has to be read to play.
+
+**Each family of skills is a stage of the habit**, from its first day to its greatest:
+
+| Class | First day | | | | Legend (rare) |
+|---|---|---|---|---|---|
+| Emberoth | Spark | Ember | Flame | Furnace | Sun |
+| Gravorn | Pebble | Slate | Boulder | Cliff | Mountain |
+| Thalune | Dew | Stream | River | Tide | Ocean |
+| Zephyrn | Breath | Breeze | Gust | Gale | Storm |
+| Noctharn | Dusk | Shadow | Midnight | Venom | Eclipse |
+| Briaroth | Seed | Sprout | Vine | Bramble | Elderwood |
+
+**Rare skills lean towards legend.** Many of them tell how the habit brought part of the world to life, such as the first sunrise or the first sea, and those often begin with "They say", because nobody is sure.
+
+Rules for writing one:
+
+- Small and daily, never an epic battle. No other named people, no quests and no numbers.
+- It fits the skill: a skill that helps a friend comes from a moment of helping a friend.
+- The travelers are "they", because nobody knows more about them than their habit.
+- It is not taken from the folklore of any real place (`D-42`).
+
+The Wanderyn has no skills of its own, so it has no origins, only a class story: "Mixed. The seventh traveler helped all of the First Six and did something different every day, so nobody ever thought to count them. Their descendants still belong everywhere: they can do a little of everything and master none of it."
+
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
 Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
