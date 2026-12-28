@@ -207,6 +207,7 @@ export {
   type HowToPlayGuideProps,
 } from "./HowToPlayGuide";
 export { howToPlayCss } from "./howToPlayStyles";
+export { NOTICES_PROFILE_PHONE_QUERY, noticesProfilePhoneCss } from "./noticesProfilePhoneStyles";
 export {
   RpgField,
   RpgInput,
