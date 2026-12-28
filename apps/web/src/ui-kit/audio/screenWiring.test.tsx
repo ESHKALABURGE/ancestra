@@ -645,7 +645,8 @@ beforeEach(() => {
   mockWalkHere = makeHere("Wakeshore", { x: 1, y: 1 });
   mockCaptureView = makeCaptureView();
   mockMoveFn = vi.fn().mockResolvedValue(undefined);
-  mockMutationFn = vi.fn().mockResolvedValue(undefined);
+  // The answer to a try to catch a creature. Nothing else here reads one.
+  mockMutationFn = vi.fn().mockResolvedValue({ caught: true });
 
   vi.mocked(useConvexAuth).mockReturnValue({
     isLoading: false,
