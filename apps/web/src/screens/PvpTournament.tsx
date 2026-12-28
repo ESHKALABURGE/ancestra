@@ -219,7 +219,8 @@ function standsAt(fixture: Fixture, state: Tournament["state"]): string {
 /** Who has pressed Ready, while it still counts. */
 function readyNow(ready: Fixture["ready"], now: number): string | null {
   if (!ready || hasPassed(ready.until, now)) return null;
-  return `${ready.yours ? "You are" : `${ready.displayName} is`} ready, ${secondsLeft(ready.until, now)} s left`;
+  const left = `${secondsLeft(ready.until, now)} s`;
+  return ready.yours ? `${left} left` : `${ready.displayName} waits, ${left}`;
 }
 
 /** One match, with what the player may do about it when it is theirs and not over. */

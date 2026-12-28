@@ -128,9 +128,9 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
 
 /**
  * The draft (#131). `view` is the server's answer, `now` is the browser's clock,
- * and `onLeave` goes back to the lobby from a draft that was forfeited.
+ * and `onLeave` goes back to the lobby, or to what `backTo` says, from a draft that was forfeited.
  */
-export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number; onLeave?: () => void }) {
+export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: { view: DraftView; now: number; onLeave?: () => void; backTo?: string }) {
   const check = useMutation(api.draft.check);
   const pick = useMutation(api.draft.pick);
   const leave = useMutation(api.draft.leave);
@@ -258,7 +258,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
         {onLeave && (
           <div className="anc-pv-answers anc-pv-answers--one">
             <Button variant="primary" onClick={onLeave}>
-              Back to the lobby
+              {backTo}
             </Button>
           </div>
         )}

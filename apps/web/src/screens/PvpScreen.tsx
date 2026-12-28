@@ -77,14 +77,18 @@ export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   useLayoutEffect(() => {
     if (shown) watchedEndings.add(shown);
   }, [shown]);
+  // After a match of the tournament the next one is what the player looks for, however they came to this one.
+  const tournament = useQuery(api.tournaments.current, shown ? {} : "skip");
+  const ofTournament = shown !== null && Boolean(tournament?.fixtures.some(({ draftId, matchId }) => draftId === shown || matchId === shown));
   if (at.step === "loading") return <Loading />;
-  if (at.step === "draft") {
+  if (at.step === "draft" || at.step === "match") {
     const { closes } = at;
-    return <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
-  }
-  if (at.step === "match") {
-    const { closes } = at;
-    return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
+    const leave = closes === null ? undefined : () => {
+      if (ofTournament) setPage("tournament");
+      closedEndings.add(closes);
+    };
+    const back = { now, onLeave: leave, backTo: ofTournament ? "Back to the tournament" : undefined };
+    return at.step === "draft" ? <PvpDraft view={at.draft} {...back} /> : <PvpMatch view={at.match} {...back} />;
   }
   return (
     <>

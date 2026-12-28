@@ -335,6 +335,7 @@ export function PvpMatch({
   view,
   now,
   onLeave,
+  backTo = "Back to the lobby",
   startWith = null,
   initialInspectedId = null,
   initialLogOpen = false,
@@ -343,6 +344,8 @@ export function PvpMatch({
   view: MatchView;
   now: number;
   onLeave?: () => void;
+  /** What the button for `onLeave` says. */
+  backTo?: string;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
   initialLogOpen?: boolean;
@@ -561,7 +564,8 @@ export function PvpMatch({
   return (
     <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
       <FightScreenStyles />
-      <p role="status">{message}</p>
+      {/* How it ended says more than why the last press came too late. */}
+      <p role="status">{isEnded ? null : message}</p>
       {isEnded && result && (
         <div className="anc-b-end" data-result={result.youWon ? "win" : "loss"}>
           <section className="anc-pn anc-b-end__box" aria-label={`Your match against ${name} is over`}>
@@ -584,7 +588,7 @@ export function PvpMatch({
                     onLeave();
                   }}
                 >
-                  Back to the lobby
+                  {backTo}
                 </Button>
               </div>
             )}
@@ -616,9 +620,10 @@ export function PvpMatch({
       {!isEnded && inARow && (
         <>
           <p className="anc-sr-only">{missed}</p>
-          {inARow[view.youAre] > 0 && (
+          {/* Whoever waits for somebody who has gone away sees that it does not go on for ever. */}
+          {(inARow[view.youAre] > 0 || inARow[them] > 0) && (
             <p className="anc-b-missed" aria-hidden="true">
-              Missed {inARow[view.youAre]} of {view.timedOutTurnsToForfeit}
+              {inARow[view.youAre] > 0 ? `Missed ${inARow[view.youAre]}` : `${name} missed ${inARow[them]}`} of {view.timedOutTurnsToForfeit}
             </p>
           )}
         </>
