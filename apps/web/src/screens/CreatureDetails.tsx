@@ -6,6 +6,7 @@ import { tidy } from "./battleWords";
 import { lookupClassStory } from "./classLore";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
+import { TreeIcon } from "./TreeButton";
 
 export const PART_NAMES: Record<BodyPart, string> = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
 export const ORIGIN_NAMES: Record<OwnCreature["origin"], string> = { starter: "Starter", captured: "Captured", bred: "Bred" };
@@ -62,11 +63,13 @@ export interface CreatureDetailsProps {
   message: string | null;
   onTeam: () => void;
   onName: (name: string) => void;
+  /** Opens its family tree. */
+  onFamily: () => void;
   onClose: () => void;
 }
 
 /** Everything about one creature that its picture, stats and cards do not say, and what the player can do with it. */
-export function CreatureDetails({ creature, stats, full, sending, message, onTeam, onName, onClose }: CreatureDetailsProps) {
+export function CreatureDetails({ creature, stats, full, sending, message, onTeam, onName, onFamily, onClose }: CreatureDetailsProps) {
   const inTeam = creature.teamPosition !== null;
   const story = creature.readable ? lookupClassStory(creature.classId) : null;
   return (
@@ -87,6 +90,9 @@ export function CreatureDetails({ creature, stats, full, sending, message, onTea
       {/* Starts again from the saved name whenever that changes. */}
       <NameForm key={creature.name} creature={creature} sending={sending} onName={onName} />
       {!inTeam && full && <p>{TEAM_FULL}</p>}
+      <Button className="anc-details__tree" onClick={onFamily}>
+        <TreeIcon /> Family tree
+      </Button>
       <Button variant={inTeam ? "secondary" : "primary"} disabled={sending || (!inTeam && (full || creature.locked !== null))} onClick={onTeam}>
         {inTeam ? "Take out of team" : "Add to team"}
       </Button>

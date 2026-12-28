@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const page = () => renderToStaticMarkup(<CollectionScreen />);
+const page = () => renderToStaticMarkup(<CollectionScreen onFamily={vi.fn()} />);
 
 /** A part whose skill belongs to a class, the way the server says it. */
 const of = (part: OwnPart["part"], classId: string, more: Partial<OwnPart> = {}): Partial<OwnPart> => ({
@@ -34,7 +34,7 @@ const both = [water, fire];
 const skills = ownSkills(both);
 const none: Shown = { classId: "emberoth", creature: null, skill: null, grid: "creatures" };
 const view = (shown: Partial<Shown> = {}, creatures: OwnCreature[] = both, book?: SkillBook) =>
-  renderToStaticMarkup(<CollectionView creatures={creatures} book={book} shown={{ ...none, ...shown }} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />);
+  renderToStaticMarkup(<CollectionView creatures={creatures} book={book} shown={{ ...none, ...shown }} onShown={vi.fn()} onDetails={vi.fn()} onFamily={vi.fn()} onCard={vi.fn()} />);
 
 /** Five skills for each part of an Emberoth. The player has three and has seen one more, a crown. */
 const five = { crown: 5, eyes: 5, arms: 5, mantle: 5, tail: 5 };
