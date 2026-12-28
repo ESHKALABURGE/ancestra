@@ -86,6 +86,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
   - **The daily backup has to include them** (#382). Convex leaves stored files out of a backup unless it is told to add them.
   - **No telling names.** A picture's file name says nothing about the skill.
 - **The browser gets only what the player has found.** A skill that has not been discovered stays a "?" (`D-75`), and a map is sent when the player is on it.
+- **Saved errors name nothing secret** (#511). Once the secret world is live, a saved error holds only the id of the fight or map visit, what failed, the page, the time and which player hit it, so that we can reply. The names of skills and maps are left out. During the short trial they stay in, because the practice world is not secret. One setting decides which of the two applies, and Kristian switches it before the secret world goes live. If the setting is missing, the names are left out.
 - **What secret means:** nobody finds out by accident. Whoever holds the key could look on purpose. Among four relatives that is accepted.
 
 ## 5. What Jasper's side needs
