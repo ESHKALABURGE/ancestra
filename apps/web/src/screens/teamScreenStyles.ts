@@ -9,6 +9,7 @@ export const teamScreenCss = `
 .anc-team .anc-over { position: absolute; }
 .anc-details { display: grid; gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.anc-details [role="status"]:empty { display: none; }
 .anc-details__locked { color: var(--anc-alarm); font-weight: 700; }
 .anc-nameform { display: flex; align-items: center; gap: 12px; }
 .anc-nameform label { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
@@ -148,9 +149,8 @@ export const teamScreenCss = `
   .anc-strip .anc-chevron { width: 22px; height: 22px; color: #B8741A; }
 
   .anc-details { gap: 10px; padding: 18px 18px; font-size: 1rem; }
-  .anc-nameform { flex-wrap: wrap; }
-  .anc-nameform label { flex-basis: 100%; }
-  .anc-nameform .anc-button { flex: 1; }
+  .anc-details .anc-nameform { gap: 8px; }
+  .anc-details .anc-nameform .anc-button { padding-inline: 14px; }
   .anc-skillpage { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 16px 14px; }
   .anc-skillpage__row { order: -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 6px 46px 0 4px; }
   .anc-skillpage__row .anc-mini { padding: 3px; }

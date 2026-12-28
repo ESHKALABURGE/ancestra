@@ -33,7 +33,7 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
       }}
     >
       <NameField typed={typed} onTyped={setTyped} />
-      <Button type="submit" disabled={sending} aria-label={`Save name of ${creatureName(creature)}`}>
+      <Button type="submit" disabled={sending || typed.trim() === (creature.name ?? "")} aria-label={`Save name of ${creatureName(creature)}`}>
         Save
       </Button>
       {creature.name && (
@@ -104,21 +104,21 @@ export function CreatureDetails({ creature, stats, full, sending, message, onTea
       {onCard && <FiveSkills creature={creature} onCard={onCard} />}
       {!creature.readable && <p>{UNREADABLE}</p>}
       {creature.locked && <p className="anc-details__locked">{creature.locked}</p>}
+      {!inTeam && full && <p>{TEAM_FULL}</p>}
+      <Button variant={inTeam ? "secondary" : "primary"} disabled={sending || (!inTeam && (full || creature.locked !== null))} onClick={onTeam}>
+        {inTeam ? "Take out of team" : "Add to team"}
+      </Button>
+      <p role="status">{message}</p>
+      {/* Starts again from the saved name whenever that changes. */}
+      <NameForm key={creature.name} creature={creature} sending={sending} onName={onName} />
+      <Button className="anc-details__tree" onClick={onFamily}>
+        <TreeIcon /> Family tree
+      </Button>
       <OwnNumbers creature={creature} />
       {creature.readable && creature.teamHealingShare > 0 && (
         <p>Heals its team for {Math.round(creature.teamHealingShare * 100)}% of the damage it deals.</p>
       )}
       {story && <p className="anc-quiet">{story}</p>}
-      {/* Starts again from the saved name whenever that changes. */}
-      <NameForm key={creature.name} creature={creature} sending={sending} onName={onName} />
-      {!inTeam && full && <p>{TEAM_FULL}</p>}
-      <Button className="anc-details__tree" onClick={onFamily}>
-        <TreeIcon /> Family tree
-      </Button>
-      <Button variant={inTeam ? "secondary" : "primary"} disabled={sending || (!inTeam && (full || creature.locked !== null))} onClick={onTeam}>
-        {inTeam ? "Take out of team" : "Add to team"}
-      </Button>
-      <p role="status">{message}</p>
     </Over>
   );
 }
