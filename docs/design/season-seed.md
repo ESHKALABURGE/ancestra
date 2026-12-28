@@ -17,7 +17,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 | **Skills** | The 13 effects a skill can be built from, how combos work, how many effects a skill may have, how many skills are common, uncommon and rare | All 150 skills: name, power, EX version, story, and which ones are rare |
 | **Classes** | The six classes and Wanderyn: name, look, story, core effect, and who is strong against whom | Nothing |
 | **Regions** | Wakeshore, Cinderback and Underglow: name, theme, order, and their place on the painted island | Which class each region favours |
-| **Maps** | Nine maps a region, 15 by 15 tiles, the seven tile types and the rules every map obeys | The layout of all 27 maps, the start, the crossings, the safe paths, the boss tile and the landmarks |
+| **Maps** | Nine maps a region, 15 by 15 tiles, the seven tile types and the rules every map obeys | The layout of all 27 maps, the start tile, the crossings, the safe paths, the boss tile and the landmarks |
 | **Wild creatures** | How encounters, capture, breeding and EX work | Which creatures live where, how often, and how they fight |
 | **Boss** | The public limits a boss must fit | The boss and its helpers |
 | **Combinations** | Nothing stops a player from finding them | A few strong ones, put in on purpose |
@@ -29,7 +29,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 ### 2.1 The skills
 
 - **All 150 skills are new:** a new name, power and story.
-- **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five. The AI picks four of them and writes a skill that suits each one, so a picture of wings gets a skill that makes sense for wings.
+- **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five. The AI picks four of them and writes a skill that suits each one, so a picture of wings gets a skill that makes sense for wings. The fifth picture stays in the practice world only.
 - **The 30 rare skills get new pictures** (section 2.3).
 - **The spread stays.** For each body part of each class: two common, two uncommon and one rare (`docs/design/creatures.md` section 8). What the rare one is, is generated.
 - **Stories.** Jason's 150 origin stories (#488) belong to the practice world. The AI reads them as the example for the tone, and writes new ones. The class stories stay.
@@ -37,7 +37,8 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 ### 2.2 The maps
 
 - Every map still obeys `docs/design/world.md` section 6.3, so nobody can be trapped.
-- The three regions keep their places, because the island map is a painting.
+- The three regions keep their places, because the island map is a painting. The start map stays the middle map of region 1.
+- **The boss may stand in any map of region 2.** `docs/design/world.md` section 1.2 gives it a fixed tile, four maps from the start. That stays true for the practice world. In Season 1 the seed picks the tile, about as far from the start as today and close to that map's main entrance, for the reasons in that section.
 - The crossings may move only as far as `docs/design/world.md` section 1.1 allows. If they should move more, that rule is changed first.
 
 ### 2.3 The rare art
@@ -71,7 +72,10 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 - **One separate AI session** makes the world. It says only "pass" or "fail", and which check failed. Nobody reads its history.
 - **The result is saved sealed.** The key is in the server's private settings, never in this repo.
 - **No pull request describes it.** This repo is public, and the reviews explain every change in plain words. The pull request holds only the sealed file and the result of the check.
-- **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are kept with the sealed world, and the server hands one out only when a player may see it (section 2.3).
+- **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the sealed session puts them there itself.
+  - **The server checks every time.** It hands a picture over only after checking that this player may see it (section 2.3). An ordinary Convex file link must not be used, because anyone who has such a link can open it.
+  - **The daily backup has to include them** (#382). Convex leaves stored files out of a backup unless it is told to add them.
+  - **No telling names.** A picture's file name says nothing about the skill.
 - **The browser gets only what the player has found.** A skill that has not been discovered stays a "?" (`D-75`), and a map is sent when the player is on it.
 - **What secret means:** nobody finds out by accident. Whoever holds the key could look on purpose. Among four relatives that is accepted.
 
@@ -94,7 +98,7 @@ Until this is done, anything new that is tied to one map or one skill will have 
 - Every map is walked by the computer, from every entrance.
 - Every rare picture passes the check in section 2.3, and every skill has a picture, a name, a story and a description that says what it does.
 - A **rehearsal** comes first: a throwaway world goes on the test site, so we find what breaks before the real one.
-- **If something is broken after launch,** an AI changes only that, and says that something changed but not what.
+- **If something is broken after launch,** an AI changes only that, and says that something changed but not what. It does this outside the game, as a new sealed file. No AI runs inside the game.
 
 **Checked for abuse.** Peeking is possible only on purpose (section 4). Nothing here pays XP or energy, so there is nothing to pad or count twice. No step needs a person to judge the secret part.
 
