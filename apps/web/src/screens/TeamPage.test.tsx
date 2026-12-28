@@ -263,3 +263,12 @@ test("one place says why its numbers are not those of the same skill on another 
     expect(lookupClassStory("made-up-class")).toBeNull();
   });
 });
+
+test("a skill that is EX on a creature looks it on every small card of that creature, and only that one", () => {
+  const made = called("Alder", 1, { parts: madeUpParts({ crown: { ex: true } }) });
+  serverSays([made]);
+  expect(page().match(/anc-mini--ex/g)).toHaveLength(1);
+  expect(details({ creature: made, onCard: vi.fn() }).match(/data-ex="true"/g)).toHaveLength(1);
+  const cards = made.parts.map((part) => cardOf(made, part));
+  expect(renderToStaticMarkup(<SkillPage cards={cards} open={1} onOpen={vi.fn()} onClose={vi.fn()} />).match(/anc-mini--ex/g)).toHaveLength(1);
+});

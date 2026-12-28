@@ -63,7 +63,7 @@ export function SkillPage({ cards, open, onOpen, onClose, tool }: SkillPageProps
         <div className="anc-skillpage__row">
           {cards.map((one, index) => (
             <button key={one.part.part} type="button" className={cx("anc-minibtn", index === open && "anc-minibtn--on")} aria-pressed={index === open} onClick={() => onOpen(index)}>
-              <MiniCard art={one.art} name={one.name} facts={one.facts} cost={one.cost} level={one.level} />
+              <MiniCard art={one.art} name={one.name} facts={one.facts} cost={one.cost} level={one.level} ex={one.part.ex} />
             </button>
           ))}
         </div>

@@ -53,7 +53,7 @@ export function MiniCard({
   ex?: boolean;
 }): ReactNode {
   return (
-    <span className="anc-mini">
+    <span className={cx("anc-mini", ex && "anc-mini--ex")}>
       <span className="anc-mini__art">
         {art ? <img src={picture(art)} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
         {ex && <span className="anc-mini__ex">EX</span>}

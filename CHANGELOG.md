@@ -6,6 +6,10 @@ Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand
 
 29 December 2026
 
+### Better
+
+- **EX shows on a phone.** On a phone, the EX skills of a creature now glow on its cards too, so you see at once which ones are EX.
+
 ### Fixed
 
 - **Upright on an iPhone.** In fights on an iPhone, creatures stood upside down or had the wrong size. They stand on their feet again.
