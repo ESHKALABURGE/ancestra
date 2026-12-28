@@ -38,7 +38,7 @@ const shows = (answers: CallAnswers, { now = NOW, quiet = false, on, fighting }:
     if (name === "challenges:mine") return answers.challenges;
     if (name === "draft:mine") return answers.draft;
     if (name === "matches:view") return answers.match;
-    if (name === "tournaments:current") return answers.tournament ?? null;
+    if (name === "tournaments:forCalls") return answers.tournament ?? null;
     throw new Error(`The call asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
   vi.setSystemTime(now);
@@ -100,9 +100,19 @@ describe("the call that somebody challenges you", () => {
     expect(shows({ challenges: challenges({ incoming: offer({ id: "challenge-2" as never }) }) })).toContain("Bea challenges you");
   });
 
+  test("an offer still calls when the server is older than the page and does not know the question about the tournament", () => {
+    shows(CHALLENGED);
+    const answer = vi.mocked(useQuery).getMockImplementation()!;
+    vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: never) => {
+      if (getFunctionName(question) === "tournaments:forCalls") throw new Error("Could not find public function for 'tournaments:forCalls'.");
+      return answer(question, args);
+    }) as typeof useQuery);
+    expect(read(renderToStaticMarkup(<ChallengeCall onView={() => {}} />))).toContain("Bea challenges you");
+  });
+
   test("asks for the draft and the match only while there is one, and not where they are on the screen", () => {
     shows(CHALLENGED);
-    expect(asked).toEqual(["challenges:mine", "tournaments:current"]);
+    expect(asked).toEqual(["challenges:mine", "tournaments:forCalls"]);
     shows({ challenges: SENDER, draft: DRAFT_NOT_BEGUN, match: null });
     expect(asked).toEqual(["challenges:mine", "draft:mine", "matches:view"]);
     shows({ challenges: SENDER, draft: DRAFT_NOT_BEGUN, match: null }, { quiet: true });

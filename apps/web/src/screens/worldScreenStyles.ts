@@ -1761,6 +1761,7 @@ button.anc-region-tile--travel {
   .anc-region-tile__footer { padding: 2px 9px; font-size: 0.94rem; }
   .anc-region-tile__footer--current { display: none; }
   .anc-region-view:has(.anc-travel-confirm) .anc-region-tile { min-height: 80px; }
+  .anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center { min-height: 0; }
 }
 
 /* a phone on its side: the bar stands beside the map */

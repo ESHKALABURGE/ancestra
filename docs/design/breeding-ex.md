@@ -157,7 +157,7 @@ Behind one button, **What could hatch** shows the rest ([proposed](../decisions/
 - How likely it is that a mutation changes at least one part of the egg.
 - Which classes the egg could be, how likely each is, and between which purities it would lie.
 
-The chances are worked out by the rules that breed the egg (`packages/game-rules/src/breeding/chances.ts`), from the two parents only. They are whole percents, because a finer number would tell how many skills a mutation can choose from.
+The chances are worked out by the rules that breed the egg (`packages/game-rules/src/breeding/chances.ts`), from the two parents only. They are whole percents. Somebody who does the sums can sometimes tell how many ordinary skills a mutation chooses from, but never anything about a rare one, because a mutation never brings one.
 
 ### 3.3 Five nests
 

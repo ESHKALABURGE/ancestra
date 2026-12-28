@@ -424,6 +424,8 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
   expect(final.fixture).toBe(6);
   const won = await current(fourth);
   expect(won).toMatchObject({ state: "running", needsCheck: true, champion: null });
+  // While it runs, a call reads what is due, so that any open page can ask for it.
+  expect(await fourth.person.query(api.tournaments.forCalls, {})).toMatchObject({ state: "running", needsCheck: true });
   expect(won.fixtures[6]).toMatchObject({ status: "finished", result: { how: "played", winnerId: final.winner.id, loserId: final.loser.id } });
 
   // `check` saves the champion and the final standings, and the tournament is finished.
@@ -441,6 +443,17 @@ test("a whole tournament of four: six group matches and a final, drafted and pla
   expect(finished.standings.slice(2)).toEqual(afterGroup.standings.slice(2));
   expect(finished.you).toMatchObject({ join: refused(OVER), leave: refused(OVER), start: refused(OVER), voteToCancel: refused(OVER) });
   expect(finished.fixtures.every((each) => each.start.reason === OVER && each.concede.reason === OVER)).toBe(true);
+
+  // The calls on every page say the same of it, and never open a match for that: one holds a whole battle, and a call is
+  // asked again at every step that anybody walks, for as long as this is the last tournament.
+  const call = await tala.person.query(api.tournaments.forCalls, {});
+  const { state, champion, you, finishedAt } = finished;
+  expect(call).toMatchObject({ tournamentId, state, champion, you, finishedAt, needsCheck: false });
+  expect(call!.fixtures).toEqual(finished.fixtures.map(({ fixture, stage, status, yours, ready }) => ({ fixture, stage, status, yours, ready })));
+  const matches = await allMatches(t);
+  await t.run(async (ctx) => void (await Promise.all(matches.map(({ _id }) => ctx.db.delete(_id)))));
+  expect(await tala.person.query(api.tournaments.forCalls, {})).toEqual(call);
+  await t.run(async (ctx) => void (await Promise.all(matches.map(({ _id, _creationTime, ...match }) => ctx.db.insert("matches", match)))));
 
   // What was saved is the record of the tournament: the champion and the final standings, in the agreed shape.
   const [kept] = await allTournaments(t);
@@ -1287,6 +1300,29 @@ test("nothing sent to a browser about a tournament contains a battle, a seed or 
   // The tournament's own saved row holds none of it either: a match's result has one home, and it is not here.
   const stored = JSON.stringify(await allTournaments(t));
   for (const never of ['"battle"', '"events"', '"seed"', '"winnerId"', '"result"', String(SEED)]) expect(stored).not.toContain(never);
+});
+
+test("the call on every page says nothing that the tournament page does not say to the same player, and nothing to somebody who is signed out", async () => {
+  const t = emptyGame();
+  const { luis, tala, mira, noel } = await fourPlayers(t);
+  const sameForAll = async () => {
+    for (const who of [luis, tala, mira, noel]) {
+      const page = await current(who);
+      const { fixtures, ...call } = (await who.person.query(api.tournaments.forCalls, {}))!;
+      expect(page).toMatchObject(call);
+      expect(fixtures).toEqual(page.fixtures.map(({ fixture, stage, status, yours, ready }) => ({ fixture, stage, status, yours, ready })));
+    }
+    expect(await t.query(api.tournaments.forCalls, {})).toBeNull();
+  };
+  expect(await luis.person.query(api.tournaments.forCalls, {})).toBeNull();
+  const { tournamentId } = await luis.person.mutation(api.tournaments.open, { size: 1 });
+  await sameForAll();
+  for (const who of [tala, mira]) await who.person.mutation(api.tournaments.join, { tournamentId });
+  await luis.person.mutation(api.tournaments.start, { tournamentId });
+  const { fixture } = await fixtureBetween(luis, tala);
+  await luis.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
+  expect((await current(noel)).fixtures.some(({ ready }) => ready !== null)).toBe(true);
+  await sameForAll();
 });
 
 test("a match starts only when both of its players say they are ready, close together (#331)", async () => {

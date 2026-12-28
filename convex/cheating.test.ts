@@ -122,6 +122,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "tournaments.check": [],
   "tournaments.concede": ["fixture", "tournamentId"],
   "tournaments.current": [],
+  // Only reads, and says nothing that `tournaments.current` does not say to the same player (convex/tournaments.test.ts).
+  "tournaments.forCalls": [],
   "tournaments.join": ["tournamentId"],
   "tournaments.leave": ["tournamentId"],
   "tournaments.open": ["size"],
