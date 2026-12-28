@@ -60,7 +60,11 @@ export interface BossSpecialRule {
 export interface BossEncounter {
   /** The name a fight uses to ask for this boss: the map's `bossRef` (docs/design/world.md section 2.2). */
   id: string;
-  /** The chance, from 0 to 1, that each creature of the group makes its smart choice on a turn (battle.md 2.1). */
+  /** What the boss is called, over its Health in the fight and on its tile. Left out, it is called by its class. */
+  name?: string;
+  /** One line the player reads on its tile, before they pay. */
+  tileLine?: string;
+  /** How well each creature of the group thinks, from 0 to 1 (battle.md 2.1). */
   sharpness: number;
   /**
    * The mana the boss itself gains at the start of each of its turns (battle.md 7.2). Left out, it gains what every
@@ -87,6 +91,10 @@ export interface BossEncounter {
   specialRules?: readonly BossSpecialRule[];
 }
 
+/** A longer one does not fit over the boss's Health, or in the note on its tile. */
+const LONGEST_BOSS_NAME = 20;
+const LONGEST_TILE_LINE = 90;
+
 /** What the check reads from a class. The shared class shape fits it. */
 type ClassForBoss = Pick<CreatureClass, "id"> & { skills: readonly Pick<CreatureSkill, "id" | "part">[] };
 
@@ -106,6 +114,11 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
   const problems: string[] = [];
 
   if (typeof entry.id !== "string" || entry.id === "") problems.push("A boss entry needs an id: the name the map uses for it.");
+  for (const [field, words, most] of [["name", "name", LONGEST_BOSS_NAME], ["tileLine", "line for its tile", LONGEST_TILE_LINE]] as const) {
+    const said = entry[field];
+    if (said === undefined || (typeof said === "string" && said.trim() !== "" && said.length <= most)) continue;
+    problems.push(`A boss entry's ${words} must be from 1 to ${most} letters, or left out.`);
+  }
   if (!(isNumber(entry.sharpness) && entry.sharpness >= 0 && entry.sharpness <= 1)) {
     problems.push("A boss entry needs a sharpness from 0 to 1.");
   }

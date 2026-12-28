@@ -94,49 +94,73 @@ The battle screen must show the upcoming turn order to both sides at all times, 
 
 The server plays every wild creature. Players never have a move chosen for them (`D-16`).
 
-### 2.1 Sharpness
+**Rewritten on 29 December 2026** (`docs/decisions/2026-12-29-wild-creatures-that-think.md`, proposed). Before, a wild creature made its style's one smart choice with a certain chance, and anything at random otherwise.
 
-Every encounter table and every boss entry has one number called **sharpness**, from 0 to 1. It is the chance that a wild creature makes its smart choice on a given turn instead of a random one.
+### 2.1 Sharpness: how much it notices
 
-- At 0 the creature is fully random. At 1 it always makes its smart choice.
-- Justin sets sharpness, because encounter tables and bosses are his (`content/encounters/`). Kristian decides where encounter tiles are; what appears on them comes from the table.
-- Difficulty comes mainly from which creatures a region holds. Sharpness is a second dial for tuning after playtests.
+Every encounter table and every boss entry has one number called **sharpness**, from 0 to 1. It says how well a wild creature thinks.
+
+- A creature does not roll between a clever move and a random one. It always looks for the best move it can see. A duller one **sees less**.
+- On each turn it may or may not notice each of these things. The sharper it is, the more often it does:
+
+| What it may notice | The mistake when it does not |
+|---|---|
+| That it has the mana for a big skill | It stays with small skills, and its mana piles up |
+| That a hit is enough to defeat somebody, or far too much | It hits a healthy one hard while another is nearly down |
+| Class strength, Empower, Expose, the region and combos | It hits with the wrong class, or uses a combo skill that does nothing extra |
+| What is on a creature already | It burns somebody who is burning, or stuns somebody who cannot be stunned |
+| That mana can be saved | It uses the best skill it can pay for now, and never rests |
+| Its friends | It does not see who is about to fall, or what would help a friend's combo |
+
+- It may also judge a move a little too high or too low. That is much at low sharpness and nothing at 1.
+- **Each region is sharper than the one before, and a boss is the sharpest.** The numbers are in `content/encounters/`:
+
+| | Sharpness | What that looks like |
+|---|---|---|
+| Region 1 | 0.2 | A beginner. Mostly small skills, and it often misses what is there |
+| Region 2 | 0.5 | Uses its big skills, sees most weak spots, and saves up mana half of the time |
+| The locked region | 0.7 | Rarely misses anything. Saves up, and works with its friends most of the time |
+| The practice boss | 0.8 | Plans its mana two turns ahead and works with its helpers |
+
+- Justin sets sharpness, because encounter tables and bosses are his. Kristian decides where encounter tiles are; what appears on them comes from the table.
+- What each sharpness notices is a table of numbers in `packages/game-rules/src/battle/wild-mind.ts`. A saved fight and a sealed boss keep the number they have: 0 is still the dullest and 1 the sharpest.
 
 ### 2.2 How a turn is chosen
 
 On a wild creature's turn the server:
 
-1. Lists the skills it has the mana for, and the legal targets for each.
-2. Rolls against sharpness.
-3. **If the roll fails:** picks one of those skills, or the plain attack, at random and one of its legal targets at random.
-4. **If the roll passes:** makes the smart choice for that creature's behaviour style (2.3).
+1. Sees what the creature notices this turn (2.1).
+2. **Tries every move it could make,** each skill and the plain attack on every legal target, with the same rules as a real move but without luck. It weighs what each one would do: Health taken, somebody defeated, a friend healed or shielded, a turn taken away, a combo set up. Anything that would do nothing is worth nothing.
+3. If it thinks about saving, adds what it could still do on its **next one or two turns** with the mana each move leaves. Resting is then one of the choices. A skill that gives mana counts for what that mana can do.
+4. Takes the best.
+
+**It knows only what a player in its place could see:** who is standing, their class, their Health and mana, what is on them, the coming turns and what has happened so far. An enemy's Attack, Defense, Speed, Luck, skills and EX are taken out before it starts to think. It takes every enemy for an ordinary creature with 100 Attack and Defense. It does know the skills of its own side.
 
 All randomness comes from the server's seeded generator for that battle, so the same battle with the same seed and the same player choices always plays out the same way. Tests rely on this.
 
 ### 2.3 Behaviour styles
 
-Each wild creature in an encounter table has one **style**. The style says what "smart" means for it. Launch styles:
+Each wild creature in an encounter table has one **style**. The style says what it **cares about most**. It still sees the other good moves, and takes one when it is clearly better.
 
-| Style | Its smart choice |
-|---|---|
-| **Hunter** | Attacks the enemy with the least health left. |
-| **Guardian** | If an ally is hurt and it has a skill that helps an ally, uses it on the ally who needs it most. Otherwise attacks the enemy that last hit one of its allies. |
-| **Disruptor** | Goes after the enemy whose turn is coming soonest, using a skill that slows it or knocks its bar back if it has one. |
-| **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
+| Style | What it cares about | Whom it would rather aim at |
+|---|---|---|
+| **Hunter** | Taking Health, and above all defeating somebody. Little about helping | The enemy with the least Health left |
+| **Guardian** | Healing, shielding and cleaning its friends, and standing in front of them | The enemy that last hit its side |
+| **Disruptor** | Stunning and slowing enemies, and making its side faster | The enemy whose turn comes next |
+| **Erratic** | Something else every turn: it is one of the three above, drawn anew each time | As that one |
 
-- If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
-- **Which attack:** when it attacks, it weighs how strong each skill is against the mana it costs. The hits, burn and poison written on the skill all count, a burn or a poison with everything it does over its turns. One that hits every enemy counts for each of them. A burn or a poison the enemy already has counts for nothing.
-- **Saving up:** if the attack it wants costs more than it has, and waiting for it is worth more than anything it can do now, it rests. If one of its skills gives at least as much mana as Rest, it uses that instead.
-- **Which help:** a Guardian helps an ally that has lost more than 3 in 10 of its Health, the one with the smallest share left first. With more than one way to help it picks Heal, then Shield, then Recovery. It does not renew a shield that is still there. A Disruptor picks Stun, then Speed down, and does not slow an enemy that is slowed already.
 - A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
-- The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
-- More styles can be added later as data.
+- Nobody labels skills by hand. A creature sees what a skill does by trying it.
+- More styles can be added later as data: a style is one line of numbers in `wild-mind.ts`.
 
 ### 2.4 Checked for abuse
 
-- **Memorising the opponent to farm EX.** Sharpness below 1 and the Erratic style keep fights from being fully predictable. Learning a style and countering it is intended skill.
+- **Memorising the opponent to farm EX.** Every sharpness below 1 misses or misjudges something now and then, and an Erratic one keeps changing, so fights are never fully predictable. Learning a style and countering it is intended skill.
+- **An enemy that knows too much.** Closed: what a player could not see is taken out before it chooses, and a test holds that.
 - **Does it need a judge.** No. Every rule above is something the server can work out.
-- **Is it more than V1 needs.** A style is a different target preference on the same picker, so the cost over one fixed behaviour is small.
+- **Is it more than V1 needs.** One picker plays every style and every region. What differs is two short tables of numbers.
+
+**Measured** with `npm run enemies`, which plays a few thousand fights in about a minute and can be run again for any set of skills. On the first map a first creature wins as often as before. The numbers of the day it was made are in the decision.
 
 ### 2.5 A new player's first day (settles #52)
 
@@ -235,16 +259,27 @@ How the points are counted, over all fifteen genes of the group:
 
 - A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
 - One of the boss's own skills is 9 points.
-- The practice boss has 36.
+- The practice boss has 40.
 
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
 - **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
-- **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 32 times in 100.
+- **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 30 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
 - Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
+
+**Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md`). The numbers above stay as they are.
+
+- **A boss has one plan.** One or two skills of its own that belong together, and that a player can see coming, understand after one lost fight, and spoil.
+- **The plan happens.** In fights played by the computer, its big moment comes about once a fight or more, and not in every one.
+- **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
+- **The helpers have a part in it,** so the choice of whom to stop first is a real one.
+- **Each helper is worth catching,** for a different kind of team: whole, with at least one rare skill of the region, and with parts that work together.
+- **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan.
+- **It is about as sharp as a wild creature gets** (0.7 or 0.8). A plan needs a boss that saves up for it, so a dull one is just a list of skills. If it is too hard, make its own skills smaller first.
+- **Its own skills wear the picture of an ordinary skill** of the same class and body part.
 
 **Where it is kept.**
 
@@ -259,7 +294,7 @@ How the points are counted, over all fifteen genes of the group:
 
 - An automatic check confirms that the sealed boss fits the public limits and the content rules. It reports pass or fail and nothing else.
 - The person approving the pull request cannot read the file, and relies on that check.
-- The practice world has a plain practice boss, so nobody meets the real one early. It is an open file in `content/encounters/` that everyone may read, and a sealed world never uses it.
+- The practice world has its own practice boss, so nobody meets the real one early. It is an open file in `content/encounters/` that everyone may read, and a sealed world never uses it.
 - If the real boss turns out to be broken once it has been fought, a new one is written the same way and replaces it.
 
 **Checked for abuse.**
@@ -457,7 +492,7 @@ A skill has:
   3. When a skill on one enemy heals or shields its user, "the target" is still the enemy that was chosen.
   4. Any source counts: a friend's skill, a class's own effect, or something the creature started the battle with.
   5. On a hit, the combo is added up with the other changes (section 7.8). It never makes damage over time on the same skill stronger.
-  6. A wild creature that compares its attacks counts a combo that would work on that enemy.
+  6. A wild creature counts a combo that would work, if it notices it (section 2.1).
 - **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
 
 ### 7.4 Sudden death
@@ -468,9 +503,9 @@ After a set number of turns in one battle, every creature takes damage at the st
 - The turn count where it starts and how fast it grows are settings, to be tuned after playing.
 - It exists because a team built on Heal, Shield and Recovery could otherwise undo damage for ever, and a PvP match with energy wagered must be able to end.
 
-### 7.5 The groups are also labels
+### 7.5 The groups
 
-The wild creature styles (section 2.3) read the group of each effect: a Guardian looks for Survival effects, a Disruptor for Tempo and Control. Nobody labels skills by hand.
+The groups are for people who design skills. Wild creatures no longer read them: they try a skill to see what it does (section 2.2).
 
 ### 7.6 Checked for abuse
 

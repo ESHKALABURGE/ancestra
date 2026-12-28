@@ -206,3 +206,16 @@ describe("an entry that cannot be used says why, in plain words", () => {
     expect(problemsOf({ ...boss, id: "", sharpness: 2, exValue: -1 })).toHaveLength(3);
   });
 });
+
+describe("what a boss is called, and the line on its tile", () => {
+  test("both may be left out, and both may be written", () => {
+    expect(problemsOf(boss)).toEqual([]);
+    expect(problemsOf({ ...boss, name: "Test Boss", tileLine: "Something is here." })).toEqual([]);
+  });
+
+  test("one that is empty, too long or not a text is refused", () => {
+    expect(problemsOf({ ...boss, name: " " })).toEqual(["A boss entry's name must be from 1 to 20 letters, or left out."]);
+    expect(problemsOf({ ...boss, name: 3 })).toHaveLength(1);
+    expect(problemsOf({ ...boss, tileLine: "a".repeat(91) })).toEqual(["A boss entry's line for its tile must be from 1 to 90 letters, or left out."]);
+  });
+});

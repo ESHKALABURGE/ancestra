@@ -16,7 +16,8 @@
 //   class-circle.ts  which class is strong against which
 //   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
-//   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
+//   wild-picker.ts  how a wild creature chooses its move: it weighs what each one would do
+//   wild-mind.ts    what it notices at each sharpness, and what each of the four styles cares about
 //   skipped-turn.ts  a turn with no skill: Rest, and one whose player ran out of time in a live match
 //
 // Running away is not a battle rule: the map ends the fight (convex/fights.ts), and running-away.ts here only
@@ -177,8 +178,7 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
     if (move.targetId !== undefined) throw new Error("Rest does not take a chosen target.");
     return takeRest(battle, rules);
   }
-  const working = workingCopy(battle);
-  const actor = fighterOf(working, battle.actorId);
+  const actor = fighterOf(battle, battle.actorId);
   const skill = skillInForce(actor, move.skillId, rules);
   const legal = legalMoves(battle, rules).find((candidate) => candidate.skillId === skill.id);
   if (legal === undefined) throw new Error(`Creature ${actor.id} does not have enough mana for the skill ${skill.id}.`);
@@ -188,7 +188,28 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
   if (legal.targets !== null && (move.targetId === undefined || !legal.targets.includes(move.targetId))) {
     throw new Error(`The skill ${skill.id} needs a legal target.`);
   }
+  const working = workingCopy(battle);
+  const events = carryOut(battle, working, move, rules, random);
+  endOfTurn(working, actor.id, { realTurn: true }, rules, events);
+  working.movesPlayed += 1;
+  moveOn(working, rules, events);
+  return { battle: working, events };
+}
 
+/**
+ * What one of the skills of the creature whose turn it is would do, and nothing after that: its turn has not ended
+ * and nobody else's has started. The wild creatures weigh their moves with it (`wild-picker.ts`), so what they expect
+ * comes from the same functions as what really happens. It does not check that the move is legal.
+ */
+export function tryMove(battle: Battle, move: Move, rules: BattleRules, random: Random): MoveResult {
+  const working = workingCopy(battle);
+  return { battle: working, events: carryOut(battle, working, move, rules, random) };
+}
+
+/** Pays for a skill and runs everything it does, on `working`. `before` is the same battle as it was before the skill. */
+function carryOut(before: Battle, working: WorkingBattle, move: Move, rules: BattleRules, random: Random): BattleEvent[] {
+  const actor = fighterOf(working, working.actorId!);
+  const skill = skillInForce(actor, move.skillId, rules);
   // The skill is paid for before it does anything, so a skill that gives its user mana fills the room it made.
   const own = actor.skills.find((candidate) => candidate.id === skill.id);
   if (own) actor.mana -= costOf(own, rules.settings);
@@ -214,17 +235,13 @@ export function playMove(battle: Battle, move: Move, rules: BattleRules, random:
     }
     for (const targetId of targetIds) {
       // A combo is judged on the battle as it was before this skill, for each creature the effect lands on.
-      const share = comboShare(battle, { actorId: actor.id, skill, effect, landsOnId: targetId, chosenId });
+      const share = comboShare(before, { actorId: actor.id, skill, effect, landsOnId: targetId, chosenId });
       runEffect(working, actor, skill, effect, share, targetId, rules, random, events);
     }
   }
   // The creature's built-in effects are asked once, and only if this move hit an enemy (#269).
   afterMove(working, actor.id, skill.id, [...events], rules, random, events);
-
-  endOfTurn(working, actor.id, { realTurn: true }, rules, events);
-  working.movesPlayed += 1;
-  moveOn(working, rules, events);
-  return { battle: working, events };
+  return events;
 }
 
 /**

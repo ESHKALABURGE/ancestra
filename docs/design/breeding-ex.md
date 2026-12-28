@@ -104,7 +104,7 @@ For the record, since there are no levels (`D-25`), difficulty comes from what J
 | What grows | Near home | Deep regions |
 |---|---|---|
 | Group size (`D-17`) | One wild creature | Three |
-| Sharpness (`D-62`) | Mostly random moves | Mostly smart moves |
+| Sharpness (`D-62`) | Beginner's mistakes | Few mistakes |
 | Team building | A random mix of skills | Skills and styles that work together |
 | Skills (`D-28`) | Common | Rare, found nowhere else |
 | EX | None | Some or all skills EX |

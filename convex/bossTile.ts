@@ -1,9 +1,10 @@
 import { ConvexError } from "convex/values";
+import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
 import { findMap, sameCell } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx } from "./_generated/server";
 import { realBattleCanBeMade, startBattleOf } from "./battles";
-import { bossEntryCostFor, foughtToday, type BossEntryCost } from "./bossFights";
+import { bossEncounterFor, bossEntryCostFor, foughtToday, type BossEntryCost } from "./bossFights";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
 import { usableTeamOf } from "./creatureLock";
@@ -22,13 +23,18 @@ async function bossHere({ position }: Doc<"players">): Promise<string | null> {
   return (await realBattleCanBeMade({ kind: "boss", encounterRef: boss.bossRef })) ? boss.bossRef : null;
 }
 
+/** What the tile tells a player before they pay: the price, and what the boss is called with a line about the place, if its entry says them. */
+export type BossOffer = BossEntryCost & Pick<BossEncounter, "name" | "tileLine">;
+
 /**
  * The boss fight on offer where this player stands: what it costs, whether they can pay it now, and when it opens
  * again if they have beaten this boss and had their fight with it today.
  */
-export async function bossOfferFor(ctx: QueryCtx, player: Doc<"players">): Promise<BossEntryCost | null> {
+export async function bossOfferFor(ctx: QueryCtx, player: Doc<"players">): Promise<BossOffer | null> {
   const bossRef = await bossHere(player);
-  return bossRef === null ? null : bossEntryCostFor(ctx, player, bossRef);
+  if (bossRef === null) return null;
+  const { name, tileLine } = (await bossEncounterFor({ kind: "boss", encounterRef: bossRef })) ?? {};
+  return { ...(await bossEntryCostFor(ctx, player, bossRef)), ...(name !== undefined && { name }), ...(tileLine !== undefined && { tileLine }) };
 }
 
 /** Takes the offer: opens the fight, charges its price and starts the battle, all at once or not at all. */

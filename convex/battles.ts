@@ -536,7 +536,7 @@ export interface BattleCreatureView {
   /** Its id inside the battle. For the player's creature this is the creature's own id. */
   id: string;
   side: BattleSide;
-  /** The name the player gave it. Left out until they give one, and for every wild creature. */
+  /** The name the player gave it, or a boss's own. Left out until they give one, and for every other wild creature. */
   name?: string;
   classId: string;
   className: string;
@@ -707,6 +707,9 @@ export const view = query({
     const events = eventsIn(saved);
     const known = await knownTo(ctx, player);
     const names = await namesOf(ctx, playerCreatureIds(saved));
+    // Of the wild side, only a boss can have a name.
+    const bossName = saved.bossId === undefined ? undefined : (await bossEncounterFor(fight))?.name;
+    if (saved.bossId !== undefined && bossName !== undefined) names.set(saved.bossId as Id<"creatures">, bossName);
     const skills = battle.fighters.flatMap((fighter) => fighter.skills);
     const links = await pictureLinks(player, skills, known, { kind: "fight", id: fight._id });
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
