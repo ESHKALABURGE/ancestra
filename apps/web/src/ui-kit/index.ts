@@ -263,3 +263,29 @@ export {
   type SkillMetricKind,
 } from "./SkillCardIcons";
 export * from "./audio";
+
+export {
+  BattleVfxCanvas,
+  BATTLE_VFX_CANVAS_FALLBACK,
+  VFX_PLAYBACK_PACE,
+  preloadVfxSprites,
+  type BattleVfxCanvasProps,
+} from "./vfx/BattleVfxCanvas";
+export {
+  AAA_COMMON_VFX,
+  AAA_RARE_VFX,
+  PLAIN_ATTACK_VFX,
+  aaaRecipeHome,
+  resolveAaaSkillVfx,
+} from "./vfx/aaaVfxCatalog";
+export {
+  VFX_SPRITE_IDS,
+  vfxSpriteUrl,
+  type ResolveAaaSkillVfxInput,
+  type VfxAnchorPoint,
+  type VfxArchetype,
+  type VfxRecipe,
+  type VfxShake,
+  type VfxSpriteId,
+  type VfxStatusAccent,
+} from "./vfx/aaaVfxTypes";

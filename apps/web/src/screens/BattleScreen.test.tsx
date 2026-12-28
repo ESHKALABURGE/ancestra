@@ -14,6 +14,7 @@ import {
   skillEffectsToMetrics,
   targetShortLabel,
   type BattleRegionModifier,
+  type CastBeat,
   type FightView,
   type WaitingMove,
 } from "./BattleScreen";
@@ -39,6 +40,7 @@ const page = (
   startWith?: WaitingMove,
   initialInspectedId?: string | null,
   regionModifier?: BattleRegionModifier | null,
+  initialActiveFx?: CastBeat | null,
 ) =>
   renderToStaticMarkup(
     <BattleScreen
@@ -47,6 +49,7 @@ const page = (
       startWith={startWith}
       initialInspectedId={initialInspectedId}
       regionModifier={regionModifier}
+      initialActiveFx={initialActiveFx}
     />,
   );
 /** The page as a reader sees it: no tags, and one space wherever the markup had a gap. */
@@ -1053,4 +1056,84 @@ test("BattleScreen marks each battlefield figure with its class modifier for lor
   expect(html).toContain('data-fighter-class="thalune"');
   expect(html).toContain("anc-b-figure--gravorn");
   expect(html).toContain('data-fighter-class="gravorn"');
+});
+
+test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena shake, canvas VFX, and floating damage/heal popups from server events (#565)", () => {
+  const flameWhip = skill("Flame Whip", {
+    skillId: "flame-whip",
+    name: "Flame Whip",
+    part: "arms",
+    target: "allEnemies",
+    effects: [{ effect: "sweep", strength: 20 }],
+  });
+  const dewEyes = skill("Dew Eyes", {
+    skillId: "dew-eyes",
+    name: "Dew Eyes",
+    part: "eyes",
+    target: "oneAlly",
+    effects: [{ effect: "heal", strength: 28 }],
+  });
+  const view = going({
+    creatures: [
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [flameWhip, dewEyes] }),
+      creature("mine-b", "player", "Thalune", { classId: "thalune" }),
+      creature("wild-1", "wild", "Gravorn", { classId: "gravorn" }),
+    ],
+  });
+  const names = battleNames(view.creatures);
+  let seq = 0;
+  const beats = parseEventCastBeats(
+    [
+      { type: "skillUsed", byId: "mine-a", skillId: "flame-whip", ex: false, targetId: "wild-1" },
+      {
+        type: "damage",
+        byId: "mine-a",
+        skillId: "flame-whip",
+        targetId: "wild-1",
+        amount: 34.4,
+        lucky: false,
+        absorbed: 0,
+        healthLost: 34.4,
+        healthLeft: 75.6,
+        defeated: false,
+      },
+      { type: "effectApplied", byId: "mine-a", skillId: "flame-whip", targetId: "wild-1", effect: "burn", size: 12, turns: 2 },
+      { type: "skillUsed", byId: "mine-a", skillId: "dew-eyes", ex: false, targetId: "mine-b" },
+      { type: "heal", byId: "mine-a", skillId: "dew-eyes", targetId: "mine-b", amount: 28, healthLeft: 110 },
+    ],
+    view.creatures,
+    names,
+    () => {
+      seq += 1;
+      return seq;
+    },
+  );
+
+  expect(beats).toHaveLength(2);
+  expect(beats[0]?.skillId).toBe("flame-whip");
+  expect(beats[0]?.partSlot).toBe("arms");
+  expect(beats[0]?.popups["wild-1"]).toEqual([
+    { text: "-34", tone: "damage" },
+    { text: "BURN!", tone: "status" },
+  ]);
+  expect(beats[1]?.popups["mine-b"]).toEqual([{ text: "+28", tone: "heal" }]);
+
+  const damageHtml = page(view, undefined, null, null, beats[0]);
+  expect(damageHtml).toContain("anc-b-figure--casting");
+  expect(damageHtml).toContain("anc-b-figure--hit-impact");
+  expect(damageHtml).toContain(`anc-b-arena--shake-${beats[0]!.shake}`);
+  expect(damageHtml).toContain(`--anc-hit-delay:${beats[0]!.impactMs}ms`);
+  expect(damageHtml).toContain("anc-float-pop anc-float-pop--damage");
+  expect(damageHtml).toContain(">-34<");
+  expect(damageHtml).toContain("anc-float-pop anc-float-pop--status");
+  expect(damageHtml).toContain(">BURN!<");
+  expect(damageHtml).toContain('<canvas class="anc-vfx-canvas"');
+  expect(damageHtml).toContain('data-vfx-recipe="flame-whip"');
+
+  const healHtml = page(view, undefined, null, null, beats[1]);
+  expect(healHtml).toContain("anc-b-figure--casting");
+  expect(healHtml).toContain("anc-b-figure--buff-impact");
+  expect(healHtml).toContain("anc-float-pop anc-float-pop--heal");
+  expect(healHtml).toContain(">+28<");
+  expect(healHtml).toContain('data-vfx-recipe="dew-eyes"');
 });
