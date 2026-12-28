@@ -381,6 +381,20 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   .anc-tabs { gap: 9px; }
   .anc-tabs > button { font-size: 0.94rem; min-height: 40px; }
   .anc-meter { height: 10px; }
+  /* A finger gets more than the eye: 44px, whatever the size of the button. */
+  :where(.anc-frame__home, .anc-round) { position: relative; }
+  .anc-frame__home::after, .anc-round::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+}
+/* The narrowest phones: words get smaller before they are cut off. */
+@media (max-width: 374px) {
+  .anc-frame__title { font-size: 1.06rem; }
+  .anc-tabs { gap: 7px; }
+  .anc-tabs > button { padding: 0 2px; font-size: 0.86rem; }
+}
+@media (max-width: 345px) {
+  .anc-frame__title { font-size: 0.94rem; letter-spacing: -0.02em; }
+  .anc-tabs { grid-auto-columns: minmax(min-content, 1fr); }
+  .anc-tabs > button { font-size: 0.77rem; letter-spacing: -0.02em; }
 }
 
 /* world, fights and the like fill the whole area; a page that ends in a sheet stands on the bottom edge */

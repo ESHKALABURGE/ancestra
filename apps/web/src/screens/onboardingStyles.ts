@@ -135,7 +135,7 @@ export const onboardingCss = `
   .anc-sr-stage { display: flex; flex-direction: column; gap: 14px; padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .anc-sr-meet { display: contents; }
   .anc-sr-hero { flex: 1 1 auto; display: grid; align-items: end; align-self: center; }
-  .anc-sr-hero .anc-fig { --anc-fig: 220; }
+  .anc-sr-hero .anc-fig { --anc-fig: 204; }
   .anc-sr-words { order: 2; gap: 10px; padding: 14px 16px 16px; }
   .anc-sr-words h2 { font-size: 1.5rem; }
   .anc-sr-says { min-height: 142px; font-size: 0.95rem; }

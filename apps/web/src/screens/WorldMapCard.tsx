@@ -1005,12 +1005,6 @@ export function WorldAtlasView({
             </p>
           )}
 
-          {!isZoomedCurrent && zoomedRegion.open && (
-            <p className="anc-atlas-tip">
-              Walk there through the middle row of maps, or travel to a map you have seen.
-            </p>
-          )}
-
           <p role="status" className="anc-world-status">
             {message}
           </p>

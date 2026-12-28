@@ -192,9 +192,9 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     expect(out).toContain('role="tablist"');
     expect(out).toContain('role="tabpanel"');
     expect(out).toContain('aria-label="Close How to Play guide"');
-    expect(out).toContain("Daily Loop");
-    expect(out).toContain("Exploring &amp; Combat");
-    expect(out).toContain("Catching &amp; Breeding");
+    expect(out).toContain(">Your day<");
+    expect(out).toContain(">Fights<");
+    expect(out).toContain(">Creatures<");
     // One button leads on: to the next tab, and out after the last one.
     expect(out).toContain(">Next</button>");
     expect(html(<HowToPlayGuide open defaultTab="team" onClose={() => {}} />)).toContain(">Got it</button>");
@@ -202,14 +202,14 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
 
   test("includes all 8 agreed Round #359 beginner tips across the 3 tabs with zero em dashes", () => {
     const expectedTips = [
-      "Do something real, then tick it to earn XP and Energy.",
-      "Energy lets you walk and explore, and resets to zero every day, so spend it.",
-      "Almost any step can trigger a wild fight: wild growth starts more fights, and safe paths start none.",
-      "Press a skill, then who it is for. The number in the blue crystal is what it costs. A creature gains 2 mana each turn, and 2 more when it rests.",
-      "A ? card is a skill you have not discovered yet. It reveals once you see it used or own a creature with it.",
-      "After a win, try to catch what you beat (one roll each; optional energy boosts raise your odds, though it can still escape).",
-      "Bring up to three creatures and mix your classes around the class advantage circle.",
-      "Pick two parents to breed: the baby inherits five skills from them.",
+      "Do something real and tick it. You get XP and energy.",
+      "Walking costs energy. What is left is gone tomorrow.",
+      "Creatures hide in wild growth. Paths are safe.",
+      "The blue number is what a skill costs. Rest to get mana.",
+      "A ? is a skill you have not seen yet.",
+      "Beat it, then try to catch it. You get one try.",
+      "Take three of different classes. Each beats the next:",
+      "Two parents make an egg. The baby takes after them.",
     ];
 
     expect(GUIDE_TABS).toHaveLength(3);
@@ -230,10 +230,9 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
 
   test("shows the ? as a card on Combat, and which class beats which on Team", () => {
     const combatHtml = html(<HowToPlayGuide open activeTab="combat" />);
-    expect(combatHtml).toContain('<span class="anc-guide-q-chip">?</span>');
+    expect(combatHtml).toContain('<span class="anc-guide__q">?</span>');
 
     const teamHtml = html(<HowToPlayGuide open activeTab="team" />);
-    expect(stripTags(teamHtml)).toContain("Each class beats the next one, and Noctharn beats Thalune.");
     expect(CLASS_ADVANTAGE_CIRCLE).toEqual(["thalune", "emberoth", "briaroth", "gravorn", "zephyrn", "noctharn"]);
     for (const className of ["Thalune", "Emberoth", "Briaroth", "Gravorn", "Zephyrn", "Noctharn"]) {
       expect(teamHtml).toContain(className);

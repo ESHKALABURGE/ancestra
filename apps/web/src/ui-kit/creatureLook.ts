@@ -64,9 +64,15 @@ export const creatureLookCss = `
   .anc-mini .anc-fact > svg { width: 0.9em; height: 0.9em; }
   .anc-mini .anc-fact:nth-child(n + 3) { display: none; }
 }
+/* Where such a row has the room, on the Team page and with a new creature, two numbers stand under each other, large enough to read. */
+@container (max-width: 84px) {
+  :is(.anc-slots, .anc-sr-hand) .anc-mini .anc-facts, :is(.anc-slots, .anc-sr-hand) .anc-mini .anc-facts:has(> :nth-child(n + 2)) { flex-direction: column; justify-content: start; gap: 2px; height: 33px; font-size: 0.82rem; line-height: 1.15; }
+}
 @container (max-width: 50px) {
   .anc-mini .anc-facts, .anc-mini .anc-facts:has(> :nth-child(3)) { font-size: 0.7rem; }
   .anc-mini .anc-fact:nth-child(n + 2) { display: none; }
+  :is(.anc-slots, .anc-sr-hand) .anc-mini .anc-fact:nth-child(2) { display: flex; }
+  .anc-mini .anc-mini__name { margin: 0 -4px; font-size: 0.75rem; letter-spacing: -0.03em; }
 }
 .anc-mini__ex { position: absolute; z-index: 4; right: 0; bottom: 0; padding: 0 6px; border-radius: 9px 0 9px 0; background: var(--anc-gold); color: #3A2010; font: 800 0.75rem/1.5 var(--anc-font-heading); }
 .anc-minibtn, .anc-slot, .anc-facebtn, .anc-strip { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }

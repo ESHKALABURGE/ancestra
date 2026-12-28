@@ -35,7 +35,7 @@ type Battle = Exclude<NonNullable<Fight>, { status: "notStarted" }>;
 
 /** What the screen asked about a fight, in order: the question's arguments, or "skip" when it did not ask. */
 let askedAboutFight: unknown[] = [];
-const serverSays = (answers: { here?: Here; fight?: Fight; world?: World }) =>
+const serverSays = (answers: { here?: Here; fight?: Fight; world?: World; creatures?: unknown }) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (name === "battles:view") askedAboutFight.push(args ?? {});
@@ -44,6 +44,7 @@ const serverSays = (answers: { here?: Here; fight?: Fight; world?: World }) =>
     if (name === "battles:view") return answers.fight;
     if (name === "walk:worldMap") return answers.world;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return answers.creatures;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 
@@ -194,8 +195,28 @@ test("a fight that can really be fought takes the map's place, and the old card 
   expect(text).not.toContain("Made-up Region");
 });
 
+test("without energy the map leads to the tasks, and says nothing about a boss nobody can pay", () => {
+  const tired = { ...here(false), canMove: false };
+  serverSays({ here: tired, fight: null });
+  expect(words()).toContain("You are out of energy. Earn energy");
+  serverSays({ here: here(false), fight: null });
+  expect(words()).not.toContain("out of energy");
+});
+
+test("somebody who never caught a creature is shown where they hide, until they stand there", () => {
+  const starter = [{ origin: "starter" }];
+  const grown = { ...here(false), tiles: Array.from({ length: 15 }, () => "*".repeat(15)) };
+  const seen = (now: typeof grown, creatures: unknown) => {
+    serverSays({ here: now, fight: null, creatures });
+    return words();
+  };
+  expect(seen(here(false), starter)).toContain("Creatures hide here:");
+  expect(seen(grown, starter)).not.toContain("Creatures hide here:");
+  expect(seen(here(false), [...starter, { origin: "captured" }])).not.toContain("Creatures hide here:");
+});
+
 test("the map renders connected safe path autotiles and the Terrain Key explains every tile including safe path", () => {
-  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, () => "+".repeat(15)) }, fight: null });
+  serverSays({ here: { ...here(false), tiles: Array.from({ length: 15 }, (_, y) => (y === 0 ? "*.=".padEnd(15, "+") : "+".repeat(15))) }, fight: null });
   const mapHtml = renderToStaticMarkup(<WorldScreen />);
   expect(mapHtml).toContain('data-tile-symbol="+"');
   expect(mapHtml).toContain('data-tile-mask="15"');
@@ -208,6 +229,9 @@ test("the map renders connected safe path autotiles and the Terrain Key explains
   const keyText = words({ initialOverlay: "key" });
   expect(keyText).toContain("safe path");
   expect(keyText).toContain("deep water (blocked)");
+  expect(keyText).toContain("wild growth most creatures");
+  // Only what is on this map.
+  expect(keyText).not.toContain("rock");
   expect(keyText).not.toContain("—");
 });
 
@@ -231,7 +255,7 @@ test("the screen asks the server for the player's open fight, and for nothing it
 test("a boss on offer says its price before anything starts, and the player can still walk on", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true } }, fight: null });
   const text = words();
-  expect(text).toContain("A boss and its escorts are here! Fight them, or walk on. Fighting this boss costs 7 energy, win or lose.");
+  expect(text).toContain("A boss and its escorts are here! It costs 7 energy, win or lose.");
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(fightButton()).not.toContain("disabled");
   expect(text).not.toContain("—");
@@ -239,13 +263,13 @@ test("a boss on offer says its price before anything starts, and the player can 
 
 test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
-  expect(words()).toContain("Fighting this boss costs 7 energy, and you do not have that much.");
+  expect(words()).toContain("It costs 7 energy. You do not have that much yet.");
   expect(fightButton()).toContain("disabled");
 });
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
-  expect(words()).toContain("You can fight it again from 03:00, when your next day starts.");
+  expect(words()).toContain("You can again from 03:00.");
   expect(fightButton()).toContain("disabled");
 });
 
@@ -392,7 +416,7 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
 });
 
 test("clicking Terrain Key or pressing K toggles the floating Terrain Key popover", () => {
-  const mapData = { ...here(false), boss: { x: 10, y: 2 } };
+  const mapData = { ...here(false), boss: { x: 10, y: 2 }, tiles: Array.from({ length: 15 }, () => ".".repeat(15)) };
   serverSays({ here: mapData, fight: null });
 
   let overlay: WorldOverlay = "none";

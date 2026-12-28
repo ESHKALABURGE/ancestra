@@ -392,7 +392,7 @@ function ExAwards({ view, names }: { view: Battle; names: ReturnType<typeof batt
   };
   // A skill that just became EX is the news, so it stands apart, large, before the ones that only came closer.
   const lists = [view.exAwards.filter((award) => award.becameEx), view.exAwards.filter((award) => !award.becameEx)];
-  return lists.filter((list) => list.length > 0).map((list, index) => <ul key={index} className="anc-b-awards">{list.map(item)}</ul>);
+  return lists.filter((list) => list.length > 0).map((list, index) => <ul key={index} className="anc-b-awards" data-closer={!list[0]?.becameEx || undefined}>{list.map(item)}</ul>);
 }
 
 const RESULT_WORD = { win: "Victory", loss: "Defeat", fled: "You got away" } as const;
@@ -650,7 +650,7 @@ export function BattleScreen({
               {view.result === "win" && <PixelIcon name="crown" scale={3} />}
               {view.result ? RESULT_WORD[view.result] : "The fight is over"}
             </h2>
-            <p className="anc-b-end__words">{resultWords(view.result, view.endedBy)}</p>
+            {view.result !== "win" && <p className="anc-b-end__words">{resultWords(view.result, view.endedBy)}</p>}
             {view.exAwards.length > 0 && <ExAwards view={view} names={names} />}
             {/* After a win, the creatures that were beaten can be caught (CaptureStep.tsx). */}
             {view.result === "win" ? (

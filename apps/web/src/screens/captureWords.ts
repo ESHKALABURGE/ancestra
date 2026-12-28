@@ -15,19 +15,18 @@ export type CaptureResult = NonNullable<CaptureCreature["attempt"]>;
 type Hint = CaptureChoice["hint"];
 
 /** The step's opening line while something can still be tried (1). */
-export const captureLead = (beaten: number): string => `You can try to capture the wild ${beaten === 1 ? "creature" : "creatures"} you beat.`;
-/** The step's opening line once every creature has been tried or left behind. */
-export const NOTHING_LEFT = "There is nothing left to capture from this fight.";
-/** Try, or leave it (1). The player cannot walk on until they have decided on each one. */
-export const TRY_OR_LEAVE = "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.";
+export const captureLead = (beaten: number): string => (beaten === 1 ? "Catch it?" : "Catch them?");
+/** Over the choices for one creature: what the words and the prices on them are. */
+export const YOUR_CHANCE = "Your chance, and what it costs";
+/** Try, or leave it (1). */
+export const TRY_OR_LEAVE = "Each one gets one try.";
 /** The button that leaves every creature not tried yet, what it asks first, and what going ahead says. */
-export const LEAVE_REST = "Leave and go back to the map";
+export const LEAVE_REST = "Leave";
 export const leaveRestSureWords = (names: readonly string[]) =>
   `Are you sure? You cannot try ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`} later.`;
 export const LEAVE_REST_YES = "Yes, leave them";
 /** What must be said before the player pays (3 and 7). */
-export const GAMBLE_RULES =
-  "Trying with no boost is free. A boost costs energy and can raise the chance, but no number of boosts makes a capture certain. The energy is spent whether or not the capture works.";
+export const GAMBLE_RULES = "The first choice is free. A boost can raise the chance, but is never certain, and its energy is spent either way.";
 /** Said while the server is making a roll. */
 export const ROLLING = "Making the roll…";
 /** The mark next to a creature that was caught, one that got away, and one that was left behind. */
@@ -41,19 +40,12 @@ export const LEFT_BEHIND = "Left behind";
  */
 const HINTS_LOW_TO_HIGH: Record<Hint, Hint> = { Slim: "Slim", Fair: "Fair", Good: "Good", Strong: "Strong" };
 /** What the word on each choice means (4). */
-export const HINT_RULE = `The word on each choice is the chance with that many boosts. From lowest to highest: ${Object.values(HINTS_LOW_TO_HIGH).join(", ")}.`;
+export const HINT_RULE = `From the lowest chance to the highest: ${Object.values(HINTS_LOW_TO_HIGH).join(", ")}.`;
 
 /** "1 boost", "2 boosts". */
 const boostsWord = (boosts: number) => `${boosts} ${boosts === 1 ? "boost" : "boosts"}`;
 /** "free", or "5 energy". */
 const costWord = (energy: number) => (energy === 0 ? "free" : `${energy} energy`);
-
-/** What each boost costs, as the server sent it: first, second, third. Nothing when it sent no prices. */
-export function boostPricesWords(prices: readonly number[]): string | null {
-  if (prices.length === 0) return null;
-  if (prices.length === 1) return `A boost costs ${prices[0]} energy.`;
-  return `Boosts cost ${prices.join(", then ")} energy. Each choice shows the total for its boosts.`;
-}
 
 /** The player's energy right now. */
 export const energyWords = (energy: number) => `You have ${energy} energy.`;
@@ -79,15 +71,9 @@ export const cannotPayWords = (cost: number, energy: number | null) =>
 export const leftWords = (creatureName: string) => `You left ${creatureName}.`;
 export const LEFT = "Left";
 
-/** What happened to a creature that was tried: the outcome, what went on it, and for a catch where it is now. */
-export function attemptWords(creatureName: string, attempt: Pick<CaptureResult, "boosts" | "energySpent" | "caught">): string {
-  const how = attempt.boosts === 0 ? "no boost" : boostsWord(attempt.boosts);
-  const cost = attempt.energySpent === 0 ? "no energy" : `${attempt.energySpent} energy`;
-  const tried = `You tried with ${how}, for ${cost}.`;
-  return attempt.caught
-    ? `You caught ${creatureName}! ${tried} It is now with your creatures.`
-    : `${creatureName} got away. ${tried}`;
-}
+/** What its mark does not say about a creature that was tried: where a caught one is, or what a miss cost. */
+export const attemptWords = ({ energySpent, caught }: Pick<CaptureResult, "energySpent" | "caught">): string =>
+  caught ? "It is with your creatures now." : energySpent > 0 ? `${energySpent} energy spent.` : "";
 
 /** A creature that was not tried before the player's day ended (1). */
 export const leftBehindWords = (creatureName: string) => `${creatureName} was left behind when your day ended.`;

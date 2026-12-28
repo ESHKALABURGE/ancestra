@@ -5,16 +5,17 @@ import { useAction } from "./useAction";
 /**
  * Sends one choice to the server at a time. `sending` is true until the server has answered, so the screen can
  * switch its buttons off meanwhile. `message` is the server's refusal in its own words, or `said` when the
- * choice went through and there is something to tell the player, or nothing.
+ * choice went through and there is something to tell the player, or nothing. `then` runs once it went through.
  */
 export function useSending() {
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
-  const send = (choice: () => Promise<unknown>, said?: string) => {
+  const send = (choice: () => Promise<unknown>, said?: string, then?: () => void) => {
     setSending(true);
     void run(async () => {
       try {
         await choice();
+        then?.();
         return said;
       } finally {
         setSending(false);

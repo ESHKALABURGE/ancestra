@@ -262,6 +262,12 @@ export const tasksScreenCss = `
   .anc-road__next b { color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); }
 }
 @media (prefers-reduced-motion: reduce) { .anc-tile, .anc-plate { transition: none; } }
+@media (max-width: 345px) {
+  .anc-tile > span:not(.anc-skillpic) { left: 7px; font-size: 0.75rem; letter-spacing: -0.03em; }
+  .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 76px 36px; }
+  .anc-tk-skill__head h2 { font-size: 1.02rem; letter-spacing: -0.02em; }
+  .anc-tk-skill__xp { font-size: 0.8rem; letter-spacing: -0.02em; }
+}
 `;
 
 export function TasksScreenStyles() {

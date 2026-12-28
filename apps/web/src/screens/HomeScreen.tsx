@@ -1,6 +1,6 @@
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, Loading } from "../ui-kit";
+import { Button, Loading, PixelIcon } from "../ui-kit";
 import { CreatureFigure, shortName, type OwnCreature } from "./CreatureLook";
 import { HomeScreenStyles } from "./homeScreenStyles";
 import { skillName } from "./skillNames";
@@ -20,6 +20,8 @@ export interface HomeViewProps {
   /** Said where the team would stand while there is none. */
   empty?: string;
   skills: readonly HomeSkill[];
+  /** Too little energy for one step: then the one big button leads to where energy comes from. */
+  tired?: boolean;
   onOpen: (id: "team" | "tasks" | "world") => void;
 }
 
@@ -28,8 +30,15 @@ const today = (skills: readonly HomeSkill[]) => {
   return `Tasks. Done today: ${done.length > 0 ? done.join(", ") : "nothing yet"}.`;
 };
 
+/** What the one big button says when there is nothing left to walk with. */
+export const EarnEnergy = () => (
+  <>
+    <PixelIcon name="energy" scale={2} /> Earn energy
+  </>
+);
+
 /** Your team where you are in the world, what you did today, and one button. */
-export function HomeView({ team, empty = EMPTY_TEAM, skills, onOpen }: HomeViewProps) {
+export function HomeView({ team, empty = EMPTY_TEAM, skills, tired = false, onOpen }: HomeViewProps) {
   return (
     <div className="anc-home">
       <HomeScreenStyles />
@@ -55,8 +64,8 @@ export function HomeView({ team, empty = EMPTY_TEAM, skills, onOpen }: HomeViewP
             <SkillMedal key={id} id={id} done={done} off={!done} />
           ))}
         </button>
-        <Button variant="primary" onClick={() => onOpen("world")}>
-          Explore
+        <Button variant="primary" onClick={() => onOpen(tired ? "tasks" : "world")}>
+          {tired ? <EarnEnergy /> : "Explore"}
         </Button>
       </div>
     </div>
@@ -66,12 +75,18 @@ export function HomeView({ team, empty = EMPTY_TEAM, skills, onOpen }: HomeViewP
 export function HomeScreen({ onOpen }: Pick<HomeViewProps, "onOpen">) {
   const creatures = useQuery(api.creatures.list);
   const list = useQuery(api.tasks.list);
+  const me = useQuery(api.players.me);
+  const here = useQuery(api.walk.here);
+  // A fight, a match and a creature that can still be caught wait in the world, and cost no step.
+  const short = Boolean(me && here && !here.fight && !here.contest && me.energy < here.stepEnergy);
+  const deciding = useQuery(api.capture.waiting, short ? {} : "skip");
   if (!creatures || !list) return <Loading />;
   return (
     <HomeView
       team={teamIn(creatures)}
       empty={creatures.length > 0 && creatures.every(({ locked }) => locked !== null) ? ALL_LOCKED : EMPTY_TEAM}
       skills={list.lifeSkills.map((skill) => ({ id: skill.id, label: skillName(skill.id), done: skillView(list, skill).done.length > 0 }))}
+      tired={short && !deciding}
       onOpen={onOpen}
     />
   );

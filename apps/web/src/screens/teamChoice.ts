@@ -26,7 +26,7 @@ export function useCreatureChoices(creatures: readonly OwnCreature[]) {
     full: team.length >= LARGEST_TEAM,
     message,
     sending,
-    toggle: (creature: OwnCreature) => send(() => chooseTeam({ creatureIds: teamAfterPress(team.map(({ id }) => id), creature.id) })),
+    toggle: (creature: OwnCreature, then?: () => void) => send(() => chooseTeam({ creatureIds: teamAfterPress(team.map(({ id }) => id), creature.id) }), undefined, then),
     name: (creature: OwnCreature, name: string) => send(() => rename({ creatureId: creature.id, name })),
   };
 }
