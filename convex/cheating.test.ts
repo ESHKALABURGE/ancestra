@@ -108,17 +108,12 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // convex/testTools.test.ts). Until then a player may give themself things on purpose, and nobody else.
   "testTools.endDay": [],
   "testTools.energy": [],
-  "testTools.fillTeam": [],
-  "testTools.makeCreature": ["classId", "parts"],
   "testTools.makeEx": ["bodyPart", "creatureId"],
-  "testTools.markBoss": ["beaten", "boss"],
   "testTools.mine": [],
   "testTools.raiseSkill": ["levels", "lifeSkillId"],
   "testTools.reachLevel": ["opens"],
   "testTools.runOutMyTime": [],
   "testTools.startOver": [],
-  "testTools.surpriseMe": ["rare"],
-  "testTools.visitBoss": ["boss"],
   "tournaments.check": [],
   "tournaments.concede": ["fixture", "tournamentId"],
   "tournaments.current": [],
@@ -713,7 +708,7 @@ describe("the test tools", () => {
 
   test("where the help for testing is off every one is refused, saves nothing and shows nothing", async () => {
     const { t, tala, argsFor } = await busyGame();
-    expect(tools).toHaveLength(13);
+    expect(tools).toHaveLength(8);
     vi.stubEnv("TESTING_HELP", "off");
     for (const one of tools) {
       const call = () => callAs(tala.person, one, argsFor(one.name));

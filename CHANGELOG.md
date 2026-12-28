@@ -2,6 +2,14 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 1.1.1: Season 0, for real
+
+29 December 2026
+
+### Better
+
+- **Find it yourself.** Catch, breed and look for the boss as in a real season. The test tools now only save you the waiting.
+
 ## 1.1: Creatures come alive
 
 29 December 2026

@@ -1,47 +1,30 @@
 import type { RegisteredMutation } from "convex/server";
 import { ConvexError, v, type ObjectType, type PropertyValidators } from "convex/values";
-import {
-  BODY_PARTS,
-  creatureSchema,
-  LIFE_SKILL_IDS,
-  tileAt,
-  type BodyPart,
-  type Creature,
-  type CreatureSkill,
-  type LifeSkillId,
-} from "../packages/contracts/src/index.ts";
-import { LARGEST_TEAM } from "../packages/game-rules/src/battle/battle.ts";
-import { isHidden, type Known } from "../packages/game-rules/src/discovery/discovery.ts";
+import { BODY_PARTS, LIFE_SKILL_IDS, type LifeSkillId } from "../packages/contracts/src/index.ts";
 import { awardExForWin, STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import { levelFromXp, MAX_LEVEL } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
 import { sidesToPick } from "../packages/game-rules/src/pvp/draft.ts";
-import { randomIndex } from "../packages/game-rules/src/random.ts";
-import { neighbour } from "../packages/game-rules/src/walking.ts";
-import { findMap, findRegion, mapKey, sameCell } from "../packages/game-rules/src/worldMap.ts";
+import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { classOf } from "./breeding";
 import { ROLLOVER } from "./calendar";
 import { acceptedChallengeOf } from "./challenges";
 import { contestOf } from "./contest";
-import { usableTeamOf } from "./creatureLock";
-import { discover, knownTo } from "./discovery";
+import { discover } from "./discovery";
 import { draftGoingFor } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { TEST_TOOLS } from "./economy";
 import { recordEnergy } from "./energy";
 import { joining } from "./invites";
-import { leaveLockedRegion } from "./lockedRegion";
 import { battleInMatch, matchInPlay } from "./matches";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { dropPhotos } from "./photos";
 import { findPlayer, moveToToday, playerForChange } from "./session";
-import { classList, regionList, skillById, startPosition } from "./theWorld";
+import { startPosition } from "./theWorld";
 import { testingHelpOn } from "./testingHelp";
-import { regionsOpenTo, totalLevelOf, UNLOCKS } from "./unlocks";
-import { mustBeFree } from "./walk";
+import { totalLevelOf, UNLOCKS } from "./unlocks";
 
 // The test tools: so that a few people can try everything in minutes, not weeks. FOR TESTING.
 //
@@ -50,6 +33,8 @@ import { mustBeFree } from "./walk";
 //   rest, and the screens show nothing until `mine` answers.
 // - A tool works for whoever is signed in and changes only what is theirs.
 // - Whatever the game has a function or a rule for goes through it, so a tool leads to nothing the game cannot reach.
+// - They only take away the waiting: for energy, levels, EX and the next day. Creatures are caught and bred, and the boss
+//   is found and beaten, as in a season (Justin, 29 December). So nothing here gives a creature or leads to a boss.
 
 const ONLY_THERE = "This only works while the game is being tried out.";
 const A_DAY = 24 * 60 * 60 * 1000;
@@ -67,20 +52,9 @@ const testTool = <Args extends PropertyValidators, Answer>(
     },
   });
 
-const oneOf = <T>(list: readonly T[]): T => list[randomIndex(Math.random, list.length)];
-
 // ---------------------------------------------------------------------------------------------------------------
 // What the page shows
 // ---------------------------------------------------------------------------------------------------------------
-
-/** Every boss on the maps, in the order of the maps. */
-const bossList = () =>
-  regionList().flatMap((region) =>
-    region.maps.flatMap(({ map, boss }) => (boss ? [{ region, place: { region: region.cell, map }, tile: boss.tile, bossRef: boss.bossRef }] : [])),
-  );
-
-/** The skills a creature may be made of by name: ordinary ones the player has discovered. Never any other. */
-const mayChoose = (known: Known) => (skill: CreatureSkill) => !skill.rare && !isHidden({ skillId: skill.id, ex: false }, known);
 
 /** Whose time is running out: this player's in a match or a draft. Null when nobody waits for them alone. */
 async function clockOf(ctx: QueryCtx, player: Doc<"players">, now: number) {
@@ -93,8 +67,8 @@ async function clockOf(ctx: QueryCtx, player: Doc<"players">, now: number) {
 }
 
 /**
- * What the test tools can do for the signed-in player. Null on every server but the test server, and that is how the
- * screens know to show none of them.
+ * What the test tools can do for the signed-in player. Null once the game is not being tried out any more, and
+ * that is how the screens know to show none of them.
  */
 export const mine = query({
   args: {},
@@ -104,7 +78,6 @@ export const mine = query({
     if (!player) return null;
     const total = await totalLevelOf(ctx, player);
     const xp = await xpRows(ctx, player);
-    const choosable = mayChoose(await knownTo(ctx, player));
     return {
       energy: TEST_TOOLS.energyPerPress,
       /** Whether somebody who starts over needs the invite code to come back. */
@@ -112,13 +85,6 @@ export const mine = query({
       /** What a total level opens, and whether this player is there. */
       opens: Object.entries(UNLOCKS).map(([id, { name, level }]) => ({ id, name, level, reached: total >= level })),
       lifeSkills: xp.map(({ lifeSkillId, xp }) => ({ id: lifeSkillId, level: levelFromXp(xp).level })),
-      classes: classList().map(({ id, name }) => ({ id, name })),
-      /** What a creature can be made of: only ordinary skills this player has discovered. */
-      skills: classList().flatMap(({ name, skills }) =>
-        skills.filter(choosable).map((skill) => ({ skillId: skill.id, name: skill.name, part: skill.part, className: name })),
-      ),
-      /** Named by their region only. A boss is asked for by its place in this list. */
-      bosses: bossList().map(({ region, bossRef }) => ({ region: region.label, beaten: player.bossesBeaten.includes(bossRef) })),
       /** Whether the player's own time to move or to pick is running. */
       clock: (await clockOf(ctx, player, Date.now()))?.kind ?? null,
     };
@@ -210,122 +176,6 @@ export const makeEx = testTool({ creatureId: v.id("creatures"), bodyPart: v.stri
   await discover(ctx, player);
 });
 const exOnly = ({ ex, exPoints }: { ex: boolean; exPoints: number }) => ({ ex, exPoints });
-
-type Skills = Record<BodyPart, CreatureSkill>;
-
-/** Adds a creature as a capture does (convex/capture.ts): no EX, and from the region the player stands in. */
-async function addCreature(ctx: MutationCtx, player: Doc<"players">, skills: Skills): Promise<string | null> {
-  const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, { skillId: skills[part].id, ex: false, exPoints: 0 }])) as Creature["genes"];
-  const made = {
-    ownerId: player._id,
-    genes,
-    origin: "captured" as const,
-    parentIds: [],
-    regionIds: [findRegion(regionList(), player.position.region)!.id],
-    breedCount: 0,
-    createdAt: Date.now(),
-  };
-  creatureSchema.parse(made);
-  await ctx.db.insert("creatures", made);
-  await discover(ctx, player);
-  return classOf(genes)?.className ?? null;
-}
-
-const partChoices = v.object({
-  crown: v.optional(v.string()),
-  eyes: v.optional(v.string()),
-  arms: v.optional(v.string()),
-  mantle: v.optional(v.string()),
-  tail: v.optional(v.string()),
-});
-
-/**
- * A creature with the parts the player names. A part they leave open is drawn from what they have discovered, of the
- * class they chose if they chose one. So this never shows them a skill they have not met.
- */
-export const makeCreature = testTool({ classId: v.optional(v.string()), parts: partChoices }, async (ctx, player, { classId, parts }) => {
-  const from = classId === undefined ? classList() : classList().filter(({ id }) => id === classId);
-  if (from.length === 0) throw new ConvexError("There is no such class.");
-  const choosable = mayChoose(await knownTo(ctx, player));
-  const skills = Object.fromEntries(
-    BODY_PARTS.map((part) => {
-      const asked = parts[part];
-      if (asked !== undefined) {
-        const skill = skillById().get(asked);
-        // One answer for every other skill, so nobody can find out here which ones there are.
-        if (!skill || skill.part !== part || !choosable(skill)) throw new ConvexError("Choose from the skills you have discovered.");
-        return [part, skill];
-      }
-      const pool = from.flatMap((each) => each.skills).filter((skill) => skill.part === part && choosable(skill));
-      if (pool.length === 0) throw new ConvexError(`You have not met enough of ${from.length === 1 ? from[0].name : "these skills"} yet. Choose the parts, or let it surprise you.`);
-      return [part, oneOf(pool)];
-    }),
-  ) as Skills;
-  return { className: await addCreature(ctx, player, skills) };
-});
-
-/** Five ordinary parts of one class. With `rare` one of them is a rare one. */
-function surprise(rare: boolean): Skills {
-  const classes = classList().filter(({ skills }) => !rare || skills.some((skill) => skill.rare));
-  if (classes.length === 0) throw new ConvexError("There are no rare skills in this world.");
-  const { skills } = oneOf(classes);
-  const drawn = Object.fromEntries(BODY_PARTS.map((part) => [part, oneOf(skills.filter((skill) => skill.part === part && !skill.rare))])) as Skills;
-  const special = rare ? oneOf(skills.filter((skill) => skill.rare)) : null;
-  return special ? { ...drawn, [special.part]: special } : drawn;
-}
-
-/** A creature nobody chose. It can have skills the player has not met, as a wild one can, so it does not say what came. */
-export const surpriseMe = testTool({ rare: v.boolean() }, async (ctx, player, { rare }) => {
-  await addCreature(ctx, player, surprise(rare));
-});
-
-/** Makes the team three, with surprises if the player owns too few. For PvP and tournaments with a new player. */
-export const fillTeam = testTool({}, async (ctx, player) => {
-  const team = (await usableTeamOf(ctx, player)).map(({ _id }) => _id);
-  if (team.length === LARGEST_TEAM) throw new ConvexError("Your team is full already.");
-  while (team.length < LARGEST_TEAM) {
-    await addCreature(ctx, player, surprise(false));
-    const newest = await ctx.db
-      .query("creatures")
-      .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
-      .order("desc")
-      .first();
-    team.push(newest!._id);
-  }
-  await ctx.runMutation(api.team.choose, { creatureIds: team });
-});
-
-// ---------------------------------------------------------------------------------------------------------------
-// The boss
-// ---------------------------------------------------------------------------------------------------------------
-
-function bossAt(place: number) {
-  const boss = bossList()[place];
-  if (!boss) throw new ConvexError("There is no such boss.");
-  return boss;
-}
-
-/** Puts the player on a tile next to a boss, from where one step leads onto it. Its region has to be open to them. */
-export const visitBoss = testTool({ boss: v.number() }, async (ctx, player, { boss: which }) => {
-  const { region, place, tile } = bossAt(which);
-  await mustBeFree(ctx, player);
-  if (!(await regionsOpenTo(ctx, player))(region)) throw new ConvexError("The region of that boss is not open to you yet.");
-  const beside = (["down", "left", "right", "up"] as const)
-    .map((direction) => neighbour({ ...place, tile }, direction))
-    .find((at) => at && sameCell(at.region, place.region) && sameCell(at.map, place.map) && tileAt(findMap(regionList(), at), at.tile).walk);
-  if (!beside) throw new ConvexError("There is no free tile next to that boss.");
-  const key = mapKey(beside);
-  await ctx.db.patch(player._id, { position: beside, visitedMaps: player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key] });
-});
-
-/** Marks a boss beaten, or not beaten any more: then it can be fought at once, and what it opened closes again. */
-export const markBoss = testTool({ boss: v.number(), beaten: v.boolean() }, async (ctx, player, { boss: which, beaten }) => {
-  const { bossRef } = bossAt(which);
-  await mustBeFree(ctx, player);
-  const others = player.bossesBeaten.filter((one) => one !== bossRef);
-  await ctx.db.patch(player._id, { bossesBeaten: beaten ? [...others, bossRef] : others });
-  await leaveLockedRegion(ctx, player._id);
-});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The day, and the time in a match

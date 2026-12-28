@@ -120,7 +120,7 @@ When the game breaks for a player, the error page tells the server, which saves 
 
 ## Help for testing: "Rush hatch" and the test tools
 
-So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
+So that a few people can try everything without waiting: energy, levels, EX, the end of the day and starting over. They give no creature and lead to no boss: those are caught, bred and found, as in a season. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
 
 **In Season 0, the days before Season 1, they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
 
@@ -132,7 +132,7 @@ So that a few people can try everything in minutes: energy, levels, creatures of
 
 - They change only what belongs to whoever presses them.
 - **Something's wrong**, in Profile, under the bell and in the log of a fight, is no test tool: it is on the live site too. It copies a short text for the family chat and sends nothing.
-- **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server), and press **Fill my team**. Both windows have to stay in sight, or a player counts as away.
+- **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server). Both windows have to stay in sight, or a player counts as away.
 - **Start over** needs new players to be able to join: with the invite code, or without one where everybody may. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
 - **End my day** moves what you did back by one day. It does not give back energy wagered today, and eggs keep their time.
 
