@@ -21,11 +21,14 @@ import {
   playTurnStart,
   playUiClick,
   RegionModifierBanner,
+  resolveBattleEffectFromEvents,
   resolveBattleOutcomeAudio,
+  resolvePrimaryBattleEffect,
   SkillCard,
   SkillVfx,
   StatBar,
   useAmbientScene,
+  type BattleEffectType,
   type CreatureAnimation,
   type CreatureSpritePart,
   type RootClassId,
@@ -130,20 +133,22 @@ function effectChipTone(kind: EffectKind): "buff" | "debuff" | "trick" {
   }
 }
 
-/** One queued 16-bit skill cast animation parsed from newly arrived server battle events (#207). */
-interface CastBeat {
+/** One queued smooth cel-shaded battle animation parsed from newly arrived server battle events (#537, #207). */
+export interface CastBeat {
   key: number;
   attackerId: string;
   targetIds: string[];
   rootClassId: RootClassId;
   direction: VfxDirection;
+  effectType: BattleEffectType;
+  effectKind?: string;
   skillName: string;
   rare: boolean;
   ex: boolean;
 }
 
-/** Parses newly arrived battle events into sequential attack + hit + root-class VFX beats. */
-function parseEventCastBeats(
+/** Parses newly arrived battle events into sequential attack + hit + 13-effect VFX beats. */
+export function parseEventCastBeats(
   events: readonly BattleEvent[],
   creatures: readonly BattleCreature[],
   names: ReturnType<typeof battleNames>,
@@ -153,11 +158,19 @@ function parseEventCastBeats(
   const beats: CastBeat[] = [];
   let current: CastBeat | null = null;
 
-  for (const event of events) {
+  for (let idx = 0; idx < events.length; idx += 1) {
+    const event = events[idx];
     if (event.type === "skillUsed") {
       const attacker = byId.get(event.byId);
       const { rootClassId, rare } = resolveSkillVfxMeta(event.skillId, attacker?.classId ?? "gravorn");
       const direction: VfxDirection = attacker?.side === "wild" ? "to-left" : "to-right";
+      const skillCard = attacker?.skills.find((card) => !card.hidden && card.skillId === event.skillId);
+      const resolvedEffect =
+        event.skillId === "plain-attack"
+          ? { effectType: "strike" as const }
+          : skillCard && !skillCard.hidden && skillCard.effects.length > 0
+            ? resolvePrimaryBattleEffect(skillCard.effects)
+            : resolveBattleEffectFromEvents(events.slice(idx + 1), event.skillId);
       const skillName =
         event.skillId === "plain-attack"
           ? "Plain attack"
@@ -168,6 +181,8 @@ function parseEventCastBeats(
         targetIds: event.targetId ? [event.targetId] : [],
         rootClassId,
         direction,
+        effectType: resolvedEffect.effectType,
+        effectKind: resolvedEffect.effectKind,
         skillName,
         rare,
         ex: event.ex,
@@ -870,6 +885,8 @@ export function BattleScreen({
                 rootClassId={activeFx?.rootClassId ?? "emberoth"}
                 active={activeFx !== null}
                 direction={activeFx?.direction ?? "to-right"}
+                effectType={activeFx?.effectType}
+                effectKind={activeFx?.effectKind}
                 skillName={activeFx?.skillName}
                 rare={activeFx?.rare ?? false}
                 ex={activeFx?.ex ?? false}
