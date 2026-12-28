@@ -1,12 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { playerSchema } from "../packages/contracts/src/index.ts";
-import { gameDay } from "../packages/game-rules/src/day.ts";
+import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { asOfToday, findPlayer, requireUserId } from "./session";
-import { newStarter, STARTER_CLASSES } from "./starter";
+import { newStarter } from "./starter";
+import { openWorld, starterClasses, startPosition } from "./theWorld";
 import { totalLevelOf } from "./unlocks";
-import { START } from "./world";
 
 /** The signed-in player, as the screens show them. */
 export const me = query({
@@ -14,8 +14,11 @@ export const me = query({
   handler: async (ctx) => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const { displayName, day, energy } = asOfToday(saved, Date.now());
-    return { displayName, day, energy, totalLevel: await totalLevelOf(ctx, saved) };
+    const now = Date.now();
+    const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
+    // When their energy resets (#528). The screen only counts down to it.
+    const resetsAt = nextReset(now, timeZone, resetTime, day);
+    return { displayName, day, energy, resetsAt, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 
@@ -34,7 +37,10 @@ function dayFor(resetTime: string, timeZone: string) {
 /** The classes a new player can pick their first creature from (#48). */
 export const starterChoices = query({
   args: {},
-  handler: async () => STARTER_CLASSES.map(({ id, name, theme }) => ({ id, name, theme })),
+  handler: async () => {
+    await openWorld();
+    return starterClasses().map(({ id, name, theme }) => ({ id, name, theme }));
+  },
 });
 
 /**
@@ -61,8 +67,8 @@ export const create = mutation({
       day,
       energy: 0,
       quietMovesLeft: 0,
-      position: START,
-      visitedMaps: [mapKey(START)],
+      position: startPosition(),
+      visitedMaps: [mapKey(startPosition())],
       bossesBeaten: [],
       // Owning a creature is one way to discover its skills (D-75).
       discovered: Object.values(genes).map(({ skillId }) => ({ skillId, ex: false })),

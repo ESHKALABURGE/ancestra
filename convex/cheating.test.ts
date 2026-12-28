@@ -9,9 +9,9 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { ENERGY_COSTS } from "./economy";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
-import { UNLOCKS } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
 // any values they like. These tests do that, and check each time that the call was refused AND that nothing at all
@@ -59,7 +59,12 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "draft.leave": [],
   "draft.mine": [],
   "draft.pick": ["creatureId"],
+  // An error can be made up, and gains nothing: convex/errors.test.ts.
+  "errors.latest": [],
+  "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
   "feed.latest": [],
+  // The address of a picture. Opening one by hand gives nothing the player may not see (convex/pictures.test.ts).
+  "http.default": ["anything at all"],
   "fights.endedWithoutYou": [],
   "fights.fight": [],
   "fights.runAway": [],
@@ -228,20 +233,27 @@ async function busyGame() {
     entryId,
     firstId: tala.creatures[0],
     fixture: 0,
+    kind: "TypeError",
     map: { x: 1, y: 1 },
     name: "Mossy",
     matchId,
     newPassword: "a-password",
     objectionId,
+    page: "world",
+    part: "server",
     password: "a-password",
+    places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
     reason: "You were at home.",
     refreshToken: "a-token",
     region: { x: 1, y: 1 },
+    requestId: "0123abcd",
     resetTime: "03:00",
     secondId: tala.creatures[1],
     signOutOtherSessions: true,
+    serverFunction: "tasks:tick",
     sinceEvent: 0,
+    siteVersion: "0123456",
     size: 1,
     skillId: PLAIN_ATTACK_ID,
     targetId: "wild-1",
@@ -252,6 +264,7 @@ async function busyGame() {
     username: "somebody",
     wager: 0,
     wildId: "wild-1",
+    words: "x is not a function",
   };
   const argsFor = (name: string) => Object.fromEntries(PUBLIC_FUNCTIONS[name].map((field) => [field, values[field]]));
   return { t, tala, luis, mira, argsFor };
@@ -284,8 +297,11 @@ const callAs = (who: Pick<Person, "query" | "mutation">, { name, isQuery }: { na
 };
 /** The ones on the written list. One that is missing from it fails the test below, which says what to do, and no other. */
 const listed = callable.filter(({ name }) => Object.hasOwn(PUBLIC_FUNCTIONS, name));
-/** Everything but the login service's own functions, which have to work for somebody who is signed out. */
-const gameFunctions = listed.filter(({ name }) => !name.startsWith("auth."));
+/**
+ * Everything but the login service's own functions, which have to work for somebody who is signed out, and the address
+ * of a picture, which is not called like a function.
+ */
+const gameFunctions = listed.filter(({ name }) => !name.startsWith("auth.") && name !== "http.default");
 
 test("every function a browser can call is on the written list, with everything it accepts", () => {
   const asText = (name: string, args: string[]) => `${name}(${args.join(", ")})`;
@@ -558,7 +574,7 @@ describe("acting as somebody else", () => {
     const { t, tala, luis, argsFor } = await busyGame();
     const before = await everything(t);
     const extras = { playerId: tala.id, ownerId: tala.id, userId: "1", xp: 1000, energy: 1000, result: "win", seed: 1, now: 0 };
-    for (const one of listed) {
+    for (const one of listed.filter(({ name }) => name !== "http.default")) {
       for (const [field, value] of Object.entries(extras)) {
         if (one.args.includes(field)) continue;
         await expect(callAs(luis.person, one, { ...argsFor(one.name), [field]: value }), `${one.name} with "${field}"`).rejects.toThrow(

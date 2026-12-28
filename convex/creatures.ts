@@ -5,7 +5,6 @@ import {
   type BodyPart,
   type Creature,
   type CreatureSkill,
-  type SkillEffect,
 } from "../packages/contracts/src/index.ts";
 import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
 import {
@@ -16,9 +15,10 @@ import {
 import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { CLASSES } from "./classes";
+import { classList, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
-import { skillWords, type SkillWords } from "./discovery";
+import { knownTo, skillDetails, withOrigin, type SkillWithOrigin } from "./discovery";
+import { pictureLinks, skillsOn, type PictureLinks } from "./pictures";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
 
@@ -30,10 +30,10 @@ export interface CollectionPart {
   part: BodyPart;
   skillId: string;
   /**
-   * The skill on this part, with what it does for this creature: the EX version's effects once the gene is EX.
+   * The skill on this part, with what it does for this creature, how it looks and where it comes from.
    * Null when the class list has no such skill for this part.
    */
-  skill: ({ name: string; effects: SkillEffect[] } & SkillWords) | null;
+  skill: SkillWithOrigin | null;
   ex: boolean;
   exPoints: number;
   /** The points a gene needs to become EX. */
@@ -87,6 +87,7 @@ function asListed(
   skills: ReadonlyMap<string, CreatureSkill>,
   teamPosition: number | null,
   locked: string | null,
+  links: PictureLinks,
 ): CollectionCreature {
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
@@ -95,7 +96,7 @@ function asListed(
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? withOrigin(skill, skillDetails(skill, gene.ex, links)) : null,
       ex: gene.ex,
       exPoints: gene.exPoints,
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
@@ -106,11 +107,11 @@ function asListed(
 
   const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
     row.genes,
-    CLASSES,
+    classList(),
     STARTING_CREATURE_STAT_SETTINGS,
   );
   const className =
-    classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
+    classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
   return { ...listed, readable: true, classId, className, matchingParts, purity, stats, teamHealingShare };
 }
 
@@ -128,15 +129,17 @@ export const list = query({
       .query("creatures")
       .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
       .collect();
-    const skills = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
+    const skills = skillById();
     const team = (await teamOf(ctx, player)).map((row) => row._id);
     const lockOf = await creatureLocks(ctx, player);
     /** 1, 2 or 3 for a creature in the team, and null for any other. */
     const teamPosition = (row: Doc<"creatures">) => (team.includes(row._id) ? team.indexOf(row._id) + 1 : null);
-    return rows
-      .filter((row) => row.releasedAt === undefined)
+    const kept = rows.filter((row) => row.releasedAt === undefined);
+    // Owning a creature is one way to discover its skills (D-75), so nothing on these is ever hidden.
+    const links = await pictureLinks(player, skillsOn(kept), await knownTo(ctx, player));
+    return kept
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
-      .map((row) => asListed(row, skills, teamPosition(row), lockOf(row)));
+      .map((row) => asListed(row, skills, teamPosition(row), lockOf(row), links));
   },
 });
 

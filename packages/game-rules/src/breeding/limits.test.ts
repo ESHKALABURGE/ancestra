@@ -96,9 +96,7 @@ describe("the hatch timer: one to three days (3.4)", () => {
     expect(hatchHours([3, ...ten(1).slice(1)], settings)).toBeCloseTo(24 + 48 / 10);
   });
 
-  test("until the rarity levels exist every egg takes 24 hours", () => {
-    expect(hatchHours(ten(1), { ...settings, rarestLevel: null })).toBe(24);
-    expect(hatchHours(ten(7), { ...settings, rarestLevel: null })).toBe(24);
+  test("with only one level every egg takes 24 hours", () => {
     expect(hatchHours(ten(1), { ...settings, rarestLevel: 1 })).toBe(24);
   });
 

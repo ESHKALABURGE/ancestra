@@ -6,11 +6,12 @@ import type { Doc } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { finishFight, openFight } from "./fightEnd";
-import { emptyGame, playerWithStarter } from "./test.setup";
+import { emptyGame, playerWithStarter, winOpenFight } from "./test.setup";
 import { WORLD } from "./world";
 
-// These tests are about the stand-in battle, which only wins a fight that has no real encounter table.
+// These tests are about a fight before and after its battle, so its creatures do not matter and there is no table.
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -45,7 +46,7 @@ test("a step can start a fight, which carries the agreed fields and stops you wa
 
 test("a player who owns no creature can still walk, and never meets a fight", async () => {
   const { t, tala, player, fights } = await inAFight();
-  await tala.mutation(api.fights.fight, {});
+  await winOpenFight(t, "tala");
   await t.run(async (ctx) => {
     await ctx.db.patch((await ctx.db.query("players").first())!._id, { teamIds: [], quietMovesLeft: 0 });
     await ctx.db.delete((await ctx.db.query("creatures").first())!._id);
@@ -55,9 +56,20 @@ test("a player who owns no creature can still walk, and never meets a fight", as
   expect(await fights()).toHaveLength(1);
 });
 
-test("the stand-in battle always wins: you stay put, and the fight cannot be finished twice", async () => {
+test("no fight wins by itself: asking for it is refused and the fight stays open", async () => {
   const { tala, player, fights } = await inAFight();
-  expect(await tala.mutation(api.fights.fight, {})).toBe("win");
+  const before = await player();
+  await expect(tala.mutation(api.fights.fight, {})).rejects.toThrow("There is nothing to fight here yet.");
+  expect((await fights())[0].outcome).toBeUndefined();
+  expect(await player()).toEqual(before);
+  // The player is not stuck: they can run away.
+  await tala.mutation(api.fights.runAway, {});
+  expect((await fights())[0].outcome).toMatchObject({ result: "fled" });
+});
+
+test("after a win you stay put, and the fight cannot be finished twice", async () => {
+  const { t, tala, player, fights } = await inAFight();
+  await winOpenFight(t, "tala");
   expect(await player()).toMatchObject({ position: place, energy: 19, quietMovesLeft: 0 });
   expect((await fights())[0].outcome).toMatchObject({ result: "win", endedBy: "played" });
   await expect(tala.mutation(api.fights.fight, {})).rejects.toThrow("no fight");
@@ -96,12 +108,12 @@ test("a fight still open at the daily reset is a loss", async () => {
 });
 
 test("beating a boss is remembered for the region gate", async () => {
-  const { t, tala, player } = await inAFight();
+  const { t, player } = await inAFight();
   await t.run(async (ctx) => {
     const fight = (await ctx.db.query("encounters").first())!;
     await ctx.db.patch(fight._id, { kind: "boss", encounterRef: "region-2-boss" });
   });
-  await tala.mutation(api.fights.fight, {});
+  await winOpenFight(t, "tala");
   expect((await player()).bossesBeaten).toEqual(["region-2-boss"]);
 });
 
@@ -132,7 +144,7 @@ test("a fight the daily reset ended is told, until the player has fought again",
     ctx.db.insert("encounters", { playerId, kind: "wild", encounterRef: "region-1-land", position, teamIds, seed: 1, startedAt: Date.now() }),
   );
   expect(await tala.query(api.fights.endedWithoutYou, {})).toHaveLength(1);
-  await tala.mutation(api.fights.fight, {});
+  await winOpenFight(t, "tala");
   expect(await tala.query(api.fights.endedWithoutYou, {})).toEqual([]);
 });
 

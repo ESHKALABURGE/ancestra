@@ -583,7 +583,13 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   // Luis has a red creature of his own, so he knows the plain version. The EX version is discovered separately
   // (#197), so until it is used he is sent a "?" for it.
   expect(await shownTo(game.luis.person)).toEqual([
-    { hidden: true, key: `hidden:${game.teams.tala[0]}:arms`, part: "arms", waitTurns: null },
+    {
+      hidden: true,
+      key: `hidden:${game.teams.tala[0]}:arms`,
+      part: "arms",
+      partVisual: { part: "arms", classId: "placeholder-red", rare: false },
+      waitTurns: null,
+    },
     expect.objectContaining(plain),
   ]);
   const bothShown = async (person: Person) =>
@@ -1520,7 +1526,10 @@ test("a skill a player has not discovered never reaches their browser, at any st
           const part = BODY_PARTS[index];
           const { skillId, ex } = own[part];
           if (creature.yours || used.has(`${skillId} ${ex}`)) expect(card).toMatchObject({ skillId, ex, part, name: skills.get(skillId)!.name });
-          else expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, waitTurns: null });
+          else {
+            const { classId, rare } = skills.get(skillId)!;
+            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare }, waitTurns: null });
+          }
         });
       }
     }

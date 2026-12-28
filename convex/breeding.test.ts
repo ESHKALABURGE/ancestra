@@ -7,13 +7,14 @@ import {
   type Genes,
   type Parent,
 } from "../packages/game-rules/src/breeding/inheritance.ts";
+import { hatchHours } from "../packages/game-rules/src/breeding/limits.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
-import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -21,7 +22,7 @@ vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./t
 
 const HOUR = 60 * 60 * 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");
-// Every egg takes this long until the rarity levels exist (breeding-ex.md 3.4).
+// How long an egg takes when all ten of its parents' genes are common, as they are here unless a test says otherwise.
 const HATCH = BREEDING_SETTINGS.hatchHoursCommonest * HOUR;
 // A minute after an egg started at noon has hatched.
 const HATCHED = NOON + HATCH + 60 * 1000;
@@ -85,6 +86,36 @@ const allEggs = (t: Game) => t.run((ctx) => ctx.db.query("eggs").collect());
 const allCreatures = (t: Game) => t.run((ctx) => ctx.db.query("creatures").collect());
 /** The test database's own clock can run a moment ahead of the test's clock, so times are compared to the second. */
 const expectAt = (time: number, expected: number) => expect(Math.abs(time - expected)).toBeLessThan(1000);
+
+test("an egg takes longer when the parents' parts are rarer, and the server holds it to that time (3.4)", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala");
+  const swap = (from: Creature["genes"], part: "crown" | "eyes" | "arms", skillId: string) => ({ ...from, [part]: { ...from[part], skillId } });
+  // Two rare genes and one uncommon one among the ten: 48 hours more, times the average of 1, 1, a half and seven zeros.
+  await t.run(async (ctx) => {
+    await ctx.db.patch(red, { genes: swap(swap(allRed, "arms", "placeholder-red-arms-4"), "crown", "placeholder-red-crown-2") });
+    await ctx.db.patch(blue, { genes: swap(allBlue, "eyes", "placeholder-blue-eyes-3") });
+  });
+  const hours = 24 + (48 * 2.5) / 10;
+  expect((await tala.query(api.breeding.pair, pair))!.hatchHours).toBeCloseTo(hours);
+
+  const { eggId, hatchesAt } = await tala.mutation(api.breeding.start, pair);
+  expectAt(hatchesAt, NOON + hours * HOUR);
+  // A day is no longer enough.
+  vi.setSystemTime(HATCHED);
+  await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow();
+  vi.setSystemTime(NOON + hours * HOUR + 60_000);
+  await tala.mutation(api.breeding.collect, { eggId });
+  expect(await allCreatures(t)).toHaveLength(3);
+});
+
+test("with the real classes an egg takes from 24 to 72 hours: the rarest level is the one the skills use", async () => {
+  const { CLASSES } = await vi.importActual<typeof import("./classes")>("./classes");
+  const levels = CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => skill.tier);
+  expect([Math.min(...levels), Math.max(...levels)]).toEqual([1, BREEDING_SETTINGS.rarestLevel]);
+  const tenOf = (level: number) => Array.from({ length: 10 }, () => level);
+  expect([1, 2, 3].map((level) => hatchHours(tenOf(level), BREEDING_SETTINGS))).toEqual([24, 48, 72]);
+});
 
 test("a full breed: pay, wait a day, collect a creature with both parents, no EX and its class worked out", async () => {
   const t = emptyGame();

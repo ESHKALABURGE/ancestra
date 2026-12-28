@@ -5,11 +5,9 @@ import type { RecordSettings } from "../packages/game-rules/src/pvp/record.ts";
 
 export const RECORD_SETTINGS: RecordSettings = {
   /**
-   * STAND-IN, not a decision (Justin's to settle). The design does not say what a contest counts as when both
-   * players forfeit at the same moment, which can happen when neither picks in time in a 1v1 draft, or when
-   * neither can field their team as the match is to start. Until it is settled each of them has a loss and
-   * nobody has a win: section 1.2 says "A forfeit is a loss", and both of them forfeited. Nobody gains a win
-   * from it, so it cannot be used to pad a record. The other reading is "countsForNeither".
+   * When both players forfeit at the same moment, nobody wins and each has a loss (docs/design/pvp.md section 1.2).
+   * It can happen when neither picks in time in a 1v1 draft, or when neither can field their team as the match is to
+   * start. Nobody gains a win from it, so it cannot be used to pad a record.
    */
   whenBothForfeit: "lossForBoth",
 };

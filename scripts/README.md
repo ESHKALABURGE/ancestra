@@ -64,6 +64,10 @@ Every day a job copies the whole live game out of Convex: every table, the accou
 
 **What a copy does not hold:** the code, and the private settings of the server, such as `BOSS_FILE_KEY`. Keep those in your password manager too.
 
+## What the error page shows
+
+When something breaks, the game shows one error page (`apps/web/src/errors/CrashGuard.tsx`). `scripts/error-settings.ts` is the one place that decides which kind. Previews, `develop` and a laptop show a short reason and a **Copy details** button. The live site (`main`), and any build that does not know where it is for, show only a friendly message. There is nothing to set up: Cloudflare says by itself which branch it builds.
+
 ## The live site and its own database
 
 `main` publishes the live site, with a live database of its own. `develop` and every other branch publish previews, which share one test database. `npm run build:site` keeps the two apart: only `main` may touch the live database, and it stops if the live key is missing.

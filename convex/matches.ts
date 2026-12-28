@@ -46,7 +46,9 @@ import { discover, eventsFor, knownTo, revealedByEvents, shownSkillCard, skillCa
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema, type MATCH_FORFEIT_REASONS } from "./matchShape";
+import { pictureLinks, type PictureLinks } from "./pictures";
 import { findPlayer, playerForChange } from "./session";
+import { isSealed } from "./theWorld";
 
 // The live PvP match (card #63). The design is docs/design/pvp.md sections 1 and 2; section numbers below point
 // there. A match uses the same battle rules as a wild fight (docs/design/battle.md), and its server side is
@@ -312,9 +314,8 @@ async function fieldedTeam(ctx: Reader, playerId: PlayerId, creatureIds: Id<"cre
  * A creature can be released between the last pick and this moment, so every drafted creature is checked
  * again. A player whose team cannot all fight forfeits the match before its first turn, and the other player
  * wins and takes both wagers. If neither team can, both forfeit and each gets their own wager back.
- * STAND-IN, not a decision: section 2.5 does not say this for an ordinary match. It is the tournament's rule
- * (3.3, "a player who cannot field a full team when a match starts ... forfeits that match"), which the draft
- * already uses for every match (`canStillField` in packages/game-rules/src/pvp/draft.ts).
+ * The rule is docs/design/pvp.md section 1.2, the same for every match. The draft uses it too (`canStillField` in
+ * packages/game-rules/src/pvp/draft.ts).
  */
 async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number): Promise<Match> {
   const { draftId, playerAId, playerBId } = drafted;
@@ -479,8 +480,8 @@ export const move = mutation({
       played = { battle: result.battle, events: [...before, ...result.events] };
     } catch (error) {
       // The battle rules have the last word on what is legal. Their own messages name ids, so the player gets a
-      // plain sentence and the rules' own message goes to the server log.
-      console.error(error);
+      // plain sentence and the rules' own message goes to the server log, but never for a sealed world.
+      console.error(isSealed() ? MOVE_NOT_ALLOWED : error);
       throw new ConvexError(MOVE_NOT_ALLOWED);
     }
     // A real move: the player's count of timed-out turns in a row goes back to zero (1.2).
@@ -627,7 +628,7 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * each still waits is not sent. Never sent for any creature: its genes, stats, turn bar or EX points.
  * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.
  */
-function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined): MatchCreatureView {
+function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks): MatchCreatureView {
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -640,7 +641,7 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
     fullHealth: fighter.stats.health,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
-    skills: skillCards(known, fighter, yours).map((card) => ({
+    skills: skillCards(known, fighter, yours, links).map((card) => ({
       ...card,
       waitTurns: yours && !card.hidden ? (fighter.waits[card.skillId] ?? 0) : null,
     })),
@@ -648,12 +649,12 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
 }
 
 /** What the creature whose turn it is may play, as the wild battle screen is told it (`view` in convex/battles.ts). */
-function movesOf(battle: Battle, actor: Fighter): (BattleSkillView & { targets: string[] | null })[] {
+function movesOf(battle: Battle, actor: Fighter, links: PictureLinks): (BattleSkillView & { targets: string[] | null })[] {
   return legalMoves(battle, MATCH_RULES).map(({ skillId, targets }) => {
     const own: CreatureSkill | undefined = actor.skills.find((skill) => skill.id === skillId);
     const { target, effects } = plainAttack(MATCH_RULES.settings);
     const skill = own
-      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false)
+      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
       : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, target, effects: [...effects] };
     return { ...skill, targets };
   });
@@ -676,6 +677,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
   const winnerId = match.result?.winnerId ?? null;
   const known = await knownTo(ctx, viewer);
   const fighters = battle?.fighters ?? [];
+  const links = await pictureLinks(viewer, fighters.flatMap((fighter) => fighter.skills), known, { kind: "match", id: match._id });
   const names = await namesOf(ctx, fighters.map((fighter) => fighter.id as Id<"creatures">));
   return {
     status: match.result ? "over" : "going",
@@ -687,7 +689,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
     size: draft.size,
     wager: draft.wager,
     startedAt: match.startedAt,
-    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id))),
+    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id), links)),
     turn: going
       ? {
           creatureId: actor.id,
@@ -696,7 +698,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
           beganAt: match.turnBeganAt!,
           endsAt: turnEndsAt(match.turnBeganAt!, MATCH_SETTINGS),
           // The legal moves and targets go only to the player whose turn it is.
-          moves: actor.side === youAre ? movesOf(battle, actor) : null,
+          moves: actor.side === youAre ? movesOf(battle, actor, links) : null,
         }
       : null,
     turnSeconds: MATCH_SETTINGS.turnSeconds,

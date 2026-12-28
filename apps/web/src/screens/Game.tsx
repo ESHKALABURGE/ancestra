@@ -1,6 +1,7 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { notePage } from "../errors/crash";
 import {
   AppShell,
   Button,
@@ -30,6 +31,7 @@ import { StarterScreen } from "./StarterScreen";
 import { TasksScreen } from "./TasksScreen";
 import { TeamScreen } from "./TeamScreen";
 import { useOnlineSignal } from "./useOnlineSignal";
+import { useTimeLeft } from "./useTimeLeft";
 import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
@@ -84,7 +86,7 @@ export function ShrineLoadingScreen() {
 
 export interface GameShellViewProps {
   screen: string;
-  me: { energy: number; totalLevel: number; displayName: string };
+  me: { energy: number; resetInMs?: number; totalLevel: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
   onNavigate: (id: string) => void;
@@ -136,6 +138,7 @@ export function GameShellView({
       fullBleed={screen === "world"}
       status={{
         energy: me.energy,
+        resetInMs: me.resetInMs,
         totalLevel: me.totalLevel,
         displayName: me.displayName,
         unreadCount: unreadCount > 0 ? unreadCount : undefined,
@@ -167,8 +170,11 @@ export function Game({
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
+  const resetInMs = useTimeLeft(me?.resetsAt);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
+
+  notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
@@ -220,7 +226,7 @@ export function Game({
   return (
     <GameShellView
       screen={screen}
-      me={me}
+      me={{ ...me, resetInMs }}
       notifications={notifications}
       notificationsOpen={notificationsOpen}
       onNavigate={handleNavigate}

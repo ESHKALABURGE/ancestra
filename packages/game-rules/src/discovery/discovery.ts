@@ -19,13 +19,13 @@ export interface Discovered {
 export interface DiscoverySettings {
   /**
    * The skills every player knows from the start, without discovering them (5.4).
-   * STAND-IN: whether any are is Jason's to answer (battle.md 5.4). Until he does, there are none. His answer
-   * is written here, one entry for each skill and version, and nothing else changes.
+   * There are none: a player starts with the skills of their own first creature. One entry here for each skill and
+   * version would change that, and nothing else.
    */
   knownToEveryone: readonly Discovered[];
 }
 
-/** Starting settings. Nothing is known to everyone until Jason says so (battle.md 5.4). */
+/** Starting settings. Nothing is known to everyone (battle.md 5.4). */
 export const STARTING_DISCOVERY_SETTINGS: DiscoverySettings = {
   knownToEveryone: [],
 };

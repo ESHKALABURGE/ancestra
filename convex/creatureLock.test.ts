@@ -5,8 +5,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { teamForFight } from "./battles";
 import { BREEDING_SETTINGS } from "./breedingSettings";
 import { CHOOSE_A_TEAM, levelToUse } from "./creatureLock";
-import { UNLOCKS } from "./standIns";
-import { emptyGame, playerWithStarter, setTotalLevel } from "./test.setup";
+import { emptyGame, playerWithStarter, setTotalLevel, winOpenFight } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 import { START, WORLD } from "./world";
 
 const HOUR = 60 * 60 * 1000;
@@ -141,7 +141,7 @@ test("a fight that is going is finished with the same team, and then the locked 
   });
   expect(fighting).toEqual([caught, starter]);
 
-  await tala.mutation(api.fights.fight, {});
+  await winOpenFight(t, "tala");
   expect((await player(t)).teamIds).toEqual([starter]);
 });
 

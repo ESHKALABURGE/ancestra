@@ -11,13 +11,19 @@ export type LifeSkillId = z.infer<typeof lifeSkillId>;
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
 export type Rhythm = z.infer<typeof rhythm>;
 
-/** A tick-box task (D-05). It names its reward; the amounts live in the economy file (D-47). */
+/**
+ * A tick-box task (D-05). It names its reward; the amounts live in the economy file (D-47).
+ * Daily tasks of the same skill and activity share one tick a day: the biggest one counts and replaces a smaller one
+ * (docs/design/economy.md section 3.1). That is why `activity` has to be spelled the same on all of them.
+ */
 export const taskSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   lifeSkillId,
   activity: z.string().min(1),
   label: z.string().min(1),
   rhythm,
+  /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */
+  opensAtLevel: z.number().int().min(1).max(99).optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 
