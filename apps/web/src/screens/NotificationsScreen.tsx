@@ -1,4 +1,5 @@
 import { Badge, Button, Card, countUnread, NotificationsPane, PixelIcon, type NotificationView } from "../ui-kit";
+import { NotificationsScreenStyles } from "./notificationsScreenStyles";
 
 export interface NotificationsScreenProps {
   /** Live notices from the server (`undefined` while loading). */
@@ -12,7 +13,7 @@ export interface NotificationsScreenProps {
 }
 
 /**
- * Full-page Shrine Bell & Notices laptop view (#124, D-13, D-48, D-82).
+ * Full-page Shrine Bell & Notices view for laptop and mobile phone (#124, #174, D-13, D-48, D-82).
  * Pairs a concise Daylight Shrine summary ledger with the live `NotificationsPane`.
  */
 export function NotificationsScreen({
@@ -28,6 +29,7 @@ export function NotificationsScreen({
 
   return (
     <div className="anc-notifs-page" data-notifications-theme="daylight-shrine">
+      <NotificationsScreenStyles />
       <Card tone="highlight" className="anc-notifs-banner" aria-label="Shrine Bell Summary">
         <div className="anc-notifs-banner__row">
           <div className="anc-notifs-banner__copy">
