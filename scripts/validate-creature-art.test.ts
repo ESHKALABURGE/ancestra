@@ -108,6 +108,31 @@ function makeValidCelSprite(size: number, filterType: 0 | 1 | 2 = 0): Buffer {
   );
 }
 
+/**
+ * Synthetic hollow cel-shaded crown ring (with white pearl gem inside outline!).
+ * When `leakedInterior` is null, the enclosed hole is cleanly transparent (alpha=0).
+ * When `leakedInterior` is set, raw chroma-key RGB fills the enclosed hole to test `chroma-leak`.
+ */
+function makeHollowCrownSprite(leakedInterior: readonly [number, number, number] | null): Buffer {
+  const size = 256;
+  const cx = 128;
+  const cy = 128;
+  return encodePng(size, size, 6, (x, y) => {
+    const d = Math.hypot(x - cx, y - cy);
+    // Pure-white pearl highlight mounted at top of crown ring (must stay intact!)
+    if (Math.hypot(x - cx, y - 56) <= 10) {
+      return Math.hypot(x - cx, y - 56) >= 7 ? [0x1e, 0x17, 0x2e, 255] : [255, 255, 255, 255];
+    }
+    if (d > 82) return [0, 0, 0, 0];
+    if (d >= 75) return [0x1e, 0x17, 0x2e, 255]; // outer #1E172E ink
+    if (d > 48) return y < cy ? [0xf2, 0xb3, 0x3d, 255] : [0xe0, 0x6d, 0x44, 255]; // gold cel band
+    if (d >= 42) return [0x1e, 0x17, 0x2e, 255]; // inner #1E172E ink
+    // Enclosed hollow center of crown ring
+    if (leakedInterior) return [leakedInterior[0], leakedInterior[1], leakedInterior[2], 255];
+    return [0, 0, 0, 0];
+  });
+}
+
 /** Synthetic 280x210 full-bleed painterly illustrated fantasy skill card PNG. */
 function makeValidSkillCard(width = 280, height = 210): Buffer {
   const cx = width / 2;
@@ -134,7 +159,52 @@ describe("validate-creature-art PNG decoder and checks", () => {
     expect(result.metrics.borderTransparencyPct).toBe(100);
     expect(result.metrics.opaqueFillPct).toBeGreaterThanOrEqual(6);
     expect(result.metrics.opaqueFillPct).toBeLessThanOrEqual(86);
+    expect(result.metrics.chromaLeakPixels).toBe(0);
+    expect(result.metrics.chromaLeakPct).toBe(0);
     expect(result.metrics.darkInkPixels).toBeGreaterThanOrEqual(48);
+  });
+
+  test("passes a clean chroma-extracted hollow crown with transparent center and intact white pearl", () => {
+    const cleanCrown = makeHollowCrownSprite(null);
+    const result = validatePngBuffer(cleanCrown, { type: "part", chroma: "auto", label: "clean-hollow-crown.png" });
+
+    expect(result.passed).toBe(true);
+    expect(result.failedChecks).toEqual([]);
+    expect(result.metrics.borderTransparencyPct).toBe(100);
+    expect(result.metrics.chromaLeakPixels).toBe(0);
+    expect(result.metrics.chromaLeakPct).toBe(0);
+  });
+
+  test("fails a hollow crown with leaked chroma-green (#00FF00) interior", () => {
+    const leakedGreenCrown = makeHollowCrownSprite([0, 255, 0]);
+    const autoRes = validatePngBuffer(leakedGreenCrown, { type: "part", chroma: "auto" });
+    expect(autoRes.passed).toBe(false);
+    expect(autoRes.failedChecks).toEqual(["chroma-leak"]);
+    expect(autoRes.metrics.chromaLeakPixels).toBeGreaterThan(1000);
+    expect(autoRes.metrics.chromaLeakPct).toBeGreaterThan(0.25);
+
+    const greenRes = validatePngBuffer(leakedGreenCrown, { type: "part", chroma: "green" });
+    expect(greenRes.passed).toBe(false);
+    expect(greenRes.failedChecks).toEqual(["chroma-leak"]);
+
+    // Magenta-only mode ignores green pixels (used for Briaroth foliage sprites)
+    const magentaOnlyRes = validatePngBuffer(leakedGreenCrown, { type: "part", chroma: "magenta" });
+    expect(magentaOnlyRes.passed).toBe(true);
+  });
+
+  test("fails a hollow crown with leaked chroma-magenta (#FF00FF) interior", () => {
+    const leakedMagentaCrown = makeHollowCrownSprite([255, 0, 255]);
+    const autoRes = validatePngBuffer(leakedMagentaCrown, { type: "part", chroma: "auto" });
+    expect(autoRes.passed).toBe(false);
+    expect(autoRes.failedChecks).toEqual(["chroma-leak"]);
+    expect(autoRes.metrics.chromaLeakPct).toBeGreaterThan(0.25);
+
+    const magentaRes = validatePngBuffer(leakedMagentaCrown, { type: "part", chroma: "magenta" });
+    expect(magentaRes.passed).toBe(false);
+    expect(magentaRes.failedChecks).toEqual(["chroma-leak"]);
+
+    const greenOnlyRes = validatePngBuffer(leakedMagentaCrown, { type: "part", chroma: "green" });
+    expect(greenOnlyRes.passed).toBe(true);
   });
 
   test("passes a valid 512x512 transparent Cartoon Cel-Shaded body sprite", () => {
@@ -289,25 +359,38 @@ describe("validate-creature-art PNG decoder and checks", () => {
     expect(cardRes.failedChecks).toEqual(["file-size"]);
   });
 
-  test("CLI supports --type part/card, directory scan, --json diagnostics, and zero-leak --sealed mode", () => {
+  test("CLI supports --type part/card, --chroma, directory scan, --json diagnostics, and zero-leak --sealed mode", () => {
     const tmpDir = mkdtempSync(path.join(os.tmpdir(), "ancestra-art-validator-"));
     try {
       const goodPart = path.join(tmpDir, "secret-solar-halo.png");
+      const leakedChromaPart = path.join(tmpDir, "secret-leaked-ring.png");
       const badPart = path.join(tmpDir, "secret-broken-box.png");
       const goodCard = path.join(tmpDir, "secret-card-art.png");
-      writeFileSync(goodPart, makeValidCelSprite(256));
+      writeFileSync(goodPart, makeHollowCrownSprite(null));
+      writeFileSync(leakedChromaPart, makeHollowCrownSprite([0, 255, 0]));
       writeFileSync(
         badPart,
         encodePng(256, 256, 2, () => [255, 255, 255]),
       );
       writeFileSync(goodCard, makeValidSkillCard(280, 210));
 
-      const passSealed = spawnSync(process.execPath, [VALIDATOR_SCRIPT, goodPart, "--type", "part", "--sealed"], {
-        encoding: "utf8",
-      });
+      const passSealed = spawnSync(
+        process.execPath,
+        [VALIDATOR_SCRIPT, goodPart, "--type", "part", "--chroma", "green", "--sealed"],
+        { encoding: "utf8" },
+      );
       expect(passSealed.status).toBe(0);
       expect(passSealed.stdout.trim()).toBe("PASS");
       expect(passSealed.stdout).not.toContain("secret-solar-halo");
+
+      const failChromaSealed = spawnSync(
+        process.execPath,
+        [VALIDATOR_SCRIPT, leakedChromaPart, "--type", "part", "--sealed"],
+        { encoding: "utf8" },
+      );
+      expect(failChromaSealed.status).toBe(1);
+      expect(failChromaSealed.stdout.trim()).toBe("FAIL (chroma-leak)");
+      expect(failChromaSealed.stdout).not.toContain("secret-leaked-ring");
 
       const passCardSealed = spawnSync(process.execPath, [VALIDATOR_SCRIPT, goodCard, "--type", "card", "--sealed"], {
         encoding: "utf8",
@@ -341,17 +424,20 @@ describe("validate-creature-art PNG decoder and checks", () => {
       const parsedArgs = parseArgs([
         "node",
         VALIDATOR_SCRIPT,
-        goodCard,
+        goodPart,
         "--type",
-        "card",
+        "part",
+        "--chroma",
+        "magenta",
         "--size",
-        "280x210",
+        "256x256",
         "--max-kb",
-        "200",
+        "500",
       ]);
-      expect(parsedArgs.type).toBe("card");
-      expect(parsedArgs.allowedSizes).toEqual([{ width: 280, height: 210 }]);
-      expect(parsedArgs.maxBytes).toBe(200 * 1024);
+      expect(parsedArgs.type).toBe("part");
+      expect(parsedArgs.chroma).toBe("magenta");
+      expect(parsedArgs.allowedSizes).toEqual([{ width: 256, height: 256 }]);
+      expect(parsedArgs.maxBytes).toBe(500 * 1024);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
@@ -384,9 +470,9 @@ const rehearsalDir = process.env.ANCESTRA_REHEARSAL_DIR;
 
 describe("throwaway cel-shaded rehearsal assets", () => {
   test.runIf(Boolean(rehearsalAsset && existsSync(rehearsalAsset)))(
-    "passes real throwaway cel-shaded rare part rehearsal PNG",
+    "passes real throwaway chroma-extracted rare part rehearsal PNG",
     () => {
-      const result = validatePngFile(rehearsalAsset!, { type: "part" });
+      const result = validatePngFile(rehearsalAsset!, { type: "part", chroma: "auto" });
       expect(result.passed).toBe(true);
       expect(result.metrics.width).toBe(256);
       expect(result.metrics.height).toBe(256);
@@ -394,14 +480,15 @@ describe("throwaway cel-shaded rehearsal assets", () => {
       expect(result.metrics.borderTransparencyPct).toBeGreaterThanOrEqual(96);
       expect(result.metrics.opaqueFillPct).toBeGreaterThanOrEqual(6);
       expect(result.metrics.opaqueFillPct).toBeLessThanOrEqual(86);
+      expect(result.metrics.chromaLeakPct).toBeLessThanOrEqual(0.25);
       expect(result.metrics.darkInkPixels).toBeGreaterThanOrEqual(48);
     },
   );
 
   test.runIf(Boolean(rehearsalDir && existsSync(rehearsalDir)))(
-    "passes full throwaway cel-shaded asset set (bodies, parts, and split gauntlets)",
+    "passes full throwaway cel-shaded reference directory (bodies, parts, and split gauntlets)",
     () => {
-      const report = validateTargets([rehearsalDir!], { type: "sprite" });
+      const report = validateTargets([rehearsalDir!], { type: "sprite", chroma: "none" });
       expect(report.passed).toBe(true);
       expect(report.totalCount).toBeGreaterThan(0);
       expect(report.failedCount).toBe(0);

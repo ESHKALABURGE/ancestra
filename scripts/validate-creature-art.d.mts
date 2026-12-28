@@ -1,5 +1,6 @@
 export type ValidationType = "sprite" | "body" | "part" | "card";
 export type ValidationKind = ValidationType;
+export type ChromaMode = "auto" | "green" | "magenta" | "none";
 
 export interface AllowedSize {
   readonly width: number;
@@ -22,6 +23,8 @@ export interface ValidationMetrics {
   borderTransparencyPct: number | null;
   opaqueFillPct: number | null;
   transparentHoles: number | null;
+  chromaLeakPixels: number | null;
+  chromaLeakPct: number | null;
   darkInkPixels: number | null;
   darkInkPct: number | null;
   lumaStdDev: number | null;
@@ -31,6 +34,7 @@ export interface ValidationResult {
   label: string;
   type: ValidationType;
   kind: ValidationType;
+  chroma: ChromaMode;
   passed: boolean;
   failedChecks: string[];
   checks: ValidationCheck[];
@@ -48,6 +52,7 @@ export interface ValidationReport {
 export interface ValidateOptions {
   type?: ValidationType;
   kind?: ValidationType;
+  chroma?: ChromaMode;
   allowedSizes?: readonly AllowedSize[];
   maxBytes?: number;
   label?: string;
@@ -74,6 +79,10 @@ export const DEFAULT_THRESHOLDS: {
   readonly minBorderTransparency: number;
   readonly minOpaqueFill: number;
   readonly maxOpaqueFill: number;
+  readonly chromaAlphaMin: number;
+  readonly chromaChannelMin: number;
+  readonly chromaDominanceMin: number;
+  readonly maxChromaLeakRatio: number;
   readonly inkAlphaMin: number;
   readonly inkLuminanceMax: number;
   readonly minDarkInkPixels: number;
@@ -91,6 +100,7 @@ export function parseArgs(argv: readonly string[]): {
   targets: string[];
   type: ValidationType;
   kind: ValidationType;
+  chroma: ChromaMode;
   allowedSizes: AllowedSize[] | null;
   maxBytes: number | null;
   json: boolean;

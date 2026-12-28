@@ -5,10 +5,13 @@
  * Pure Node.js PNG signature, chunk CRC32, IHDR, zlib-inflate, scanline-unfilter,
  * and RGBA pixel scanner covering BOTH Season 1 rare asset pipelines:
  *   1. Cartoon Cel-Shaded creature sprites:
- *      - Class base bodies: 512x512 RGBA transparent PNG (<= 600 KB)
- *      - Modular body parts & split -left/-right gauntlets: 256x256 RGBA transparent PNG (<= 600 KB)
+ *      - Class base bodies: 512x512 8-bit RGBA transparent PNG (<= 600 KB)
+ *      - Modular body parts & split -left/-right gauntlets: 256x256 8-bit RGBA PNG (<= 600 KB)
+ *      - Automated chroma-leak check catching unremoved #00FF00 green or #FF00FF magenta
+ *        backgrounds (including enclosed hollow ring/halo/circlet interiors)
  *   2. Painterly full-bleed skill-card illustrations (--type card):
- *      - Exact 280x210 4:3 PNG (<= 200 KB), zero transparency holes, high visual variance
+ *      - Exact 280x210 4:3 8-bit RGB/RGBA PNG (<= 200 KB), zero transparency holes,
+ *        high visual variance
  *
  * Usage:
  *   node scripts/validate-creature-art.mjs <file-or-dir...> [options]
@@ -16,6 +19,7 @@
  * Options:
  *   --type <sprite|body|part|card>   Validation profile (default: sprite -> 512x512 or 256x256)
  *   --kind <sprite|body|part|card>   Alias for --type
+ *   --chroma <auto|green|magenta|none> Chroma-leak detection mode for sprites (default: auto)
  *   --size <WxH[,WxH...]>            Override exact allowed dimensions (e.g. --size 256x256)
  *   --max-kb <number>                Override max file size in KB (default: 600 sprite, 200 card)
  *   --json                           Emit machine-readable JSON diagnostics
@@ -45,6 +49,10 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
   minBorderTransparency: 0.96, // >= 96% of 2px perimeter transparent
   minOpaqueFill: 0.06, // >= 6% silhouette fill
   maxOpaqueFill: 0.86, // <= 86% silhouette fill
+  chromaAlphaMin: 200, // opaque pixels checked for residual chroma key
+  chromaChannelMin: 180, // vivid green g >= 180 or vivid magenta r,b >= 180
+  chromaDominanceMin: 85, // g - max(r,b) >= 85 or min(r,b) - g >= 85
+  maxChromaLeakRatio: 0.0025, // <= 0.25% of opaque pixels may match raw chroma key
   inkAlphaMin: 128,
   inkLuminanceMax: 100, // detects #1E172E dark-plum ink and dark cel outline pixels
   minDarkInkPixels: 48,
@@ -53,6 +61,7 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
 });
 
 const VALID_TYPES = new Set(["sprite", "body", "part", "card"]);
+const VALID_CHROMA_MODES = new Set(["auto", "green", "magenta", "none"]);
 
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -324,6 +333,10 @@ export function validatePngBuffer(input, options = {}) {
   if (!VALID_TYPES.has(type)) {
     throw new Error(`Unknown validation type "${type}" (expected sprite, body, part, or card)`);
   }
+  const chroma = options.chroma ?? "auto";
+  if (!VALID_CHROMA_MODES.has(chroma)) {
+    throw new Error(`Unknown chroma mode "${chroma}" (expected auto, green, magenta, or none)`);
+  }
 
   const label = options.label ?? "<buffer>";
   const allowedSizes = options.allowedSizes ?? defaultSizesForType(type);
@@ -360,6 +373,7 @@ export function validatePngBuffer(input, options = {}) {
       label,
       type,
       kind: type,
+      chroma,
       passed: false,
       failedChecks,
       checks,
@@ -373,6 +387,8 @@ export function validatePngBuffer(input, options = {}) {
         borderTransparencyPct: null,
         opaqueFillPct: null,
         transparentHoles: null,
+        chromaLeakPixels: null,
+        chromaLeakPct: null,
         darkInkPixels: null,
         darkInkPct: null,
         lumaStdDev: null,
@@ -397,6 +413,9 @@ export function validatePngBuffer(input, options = {}) {
   let borderTransparent = 0;
   let opaqueFillCount = 0;
   let transparentHoles = 0;
+  let chromaOpaqueCount = 0;
+  let chromaGreenCount = 0;
+  let chromaMagentaCount = 0;
   let inkForegroundCount = 0;
   let darkInkPixels = 0;
   let lumaSum = 0;
@@ -425,6 +444,20 @@ export function validatePngBuffer(input, options = {}) {
         transparentHoles++;
       }
 
+      if (a >= DEFAULT_THRESHOLDS.chromaAlphaMin) {
+        chromaOpaqueCount++;
+        if (g >= DEFAULT_THRESHOLDS.chromaChannelMin && g - Math.max(r, b) >= DEFAULT_THRESHOLDS.chromaDominanceMin) {
+          chromaGreenCount++;
+        }
+        if (
+          r >= DEFAULT_THRESHOLDS.chromaChannelMin &&
+          b >= DEFAULT_THRESHOLDS.chromaChannelMin &&
+          Math.min(r, b) - g >= DEFAULT_THRESHOLDS.chromaDominanceMin
+        ) {
+          chromaMagentaCount++;
+        }
+      }
+
       const luma = 0.299 * r + 0.587 * g + 0.114 * b;
       lumaSum += luma;
       lumaSqSum += luma * luma;
@@ -440,6 +473,15 @@ export function validatePngBuffer(input, options = {}) {
 
   const borderTransparency = borderTotal > 0 ? borderTransparent / borderTotal : 0;
   const opaqueFill = totalPixels > 0 ? opaqueFillCount / totalPixels : 0;
+  const chromaLeakPixels =
+    chroma === "green"
+      ? chromaGreenCount
+      : chroma === "magenta"
+        ? chromaMagentaCount
+        : chroma === "auto"
+          ? chromaGreenCount + chromaMagentaCount
+          : 0;
+  const chromaLeakRatio = chromaOpaqueCount > 0 ? chromaLeakPixels / chromaOpaqueCount : 0;
   const darkInkRatio = inkForegroundCount > 0 ? darkInkPixels / inkForegroundCount : 0;
   const lumaMean = totalPixels > 0 ? lumaSum / totalPixels : 0;
   const lumaVariance = totalPixels > 0 ? Math.max(0, lumaSqSum / totalPixels - lumaMean * lumaMean) : 0;
@@ -452,7 +494,7 @@ export function validatePngBuffer(input, options = {}) {
       passed: noTransparencyHoles,
       detail: noTransparencyHoles
         ? `Full-bleed opaque card art (0 transparency holes, colorType=${colorType})`
-        : `Card art must be full-bleed RGB/RGBA with 0 transparency holes (found ${transparentHoles} non-opaque pixel(s), colorType=${colorType})`,
+        : `Card art must be full-bleed 8-bit RGB/RGBA with 0 transparency holes (found ${transparentHoles} non-opaque pixel(s), colorType=${colorType})`,
     });
 
     const varianceOk = lumaStdDev >= DEFAULT_THRESHOLDS.cardMinLumaStdDev;
@@ -491,6 +533,17 @@ export function validatePngBuffer(input, options = {}) {
         : `Opaque silhouette fill ${(opaqueFill * 100).toFixed(2)}% outside 6%..86% (blank canvas or solid block)`,
     });
 
+    if (chroma !== "none") {
+      const chromaPassed = chromaLeakRatio <= DEFAULT_THRESHOLDS.maxChromaLeakRatio;
+      checks.push({
+        id: "chroma-leak",
+        passed: chromaPassed,
+        detail: chromaPassed
+          ? `Zero raw chroma-key leak (${chromaLeakPixels} px, ${(chromaLeakRatio * 100).toFixed(2)}% <= ${(DEFAULT_THRESHOLDS.maxChromaLeakRatio * 100).toFixed(2)}%, mode=${chroma})`
+          : `Residual raw chroma-key pixels detected (${chromaLeakPixels} px, ${(chromaLeakRatio * 100).toFixed(2)}% > ${(DEFAULT_THRESHOLDS.maxChromaLeakRatio * 100).toFixed(2)}%, mode=${chroma}; enclosed ring/halo interior or background not keyed cleanly)`,
+      });
+    }
+
     const darkInkPassed =
       darkInkPixels >= DEFAULT_THRESHOLDS.minDarkInkPixels &&
       darkInkRatio >= DEFAULT_THRESHOLDS.minDarkInkRatio;
@@ -508,6 +561,7 @@ export function validatePngBuffer(input, options = {}) {
     label,
     type,
     kind: type,
+    chroma,
     passed: failedChecks.length === 0,
     failedChecks,
     checks,
@@ -521,6 +575,8 @@ export function validatePngBuffer(input, options = {}) {
       borderTransparencyPct: Number((borderTransparency * 100).toFixed(2)),
       opaqueFillPct: Number((opaqueFill * 100).toFixed(2)),
       transparentHoles,
+      chromaLeakPixels,
+      chromaLeakPct: Number((chromaLeakRatio * 100).toFixed(2)),
       darkInkPixels,
       darkInkPct: Number((darkInkRatio * 100).toFixed(2)),
       lumaStdDev: Number(lumaStdDev.toFixed(2)),
@@ -593,6 +649,7 @@ export function parseArgs(argv) {
     targets: [],
     type: "sprite",
     kind: "sprite",
+    chroma: "auto",
     allowedSizes: null,
     maxBytes: null,
     json: false,
@@ -615,6 +672,12 @@ export function parseArgs(argv) {
       }
       args.type = val;
       args.kind = val;
+    } else if (token === "--chroma" && argv[i + 1]) {
+      const val = argv[++i].trim().toLowerCase();
+      if (!VALID_CHROMA_MODES.has(val)) {
+        throw new Error(`Invalid --chroma "${val}" (expected auto, green, magenta, or none)`);
+      }
+      args.chroma = val;
     } else if (token === "--size" && argv[i + 1]) {
       args.allowedSizes = parseSizeList(argv[++i]);
     } else if (token === "--max-kb" && argv[i + 1]) {
@@ -645,13 +708,14 @@ function printUsage() {
       "Usage: node scripts/validate-creature-art.mjs <file-or-dir...> [options]",
       "",
       "Options:",
-      "  --type <sprite|body|part|card>   Profile (sprite: 512x512/256x256, card: 280x210)",
-      "  --kind <sprite|body|part|card>   Alias for --type",
-      "  --size <WxH[,WxH...]>            Override allowed dimensions (e.g. 256x256)",
-      "  --max-kb <number>                Override max PNG size in KB (default: 600 sprite, 200 card)",
-      "  --json                           Emit JSON diagnostics",
-      "  --sealed                         Blind zero-leak output: PASS or FAIL (<checks>)",
-      "  -h, --help                       Show this help",
+      "  --type <sprite|body|part|card>     Profile (sprite: 512x512/256x256, card: 280x210)",
+      "  --kind <sprite|body|part|card>     Alias for --type",
+      "  --chroma <auto|green|magenta|none> Chroma-leak check for sprites (default: auto)",
+      "  --size <WxH[,WxH...]>              Override allowed dimensions (e.g. 256x256)",
+      "  --max-kb <number>                  Override max PNG size in KB (default: 600 sprite, 200 card)",
+      "  --json                             Emit JSON diagnostics",
+      "  --sealed                           Blind zero-leak output: PASS or FAIL (<checks>)",
+      "  -h, --help                         Show this help",
     ].join("\n"),
   );
 }
@@ -679,6 +743,7 @@ if (isMain) {
 
     const report = validateTargets(args.targets, {
       type: args.type,
+      chroma: args.chroma,
       allowedSizes: args.allowedSizes ?? undefined,
       maxBytes: args.maxBytes ?? undefined,
     });
@@ -694,7 +759,7 @@ if (isMain) {
           const summary =
             r.type === "card"
               ? `${m.width}x${m.height}, ${m.sizeKB}KB, holes=${m.transparentHoles}, stddev=${m.lumaStdDev}`
-              : `${m.width}x${m.height}, ${m.sizeKB}KB, border=${m.borderTransparencyPct}%, fill=${m.opaqueFillPct}%, ink=${m.darkInkPct}%`;
+              : `${m.width}x${m.height}, ${m.sizeKB}KB, border=${m.borderTransparencyPct}%, fill=${m.opaqueFillPct}%, chroma-leak=${m.chromaLeakPct}%, ink=${m.darkInkPct}%`;
           console.log(`PASS ${r.label} (${summary})`);
         } else {
           console.log(`FAIL (${r.failedChecks.join(", ")}) ${r.label}`);
