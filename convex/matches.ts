@@ -312,9 +312,8 @@ async function fieldedTeam(ctx: Reader, playerId: PlayerId, creatureIds: Id<"cre
  * A creature can be released between the last pick and this moment, so every drafted creature is checked
  * again. A player whose team cannot all fight forfeits the match before its first turn, and the other player
  * wins and takes both wagers. If neither team can, both forfeit and each gets their own wager back.
- * STAND-IN, not a decision: section 2.5 does not say this for an ordinary match. It is the tournament's rule
- * (3.3, "a player who cannot field a full team when a match starts ... forfeits that match"), which the draft
- * already uses for every match (`canStillField` in packages/game-rules/src/pvp/draft.ts).
+ * The rule is docs/design/pvp.md section 1.2, the same for every match. The draft uses it too (`canStillField` in
+ * packages/game-rules/src/pvp/draft.ts).
  */
 async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number): Promise<Match> {
   const { draftId, playerAId, playerBId } = drafted;

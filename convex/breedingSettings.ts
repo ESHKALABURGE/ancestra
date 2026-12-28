@@ -20,8 +20,7 @@ export const BREEDING_SETTINGS: BreedingSettings = {
    */
   rarestLevel: 3,
   /**
-   * STAND-INS, not decided: section 3.2 says the player sees Low, Medium or High, but not where the lines are.
-   * Justin to set them. With today's mutation settings the chance per part runs from 2% (two pure parents
+   * The lines between Low, Medium and High (3.2): Medium from 5%, High from 9%. With today's mutation settings the chance per part runs from 2% (two pure parents
    * that have never bred) to 14% (two fully mixed parents on their last breed each).
    */
   mutationMediumFrom: 0.05,

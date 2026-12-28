@@ -158,6 +158,16 @@ describe("Hunter (2.3): attacks the enemy with the least Health left", () => {
     expect(smart(scene([small, STRIKE]), "hunter")).toMatchObject({ skillId: STRIKE });
   });
 
+  test("burn and poison count with all they do over their turns, on their own or next to a hit", () => {
+    const poison = (strength: number) => ({ effect: "damageOverTime", kind: "poison", strength, turns: 4 }) as const;
+    const strong = testSkill("strong-poison", { target: "oneEnemy", effects: [poison(36)] });
+    const weak = testSkill("weak-poison", { target: "oneEnemy", effects: [poison(24)] });
+    const both = testSkill("hit-and-poison", { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }, poison(12)] });
+    expect(smart(scene([STRIKE, strong]), "hunter")).toEqual({ skillId: "strong-poison", targetId: "p2" });
+    expect(smart(scene([STRIKE, weak]), "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
+    expect(smart(scene([STRIKE, both]), "hunter")).toEqual({ skillId: "hit-and-poison", targetId: "p2" });
+  });
+
   test("the least Health left is counted as it stands now, not as each creature started", () => {
     const battle = withFighter(scene([STRIKE]), "p3", { health: 12 });
     expect(smart(battle, "hunter")).toEqual({ skillId: STRIKE, targetId: "p3" });

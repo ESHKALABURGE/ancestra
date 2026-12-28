@@ -46,7 +46,7 @@ Players tick off real-life tasks. The server awards skill XP and energy. Energy 
 | Kristian | Engine and world | accounts, saving, shared data, map engine, movement, world and regions, tech stack, hosting |
 | Jasper | Look and feel | every screen on laptop and phone, UI and UX, all art |
 | Justin | Real life, battles and systems | real-life skills, activities, tasks, quests, XP and energy amounts, energy costs, level curve, unlock levels, encounters, the battle system against wild creatures and other players, live PvP, tournament, breeding and inheritance, EX progress, capture roll and energy gamble, wager rules. Later, once Jason's creatures exist: encounter tables and bosses |
-| Jason | Creatures | classes, stats, the five body slots, skills and their EX versions, capture difficulty, starter creature |
+| Jason | Creatures (Jason's part is finished, and Justin looks after it from 28 December) | classes, stats, the five body slots, skills and their EX versions, capture difficulty, starter creature |
 
 Anyone may work in any area. The owner decides.
 

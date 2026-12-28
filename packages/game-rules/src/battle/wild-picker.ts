@@ -47,47 +47,46 @@ export interface WildBehaviour {
 }
 
 /**
- * Where section 2.3 gives a rule in words and no way to work it out, the way is a setting here.
- * Every one is a STAND-IN: the design does not give it.
+ * The numbers and orders behind the words of section 2.3, each a setting.
  */
 export interface WildPickerSettings {
   /**
-   * STAND-IN. Guardian: an ally is "hurt" when its Health is below this share of its full Health.
+   * Guardian: an ally is "hurt" when its Health is below this share of its full Health.
    * 1 means any Health lost at all counts.
    */
   hurtBelowHealthShare: number;
   /**
-   * STAND-IN. Guardian: when more than one of its ready skills would help the ally, the skill
+   * Guardian: when more than one of its ready skills would help the ally, the skill
    * with the effect listed first here is used. Any Survival effect (7.5) not listed comes last.
    */
   guardianReachesFor: readonly EffectName[];
   /**
-   * STAND-IN. Disruptor: when more than one of its ready skills would slow or stop the enemy, the
+   * Disruptor: when more than one of its ready skills would slow or stop the enemy, the
    * skill with the effect listed first here is used. Any Tempo or Control effect (7.5) not listed comes last.
    */
   disruptorReachesFor: readonly EffectName[];
   /**
-   * STAND-IN. How much an attack is worth when a creature compares its ready attacks: the highest wins. It is
-   * given the skill's effects in force. An effect that does not hit an enemy is worth nothing, so for now a
-   * burn or a poison is not counted.
+   * How much an attack is worth when a creature compares its ready attacks: the highest wins. It is given the
+   * skill's effects in force. Hits, burn and poison count, and any other effect is worth nothing.
    */
   attackPower: (effects: readonly SkillEffect[]) => number;
 }
 
-/** Starting settings. Every one is a STAND-IN, to be tuned after playing. */
+/** Starting settings, to be tuned after playing (#138). */
 export const STARTING_WILD_PICKER_SETTINGS: WildPickerSettings = {
   hurtBelowHealthShare: 1,
   // Heal first, because it gives Health back at once. Then Shield, then Recovery.
   guardianReachesFor: ["heal", "shield", "recovery"],
   // Stun first, because it costs the enemy a whole turn. Then Speed down.
   disruptorReachesFor: ["stun", "speed"],
-  // The strengths of its hits (7.1) added up. A Flurry's strength is already its total: it shares it between
-  // its hits (creatures.md 6.4).
+  // The strengths of everything that takes Health (7.1) added up. Each is already a total: a Flurry shares it
+  // between its hits (creatures.md 6.4), and a burn or a poison between its turns (`STRENGTH_MEANINGS`).
   // It reads the skill only, never the enemy's stats, which a player could not see.
   attackPower: (effects) =>
     effects.reduce((total, effect) => {
-      const hits = effect.effect === "strike" || effect.effect === "sweep" || effect.effect === "flurry";
-      return hits ? total + effect.strength : total;
+      const { effect: name } = effect;
+      const takesHealth = name === "strike" || name === "sweep" || name === "flurry" || name === "damageOverTime";
+      return takesHealth ? total + effect.strength : total;
     }, 0),
 };
 
@@ -206,7 +205,7 @@ function guardianChoice(seen: Seen): Move | null {
       ally.health < ally.stats.health * settings.hurtBelowHealthShare && helping.some((option) => reaches(option, ally.id)),
   );
   if (canBeHelped.length > 0) {
-    // STAND-IN: the ally who "needs it most" is the one with the smallest share of its full Health left.
+    // The ally who "needs it most" is the one with the smallest share of its full Health left.
     const neediest = lowest(canBeHelped, (ally) => ally.health / ally.stats.health);
     const option = firstReachedFor(
       helping.filter((candidate) => reaches(candidate, neediest.id)),

@@ -41,8 +41,8 @@ export interface BattleSettings {
     rareFromTier: number;
   };
   /**
-   * STAND-IN, for Jason to set. The strength of the plain attack every creature has. It must stay weaker than
-   * a normal attack skill (creatures.md 4.3), and 4.4 leaves the exact strength open.
+   * The strength of the plain attack every creature has. It must stay weaker than a normal attack skill
+   * (creatures.md 4.3).
    */
   plainAttackStrength: number;
   /** Owner: Jason (#18). A lucky hit does this many times its damage (creatures.md 3.1). */
@@ -87,7 +87,7 @@ export const STARTING_BATTLE_SETTINGS: BattleSettings = {
   },
   // Jason's levels (#136): tier 1 is common, tier 2 is uncommon, tier 3 or a rare mark is rare.
   rarityByTier: { uncommonFromTier: 2, rareFromTier: 3 },
-  // STAND-IN, for Jason to set: half of an ordinary skill, which has a strength of 30 (creatures.md 6.2).
+  // Half of an ordinary skill, which has a strength of 30 (creatures.md 4.3 and 6.2).
   plainAttackStrength: 15,
   luckyHitMultiplier: 1.5,
   // Jason's number (#28, creatures.md 6.2): a hit moves by up to 10% up or down.

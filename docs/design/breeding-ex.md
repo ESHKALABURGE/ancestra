@@ -148,7 +148,7 @@ This builds on section 1.2. The mutation chance per slot now has two inputs:
 
 How much each input adds is a setting. What a mutation can do is unchanged: the same class, the same tier or lower, and never a rare skill.
 
-Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. The number stays hidden.
+Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. Low is under 5%, Medium is from 5% to under 9%, and High is 9% or more. The number stays hidden.
 
 ### 3.3 Five nests
 

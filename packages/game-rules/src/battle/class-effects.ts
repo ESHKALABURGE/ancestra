@@ -66,11 +66,10 @@ export type ClassEffectSetting = MoreDamageWhile | ChanceOnHit | AtBattleStart;
 export type ClassEffectSettings = Readonly<Record<string, ClassEffectSetting>>;
 
 /**
- * STAND-IN, for Jason to set. Jason's rule says Noctharn's poison is "small" and that over its 4 turns it is
- * worth a little under half of an ordinary attack (creatures.md 3.4). It gives no number. This is its strength over all its turns together, as on a skill
+ * Noctharn's small poison (creatures.md 3.4). This is its strength over all its turns together, as on a skill
  * (`STRENGTH_MEANINGS`): 12 is 3 a turn, against an ordinary attack of 30.
  */
-export const STAND_IN_SMALL_POISON_STRENGTH = 12;
+export const SMALL_POISON_STRENGTH = 12;
 
 /**
  * Jason's starting numbers (docs/design/creatures.md section 3.4), to be tuned after playing (#138).
@@ -108,7 +107,7 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
     kind: "chanceOnHit",
     id: "venom-touch",
     chance: 0.4,
-    effect: { effect: "damageOverTime", kind: "poison", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
+    effect: { effect: "damageOverTime", kind: "poison", strength: SMALL_POISON_STRENGTH, turns: 4 },
     landsOn: "anEnemyItHit",
   },
   // Snagging Vines: when it hits, a 50% chance to slow the target by 20%, for 2 turns.
@@ -125,11 +124,10 @@ export const STARTING_CLASS_EFFECTS: ClassEffectSettings = {
 export const TEAM_HEALING_ID = "team-healing";
 
 /**
- * STAND-IN, for Jason to confirm: the stat decision gives the share and no rounding. Health is kept in whole
- * numbers, so the healing is the share of the Health taken, rounded to the nearest whole number. A turn whose
- * share rounds to nothing heals nothing.
+ * How much a Thalune heals its team (creatures.md 3.2). Health is kept in whole numbers, so it is the share of the
+ * Health taken, rounded to the nearest whole number. A turn whose share rounds to nothing heals nothing.
  */
-export const STAND_IN_TEAM_HEALING_AMOUNT = (healthTaken: number, share: number): number =>
+export const teamHealingAmount = (healthTaken: number, share: number): number =>
   Math.round(healthTaken * share);
 
 const KEYS: Record<ClassEffectSetting["kind"], readonly string[]> = {
@@ -269,7 +267,7 @@ export function classEffectRules(settings: ClassEffectSettings): ClassEffectRule
 export const teamHealing: TurnThatHitHook = ({ actor, battle, hits }) => {
   const share = actor.teamHealingShare ?? 0;
   const healthTaken = hits.reduce((total, hit) => total + hit.healthLost, 0);
-  const amount = share > 0 ? STAND_IN_TEAM_HEALING_AMOUNT(healthTaken, share) : 0;
+  const amount = share > 0 ? teamHealingAmount(healthTaken, share) : 0;
   const target = mostHurt(living(battle, actor.side));
   if (!(amount > 0) || !target || target.health >= target.stats.health) return null;
   return { effectId: TEAM_HEALING_ID, actions: [{ do: "heal", targetId: target.id, amount }] };

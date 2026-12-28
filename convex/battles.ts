@@ -110,8 +110,7 @@ export const WILD_SIDE = "wild";
 export type BattleSide = typeof PLAYER_SIDE | typeof WILD_SIDE;
 
 /**
- * STAND-IN, for Jason to choose: what the plain attack is called on the screen. It is not a gene, so no class
- * file names it, and Jason's rules for it (creatures.md 4.3) do not give a name.
+ * What the plain attack is called on the screen (creatures.md 4.3). It is not a gene, so no class file names it.
  */
 export const PLAIN_ATTACK_NAME = "Plain attack";
 

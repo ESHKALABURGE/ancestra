@@ -8,7 +8,7 @@ import {
   legalMoves,
   PLAIN_ATTACK_ID,
   playMove,
-  STAND_IN_SMALL_POISON_STRENGTH,
+  SMALL_POISON_STRENGTH,
   startBattle,
   startBattleWithEvents,
   STARTING_CLASS_EFFECTS,
@@ -140,7 +140,7 @@ describe("the settings (creatures.md 3.4)", () => {
         kind: "chanceOnHit",
         id: "venom-touch",
         chance: 0.4,
-        effect: { effect: "damageOverTime", kind: "poison", strength: STAND_IN_SMALL_POISON_STRENGTH, turns: 4 },
+        effect: { effect: "damageOverTime", kind: "poison", strength: SMALL_POISON_STRENGTH, turns: 4 },
         landsOn: "anEnemyItHit",
       },
       briaroth: {
@@ -162,7 +162,7 @@ describe("the settings (creatures.md 3.4)", () => {
 
   test("the small poison is a stand-in: over its 4 turns it comes to a little under half of an ordinary attack", () => {
     // An ordinary attack has a strength of 30. The strength is for all 4 turns together.
-    expect(STAND_IN_SMALL_POISON_STRENGTH / 30).toBe(0.4);
+    expect(SMALL_POISON_STRENGTH / 30).toBe(0.4);
   });
 
   test("every fight uses them: they are in the starting rules", () => {
