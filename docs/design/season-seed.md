@@ -31,6 +31,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 - **All 150 skills are new:** a new name, power and story.
 - **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five. The AI picks four of them and writes a skill that suits each one, so a picture of wings gets a skill that makes sense for wings. The fifth picture stays in the practice world only.
 - **The 30 rare skills get new pictures** (section 2.3).
+- **They follow Jason's written rules:** `content/classes/README.md` ("Rules for designing a skill") and, for the stories, `docs/design/creatures.md` section 1.6. For example, no two skills do the same thing, Emberoth's damage over time is always burn and Noctharn's is always poison.
 - **The spread stays.** For each body part of each class: two common, two uncommon and one rare (`docs/design/creatures.md` section 8). What the rare one is, is generated.
 - **Stories.** Jason's 150 origin stories (#488) belong to the practice world. The AI reads them as the example for the tone, and writes new ones. The class stories stay.
 
@@ -60,6 +61,7 @@ The AI may do anything inside the limits. The limits are public, so all four can
 | A full team of three against its weak class | Wins about 90 in 100, never 100 | Round #359 |
 | Any starter | The game can be played with it | Round #359 |
 | A good team against the boss | Wins about 1 in 3 | `content/economy.json` |
+| The size of each class's bonuses | Stays as it is, unless we agree that the AI may change it | Jason's question, #507 |
 | How strong a skill of each level may be | Set from the practice world | To do |
 | How strong a hidden combination may be, and how many there are | Set after we have played | To do |
 | How far the boss is from the start, and how many fights a day of walking gives | Close to the practice world | To do |
@@ -90,7 +92,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 **Screens that hold no copy of the world.** They have to draw what the server sends, rare pictures included. Today two things are written into them:
 
 1. **Landmarks.** Their places are written in `apps/web/src/screens/worldLandmarks/`, checked against today's maps. The drawings can stay. The places have to come from the server, with a rule for where each kind may stand.
-2. **The list of skills.** `apps/web/src/ui-kit/skillLookup.ts` holds every skill's name and whether it is rare. The browser should only know which picture belongs to which class and body part.
+2. **The list of skills.** `apps/web/src/ui-kit/skillLookup.ts` holds every skill's name and whether it is rare, and `apps/web/src/screens/battleScreenStyles.ts` names five skills. The browser should only know which picture belongs to which class and body part.
 
 Until this is done, anything new that is tied to one map or one skill will have to be done again. Please build new landmarks and skill art so that they can be moved.
 

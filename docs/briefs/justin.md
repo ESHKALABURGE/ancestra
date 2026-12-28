@@ -1,8 +1,9 @@
-# Brief: Justin, battles, systems, PvP and tournament (`@justincimafranca10`)
+# Brief: Justin, real life, battles, systems, PvP and tournament (`@justincimafranca10`)
 
 > **Single Source of Truth (`D-57`)** for Justin's folders and open questions. Justin's tasks live on the board (`D-58`).
 
 ## Your folders
+- `content/economy.json`, `content/skills/` and `content/quests/` (the real-life side, since 28 December. The open question about quests and perks is question 7 in `docs/briefs/jasper.md`)
 - `packages/game-rules/` (pure, deterministic TypeScript rules with Vitest tests — zero web or DB code)
 - `content/encounters/` (wild encounter tables & bosses, once Jason's creatures exist)
 - Plain working screens for battles, capture, breeding, PvP and tournaments under `apps/web/src/screens/` (built using Jasper's `ui-kit/`, styled by Jasper later per `D-48`)

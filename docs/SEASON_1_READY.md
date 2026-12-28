@@ -24,6 +24,7 @@ Every line has one owner and its cards. **New** means it has no card yet: the ca
 | The tasks, breeding, notifications and profile screens are finished on a laptop | #87, #117, #122, #123, #124 |
 | Every screen is finished on a phone | #169, #170, #171, #172, #173, #174, #175, #176 |
 | The map tiles are drawn, and a skill's origin shows on its card | #294, #501 |
+| The error page is designed, for laptop and phone | #510 |
 | The screens draw the world the server sends, with nothing about it written into them | **New** |
 | The recipe for the rare art is written and tried | **New** |
 | A new player can read a short guide on how to play (agreed in the merge review of 27 December) | **New** |
@@ -36,6 +37,7 @@ Every line has one owner and its cards. **New** means it has no card yet: the ca
 | The live game is backed up every day, stored pictures included, and a backup has been brought back | #382 |
 | The fight rate fits a 3-month season | #380 |
 | No XP, energy or cost number is written outside the economy file | #139 |
+| A crash shows an error page instead of a blank screen, and an error on the live site is saved privately so that we can fix it | #509, #511 |
 
 ## Jason: creatures
 
@@ -53,9 +55,20 @@ The theme song (#494), the test server updating itself (#506) and the laptop ste
 It starts once all four have agreed on this list and the new cards are made.
 
 - **A new card is made only if Season 1 cannot open without it:** the game breaks, progress is lost, someone can cheat, a secret leaks, or a line above cannot be finished. It says which of these it is.
-- **Everything else** goes as a comment on one card called "After launch". This includes follow-ups that other rules ask for.
+- **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label and no owner. This includes follow-ups that other rules ask for.
+- **Nobody starts a backlog card until Season 1 is open:** no code, no art and no pull request. Talking about it on the card is fine. If your cards are finished, help with someone else's.
 - **Splitting a card** is fine when the work is already on this list.
 - **Playing together needs no card.** We keep playing on the test site. Every card has one owner.
+
+## Why nothing else changes in the meantime
+
+**The generator needs fixed ground.** It builds a world that fits the exact rules of that moment, and tests it with thousands of fights. If a rule changes later, that world may be unfair or broken, and nobody would notice, because nobody has seen it.
+
+| When | What is frozen |
+|---|---|
+| From the card lock until the seed runs | No new features. Only this list is finished, the last tuning of the numbers included |
+| From the seed run until Season 1 opens | Nothing that changes how fights, creatures, maps or energy work. Only repairs of things that are broken |
+| While Season 1 is open | Screens and other safe work may change. A change to how fights, creatures or maps work has to pass the generator's check against the sealed world first, or it waits for a next world |
 
 ## After the line
 

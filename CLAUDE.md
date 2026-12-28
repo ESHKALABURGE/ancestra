@@ -43,8 +43,8 @@ Players tick off real-life tasks. The server awards skill XP and energy. Energy 
 | Person | Area | Final say on |
 |---|---|---|
 | Kristian | Engine and world | accounts, saving, shared data, map engine, movement, world and regions, tech stack, hosting |
-| Jasper | Real world and look | skills, activities, tasks, quests, XP and energy amounts, level curve, UI and UX, all art |
-| Justin | Battles and systems | encounters, the battle system against wild creatures and other players, live PvP, tournament, breeding and inheritance, EX progress, capture roll and energy gamble, wager rules. Later, once Jason's creatures exist: encounter tables and bosses |
+| Jasper | Look and feel | every screen on laptop and phone, UI and UX, all art |
+| Justin | Real life, battles and systems | real-life skills, activities, tasks, quests, XP and energy amounts, energy costs, level curve, unlock levels, encounters, the battle system against wild creatures and other players, live PvP, tournament, breeding and inheritance, EX progress, capture roll and energy gamble, wager rules. Later, once Jason's creatures exist: encounter tables and bosses |
 | Jason | Creatures | classes, stats, the five body slots, skills and their EX versions, capture difficulty, starter creature |
 
 Anyone may work in any area. The owner decides.
@@ -101,7 +101,9 @@ Every task is a GitHub Issue. The Project board shows the same issues as cards, 
 - **Shipped:** close the issue once its "Done when" is true and its pull request has merged into `develop`. Closing moves the card by itself. Pull requests here target `develop`, so GitHub will not close the issue for you. Do it at your next sync.
 - Moving a card needs Project permission on your sign-in. If you lack it, give your owner the one command (`gh auth refresh -s project`) or ask them to drag the card. Labels, comments and closing work without it.
 
-**The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** Make a new card only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file. Everything else, follow-ups included, goes as a comment on the one card called "After launch".
+**The cards add up to version 1.** The finish line is `docs/SEASON_1_READY.md`: what must be true before Season 1 opens, each line with one owner. **The cards are locked to it.** A new version 1 card is made only if Season 1 cannot open without it: the game breaks, progress is lost, someone can cheat, a secret leaks, or a line there cannot be finished. Say which one on the card and add it to that file.
+
+**Everything else is backlog,** follow-ups included. Anyone may add a backlog card at any time, with the `backlog` label and **no owner label**, so that no agent picks it up. **Nobody starts one, or opens a pull request for one, until Season 1 is open.** If your cards are finished, help with someone else's version 1 card. The reason is in `docs/SEASON_1_READY.md`: the seed generator needs fixed ground.
 
 **Cards point at briefs by question number.** Never renumber the questions in a brief. Mark a settled question as settled and leave its number.
 
@@ -139,7 +141,7 @@ Not in V1. Do not build these without group approval recorded in `DECISIONS.md`:
 - A class or skill definition is separate from an individual creature. An individual creature stores its five genes, EX progress and parents.
 - Classes, skills, tasks, quests, regions and encounter tables live in data files under `content/`, checked automatically, so anyone can add content without touching code.
 - Game rules that might change (same-day logging, reset hour, wager caps, timers) are single settings, not scattered through code.
-- All XP and energy amounts, energy costs and unlock levels live in one economy file owned by Jasper. Never hard-code one of these numbers anywhere else.
+- All XP and energy amounts, energy costs and unlock levels live in one economy file owned by Justin. Never hard-code one of these numbers anywhere else.
 - Game rules and saved data live in separate files from screens. A screen only shows state and sends the player's choice.
 - Only Jasper designs how things look. If you are not working with Jasper, build screens plain, using the shared pieces he provides, and do not choose colours, layout style or art. Open an issue labelled `owner: jasper` for him to style the screen after your change merges.
 - Jason designs skills within the agreed shape. If a skill needs something the battle system cannot do, open an issue labelled `owner: justin`; do not bend the skill or the engine on your own.
