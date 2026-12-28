@@ -68,7 +68,22 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `audio/` (`SoundToggleButton`, `ancestraAudio`, `playCardHover`, `playCardSelect`, `useAmbientScene`, `playTurnStart`, `playTargetLock`, `playCountdownTick`, `playBattleOutcome`, `playCapturePulse`) | Zero-dependency procedural Web Audio synthesizer with warm lowpass + limiter bus, persistent `localStorage` mute/volume/ambient state, pentatonic card hover foley, 7 elemental class select signatures + EX shimmer, mystery `?` inspect chime, toggleable biome & PvP Colosseum ambient beds, and PvE/PvP turn/target/timer/outcome/capture cues (`#480`). |
 | `creatureRegistry.ts` | `CREATURE_Z_ORDER`, `CREATURE_SOCKETS`, `CLASS_META`, `PART_SLOT_META`, `buildCreatureLayers`, and asset path resolvers. |
 | `creatureFit.ts` | Where a part goes on a body: the measurements of each body (`BODY_FIT`) and of each part picture (`PART_FIT`), and `fitPart`, which brings them together. A new part picture gets one line here ([art-rig.md §2.3](../../../../docs/design/art-rig.md)). |
+| `looks.ts` / `look.ts` | The two looks, cream parchment and dark leather: the colour roles and their values in each, and which one this browser shows (see "Dark and cream" below). |
 | `tokens.ts` | Colours, spacing, fonts (`Cinzel`, `Silkscreen`, `Nunito`), breakpoints, and CSS custom property generator. |
+
+## Dark and cream
+
+Every screen comes in two looks. A phone starts in the dark one and anything wider in the cream one, until somebody chooses in Profile. The choice stays on the device (`localStorage`, `ancestra.look`), never on the server.
+
+A stylesheet says what a colour is for, never which one it is. The roles are in `looks.ts`, as `--anc-<role>`:
+
+- **Panel:** use the class `anc-pn`, `anc-card` or `anc-sheet`. For a surface of your own: `background: var(--anc-grain), var(--anc-paper)` with `background-blend-mode: var(--anc-grain-mix)`, so the grain shows on leather too.
+- **Words on it:** `text`, `heading`, `quiet`; `link` for small words to press. On something raised or chosen, set `--anc-quiet: var(--anc-quiet-raised)`.
+- **On a panel:** `field` for a quiet area, `input` to type in, `plate` with `plate-edge` to press, `chosen`, `done`, `raised`, `sunk` for an empty place, `line` between things.
+- **Meaning:** `good`, `bad`, `alarm` for numbers and refusals, `bolt` for energy, `win` and `award` for gold.
+- **What stays the same in both looks uses the tokens:** wood, gold buttons, skill cards, fights, the map and the round cream buttons in the top bar.
+
+`looks.test.tsx` checks that words can be read on their surface in both looks (4.5:1, signs and large numbers 3:1). Add a new pair there.
 
 ## Rules for screen builders
 

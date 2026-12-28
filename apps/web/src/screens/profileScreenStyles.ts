@@ -25,20 +25,22 @@ export const profileScreenCss = `
 .anc-profile__skill-art > img, .anc-profile__skill-art > .anc-skillpic { display: grid; width: 100%; height: 100%; border-radius: 18px; background: var(--anc-hole); object-fit: cover; }
 .anc-profile__skill-art b { position: absolute; left: 50%; bottom: -9px; min-width: 46px; padding: 2px 10px; transform: translateX(-50%); border-radius: 12px; background: var(--anc-wood), linear-gradient(#5B3A20, #2F1B0E); box-shadow: 0 0 0 2px #C99438, 0 2px 4px rgba(0, 0, 0, 0.5); color: #FFE9B0; font: 800 1.15rem/1.3 var(--anc-font-body); }
 .anc-profile__skill-name { padding-top: 7px; overflow: hidden; font: 800 1.05rem/1.3 var(--anc-font-heading); text-overflow: ellipsis; }
-.anc-profile__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-profile__facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
 .anc-profile__facts > div { display: flex; flex-direction: column-reverse; padding: 14px 8px; text-align: center; }
 .anc-profile__facts > div + div { box-shadow: inset 1.5px 0 0 var(--anc-line); }
 .anc-profile__facts dt { color: var(--anc-quiet); font-weight: 600; }
 .anc-profile__facts dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .anc-disputed, .anc-profile__owed { margin: -8px 0 0; color: var(--anc-quiet); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
-.anc-profile__owed { color: #A32B18; font-weight: 700; }
+.anc-profile__owed { color: var(--anc-refused); font-weight: 700; }
 .anc-profile__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .anc-profile__tools > .anc-button { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
+.anc-look { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 18px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
+.anc-look > .anc-tabs { width: min(300px, 100%); }
 
 /* ---------- errors players ran into: only for who may read them ---------- */
 .anc-saved-errors p { margin: 0 0 12px; }
 .anc-saved-errors__list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
-.anc-saved-errors__item { padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--anc-line); overflow-wrap: anywhere; }
+.anc-saved-errors__item { padding: 14px 16px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); overflow-wrap: anywhere; }
 .anc-saved-errors__title { margin: 0 0 6px; font: 800 1.05rem/1.3 var(--anc-font-heading); }
 .anc-saved-errors__summary { display: flex; align-items: center; min-height: ${tapTarget}; font-weight: 700; cursor: pointer; }
 .anc-saved-errors__meta { margin: 0; padding-left: 18px; font-size: 0.92rem; }
@@ -62,6 +64,8 @@ export const profileScreenCss = `
   .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
   .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 12px; }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
+  .anc-look { grid-column: 1 / -1; font-size: 0.94rem; }
+  .anc-look > .anc-tabs { flex: 1; }
   .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
   .anc-profile__tools > .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }
 }

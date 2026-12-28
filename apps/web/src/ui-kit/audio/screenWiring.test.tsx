@@ -8,6 +8,7 @@ import { BattleScreen, type FightView } from "../../screens/BattleScreen";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import { ChallengeCall } from "../../screens/ChallengeCall";
+import { LookSwitch } from "../../screens/LookSwitch";
 import type { CaptureView } from "../../screens/captureWords";
 import { Game } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
@@ -1024,6 +1025,23 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(resolveBattleOutcomeAudio("fled")).toBe("escaped");
     expect(resolveBattleOutcomeAudio(null)).toBeNull();
     expect(resolveBattleOutcomeAudio(undefined)).toBeNull();
+  });
+
+  test("choosing a look clicks, and presses that button at once", () => {
+    const fake = createFakeWindow();
+    (globalThis as { window?: unknown }).window = fake;
+    setAudioContext(MockAudioContext);
+    const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
+    const look = mountComponent(() => LookSwitch(), undefined);
+    const button = (name: string) => findElement(look.render(), (el) => el.type === "button" && (el.props as { children?: unknown }).children === name)!.props as { onClick: () => void; "aria-pressed": boolean };
+    for (const [on, off] of [["Dark", "Cream"], ["Cream", "Dark"]] as const) {
+      const before = ctx.oscillators.length;
+      button(on).onClick();
+      expect(ctx.oscillators.length).toBeGreaterThan(before);
+      expect(button(on)["aria-pressed"]).toBe(true);
+      expect(button(off)["aria-pressed"]).toBe(false);
+    }
+    look.unmount();
   });
 
   test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {

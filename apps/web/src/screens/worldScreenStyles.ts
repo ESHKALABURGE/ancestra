@@ -756,7 +756,7 @@ export const worldScreenCss = `
 .anc-legend__thumb { display: block; width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1.5px #2A180C; object-fit: cover; image-rendering: pixelated; }
 .anc-legend__thumb--sprite { background: #EBD5A3; object-fit: contain; }
 .anc-legend__thumb--boss { display: grid; place-items: center; background: var(--anc-color-ember); color: var(--anc-color-gold-bright); }
-.anc-legend__text small { display: block; color: var(--anc-color-ember); font-size: 0.94rem; }
+.anc-legend__text small { display: block; color: var(--anc-alarm); font-size: 0.94rem; }
 .anc-legend__item--blocked .anc-legend__thumb { filter: saturate(0.6) brightness(0.8); }
 .anc-legend-note { margin: 12px 0 0; color: var(--anc-quiet); line-height: 1.35; }
 .anc-legend-note--keys { margin-top: 4px; }
@@ -1230,7 +1230,7 @@ export const worldScreenCss = `
 .anc-overmap-footer, .anc-region-view__footer { display: grid; min-width: 0; gap: 12px; }
 .anc-overmap-footer p, .anc-region-view__footer p { margin: 0; line-height: 1.35; }
 .anc-atlas-legend, .anc-atlas-tip { color: var(--anc-quiet); text-align: center; }
-.anc-overmap-gate-banner, .anc-travel-confirm { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 18px; padding: 14px 18px; border-radius: 16px; background: linear-gradient(#FFF6DC, #F0DDB0); box-shadow: 0 0 0 1.5px var(--anc-line), 0 5px 12px rgba(60, 35, 10, 0.2); font-weight: 700; line-height: 1.35; }
+.anc-overmap-gate-banner, .anc-travel-confirm { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 18px; padding: 14px 18px; border-radius: 16px; background: var(--anc-raised); box-shadow: 0 0 0 1.5px var(--anc-line), 0 5px 12px rgba(60, 35, 10, 0.2); font-weight: 700; line-height: 1.35; }
 .anc-overmap-gate-banner strong { display: block; color: var(--anc-heading); font: 800 1.12rem/1.3 var(--anc-font-heading); }
 .anc-overmap-gate-banner p { margin: 0; }
 .anc-travel-confirm__actions, .anc-travel-routes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); gap: 12px; }

@@ -428,6 +428,15 @@ describe("The profile on one sheet (#124, D-48)", () => {
     expect(read(renderToStaticMarkup(<ProfileScreen />))).toContain("You owe 25 energy. It comes off what you earn next.");
   });
 
+  test("offers the look on your own profile only, with the one that is on pressed", () => {
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "ancestra.look" ? "dark" : null), setItem: () => {} });
+    const profile = buildProfileView({ player: LIVE_ME, lifeSkills: LIVE_TASKS.lifeSkills, isOwn: true });
+    const own = renderToStaticMarkup(<ProfileScreenView profile={profile} onSignOut={() => {}} />);
+    expect(own).toMatch(/role="group"[^>]*><span id="anc-look">Look<\/span>.*aria-pressed="true">Dark<.*aria-pressed="false">Cream</);
+    expect(renderToStaticMarkup(<ProfileScreenView profile={{ ...profile, isOwn: false }} />)).not.toContain("anc-look");
+    vi.unstubAllGlobals();
+  });
+
   test("never says another player's energy, and offers none of your own buttons there", () => {
     serverSays({
       me: LIVE_ME,

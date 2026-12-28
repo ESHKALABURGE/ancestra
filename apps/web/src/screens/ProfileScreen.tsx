@@ -13,6 +13,7 @@ import {
   type DisputedView,
   type ProfileView,
 } from "../ui-kit";
+import { LookSwitch } from "./LookSwitch";
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
 import { SkillPicture } from "./SkillPicture";
@@ -123,6 +124,7 @@ export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenV
             <p className="anc-profile__owed">You owe {formatCount(-energy)} energy. It comes off what you earn next.</p>
           )}
           <div className="anc-profile__tools">
+            <LookSwitch />
             <PhoneTools />
             <WhatsNewButton />
             {onSignOut && (

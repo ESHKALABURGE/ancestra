@@ -13,7 +13,7 @@ export const onboardingCss = `
 .anc-ob-frame .anc-fig { position: relative; display: block; }
 .anc-ob-stage { position: relative; display: grid; min-height: 100%; overflow: clip; box-sizing: border-box; color: #FFF4DC; }
 .anc-ob-title { margin: 0; color: var(--anc-color-gold-bright); font: 800 2.4rem/1.15 var(--anc-font-heading); text-align: center; text-shadow: 0 3px 0 rgba(30, 16, 8, 0.9), 0 0 26px rgba(20, 10, 4, 0.75); }
-.anc-ob-alert { margin: 0; color: #A32B18; font-weight: 700; line-height: 1.35; }
+.anc-ob-alert { margin: 0; color: var(--anc-refused); font-weight: 700; line-height: 1.35; }
 .anc-ob-alert:empty { display: none; }
 /* a class as it stands on the painting: its size comes from --anc-fig */
 .anc-ob-shadow { position: absolute; left: 14%; right: 14%; bottom: 3%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 5, 2, 0.6), transparent); }
@@ -65,7 +65,7 @@ export const onboardingCss = `
 .anc-ob-frame .anc-over__box { width: min(500px, 100%); }
 .anc-ob-sure { --anc-fig: 200; display: grid; justify-items: center; gap: 14px; padding: 22px 26px 26px; text-align: center; }
 .anc-ob-sure.anc-ob-sure h2 { margin: 0; padding: 0; color: var(--anc-heading); font: 800 1.7rem/1.2 var(--anc-font-heading); }
-.anc-ob-sure.anc-ob-sure p { margin: 0; color: var(--anc-color-ink); font-weight: 600; line-height: 1.45; }
+.anc-ob-sure.anc-ob-sure p { margin: 0; color: var(--anc-text); font-weight: 600; line-height: 1.45; }
 .anc-ob-sure .anc-ask__answers { width: 100%; }
 
 /* ---------- the first creature ---------- */

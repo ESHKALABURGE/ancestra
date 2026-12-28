@@ -9,7 +9,7 @@ export const breedingScreenCss = `
 .anc-parent > .anc-fig { position: relative; }
 .anc-parent > .anc-fig::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 1%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, rgba(36, 21, 12, 0.55), transparent); }
 .anc-parent:focus-visible, .anc-nest--egg:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 22px; }
-.anc-parent__hole { display: grid; place-items: center; width: calc(var(--anc-fig) * 0.75px); height: calc(var(--anc-fig) * 0.75px); border-radius: 50%; box-shadow: inset 0 4px 14px rgba(74, 42, 18, 0.45), inset 0 0 0 2px var(--anc-line); color: var(--anc-line); font: 700 2.6rem/1 var(--anc-font-body); }
+.anc-parent__hole { display: grid; place-items: center; width: calc(var(--anc-fig) * 0.75px); height: calc(var(--anc-fig) * 0.75px); border-radius: 50%; box-shadow: inset 0 4px 14px rgba(74, 42, 18, 0.45), inset 0 0 0 2px var(--anc-line); color: var(--anc-mark); font: 700 2.6rem/1 var(--anc-font-body); }
 .anc-parent__bred { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .anc-breed__middle b { font-size: 1.25rem; }
 .anc-breed__middle { display: grid; align-content: center; justify-items: center; gap: 6px; font-size: 1.06rem; line-height: 1.35; }
@@ -27,7 +27,7 @@ export const breedingScreenCss = `
 .anc-breed .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
 .anc-breed .anc-facebtn[data-gray] .anc-face__fig { filter: grayscale(1); opacity: 0.4; }
 .anc-breed .anc-facebtn[aria-disabled="true"]:not([data-gray]) { opacity: 0.55; }
-.anc-nest { position: relative; display: grid; align-content: center; justify-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); font: 700 0.82rem/1.2 var(--anc-font-body); }
+.anc-nest { position: relative; display: grid; align-content: center; justify-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); font: 700 0.82rem/1.2 var(--anc-font-body); }
 .anc-nest--egg { background: radial-gradient(circle at 50% 35%, #6D4A2F, #2D1B10); box-shadow: inset 0 0 0 2px #A0713A; color: #FBEBC4; cursor: pointer; }
 .anc-nest--egg[aria-pressed="true"] { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
 .anc-nest .anc-egg { width: 22px; height: 28px; }

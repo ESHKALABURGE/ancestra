@@ -68,8 +68,8 @@ export const tasksScreenCss = `
 .anc-tk-day__name small { display: block; overflow: hidden; color: var(--anc-quiet); font: 600 1.06rem/1.3 var(--anc-font-body); text-overflow: ellipsis; white-space: nowrap; }
 .anc-tk-day__energy { display: grid; gap: 5px; font: 700 1.06rem/1.3 var(--anc-font-body); }
 .anc-tk-energy { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
-.anc-tk-energy svg { color: #A8640F; }
-@media (hover: hover) { .anc-tk-day:hover .anc-tk-day__name { color: #8A4B08; } .anc-tile:not(.anc-tile--more):hover { transform: translateY(-2px); } }
+.anc-tk-energy svg { color: var(--anc-bolt); }
+@media (hover: hover) { .anc-tk-day:hover .anc-tk-day__name { color: var(--anc-heading-hover); } .anc-tile:not(.anc-tile--more):hover { transform: translateY(-2px); } }
 
 /* one skill */
 .anc-tk-skill { display: flex; flex-direction: column; min-height: 0; padding: 16px 34px 18px; }
@@ -95,9 +95,10 @@ export const tasksScreenCss = `
   padding: 0 20px 0 16px;
   border: 0;
   border-radius: 18px;
-  color: var(--anc-color-ink);
-  background: linear-gradient(#FFFAF0, #F0DCB0);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 0 0 1.5px #B98A4C, 0 4px 0 #B98A4C, 0 8px 10px rgba(74, 42, 18, 0.27);
+  --anc-quiet: var(--anc-quiet-raised);
+  color: var(--anc-text);
+  background: var(--anc-plate);
+  box-shadow: var(--anc-plate-edge);
   font: 700 1.12rem/1.2 var(--anc-font-body);
   text-align: left;
   cursor: pointer;
@@ -106,17 +107,17 @@ export const tasksScreenCss = `
 .anc-plate__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anc-plate__xp, .anc-plate__energy { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .anc-plate__tick { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#2A180C, #4A2E1A); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 2px var(--anc-rim-gold); }
-.anc-plate[aria-pressed="true"] { background: linear-gradient(#FFF3C4, #FFE08A); box-shadow: inset 0 2px 0 var(--anc-color-white), 0 0 0 3px #E0A02E, 0 5px 0 #A86F16, 0 9px 12px rgba(74, 42, 18, 0.33); }
+.anc-plate[aria-pressed="true"] { background: var(--anc-chosen); box-shadow: var(--anc-chosen-edge); }
 .anc-plate[aria-pressed="true"] .anc-plate__tick { background: radial-gradient(#FFE794, #E3A02C); color: var(--anc-rim); }
-.anc-plate:active:not(:disabled), .anc-plate--done { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(44, 74, 24, 0.4), 0 0 0 1.5px #5C9440, 0 1px 0 #5C9440; }
-.anc-plate--done { cursor: default; background: linear-gradient(#DCEBB8, #C8DD9C); color: #2F4720; }
+.anc-plate:active:not(:disabled), .anc-plate--done { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(44, 74, 24, 0.4), 0 0 0 1.5px var(--anc-done-edge), 0 1px 0 var(--anc-done-edge); }
+.anc-plate--done { cursor: default; background: var(--anc-done); color: var(--anc-done-text); }
 .anc-plate--done .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-plate--shut { opacity: 0.5; cursor: default; }
 
 .anc-plate__label small { margin-left: 10px; color: var(--anc-quiet); font: 700 0.94rem/1.2 var(--anc-font-body); }
 .anc-tk-skill .anc-orn small { display: block; color: var(--anc-quiet); font: 700 0.94rem/1.25 var(--anc-font-body); text-align: center; text-transform: none; letter-spacing: 0; }
 /* the ways side by side in one activity: as wide as each other, and a stud on the one you did or picked */
-.anc-tk-branches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 3px; padding: 4px; border-radius: 18px; background: rgba(74, 46, 26, 0.14); box-shadow: inset 0 1px 3px rgba(74, 42, 18, 0.35); }
+.anc-tk-branches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 3px; padding: 4px; border-radius: 18px; background: var(--anc-sunk-tabs); box-shadow: inset 0 1px 3px rgba(74, 42, 18, 0.35); }
 .anc-tk-branches button { position: relative; min-height: 40px; padding: 2px 6px; border: 0; border-radius: 14px; background: none; color: var(--anc-quiet); font: 800 1.02rem/1.1 var(--anc-font-body); cursor: pointer; touch-action: manipulation; }
 .anc-tk-branches button[aria-pressed="true"] { background: linear-gradient(#6D4A2F, #4A2E1A); color: #FFE9B0; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
 .anc-tk-branches button[data-mark]::after { content: ""; position: absolute; top: 4px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #FFF3C4, #E3A02C 45%, #7A4A10); box-shadow: 0 0 0 1.5px #2A180C, 0 1px 2px rgba(0, 0, 0, 0.5); }
@@ -167,8 +168,8 @@ export const tasksScreenCss = `
 .anc-tk-logged__label { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .anc-tk-logged .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-photo-add { gap: 7px; white-space: nowrap; }
-.anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: #3B6A22; white-space: nowrap; }
-.anc-tk-logged .anc-photo-error { grid-column: 1 / -1; color: #8A3518; }
+.anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: var(--anc-added); white-space: nowrap; }
+.anc-tk-logged .anc-photo-error { grid-column: 1 / -1; color: var(--anc-said); }
 .anc-tk-log { min-width: 230px; height: 54px; font-size: 1.3rem; gap: 12px; }
 .anc-tk-log small { font: 800 1.06rem/1 var(--anc-font-body); }
 .anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }

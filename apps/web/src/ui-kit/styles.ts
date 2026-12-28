@@ -238,7 +238,7 @@ html, body {
     radial-gradient(circle at 18% 12%, rgba(251, 243, 222, 0.55) 0%, transparent 48%),
     linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-stone) 32%, var(--anc-color-stone-tile) 100%);
   background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
-  color: ${ink};
+  color: var(--anc-text);
   font-family: var(--anc-font-body);
   line-height: 1.45;
 }
@@ -862,7 +862,7 @@ html, body {
 }
 @media (hover: hover) {
   .anc-button--ghost:hover:not(:disabled) {
-    background: var(--anc-color-parchment-deep);
+    background: var(--anc-ghost-hover);
     border-color: ${ink};
   }
 }
@@ -922,7 +922,7 @@ html, body {
 .anc-textarea:focus {
   outline: none;
   border-color: var(--anc-color-gold-border);
-  background: var(--anc-color-white);
+  background: var(--anc-input-focus);
   box-shadow:
     inset 0 2px 0 rgba(30, 23, 46, 0.1),
     0 0 0 3px var(--anc-color-sunlight);
@@ -963,20 +963,20 @@ html, body {
 .anc-app label,
 .anc-page label {
   font-weight: 700;
-  color: ${ink};
+  color: var(--anc-text);
 }
 .anc-frame [role="alert"],
 .anc-app [role="alert"],
 .anc-page [role="alert"] {
-  color: var(--anc-color-ember);
+  color: var(--anc-alarm);
   font-weight: 700;
 }
 
 .anc-field { display: grid; gap: var(--anc-space-xs); }
 .anc-field + .anc-field { margin-top: var(--anc-space-md); }
-.anc-field__label { font-family: var(--anc-font-heading); font-size: 0.92rem; font-weight: 800; color: ${ink}; }
-.anc-field__hint { margin: 0; font-size: 0.82rem; color: var(--anc-color-ink-soft); }
-.anc-field__error { margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--anc-color-ember); }
+.anc-field__label { font-family: var(--anc-font-heading); font-size: 0.92rem; font-weight: 800; color: var(--anc-text); }
+.anc-field__hint { margin: 0; font-size: 0.82rem; color: var(--anc-hint); }
+.anc-field__error { margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--anc-alarm); }
 .anc-input--error { border-color: var(--anc-color-ember); box-shadow: 0 0 0 2px rgba(181, 64, 47, 0.25); }
 
 /* ==========================================================================
@@ -1728,7 +1728,7 @@ html, body {
   place-items: center;
   padding: 24px 16px;
   background: radial-gradient(ellipse at 50% 30%, #6B4A30, #24160D 75%);
-  color: ${ink};
+  color: var(--anc-text);
   font-family: var(--anc-font-body);
 }
 /* The sheet itself is the shared one (softLook.ts). */
@@ -1743,7 +1743,7 @@ html, body {
 .anc-error-glyph__timber { fill: var(--anc-color-timber); }
 .anc-error-panel__title { margin: 0; font: 800 1.75rem/1.2 var(--anc-font-heading); }
 .anc-error-panel__body { margin: 0; max-width: 34ch; font-size: 1.06rem; text-wrap: balance; }
-.anc-error-panel__reason { width: 100%; margin: 0; padding: 12px 16px; border-radius: 16px; background: rgba(90, 50, 16, 0.14); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.anc-error-panel__reason { width: 100%; margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--anc-sunk-reason); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .anc-error-panel__actions { display: grid; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; }
 .anc-error-panel__actions .anc-button { width: 100%; min-height: 50px; }
 .anc-error-panel__status { margin: 0; font-size: 0.94rem; }

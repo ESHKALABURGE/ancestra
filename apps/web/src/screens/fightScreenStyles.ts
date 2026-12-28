@@ -10,7 +10,7 @@ export const fightScreenCss = `
 .anc-frame .anc-frame__main:has(> .anc-b-shell) { display: grid; min-height: 0; max-width: none; padding: 0; overflow: hidden; }
 .anc-b-shell { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; background: var(--anc-b-painting) center bottom / cover; }
 .anc-b-shell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(13, 8, 6, 0.35), transparent 22%, transparent 58%, rgba(13, 8, 6, 0.75)); pointer-events: none; }
-.anc-b-shell > p[role="status"] { position: absolute; z-index: 40; left: 50%; top: 84px; width: fit-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 24px; transform: translateX(-50%); border-radius: 18px; background: var(--anc-grain), var(--anc-color-parchment-light); box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 10px 20px rgba(0, 0, 0, 0.5); font-weight: 700; }
+.anc-b-shell > p[role="status"] { position: absolute; z-index: 40; left: 50%; top: 84px; width: fit-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 24px; transform: translateX(-50%); border-radius: 18px; background: var(--anc-grain), var(--anc-paper); box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 10px 20px rgba(0, 0, 0, 0.5); font-weight: 700; }
 .anc-b-shell > p[role="status"]:empty { display: none; }
 .anc-b-cost { display: inline-flex; align-items: center; gap: 5px; font: 800 1.12em/1 var(--anc-font-body); }
 .anc-b-shell .anc-button { touch-action: manipulation; }
@@ -145,8 +145,8 @@ export const fightScreenCss = `
 .anc-b-deck--waiting .anc-b-hand .anc-slot__card, .anc-b-deck--waiting .anc-b-hand .anc-mini { filter: brightness(0.55) saturate(0.7); }
 .anc-b-deck--waiting .anc-b-say { position: absolute; bottom: 100%; width: auto; height: auto; margin-bottom: 14px; padding: 8px 26px; overflow: visible; clip-path: none; border-radius: 99px; background: rgba(28, 16, 9, 0.86); box-shadow: 0 0 0 2px var(--anc-rim-gold); }
 .anc-b-shell--going .anc-b-run:has(.anc-ask) { z-index: 40; }
-.anc-b-shell--going .anc-b-run .anc-ask { position: absolute; right: 0; top: 0; width: 440px; padding: 20px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark), 0 16px 30px rgba(0, 0, 0, 0.6); }
-.anc-b-met .anc-b-run .anc-ask { grid-column: 1 / -1; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark); }
+.anc-b-shell--going .anc-b-run .anc-ask { position: absolute; right: 0; top: 0; width: 440px; padding: 20px; background: var(--anc-grain), var(--anc-paper); background-blend-mode: var(--anc-grain-mix); box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark), 0 16px 30px rgba(0, 0, 0, 0.6); }
+.anc-b-met .anc-b-run .anc-ask { grid-column: 1 / -1; background: var(--anc-grain), var(--anc-paper); background-blend-mode: var(--anc-grain-mix); box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark); }
 .anc-b-met .anc-b-run .anc-ask .anc-button { height: auto; min-height: 50px; font-size: 1.06rem; }
 .anc-b-met__choices:has(.anc-ask) { grid-template-columns: 520px; justify-items: center; }
 
@@ -179,7 +179,7 @@ export const fightScreenCss = `
 .anc-b-end__back > .anc-button { min-width: 260px; min-height: 50px; font-size: 1.12rem; }
 /* A question lies over what it is about, so the sheet never grows past the window. */
 .anc-b-end__back { min-height: 50px; }
-.anc-b-end__back .anc-ask, .anc-cap__choice .anc-ask { position: absolute; z-index: 5; bottom: 12px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 3px var(--anc-rim), 0 0 0 5px var(--anc-rim-dark), 0 10px 24px rgba(0, 0, 0, 0.5); }
+.anc-b-end__back .anc-ask, .anc-cap__choice .anc-ask { position: absolute; z-index: 5; bottom: 12px; background: var(--anc-grain), var(--anc-paper); background-blend-mode: var(--anc-grain-mix); box-shadow: 0 0 0 3px var(--anc-rim), 0 0 0 5px var(--anc-rim-dark), 0 10px 24px rgba(0, 0, 0, 0.5); }
 .anc-b-end__back .anc-ask { width: min(520px, calc(100% - 24px)); }
 .anc-cap__choice .anc-ask { left: 10px; right: 10px; width: auto; }
 .anc-b-awards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; margin: 0; padding: 0; list-style: none; }
@@ -188,14 +188,14 @@ export const fightScreenCss = `
 .anc-b-awards .anc-meter { height: 9px; }
 .anc-b-awards li[data-ex] { width: 96px; }
 .anc-b-awards li[data-ex] .anc-square { height: 96px; }
-.anc-b-awards li[data-ex] b { color: #8A5512; font: 800 1rem/1.2 var(--anc-font-heading); }
+.anc-b-awards li[data-ex] b { color: var(--anc-award); font: 800 1rem/1.2 var(--anc-font-heading); }
 
 /* ---------- catching ---------- */
 .anc-cap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; }
 .anc-cap__lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; font-weight: 700; }
 .anc-cap__energy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 99px; background: var(--anc-gold); box-shadow: 0 0 0 2px var(--anc-rim-dark); color: var(--anc-color-ink); font-size: 1.12rem; }
 .anc-cap details { font-weight: 600; }
-.anc-cap summary { color: #7A4A12; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.anc-cap summary { color: var(--anc-link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .anc-cap details:not([open]) p { display: none; }
 .anc-cap details[open] { flex-basis: 100%; max-width: 760px; }
 .anc-cap details p { margin-top: 8px; font-size: 1rem; }
@@ -208,7 +208,7 @@ export const fightScreenCss = `
 .anc-cap__one h3 { margin: 0; color: var(--anc-heading); font: 800 1.12rem/1.25 var(--anc-font-heading); }
 .anc-cap__one > p, .anc-cap__choices { grid-column: 1 / -1; }
 .anc-cap__one[data-state="away"] .anc-fig, .anc-cap__one[data-state="left"] .anc-fig { filter: grayscale(1); opacity: 0.5; }
-.anc-cap__one[data-state="caught"] { background: linear-gradient(rgba(255, 233, 160, 0.75), rgba(255, 211, 90, 0.35)); box-shadow: inset 0 0 0 2.5px #D99A2B, 0 0 22px rgba(255, 180, 50, 0.5); }
+.anc-cap__one[data-state="caught"] { --anc-quiet: var(--anc-quiet-raised); background: var(--anc-caught); box-shadow: inset 0 0 0 2.5px #D99A2B, 0 0 22px rgba(255, 180, 50, 0.5); }
 .anc-cap__mark { display: inline-block; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: #5A4632; color: #F6E3BC; font-size: 0.94rem; }
 .anc-cap__one[data-state="caught"] .anc-cap__mark { background: linear-gradient(#5F9F45, #336B22); color: var(--anc-color-white); }
 .anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(5, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }

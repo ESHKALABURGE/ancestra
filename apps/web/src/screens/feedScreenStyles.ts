@@ -18,10 +18,10 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-fd-row__who { grid-area: who; min-width: 0; overflow: hidden; color: var(--anc-quiet); text-overflow: ellipsis; white-space: nowrap; }
 .anc-fd-row__xp { grid-area: xp; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .anc-fd-row__more { grid-area: more; color: var(--anc-quiet); font-weight: 900; letter-spacing: 1px; text-align: right; }
-.anc-fd-row__said { grid-column: 3 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 10px; color: #8A3518; font-size: 1rem; }
+.anc-fd-row__said { grid-column: 3 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 10px; color: var(--anc-said); font-size: 1rem; }
 .anc-fd-row__said > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anc-fd-row--removed .anc-fd-row__task { text-decoration: line-through; opacity: 0.6; }
-@media (hover: hover) { button.anc-fd-row:hover { background: rgba(255, 255, 255, 0.45); } button.anc-fd-row:hover .anc-fd-row__more { color: var(--anc-heading); } }
+@media (hover: hover) { button.anc-fd-row:hover { background: var(--anc-field-hover); } button.anc-fd-row:hover .anc-fd-row__more { color: var(--anc-heading); } }
 
 .anc-fd-entry { display: grid; gap: 16px; max-width: 560px; padding: 28px 32px; font-size: 1.12rem; line-height: 1.4; }
 .anc-fd-entry__head { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 16px; padding-right: 44px; }
@@ -29,10 +29,10 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-over .anc-fd-entry__head h2 { padding: 0; font-size: 1.5rem; }
 .anc-fd-entry__gave { display: flex; gap: 22px; font-weight: 800; }
 .anc-fd-entry__gave > span { display: inline-flex; align-items: center; gap: 5px; }
-.anc-fd-entry__gave svg { color: #A8640F; }
+.anc-fd-entry__gave svg { color: var(--anc-bolt); }
 .anc-fd-talk { display: grid; gap: 10px; justify-items: start; }
-.anc-fd-talk > p { max-width: 88%; padding: 10px 16px; border-radius: 18px 18px 18px 5px; background: #F3D3BC; overflow-wrap: anywhere; }
-.anc-fd-talk > p.anc-fd-talk__reply { justify-self: end; border-radius: 18px 18px 5px 18px; background: #DCEBB8; }
+.anc-fd-talk > p { max-width: 88%; padding: 10px 16px; border-radius: 18px 18px 18px 5px; background: var(--anc-objected); overflow-wrap: anywhere; }
+.anc-fd-talk > p.anc-fd-talk__reply { justify-self: end; border-radius: 18px 18px 5px 18px; background: var(--anc-answered); }
 .anc-fd-talk b { display: block; color: var(--anc-heading); font-size: 1rem; }
 .anc-fd-entry > .anc-button, .anc-fd-talk > .anc-button { justify-self: start; min-width: 150px; }
 
@@ -47,7 +47,7 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-photo-mark:disabled { opacity: 0.5; cursor: default; }
 .anc-photo-mark:focus-visible { outline: 0; }
 .anc-photo-mark:focus-visible .anc-photo-mark__in { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
-.anc-photo-error { color: #8A3518; font-weight: 700; }
+.anc-photo-error { color: var(--anc-said); font-weight: 700; }
 .anc-fd li > .anc-photo-error { grid-column: 1 / -1; padding: 0 6px 10px 60px; }
 .anc-photo { display: grid; gap: 14px; }
 .anc-photo__frame { display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--anc-hole); box-shadow: 0 0 0 1px #1B1226, 0 0 0 3px #C08A3A, 0 4px 6px rgba(0, 0, 0, 0.4); color: #FBEBC4; }

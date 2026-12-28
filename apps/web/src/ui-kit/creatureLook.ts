@@ -36,8 +36,8 @@ export const creatureLookCss = `
 .anc-skill-card--plain .anc-fact--down > :is(b, i) { color: #A3241A; }
 .anc-fact--fresh { animation: anc-fact-fresh 420ms ease-out; }
 @keyframes anc-fact-fresh { 40% { transform: scale(1.25); } }
-.anc-cause { color: #2B6B22; font-weight: 700; }
-.anc-cause--less { color: #A3241A; }
+.anc-cause { color: var(--anc-good); font-weight: 700; }
+.anc-cause--less { color: var(--anc-bad); }
 .anc-cause > i { font-style: normal; font-size: 0.8em; }
 /* what a skill costs: the crystal, the one big shape on a card. Its size is in one place; the number follows it. */
 .anc-mana { position: absolute; z-index: 9; right: -13px; top: -17px; display: grid; place-items: center; width: var(--anc-mana, 50px); aspect-ratio: 100 / 116; container-type: size; background: var(--anc-crystal) center / contain no-repeat; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)); pointer-events: none; }
@@ -73,8 +73,11 @@ export const creatureLookCss = `
 .anc-minibtn:focus-visible, .anc-slot:focus-visible, .anc-facebtn:focus-visible, .anc-strip:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 18px; }
 .anc-facebtn:focus-visible { border-radius: 50%; }
 
+/* Small pictures with a dark outline, where they lie on a panel and not on a card. */
+.anc-stats svg, .anc-classline > svg, .anc-skillpage__words .anc-fact > svg { filter: var(--anc-icon-rim); }
+
 /* ---------- a tip: read it by pointing ---------- */
-.anc-tip { position: absolute; z-index: 60; display: flex; flex-direction: column; gap: 5px; width: 330px; padding: 14px 18px; border-radius: 16px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 14px 26px rgba(0, 0, 0, 0.7); color: var(--anc-color-ink); font: 600 1.06rem/1.35 var(--anc-font-body); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 120ms; }
+.anc-tip { position: absolute; z-index: 60; display: flex; flex-direction: column; gap: 5px; width: 330px; padding: 14px 18px; border-radius: 16px; background: var(--anc-grain), var(--anc-paper); background-blend-mode: var(--anc-grain-mix); box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 14px 26px rgba(0, 0, 0, 0.7); color: var(--anc-text); font: 600 1.06rem/1.35 var(--anc-font-body); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 120ms; }
 .anc-tip > b { color: var(--anc-heading); font: 800 1.2rem/1.25 var(--anc-font-heading); }
 
 .anc-slot { --anc-gem-size: 14px; position: relative; width: 192px; height: 262px; transition: transform 160ms var(--anc-soft-ease); }
@@ -99,13 +102,13 @@ export const creatureLookCss = `
 .anc-square { --anc-gem-size: 12px; position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 18px; background: #3A1410; color: #FFF4E2; font: 700 0.82rem/1.15 var(--anc-font-body); cursor: pointer; transition: opacity 150ms; }
 .anc-square__art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 .anc-square img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.anc-square--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.6; cursor: default; }
+.anc-square--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); opacity: 0.6; cursor: default; }
 /* only seen in a fight, on no creature of the player: the real picture, faded */
 .anc-square--seen { background: none; box-shadow: inset 0 0 0 2px var(--anc-line); }
 .anc-square--seen .anc-square__art { opacity: 0.4; filter: saturate(0.35); }
 .anc-square--seen .anc-rarity { opacity: 0.6; }
 /* not discovered: the "?" of a fight, carved into the page */
-.anc-square--hidden { opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(160, 113, 58, 0.35), inset 0 4px 10px rgba(122, 78, 30, 0.15); color: rgba(134, 90, 42, 0.5); font: 800 1.5rem/1 var(--anc-font-heading); cursor: pointer; }
+.anc-square--hidden { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--anc-carved-line), inset 0 4px 10px var(--anc-hollow); color: var(--anc-carved); font: 800 1.5rem/1 var(--anc-font-heading); cursor: pointer; }
 .anc-square--hidden .anc-tip { left: 50%; bottom: calc(100% + 12px); gap: 0; width: max-content; padding: 8px 14px; transform: translateX(-50%); font-size: 1rem; }
 .anc-square--hidden .anc-tip > b { font-size: 1.06rem; }
 .anc-square--hidden:nth-child(5n + 1) .anc-tip { left: 0; transform: none; }
