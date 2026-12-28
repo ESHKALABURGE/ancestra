@@ -30,7 +30,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 ### 2.1 The skills
 
 - **All 150 skills are new:** a new name, power and story.
-- **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five. The AI picks four of them and writes a skill that suits each one, so a picture of wings gets a skill that makes sense for wings. The fifth picture stays in the practice world only.
+- **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five. The AI picks four of them, or uses the four that Jasper has redrawn (section 5), and writes a skill that suits each one, so a picture of wings gets a skill that makes sense for wings. The fifth picture stays in the practice world only.
 - **The 30 rare skills get new pictures** (section 2.3).
 - **They follow Jason's written rules:** `content/classes/README.md` ("Rules for designing a skill") and, for the stories, `docs/design/creatures.md` section 1.6. For example, no two skills do the same thing, Emberoth's damage over time is always burn and Noctharn's is always poison.
 - **The spread stays.** For each body part of each class: two common, two uncommon and one rare (`docs/design/creatures.md` section 8). What the rare one is, is generated.
@@ -93,11 +93,16 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 | Step | What it is | Why it comes before the seed |
 |---|---|---|
 | 1. The style (#523) | The look of the creatures, the picture sizes, the seven bodies, and where each part attaches to each body | Every step below follows it |
-| 2. The 150 parts (#524) | Every body part, and the card pictures if their style changes too | The AI picks 120 of today's pictures for the new common and uncommon skills (section 2.1) |
+| 2. The parts and the card pictures (#524) | Each skill has a body part and a card picture. Both are in the same style | The 120 common and uncommon skills of Season 1 use these pictures (section 2.1) |
 | 3. The recipe and its check (#525) | How the 30 rare pictures are made in that style, tried on the practice world | The 30 rare pictures have to match the 120 others, and nobody looks at them |
 | 4. The screens (#522) | They draw what the server sends | Otherwise the new world cannot be shown |
 | 5. The map tiles (#294) | A picture for each tile type of each region | The new maps are built from them |
 | 6. The rehearsal (#518) | A throwaway world with all of the above | It shows what does not fit while it can still be changed |
+
+**All 150 or only 120?** Season 1 uses four of the five pictures for each body part of each class, so 120 of the 150. Jasper chooses:
+
+- **Redraw all 150:** the AI picks which 120 it uses.
+- **Redraw 120, four for each body part of each class:** less work before 1 January. The AI uses exactly those, and the other 30 keep today's style in the practice world.
 
 **After the seed has run,** the creature style, the picture sizes and the places where parts attach stay as they are. The 30 rare pictures are secret, so nobody could redraw them to match a new style. Screens, tiles, animations, music and effects can still change.
 
@@ -110,7 +115,11 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 Until this is done, anything new that is tied to one map or one skill will have to be done again. Please build new landmarks and skill art so that they can be moved.
 
-**A suggestion about skill animations.** Whether to add more, and how, is for Jasper's side to decide, and the seed does not wait for it. A skill's picture can stay while everything it does changes: one that hits a single enemy today may hit the whole enemy team in Season 1, or it may heal, shield or poison instead. Today's animations are drawn for each class and not for each skill, so they keep working. If there will be more, tying them to what a skill does and whom it hits would keep them working too, and tying one to a single skill would not.
+**Skill animations need no new art for each skill, and the seed does not wait for them.** This is the way Jasper's side proposed: an animation belongs to one of the 13 effects, never to a skill. The 13 effects stay the same, so a generated skill has its animation the moment it exists, and nobody has to see the secret world first.
+
+- The server sends each skill's effects and whom it hits, and the screen plays the animation that fits.
+- The colours and shapes can come from the class, as they do today, and the skill's own picture can appear in it. So two skills with the same effect can still look different.
+- More animations can be added at any time, also after Season 1 has opened.
 
 ## 6. Checking a world that nobody has seen
 

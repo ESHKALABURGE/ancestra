@@ -25,7 +25,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 | Before | Done when | Cards |
 |---|---|---|
 | Seed | The style of the creatures is decided and written down, and the seven bodies are drawn in it | #523 |
-| Seed | The 150 body parts are drawn in that style | #524 |
+| Seed | The body parts and the card pictures are drawn in that style: all 150 of each, or the 120 that Season 1 uses | #524 |
 | Seed | The recipe for the rare art is written in that style, and Jasper has tried it on the practice world | #525 |
 | Seed | The screens draw the world the server sends, with nothing about it written into them | #522 |
 | Seed | The map tiles are drawn | #294 |
