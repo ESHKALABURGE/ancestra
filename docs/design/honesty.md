@@ -36,6 +36,7 @@ Already fixed by the group: everyone sees every ticked task in one shared feed. 
 
 - **The player who ticked a task can remove it at any time**, however old it is. Nobody else can.
 - **The feed shows that it was removed** (#121).
+- **Changing a tick to a bigger task on the same day is not removing it** (`docs/design/economy.md` section 3.1). It stays the same entry, and an objection to it stays open.
 - A removed task cannot be brought back. If its day is not over, the player can tick the same task again. That is a new entry, which can be objected to like any other.
 
 **What removing takes back:**

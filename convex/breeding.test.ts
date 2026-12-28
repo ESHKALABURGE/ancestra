@@ -641,7 +641,7 @@ async function removeTick(t: Game, taskId: string) {
 async function justUnlocked(t: Game) {
   const { person: tala, pair } = await breeder(t, "tala");
   await setTotalLevel(t, "tala", UNLOCKS.breeding.level - 1);
-  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
   const { eggId } = await tala.mutation(api.breeding.start, pair);
   const nest = async () => (await tala.query(api.breeding.nests, {}))!.nests[0].egg!;
   return { tala, pair, eggId, nest };
@@ -671,26 +671,26 @@ test("an egg pauses each time breeding is locked, and carries on with the time i
 
   // Locked after 10 hours, with 14 to go. Its first hatch time comes and goes, and it stays an egg.
   vi.setSystemTime(NOON + 10 * HOUR);
-  await removeTick(t, "sample-golf");
+  await removeTick(t, "golf-few-holes");
   expectAt((await nest()).pausedWithLeft!, HATCH - 10 * HOUR);
   vi.setSystemTime(NOON + 30 * HOUR);
   expectAt((await nest()).pausedWithLeft!, HATCH - 10 * HOUR);
   await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
 
   // Open again 20 hours later, so it hatches 20 hours later. Another tick changes nothing.
-  await tala.mutation(api.tasks.tick, { taskId: "sample-tennis" });
-  await tala.mutation(api.tasks.tick, { taskId: "sample-cooking" });
+  await tala.mutation(api.tasks.tick, { taskId: "tennis-singles" });
+  await tala.mutation(api.tasks.tick, { taskId: "cooking-simple" });
   expect(await nest()).toMatchObject({ pausedWithLeft: null });
   expectAt((await nest()).hatchesAt, NOON + HATCH + 20 * HOUR);
 
   // Removing one of the two leaves breeding open. Removing the other locks it for 5 hours more.
   vi.setSystemTime(NOON + 35 * HOUR);
-  await removeTick(t, "sample-cooking");
+  await removeTick(t, "cooking-simple");
   expect(await nest()).toMatchObject({ pausedWithLeft: null });
-  await removeTick(t, "sample-tennis");
+  await removeTick(t, "tennis-singles");
   expectAt((await nest()).pausedWithLeft!, 9 * HOUR);
   vi.setSystemTime(NOON + 40 * HOUR);
-  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
   const { hatchesAt } = await nest();
   expectAt(hatchesAt, NOON + HATCH + 25 * HOUR);
 
@@ -705,7 +705,7 @@ test("an egg that had hatched before breeding locked can still be collected whil
   const t = emptyGame();
   const { tala, pair, eggId, nest } = await justUnlocked(t);
   vi.setSystemTime(HATCHED);
-  await removeTick(t, "sample-golf");
+  await removeTick(t, "golf-few-holes");
 
   expect(await nest()).toMatchObject({ pausedWithLeft: null });
   await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(LOCKED);
@@ -717,10 +717,10 @@ test("a lock that was over before the egg was started does not slow it down", as
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
   await setTotalLevel(t, "tala", UNLOCKS.breeding.level - 1);
-  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
-  await removeTick(t, "sample-golf");
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await removeTick(t, "golf-few-holes");
   vi.setSystemTime(NOON + 2 * HOUR);
-  await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
 
   const { hatchesAt } = await tala.mutation(api.breeding.start, pair);
   expectAt((await tala.query(api.breeding.nests, {}))!.nests[0].egg!.hatchesAt, hatchesAt);

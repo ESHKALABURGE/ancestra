@@ -1,5 +1,6 @@
 import type { CreatureSkill } from "../packages/contracts/src/index.ts";
 import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
+import type { BossLimits } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { PLACEHOLDER_BOSS, PLACEHOLDER_BOSS_SKILL } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
 
 // FOR TESTS ONLY. NOT REAL GAME CONTENT.
@@ -10,6 +11,8 @@ import { PLACEHOLDER_BOSS, PLACEHOLDER_BOSS_SKILL } from "../packages/game-rules
 //   import { vi } from "vitest";
 //   vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 //   vi.mock("./bossEncounters", async () => ({ BOSS_ENCOUNTERS: (await import("./test.bossEncounters")).TEST_BOSS_ENCOUNTERS }));
+//   vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+//     (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal()));
 //
 // Convex leaves out any file with two dots in its name, so this one is never part of the running game.
 
@@ -28,6 +31,22 @@ export const TEST_BOSS_IDS = {
   /** A boss entry that can be read, and is outside the public limits: its sharpness is too low. */
   outsideLimits: "test-boss-outside-limits",
 } as const;
+
+/**
+ * Wider than the limits of a real boss, which are about real skills. The bosses here are made up to be won or lost at
+ * once, or to be one creature short, so a test about fighting never has to change with the real limits.
+ */
+export const withTestBossLimits = <M extends { STARTING_BOSS_LIMITS: BossLimits }>(real: M): M => ({
+  ...real,
+  STARTING_BOSS_LIMITS: {
+    ...real.STARTING_BOSS_LIMITS,
+    fewestEscorts: 1,
+    mostSharpness: 1,
+    leastGroupStrength: 0,
+    ownSkillNumberTimes: 2,
+    leastExValue: 0,
+  },
+});
 
 const [boss, ...escorts] = PLACEHOLDER_BOSS.creatures;
 const [blueEscort] = escorts;

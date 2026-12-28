@@ -11,10 +11,15 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
     for (const activity of new Set(data.tasks.map((task) => task.activity))) {
       if (!openFromTheStart.has(activity)) problems.push(`${path}: "${activity}" has no task that is open from level 1`);
     }
+    for (const task of data.tasks) {
+      const isDaily = task.rhythm === "daily";
+      if (isDaily && task.days !== undefined) problems.push(`${path}: task "${task.id}": a daily task cannot have days`);
+      if (!isDaily && task.days === undefined) problems.push(`${path}: task "${task.id}": a ${task.rhythm} task has to say how many days`);
+    }
   }
   // Without the economy file, or without any skill file, there is nothing to compare.
   if (!economy || !skills.length) return problems;
-  const rewards = economy.taskRewards ?? {};
+  const rewards = economy.taskRewards;
 
   const ids = new Set(skills.flatMap(({ data }) => data.tasks.map((task) => task.id)));
   for (const id of Object.keys(rewards)) {

@@ -4,7 +4,7 @@ import economy from "../content/economy.json";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { emptyGame, newPlayer } from "./test.setup";
-import { gateOf, hasUnlock, regionsOpenTo, requireUnlock, UNLOCKS } from "./unlocks";
+import { gateOf, hasUnlock, regionsOpenTo, requireUnlock, timesBelow, UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
 type Game = ReturnType<typeof emptyGame>;
@@ -102,4 +102,18 @@ test("every gated region file names an unlock that has a level", async () => {
   }
   const isOpen = await t.run((ctx) => regionsOpenTo(ctx, { ...saved, bossesBeaten: ["region-2-boss"] }).then((f) => WORLD.map(f)));
   expect(isOpen).toEqual([true, true, false]);
+});
+
+test("a level that a swap brings back counts as lost until the moment of the swap", async () => {
+  const t = emptyGame();
+  await newPlayer(t, "tala");
+  const saved = await player(t);
+  const daily = { playerId: saved._id, lifeSkillId: "running", rhythm: "daily", day: "2026-12-28", period: "2026-12-28", energy: 0 } as const;
+  await t.run(async (ctx) => {
+    // Level 2 takes 45 XP. The stretch had it, and is removed at 200. The run of 40 only gets there once it is changed at 300.
+    await ctx.db.insert("activityLogs", { ...daily, taskId: "stretch", xp: 45, loggedAt: 100, removedAt: 200 });
+    await ctx.db.insert("activityLogs", { ...daily, taskId: "run", xp: 60, loggedAt: 110, swaps: [{ at: 300, xp: 20 }] });
+    await ctx.db.insert("playerLifeSkills", { playerId: saved._id, lifeSkillId: "running", xp: 60 });
+  });
+  expect(await t.run((ctx) => timesBelow(ctx, saved, 6))).toEqual([{ from: 200, until: 300 }]);
 });

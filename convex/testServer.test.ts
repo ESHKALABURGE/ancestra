@@ -28,7 +28,7 @@ test("a player reaches exactly the level that opens each thing, and nobody else 
 test("a task ticked before is kept, and removing it loses the level again", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
-  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   await raise(t, "tala", UNLOCKS.breeding.level);
   const breedingOpen = async () => (await tala.query(api.unlocks.list, {}))!.unlocks.find(({ id }) => id === "breeding")!.reached;
   expect(await breedingOpen()).toBe(true);
