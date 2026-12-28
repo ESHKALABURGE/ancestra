@@ -1,9 +1,9 @@
 import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
-import { BODY_PARTS, creatureClassSchema, type Economy, economySchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, type Economy, economySchema, lifeSkillFileSchema, questFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { sideEntranceProblems } from "./entrance-checks.ts";
-import { taskProblems } from "./task-checks.ts";
+import { questProblems, taskProblems } from "./task-checks.ts";
 
 export interface ContentFile {
   /** Where it is inside content/, for example "regions/region-1.json". */
@@ -22,6 +22,7 @@ const SHAPES = {
   regions: regionSchema,
   classes: creatureClassSchema,
   skills: lifeSkillFileSchema,
+  quests: questFileSchema,
 } satisfies Record<string, z.ZodType>;
 type Folder = keyof typeof SHAPES;
 type Parsed = { [F in Folder]: { path: string; data: z.infer<(typeof SHAPES)[F]> }[] };
@@ -29,7 +30,7 @@ type Parsed = { [F in Folder]: { path: string; data: z.infer<(typeof SHAPES)[F]>
 export function checkContent(files: ContentFile[]): CheckResult {
   const problems: string[] = [];
   const unchecked: string[] = [];
-  const parsed: Parsed = { regions: [], classes: [], skills: [] };
+  const parsed: Parsed = { regions: [], classes: [], skills: [], quests: [] };
   let economy: Economy | undefined;
 
   for (const { path, text } of files) {
@@ -83,7 +84,11 @@ export function checkContent(files: ContentFile[]): CheckResult {
     }
   };
   unique("place in the world", parsed.regions.map(({ path, data }) => ({ path, key: `${data.cell.x},${data.cell.y}` })));
-  unique("task id", parsed.skills.flatMap(({ path, data }) => data.tasks.map((t) => ({ path, key: t.id }))));
+  // The activity log keeps both under one name, so a quest may not have the id of a task.
+  unique("task id", [
+    ...parsed.skills.flatMap(({ path, data }) => data.tasks.map((t) => ({ path, key: t.id }))),
+    ...parsed.quests.flatMap(({ path, data }) => data.quests.map((q) => ({ path, key: q.id }))),
+  ]);
   unique("skill id", parsed.classes.flatMap(({ path, data }) => data.skills.map((s) => ({ path, key: s.id }))));
   const bosses = parsed.regions.flatMap(({ path, data }) => data.maps.flatMap((m) => (m.boss ? [{ path, key: m.boss.bossRef }] : [])));
   unique("boss", bosses);
@@ -102,7 +107,7 @@ export function checkContent(files: ContentFile[]): CheckResult {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
     }
   }
-  problems.push(...taskProblems(parsed.skills, economy));
+  problems.push(...taskProblems(parsed.skills, economy), ...questProblems(parsed.quests, economy));
   problems.push(...sideEntranceProblems(parsed.regions));
   // A new player's first creature is drawn from the common skills of the class they pick (#48).
   for (const { path, data } of parsed.classes) {

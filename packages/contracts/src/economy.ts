@@ -36,6 +36,8 @@ export const economySchema = z
     worldMovement: z.looseObject({ movesPerEnergy: z.number().positive(), runAwayMoves: z.number().positive() }).optional(),
     /** What each real-life task pays, by task id. The content check ties it to content/skills/. */
     taskRewards: z.record(z.string(), rewardSchema),
+    /** The XP of each quest, by quest id. A quest never pays energy (D-52), so there is no place for it here. */
+    questRewards: z.record(z.string(), price),
     energyCosts: z.looseObject({
       walkStep: price,
       runAway: price,

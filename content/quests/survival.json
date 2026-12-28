@@ -1,0 +1,10 @@
+{
+  "id": "survival",
+  "quests": [
+    { "id": "survival-first-outdoors", "lifeSkillId": "survival", "label": "First visit to a park, beach or forest", "whatCounts": "At least half an hour, at any time of the day or night. Sitting there counts.", "opensAtLevel": 1 },
+    { "id": "survival-first-new-food", "lifeSkillId": "survival", "label": "First new fruit or vegetable", "whatCounts": "One you had never eaten, or not for a year. Fresh, frozen or from a tin.", "opensAtLevel": 10 },
+    { "id": "survival-first-check-up", "lifeSkillId": "survival", "label": "First check-up", "whatCounts": "Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which.", "opensAtLevel": 18 },
+    { "id": "survival-first-two-days-no-sugary-drinks", "lifeSkillId": "survival", "label": "First two days in a row without sugary drinks", "whatCounts": "Any two days. Tick it at the end of the second one. A drink you need for your health does not break it.", "opensAtLevel": 33 },
+    { "id": "survival-first-no-screens", "lifeSkillId": "survival", "label": "First three hours without a screen before sleep", "whatCounts": "Before your main sleep, whenever that is. Calls you have to take do not break it.", "opensAtLevel": 42 }
+  ]
+}
