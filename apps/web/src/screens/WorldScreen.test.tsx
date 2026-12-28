@@ -24,7 +24,7 @@ import {
   type WorldOverlay,
   type WorldScreenProps,
 } from "./WorldScreen";
-import { BIOME_META, resolveBiomeId } from "./worldScreenStyles";
+import { BIOME_META, resolveBiomeId, worldScreenCss } from "./worldScreenStyles";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -898,4 +898,139 @@ test("connected autotiling renders all 3 launch biomes with zero em dashes and c
   expect(northCellButtons["Step north to tile 8, 7"]).toBeDefined();
   northCellButtons["Step north to tile 8, 7"]();
   expect(moved).toEqual(["up"]);
+});
+
+test("World Overmap renders boxless Tolkien-style cartographic lettering with zero opaque label rects (#490)", () => {
+  serverSays({ here: here(false), fight: null, world: sampleWorldMap });
+  const html = renderToStaticMarkup(<WorldScreen initialOverlay="atlas" />);
+
+  // Dedicated SVG cartographic lettering layer covers all 9 territories with data-lotr-label="true".
+  const lotrLayerMatch = html.match(/<g class="anc-overmap-lotr-labels"[\s\S]*?<\/svg>/);
+  expect(lotrLayerMatch).not.toBeNull();
+  const lotrLayerHtml = lotrLayerMatch![0];
+
+  const lotrLabels = lotrLayerHtml.match(/data-lotr-label="true"/g) ?? [];
+  expect(lotrLabels).toHaveLength(9);
+
+  // Zero opaque <rect> wrapper boxes anywhere inside the Tolkien cartographic label layer.
+  expect(lotrLayerHtml).not.toContain("<rect");
+  expect(lotrLayerHtml).toContain('data-lotr-state="open" data-lotr-region="wakeshore"');
+  expect(lotrLayerHtml).toContain('data-lotr-state="open" data-lotr-region="cinderback"');
+  expect(lotrLayerHtml).toContain('data-lotr-state="locked" data-lotr-region="underglow"');
+  expect(lotrLayerHtml).toContain('class="anc-lotr-name anc-lotr-name--open"');
+  expect(lotrLayerHtml).toContain('class="anc-lotr-name anc-lotr-name--locked"');
+  expect(lotrLayerHtml).toContain('class="anc-lotr-name anc-lotr-name--uncharted"');
+  expect(lotrLayerHtml).toContain("anc-lotr-compass-diamond");
+  expect(lotrLayerHtml).toContain("anc-lotr-boss-crown");
+
+  // Hover sync lifts the hovered territory and glows its Tolkien lettering cleanly.
+  const hoveredHtml = renderToStaticMarkup(
+    <WorldAtlasView
+      world={sampleWorldMap}
+      inContest={false}
+      zoomedRegionId={null}
+      inspectedLockedId={null}
+      going={null}
+      message={null}
+      hoveredTerritoryKey="1,1"
+      onSelectRegion={() => {}}
+      onBackToOvermap={() => {}}
+      onInspectLocked={() => {}}
+      onChooseTravel={() => {}}
+      onConfirmTravel={() => {}}
+      onCancelTravel={() => {}}
+    />,
+  );
+  expect(hoveredHtml).toContain("anc-territory--hovered");
+  expect(hoveredHtml).toContain("anc-lotr-label--hovered");
+
+  // Stylesheet uses Cinzel antique serif with crisp SVG paint-order: stroke dark-ink halo and zero boxes.
+  expect(worldScreenCss).toContain('font-family: "Cinzel", Georgia, serif');
+  expect(worldScreenCss).toContain("paint-order: stroke");
+  expect(worldScreenCss).toContain("fill: #FFF8E6");
+  expect(worldScreenCss).toContain("stroke: rgba(24, 15, 8, 0.92)");
+  expect(worldScreenCss).toContain("background: transparent");
+  expect(html).not.toContain("—");
+  expect(hoveredHtml).not.toContain("—");
+});
+
+test("Daylight Shrine carved parchment and brass fast-travel buttons render in Overmap strip and Region zoom-in (#490)", () => {
+  const richMaps = Array.from({ length: 9 }, (_, i) => ({
+    map: { x: i % 3, y: Math.floor(i / 3) },
+    boss: i === 2,
+    visited: i === 0 || i === 2 || i === 4,
+    travelCost: i === 0 ? 5 : i === 2 ? 10 : null,
+  }));
+  const richWorld: NonNullable<World> = {
+    at: { region: { x: 1, y: 1 }, map: { x: 1, y: 1 } },
+    regions: [
+      { id: "wakeshore", label: "Wakeshore", cell: { x: 1, y: 1 }, open: true, gate: null, closedUntil: null, maps: richMaps },
+      { id: "cinderback", label: "Cinderback", cell: { x: 0, y: 1 }, open: true, gate: null, closedUntil: null, maps: richMaps },
+    ],
+  };
+
+  // Overmap Quick Travel strip renders Daylight Shrine carved parchment buttons with energy coin badges.
+  const macroHtml = renderToStaticMarkup(
+    <WorldAtlasView
+      world={richWorld}
+      inContest={false}
+      zoomedRegionId={null}
+      inspectedLockedId={null}
+      going={null}
+      message={null}
+      onSelectRegion={() => {}}
+      onBackToOvermap={() => {}}
+      onInspectLocked={() => {}}
+      onChooseTravel={() => {}}
+      onConfirmTravel={() => {}}
+      onCancelTravel={() => {}}
+    />,
+  );
+  expect(macroHtml).toContain('data-shrine-quicktravel="true"');
+  expect(macroHtml).toContain('data-shrine-travel-btn="quick"');
+  expect(macroHtml).toContain("anc-shrine-travel-btn");
+  expect(macroHtml).toContain("anc-shrine-travel-btn--boss");
+  expect(macroHtml).toContain("anc-shrine-energy-coin");
+  expect(macroHtml).toContain(">5E<");
+  expect(macroHtml).toContain(">10E<");
+  expect(macroHtml).not.toContain("—");
+
+  // Region Zoom-In renders carved timber Back to World Map button, active compass-star tile, Boss trim, visited travel tiles, and unvisited stone cells.
+  const regionHtml = renderToStaticMarkup(
+    <WorldAtlasView
+      world={richWorld}
+      inContest={false}
+      zoomedRegionId="wakeshore"
+      inspectedLockedId={null}
+      going={{ region: { x: 1, y: 1 }, regionLabel: "Wakeshore", map: { x: 2, y: 0 }, cost: 10 }}
+      message={null}
+      onSelectRegion={() => {}}
+      onBackToOvermap={() => {}}
+      onInspectLocked={() => {}}
+      onChooseTravel={() => {}}
+      onConfirmTravel={() => {}}
+      onCancelTravel={() => {}}
+    />,
+  );
+  expect(regionHtml).toContain('data-shrine-back-btn="true"');
+  expect(regionHtml).toContain("anc-shrine-back-btn");
+  expect(regionHtml).toContain("Back to World Map");
+  expect(regionHtml).toContain('data-shrine-travel-btn="tile"');
+  expect(regionHtml).toContain('data-shrine-travel-btn="confirm"');
+  expect(regionHtml).toContain("anc-region-tile--current");
+  expect(regionHtml).toContain("anc-region-tile__compass-star");
+  expect(regionHtml).toContain("anc-region-tile--boss");
+  expect(regionHtml).toContain("anc-region-tile--selected");
+  expect(regionHtml).toContain("anc-region-tile--mist");
+  expect(regionHtml).toContain("anc-shrine-energy-coin");
+  expect(regionHtml).toContain("Travel (5 energy)");
+  expect(regionHtml).toContain("Travel (10 energy)");
+  expect(regionHtml).toContain("Travel to map 3, 1 of Wakeshore for 10 energy?");
+  expect(regionHtml).not.toContain("—");
+
+  // Stylesheet uses warm cream-parchment, carved walnut borders, and gilded hover accents.
+  expect(worldScreenCss).toContain("#FDF6E3");
+  expect(worldScreenCss).toContain("#EFE0BC");
+  expect(worldScreenCss).toContain("#4A311E");
+  expect(worldScreenCss).toContain("#F5C242");
 });
