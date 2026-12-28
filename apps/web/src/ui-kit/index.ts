@@ -122,6 +122,24 @@ export {
 export { ClassBadge, type ClassBadgeProps, type ClassBadgeSize } from "./ClassBadge";
 export { RpgModal, type RpgModalProps, type RpgModalSize } from "./RpgModal";
 export {
+  HowToPlayGuide,
+  GuideTriggerIcon,
+  GUIDE_TABS,
+  DAILY_LOOP_STEPS,
+  CLASS_ADVANTAGE_CIRCLE,
+  nextGuideTabId,
+  prevGuideTabId,
+  isGuideEscapeKey,
+  attachGuideEscape,
+  type GuideTabId,
+  type GuideTip,
+  type GuideTab,
+  type GuideKeyEventLike,
+  type GuideKeydownHostLike,
+  type HowToPlayGuideProps,
+} from "./HowToPlayGuide";
+export { howToPlayCss } from "./howToPlayStyles";
+export {
   RpgField,
   RpgInput,
   RpgSelect,

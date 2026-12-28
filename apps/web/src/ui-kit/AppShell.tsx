@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { HowToPlayGuide } from "./HowToPlayGuide";
 import { NavBar, PRIMARY_DESTINATIONS, type NavItem } from "./NavBar";
 import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
@@ -21,7 +22,10 @@ export function destinationLabel(id: string): string | undefined {
 }
 
 /** Player numbers for the header. Every field is optional: a missing one shows "—". */
-export type AppStatus = Omit<StatusBarProps, "activeId" | "onOpenNotifications" | "onOpenProfile" | "className">;
+export type AppStatus = Omit<
+  StatusBarProps,
+  "activeId" | "guideOpen" | "onOpenGuide" | "onOpenNotifications" | "onOpenProfile" | "className"
+>;
 
 export const MAIN_CONTENT_ID = "anc-main";
 
@@ -99,6 +103,12 @@ export interface AppShellProps {
   sidebarCollapsed?: boolean;
   /** Called whenever the desktop sidebar collapses or expands. */
   onSidebarCollapsedChange?: (collapsed: boolean) => void;
+  /** Initial How to Play guide open state when uncontrolled (defaults to false). */
+  defaultGuideOpen?: boolean;
+  /** Controlled How to Play guide open state. */
+  guideOpen?: boolean;
+  /** Called whenever the How to Play guide opens or closes. */
+  onGuideOpenChange?: (open: boolean) => void;
   children?: ReactNode;
 }
 
@@ -111,6 +121,9 @@ export interface AppShellViewProps {
   fullBleed?: boolean;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  guideOpen?: boolean;
+  onOpenGuide?: () => void;
+  onCloseGuide?: () => void;
   children?: ReactNode;
 }
 
@@ -124,6 +137,9 @@ export function AppShellView({
   fullBleed = false,
   sidebarCollapsed = false,
   onToggleSidebar,
+  guideOpen = false,
+  onOpenGuide,
+  onCloseGuide,
   children,
 }: AppShellViewProps) {
   return (
@@ -137,6 +153,8 @@ export function AppShellView({
           <StatusBar
             {...status}
             activeId={activeId}
+            guideOpen={guideOpen}
+            onOpenGuide={onOpenGuide}
             onOpenNotifications={onNavigate ? () => onNavigate("notifications") : undefined}
             onOpenProfile={onNavigate ? () => onNavigate("profile") : undefined}
           />
@@ -150,6 +168,7 @@ export function AppShellView({
       >
         {children}
       </PageFrame>
+      {guideOpen && <HowToPlayGuide open onClose={onCloseGuide} />}
     </>
   );
 }
@@ -169,11 +188,17 @@ export function AppShell({
   defaultSidebarCollapsed = false,
   sidebarCollapsed: controlledCollapsed,
   onSidebarCollapsedChange,
+  defaultGuideOpen = false,
+  guideOpen: controlledGuideOpen,
+  onGuideOpenChange,
   children,
 }: AppShellProps) {
   const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultSidebarCollapsed);
+  const [uncontrolledGuideOpen, setUncontrolledGuideOpen] = useState(defaultGuideOpen);
   const isControlled = controlledCollapsed !== undefined;
   const sidebarCollapsed = isControlled ? controlledCollapsed : uncontrolledCollapsed;
+  const isGuideControlled = controlledGuideOpen !== undefined;
+  const guideOpen = isGuideControlled ? controlledGuideOpen : uncontrolledGuideOpen;
 
   const toggleSidebar = useCallback(() => {
     if (isControlled) {
@@ -184,6 +209,19 @@ export function AppShell({
     setUncontrolledCollapsed(next);
     onSidebarCollapsedChange?.(next);
   }, [controlledCollapsed, isControlled, onSidebarCollapsedChange, uncontrolledCollapsed]);
+
+  const setGuideOpen = useCallback(
+    (next: boolean) => {
+      if (!isGuideControlled) {
+        setUncontrolledGuideOpen(next);
+      }
+      onGuideOpenChange?.(next);
+    },
+    [isGuideControlled, onGuideOpenChange],
+  );
+
+  const openGuide = useCallback(() => setGuideOpen(true), [setGuideOpen]);
+  const closeGuide = useCallback(() => setGuideOpen(false), [setGuideOpen]);
 
   useEffect(() => {
     if (focusMode || typeof window === "undefined") return;
@@ -200,6 +238,9 @@ export function AppShell({
       fullBleed={fullBleed}
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={toggleSidebar}
+      guideOpen={guideOpen}
+      onOpenGuide={openGuide}
+      onCloseGuide={closeGuide}
     >
       {children}
     </AppShellView>
