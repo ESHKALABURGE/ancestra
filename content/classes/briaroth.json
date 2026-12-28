@@ -1,7 +1,7 @@
 {
   "id": "briaroth",
   "name": "Briaroth",
-  "theme": "Seed. Descended from the traveler who planted seeds. It traps enemies: it slows them or costs them a turn.",
+  "theme": "Seed. Briaroth planted a few seeds every day in the bare ground, long before anything grew. Their descendants still have that patience: they trap enemies by slowing them or costing them a turn.",
   "bonus": {
     "health": 10
   },
@@ -16,6 +16,7 @@
       "target": "oneEnemy",
       "description": "Scatters sticky seeds that slow one enemy, while this creature heals each turn. It heals much more if that enemy was already slowed.",
       "exDescription": "The seeds grow, so the healing lasts one more turn.",
+      "originStory": "Briaroth carried seeds in their cap, and some always stuck to whoever walked by. That is how the first burrs got around.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 33, "turns": 3 },
         { "effect": "recovery", "strength": 49, "turns": 3 }
@@ -36,6 +37,7 @@
       "target": "oneEnemy",
       "description": "Sleepy leaves make one enemy miss its next turn, while this creature heals each turn.",
       "exDescription": "Fresh leaves open, so this creature heals more.",
+      "originStory": "Briaroth grew a leaf that smelled so restful that people sat down beside it and forgot what they were doing. It was never planted near the tools.",
       "effects": [
         { "effect": "stun" },
         { "effect": "recovery", "strength": 8, "turns": 3 }
@@ -55,6 +57,7 @@
       "target": "oneEnemy",
       "description": "Vines wrap up one enemy, which misses its next turn and is slower after that.",
       "exDescription": "The vines cling tighter and slow it more.",
+      "originStory": "Briaroth took a nap under a young vine and woke up wearing it. It took all afternoon to get loose, and they were very proud of it.",
       "effects": [
         { "effect": "stun" },
         { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 }
@@ -74,6 +77,7 @@
       "target": "allEnemies",
       "description": "A tangle of brambles slows every enemy, and this creature deals more damage for a short time.",
       "exDescription": "The horns grow sharper, for an even bigger boost to damage.",
+      "originStory": "Briaroth ducked through the brambles every morning to reach the garden. One day the brambles came along, and nobody has pushed past Briaroth since.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 24, "turns": 3 },
         { "effect": "empowerExpose", "kind": "empower", "strength": 51, "turns": 2 }
@@ -93,6 +97,7 @@
       "target": "oneEnemy",
       "description": "Ancient antlers pin down one enemy, which misses its next turn, then is slower and takes more damage.",
       "exDescription": "The enemy takes even more damage, for one more turn.",
+      "originStory": "They say Briaroth stood beside their oldest tree for so long that its branches grew around them. Those branches have never let go of anything.",
       "effects": [
         { "effect": "stun" },
         { "effect": "speed", "direction": "down", "strength": 17, "turns": 3 },
@@ -114,6 +119,7 @@
       "target": "self",
       "description": "Soaks up the sun. This creature heals each turn and deals more damage for a short time.",
       "exDescription": "The sun shines brighter, so this creature heals more, for one more turn.",
+      "originStory": "Briaroth watched the bare ground every day, long before there was anything to see. The sun shone on them both, and both of them grew.",
       "effects": [
         { "effect": "empowerExpose", "kind": "empower", "strength": 26, "turns": 2 },
         { "effect": "recovery", "strength": 28, "turns": 3 }
@@ -133,6 +139,7 @@
       "target": "oneAlly",
       "description": "A kind look makes new leaves grow over one friend, who heals.",
       "exDescription": "The leaves also draw out the harmful effects on that friend.",
+      "originStory": "The first green shoot looked ready to give up, so Briaroth wished it good morning. It grew a new leaf that same day.",
       "effects": [
         { "effect": "heal", "strength": 20 }
       ],
@@ -151,6 +158,7 @@
       "target": "oneAlly",
       "description": "Lends its own strength to one friend, who heals and deals more damage for a short time.",
       "exDescription": "It lends more, so the friend heals more.",
+      "originStory": "A weak vine climbs by leaning on a strong one. Briaroth noticed that, and told a tired friend to lean.",
       "effects": [
         { "effect": "empowerExpose", "kind": "empower", "strength": 28, "turns": 2 },
         { "effect": "heal", "strength": 25 }
@@ -170,6 +178,7 @@
       "target": "oneEnemy",
       "description": "A prickly glare leaves one enemy open to more damage, and this creature heals.",
       "exDescription": "The glare cuts deeper, so that enemy takes even more damage.",
+      "originStory": "Something kept stealing berries from the garden. Briaroth gave it a look it never got over, and then ate the berries themself.",
       "effects": [
         { "effect": "empowerExpose", "kind": "expose", "strength": 37, "turns": 2 },
         { "effect": "heal", "strength": 32 }
@@ -189,6 +198,7 @@
       "target": "allAllies",
       "description": "The oldest tree watches over the whole team, which heals at once, heals more each turn, and deals more damage.",
       "exDescription": "The team gets a bigger boost to damage.",
+      "originStory": "The oldest tree has seen every morning since Briaroth planted it. They say it still looks out for anyone who rests in its shade.",
       "effects": [
         { "effect": "heal", "strength": 12 },
         { "effect": "empowerExpose", "kind": "empower", "strength": 16, "turns": 2 },
@@ -210,6 +220,7 @@
       "target": "allEnemies",
       "description": "Slings seeds at every enemy for quick hits.",
       "exDescription": "The seeds sprout where they land and feed this creature, which heals each turn.",
+      "originStory": "The far side of the valley needed seeds, and Briaroth did not feel like walking. They threw them, handful after handful, and covered every spot.",
       "effects": [
         { "effect": "flurry", "strength": 14, "hits": 3 }
       ],
@@ -228,6 +239,7 @@
       "target": "oneEnemy",
       "description": "A fresh, leafy punch hits one enemy, and new growth pushes out the harmful effects on this creature.",
       "exDescription": "The punch hits harder.",
+      "originStory": "Briaroth pushed each seed into the cold ground with a bare fist. Little leaves grew over their knuckles and healed every scratch.",
       "effects": [
         { "effect": "strike", "strength": 22 },
         { "effect": "cleanse" }
@@ -247,6 +259,7 @@
       "target": "oneEnemy",
       "description": "Snaps a vine at one enemy, which hits it and makes it slower for a few turns. It hits much harder if that enemy is already slowed.",
       "exDescription": "The snare is tighter, so the enemy is even slower, for one more turn.",
+      "originStory": "Briaroth tied young vines to poles to help them climb. A vine that has learned to hold on will hold on to anything.",
       "effects": [
         { "effect": "strike", "strength": 19 },
         { "effect": "speed", "direction": "down", "strength": 16, "turns": 3 }
@@ -267,6 +280,7 @@
       "target": "allEnemies",
       "description": "Grabs every enemy with brambles for quick hits that also make them slower.",
       "exDescription": "The brambles grab once more for an extra hit on every enemy.",
+      "originStory": "Every berry that Briaroth picked cost them a scratch. In the end, their hands learned to scratch back.",
       "effects": [
         { "effect": "flurry", "strength": 14, "hits": 3 },
         { "effect": "speed", "direction": "down", "strength": 12, "turns": 3 }
@@ -286,6 +300,7 @@
       "target": "allEnemies",
       "description": "Great roots burst up under every enemy, which hits them and slows them. They hit much harder on every enemy that is already slowed.",
       "exDescription": "The roots hold tighter, so enemies are even slower, for one more turn.",
+      "originStory": "They say the oldest tree never stopped growing downward. Its roots run under everything now, and they come up when Briaroth's family calls.",
       "effects": [
         { "effect": "sweep", "strength": 12 },
         { "effect": "speed", "direction": "down", "strength": 11, "turns": 3 }
@@ -306,6 +321,7 @@
       "target": "self",
       "description": "Curls up inside a husk and comes out fresh. This creature heals, and its harmful effects are gone.",
       "exDescription": "The husk is thicker, so this creature heals more.",
+      "originStory": "A seed can sleep in its husk through a whole winter and wake up new. Briaroth tried it after a hard year, and it worked.",
       "effects": [
         { "effect": "heal", "strength": 22 },
         { "effect": "cleanse" }
@@ -325,6 +341,7 @@
       "target": "oneAlly",
       "description": "Covers one friend in young leaves that shield it and let it deal more damage.",
       "exDescription": "The leaves are thicker, so the shield is bigger.",
+      "originStory": "On a cold spring night, Briaroth covered a friend with leaves, just as they covered the seedlings. Both stood taller in the morning.",
       "effects": [
         { "effect": "shield", "strength": 21, "turns": 2 },
         { "effect": "empowerExpose", "kind": "empower", "strength": 21, "turns": 2 }
@@ -344,6 +361,7 @@
       "target": "oneAlly",
       "description": "Drapes living vines over one friend. They pull away its harmful effects and shield it.",
       "exDescription": "The shield is bigger.",
+      "originStory": "Briaroth hung a curtain of vines around a sick friend's bed. It let the light in and pulled the bad air out.",
       "effects": [
         { "effect": "shield", "strength": 19, "turns": 2 },
         { "effect": "cleanse" }
@@ -363,6 +381,7 @@
       "target": "allEnemies",
       "description": "Grows a coat of brambles. Thorns hurt every enemy for a few turns, and this creature is shielded.",
       "exDescription": "The thorns are sharper and last one more turn.",
+      "originStory": "Briaroth planted brambles around the garden to keep it safe. Nobody stepped on the seedlings after that, so they planted some around themself too.",
       "effects": [
         { "effect": "damageOverTime", "strength": 15, "turns": 3 },
         { "effect": "shield", "strength": 39, "turns": 2 }
@@ -382,6 +401,7 @@
       "target": "allAllies",
       "description": "Ancient bark grows over the whole team, which heals and loses its harmful effects.",
       "exDescription": "The bark is thicker and heals more.",
+      "originStory": "When the travelers were worn out, they leaned against the oldest tree. They say its bark grew over them for a night, and they all stood up well.",
       "effects": [
         { "effect": "heal", "strength": 6 },
         { "effect": "cleanse" }
@@ -401,6 +421,7 @@
       "target": "oneEnemy",
       "description": "Shakes a rattle of seeds that puzzles one enemy, which is slower and takes more damage.",
       "exDescription": "The puzzle is harder, so that enemy takes even more damage.",
+      "originStory": "Briaroth shook the dry pods to hear whether the seeds were ready. The birds tilted their heads at the sound and forgot to steal any.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 28, "turns": 3 },
         { "effect": "empowerExpose", "kind": "expose", "strength": 44, "turns": 2 }
@@ -420,6 +441,7 @@
       "target": "oneEnemy",
       "description": "Sprouts wrap around the feet of one enemy, which misses its next turn, while this creature springs away faster.",
       "exDescription": "The spring is stronger, so this creature is even faster.",
+      "originStory": "One spring, the sprouts came up so fast that they caught people by the ankles. Briaroth had already learned to hop.",
       "effects": [
         { "effect": "stun" },
         { "effect": "speed", "direction": "up", "strength": 17, "turns": 3 }
@@ -439,6 +461,7 @@
       "target": "allEnemies",
       "description": "Long vines tangle every enemy, and they are slower for a few turns.",
       "exDescription": "The vines grow thorns that hurt every enemy each turn.",
+      "originStory": "Briaroth left the garden alone for a week. When they came back, the vines had tied up the gate, the tools and the path.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 32, "turns": 3 }
       ],
@@ -457,6 +480,7 @@
       "target": "allEnemies",
       "description": "Drags brambles through every enemy. Thorns hurt them for a few turns, while this creature heals each turn.",
       "exDescription": "The thorns are sharper and last one more turn.",
+      "originStory": "Briaroth dragged cut brambles home to mend the fence, humming all the way. Nobody walked close behind them.",
       "effects": [
         { "effect": "damageOverTime", "strength": 18, "turns": 3 },
         { "effect": "recovery", "strength": 51, "turns": 3 }
@@ -476,6 +500,7 @@
       "target": "allEnemies",
       "description": "Thorny roots rise from the ground, slow every enemy, hurt them for a few turns and form a shield around this creature.",
       "exDescription": "The roots rise higher and slow enemies more.",
+      "originStory": "They say a root of the oldest tree followed Briaroth home, and a fence of thorns came up wherever it rested. They never needed a door again.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
         { "effect": "shield", "strength": 26, "turns": 2 },
