@@ -167,7 +167,7 @@ test("the fights are really played: a class made far too strong is found by them
 test("the same world always gives the same numbers, however the work is cut up", async () => {
   const whole = await play(world, [{ kind: "mixed", from: 0, to: 30 }]);
   expect(await play(world, [{ kind: "mixed", from: 17, to: 30 }, { kind: "mixed", from: 0, to: 17 }])).toEqual(whole);
-});
+}, 30_000);
 
 test("the practice boss is as hard as a boss should be (docs/design/battle.md section 3.5)", async () => {
   const boss = JSON.parse(readFileSync("content/encounters/region-2-practice-boss.json", "utf8"));

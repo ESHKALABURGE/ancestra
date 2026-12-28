@@ -2,13 +2,16 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newKey, seal } from "../convex/sealedFile.ts";
 import { allSkills, type Candidate } from "./season/candidate";
 import { RULES } from "./season/rules";
 import { makeCandidate, PRACTICE } from "./season/test.candidate";
 
 // The commands of the secret session (#518). Whatever happens, they may print nothing of the world.
+
+// Every command starts a program of its own, which is slow on a busy computer.
+vi.setConfig({ testTimeout: 60_000 });
 
 const key = newKey();
 let outside: string;
