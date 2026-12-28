@@ -1,11 +1,19 @@
-// Daylight Shrine laptop styling for NotificationsScreen & NotificationsDrawer (#124, D-13, D-48, D-82).
+// Daylight Shrine laptop and mobile phone styling for NotificationsScreen & NotificationsDrawer (#124, #174, D-13, D-48, D-82).
 import { useEffect, useLayoutEffect } from "react";
-import { breakpoints } from "../ui-kit";
+import { breakpoints, MIN_TAP_TARGET } from "../ui-kit";
+import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 const ink = "var(--anc-color-ink)";
+const tapTarget = `var(--anc-tap, ${MIN_TAP_TARGET}px)`;
 export const NOTIFICATIONS_STYLE_ID = "anc-notifications-styles";
 const STYLE_ATTR = "data-anc-notifications-styles";
+
+/** Phone breakpoint aligned with #169 AppShell (375px-430px iPhones up to tablet). */
+export const NOTIFICATIONS_PHONE_MAX_WIDTH = PHONE_MAX_WIDTH;
+
+/** Compact portrait phone stacking breakpoint (covers <= 640px and 390x844 iPhones). */
+export const NOTIFICATIONS_COMPACT_PHONE_MAX_WIDTH = "640px";
 
 export const notificationsScreenCss = `
 /* ==========================================================================
@@ -312,6 +320,280 @@ export const notificationsScreenCss = `
   .anc-notifs.anc-notifs--screen .anc-notifs__list {
     padding: var(--anc-space-lg);
     gap: var(--anc-space-md);
+  }
+}
+
+/* ==========================================================================
+   Phone Layout for Notifications Screen & Bottom-Sheet Drawer (#174, screens.md)
+   Zero horizontal overflow at 390x844, >= 44px tap targets, bottom-sheet framing,
+   safe-area insets, and clearance above #169's raised mobile bottom dock.
+   ========================================================================== */
+@media (max-width: ${NOTIFICATIONS_PHONE_MAX_WIDTH}) {
+  .anc-notifs-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--anc-space-sm);
+    overflow-x: clip;
+    padding-bottom: calc(var(--anc-space-md) + ${tapTarget} / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-notifs-page > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Shrine Bell summary banner */
+  .anc-notifs-banner {
+    padding: var(--anc-space-sm) var(--anc-space-md);
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .anc-notifs-banner__copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .anc-notifs-banner__eyebrow {
+    font-size: 0.64rem;
+    flex-wrap: wrap;
+  }
+  .anc-notifs-banner__title {
+    font-size: 1.14rem;
+    line-height: 1.22;
+    overflow-wrap: anywhere;
+  }
+  .anc-notifs-banner__subtitle {
+    font-size: 0.84rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .anc-notifs-banner__pills {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-notifs-banner__pills .anc-badge {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  /* Thumb-friendly >= 44px tap targets on every action button & close control */
+  .anc-notifs-banner__controls .anc-button,
+  .anc-notifs.anc-notifs--screen .anc-notifs__actions .anc-button,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__actions .anc-button,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__actions .anc-modal__close {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Pane & drawer headers and readable single-column notice cards */
+  .anc-notifs.anc-notifs--screen,
+  .anc-notifs.anc-notifs--drawer {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__header,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__header {
+    padding: var(--anc-space-sm) var(--anc-space-md);
+    gap: var(--anc-space-xs) var(--anc-space-sm);
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__title,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__title {
+    font-size: 1.02rem;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__actions,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__actions {
+    gap: var(--anc-space-xs);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__list,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__list {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-sm);
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif,
+  .anc-notifs.anc-notifs--drawer .anc-notif {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__button,
+  .anc-notifs.anc-notifs--drawer .anc-notif__button {
+    min-height: ${tapTarget};
+    gap: var(--anc-space-sm);
+    padding: var(--anc-space-sm) var(--anc-space-md);
+    min-width: 0;
+    max-width: 100%;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif--unread .anc-notif__button,
+  .anc-notifs.anc-notifs--drawer .anc-notif--unread .anc-notif__button {
+    padding-left: calc(var(--anc-space-sm) + 6px);
+  }
+  .anc-notifs.anc-notifs--screen button.anc-notif__button:active,
+  .anc-notifs.anc-notifs--drawer button.anc-notif__button:active {
+    background: rgba(255, 255, 255, 0.56);
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__icon,
+  .anc-notifs.anc-notifs--drawer .anc-notif__icon {
+    width: 34px;
+    height: 34px;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__content,
+  .anc-notifs.anc-notifs--drawer .anc-notif__content {
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__meta,
+  .anc-notifs.anc-notifs--drawer .anc-notif__meta {
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px 6px;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__headline,
+  .anc-notifs.anc-notifs--drawer .anc-notif__headline {
+    font-size: 0.92rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__text,
+  .anc-notifs.anc-notifs--drawer .anc-notif__text {
+    font-size: 0.86rem;
+    line-height: 1.4;
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 100%;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__empty,
+  .anc-notifs.anc-notifs--drawer .anc-notifs__empty {
+    margin: var(--anc-space-sm);
+    padding: var(--anc-space-lg) var(--anc-space-md);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Bottom-sheet NotificationsDrawer framing with safe-area padding inside the sheet */
+  .anc-drawer-backdrop[role="presentation"] {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .anc-drawer-backdrop > .anc-drawer[role="dialog"] {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(86dvh, calc(100dvh - 48px));
+    padding: 0;
+  }
+  .anc-drawer > .anc-notifs.anc-notifs--drawer {
+    height: auto;
+    max-height: 100%;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: var(--anc-radius-lg) var(--anc-radius-lg) 0 0;
+    box-shadow:
+      inset 0 2px 0 var(--anc-color-gold-bright),
+      0 -4px 0 ${ink};
+  }
+  .anc-drawer > .anc-notifs.anc-notifs--drawer .anc-notifs__header {
+    position: relative;
+    padding-top: calc(var(--anc-space-md) + 6px);
+  }
+  .anc-drawer > .anc-notifs.anc-notifs--drawer .anc-notifs__header::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 225, 125, 0.72);
+  }
+  .anc-drawer > .anc-notifs.anc-notifs--drawer .anc-notifs__list {
+    padding-bottom: calc(var(--anc-space-lg) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-drawer > .anc-notifs.anc-notifs--drawer .anc-notifs__empty {
+    margin-bottom: calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ChallengeAlert clears #169 raised mobile dock and uses >= 44px controls */
+  .anc-challenge-alert {
+    left: var(--anc-space-sm);
+    right: var(--anc-space-sm);
+    max-width: calc(100vw - var(--anc-space-md));
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+  }
+  .anc-challenge-alert__actions .anc-button,
+  .anc-challenge-alert__actions .anc-modal__close {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Portrait phone stacking (<= 640px, covering 375px-430px / 390x844 iPhones) */
+@media (max-width: ${NOTIFICATIONS_COMPACT_PHONE_MAX_WIDTH}) {
+  .anc-notifs-banner__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+  }
+  .anc-notifs-banner__copy {
+    flex: none;
+  }
+  .anc-notifs-banner__controls {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+  }
+  .anc-notifs-banner__pills {
+    flex: 1 0 100%;
+  }
+  .anc-notifs-banner__controls .anc-button {
+    flex: 1 1 136px;
+    width: 100%;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notifs__actions .anc-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .anc-notifs-banner__controls .anc-button {
+    flex: 1 0 100%;
+  }
+  .anc-notifs.anc-notifs--screen .anc-notif__icon,
+  .anc-notifs.anc-notifs--drawer .anc-notif__icon {
+    width: 28px;
+    height: 28px;
   }
 }
 

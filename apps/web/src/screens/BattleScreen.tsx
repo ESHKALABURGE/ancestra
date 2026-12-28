@@ -22,6 +22,7 @@ import {
   playTurnStart,
   playUiClick,
   RegionModifierBanner,
+  resolveAaaSkillVfx,
   resolveBattleEffectFromEvents,
   resolveBattleOutcomeAudio,
   resolvePrimaryBattleEffect,
@@ -31,11 +32,14 @@ import {
   StatBar,
   useAmbientScene,
   useZoneMusic,
+  VFX_PLAYBACK_PACE,
   type BattleEffectType,
   type CreatureAnimation,
+  type CreaturePartSlot,
   type CreatureSpritePart,
   type RootClassId,
   type ServerSkillMetadata,
+  type VfxAnchorPoint,
   type VfxDirection,
 } from "../ui-kit";
 import {
@@ -137,9 +141,51 @@ function effectChipTone(kind: EffectKind): "buff" | "debuff" | "trick" {
   }
 }
 
-/** One queued smooth cel-shaded battle animation parsed from newly arrived server battle events (#537, #207). */
+/** One floating RPG combat number or status badge anchored above a struck or blessed fighter (#565). */
+export interface FloatPopup {
+  text: string;
+  tone: "damage" | "heal" | "shield" | "status";
+}
+
+function formatStatusPopupLabel(effect: string): FloatPopup | null {
+  switch (effect) {
+    case "shield":
+      return { text: "SHIELD", tone: "shield" };
+    case "burn":
+      return { text: "BURN!", tone: "status" };
+    case "poison":
+      return { text: "POISON!", tone: "status" };
+    case "stun":
+      return { text: "STUN!", tone: "status" };
+    case "speedUp":
+      return { text: "HASTE", tone: "status" };
+    case "speedDown":
+      return { text: "SLOW", tone: "status" };
+    case "empower":
+      return { text: "EMPOWER", tone: "status" };
+    case "expose":
+      return { text: "EXPOSE", tone: "status" };
+    case "invisible":
+      return { text: "STEALTH", tone: "status" };
+    case "provoke":
+      return { text: "TAUNT", tone: "status" };
+    case "recovery":
+      return { text: "REGEN", tone: "heal" };
+    case "damageOverTime":
+      return { text: "DOT!", tone: "status" };
+    default: {
+      const label = effect.trim().toUpperCase();
+      return label ? { text: label, tone: "status" } : null;
+    }
+  }
+}
+
+/** One queued AAA battle animation beat parsed from newly arrived server battle events (#565, #537, #207). */
 export interface CastBeat {
   key: number;
+  skillId: string;
+  artKey?: string | null;
+  partSlot?: CreaturePartSlot | null;
   attackerId: string;
   targetIds: string[];
   rootClassId: RootClassId;
@@ -149,9 +195,12 @@ export interface CastBeat {
   skillName: string;
   rare: boolean;
   ex: boolean;
+  shake: "none" | "light" | "medium" | "heavy";
+  impactMs: number;
+  popups: Record<string, FloatPopup[]>;
 }
 
-/** Parses newly arrived battle events into sequential attack + hit + 13-effect VFX beats. */
+/** Parses newly arrived battle events into sequential attack + hit + AAA per-skill VFX beats. */
 export function parseEventCastBeats(
   events: readonly BattleEvent[],
   creatures: readonly BattleCreature[],
@@ -169,6 +218,7 @@ export function parseEventCastBeats(
       const matchedCard = attacker?.skills.find(
         (card) => !isUndiscoveredSkillCard(card) && !card.hidden && card.skillId === event.skillId,
       );
+      const hiddenCard = attacker?.skills.find((card) => card.hidden && card.key === event.skillId);
       const serverSkill: ServerSkillMetadata =
         matchedCard && !matchedCard.hidden
           ? { ...(matchedCard as Partial<ServerSkillMetadata>), skillId: event.skillId, name: matchedCard.name }
@@ -186,8 +236,29 @@ export function parseEventCastBeats(
         event.skillId === "plain-attack"
           ? "Plain attack"
           : (names.skill(event.skillId) ?? visual.name ?? "Skill");
+      const partSlot =
+        event.skillId === "plain-attack"
+          ? null
+          : matchedCard && !matchedCard.hidden
+            ? matchedCard.part
+            : hiddenCard
+              ? hiddenCard.part
+              : (visual.part ?? null);
+      const artKey = event.skillId === "plain-attack" ? null : (visual.artAssetKey ?? null);
+      const recipe = resolveAaaSkillVfx({
+        skillId: event.skillId,
+        artKey,
+        rootClassId,
+        partSlot,
+        rare,
+        effectType: resolvedEffect.effectType,
+        effectKind: resolvedEffect.effectKind,
+      });
       current = {
         key: nextKey(),
+        skillId: event.skillId,
+        artKey,
+        partSlot,
         attackerId: event.byId,
         targetIds: event.targetId ? [event.targetId] : [],
         rootClassId,
@@ -197,6 +268,9 @@ export function parseEventCastBeats(
         skillName,
         rare,
         ex: event.ex,
+        shake: recipe.shake,
+        impactMs: Math.round(recipe.impactMs * VFX_PLAYBACK_PACE),
+        popups: {},
       };
       beats.push(current);
       continue;
@@ -207,6 +281,25 @@ export function parseEventCastBeats(
     ) {
       if (!current.targetIds.includes(event.targetId)) {
         current.targetIds.push(event.targetId);
+      }
+      const list = (current.popups[event.targetId] ??= []);
+      if (event.type === "damage") {
+        list.push({ text: `-${Math.round(event.amount)}`, tone: "damage" });
+      } else if (event.type === "heal") {
+        list.push({ text: `+${Math.round(event.amount)}`, tone: "heal" });
+      } else {
+        const badge = formatStatusPopupLabel(String(event.effect ?? ""));
+        if (badge && !list.some((p) => p.text === badge.text)) {
+          list.push(badge);
+        }
+      }
+    } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
+      if (!current.targetIds.includes(event.targetId)) {
+        current.targetIds.push(event.targetId);
+      }
+      const list = (current.popups[event.targetId] ??= []);
+      if (!list.some((p) => p.text === "CLEANSED")) {
+        list.push({ text: "CLEANSED", tone: "status" });
       }
     }
   }
@@ -301,12 +394,14 @@ export function BattleScreen({
   startWith = null,
   initialInspectedId = null,
   regionModifier = null,
+  initialActiveFx = null,
 }: {
   view: FightView;
   onLeave: () => void;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
   regionModifier?: BattleRegionModifier | null;
+  initialActiveFx?: CastBeat | null;
 }) {
   useBattleScreenStyles();
 
@@ -333,11 +428,16 @@ export function BattleScreen({
   const prevEventCountRef = useRef(initialCount);
   const fxKeyRef = useRef(0);
   const [fxQueue, setFxQueue] = useState<CastBeat[]>([]);
-  const [activeFx, setActiveFx] = useState<CastBeat | null>(null);
+  const [activeFx, setActiveFx] = useState<CastBeat | null>(initialActiveFx);
   const lastFxAudioKeyRef = useRef(0);
   const prevTurnKeyRef = useRef<string | null>(null);
   const playedOutcomeRef = useRef<string | null>(null);
   const logScrollRef = useRef<HTMLDivElement | null>(null);
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const [fxAnchors, setFxAnchors] = useState<{ origin: VfxAnchorPoint | null; targets: VfxAnchorPoint[] }>({
+    origin: null,
+    targets: [],
+  });
 
   const liveEventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey =
@@ -387,7 +487,12 @@ export function BattleScreen({
       const delta = view.eventCount - prevEventCountRef.current;
       prevEventCountRef.current = view.eventCount;
       const fresh = view.events.slice(-delta);
-      const localNames = battleNames(view.creatures);
+      const localNames = battleNames(
+        view.creatures.map((creature) => ({
+          ...creature,
+          skills: creature.skills.map((card) => (isUndiscoveredSkillCard(card) ? { hidden: true as const } : card)),
+        })),
+      );
       const beats = parseEventCastBeats(fresh, view.creatures, localNames, () => {
         fxKeyRef.current += 1;
         return fxKeyRef.current;
@@ -428,6 +533,28 @@ export function BattleScreen({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [logOpen, inspectedId, waiting]);
+
+  useEffect(() => {
+    if (!activeFx || !arenaRef.current) {
+      setFxAnchors({ origin: null, targets: [] });
+      return;
+    }
+    const arenaRect = arenaRef.current.getBoundingClientRect();
+    if (arenaRect.width < 10 || arenaRect.height < 10) return;
+    const measure = (id: string): VfxAnchorPoint | null => {
+      const el = arenaRef.current?.querySelector(`[data-fighter-id="${id}"] .anc-b-figure__sprite-wrap`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: (r.left + r.width / 2 - arenaRect.left) / arenaRect.width,
+        y: (r.top + r.height / 2 - arenaRect.top) / arenaRect.height,
+        size: r.height / arenaRect.height,
+      };
+    };
+    const origin = measure(activeFx.attackerId);
+    const targets = activeFx.targetIds.map(measure).filter((p): p is VfxAnchorPoint => p !== null);
+    setFxAnchors({ origin, targets });
+  }, [activeFx]);
 
   const handleFxComplete = useCallback(() => {
     setActiveFx(null);
@@ -716,12 +843,15 @@ export function BattleScreen({
         >
           {/* Upper-to-Mid 3v3 Faceoff Arena Ground */}
           <div
+            ref={arenaRef}
             className={cx(
               "anc-b-arena",
               `anc-b-arena--${backdrop.id}`,
               view.kind === "boss" && "anc-b-arena--boss",
               awaiting && "anc-b-arena--targeting",
+              activeFx && activeFx.shake !== "none" && `anc-b-arena--shake-${activeFx.shake}`,
             )}
+            style={activeFx ? ({ "--anc-hit-delay": `${activeFx.impactMs}ms` } as React.CSSProperties) : undefined}
             data-arena="3v3-faceoff"
           >
             <div className="anc-b-arena__field">
@@ -771,6 +901,12 @@ export function BattleScreen({
                               isTargetable && side === "player" && "anc-b-figure--target-ally",
                               isInspected && "anc-b-figure--inspected",
                               creature.defeated && "anc-b-figure--defeated",
+                              activeFx?.attackerId === creature.id && "anc-b-figure--casting",
+                              activeFx &&
+                                activeFx.targetIds.includes(creature.id) &&
+                                (activeFx.popups[creature.id]?.some((p) => p.tone === "damage")
+                                  ? "anc-b-figure--hit-impact"
+                                  : "anc-b-figure--buff-impact"),
                             )}
                             data-fighter-id={creature.id}
                             data-fighter-side={side}
@@ -858,6 +994,16 @@ export function BattleScreen({
                                   <span className="anc-b-figure__reticle-tag">TARGET</span>
                                 </span>
                               )}
+                              {activeFx &&
+                                activeFx.popups[creature.id]?.slice(0, 2).map((pop, pi) => (
+                                  <span
+                                    key={`${activeFx.key}-${pi}`}
+                                    className={cx("anc-float-pop", `anc-float-pop--${pop.tone}`)}
+                                    style={{ top: `${6 - pi * 26}px` }}
+                                  >
+                                    {pop.text}
+                                  </span>
+                                ))}
                               <span className="anc-b-figure__sprite-wrap">
                                 <CreatureSprite
                                   classId={creature.classId}
@@ -925,6 +1071,11 @@ export function BattleScreen({
                 effectType={activeFx?.effectType}
                 effectKind={activeFx?.effectKind}
                 skillName={activeFx?.skillName}
+                skillId={activeFx?.skillId}
+                artKey={activeFx?.artKey}
+                partSlot={activeFx?.partSlot}
+                origin={fxAnchors.origin}
+                targets={fxAnchors.targets}
                 rare={activeFx?.rare ?? false}
                 ex={activeFx?.ex ?? false}
                 onComplete={handleFxComplete}

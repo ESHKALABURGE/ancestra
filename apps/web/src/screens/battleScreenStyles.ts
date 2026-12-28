@@ -24,6 +24,12 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 
 const STYLE_ELEMENT_ID = "anc-battle-screens-css";
 
+/** Widest phone viewport: matches ui-kit PHONE_MAX_WIDTH just below the tablet breakpoint (screens.md section 1, #172). */
+export const BATTLE_PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
+
+/** Portrait phone breakpoint covering 375px-430px iPhones up to 540px for single-column collection cards (#172). */
+export const BATTLE_COMPACT_PHONE_MAX_WIDTH = "540px";
+
 /** Multi-element slot recipe for Wanderyn when no explicit skill parts are provided (zero hardcoded practice skill IDs). */
 const WANDERYN_DEFAULT_SLOTS: readonly { classId: RootClassId; part: CreaturePartSlot }[] = [
   { classId: "zephyrn", part: "crown" },
@@ -3212,6 +3218,1114 @@ export const battleScreenCss = `
 
 .anc-brd-pip--lit {
   background: var(--anc-color-moss);
+}
+
+/* ==========================================================================
+   8. PHONE RESPONSIVE LAYOUT FOR BATTLE, CAPTURE & COLLECTION (#172, D-48)
+   Covers 375px-430px iPhones up to the tablet breakpoint with >= 44px tap
+   targets, zero horizontal overflow, grounded one-row 3v3 courtyard arena,
+   strict 4:3 swipeable skill cards, and safe #169 mobile dock clearance.
+   ========================================================================== */
+@media (max-width: ${BATTLE_PHONE_MAX_WIDTH}) {
+  /* ---- Shared Shells, Overflow Guards & >= 44px Touch Targets ---- */
+  .anc-b-shell,
+  .anc-col-shell,
+  .anc-team-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--anc-space-sm);
+    box-sizing: border-box;
+  }
+  .anc-b-shell *,
+  .anc-b-shell *::before,
+  .anc-b-shell *::after,
+  .anc-col-shell *,
+  .anc-col-shell *::before,
+  .anc-col-shell *::after,
+  .anc-team-shell *,
+  .anc-team-shell *::before,
+  .anc-team-shell *::after {
+    box-sizing: border-box;
+  }
+  .anc-b-shell .anc-button,
+  .anc-col-shell .anc-button,
+  .anc-team-shell .anc-button {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-shell > p[role="status"]:not(:empty),
+  .anc-col-shell > p[role="status"]:not(:empty) {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-shell--viewport > p[role="status"]:not(:empty) {
+    top: 54px;
+    max-width: calc(100% - 16px);
+    font-size: 0.8rem;
+  }
+  .anc-frame:has(.anc-b-shell--viewport) .anc-frame__main:has(> .anc-b-shell--viewport) {
+    padding: 0;
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .anc-frame:has(.anc-b-shell--viewport) .anc-b-shell--viewport {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  /* ---- Screen 1A: Pre-Battle Encounter Shrine Plaque ---- */
+  .anc-b-shell--not-started {
+    padding: var(--anc-space-sm) var(--anc-space-sm) calc(var(--anc-space-md) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+  }
+  .anc-frame--focus .anc-b-shell--not-started {
+    padding-bottom: calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-b-encounter {
+    padding: var(--anc-space-sm);
+    min-width: 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .anc-b-encounter__stage {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-sm);
+    margin-bottom: var(--anc-space-sm);
+    align-items: flex-start;
+  }
+  .anc-b-encounter__crest {
+    width: 48px;
+    height: 48px;
+  }
+  .anc-b-encounter__lead {
+    font-size: 0.94rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-entry-seal {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    margin-bottom: var(--anc-space-sm);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-encounter__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+  }
+  .anc-b-encounter__fight .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-encounter .anc-b-runaway {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-encounter .anc-b-runaway .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-encounter__modifier {
+    margin-top: var(--anc-space-sm);
+  }
+  .anc-b-encounter__modifier .anc-region-banner {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    gap: var(--anc-space-sm);
+  }
+
+  /* ---- Screen 1B: Compact Turn-Order Ribbon, Region Modifier & Log Drawer ---- */
+  .anc-b-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 6px;
+    min-height: var(--anc-tap);
+    overflow: hidden;
+  }
+  .anc-b-topbar__modifier {
+    width: 100%;
+    min-width: 0;
+  }
+  .anc-b-topbar__modifier .anc-region-banner--compact {
+    padding: 2px 6px;
+    gap: 5px;
+    box-shadow: none;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__emblem {
+    width: 20px;
+    height: 20px;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__body {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__top {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__tag {
+    display: none;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__delta {
+    padding: 0 4px;
+    font-size: 0.56rem;
+  }
+  .anc-b-topbar__modifier .anc-region-banner__headline {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .anc-b-timeline {
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .anc-b-timeline__label {
+    font-size: 0.5rem;
+  }
+  .anc-b-timeline ol {
+    gap: 4px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  .anc-b-timeline ol > li {
+    padding: 2px 6px 2px 3px;
+    gap: 4px;
+    font-size: 0.68rem;
+    scroll-snap-align: start;
+  }
+  .anc-b-timeline__avatar {
+    width: 22px;
+    height: 22px;
+  }
+  .anc-b-timeline__avatar .anc-creature-avatar__sprite {
+    transform: scale(0.23);
+  }
+  .anc-b-layout--viewport .anc-b-log-anchor {
+    padding: 3px 6px;
+    align-items: center;
+  }
+  .anc-b-log-trigger {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 8px;
+    font-size: 0.58rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-log-popover {
+    right: 4px;
+    width: min(360px, calc(100vw - 12px));
+    max-width: calc(100vw - 12px);
+    z-index: 34;
+  }
+  .anc-b-log-popover__head {
+    padding: 4px 6px 4px 10px;
+  }
+  .anc-b-log-popover__close {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-log-scroll {
+    max-height: min(46dvh, 260px);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* ---- Screen 1C: Grounded One-Row Courtyard 3v3 Arena & Layered Sprites ---- */
+  .anc-b-arena {
+    padding: 6px 4px 20px;
+    overflow-x: hidden;
+  }
+  .anc-b-arena__field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 100%;
+  }
+  .anc-b-formation {
+    height: 100%;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .anc-b-formation__label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    padding: 1px 6px;
+    font-size: 0.5rem;
+    z-index: 6;
+  }
+  .anc-b-formation--wild .anc-b-formation__label {
+    left: auto;
+    right: 0;
+  }
+  .anc-b-layout--ended .anc-b-formation--wild .anc-b-formation__label {
+    margin-right: 0;
+    right: 86px;
+  }
+  .anc-b-formation__slots {
+    flex: 0 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .anc-b-formation__slots--n1 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    justify-items: center;
+    padding-bottom: 4px;
+  }
+  .anc-b-formation__slots--n2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    align-items: end;
+    justify-items: center;
+    padding-bottom: 4px;
+  }
+  .anc-b-formation__slots--n3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    align-items: end;
+    justify-items: center;
+    padding-bottom: 4px;
+  }
+  .anc-b-formation__slots--n2 > .anc-b-figure,
+  .anc-b-formation__slots--n3 > .anc-b-figure {
+    grid-row: 1;
+  }
+  .anc-b-formation__slots .anc-b-figure {
+    width: 100%;
+    max-width: 100%;
+    align-self: end;
+    justify-self: center;
+  }
+  .anc-b-formation__slots--n1 .anc-b-figure--slot-0 {
+    transform: translateY(-4px);
+    z-index: 3;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
+    grid-column: 2;
+    transform: translateY(-2px);
+    z-index: 3;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
+    grid-column: 1;
+    transform: translateY(-16px);
+    z-index: 2;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-0 {
+    grid-column: 1;
+    transform: translateY(-2px);
+    z-index: 3;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n2 .anc-b-figure--slot-1 {
+    grid-column: 2;
+    transform: translateY(-16px);
+    z-index: 2;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    grid-column: 1;
+    transform: translateY(-26px);
+    z-index: 2;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
+    grid-column: 2;
+    transform: translateY(0px);
+    z-index: 4;
+  }
+  .anc-b-formation--player .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    grid-column: 3;
+    transform: translateY(-13px);
+    z-index: 3;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-0 {
+    grid-column: 1;
+    transform: translateY(-13px);
+    z-index: 3;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-2 {
+    grid-column: 2;
+    transform: translateY(0px);
+    z-index: 4;
+  }
+  .anc-b-formation--wild .anc-b-formation__slots--n3 .anc-b-figure--slot-1 {
+    grid-column: 3;
+    transform: translateY(-26px);
+    z-index: 2;
+  }
+
+  .anc-b-formation__slots--n1 .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(86px, min(26vw, 17dvh), 120px);
+  }
+  .anc-b-formation__slots--n2 .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(64px, min(18.5vw, 13.5dvh), 92px);
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__sprite-wrap {
+    --anc-fighter-size: clamp(46px, min(14vw, 10.5dvh), 68px);
+  }
+  .anc-b-figure__sprite {
+    image-rendering: auto;
+  }
+  .anc-b-formation__slots--n1 .anc-b-figure__sprite {
+    transform: scale(calc(0.96 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
+  }
+  .anc-b-formation__slots--n2 .anc-b-figure__sprite {
+    transform: scale(calc(0.76 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__sprite {
+    transform: scale(calc(0.56 * var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)));
+  }
+  @supports (transform: scale(tan(atan2(128px, 96px)))) {
+    .anc-b-formation__slots .anc-b-figure__sprite {
+      transform: scale(tan(atan2(var(--anc-scaled-fighter-size), 96px)));
+    }
+  }
+  .anc-b-figure__hit {
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    padding: 1px 2px 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-figure__plate {
+    width: min(100%, 148px);
+    max-width: 100%;
+    padding: 2px 4px;
+    margin-bottom: -3px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-figure__head {
+    font-size: 0.6rem;
+    line-height: 1.08;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .anc-b-figure__head strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .anc-b-figure__hp .anc-stat__head {
+    font-size: 0.52rem;
+    gap: 2px;
+  }
+  .anc-b-figure__hp .anc-stat__track {
+    height: 5px;
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__plate {
+    width: 100%;
+    padding: 2px 3px;
+    margin-bottom: -2px;
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__head {
+    font-size: 0.54rem;
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__head .anc-class-badge--sm {
+    display: none;
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__hp .anc-stat__head {
+    justify-content: center;
+    font-size: 0.5rem;
+  }
+  .anc-b-formation__slots--n3 .anc-b-figure__hp .anc-stat__head > span:first-child {
+    display: none;
+  }
+  .anc-b-effects {
+    gap: 2px;
+    font-size: 0.52rem;
+  }
+  .anc-b-effect-chip {
+    font-size: 0.5rem;
+    padding: 0 2px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .anc-b-figure__ring {
+    min-width: 40px;
+    height: 9px;
+  }
+  .anc-b-figure__pips {
+    margin-top: 1px;
+    padding: 1px 3px;
+    gap: 2px;
+  }
+  .anc-b-figure__pip {
+    width: 5px;
+    height: 5px;
+  }
+  .anc-b-arena__cue {
+    bottom: 2px;
+    max-width: calc(100% - 8px);
+  }
+  .anc-b-arena__cue-pill {
+    padding: 1px 7px;
+    font-size: 0.6rem;
+  }
+
+  /* ---- Screen 1D: Floating Fighter Skill Inspector Overlay ---- */
+  .anc-b-inspector-backdrop {
+    padding: 6px 6px calc(var(--anc-space-sm) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-frame--focus .anc-b-inspector-backdrop {
+    padding-bottom: calc(var(--anc-space-sm) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-b-inspector__header {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .anc-b-inspector__identity {
+    flex: 1 1 160px;
+    gap: 6px;
+  }
+  .anc-b-inspector__name {
+    font-size: 0.86rem;
+  }
+  .anc-b-inspector__actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .anc-b-inspector__close,
+  .anc-b-inspector__back {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-inspector__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .anc-b-inspector__card {
+    height: auto !important;
+    padding: 4px;
+  }
+  .anc-b-inspector__card .anc-skill-card__art {
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  /* ---- Screen 1E: Swipeable 4:3 Skill-Card Dock, Target Picker & Run Away ---- */
+  .anc-b-deck {
+    padding: 4px 8px calc(var(--anc-space-sm) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-frame--focus .anc-b-deck {
+    padding-bottom: calc(var(--anc-space-sm) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-b-dock {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "actor"
+      "hand"
+      "runaway";
+    gap: 5px;
+  }
+  .anc-b-dock__actor {
+    padding: 4px 8px;
+    gap: 4px 6px;
+  }
+  .anc-b-dock__avatar {
+    width: 24px;
+    height: 24px;
+  }
+  .anc-b-dock__avatar .anc-creature-avatar__sprite {
+    transform: scale(0.25);
+  }
+  .anc-b-dock__title {
+    font-size: 0.8rem;
+  }
+  .anc-b-dock__subtitle {
+    font-size: 0.7rem;
+  }
+  .anc-b-dock__hp-pill {
+    font-size: 0.66rem;
+    padding: 1px 5px;
+  }
+  .anc-b-card-hand {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-end;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 6px 2px 4px;
+    margin-top: -2px;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+  }
+  .anc-b-card-slot {
+    flex: 0 0 clamp(116px, 31.5vw, 138px);
+    width: auto;
+    min-width: 116px;
+    scroll-snap-align: start;
+  }
+  .anc-b-dock-skill-card {
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    height: auto !important;
+    padding: 4px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__inner {
+    gap: 3px;
+    height: auto;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__name {
+    font-size: 0.68rem;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__art {
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__metrics {
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .anc-b-dock-skill-card .anc-skill-card__metric-val {
+    font-size: 0.72rem;
+  }
+  .anc-b-dock .anc-b-runaway {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: var(--anc-radius-sm);
+    background: rgba(26, 18, 12, 0.76);
+    border: 1px solid rgba(242, 179, 61, 0.4);
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-dock .anc-b-runaway .anc-button,
+  .anc-b-target-panel .anc-b-runaway .anc-button {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-target-panel {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .anc-b-target-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .anc-b-target-chip {
+    width: 100%;
+    min-width: 0;
+    padding: 3px 4px;
+    gap: 4px;
+  }
+  .anc-b-target-chip .anc-button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--anc-tap);
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-target-grid > .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-b-target-grid > .anc-button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* ---- Screen 2: Ended Battle & Post-Victory Capture Shrine (CaptureStep) ---- */
+  .anc-frame .anc-frame__main:has(.anc-b-shell--ended),
+  .anc-frame--full-bleed .anc-frame__main:has(.anc-b-shell--ended) {
+    padding: var(--anc-space-xs) var(--anc-space-sm) calc(var(--anc-space-lg) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
+  }
+  .anc-frame--focus .anc-frame__main:has(.anc-b-shell--ended) {
+    padding-bottom: calc(var(--anc-space-lg) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-b-shell--ended {
+    max-height: none;
+    overflow-y: visible;
+    overflow-x: clip;
+    padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-frame--focus .anc-b-shell--ended {
+    padding-bottom: calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-b-result {
+    padding: var(--anc-space-sm);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-b-result__headline {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    margin-bottom: var(--anc-space-sm);
+    font-size: 0.94rem;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-ex-award {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-b-stage--ended {
+    min-height: 200px;
+  }
+  .anc-b-layout--ended .anc-b-topbar {
+    padding-right: 92px;
+  }
+  .anc-b-layout--ended .anc-b-log-anchor {
+    top: 4px;
+    right: 4px;
+  }
+  .anc-cap-shrine {
+    gap: var(--anc-space-sm);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-cap-intro {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    gap: 5px;
+    min-width: 0;
+  }
+  .anc-cap-intro p {
+    font-size: 0.86rem;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-energy-pill {
+    font-size: 0.84rem;
+    max-width: 100%;
+  }
+  .anc-cap-rolling {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.74rem;
+  }
+  .anc-cap-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--anc-space-sm);
+  }
+  .anc-cap-card {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-sm);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-cap-card__head {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--anc-space-xs);
+  }
+  .anc-cap-card__head .anc-creature-avatar--md {
+    width: 84px;
+    height: 84px;
+  }
+  .anc-cap-card__head .anc-creature-avatar--md .anc-creature-avatar__sprite {
+    transform: scale(0.84);
+    image-rendering: auto;
+  }
+  .anc-cap-card__title {
+    justify-content: center;
+    font-size: 0.98rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-card__note {
+    font-size: 0.86rem;
+    line-height: 1.42;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-choices {
+    gap: var(--anc-space-xs);
+  }
+  .anc-cap-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    min-width: 0;
+  }
+  .anc-cap-pips {
+    align-self: flex-start;
+    margin-right: 0;
+  }
+  .anc-cap-choice [role="alert"] {
+    font-size: 0.84rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-choice .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.88rem;
+    white-space: normal;
+    text-align: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-cap-cannot-pay {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+    padding-top: var(--anc-space-xs);
+  }
+  .anc-cap-footer [role="alert"] {
+    font-size: 0.86rem;
+    line-height: 1.38;
+    overflow-wrap: anywhere;
+  }
+  .anc-cap-footer .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    white-space: normal;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---- Screen 3: Team Tabs, Active 3-Slot Pedestal & Creature Bestiary ---- */
+  .anc-team-shell {
+    overflow-x: clip;
+  }
+  .anc-col-shell {
+    overflow-x: clip;
+    padding-bottom: calc(var(--anc-space-lg) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-frame--focus .anc-col-shell {
+    padding-bottom: calc(var(--anc-space-lg) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-team-shell > *,
+  .anc-col-shell > *,
+  .anc-col-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-col-shell .anc-card {
+    padding: var(--anc-space-sm);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-col-shell .anc-card__title {
+    font-size: 1.04rem;
+    margin-bottom: var(--anc-space-sm);
+    overflow-wrap: anywhere;
+  }
+  .anc-team-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: var(--anc-space-xs);
+    padding: var(--anc-space-xs);
+  }
+  .anc-team-tabs__item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .anc-team-tabs__item .anc-button {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.84rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-col-pedestal__slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .anc-col-pedestal__slot {
+    min-height: 112px;
+    padding: 6px 4px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .anc-col-pedestal__slot .anc-creature-sprite {
+    transform: scale(0.76);
+    margin: -10px 0;
+    image-rendering: auto;
+  }
+  .anc-col-pedestal__rune {
+    width: 34px;
+    height: 34px;
+  }
+  .anc-col-pedestal__name {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    gap: 3px;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-pedestal__name .anc-badge {
+    padding: 1px 4px;
+    font-size: 0.56rem;
+  }
+  .anc-col-grid {
+    gap: var(--anc-space-sm);
+  }
+  .anc-col-card {
+    gap: var(--anc-space-sm);
+  }
+  .anc-col-card__hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--anc-space-sm);
+  }
+  .anc-col-card__stage {
+    width: 164px;
+    height: 164px;
+  }
+  .anc-col-card__sprite {
+    transform: scale(0.8);
+    transform-origin: center;
+    image-rendering: auto;
+  }
+  .anc-col-card__pedestal-ring {
+    width: 96px;
+    height: 14px;
+    bottom: 10px;
+  }
+  .anc-col-card__meta {
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+  }
+  .anc-col-card__badges {
+    gap: 5px 8px;
+  }
+  .anc-col-card__purity-row {
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-purity-meter {
+    max-width: 100%;
+    width: 100%;
+  }
+  .anc-col-lore {
+    padding: 7px 9px;
+  }
+  .anc-col-lore__text {
+    font-size: 0.84rem;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-card__locked {
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-stat-chip {
+    padding: 4px 6px;
+    min-width: 0;
+  }
+  .anc-col-stat-chip__val {
+    font-size: 0.88rem;
+  }
+  .anc-col-healer {
+    max-width: 100%;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--anc-space-sm);
+    align-items: start;
+  }
+  .anc-col-part {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+  }
+  .anc-col-part__card {
+    width: 100%;
+    max-width: 100%;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0;
+  }
+  .anc-col-part__card .anc-skill-card__art {
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+  .anc-col-part__card .anc-skill-card__desc {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-part__card .anc-skill-card__origin {
+    flex: 0 0 auto;
+  }
+  .anc-col-part__card .anc-skill-card__origin-text {
+    overflow-wrap: anywhere;
+  }
+  .anc-col-part__ex-bar {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .anc-col-card__footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+    margin: var(--anc-space-sm) 0 0;
+    overflow-wrap: anywhere;
+  }
+  .anc-col-card__footer .anc-badge {
+    align-self: flex-start;
+  }
+  .anc-col-card__footer .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-col-name-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--anc-space-xs);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+  .anc-col-name-form__label {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+  .anc-col-name-form__input {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--anc-tap);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 1rem;
+    touch-action: manipulation;
+  }
+  .anc-col-name-form .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-col-name-form .anc-button:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: ${BATTLE_COMPACT_PHONE_MAX_WIDTH}) {
+  .anc-col-stat-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .anc-col-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--anc-space-sm);
+  }
+}
+
+@media (max-width: ${BATTLE_PHONE_MAX_WIDTH}) and (max-height: 620px) {
+  .anc-b-arena {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .anc-b-card-slot {
+    flex: 0 0 104px;
+    min-width: 104px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .anc-col-pedestal__slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .anc-col-pedestal__slot .anc-creature-sprite {
+    transform: scale(0.84);
+    margin: -6px 0;
+  }
+  .anc-b-inspector__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ==========================================================================

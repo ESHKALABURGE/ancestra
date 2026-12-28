@@ -20,6 +20,7 @@ import {
   playTargetLock,
   playTurnStart,
   playUiClick,
+  resolveAaaSkillVfx,
   resolveBattleEffectFromEvents,
   resolvePrimaryBattleEffect,
   resolvePvpOutcomeAudio,
@@ -29,10 +30,13 @@ import {
   StatBar,
   useAmbientScene,
   useZoneMusic,
+  VFX_PLAYBACK_PACE,
   type BattleEffectType,
   type CreatureAnimation,
+  type CreaturePartSlot,
   type RootClassId,
   type ServerSkillMetadata,
+  type VfxAnchorPoint,
   type VfxDirection,
 } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
@@ -92,7 +96,53 @@ export interface WaitingMove {
   skillId: string;
 }
 
-interface ActiveVfx {
+/** One floating RPG combat number or status badge anchored above a PvP fighter (#565). */
+export interface PvpFloatPopup {
+  text: string;
+  tone: "damage" | "heal" | "shield" | "status";
+}
+
+function formatPvpStatusPopup(effect: string): PvpFloatPopup | null {
+  switch (effect) {
+    case "shield":
+      return { text: "SHIELD", tone: "shield" };
+    case "burn":
+      return { text: "BURN!", tone: "status" };
+    case "poison":
+      return { text: "POISON!", tone: "status" };
+    case "stun":
+      return { text: "STUN!", tone: "status" };
+    case "speedUp":
+      return { text: "HASTE", tone: "status" };
+    case "speedDown":
+      return { text: "SLOW", tone: "status" };
+    case "empower":
+      return { text: "EMPOWER", tone: "status" };
+    case "expose":
+      return { text: "EXPOSE", tone: "status" };
+    case "invisible":
+      return { text: "STEALTH", tone: "status" };
+    case "provoke":
+      return { text: "TAUNT", tone: "status" };
+    case "recovery":
+      return { text: "REGEN", tone: "heal" };
+    case "damageOverTime":
+      return { text: "DOT!", tone: "status" };
+    default: {
+      const label = effect.trim().toUpperCase();
+      return label ? { text: label, tone: "status" } : null;
+    }
+  }
+}
+
+/** One queued AAA battle animation beat parsed from newly arrived PvP server events (#565, #537). */
+export interface PvpCastBeat {
+  key: number;
+  skillId: string;
+  artKey?: string | null;
+  partSlot?: CreaturePartSlot | null;
+  attackerId: string;
+  targetIds: string[];
   rootClassId: RootClassId;
   direction: VfxDirection;
   effectType: BattleEffectType;
@@ -100,9 +150,117 @@ interface ActiveVfx {
   skillName?: string;
   rare: boolean;
   ex: boolean;
-  attackerId?: string;
-  targetId?: string;
-  key: number;
+  shake: "none" | "light" | "medium" | "heavy";
+  impactMs: number;
+  popups: Record<string, PvpFloatPopup[]>;
+}
+
+/** Parses newly arrived PvP battle events into sequential attack + hit + AAA per-skill VFX beats. */
+export function parsePvpCastBeats(
+  events: readonly MatchBegun["events"][number][],
+  creatures: readonly MatchBegun["creatures"][number][],
+  youAre: Side,
+  nextKey: () => number,
+): PvpCastBeat[] {
+  const byId = new Map(creatures.map((creature) => [creature.id, creature]));
+  const beats: PvpCastBeat[] = [];
+  let current: PvpCastBeat | null = null;
+
+  for (let idx = 0; idx < events.length; idx += 1) {
+    const event = events[idx];
+    if (event.type === "skillUsed") {
+      const caster = byId.get(event.byId);
+      const cardMatch = caster?.skills.find(
+        (s) => !isHiddenCard(s) && !isUndiscoveredSkillCard(s) && s.skillId === event.skillId,
+      );
+      const hiddenMatch = caster?.skills.find((s) => isHiddenCard(s) && s.key === event.skillId);
+      const serverSkill: ServerSkillMetadata =
+        cardMatch && !isHiddenCard(cardMatch)
+          ? { ...(cardMatch as Partial<ServerSkillMetadata>), skillId: event.skillId, name: cardMatch.name }
+          : { skillId: event.skillId };
+      const visual = resolveSkillCardVisual(serverSkill, caster?.classId);
+      const rootClassId = visual.rootClassId ?? resolveSkillElement(event.skillId, caster?.classId, serverSkill);
+      const direction: VfxDirection = caster?.side === youAre ? "to-right" : "to-left";
+      const resolvedEffect =
+        event.skillId === "plain-attack"
+          ? { effectType: "strike" as const }
+          : cardMatch && !isHiddenCard(cardMatch) && cardMatch.effects.length > 0
+            ? resolvePrimaryBattleEffect(cardMatch.effects)
+            : resolveBattleEffectFromEvents(events.slice(idx + 1), event.skillId);
+      const skillName =
+        event.skillId === "plain-attack"
+          ? "Plain attack"
+          : (cardMatch && !isHiddenCard(cardMatch) && cardMatch.name?.trim() ? cardMatch.name : undefined) ??
+            visual.name;
+      const partSlot =
+        event.skillId === "plain-attack"
+          ? null
+          : cardMatch && !isHiddenCard(cardMatch)
+            ? cardMatch.part
+            : hiddenMatch
+              ? hiddenMatch.part
+              : (visual.part ?? null);
+      const rare = visual.rare;
+      const artKey = event.skillId === "plain-attack" ? null : (visual.artAssetKey ?? null);
+      const recipe = resolveAaaSkillVfx({
+        skillId: event.skillId,
+        artKey,
+        rootClassId,
+        partSlot,
+        rare,
+        effectType: resolvedEffect.effectType,
+        effectKind: resolvedEffect.effectKind,
+      });
+      current = {
+        key: nextKey(),
+        skillId: event.skillId,
+        artKey,
+        partSlot,
+        attackerId: event.byId,
+        targetIds: event.targetId ? [event.targetId] : [],
+        rootClassId,
+        direction,
+        effectType: resolvedEffect.effectType,
+        effectKind: resolvedEffect.effectKind,
+        skillName,
+        rare,
+        ex: event.ex,
+        shake: recipe.shake,
+        impactMs: Math.round(recipe.impactMs * VFX_PLAYBACK_PACE),
+        popups: {},
+      };
+      beats.push(current);
+      continue;
+    }
+    if (
+      current &&
+      (event.type === "damage" || event.type === "heal" || event.type === "effectApplied" || event.type === "effectRefreshed")
+    ) {
+      if (!current.targetIds.includes(event.targetId)) {
+        current.targetIds.push(event.targetId);
+      }
+      const list = (current.popups[event.targetId] ??= []);
+      if (event.type === "damage") {
+        list.push({ text: `-${Math.round(event.amount)}`, tone: "damage" });
+      } else if (event.type === "heal") {
+        list.push({ text: `+${Math.round(event.amount)}`, tone: "heal" });
+      } else {
+        const badge = formatPvpStatusPopup(String(event.effect ?? ""));
+        if (badge && !list.some((p) => p.text === badge.text)) {
+          list.push(badge);
+        }
+      }
+    } else if (current && event.type === "effectRemoved" && event.reason === "cleansed") {
+      if (!current.targetIds.includes(event.targetId)) {
+        current.targetIds.push(event.targetId);
+      }
+      const list = (current.popups[event.targetId] ??= []);
+      if (!list.some((p) => p.text === "CLEANSED")) {
+        list.push({ text: "CLEANSED", tone: "status" });
+      }
+    }
+  }
+  return beats;
 }
 
 /** Resolves the smooth cel-shaded battle effect for the newest cast in a PvP event batch (#537). */
@@ -212,12 +370,14 @@ export function PvpMatch({
   onLeave,
   startWith = null,
   initialInspectedId = null,
+  initialActiveFx = null,
 }: {
   view: MatchView;
   now: number;
   onLeave?: () => void;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
+  initialActiveFx?: PvpCastBeat | null;
 }) {
   usePvpScreenStyles();
   useAmbientScene(view.status === "over" ? "none" : "pvp_colosseum");
@@ -229,16 +389,25 @@ export function PvpMatch({
   const [waiting, setWaiting] = useState(startWith);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
   const [logOpen, setLogOpen] = useState(false);
-  const [vfx, setVfx] = useState<ActiveVfx | null>(null);
+  const [fxQueue, setFxQueue] = useState<PvpCastBeat[]>([]);
+  const [vfx, setVfx] = useState<PvpCastBeat | null>(initialActiveFx);
   const clearVfx = useCallback(() => setVfx(null), []);
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
+  const currentMatchId = view.status === "notStarted" ? null : view.matchId;
+  const matchIdRef = useRef(currentMatchId);
   const prevEventCountRef = useRef(eventCount);
   const vfxSeqRef = useRef(0);
+  const lastFxAudioKeyRef = useRef(0);
   const prevTurnKeyRef = useRef<string | null>(null);
   const lastCountdownKeyRef = useRef<string | null>(null);
   const playedOutcomeRef = useRef<string | null>(null);
   const logScrollRef = useRef<HTMLDivElement | null>(null);
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const [fxAnchors, setFxAnchors] = useState<{ origin: VfxAnchorPoint | null; targets: VfxAnchorPoint[] }>({
+    origin: null,
+    targets: [],
+  });
 
   const activeTurn = view.status === "going" ? view.turn : null;
   const pvpTurnKey =
@@ -280,6 +449,24 @@ export function PvpMatch({
   }, [pvpOutcomeAudio, pvpOutcomeKey]);
 
   useEffect(() => {
+    if (!vfx || vfx.key === lastFxAudioKeyRef.current) return;
+    lastFxAudioKeyRef.current = vfx.key;
+    if (vfx.direction === "to-left") {
+      playCardSelect(vfx.rootClassId, vfx.ex);
+    }
+  }, [vfx]);
+
+  useEffect(() => {
+    if (matchIdRef.current !== currentMatchId) {
+      matchIdRef.current = currentMatchId;
+      prevEventCountRef.current = eventCount;
+      setFxQueue([]);
+      setVfx(null);
+      setInspectedId(null);
+      setWaiting(null);
+      setLogOpen(false);
+      return;
+    }
     if (view.status === "notStarted") {
       prevEventCountRef.current = 0;
       return;
@@ -289,40 +476,43 @@ export function PvpMatch({
     const delta = view.eventCount - prev;
     if (delta <= 0) return;
     const freshEvents = view.events.slice(-Math.min(delta, view.events.length));
-    const newest = [...freshEvents].reverse().find((event) => event.type === "skillUsed");
-    if (!newest || newest.type !== "skillUsed") return;
-    const caster = view.creatures.find((creature) => creature.id === newest.byId);
-    const cardMatch = caster?.skills.find(
-      (s) => !isHiddenCard(s) && !isUndiscoveredSkillCard(s) && s.skillId === newest.skillId,
-    );
-    const serverSkill: ServerSkillMetadata =
-      cardMatch && !isHiddenCard(cardMatch)
-        ? { ...(cardMatch as Partial<ServerSkillMetadata>), skillId: newest.skillId, name: cardMatch.name }
-        : { skillId: newest.skillId };
-    const visual = resolveSkillCardVisual(serverSkill, caster?.classId);
-    const rootClassId = visual.rootClassId ?? resolveSkillElement(newest.skillId, caster?.classId);
-    const direction: VfxDirection = caster?.side === view.youAre ? "to-right" : "to-left";
-    const skillName =
-      (cardMatch && !isHiddenCard(cardMatch) && cardMatch.name?.trim() ? cardMatch.name : undefined) ??
-      visual.name;
-    const resolvedEffect = resolvePvpCastEffect(freshEvents, view.creatures) ?? { effectType: "strike" as const };
-    if (caster?.side !== view.youAre) {
-      playCardSelect(rootClassId, newest.ex);
-    }
-    vfxSeqRef.current += 1;
-    setVfx({
-      rootClassId,
-      direction,
-      effectType: resolvedEffect.effectType,
-      effectKind: resolvedEffect.effectKind,
-      skillName,
-      rare: visual.rare,
-      ex: newest.ex,
-      attackerId: newest.byId,
-      targetId: newest.targetId ?? undefined,
-      key: vfxSeqRef.current,
+    const beats = parsePvpCastBeats(freshEvents, view.creatures, view.youAre, () => {
+      vfxSeqRef.current += 1;
+      return vfxSeqRef.current;
     });
-  }, [view]);
+    if (beats.length > 0) {
+      setFxQueue((queue) => [...queue, ...beats]);
+    }
+  }, [view, eventCount, currentMatchId]);
+
+  useEffect(() => {
+    if (vfx !== null || fxQueue.length === 0) return;
+    const [next, ...rest] = fxQueue;
+    setVfx(next);
+    setFxQueue(rest);
+  }, [vfx, fxQueue]);
+
+  useEffect(() => {
+    if (!vfx || !arenaRef.current) {
+      setFxAnchors({ origin: null, targets: [] });
+      return;
+    }
+    const arenaRect = arenaRef.current.getBoundingClientRect();
+    if (arenaRect.width < 10 || arenaRect.height < 10) return;
+    const measure = (id: string): VfxAnchorPoint | null => {
+      const el = arenaRef.current?.querySelector(`[data-fighter-id="${id}"] .anc-pm-figure__sprite-wrap`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: (r.left + r.width / 2 - arenaRect.left) / arenaRect.width,
+        y: (r.top + r.height / 2 - arenaRect.top) / arenaRect.height,
+        size: r.height / arenaRect.height,
+      };
+    };
+    const origin = measure(vfx.attackerId);
+    const targets = vfx.targetIds.map(measure).filter((p): p is VfxAnchorPoint => p !== null);
+    setFxAnchors({ origin, targets });
+  }, [vfx]);
 
   useEffect(() => {
     if (!logOpen) return;
@@ -625,7 +815,13 @@ export function PvpMatch({
 
   const battlefieldContent = view.creatures.length > 0 && (
     <div
-      className={cx("anc-pm-arena", awaiting && "anc-pm-arena--targeting")}
+      ref={arenaRef}
+      className={cx(
+        "anc-pm-arena",
+        awaiting && "anc-pm-arena--targeting",
+        vfx && vfx.shake !== "none" && `anc-pm-arena--shake-${vfx.shake}`,
+      )}
+      style={vfx ? ({ "--anc-hit-delay": `${vfx.impactMs}ms` } as React.CSSProperties) : undefined}
       data-pvp-arena="3v3-faceoff"
       data-pvp-backdrop={PVP_ARENA_BACKDROP_SRC}
     >
@@ -653,7 +849,7 @@ export function PvpMatch({
                   let anim: CreatureAnimation = "none";
                   if (!creature.defeated) {
                     if (vfx?.attackerId === creature.id) anim = "attack";
-                    else if (vfx?.targetId === creature.id) anim = "hit";
+                    else if (vfx?.targetIds.includes(creature.id)) anim = "hit";
                     else if (view.status === "going") anim = "idle";
                   }
                   const hitLabel =
@@ -675,6 +871,12 @@ export function PvpMatch({
                         isTargetable && isYours && "anc-pm-figure--target-ally",
                         isInspected && "anc-pm-figure--inspected",
                         creature.defeated && "anc-pm-figure--defeated",
+                        vfx?.attackerId === creature.id && "anc-pm-figure--casting",
+                        vfx &&
+                          vfx.targetIds.includes(creature.id) &&
+                          (vfx.popups[creature.id]?.some((p) => p.tone === "damage")
+                            ? "anc-pm-figure--hit-impact"
+                            : "anc-pm-figure--buff-impact"),
                       )}
                       data-fighter-id={creature.id}
                       data-fighter-side={isYours ? "yours" : "theirs"}
@@ -762,6 +964,16 @@ export function PvpMatch({
                             <span className="anc-pm-figure__reticle-tag">{isYours ? "ALLY" : "TARGET"}</span>
                           </span>
                         )}
+                        {vfx &&
+                          vfx.popups[creature.id]?.slice(0, 2).map((pop, pi) => (
+                            <span
+                              key={`${vfx.key}-${pi}`}
+                              className={cx("anc-float-pop", `anc-float-pop--${pop.tone}`)}
+                              style={{ top: `${6 - pi * 26}px` }}
+                            >
+                              {pop.text}
+                            </span>
+                          ))}
                         <span className="anc-pm-figure__sprite-wrap">
                           <CreatureSprite
                             classId={creature.classId}
@@ -837,6 +1049,11 @@ export function PvpMatch({
           effectType={vfx?.effectType}
           effectKind={vfx?.effectKind}
           skillName={vfx?.skillName}
+          skillId={vfx?.skillId}
+          artKey={vfx?.artKey}
+          partSlot={vfx?.partSlot}
+          origin={fxAnchors.origin}
+          targets={fxAnchors.targets}
           rare={vfx?.rare ?? false}
           ex={vfx?.ex ?? false}
           onComplete={clearVfx}

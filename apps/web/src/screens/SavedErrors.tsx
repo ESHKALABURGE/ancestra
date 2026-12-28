@@ -13,18 +13,18 @@ export const whatFailed = ({ part, serverFunction }: Pick<Shown, "part" | "serve
 
 /**
  * The errors players ran into (#511). The server sends them only to the players named in its private setting, so for
- * everyone else there is nothing here. Plain for now: Jasper decides how it looks (D-48).
+ * everyone else there is nothing here. Styled inside the Daylight Shrine profile ledger (#174, D-48).
  */
 export function SavedErrors() {
   const errors = useQuery(api.errors.latest);
   const [open, setOpen] = useState(false);
   if (!errors) return null;
   return (
-    <Card title="Errors players ran into">
-      <p>Only the players on the server's private list can see this.</p>
-      {errors.length === 0 && <p>None so far.</p>}
+    <Card tone="stone" className="anc-saved-errors" title="Errors players ran into">
+      <p className="anc-saved-errors__intro">Only the players on the server's private list can see this.</p>
+      {errors.length === 0 && <p className="anc-saved-errors__empty">None so far.</p>}
       {errors.length > 0 && (
-        <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Button variant="secondary" className="anc-saved-errors__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide them" : `Show them (${errors.length})`}
         </Button>
       )}
@@ -35,17 +35,17 @@ export function SavedErrors() {
 
 export function SavedErrorList({ errors }: { errors: Shown[] }) {
   return (
-    <ul>
+    <ul className="anc-saved-errors__list">
       {errors.map((error) => (
-        <li key={error.id}>
-          <h3>{whatFailed(error)}</h3>
-          <p>
+        <li key={error.id} className="anc-saved-errors__item">
+          <h3 className="anc-saved-errors__title">{whatFailed(error)}</h3>
+          <p className="anc-saved-errors__when">
             {error.who}, on the page "{error.page}". Last on {when.format(error.lastAt)}
             {error.times > 1 && `, ${error.times} times since ${when.format(error.firstAt)}`}.
           </p>
-          <details>
-            <summary>For whoever fixes it</summary>
-            <ul>
+          <details className="anc-saved-errors__details">
+            <summary className="anc-saved-errors__summary">For whoever fixes it</summary>
+            <ul className="anc-saved-errors__meta">
               <li>Kind: {error.kind}</li>
               {error.names?.words && <li>It said: {error.names.words}</li>}
               {error.names?.map && <li>Where: {error.names.map}</li>}

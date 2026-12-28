@@ -36,6 +36,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 | Opening | A skill's origin shows on its card | #501 |
 | Opening | A new player can read a short guide on how to play | #526 |
 | Opening | The theme song plays on the sign-in screen, and the live screens have their sounds and music | #494, #527 |
+| Opening | Every skill has its own animation that fits its class, body part and story, and fights show who hits whom | #565 |
 
 **The art is Jasper's call.** The order of Jasper's Seed lines, and what the seed needs from them, is in `docs/design/season-seed.md` section 5.
 
