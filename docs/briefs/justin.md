@@ -19,6 +19,11 @@
 - EX progress from wins against wild creatures.
 - Live PvP: challenge, agreed wager, timed turns (powered by Convex scheduled timers), skipped turns, forfeit, win and loss record.
 - A tournament the group can start by hand.
+- Five skills (Tennis, Golf, Running, Survival, Cooking), each with several activities, as data files under `content/skills/`.
+- Tick-box tasks for each skill in three rhythms: daily tasks award fixed XP and energy (with no daily energy cap, `D-59`); weekly tasks, monthly tasks and quests award larger XP and unlock progress only (`D-52`).
+- Quests as one-time goals under `content/quests/`.
+- A level curve from 1 to 99 and a table of what each total level unlocks.
+- The single economy file (`content/economy.json`, `D-47`): every XP and energy amount, every energy cost, every unlock level.
 - Later, once Jason's creatures exist: encounter tables per region, and the public limits for the first boss. An AI writes the boss itself and seals it (`content/encounters/`, `docs/design/battle.md` section 3.5).
 
 ## Already decided
@@ -42,6 +47,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 13. ~~**Class tie-break (with Jason):** What happens on a `2-2-1` or `1-1-1-1-1` gene split?~~ **Settled by Jason (`#25`, `docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`):** fewer than three matching parts makes a Wanderyn, which counts as 0 matching parts for breeding.
 14. ~~**Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.~~ **Settled (`D-67`, `#32`):** Kristian wrote the hand-off in `docs/design/world.md` section 2 and Justin agreed. The battle side, including running away, is in `docs/design/battle.md` section 4.
 15. **Quests & Perks (#16):** What are the one-time quests, and are perks in V1 or left for later? (Jasper's question 7 until 28 December.)
+16. **XP and energy of the other four skills (#14, #76 to #78):** Running is settled (`docs/design/economy.md` section 3) and is the pattern. Which XP and energy do the tasks of Tennis, Golf, Survival and Cooking give, on the same scale? (Jasper's question 4 until 28 December.)
 
 *Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against a typical active day of 500 energy.*
 
