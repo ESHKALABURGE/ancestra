@@ -193,6 +193,21 @@ export const tasksScreenCss = `
 .anc-road__line li span:not(.anc-sr-only) { margin-top: 4px; font-size: 0.94rem; line-height: 1.2; }
 .anc-road__next { display: none; }
 
+/* A window between a phone and a big screen leaves the open skill little room: then its words go first, and what stands
+   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. */
+.anc-tk-skill { container: anc-tk-skill / inline-size; }
+@media (min-width: ${breakpoints.tablet}px) {
+  @container anc-tk-skill (max-width: 640px) {
+    .anc-tk-skill__head { grid-template-columns: 40px auto minmax(70px, 1fr) auto; gap: 12px; }
+    .anc-tk-skill__head .anc-medal { display: none; }
+    .anc-tk-skill__head h2 { font-size: 1.35rem; white-space: nowrap; }
+    .anc-plate { grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 10px; height: auto; min-height: 50px; padding: 4px 14px 4px 10px; }
+    .anc-plate .anc-plate__label, .anc-tk-goal .anc-plate__label, .anc-tk-later .anc-plate__label { white-space: normal; }
+    .anc-tk-goal { grid-template-columns: 34px minmax(0, 1fr) 70px auto; gap: 10px; }
+    .anc-tk-skill__foot { flex-direction: column; align-items: stretch; gap: 10px; }
+    .anc-tk-logged li { grid-template-columns: 30px minmax(0, 1fr) auto; justify-content: stretch; }
+  }
+}
 @media (max-width: ${breakpoints.laptop - 0.02}px) {
   .anc-tray { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 110px; }
 }
