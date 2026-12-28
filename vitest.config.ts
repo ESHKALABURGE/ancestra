@@ -26,7 +26,7 @@ export default defineConfig({
   plugins: [loadWasm, scrambleOnce],
   test: {
     setupFiles: ["./vitest.setup.ts"],
-    // Every test file still gets a fresh worker of its own. This kind starts with less work than a whole new program.
+    // This kind of worker starts with less work than a whole new program.
     pool: "threads",
     // Remembers which files each test loads, so that npm run check:quick knows what a change touches.
     experimental: { recordDependencies: true },
@@ -34,6 +34,18 @@ export default defineConfig({
     // The login service checks who signed a token. In tests the database has no real address.
     // Everybody may join, except where a test is about the invite code (convex/invites.test.ts).
     env: { CONVEX_CLOUD_URL: "https://test.invalid", INVITE_CODE: "everyone" },
-    include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.ts", "convex/**/*.test.ts", "scripts/**/*.test.ts"],
+    projects: [
+      {
+        // The rules of the game only work things out and put nothing aside, so these files can share a worker and need
+        // not load the same rules again each time. A test here must never replace a piece of code (vi.mock) or a global.
+        extends: true,
+        test: { name: "rules", include: ["packages/**/*.test.ts"], isolate: false },
+      },
+      {
+        // Everything else gets a fresh worker for each file.
+        extends: true,
+        test: { name: "game", include: ["apps/**/*.test.{ts,tsx}", "convex/**/*.test.ts", "scripts/**/*.test.ts"] },
+      },
+    ],
   },
 });
