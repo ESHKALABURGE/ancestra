@@ -264,6 +264,9 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(rule(phone, ".anc-region-view")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-grid-stage")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-tile")).toContain("min-height: 104px");
+    // While it asks whether to travel, every tile gives room to the two buttons, also one with a price on it.
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile")).toContain("min-height: 80px");
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center")).toContain("min-height: 0");
   });
 });
 
