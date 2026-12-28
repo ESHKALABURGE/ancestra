@@ -14,7 +14,7 @@ export const UNREADABLE = "This creature is safe, but its class and stats cannot
 export const TEAM_FULL = "Your team is full. Take a creature out to add this one.";
 
 /** Where the player names a creature. The server decides whether a name is allowed, and an empty one takes the name away. */
-export function NameForm({ creature, sending, onName }: { creature: OwnCreature; sending: boolean; onName: (name: string) => void }) {
+export function NameForm({ creature, sending, onName, onType }: { creature: OwnCreature; sending: boolean; onName: (name: string) => void; onType?: (name: string) => void }) {
   const [typed, setTyped] = useState(creature.name ?? "");
   return (
     <form
@@ -26,7 +26,7 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
     >
       <label>
         <span>Name</span>
-        <input maxLength={LONGEST_CREATURE_NAME} value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <input maxLength={LONGEST_CREATURE_NAME} value={typed} onChange={(event) => { setTyped(event.target.value); onType?.(event.target.value); }} />
       </label>
       <Button type="submit" disabled={sending} aria-label={`Save name of ${creatureName(creature)}`}>
         Save

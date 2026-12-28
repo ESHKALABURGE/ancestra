@@ -32,6 +32,10 @@ export function HatchedCreature({ creature, onFamily, onClose }: { creature: Own
 export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreature; onFamily: () => void; onClose: () => void }) {
   const rename = useMutation(api.creatures.rename);
   const { message, sending, send } = useSending();
+  /** What stands in the box. "Done" keeps a name that was typed and not saved yet. */
+  const typed = useRef(creature.name ?? "");
+  const name = (name: string) => rename({ creatureId: creature.id, name });
+  const done = () => (typed.current.trim() === (creature.name ?? "") ? onClose() : send(() => name(typed.current).then(onClose)));
   return (
     <Over label="Your egg hatched" className="anc-hatched" onClose={onClose}>
       <TreeButton of={shortName(creature)} onPress={onFamily} />
@@ -56,8 +60,8 @@ export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreat
       ) : (
         <p>{UNREADABLE}</p>
       )}
-      <NameForm key={creature.name} creature={creature} sending={sending} onName={(name) => send(() => rename({ creatureId: creature.id, name }))} />
-      <Button variant="primary" onClick={onClose}>
+      <NameForm key={creature.name} creature={creature} sending={sending} onName={(typed) => send(() => name(typed))} onType={(now) => (typed.current = now)} />
+      <Button variant="primary" disabled={sending} onClick={done}>
         Done
       </Button>
       <p role="status">{message}</p>

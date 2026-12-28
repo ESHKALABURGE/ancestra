@@ -95,6 +95,7 @@ export const breedingScreenCss = `
 }
 @media (max-width: 767px) {
   .anc-over__box.anc-hatched { gap: 10px; padding: 20px 16px 18px; }
+  .anc-hatched > .anc-treebtn { left: 10px; top: 10px; }
   .anc-hatched > .anc-fig { --anc-fig: 170; }
   .anc-hatched .anc-nameform { flex-wrap: nowrap; }
   .anc-hatched .anc-nameform label { flex-basis: 0; }
