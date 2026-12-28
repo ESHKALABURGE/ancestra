@@ -2,6 +2,7 @@
 export { Chevron } from "./Chevron";
 export { Loading } from "./Loading";
 export { Rarity, rarityLevel, rarityName } from "./Rarity";
+export { creatureLookCss } from "./creatureLook";
 export { PLACE_IDS, softLookCss, type PlaceId } from "./softLook";
 export { ThemeStyles } from "./ThemeStyles";
 export { PageFrame, type PageFrameProps } from "./PageFrame";

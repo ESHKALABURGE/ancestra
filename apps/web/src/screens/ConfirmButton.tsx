@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "../ui-kit";
 
 /** What the button that calls it off says. */
@@ -24,7 +24,7 @@ export function ConfirmButton({
   onConfirm,
   asking: startAsking = false,
 }: {
-  label: string;
+  label: ReactNode;
   spokenName?: string;
   question: string;
   yes: string;

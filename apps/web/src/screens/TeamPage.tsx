@@ -4,10 +4,10 @@ import { api } from "../../../../convex/_generated/api";
 import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
 import { Button, Chevron, Loading, rarityName, SkillCard } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
-import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
 import { ClassLine, CreatureFace, CreatureFigure, CreatureStats, classWords, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
+import { onPhone } from "./onPhone";
 import { MiniCard, SkillBadge } from "./SkillBadge";
 import { cardLabel, cardOf, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
@@ -17,7 +17,6 @@ export const EMPTY_TEAM = "Your team is empty. Choose a creature that can fight 
 export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
 
 const PLACES = Array.from({ length: LARGEST_TEAM }, (_, index) => index);
-const onPhone = () => typeof window !== "undefined" && window.matchMedia(`(max-width: ${PHONE_MAX_WIDTH})`).matches;
 
 /** A card of the creature in front. A computer reads it by pointing at it; on a phone the words stand below the row. */
 function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onPress: () => void }) {

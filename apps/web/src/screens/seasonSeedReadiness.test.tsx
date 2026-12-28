@@ -166,7 +166,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/sealed-flare-part.png"');
     // Active fights render mode="battle" cards and never show origin stories (#501, #538).
     expect(html).not.toContain("Lit only once beneath the caldera.");
-    expect(html).toContain("anc-b-figure__pip--noctharn");
     expect(html).not.toContain("\u2014");
   });
 
@@ -504,7 +503,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(battleHtml).toContain(">?<");
     expect(battleHtml).toContain("Crown: ?");
     expect(battleHtml).toContain("Tail: ?");
-    expect(battleHtml.match(/anc-b-figure__pip--mystery/g)).toHaveLength(2);
     expect(battleHtml).not.toContain("Forbidden Abyss Lash");
     expect(battleHtml).not.toContain("Secret damage text");
     expect(battleHtml).not.toContain("Secret origin story");

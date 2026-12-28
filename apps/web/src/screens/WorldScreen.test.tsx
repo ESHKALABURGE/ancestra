@@ -182,13 +182,13 @@ test("a fight that cannot be fought as a real battle yet keeps the old card, on 
   expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
   expect(text).toContain("Made-up Region");
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
-  expect(text).not.toContain("Wild creatures appear!");
+  expect(text).not.toContain("Wild creatures!");
 });
 
 test("a fight that can really be fought takes the map's place, and the old card is gone", () => {
   serverSays({ here: here(true), fight: notStarted(true) });
   const text = words();
-  expect(text).toContain("Wild creatures appear! Fight them, or run away. Fight Run away");
+  expect(text).toContain("Wild creatures! Fight Run away");
   expect(text).not.toContain("fighting always wins");
   expect(text).not.toContain("Made-up Region");
 });
@@ -213,7 +213,7 @@ test("the map renders connected safe path autotiles and the Terrain Key explains
 test("opening the world screen in the middle of a fight shows the fight where it was", () => {
   serverSays({ here: here(true), fight: going });
   const text = words();
-  expect(text).toContain("Your Alder 1's turn Choose a move.");
+  expect(text).toContain("Alder's turn Choose a move.");
   expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 1");
   expect(text).toContain("Wild Cedar 1 Health 90 / 100");
   expect(text).not.toContain("fighting always wins");

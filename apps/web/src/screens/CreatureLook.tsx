@@ -1,6 +1,6 @@
 // A creature at any size, its face in a circle, and the few facts every page shows of it the same way.
 import type { FunctionReturnType } from "convex/server";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import { ClassEmblemIcon, CreatureSprite, getClassMeta, isCreatureClassId, SkillMetricIcon, type SkillMetricKind } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
@@ -48,15 +48,24 @@ const FACES: Record<string, readonly [number, number]> = {
   briaroth: [0.52, 0.25],
 };
 
+/** The circle a face stands in. What is drawn in it is an `anc-face__fig`, looking to the right. */
+export function FaceFrame({ classId, mark, className, children }: { classId: string; mark?: string | number | null; className?: string; children: ReactNode }) {
+  const [x, y] = FACES[classId] ?? [0.52, 0.27];
+  return (
+    <span className={cx("anc-face", className)} style={{ "--anc-face-x": x, "--anc-face-y": y } as CSSProperties}>
+      {children}
+      {mark != null && <b>{mark}</b>}
+    </span>
+  );
+}
+
 /** A creature's face in a circle, or an empty place. Its size comes from the page, as `--anc-face`. */
 export function CreatureFace({ creature, mark, className }: { creature?: Drawn; mark?: string | number | null; className?: string }) {
   if (!creature) return <span className={cx("anc-face anc-face--none", className)} aria-hidden="true" />;
-  const [x, y] = FACES[classOf(creature)] ?? [0.52, 0.27];
   return (
-    <span className={cx("anc-face", className)} style={{ "--anc-face-x": x, "--anc-face-y": y } as CSSProperties}>
+    <FaceFrame classId={classOf(creature)} mark={mark} className={className}>
       <CreatureFigure creature={creature} still className="anc-face__fig" />
-      {mark != null && <b>{mark}</b>}
-    </span>
+    </FaceFrame>
   );
 }
 

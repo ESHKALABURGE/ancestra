@@ -44,12 +44,13 @@ export function SkillBadge({ badge }: { badge: Badge | null }) {
 }
 
 /** A small card: the painting, the badge, how rare it is and the name. */
-export function MiniCard({ art, name, badge, level }: { art: string | null; name: string; badge: Badge | null; level: number | null }): ReactNode {
+export function MiniCard({ art, name, badge, level, ex }: { art: string | null; name: string; badge: Badge | null; level: number | null; ex?: boolean }): ReactNode {
   return (
     <span className="anc-mini">
       {art ? <img src={art} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
       <SkillBadge badge={badge} />
       <Rarity level={level} />
+      {ex && <span className="anc-mini__ex">EX</span>}
       <span className="anc-mini__name">{name}</span>
     </span>
   );

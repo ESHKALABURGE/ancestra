@@ -1,8 +1,6 @@
-// Phone pass of the Battle, Capture, and Collection / Team screens (#172, D-48, screens.md section 1, 3, 4):
-// Verifies responsive 375px-430px iPhone styling, >= 44px tap targets, touch-action: manipulation,
-// zero horizontal overflow, grounded one-row courtyard 3v3 arena with lore-scaled layered sprites,
-// swipeable strict 4:3 skill-card dock, stacked Capture shrine with centered layered creatures,
-// non-overlapping Team / Bestiary lore & origin skill cards, and safe clearance above #169's bottom dock.
+// The fight, catching and the Team pages on a phone of 375 to 430 px (#172, D-48, screens.md sections 1, 3 and 4):
+// a fight stands on one screen without scrolling, everything pressable is at least 44px tall, nothing pushes the page
+// wider, and nothing sits under the bar at the bottom of an iPhone.
 import { useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { readFileSync } from "node:fs";
@@ -12,22 +10,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, MIN_TAP_TARGET, breakpoints } from "../ui-kit";
+import { creatureLookCss } from "../ui-kit/creatureLook";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { BattleScreen, type FightView } from "./BattleScreen";
-import {
-  BATTLE_PHONE_MAX_WIDTH,
-  battleScreenCss,
-} from "./battleScreenStyles";
 import type { CaptureChoice, CaptureCreature, CaptureView } from "./captureWords";
 import { ConfirmButton } from "./ConfirmButton";
+import { fightScreenCss } from "./fightScreenStyles";
+import { heardButtons } from "./fightTestKit";
 import { TeamScreen } from "./TeamScreen";
 import { teamScreenCss } from "./teamScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
-const PHONE_QUERY = `@media (max-width: ${BATTLE_PHONE_MAX_WIDTH})`;
-const SHORT_PHONE_QUERY = `@media (max-width: ${BATTLE_PHONE_MAX_WIDTH}) and (max-height: 620px)`;
-const ULTRA_NARROW_QUERY = "@media (max-width: 359.98px)";
+const PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH})`;
+const SHORT_PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px)`;
 const EM_DASH = "\u2014";
 
 /** Extracts the body of the first `@media` block whose header starts with `query` and `{`. */
@@ -60,9 +56,10 @@ function rule(css: string, selector: string): string {
 const mainContent = (html: string) =>
   (/<main[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? "").replace(/<style[\s\S]*?<\/style>/g, "");
 
-const phoneCss = mediaBlock(battleScreenCss, PHONE_QUERY);
-const shortPhoneCss = mediaBlock(battleScreenCss, SHORT_PHONE_QUERY);
-const ultraNarrowCss = mediaBlock(battleScreenCss, ULTRA_NARROW_QUERY);
+const phoneCss = mediaBlock(fightScreenCss, PHONE_QUERY);
+const shortPhoneCss = mediaBlock(fightScreenCss, SHORT_PHONE_QUERY);
+const SAFE_BOTTOM = "env(safe-area-inset-bottom, 0px)";
+const SAFE_TOP = "env(safe-area-inset-top, 0px)";
 
 type Battle = Exclude<FightView, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -389,139 +386,78 @@ beforeEach(() => {
   }) as typeof useQuery);
 });
 
-describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#172)", () => {
-  test("matches #169 PHONE_MAX_WIDTH, covers 375px-430px iPhones, and stops below tablet", () => {
-    expect(BATTLE_PHONE_MAX_WIDTH).toBe(PHONE_MAX_WIDTH);
-    const max = Number.parseFloat(BATTLE_PHONE_MAX_WIDTH);
+describe("What holds for the whole fight on a phone (#172)", () => {
+  test("the phone rules cover iPhones of 375 to 430 px and stop below a tablet", () => {
+    const max = Number.parseFloat(PHONE_MAX_WIDTH);
     expect(max).toBeGreaterThanOrEqual(430);
     expect(max).toBeLessThan(breakpoints.tablet);
     expect(MIN_TAP_TARGET).toBe(44);
     expect(phoneCss).not.toBe("");
     expect(shortPhoneCss).not.toBe("");
-    expect(ultraNarrowCss).not.toBe("");
   });
 
-  test("contains zero em dashes and zero game-rule or content imports in battleScreenStyles.ts", () => {
-    expect(battleScreenCss).not.toContain(EM_DASH);
-
+  test("contains zero em dashes and zero game-rule or content imports in the styles", () => {
     const dir = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(join(dir, "battleScreenStyles.ts"), "utf8");
-    expect(source).not.toContain("packages/");
-    expect(source).not.toContain("content/");
-    expect(source).not.toContain(EM_DASH);
-  });
-
-  test("preserves desktop layout rules outside phone media queries", () => {
-    const outsidePhone = battleScreenCss
-      .replace(phoneCss, "")
-      .replace(shortPhoneCss, "")
-      .replace(ultraNarrowCss, "");
-    expect(outsidePhone).toContain("calc(100dvh - 56px)");
-    expect(outsidePhone).toContain("grid-template-columns: repeat(5, minmax(0, 1fr))");
-    expect(outsidePhone).toContain("flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px)");
-  });
-
-  test("clears #169's raised World bottom dock on Battle, Capture & Collection and relaxes in focus mode", () => {
-    for (const [selector, focusSelector] of [
-      [".anc-b-deck", ".anc-frame--focus .anc-b-deck"],
-      [".anc-b-shell--not-started", ".anc-frame--focus .anc-b-shell--not-started"],
-      [".anc-b-inspector-backdrop", ".anc-frame--focus .anc-b-inspector-backdrop"],
-      [".anc-b-shell--ended", ".anc-frame--focus .anc-b-shell--ended"],
-    ]) {
-      const normal = rule(phoneCss, selector);
-      expect(normal, `${selector} raised dock clearance`).toContain("var(--anc-tap) / 2");
-      expect(normal, `${selector} safe-area`).toContain("env(safe-area-inset-bottom");
-
-      const focus = rule(phoneCss, focusSelector);
-      expect(focus, `${focusSelector} safe-area`).toContain("env(safe-area-inset-bottom");
-      expect(focus, `${focusSelector} no raised dock pad`).not.toContain("var(--anc-tap) / 2");
+    for (const file of ["battleScreenStyles.ts", "fightScreenStyles.ts"]) {
+      const source = readFileSync(join(dir, file), "utf8");
+      expect(source).not.toContain("packages/");
+      expect(source).not.toContain("content/");
+      expect(source).not.toContain(EM_DASH);
     }
-
-    const endedMain = rule(
-      phoneCss,
-      ".anc-frame .anc-frame__main:has(.anc-b-shell--ended),\n  .anc-frame--full-bleed .anc-frame__main:has(.anc-b-shell--ended)",
-    );
-    expect(endedMain).toContain("var(--anc-tap) / 2");
-    expect(endedMain).toContain("overflow-x: clip");
   });
 
-  test("enforces >= 44px tap targets and touch-action: manipulation across all three screens", () => {
-    const tapSelectors = [
-      ".anc-b-shell .anc-button",
-      ".anc-b-encounter__fight .anc-button",
-      ".anc-b-encounter .anc-b-runaway .anc-button",
-      ".anc-b-log-trigger",
-      ".anc-b-log-popover__close",
-      ".anc-b-figure__hit",
-      ".anc-b-inspector__close,\n  .anc-b-inspector__back",
-      ".anc-b-dock-skill-card",
-      ".anc-b-dock .anc-b-runaway .anc-button,\n  .anc-b-target-panel .anc-b-runaway .anc-button",
-      ".anc-b-target-chip .anc-button",
-      ".anc-b-target-grid > .anc-button",
-      ".anc-cap-choice .anc-button",
-      ".anc-cap-footer .anc-button",
-    ];
-    for (const selector of tapSelectors) {
-      const body = rule(phoneCss, selector);
-      expect(body, `${selector} min-height`).toContain("min-height: var(--anc-tap)");
-      expect(body, `${selector} touch-action`).toContain("touch-action: manipulation");
-    }
+  test("nothing sits under the bar at the bottom of an iPhone or its cutout at the top", () => {
+    // Before a fight and in one, the menu is gone, so the page itself keeps clear of both.
+    expect(phoneCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--met\) \.anc-frame__nav, \.anc-frame:has\(\.anc-b-shell--going\) \.anc-frame__nav[^{]*\{ display: none; \}/);
+    expect(rule(phoneCss, ".anc-b-met")).toContain(SAFE_BOTTOM);
+    expect(rule(phoneCss, ".anc-b-deck")).toContain(SAFE_BOTTOM);
+    expect(rule(phoneCss, ".anc-b-shell--going")).toContain(SAFE_TOP);
+    for (const selector of [".anc-b-order", ".anc-b-log", ".anc-b-run"]) expect(rule(phoneCss, selector), selector).toContain(SAFE_TOP);
+  });
+
+  test("everything that can be pressed is at least 44px, and a press never waits for a double tap", () => {
+    // The kit makes every button that tall. The two round ones in the narrow strip are 40 and reach 3 further on each side.
+    expect(rule(phoneCss, ".anc-b-log .anc-iconbtn")).toContain("height: 40px");
+    expect(rule(phoneCss, ".anc-b-log .anc-iconbtn::after")).toContain("inset: -3px");
+    expect(rule(phoneCss, ".anc-b-run .anc-button")).toContain("height: 40px");
+    expect(rule(phoneCss, ".anc-b-run .anc-button::after")).toContain("inset: -3px");
+    expect(40 + 2 * 3).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+    expect(rule(phoneCss, ".anc-cap__choice > .anc-button")).toContain("height: 68px");
+    expect(rule(fightScreenCss, ".anc-b-end__back > .anc-button")).toContain("min-height: 50px");
+    expect(rule(fightScreenCss, ".anc-b-figure__hit")).toContain("touch-action: manipulation");
+    expect(rule(phoneCss, ".anc-b-hand .anc-slot")).toContain("touch-action: manipulation");
+    expect(rule(fightScreenCss, ".anc-b-shell .anc-button")).toContain("touch-action: manipulation");
   });
 });
 
 describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
-  test("grounds layered 3v3 fighters on one courtyard row with lore-proportional scaling and readable HP plates", () => {
-    expect(rule(phoneCss, ".anc-b-arena")).toContain("overflow-x: hidden");
-    expect(rule(phoneCss, ".anc-b-arena__field")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-b-formation")).toContain("justify-content: flex-end");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n1")).toContain("display: grid");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n2")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n3")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
-    expect(
-      rule(phoneCss, ".anc-b-formation__slots--n2 > .anc-b-figure,\n  .anc-b-formation__slots--n3 > .anc-b-figure"),
-    ).toContain("grid-row: 1");
-    expect(rule(phoneCss, ".anc-b-formation__slots .anc-b-figure")).toContain("align-self: end");
-
-    // Lore-proportional scaling across 1v1, 2v2, and 3v3 with smooth cel-shaded rendering
-    expect(rule(phoneCss, ".anc-b-formation__slots--n1 .anc-b-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n2 .anc-b-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n3 .anc-b-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-b-figure__sprite")).toContain("image-rendering: auto");
-    expect(phoneCss).toContain("transform: scale(tan(atan2(var(--anc-scaled-fighter-size), 96px)))");
-
-    // Readable single-line HP plates on 3v3 phone formation
-    expect(rule(phoneCss, ".anc-b-figure__head strong")).toContain("text-overflow: ellipsis");
-    expect(rule(phoneCss, ".anc-b-formation__slots--n3 .anc-b-figure__hp .anc-stat__head > span:first-child")).toContain(
-      "display: none",
-    );
+  test("three against three stand on the painting without touching, and their Health can be read", () => {
+    const at = (slot: number) => {
+      const body = rule(phoneCss, `.anc-b-team[data-team-size="3"] > [data-slot="${slot}"]`);
+      return { x: Number(/--in: ([\d.]+)cqw/.exec(body)![1]), y: Number(/--up: ([\d.]+)cqh/.exec(body)![1]) };
+    };
+    const places = [0, 1, 2].map(at);
+    // Each is at most 30% wide, so one side ends before the middle of the screen.
+    expect(rule(phoneCss, ".anc-b-figure")).toContain("--fighter: min(30cqw, 29cqh)");
+    for (const { x } of places) expect(x + 30).toBeLessThanOrEqual(50);
+    // They stand above each other, each with room for a whole figure.
+    expect(places[0].y - places[1].y).toBeGreaterThanOrEqual(29);
+    expect(places[1].y - places[2].y).toBeGreaterThanOrEqual(29);
+    // The strong size differences of the story are halved, or the small ones could not be seen.
+    expect(rule(phoneCss, ".anc-b-figure")).toContain("--scale: calc((1 + var(--anc-class-scale, 1)) / 2");
+    expect(rule(phoneCss, ".anc-b-hp > b")).toContain("font-size: 0.8rem");
   });
 
-  test("styles compact topbar + region modifier, swipeable 4:3 skill-card hand, target picker, Run away, and short-phone scroll", () => {
-    expect(rule(phoneCss, ".anc-b-topbar")).toContain("flex-direction: column");
-    expect(rule(phoneCss, ".anc-b-topbar__modifier .anc-region-banner__headline")).toContain("text-overflow: ellipsis");
-    expect(rule(phoneCss, ".anc-b-timeline ol")).toContain("scroll-snap-type: x proximity");
-    expect(rule(phoneCss, ".anc-b-log-popover")).toContain("calc(100vw - 12px)");
-
-    // Swipeable skill-card hand preserves strict 4:3 art ratio and auto height so stats never clip
-    const hand = rule(phoneCss, ".anc-b-card-hand");
-    expect(hand).toContain("display: flex");
-    expect(hand).toContain("overflow-x: auto");
-    expect(hand).toContain("scroll-snap-type: x proximity");
-    expect(hand).toContain("overscroll-behavior-x: contain");
-
-    const slot = rule(phoneCss, ".anc-b-card-slot");
-    expect(slot).toContain("flex: 0 0 clamp(116px, 31.5vw, 138px)");
-    expect(slot).toContain("scroll-snap-align: start");
-
-    expect(rule(phoneCss, ".anc-b-dock-skill-card")).toContain("height: auto !important");
-    expect(rule(phoneCss, ".anc-b-dock-skill-card .anc-skill-card__art")).toContain("aspect-ratio: 4 / 3");
-    expect(rule(phoneCss, ".anc-b-inspector__card")).toContain("height: auto !important");
-    expect(rule(phoneCss, ".anc-b-inspector__card .anc-skill-card__art")).toContain("aspect-ratio: 4 / 3");
-
-    // Target picker 2-column grid + odd full-width cancel + short-phone arena fallback
-    expect(rule(phoneCss, ".anc-b-target-grid")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-b-target-grid > .anc-button:last-child:nth-child(odd)")).toContain("grid-column: 1 / -1");
-    expect(rule(shortPhoneCss, ".anc-b-arena")).toContain("overflow-y: auto");
+  test("the six moves are two rows of three equal cards, with nothing to swipe or scroll", () => {
+    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(rule(phoneCss, ".anc-b-deck")).not.toContain("overflow");
+    // On a phone a move is its picture and its name. The words are above the hand, in a place that keeps its height.
+    const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
+    expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
+    expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: 62px");
+    // The smallest phones get smaller pictures instead of a scrolling page.
+    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 44px");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {
@@ -533,10 +469,9 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
         <BattleScreen view={PRE_BATTLE_BOSS} onLeave={() => {}} regionModifier={regionModifier} />
       </AppShell>,
     );
-    expect(preHtml).toContain("anc-b-shell--not-started");
-    expect(preHtml).toContain("anc-b-encounter--boss");
-    expect(preHtml).toContain("Fight");
-    expect(preHtml).toContain("Run away");
+    expect(preHtml).toContain("anc-b-shell--met");
+    expect(preHtml).toContain("anc-b-met--boss");
+    expect(heardButtons(preHtml).map(({ label }) => label)).toEqual(expect.arrayContaining(["Fight", "Run away"]));
     expect(preHtml).toContain("Cinderback");
     expect(renderToStaticMarkup(<BattleScreen view={PRE_BATTLE_BOSS} onLeave={() => {}} />)).not.toContain(EM_DASH);
 
@@ -545,17 +480,14 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
         <BattleScreen view={ACTIVE_3V3_BATTLE} onLeave={() => {}} regionModifier={regionModifier} />
       </AppShell>,
     );
-    expect(activeHtml).toContain("anc-b-shell--viewport");
-    expect(activeHtml).toContain("anc-b-topbar__modifier");
-    expect(activeHtml).toContain("anc-b-timeline");
-    expect(activeHtml).toContain("anc-b-formation__slots--n3");
+    expect(activeHtml).toContain("anc-b-shell--going");
+    expect(activeHtml).toContain("anc-b-modifier");
+    expect(activeHtml.match(/data-formation-side="\w+" data-team-size="3"/g)).toHaveLength(2);
     expect(activeHtml).toContain("anc-creature-sprite");
     expect(activeHtml).toContain("anc-creature__layer");
     expect(activeHtml).toContain("anc-b-card-hand");
-    expect(activeHtml).toContain("anc-b-dock-skill-card");
-    expect(activeHtml).toContain("anc-b-runaway");
-    expect(activeHtml).toContain("Run away");
-    expect(activeHtml).toContain("Log (2)");
+    expect(activeHtml.match(/class="anc-slot anc-b-move/g)).toHaveLength(5);
+    expect(heardButtons(activeHtml).map(({ label }) => label)).toEqual(expect.arrayContaining(["Run away", "What happened"]));
     expect(renderToStaticMarkup(<BattleScreen view={ACTIVE_3V3_BATTLE} onLeave={() => {}} />)).not.toContain(EM_DASH);
 
     const targetHtml = renderToStaticMarkup(
@@ -565,49 +497,31 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
         startWith={{ creatureId: "mine-a", skillId: FLAME_WHIP.skillId }}
       />,
     );
-    expect(targetHtml).toContain("anc-b-target-panel");
-    expect(targetHtml).toContain("anc-b-target-grid");
-    expect(targetHtml).toContain('data-targetable="true"');
-    expect(targetHtml).toContain("Choose another move");
+    expect(targetHtml.match(/data-targetable="true"/g)).toHaveLength(3);
+    expect(targetHtml).toContain("Choose an enemy.");
     expect(targetHtml).not.toContain(EM_DASH);
 
     const inspectHtml = renderToStaticMarkup(
       <BattleScreen view={ACTIVE_3V3_BATTLE} onLeave={() => {}} initialInspectedId="wild-1" />,
     );
     expect(inspectHtml).toContain('data-inspector="enemy"');
-    expect(inspectHtml).toContain("anc-b-inspector__grid");
+    expect(inspectHtml).toContain("anc-b-look__cards");
     expect(inspectHtml).toContain("anc-skill-card--mystery");
-    expect(inspectHtml).toContain("anc-b-inspector__close");
+    // Nothing can be pointed at on a phone, so there the words of each card stand next to it.
+    expect(rule(phoneCss, ".anc-b-look__cards .anc-tip")).toContain("position: static");
+    expect(rule(phoneCss, ".anc-b-look__cards .anc-tip")).toContain("display: flex");
     expect(inspectHtml).not.toContain(EM_DASH);
   });
 });
 
 describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () => {
-  test("stacks capture cards in 1 column with centered layered creature display and full-width >= 44px boost buttons", () => {
-    expect(rule(phoneCss, ".anc-b-shell--ended")).toContain("overflow-x: clip");
-    expect(rule(phoneCss, ".anc-b-shell--ended")).toContain("max-height: none");
-    expect(rule(phoneCss, ".anc-b-shell--ended")).toContain("overflow-y: visible");
-    expect(rule(phoneCss, ".anc-cap-grid")).toContain("grid-template-columns: minmax(0, 1fr)");
-
-    const head = rule(phoneCss, ".anc-cap-card__head");
-    expect(head).toContain("flex-direction: column");
-    expect(head).toContain("align-items: center");
-    expect(head).toContain("text-align: center");
-    expect(rule(phoneCss, ".anc-cap-card__head .anc-creature-avatar--md")).toContain("width: 84px");
-    expect(rule(phoneCss, ".anc-cap-card__head .anc-creature-avatar--md")).toContain("height: 84px");
-
-    const choice = rule(phoneCss, ".anc-cap-choice");
-    expect(choice).toContain("display: flex");
-    expect(choice).toContain("flex-direction: column");
-    expect(choice).toContain("align-items: stretch");
-
-    const choiceBtn = rule(phoneCss, ".anc-cap-choice .anc-button");
-    expect(choiceBtn).toContain("width: 100%");
-    expect(choiceBtn).toContain("min-height: var(--anc-tap)");
-
-    const footerBtn = rule(phoneCss, ".anc-cap-footer .anc-button");
-    expect(footerBtn).toContain("width: 100%");
-    expect(footerBtn).toContain("min-height: var(--anc-tap)");
+  test("the creatures are under each other, each with its four choices in one row, and only the result scrolls", () => {
+    expect(rule(fightScreenCss, ".anc-b-end")).toContain("overflow-y: auto");
+    expect(rule(fightScreenCss, ".anc-b-end")).toContain("overscroll-behavior: contain");
+    expect(rule(phoneCss, ".anc-cap__grid")).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(rule(fightScreenCss, ".anc-cap__choices")).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
+    // The question about a boost takes the whole row, so its two answers never squeeze into a quarter of it.
+    expect(rule(fightScreenCss, ".anc-cap__choice:has(.anc-ask)")).toContain("grid-column: 1 / -1");
   });
 
   test("renders won battle with CaptureStep, layered wild creatures, boost choices, confirm alert, and zero odds leak inside AppShell", () => {
@@ -617,23 +531,18 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
       </AppShell>,
     );
     expect(html).toContain("anc-b-shell--ended");
-    expect(html).toContain("anc-b-result--win");
-    expect(html).toContain("anc-b-ex-awards");
-    expect(html).toContain("anc-cap-shrine");
-    expect(html).toContain("anc-cap-grid");
-    expect(html).toContain("anc-cap-card--open");
-    expect(html).toContain("anc-cap-card--caught");
-    expect(html).toContain("anc-cap-card--escaped");
-    expect(html).toContain("anc-creature-avatar--md");
+    expect(html).toContain('data-result="win"');
+    expect(html).toContain("anc-b-awards");
+    expect([...html.matchAll(/anc-cap__one" data-state="(\w+)"/g)].map(([, state]) => state)).toEqual(["open", "caught", "away"]);
     expect(html).toContain("anc-creature__layer");
     expect(html).toContain("No boost: Fair, free");
     expect(html).toContain("3 boosts: Strong, 100 energy");
     expect(html).toContain("Leave the rest and go back to the map");
     expect(mainContent(html)).not.toContain(EM_DASH);
 
-    // ConfirmButton confirmation state renders clean alert + stacked Yes/Back buttons inside .anc-cap-choice
+    // ConfirmButton confirmation state renders clean alert + stacked Yes/Back buttons inside a choice
     const confirmHtml = renderToStaticMarkup(
-      <p className="anc-cap-choice">
+      <div className="anc-cap__choice">
         <ConfirmButton
           variant="primary"
           label="1 boost: Good, 15 energy"
@@ -643,7 +552,7 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
           onConfirm={() => {}}
           asking
         />
-      </p>,
+      </div>,
     );
     expect(confirmHtml).toContain('role="alert"');
     expect(confirmHtml).toContain("Yes, spend 15 energy");

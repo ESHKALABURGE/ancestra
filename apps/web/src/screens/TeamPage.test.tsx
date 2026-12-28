@@ -13,6 +13,7 @@ import { SkillPage } from "./SkillPage";
 import { teamAfterPress, teamIn } from "./teamChoice";
 import { ALL_LOCKED, EMPTY_TEAM, pressOpens, TeamPage } from "./TeamPage";
 import { TeamScreen } from "./TeamScreen";
+import { creatureLookCss } from "../ui-kit/creatureLook";
 import { teamScreenCss } from "./teamScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
@@ -91,9 +92,11 @@ describe("the Team page", () => {
 
   test("on a phone nothing waits for a mouse: the tip is gone and the words stand below the cards", () => {
     const phone = teamScreenCss.split("@media (max-width: 767.98px)")[1]!;
-    expect(phone).toMatch(/\.anc-tip \{ display: none/);
+    expect(creatureLookCss.split("@media (max-width: 767.98px)")[1]).toMatch(/\.anc-tip \{ display: none/);
     expect(phone).toMatch(/\.anc-strip \{ display: grid/);
-    expect(teamScreenCss).toContain("@media (hover: hover) and (min-width: 768px)");
+    expect(creatureLookCss).toContain("@media (hover: hover) and (min-width: 768px)");
+    // The words below the cards are for a phone alone.
+    expect(teamScreenCss.split("@media (max-width: 767.98px)")[0]).toContain(".anc-strip { display: none; }");
     serverSays([called("Alder", 1)]);
     expect(page()).toMatch(/class="anc-strip"><span><b>Made-up crown skill<\/b>Hits 1 enemy for 30\./);
   });

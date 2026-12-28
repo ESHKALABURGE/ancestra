@@ -279,6 +279,10 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-over__close { position: absolute; z-index: 9; right: 18px; top: 16px; }
 .anc-over h2 { margin: 0; padding-right: 50px; color: var(--anc-heading); font: 800 2rem/1.25 var(--anc-font-heading); }
 .anc-over p { margin: 0; }
+.anc-over--said { align-content: center; gap: 20px; }
+.anc-over--said .anc-over__box { display: grid; justify-items: center; gap: 14px; max-width: 460px; padding: 26px 30px 28px; text-align: center; line-height: 1.45; }
+.anc-over--said h2 { padding: 0; font-size: 1.5rem; }
+.anc-over--said .anc-button { min-width: 200px; margin-top: 4px; }
 .anc-over p:empty { display: none; }
 
 /* ---------- a medal: the painting of a real-life skill, small ---------- */

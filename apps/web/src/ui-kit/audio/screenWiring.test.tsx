@@ -1,10 +1,11 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
+import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import type { CaptureView } from "../../screens/captureWords";
 import { Game } from "../../screens/Game";
@@ -1041,13 +1042,10 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(ctx.oscillators.length).toBe(oscBeforeRerender);
 
     // 3. Tapping wild enemy figure fires velvety mystery inspect chime (D5 -> A5)
-    const wildBtn = findElement(
-      goingTree,
-      (el) => el.type === "button" && (el.props as Record<string, unknown>)["data-fighter-btn"] === "w1",
-    );
-    expect(wildBtn).toBeDefined();
+    const arenaOf = (tree: unknown) => findElement(tree, (el) => el.type === Arena)!.props as ArenaProps;
+    expect(arenaOf(goingTree).creatures.map(({ id }) => id)).toContain("w1");
     const oscBeforeInspect = ctx.oscillators.length;
-    (wildBtn!.props as { onClick: () => void }).onClick();
+    arenaOf(goingTree).onFighter("w1");
     const inspectFreqs = ctx.oscillators
       .slice(oscBeforeInspect)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
@@ -1055,20 +1053,15 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(inspectFreqs).toContain(880);
 
     // 4. Selecting targeted SkillCard and locking onto target fires precision reticle chime (E5 -> B5)
-    const emberCard = findElement(
-      goingTree,
-      (el) => el.type === SkillCard && (el.props as { skillId?: string }).skillId === "ember-claws",
-    );
-    expect(emberCard).toBeDefined();
-    (emberCard!.props as { onClick: () => void }).onClick();
+    const hand = findElement(goingTree, (el) => el.type === Hand)!.props as ComponentProps<typeof Hand>;
+    const claws = hand.choices.find(({ skill }) => skill.skillId === "ember-claws")?.move;
+    expect(claws).toBeDefined();
+    hand.onPress(claws!);
     const targetTree = battle.render({ view: goingView });
-    const targetBtn = findElement(
-      targetTree,
-      (el) => el.type === "button" && (el.props as Record<string, unknown>)["data-targetable"] === "true",
-    );
-    expect(targetBtn).toBeDefined();
+    const [target] = arenaOf(targetTree).aiming!.targets;
+    expect(target).toBeDefined();
     const oscBeforeLock = ctx.oscillators.length;
-    (targetBtn!.props as { onClick: () => void }).onClick();
+    arenaOf(targetTree).onFighter(target);
     const lockFreqs = ctx.oscillators
       .slice(oscBeforeLock)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
