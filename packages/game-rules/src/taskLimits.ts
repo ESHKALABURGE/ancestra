@@ -12,7 +12,7 @@ export const levelToOpen = (task: Task) => task.opensAtLevel ?? 1;
 /** On how many days of a period at least one daily task of a skill is ticked. */
 function daysPractised(
   ticks: readonly Tick[],
-  { lifeSkillId, rhythm }: Pick<Task, "lifeSkillId" | "rhythm">,
+  { lifeSkillId, rhythm }: Pick<Tick, "lifeSkillId" | "rhythm">,
   period: string,
   rollover: RolloverSettings,
 ): number {

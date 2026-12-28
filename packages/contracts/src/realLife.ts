@@ -11,6 +11,10 @@ export type LifeSkillId = z.infer<typeof lifeSkillId>;
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
 export type Rhythm = z.infer<typeof rhythm>;
 
+/** How often something in the activity log can be ticked. A quest is "once": it never opens again. */
+export const logRhythm = z.enum([...rhythm.options, "once"]);
+export type LogRhythm = z.infer<typeof logRhythm>;
+
 /**
  * A tick-box task (D-05). It names its reward; the amounts live in the economy file (D-47).
  * Daily tasks of the same skill and activity share one tick a day: the biggest one counts and replaces a smaller one
@@ -59,12 +63,13 @@ export type Reward = z.infer<typeof rewardSchema>;
  */
 export const activityLogSchema = z.object({
   playerId: z.string(),
+  /** The id of a task or of a quest. The two never share one. */
   taskId: z.string(),
   lifeSkillId,
-  rhythm,
+  rhythm: logRhythm,
   /** The player's own day the tick counts for, as YYYY-MM-DD (D-78). */
   day: z.iso.date(),
-  /** Which day, week or month it fills. A task can be ticked once per period. */
+  /** Which day, week or month it fills, or "once" for a quest. A task or quest can be ticked once per period. */
   period: z.string(),
   ...rewardSchema.shape,
   loggedAt: z.number(),

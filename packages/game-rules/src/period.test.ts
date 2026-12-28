@@ -19,3 +19,7 @@ test("a monthly task reopens on the day the month starts", () => {
   expect(periodOf("2027-01-01", "monthly", monday)).toBe("2027-01-01");
   expect(periodOf("2027-01-14", "monthly", { ...monday, monthStartsOn: 15 })).toBe("2026-12-15");
 });
+
+test("a quest never reopens", () => {
+  expect(periodOf("2026-12-31", "once", monday)).toBe(periodOf("2027-06-01", "once", monday));
+});
