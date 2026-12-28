@@ -9,11 +9,15 @@ import { SkillMedal, SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { TasksScreenStyles } from "./tasksScreenStyles";
 import {
+  branchesOf,
+  firstBranch,
   logPicks,
   picksAfterPress,
   replaces,
   skillView,
+  weekWords,
   xpOf,
+  type Activity,
   type Loggable,
   type SkillItem,
   type SkillView,
@@ -92,11 +96,13 @@ function Today({ views, onOpen }: { views: readonly SkillView[]; onOpen: (id: st
 interface PlateProps {
   item: Loggable;
   picked: boolean;
+  /** "1 of 2 this week", where the heading does not say it already. */
+  week?: string | null;
   onPress: (item: Loggable) => void;
 }
 
 /** One thing to log: a plate you press. Done is pressed in and green, and what no longer counts today is faded. */
-function Plate({ item, picked, onPress }: PlateProps) {
+function Plate({ item, picked, week, onPress }: PlateProps) {
   const energy = "energy" in item ? item.energy : 0;
   const shut = !item.done && item.whyNot !== undefined;
   return (
@@ -113,6 +119,7 @@ function Plate({ item, picked, onPress }: PlateProps) {
       </span>
       <span className="anc-plate__label">
         {item.label}
+        {week && <small>{week}</small>}
         {item.done && <span className="anc-sr-only">, done</span>}
       </span>
       <span className="anc-plate__xp">+{item.xp} XP</span>
@@ -138,9 +145,68 @@ function Goal({ goal, picked, onPress }: { goal: TaskItem } & Omit<PlateProps, "
   );
 }
 
+const PickOne = ({ name, week }: { name: string; week?: string | null }) => (
+  <h3 className="anc-orn">
+    <span>
+      {name}
+      {week && <small>{week}</small>}
+    </span>
+  </h3>
+);
+
+interface PlatesProps {
+  name: string;
+  tasks: readonly TaskItem[];
+  picks: readonly Loggable[];
+  onPress: (item: Loggable) => void;
+  children?: ReactNode;
+}
+
+/** Tasks under one heading. How often they still count this week is said once there, or on the plates if it differs. */
+function Plates({ name, tasks, picks, onPress, children }: PlatesProps) {
+  const weeks = tasks.map(weekWords);
+  const same = weeks.every((one) => one === weeks[0]);
+  return (
+    <section aria-label={name}>
+      <h3 className="anc-orn">
+        <span>
+          {name}
+          {same && weeks[0] && <small>{weeks[0]}</small>}
+        </span>
+      </h3>
+      {children}
+      {tasks.map((task, index) => (
+        <Plate key={task.id} item={task} picked={picks.some((one) => one.id === task.id)} week={same ? null : weeks[index]} onPress={onPress} />
+      ))}
+    </section>
+  );
+}
+
+/** An activity whose branches have steps of their own: one branch shows at a time. */
+function Branches({ name, branches, picks, onPress }: { name: string; branches: readonly Activity[] } & Pick<PlatesProps, "picks" | "onPress">) {
+  const [open, setOpen] = useState(() => firstBranch(branches));
+  const shown = branches.find((branch) => branch.name === open) ?? branches[0]!;
+  const mark = ({ tasks }: Activity) => (tasks.some((task) => task.done) ? "done" : tasks.some((task) => picks.some((one) => one.id === task.id)) ? "picked" : undefined);
+  return (
+    <Plates name={name} tasks={shown.tasks} picks={picks} onPress={onPress}>
+      <div className="anc-tk-branches">
+        {branches.map((branch) => (
+          <button key={branch.name} type="button" aria-pressed={branch === shown} data-mark={mark(branch)} onClick={() => setOpen(branch.name)}>
+            {branch.name}
+          </button>
+        ))}
+      </div>
+    </Plates>
+  );
+}
+
 export interface SkillPaneProps {
   view: SkillView;
   picks: readonly Loggable[];
+  /** What was logged just now. It shows beside the button until something else is picked. */
+  logged: readonly Loggable[];
+  /** Goes right after what was logged: the place for "Add photo". */
+  afterLog?: (logged: readonly Loggable[]) => ReactNode;
   sending: boolean;
   onPress: (item: Loggable) => void;
   onLog: () => void;
@@ -148,7 +214,7 @@ export interface SkillPaneProps {
 }
 
 /** One skill: what counts today, what pays once, the goals, and what opens next. Nothing counts before Log. */
-export function SkillPane({ view, picks, sending, onPress, onLog, onBack }: SkillPaneProps) {
+export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onLog, onBack }: SkillPaneProps) {
   const { skill, today, quests, goals, later } = view;
   const isPicked = (item: Loggable) => picks.some((one) => one.id === item.id);
   const tasks = today.flatMap((activity) => activity.tasks);
@@ -156,7 +222,6 @@ export function SkillPane({ view, picks, sending, onPress, onLog, onBack }: Skil
   // An activity with one open task needs no heading of its own: those stand together under Today.
   const single = today.filter((activity) => activity.tasks.length === 1).flatMap((activity) => activity.tasks);
   const choices = today.filter((activity) => activity.tasks.length > 1);
-  const groups = [...choices.map(({ name, tasks: all }) => ({ name: `${name}, pick one`, tasks: all })), ...(single.length ? [{ name: "Today", tasks: single }] : [])];
   // A quest says what counts for it in the server's own words, as soon as it is picked.
   const quest = quests.find(isPicked);
   return (
@@ -176,14 +241,16 @@ export function SkillPane({ view, picks, sending, onPress, onLog, onBack }: Skil
       </header>
 
       <div className="anc-tk-skill__list">
-        {groups.map((group) => (
-          <section key={group.name} aria-label={group.name}>
-            <h3 className="anc-orn">{group.name}</h3>
-            {group.tasks.map((task) => (
-              <Plate key={task.id} item={task} picked={isPicked(task)} onPress={onPress} />
-            ))}
-          </section>
-        ))}
+        {choices.map((activity) => {
+          const name = `${activity.name}, pick one`;
+          const branches = branchesOf(activity);
+          return branches.length > 1 && branches.some(({ tasks: steps }) => steps.length > 1) ? (
+            <Branches key={name} name={name} branches={branches} picks={picks} onPress={onPress} />
+          ) : (
+            <Plates key={name} name={name} tasks={activity.tasks} picks={picks} onPress={onPress} />
+          );
+        })}
+        {single.length > 0 && <Plates name="Today" tasks={single} picks={picks} onPress={onPress} />}
         {quests.length > 0 && (
           <section aria-label="One time only">
             <h3 className="anc-orn">One time only</h3>
@@ -223,6 +290,15 @@ export function SkillPane({ view, picks, sending, onPress, onLog, onBack }: Skil
 
       <footer className="anc-tk-skill__foot">
         {quest && <p>{quest.whatCounts}</p>}
+        {picks.length === 0 && logged.length > 0 && (
+          <div className="anc-tk-logged">
+            <span className="anc-plate__tick" aria-hidden="true">
+              <CorePixelIcon name="check" scale={1} />
+            </span>
+            <span role="status">Logged {logged.map((item) => item.label).join(", ")}</span>
+            {afterLog?.(logged)}
+          </div>
+        )}
         <Button variant="primary" className="anc-tk-log" disabled={picks.length === 0 || sending} onClick={onLog}>
           {sending ? "Saving…" : picks.length > 1 ? `Log ${picks.length}` : picks.some(replaces) ? "Change" : "Log"}
           {picks.length > 0 && !sending && <small>+{xpOf(picks, tasks)} XP</small>}
@@ -237,6 +313,8 @@ export interface TasksViewProps {
   /** The skill that is open, or null for all of them. */
   open: string | null;
   picks: readonly Loggable[];
+  logged: SkillPaneProps["logged"];
+  afterLog?: SkillPaneProps["afterLog"];
   sending: boolean;
   message: string | null;
   onOpen: (id: string | null) => void;
@@ -245,7 +323,7 @@ export interface TasksViewProps {
 }
 
 /** The Tasks screen: the skills, today or one skill, and the road of the total level. */
-export function TasksView({ list, open, picks, sending, message, onOpen, onPress, onLog }: TasksViewProps) {
+export function TasksView({ list, open, picks, logged, afterLog, sending, message, onOpen, onPress, onLog }: TasksViewProps) {
   const views = list.lifeSkills.map((skill) => skillView(list, skill));
   const shown = views.find(({ skill }) => skill.id === open);
   return (
@@ -253,7 +331,7 @@ export function TasksView({ list, open, picks, sending, message, onOpen, onPress
       <TasksScreenStyles />
       <SkillTray skills={list.lifeSkills} open={shown?.skill.id ?? null} onOpen={onOpen} />
       {shown ? (
-        <SkillPane view={shown} picks={picks} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} />
+        <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} afterLog={afterLog} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} />
       ) : (
         <Today views={views} onOpen={onOpen} />
       )}
@@ -271,6 +349,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const { message, run } = useAction();
   const [open, setOpen] = useState<string | null>(initialSkill);
   const [picks, setPicks] = useState<readonly Loggable[]>([]);
+  const [logged, setLogged] = useState<readonly Loggable[]>([]);
   const [sending, setSending] = useState(false);
 
   if (!list) {
@@ -286,8 +365,12 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const log = () =>
     void run(async () => {
       setSending(true);
+      setLogged([]);
       try {
-        await logPicks(picks, tick, ({ id }) => setPicks((left) => left.filter((one) => one.id !== id)));
+        await logPicks(picks, tick, (item) => {
+          setPicks((left) => left.filter((one) => one.id !== item.id));
+          setLogged((done) => [...done, item]);
+        });
       } finally {
         setSending(false);
       }
@@ -298,11 +381,13 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
       list={list}
       open={open}
       picks={picks}
+      logged={logged}
       sending={sending}
       message={message}
       onOpen={(id) => {
         setOpen(id);
         setPicks([]);
+        setLogged([]);
       }}
       onPress={(item) => setPicks((now) => picksAfterPress(now, item))}
       onLog={log}

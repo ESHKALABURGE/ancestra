@@ -3,7 +3,15 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
 
 export type TaskListView = NonNullable<FunctionReturnType<typeof api.tasks.list>>;
-export type TaskItem = TaskListView["tasks"][number];
+/** A task as the server sends it. The last three are for the six skills to come, and are left out until the server knows them. */
+export type TaskItem = TaskListView["tasks"][number] & {
+  /** One of the ways side by side in an activity: "Easy run", "Race". The activity still counts once a day. */
+  branch?: string;
+  /** On how many days of a week the branch can count. */
+  perWeek?: number;
+  /** On how many days of this week it counts already. */
+  usedThisWeek?: number;
+};
 export type QuestItem = NonNullable<TaskListView["quests"]>[number];
 export type SkillItem = TaskListView["lifeSkills"][number];
 
@@ -21,6 +29,25 @@ export interface Activity {
   /** The tasks the player's level opened, smallest first. */
   tasks: TaskItem[];
 }
+
+/** "1 of 2 this week" for a task that cannot count every day, or null. */
+export const weekWords = ({ perWeek, usedThisWeek = 0 }: Pick<TaskItem, "perWeek" | "usedThisWeek">): string | null =>
+  perWeek === undefined ? null : `${Math.min(usedThisWeek, perWeek)} of ${perWeek} this week`;
+
+/** The branches of an activity, in the server's order. Tasks without one stand together under the activity's own name. */
+export function branchesOf({ name, tasks }: Activity): Activity[] {
+  const branches: Activity[] = [];
+  for (const task of tasks) {
+    const branch = branches.find((one) => one.name === (task.branch ?? name));
+    if (branch) branch.tasks.push(task);
+    else branches.push({ name: task.branch ?? name, tasks: [task] });
+  }
+  return branches;
+}
+
+/** The branch to show before the player picks one: that of what was done today, or else the first. */
+export const firstBranch = (branches: readonly Activity[]): string =>
+  (branches.find(({ tasks }) => tasks.some((task) => task.done)) ?? branches[0])?.name ?? "";
 
 export interface SkillView {
   skill: SkillItem;

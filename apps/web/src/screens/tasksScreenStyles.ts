@@ -121,6 +121,16 @@ export const tasksScreenCss = `
 .anc-plate--done .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-plate--shut { opacity: 0.5; cursor: default; }
 
+.anc-plate__label small { margin-left: 10px; color: var(--anc-quiet); font: 700 0.94rem/1.2 var(--anc-font-body); }
+.anc-tk-skill .anc-orn small { display: block; color: var(--anc-quiet); font: 700 0.94rem/1.25 var(--anc-font-body); text-align: center; text-transform: none; letter-spacing: 0; }
+/* the ways side by side in one activity: as wide as each other, and a dot on the one you did or picked */
+.anc-tk-branches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 3px; padding: 4px; border-radius: 18px; background: rgba(74, 46, 26, 0.14); box-shadow: inset 0 1px 3px rgba(74, 42, 18, 0.35); }
+.anc-tk-branches button { position: relative; min-height: 40px; padding: 2px 6px; border: 0; border-radius: 14px; background: none; color: var(--anc-quiet); font: 800 1.02rem/1.1 var(--anc-font-body); cursor: pointer; touch-action: manipulation; }
+.anc-tk-branches button[aria-pressed="true"] { background: linear-gradient(#6D4A2F, #4A2E1A); color: #FFE9B0; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+.anc-tk-branches button[data-mark]::after { content: ""; position: absolute; top: 5px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: #F5B53C; box-shadow: 0 0 0 1.5px #2A180C; }
+.anc-tk-branches button[data-mark="done"]::after { background: #5BA83F; }
+.anc-tk-branches button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
+
 .anc-tk-goal { display: grid; grid-template-columns: 46px minmax(0, 1fr) 200px 90px; align-items: center; gap: 14px; min-height: 40px; padding: 0 6px; font-size: 1.12rem; font-weight: 700; }
 .anc-tk-goal > span:first-child { color: var(--anc-quiet); font-variant-numeric: tabular-nums; }
 .anc-tk-later { margin-top: 10px; color: var(--anc-quiet); font-weight: 700; }
@@ -134,6 +144,9 @@ export const tasksScreenCss = `
 .anc-tk-later .anc-plate__label { max-width: 100%; }
 .anc-tk-skill__foot { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 10px 6px 4px 0; }
 .anc-tk-skill__foot p { flex: 1; margin: 0; color: var(--anc-quiet); font-weight: 700; line-height: 1.35; }
+.anc-tk-logged { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
+.anc-tk-logged > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-tk-logged .anc-plate__tick { flex: none; background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-tk-log { min-width: 230px; height: 54px; font-size: 1.3rem; gap: 12px; }
 .anc-tk-log small { font: 800 1.06rem/1 var(--anc-font-body); }
 .anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }
@@ -159,7 +172,7 @@ export const tasksScreenCss = `
   .anc-tray { gap: 14px; padding: 14px; grid-auto-rows: 72px; border-radius: 20px; }
   .anc-tile { border-radius: 13px; }
   .anc-tile > span:not(.anc-skillpic) { left: 8px; bottom: 5px; font-size: 0.82rem; }
-  .anc-tile > b { right: 8px; bottom: 5px; font-size: 1.4rem; }
+  .anc-tile > b { right: 7px; top: 5px; bottom: auto; font-size: 1.4rem; }
   .anc-tile.anc-tile--more > span { font-size: 0.88rem; }
   /* with a skill open the tray is one row of pictures: the level stands in the skill itself */
   .anc-tray--strip { display: flex; gap: 10px; padding: 12px 14px; }
@@ -194,7 +207,10 @@ export const tasksScreenCss = `
   .anc-tk-goal { grid-template-columns: 34px minmax(0, 1fr) 50px auto; gap: 8px; min-height: 34px; padding: 0 2px; font-size: 0.94rem; }
   .anc-tk-later summary, .anc-tk-later li { grid-template-columns: 27px minmax(0, 1fr) auto; gap: 8px; min-height: 36px; padding: 0 2px; font-size: 0.94rem; }
   .anc-tk-skill__foot { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 6px 10px; }
-  .anc-tk-skill__foot p { font-size: 0.94rem; }
+  .anc-tk-skill__foot p, .anc-tk-logged { font-size: 0.94rem; }
+  .anc-tk-branches button { min-height: 44px; padding: 2px 4px; font-size: 0.88rem; }
+  .anc-plate__label small { display: block; margin: 0; font-size: 0.82rem; }
+  .anc-tk-skill .anc-orn small { font-size: 0.88rem; }
   .anc-tk-log { width: 100%; height: 46px; font-size: 1.2rem; }
 
   .anc-road { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 46px; padding: 0 18px; }

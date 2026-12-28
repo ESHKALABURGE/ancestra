@@ -7,7 +7,7 @@ import { RoadBar } from "./RoadBar";
 import { placeholderPainting } from "./SkillPicture";
 import { skillName } from "./skillNames";
 import { SkillPane, TasksScreen, TasksView, type TasksViewProps } from "./TasksScreen";
-import { logPicks, pickKey, picksAfterPress, skillView, xpOf, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
+import { branchesOf, logPicks, pickKey, picksAfterPress, skillView, weekWords, xpOf, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
 import { tasksScreenCss } from "./tasksScreenStyles";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
@@ -90,6 +90,7 @@ const viewProps = (more: Partial<TasksViewProps> = {}): TasksViewProps => ({
   list: LIST,
   open: "running",
   picks: [],
+  logged: [],
   sending: false,
   message: null,
   onOpen: vi.fn(),
@@ -209,7 +210,7 @@ describe("one skill", () => {
 
   test("SkillPane goes back to all skills", () => {
     const onBack = vi.fn();
-    const tree = SkillPane({ view: skillView(LIST, SKILL), picks: [], sending: false, onPress: vi.fn(), onLog: vi.fn(), onBack });
+    const tree = SkillPane({ view: skillView(LIST, SKILL), picks: [], logged: [], sending: false, onPress: vi.fn(), onLog: vi.fn(), onBack });
     const back = all(tree).find((one) => (one.props as { "aria-label"?: string })["aria-label"] === "All skills");
     (back!.props as unknown as { onClick: () => void }).onClick();
     expect(onBack).toHaveBeenCalledOnce();
@@ -274,6 +275,70 @@ describe("logging", () => {
     expect(tick).toHaveBeenCalledTimes(2);
     expect(onLogged.mock.calls).toEqual([[picks[0]]]);
   });
+});
+
+describe("an activity with branches", () => {
+  const run = (id: string, branch: string, more: Partial<TaskItem> = {}) => task(id, { branch, ...more });
+  const BRANCHED: TaskListView = {
+    ...LIST,
+    tasks: [
+      run("run-1", "Easy run"),
+      run("run-3", "Easy run"),
+      run("run-10", "Long run", { perWeek: 2, usedThisWeek: 1, energy: 130 }),
+      run("run-15", "Long run", { perWeek: 2, usedThisWeek: 1 }),
+      run("hills", "Hills", { perWeek: 1 }),
+      run("race-21", "Race", { locked: true, opensAtLevel: 40 }),
+    ],
+  };
+  const show = (tasks: TaskItem[], picks: TaskItem[] = []) => renderToStaticMarkup(<TasksView {...viewProps({ list: { ...LIST, tasks }, picks })} />);
+
+  test("one branch shows at a time, and a branch the level has not opened is not among them", () => {
+    const html = show(BRANCHED.tasks);
+    expect([...html.matchAll(/aria-pressed="(\w+)"[^>]*>(Easy run|Long run|Hills|Race)</g)].map((one) => [one[2], one[1]])).toEqual([
+      ["Easy run", "true"],
+      ["Long run", "false"],
+      ["Hills", "false"],
+    ]);
+    expect(text(html)).toContain("Run, pick one");
+    expect(text(html)).toContain("Label of run-3");
+    expect(text(html)).not.toContain("Label of run-10");
+  });
+
+  test("it opens on what was done today, with how often that still counts this week and its own energy", () => {
+    const html = show(BRANCHED.tasks.map((one: TaskItem) => (one.branch === "Long run" ? { ...one, done: one.id === "run-10", usedThisWeek: 2 } : one)));
+    expect(html).toMatch(/aria-pressed="true" data-mark="done">Long run</);
+    expect(text(html)).toContain("Run, pick one 2 of 2 this week");
+    expect(text(html)).toContain("Energy 130");
+    expect(text(html)).not.toContain("Label of run-1 ");
+  });
+
+  test("branches with one task each need no choice of branch first", () => {
+    const html = show([run("full", "Full body"), run("arms", "One muscle group", { perWeek: 3, usedThisWeek: 1 })]);
+    expect(html).not.toContain('class="anc-tk-branches"');
+    expect(text(html)).toContain("Label of full");
+    expect(text(html)).toContain("Label of arms 1 of 3 this week");
+  });
+
+  test("the activity still counts once a day: a pick in one branch takes the place of one in another", () => {
+    const [easy, , long] = BRANCHED.tasks;
+    expect(picksAfterPress([easy!], long!)).toEqual([long]);
+  });
+
+  test("a server that sends no branches and no weekly limit shows neither", () => {
+    expect(branchesOf({ name: "Run", tasks: [task("run-1"), task("run-3")] })).toHaveLength(1);
+    expect(weekWords(task("run-1"))).toBeNull();
+    expect(text(show(LIST.tasks))).not.toContain("this week");
+  });
+});
+
+test("what was logged shows with the place for a photo right after it, until something else is picked", () => {
+  const logged = [LIST.tasks[1]!];
+  const afterLog = vi.fn(() => <button type="button">Add photo</button>);
+  const words = (more: Partial<TasksViewProps>) => say(<TasksView {...viewProps({ logged, afterLog, ...more })} />);
+  expect(words({})).toContain("Logged Label of run-3 Add photo");
+  expect(afterLog).toHaveBeenCalledWith(logged);
+  expect(words({ picks: [LIST.tasks[0]!] })).not.toContain("Add photo");
+  expect(words({ logged: [] })).not.toContain("Add photo");
 });
 
 test("on a phone every plate is a finger high, and no text uses an em dash", () => {
