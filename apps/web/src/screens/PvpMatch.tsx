@@ -31,7 +31,8 @@ import { afterFighterPress, afterMovePress } from "./BattleScreen";
 import { ConfirmButton } from "./ConfirmButton";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
-import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightFx, type Fighter, type MoveToShow } from "./FightStage";
+import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { useFightPlayback } from "./fightPlayback";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
@@ -329,18 +330,24 @@ export function PvpMatch({
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
-  const { fx, anchors, arenaRef, done } = useFightFx(
-    matchId,
+  const { fx, shown, playing, done, skip } = useFightPlayback({
+    fightId: matchId,
     eventCount,
-    (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(view.events.slice(-fresh), view.creatures, view.youAre, nextKey)),
-    initialActiveFx,
-  );
+    events: view.status === "notStarted" ? [] : view.events,
+    creatures: view.status === "notStarted" ? [] : view.creatures,
+    beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(fresh, view.creatures, view.youAre, nextKey)),
+    first: initialActiveFx,
+  });
+  const { anchors, arenaRef } = useFightAnchors(fx);
+  // The match is over on the screen once its last move has been seen.
+  const isEnded = view.status === "over" && !playing;
+  const lastHand = useLastHand(matchId);
 
   const activeTurn = view.status === "going" ? view.turn : null;
   const turnKey = activeTurn ? `${matchId}:${activeTurn.creatureId}:${activeTurn.endsAt}` : null;
   const yourSeconds = activeTurn?.yours && !hasPassed(activeTurn.endsAt, now) ? secondsLeft(activeTurn.endsAt, now) : 0;
   const tickKey = turnKey && yourSeconds >= 1 && yourSeconds <= 5 ? `${turnKey}:${yourSeconds}` : null;
-  const outcomeAudio = view.status === "over" ? resolvePvpOutcomeAudio(view.result?.youWon) : null;
+  const outcomeAudio = isEnded && view.status === "over" ? resolvePvpOutcomeAudio(view.result?.youWon) : null;
   const outcomeKey = outcomeAudio ? `${matchId}:${outcomeAudio}` : null;
   const played = useRef<{ turn: string | null; tick: string | null; outcome: string | null; fx: number }>({ turn: null, tick: null, outcome: null, fx: 0 });
 
@@ -448,18 +455,24 @@ export function PvpMatch({
     { [view.youAre]: "Your", [them]: `${name}'s` },
   );
   // Whoever watches stands on the left.
-  const creatures = view.creatures.map((creature) => ({ ...creature, side: creature.side === view.youAre ? "player" : "wild" }) as Fighter);
+  const creatures = shown.map((creature) => ({ ...creature, side: creature.side === view.youAre ? "player" : "wild" }) as Fighter);
   const partsById = new Map(view.creatures.map((creature) => [creature.id, partsForMatchCreature(creature)]));
   const { turn, result } = view;
-  const isEnded = view.status === "over";
   const actor = turn && creatures.find(({ id }) => id === turn.creatureId);
   const next = creatures.find(({ id }) => id === view.upcomingTurns.find((each) => creatures.some((creature) => creature.id === each && creature.side === "player")));
   const awaiting = moveAwaitingTarget(turn, waiting);
   const picked = turn?.moves?.some(({ skillId }) => skillId === waiting?.skillId) && waiting?.creatureId === turn.creatureId ? waiting.skillId : null;
+  // While the other player chooses nothing can be sent, so the cards of the player's own next creature are there to plan
+  // with. When the match is over the last cards stay where they are, so the stage does not move.
+  const going = view.status === "going";
+  const yourMoves = going ? turn?.moves : undefined;
+  if (going) lastHand.current = yourMoves && actor ? { actor, moves: yourMoves } : next ? { actor: next, moves: [] } : null;
+  const hand = lastHand.current;
   const inspected = inspectedId ? creatures.find(({ id }) => id === inspectedId) : undefined;
 
   const play = (skillId: string, targetId?: string) => {
     if (targetId !== undefined) playTargetLock();
+    skip();
     setWaiting(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
@@ -472,6 +485,7 @@ export function PvpMatch({
     else setWaiting(does.wait);
   };
   const pressFighter = (creatureId: string) => {
+    if (view.status === "over" && playing) return skip();
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);
@@ -486,7 +500,7 @@ export function PvpMatch({
   const missed = inARow && timedOutWords(inARow, view.youAre, view.timedOutTurnsToForfeit, name);
 
   return (
-    <div {...shell} className={cx("anc-b-shell", isEnded ? "anc-b-shell--ended" : "anc-b-shell--going")} data-kind="pvp">
+    <div {...shell} className={cx("anc-b-shell", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && result && (
@@ -556,14 +570,17 @@ export function PvpMatch({
         onFxDone={done}
         arenaRef={arenaRef}
       />
-      {turn?.moves && actor ? (
-        <Hand actor={actor} actorName={names.creature(actor.id)} choices={handOf(actor, turn.moves)} picked={picked} disabled={sending} onPress={press} />
-      ) : (
-        !isEnded &&
-        next && (
-          // Nothing can be sent now, so the cards of the player's own next creature are there to plan with.
-          <Hand actor={next} actorName={names.creature(next.id)} choices={handOf(next, [])} picked={null} disabled onPress={() => {}} waitingFor={name} />
-        )
+      {hand && (
+        <Hand
+          actor={hand.actor}
+          actorName={names.creature(hand.actor.id)}
+          choices={handOf(hand.actor, hand.moves)}
+          picked={picked}
+          disabled={sending || !yourMoves}
+          waitingFor={yourMoves || !going ? undefined : name}
+          over={!going}
+          onPress={press}
+        />
       )}
       {!isEnded && giveUpChoice}
       <FightLog

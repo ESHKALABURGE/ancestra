@@ -1,7 +1,7 @@
 // The stage both kinds of fight stand on: against wild creatures (BattleScreen) and against another player (PvpMatch).
 // It shows what the server sent and says what was pressed. It decides nothing.
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
@@ -385,6 +385,7 @@ export function Hand({
   disabled,
   onPress,
   waitingFor,
+  over = false,
 }: {
   actor: Pick<Fighter, "id" | "classId" | "name" | "className">;
   actorName: string;
@@ -395,13 +396,16 @@ export function Hand({
   onPress: (move: MoveToShow) => void;
   /** Somebody else is choosing. The cards then belong to the creature that comes next, to plan with. */
   waitingFor?: string;
+  /** The fight is over. The cards only keep their place. */
+  over?: boolean;
 }) {
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
   return (
     <section
       className={cx("anc-b-deck", waitingFor !== undefined && "anc-b-deck--waiting")}
-      aria-label={waitingFor === undefined ? `${actorName}'s turn` : `Waiting for ${waitingFor}`}
+      aria-label={over ? undefined : waitingFor === undefined ? `${actorName}'s turn` : `Waiting for ${waitingFor}`}
+      aria-hidden={over || undefined}
       data-command-dock={actor.id}
     >
       {reading ? (
@@ -409,11 +413,13 @@ export function Hand({
           <h2>{reading.card.name}</h2>{" "}
           <p>
             <span>
-              {reading.card.full} {reading.card.own}
+              {reading.card.full} <span className="anc-b-say__own">{reading.card.own}</span>
             </span>{" "}
             <strong>{NEXT[reading.choice.skill.target]}</strong>
           </p>
         </div>
+      ) : over ? (
+        <div className="anc-b-say" />
       ) : (
         <div className="anc-b-say">
           <h2>{waitingFor === undefined ? `${shortName(actor)}'s turn` : `Waiting for ${waitingFor}`}</h2>{" "}
@@ -588,40 +594,21 @@ export function FightLog({
 
 /* ---------- the moves being played, one after the other ---------- */
 
-/**
- * Plays every newly arrived event as an attack with its hits. `beatsOf` turns the new events into them; it is asked
- * only when the count goes up, and a new fight starts without playing anything.
- */
-export function useFightFx(fightId: string | null, eventCount: number, beatsOf: (fresh: number, nextKey: () => number) => CastBeat[], first: CastBeat | null) {
-  const [queue, setQueue] = useState<CastBeat[]>([]);
-  const [fx, setFx] = useState<CastBeat | null>(first);
+/** The cards of the last turn of a fight: they stay on the screen when it ends. A new fight starts without any. */
+export function useLastHand(fightId: string | null) {
+  const last = useRef<{ actor: Fighter; moves: readonly MoveToShow[] } | null>(null);
+  const of = useRef(fightId);
+  if (of.current !== fightId) {
+    of.current = fightId;
+    last.current = null;
+  }
+  return last;
+}
+
+/** Where the move that is being played starts and lands, measured on the stage, for the effects that are drawn over it. */
+export function useFightAnchors(fx: CastBeat | null) {
   const [anchors, setAnchors] = useState<ArenaProps["anchors"]>({ origin: null, targets: [] });
   const arenaRef = useRef<HTMLDivElement | null>(null);
-  const seen = useRef({ fightId, eventCount });
-  const key = useRef(0);
-  const latest = useRef(beatsOf);
-  latest.current = beatsOf;
-
-  useEffect(() => {
-    if (seen.current.fightId !== fightId) {
-      seen.current = { fightId, eventCount };
-      setQueue([]);
-      setFx(null);
-      return;
-    }
-    const fresh = eventCount - seen.current.eventCount;
-    seen.current.eventCount = eventCount;
-    if (fresh <= 0) return;
-    const beats = latest.current(fresh, () => (key.current += 1));
-    if (beats.length > 0) setQueue((waiting) => [...waiting, ...beats]);
-  }, [fightId, eventCount]);
-
-  useEffect(() => {
-    if (fx !== null || queue.length === 0) return;
-    setFx(queue[0]);
-    setQueue(queue.slice(1));
-  }, [fx, queue]);
-
   useEffect(() => {
     const arena = arenaRef.current;
     if (!fx || !arena) {
@@ -639,6 +626,5 @@ export function useFightFx(fightId: string | null, eventCount: number, beatsOf: 
     setAnchors({ origin: measure(fx.attackerId), targets: fx.targetIds.map(measure).filter((point) => point !== null) });
   }, [fx]);
 
-  const done = useCallback(() => setFx(null), []);
-  return { fx, anchors, arenaRef, done };
+  return { anchors, arenaRef };
 }

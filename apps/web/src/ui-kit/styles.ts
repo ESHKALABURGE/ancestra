@@ -1204,7 +1204,8 @@ html, body {
 }
 
 .anc-creature--anim-idle { animation: anc-creature-idle 0.9s steps(2, end) infinite; }
-.anc-creature--anim-hit { animation: anc-creature-hit 200ms steps(4, end) 1; }
+/* In a fight the flash waits for the blow to land, like the push and the number do. */
+.anc-creature--anim-hit { animation: anc-creature-hit 200ms steps(4, end) var(--anc-hit-delay, 0ms) 1; }
 .anc-creature--anim-attack { animation: anc-creature-attack-right 240ms steps(3, end) 1; }
 .anc-creature--anim-attack.anc-creature--facing-left { animation-name: anc-creature-attack-left; }
 

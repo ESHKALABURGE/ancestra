@@ -35,7 +35,8 @@ import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWord
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
-import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightFx } from "./FightStage";
+import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightAnchors, useLastHand } from "./FightStage";
+import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
@@ -410,15 +411,20 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
-  const outcomeAudio = view.status === "over" ? resolveBattleOutcomeAudio(view.result) : null;
-  const outcomeKey = outcomeAudio ? `${view.encounterId}:${outcomeAudio}` : null;
-
-  const { fx, anchors, arenaRef, done } = useFightFx(
-    view.encounterId,
+  const { fx, shown, playing, done, skip } = useFightPlayback({
+    fightId: view.encounterId,
     eventCount,
-    (fresh, nextKey) => (view.status === "notStarted" ? [] : parseEventCastBeats(view.events.slice(-fresh), view.creatures, namesIn(view), nextKey)),
-    initialActiveFx,
-  );
+    events: view.status === "notStarted" ? [] : view.events,
+    creatures: view.status === "notStarted" ? [] : view.creatures,
+    beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parseEventCastBeats(fresh, view.creatures, namesIn(view), nextKey)),
+    first: initialActiveFx,
+  });
+  const { anchors, arenaRef } = useFightAnchors(fx);
+  // The fight is over on the screen once its last move has been seen, and with it come the words, the sound and the catching.
+  const isEnded = view.status === "over" && !playing;
+  const outcomeAudio = isEnded ? resolveBattleOutcomeAudio(view.result) : null;
+  const outcomeKey = outcomeAudio ? `${view.encounterId}:${outcomeAudio}` : null;
+  const lastHand = useLastHand(view.encounterId);
 
   useEffect(() => {
     if (activeTurnKey) playTurnStart(true);
@@ -542,10 +548,12 @@ export function BattleScreen({
   const awaiting = moveAwaitingTarget(turn, waiting);
   const picked = turn && waiting?.creatureId === turn.creatureId && turn.moves.some(({ skillId }) => skillId === waiting.skillId) ? waiting.skillId : null;
   const inspected = inspectedId ? view.creatures.find(({ id }) => id === inspectedId) : undefined;
-  const isEnded = view.status === "over";
+  if (turn && actor) lastHand.current = { actor, moves: turn.moves };
+  const hand = turn && actor ? { actor, moves: turn.moves } : view.status === "over" ? lastHand.current : null;
 
   const play = (skillId: string, targetId?: string) => {
     if (targetId !== undefined) playTargetLock();
+    skip();
     setWaiting(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
@@ -558,6 +566,7 @@ export function BattleScreen({
     else setWaiting(next.wait);
   };
   const pressFighter = (creatureId: string) => {
+    if (view.status === "over" && playing) return skip();
     const next = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in next) {
       if (!sending) play(next.play.skillId, next.play.targetId);
@@ -570,7 +579,7 @@ export function BattleScreen({
   };
 
   return (
-    <div {...shell} className={cx("anc-b-shell", isEnded ? "anc-b-shell--ended" : "anc-b-shell--going")} data-kind={view.kind}>
+    <div {...shell} className={cx("anc-b-shell", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && (
@@ -602,7 +611,7 @@ export function BattleScreen({
       {!isEnded && modifier}
       <TurnOrder order={view.upcomingTurns} creatures={view.creatures} partsById={partsById} nameOf={names.creature} />
       <Arena
-        creatures={view.creatures}
+        creatures={shown}
         partsById={partsById}
         nameOf={names.creature}
         theirTitle="Wild creatures"
@@ -617,9 +626,8 @@ export function BattleScreen({
         onFxDone={done}
         arenaRef={arenaRef}
       />
-      {turn && actor && (
-        <Hand actor={actor} actorName={names.creature(actor.id)} choices={handOf(actor, turn.moves)} picked={picked} disabled={sending} onPress={press} />
-      )}
+      {/* When the fight is over the cards of the last turn stay where they are, so the stage does not move. */}
+      {hand && <Hand actor={hand.actor} actorName={names.creature(hand.actor.id)} choices={handOf(hand.actor, hand.moves)} picked={picked} disabled={sending || !turn} over={!turn} onPress={press} />}
       {runAwayChoice}
       <FightLog lines={view.events.map((event) => eventSentence(event, names))} from={view.eventsFrom} open={logOpen} onOpen={setLogOpen} />
       {inspected && (

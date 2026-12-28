@@ -1070,18 +1070,21 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
 
     // 5. Wild skillUsed event plays wild elemental cast foley on the to-left cast beat
     const afterWildTurn = makeBattleGoing({
+      turn: null, // so that no turn cue is among what is heard
       eventCount: 1,
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
-    battle.render({ view: afterWildTurn }); // Enqueues cast beat into fxQueue
-    battle.render({ view: afterWildTurn }); // Dequeues fxQueue -> activeFx
     const oscBeforeWildFx = ctx.oscillators.length;
-    battle.render({ view: afterWildTurn }); // Runs activeFx audio effect -> plays wild elemental foley
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage in the same render, with its sound
     expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
     const oscBeforeWin = ctx.oscillators.length;
-    const wonView = makeBattleGoing({ status: "over", turn: null, result: "win" });
+    const wonView = makeBattleGoing({ status: "over", turn: null, result: "win", eventCount: 1, events: afterWildTurn.events });
+    battle.render({ view: wonView });
+    // The last move is still being seen, so nothing says yet how it ended.
+    expect(ctx.oscillators.length).toBe(oscBeforeWin);
+    arenaOf(castTree).onFxDone();
     battle.render({ view: wonView });
     const winFreqs = ctx.oscillators
       .slice(oscBeforeWin)
@@ -1308,6 +1311,10 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
 
     // 6. Match over (loss) fades out pvp_colosseum ambient and plays gentle minor defeat cadence (E4 -> C4 -> A3)
     const beforeDefeat = ctx.oscillators.length;
+    const lastBlow = pvp.render({ view: matchOver({ youWon: false }), now: NOW + 15 * SECOND });
+    // The last move is still being seen, so nothing says yet how it ended.
+    expect(ctx.oscillators.length).toBe(beforeDefeat);
+    (findElement(lastBlow, (el) => el.type === Arena)!.props as ArenaProps).onFxDone();
     pvp.render({ view: matchOver({ youWon: false }), now: NOW + 15 * SECOND });
     expect(getActiveAmbientScene()).toBe("none");
     const defeatFreqs = ctx.oscillators
