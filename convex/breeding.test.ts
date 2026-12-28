@@ -20,17 +20,6 @@ import { UNLOCKS } from "./unlocks";
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
-/** The real switch, unless a test turns it. */
-const rushing = vi.hoisted(() => ({ on: undefined as boolean | undefined }));
-vi.mock("./testingHelp", async (real) => {
-  const { RUSH_HATCH_ON } = await real<typeof import("./testingHelp")>();
-  return {
-    get RUSH_HATCH_ON() {
-      return rushing.on ?? RUSH_HATCH_ON;
-    },
-  };
-});
-
 const HOUR = 60 * 60 * 1000;
 const NOON = Date.parse("2026-12-27T12:00:00+08:00");
 // How long an egg takes when all ten of its parents' genes are common, as they are here unless a test says otherwise.
@@ -41,7 +30,7 @@ const SKILLS = TEST_CLASSES.flatMap((creatureClass) => creatureClass.skills);
 
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date"] }));
 afterEach(() => {
-  rushing.on = undefined;
+  vi.unstubAllEnvs();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -739,7 +728,7 @@ test("a lock that was over before the egg was started does not slow it down", as
 });
 
 test("for testing, an egg can be rushed: it is ready at once, costs nothing and hatches what was rolled", async () => {
-  rushing.on = true;
+  vi.stubEnv("RUSH_HATCH", "on");
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
   const luis = await breeder(t, "luis");
@@ -763,7 +752,7 @@ test("for testing, an egg can be rushed: it is ready at once, costs nothing and 
 });
 
 test("a paused egg cannot be rushed, and one that was paused before is ready at once", async () => {
-  rushing.on = true;
+  vi.stubEnv("RUSH_HATCH", "on");
   const t = emptyGame();
   const { tala, eggId, nest } = await justUnlocked(t);
   vi.setSystemTime(NOON + 2 * HOUR);
@@ -778,8 +767,8 @@ test("a paused egg cannot be rushed, and one that was paused before is ready at 
   expect(await allEggs(t)).toEqual([]);
 });
 
-test("while rushing is switched off, the server refuses it and tells the screen not to show it", async () => {
-  rushing.on = false;
+test.each([undefined, "", "off", "yes"])("on a server whose setting says %j, an egg cannot be rushed and the button is not there", async (setting) => {
+  vi.stubEnv("RUSH_HATCH", setting);
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
   const { eggId } = await tala.mutation(api.breeding.start, pair);

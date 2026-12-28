@@ -118,11 +118,18 @@ When the game breaks for a player, the error page tells the server, which saves 
    npx convex env remove ERROR_NAMES
    ```
 
-## Switching off "Rush hatch"
+## Switching "Rush hatch" on and off
 
-The button "Rush hatch" on the breeding page makes an egg ready at once, so testers need not wait one to three days. It is on everywhere for now, the live game included.
+The button "Rush hatch" on the breeding page makes an egg ready at once, so testers need not wait one to three days. It is off, unless a server is told otherwise: then there is no button, and the server refuses to rush an egg.
 
-**Before Season 1:** set `RUSH_HATCH_ON` to `false` in `convex/testingHelp.ts` and deploy. The button is then gone from the page and the server refuses to rush an egg. Nothing else needs to change.
+1. **Switch it on**, on the test server. For the live server add `--prod`, only while the family is still trying things out.
+   ```bash
+   npx convex env set RUSH_HATCH on
+   ```
+2. **Before Season 1,** take it away again wherever it is on:
+   ```bash
+   npx convex env remove RUSH_HATCH
+   ```
 
 ## Reaching a level on the test server
 

@@ -39,7 +39,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
-  // Skips the wait of the player's own egg, on purpose, while RUSH_HATCH_ON is true (convex/testingHelp.ts).
+  // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "wildId"],
@@ -121,7 +121,10 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 
 // The server's turn timers are the test's own, so none goes off during a test or is left running after it.
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
+// The most a player could ever do: also what only works where the setting is on.
+beforeEach(() => void vi.stubEnv("RUSH_HATCH", "on"));
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
