@@ -1302,6 +1302,29 @@ test("nothing sent to a browser about a tournament contains a battle, a seed or 
   for (const never of ['"battle"', '"events"', '"seed"', '"winnerId"', '"result"', String(SEED)]) expect(stored).not.toContain(never);
 });
 
+test("the call on every page says nothing that the tournament page does not say to the same player, and nothing to somebody who is signed out", async () => {
+  const t = emptyGame();
+  const { luis, tala, mira, noel } = await fourPlayers(t);
+  const sameForAll = async () => {
+    for (const who of [luis, tala, mira, noel]) {
+      const page = await current(who);
+      const { fixtures, ...call } = (await who.person.query(api.tournaments.forCalls, {}))!;
+      expect(page).toMatchObject(call);
+      expect(fixtures).toEqual(page.fixtures.map(({ fixture, stage, status, yours, ready }) => ({ fixture, stage, status, yours, ready })));
+    }
+    expect(await t.query(api.tournaments.forCalls, {})).toBeNull();
+  };
+  expect(await luis.person.query(api.tournaments.forCalls, {})).toBeNull();
+  const { tournamentId } = await luis.person.mutation(api.tournaments.open, { size: 1 });
+  await sameForAll();
+  for (const who of [tala, mira]) await who.person.mutation(api.tournaments.join, { tournamentId });
+  await luis.person.mutation(api.tournaments.start, { tournamentId });
+  const { fixture } = await fixtureBetween(luis, tala);
+  await luis.person.mutation(api.tournaments.startMatch, { tournamentId, fixture });
+  expect((await current(noel)).fixtures.some(({ ready }) => ready !== null)).toBe(true);
+  await sameForAll();
+});
+
 test("a match starts only when both of its players say they are ready, close together (#331)", async () => {
   const t = emptyGame();
   const { tala, luis, mira } = await fourPlayers(t);
