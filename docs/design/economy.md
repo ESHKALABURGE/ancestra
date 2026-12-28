@@ -180,7 +180,7 @@ Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It rep
 
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the task.
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned to" is the time you chose yourself, whatever that is.
-- **Food:** what you ate over the day, whoever made it. A proper meal is one that fills you, not a snack.
+- **Food:** what you ate over the day, whoever made it, but not the meal you tick under Cook that day (section 3.8). A proper meal is one that fills you, not a snack.
 - **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 12,000 steps,** so nobody has to overdo it.
 - The tasks with "no" also need the meal or the water. **Eating or drinking nothing never pays.** Tick them at the end of your day. Tick the plain one earlier if you want the energy first, because the energy is the same.
 
@@ -224,7 +224,7 @@ These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. *
 ### 3.8 One thing is never ticked twice
 
 - **The serves inside a match are not serve training,** and putting during a round is not putting practice. Practice is its own session.
-- **Making food is Cooking. What you ate over the whole day is Survival.** Eating the dinner you cooked is not another Cooking task, and cooking it is not a Survival one. So the same fact is never ticked twice.
+- **One meal never counts in both Cooking and Survival.** The meal you tick under Cook is not also your meal, fruit or vegetables under Food. Anything else you ate that day is. The "no fast food" and "no sweets" tasks look at your whole day, and also need another meal than the one you ticked under Cook.
 - **Cooking for two meals and preparing tomorrow's meal** need two different dishes.
 - **Steps are walking.** Steps from a run, a match or a round you already ticked do not count for Survival too.
 - **Stretching and strength exercises belong to Running only,** also after tennis or golf.
@@ -235,8 +235,8 @@ These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. *
 | :--- | :--- |
 | Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
 | No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays its full energy share. Treadmills and simulators count. |
-| Living alone | "For two people **or two meals**". |
-| Fasting | One proper meal is enough, at any hour. Water after sunset counts for the day it falls in. |
+| Living alone | "For two people **or two meals**". If you cook everything yourself, tick one meal under Cook and another one under Food. |
+| Fasting, or eating once a day | One proper meal is enough, at any hour: before dawn, or after sunset. If you eat only one meal and cook it yourself, tick it in one of the two skills. Water after sunset counts for the day it falls in. |
 | Injured, ill or on a rest day | Stretching counts, and so does practice at home. There are no streaks. A missed day costs that day and nothing more. |
 | Using a wheelchair | Rolling the distance counts as running it. |
 | Somebody else cooks | Food in Survival still counts, and cleaning up counts in Cooking. |
@@ -293,10 +293,10 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Launch Play** | **Total Level `5`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
 | **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 11 | Day 15 | Day 20 | Day 7 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 17 | Day 25 | Day 31 | Day 12 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 30 | Day 45 | Day 64 | Day 21 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 18 | Day 26 | Day 32 | Day 12 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 31 | Day 46 | Day 64 | Day 21 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-Against the first plan, for 4 skills at 80%, breeding comes 4 days later, rare creatures 3 days later and region 3 on the same day. With 3 skills, breeding is just past its target at 80% (day 15) and almost a week past it at 60% (day 20).
+Against the first plan, for 4 skills at 80%, breeding and rare creatures come 4 days later, and region 3 one day later. With 3 skills, breeding is just past its target at 80% (day 15) and almost a week past it at 60% (day 20).
 
 ### 4.3 Total level by day
 
