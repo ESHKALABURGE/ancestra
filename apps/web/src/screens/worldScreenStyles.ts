@@ -1,9 +1,13 @@
 import { createElement } from "react";
+import { breakpoints } from "../ui-kit/tokens";
 
-// Daylight Shrine Overworld & Cartographer's Atlas styles and biome helpers (#95, #294, D-82, D-83).
+// Daylight Shrine Overworld & Cartographer's Atlas styles and biome helpers (#95, #171, #294, D-82, D-83).
 // Mounted once inside WorldScreen so the full-screen 15x15 pixel overworld, floating in-world HUD,
 // semi-translucent 8-way compass rose, Terrain Key popover, and Island Atlas overlay share the
 // exact Artsy Option 3 sunlit shrine aesthetic without colliding with ui-kit classes.
+
+/** Widest phone viewport: stops just under the tablet breakpoint (screens.md §1, #169, #171). */
+export const WORLD_PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
 
 export type BiomeId = "region-1" | "region-2" | "locked-region";
 
@@ -2759,6 +2763,522 @@ svg.anc-region-tile__bg {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+
+/* ==========================================================================
+   Touch Ergonomics & Mobile Phone Layout (#171, screens.md §1/§3/§4, D-69)
+   ========================================================================== */
+.anc-tile__step-btn,
+.anc-world-toolbtn,
+.anc-world-closebtn,
+.anc-compass,
+.anc-button.anc-compass__btn,
+.anc-map-pin,
+.anc-map-pin-locked,
+.anc-shrine-travel-btn,
+.anc-shrine-back-btn,
+.anc-shrine-confirm-btn,
+.anc-shrine-gate-hide,
+button.anc-region-tile--travel {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.anc-compass,
+.anc-button.anc-compass__btn {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (max-width: ${WORLD_PHONE_MAX_WIDTH}) {
+  /* Viewport fills AppShell's bounded phone 1fr main slot and clears #169's raised World medallion */
+  .anc-frame__main:has(> .anc-world-viewport) {
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .anc-world-viewport {
+    --anc-world-dock-clearance: calc(var(--anc-tap) / 2 + 10px);
+    width: 100%;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  .anc-frame .anc-world-viewport,
+  .anc-frame:has(.anc-frame__nav) .anc-world-viewport {
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  .anc-frame--focus .anc-world-viewport {
+    --anc-world-dock-clearance: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-world-loading-card {
+    margin: auto;
+  }
+
+  /* Stacked top HUD + single-row 44px tool dock above the 15x15 stage (zero overlap on board tiles) */
+  .anc-world-topbar {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    order: 1;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 6px 8px 4px;
+    gap: 5px;
+    pointer-events: auto;
+  }
+  .anc-world-hud-float {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 5px 8px;
+    gap: 3px;
+  }
+  .anc-world-hud__title-row {
+    gap: 5px;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .anc-world-hud__region {
+    font-size: 0.88rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .anc-world-hud__biome {
+    font-size: 0.58rem;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .anc-world-hud__sector-tag {
+    font-size: 0.66rem;
+    padding: 2px 7px 2px 5px;
+    max-width: 100%;
+  }
+  .anc-world-hud__badges {
+    gap: 4px;
+  }
+  .anc-world-hud__badges .anc-badge {
+    font-size: 0.64rem;
+    padding: 1px 5px;
+  }
+
+  .anc-world-dock {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    flex-wrap: nowrap;
+    justify-content: stretch;
+    gap: 6px;
+  }
+  .anc-world-toolbtn {
+    flex: 1 1 auto;
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    padding: 6px 6px;
+    font-size: 0.74rem;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .anc-world-kbd {
+    display: none;
+  }
+
+  /* Edge-to-edge 15x15 overworld stage aligned right below top HUD, clearing the bottom dock */
+  .anc-world-stage {
+    position: relative;
+    inset: auto;
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0 0 var(--anc-world-dock-clearance);
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .anc-world-board {
+    width: min(100%, calc(100dvh - 250px));
+    width: min(100cqw, 100cqh);
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    padding: 3px 0;
+  }
+  .anc-world-board__inner {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+
+  /* Thumb-ergonomic 8-way Compass Rose D-pad (>= 44px targets) docked safely above #169 bottom dock */
+  .anc-world-pad-dock {
+    right: 8px;
+    bottom: var(--anc-world-dock-clearance);
+  }
+  .anc-compass--floating {
+    grid-template-columns: repeat(3, var(--anc-tap));
+    grid-template-rows: repeat(3, var(--anc-tap));
+    gap: 5px;
+    padding: 7px;
+    border-radius: 16px;
+    opacity: 0.94;
+  }
+  .anc-compass--floating .anc-compass__slot {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+  }
+  .anc-compass--floating .anc-button.anc-compass__btn {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+  }
+
+  /* Bottom-left RPG status toast clears the D-pad and bottom dock; hide desktop keyboard shortcut hint */
+  .anc-world-bottom-left {
+    left: 8px;
+    bottom: var(--anc-world-dock-clearance);
+    max-width: calc(100% - 180px);
+  }
+  .anc-world-bottom-left--wide {
+    max-width: calc(100% - 16px);
+  }
+  .anc-world-hint {
+    display: none;
+  }
+
+  /* Floating wild encounter, boss challenge, and contest banners clear the raised World medallion */
+  .anc-world-encounter-dock {
+    bottom: var(--anc-world-dock-clearance);
+    width: calc(100% - 16px);
+    max-width: 440px;
+  }
+  .anc-encounter-banner {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .anc-encounter-banner__lead {
+    flex: 1 1 100%;
+  }
+  .anc-encounter-banner__copy {
+    font-size: 0.86rem;
+  }
+  .anc-encounter-banner__actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .anc-encounter-banner__actions .anc-button {
+    flex: 1 1 0;
+    min-height: var(--anc-tap);
+    touch-action: manipulation;
+  }
+
+  /* Bottom-anchored Terrain Key drawer cleanly clears top HUD and #169 bottom dock */
+  .anc-world-key-popover {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: var(--anc-world-dock-clearance);
+    width: auto;
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - var(--anc-world-dock-clearance) - 56px);
+    padding: 10px 12px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .anc-world-closebtn {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+  }
+  .anc-legend-grid {
+    gap: 6px;
+  }
+  .anc-legend__item {
+    min-width: 0;
+    padding: 4px 5px;
+    gap: 6px;
+  }
+  .anc-legend__text {
+    font-size: 0.72rem;
+  }
+
+  /* Full-card Island Atlas & Region Zoom modal fills phone viewport cleanly above #169 bottom dock */
+  .anc-world-atlas-backdrop {
+    padding: 4px 4px var(--anc-world-dock-clearance);
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .anc-world-atlas-panel {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    border-width: 2px;
+  }
+  .anc-world-atlas-panel__header {
+    padding: 6px 10px;
+    flex: 0 0 auto;
+  }
+  .anc-world-atlas-panel__title {
+    font-size: 0.94rem;
+    gap: 6px;
+  }
+  .anc-world-atlas-panel__shortcut {
+    display: none;
+  }
+  .anc-world-atlas-panel__body {
+    padding: 6px 8px 10px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* World Overmap: crisp boxless Tolkien cartographic labels legible at 375px to 430px */
+  .anc-atlas-macro {
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+  }
+  .anc-overmap-frame {
+    padding: 3px;
+    border-width: 2px;
+    max-width: 100%;
+  }
+  .anc-overmap-stage {
+    border-width: 1.5px;
+    max-width: 100%;
+  }
+  .anc-overmap-hud {
+    top: 6px;
+    left: 10px;
+    right: 10px;
+  }
+  .anc-overmap-hud__caption {
+    font-size: 0.56rem;
+    letter-spacing: 0.08em;
+  }
+  .anc-compass-rose__cardinal {
+    font-size: 12px;
+    stroke-width: 3px;
+  }
+  .anc-compass-rose__cardinal--n {
+    font-size: 13px;
+  }
+  .anc-lotr-here-group {
+    transform: translateY(-9px);
+  }
+  .anc-lotr-meta-row {
+    transform: translateY(9px);
+  }
+  .anc-lotr-name--open {
+    font-size: 24px;
+    letter-spacing: 0.07em;
+    stroke-width: 4.8px;
+  }
+  .anc-lotr-here {
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    stroke-width: 3.4px;
+  }
+  .anc-lotr-count {
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    stroke-width: 3.6px;
+  }
+  .anc-lotr-name--locked {
+    font-size: 21px;
+    letter-spacing: 0.07em;
+    stroke-width: 4.2px;
+    transform: translateY(5px);
+  }
+  .anc-lotr-name--uncharted {
+    font-size: 17px;
+    letter-spacing: 0.1em;
+    stroke-width: 3.4px;
+    opacity: 0.65;
+  }
+  .anc-map-pin,
+  .anc-map-pin-locked {
+    min-width: 72px;
+    min-height: var(--anc-tap);
+  }
+  .anc-overmap-beacon__tooltip {
+    display: none;
+  }
+
+  /* Locked region gate callout, quick-travel routes, and travel confirmation (all >= 44px) */
+  .anc-overmap-gate-banner {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .anc-shrine-gate-hide {
+    min-height: var(--anc-tap);
+    padding: 6px 14px;
+    font-size: 0.78rem;
+  }
+  .anc-overmap-footer {
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+  }
+  .anc-overmap-footer__hint {
+    font-size: 0.78rem;
+  }
+  .anc-overmap-quicktravel {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 7px;
+  }
+  .anc-travel-routes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .anc-travel-routes > span {
+    display: flex;
+    min-width: 0;
+  }
+  .anc-shrine-travel-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--anc-tap);
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+  .anc-travel-confirm {
+    padding: 10px;
+    gap: 8px;
+  }
+  .anc-travel-confirm__prompt {
+    flex: 1 1 100%;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+  .anc-travel-confirm__actions {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+  .anc-shrine-confirm-btn {
+    flex: 1 1 0;
+    min-height: var(--anc-tap);
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  /* Full-Card Zoomed Region Atlas View (3x3 Biome Map Breakdown) on Phone */
+  .anc-region-view {
+    min-width: 0;
+    max-width: 100%;
+    gap: 10px;
+  }
+  .anc-region-view__topbar {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .anc-shrine-back-btn {
+    min-height: var(--anc-tap);
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+  .anc-region-view__stats {
+    margin-left: auto;
+    gap: 5px;
+  }
+  .anc-region-view__identity {
+    order: 3;
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+  .anc-region-view__title {
+    font-size: 1.02rem;
+  }
+  .anc-region-grid-stage {
+    padding: 6px;
+    border-width: 2px;
+    max-width: 100%;
+  }
+  .anc-region-grid {
+    gap: 6px;
+  }
+  .anc-region-tile {
+    min-height: 104px;
+    padding: 5px 4px;
+    gap: 4px;
+  }
+  .anc-region-tile__coord {
+    font-size: 0.48rem;
+    padding: 1px 4px;
+  }
+  .anc-region-tile__sprite {
+    width: 26px;
+    height: 26px;
+  }
+  .anc-region-tile__traveler-ring {
+    width: 34px;
+    height: 34px;
+  }
+  .anc-region-tile__boss-badge,
+  .anc-region-tile__seen-badge {
+    font-size: 0.52rem;
+    padding: 2px 5px;
+  }
+  .anc-region-tile__footer {
+    font-size: 0.56rem;
+    padding: 3px 4px;
+    gap: 3px;
+  }
+  .anc-region-tile__travel-word {
+    font-size: 0.54rem;
+  }
+  .anc-shrine-energy-coin--compact {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+  }
+  .anc-region-view__footer {
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+  }
+}
+
+/* Short-landscape phone refinement: keep HUD + tool dock on one compact strip for board height */
+@media (max-width: ${WORLD_PHONE_MAX_WIDTH}) and (max-height: 500px) {
+  .anc-world-topbar {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .anc-world-hud-float {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .anc-world-dock {
+    width: auto;
+    flex: 0 0 auto;
+  }
 }
 
 /* Reduced Motion Accessibility */

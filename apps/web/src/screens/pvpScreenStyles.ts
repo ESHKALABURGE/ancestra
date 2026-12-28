@@ -1,4 +1,4 @@
-// Sunlit 16-Bit Daylight Shrine Colosseum stylesheet & pure visual helpers for PvP, Tournament, and Profile screens (#131, #134, #124).
+// Sunlit 16-Bit Daylight Shrine Colosseum stylesheet & pure visual helpers for PvP, Tournament, and Profile screens (#131, #134, #124, #175).
 // Uses only ui-kit design tokens and static sprite/skill visual lookups, with zero game rules or content imports.
 import { useEffect, useLayoutEffect } from "react";
 import {
@@ -16,6 +16,9 @@ import { isHiddenCard, type HiddenCard } from "./matchWords";
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 const STYLE_ATTR = "data-anc-pvp-styles";
 const ink = "var(--anc-color-ink)";
+
+/** Widest phone viewport matching AppShell (#169): covers 375-430px phones and stops just below tablet. */
+export const PVP_PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
 
 /** Daylight Shrine Colosseum stylesheet for PvP Lobby, Draft, Match, Record, Tournament, and Traveler Profile. */
 export const pvpScreenCss = `
@@ -2474,6 +2477,757 @@ export const pvpScreenCss = `
   font-size: 0.9rem;
   color: var(--anc-color-ink-soft);
   flex: 1 1 240px;
+}
+
+/* ==========================================================================
+   Phone Responsive Layout for PvP Lobby, Draft & Live 3v3 Match (#175, D-48)
+   Covers 375px-430px iPhones up to tablet breakpoint, with >= 44px tap targets,
+   zero horizontal overflow, cel-shaded fighter scaling, and #169 dock clearance.
+   ========================================================================== */
+@media (max-width: ${PVP_PHONE_MAX_WIDTH}) {
+  /* ---- Shared Shell, Sub-Navigation & #169 Bottom Dock Safe Clearance ---- */
+  .anc-pvp-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--anc-space-sm);
+    padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
+  }
+  .anc-pvp-shell .anc-pvp-shell {
+    padding-bottom: 0;
+  }
+  .anc-pvp-shell > *,
+  .anc-pvp-hall-grid > *,
+  .anc-pvp-offers-grid > *,
+  .anc-pvp-draft-teams > *,
+  .anc-pvp-draft-pool > *,
+  .anc-pvp-draft-pedestals > * {
+    min-width: 0;
+  }
+  .anc-pvp-shell .anc-card {
+    padding: var(--anc-space-sm);
+    min-width: 0;
+  }
+  .anc-pvp-shell .anc-card__title {
+    font-size: 1.02rem;
+    margin-bottom: var(--anc-space-sm);
+  }
+  .anc-pvp-shell .anc-button {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-status-toast {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+  }
+
+  .anc-pvp-subnav {
+    flex-wrap: nowrap;
+    gap: var(--anc-space-xs);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+  }
+  .anc-pvp-subnav__emblem {
+    width: 34px;
+    height: 34px;
+  }
+  .anc-pvp-subnav__tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--anc-space-xs);
+    min-width: 0;
+  }
+  .anc-pvp-tab {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    width: 100%;
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    font-size: 0.72rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---- Screen 1: PvP Lobby, Challenge Cards, Wager Form & Duelist Record ---- */
+  .anc-pvp-offers-grid,
+  .anc-pvp-hall-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--anc-space-sm);
+  }
+  .anc-pvp-notice-strip {
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    margin-bottom: var(--anc-space-sm);
+    font-size: 0.84rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-duelist {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-xs);
+    min-width: 0;
+  }
+  .anc-pvp-duelist__line {
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-offer {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-xs);
+    min-width: 0;
+  }
+  .anc-pvp-offer__headline,
+  .anc-pvp-offer__timer,
+  .anc-pvp-offer__cost {
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-offer__headline {
+    font-size: 0.94rem;
+  }
+  .anc-pvp-offer .anc-pvp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--anc-space-xs);
+  }
+  .anc-pvp-offer .anc-pvp-actions .anc-button {
+    flex: 1 1 calc(50% - var(--anc-space-xs));
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-counter-box {
+    padding: var(--anc-space-sm);
+    min-width: 0;
+  }
+  .anc-pvp-counter-box p {
+    gap: var(--anc-space-xs);
+    align-items: stretch;
+    font-size: 0.84rem;
+  }
+  .anc-pvp-counter-box label {
+    flex: 1 0 100%;
+  }
+  #pvp-counter-wager {
+    flex: 1 1 112px;
+    width: auto;
+    min-width: 96px;
+    max-width: 100%;
+    min-height: var(--anc-tap);
+    font-size: 1rem;
+    touch-action: manipulation;
+  }
+  .anc-pvp-counter-box .anc-button {
+    flex: 1 1 112px;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-form {
+    gap: var(--anc-space-sm);
+  }
+  .anc-pvp-field select,
+  .anc-pvp-field input[type="number"],
+  #pvp-player,
+  #pvp-size,
+  #pvp-wager {
+    min-height: var(--anc-tap);
+    font-size: 1rem;
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+  #pvp-player,
+  #pvp-size {
+    width: 100%;
+  }
+  #pvp-wager {
+    width: 100%;
+    max-width: 180px;
+  }
+  .anc-pvp-field__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+  }
+  .anc-pvp-form .anc-pvp-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .anc-pvp-form .anc-pvp-actions .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-pvp-crests {
+    gap: 6px;
+    margin-bottom: var(--anc-space-sm);
+  }
+  .anc-pvp-crest {
+    padding: 6px 4px;
+    min-width: 0;
+  }
+  .anc-pvp-crest__num {
+    font-size: 1.05rem;
+  }
+  .anc-pvp-crest__label {
+    font-size: 0.56rem;
+  }
+  .anc-pvp-rival-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-xs);
+    padding: var(--anc-space-sm);
+  }
+  .anc-pvp-rival-row .anc-button,
+  .anc-pvp-record .anc-pvp-actions .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-record__list {
+    padding-left: 1.15rem;
+  }
+  .anc-pvp-record__item {
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---- Screen 2: PvP Team Draft / Ban-Pick Grid ---- */
+  .anc-pvp-draft-banner__meta p {
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-draft-callout {
+    padding: var(--anc-space-sm);
+  }
+  .anc-pvp-forfeit-row {
+    margin-top: var(--anc-space-sm);
+    gap: var(--anc-space-xs);
+    font-size: 0.82rem;
+  }
+  .anc-pvp-forfeit-row .anc-button {
+    flex: 1 1 132px;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-draft-teams,
+  .anc-pvp-draft-pool {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--anc-space-sm);
+  }
+  .anc-pvp-draft-creature {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: var(--anc-space-xs) var(--anc-space-sm);
+    padding: var(--anc-space-sm);
+    min-width: 0;
+  }
+  .anc-pvp-draft-creature > * {
+    min-width: 0;
+  }
+  .anc-pvp-draft-creature__art {
+    width: 76px;
+    height: 76px;
+  }
+  .anc-pvp-draft-creature__art .anc-creature-sprite {
+    transform: scale(0.78);
+    transform-origin: center center;
+    image-rendering: auto;
+  }
+  .anc-pvp-draft-creature__head {
+    font-size: 0.96rem;
+    gap: 6px;
+    align-items: center;
+  }
+  .anc-pvp-draft-creature__head strong {
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-draft-creature__head .anc-button {
+    min-height: var(--anc-tap);
+    min-width: 76px;
+    padding: var(--anc-space-xs) var(--anc-space-md);
+    font-size: 0.88rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-draft-creature__class {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .anc-pvp-part-row {
+    padding: 4px 6px;
+    font-size: 0.8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .anc-pvp-mystery-tray {
+    gap: 6px;
+  }
+  .anc-pvp-mystery-tray .anc-mystery-card--compact {
+    flex: 1 1 124px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* ---- Screen 3: Live 3v3 PvP Colosseum Match Arena, Dock & Log Drawer ---- */
+  .anc-pm-shell--viewport {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .anc-pm-shell--viewport > p[role="status"]:not(:empty) {
+    top: 56px;
+    max-width: calc(100% - 16px);
+    font-size: 0.8rem;
+  }
+  .anc-pm-shell--not-started {
+    padding: var(--anc-space-sm) var(--anc-space-sm) calc(var(--anc-space-md) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-pm-ready-card {
+    padding: var(--anc-space-sm);
+  }
+  .anc-pm-ready-card__stage {
+    padding: var(--anc-space-sm);
+    gap: var(--anc-space-sm);
+    align-items: flex-start;
+  }
+  .anc-pm-ready-card__crest {
+    width: 46px;
+    height: 46px;
+  }
+  .anc-pm-ready-card .anc-pvp-actions .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-frame__main:has(.anc-pm-shell--ended) {
+    padding: var(--anc-space-xs) var(--anc-space-sm) calc(var(--anc-space-lg) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-pm-shell--ended {
+    max-height: none;
+    overflow-y: visible;
+    padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-pm-ended-stage {
+    min-height: 240px;
+  }
+  .anc-pm-shell--ended .anc-pvp-actions .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pvp-chronicle ol {
+    padding-left: 1.2rem;
+    max-height: 220px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Compact Turn-Order Ribbon & 44px Floating Battle Log Drawer */
+  .anc-pm-topbar {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  .anc-pm-timeline {
+    gap: 5px;
+  }
+  .anc-pm-timeline__label {
+    font-size: 0.5rem;
+  }
+  .anc-pm-timeline ol {
+    gap: 4px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  .anc-pm-timeline ol > li {
+    padding: 2px 6px 2px 3px;
+    gap: 4px;
+    font-size: 0.68rem;
+    scroll-snap-align: start;
+  }
+  .anc-pm-timeline__avatar {
+    width: 22px;
+    height: 22px;
+  }
+  .anc-pm-timeline__avatar .anc-creature-avatar__sprite {
+    transform: scale(0.23);
+  }
+  .anc-pm-log-anchor {
+    padding: 3px 6px;
+  }
+  .anc-pm-log-trigger {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 8px;
+    font-size: 0.58rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-log-popover {
+    right: 4px;
+    width: min(360px, calc(100vw - 12px));
+    max-width: calc(100vw - 12px);
+    z-index: 34;
+  }
+  .anc-pm-log-popover__head {
+    padding: 4px 6px 4px 10px;
+  }
+  .anc-pm-log-popover__close {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-log-scroll {
+    max-height: min(46dvh, 260px);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* 3v3 Side-by-Side Arena with Crisp Cel-Shaded Fighter Scaling (Zero Clipping) */
+  .anc-pm-arena {
+    padding: 4px 4px 20px;
+    overflow-x: hidden;
+  }
+  .anc-pm-arena__field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 100%;
+  }
+  .anc-pm-formation {
+    gap: 2px;
+  }
+  .anc-pm-formation__label {
+    position: static;
+    margin: 0 0 2px;
+    padding: 1px 6px;
+    font-size: 0.5rem;
+  }
+  .anc-pm-formation__slots,
+  .anc-pm-formation__slots--n1,
+  .anc-pm-formation__slots--n2,
+  .anc-pm-formation__slots--n3 {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    gap: 2px;
+    flex: 1 1 auto;
+    padding-bottom: 0;
+  }
+  .anc-pm-formation__slots .anc-pm-figure {
+    grid-column: auto;
+    transform: none;
+    width: min(100%, 168px);
+    max-width: 100%;
+  }
+  .anc-pm-formation--yours .anc-pm-figure--slot-0 { align-self: flex-end; }
+  .anc-pm-formation--yours .anc-pm-figure--slot-1 { align-self: flex-start; }
+  .anc-pm-formation--yours .anc-pm-figure--slot-2 { align-self: flex-end; }
+  .anc-pm-formation--theirs .anc-pm-figure--slot-0 { align-self: flex-start; }
+  .anc-pm-formation--theirs .anc-pm-figure--slot-1 { align-self: flex-end; }
+  .anc-pm-formation--theirs .anc-pm-figure--slot-2 { align-self: flex-start; }
+
+  .anc-pm-figure__plate {
+    width: min(100%, 158px);
+    max-width: 100%;
+    padding: 1px 4px;
+    margin-bottom: -3px;
+    gap: 1px 3px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-figure__head {
+    font-size: 0.6rem;
+    line-height: 1.08;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .anc-pm-figure__head strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .anc-pm-figure__hp .anc-stat__head {
+    font-size: 0.52rem;
+  }
+  .anc-pm-figure__hp .anc-stat__track {
+    height: 5px;
+  }
+  .anc-pm-effects {
+    gap: 2px;
+    font-size: 0.52rem;
+  }
+  .anc-pm-effect-chip {
+    font-size: 0.5rem;
+    padding: 0 2px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .anc-pm-figure__hit {
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    padding: 1px 2px 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-formation__slots--n1 .anc-pm-figure__sprite-wrap {
+    --anc-fighter-size: clamp(82px, min(24vw, 18dvh), 112px);
+  }
+  .anc-pm-formation__slots--n2 .anc-pm-figure__sprite-wrap {
+    --anc-fighter-size: clamp(64px, min(18vw, 12.5dvh), 90px);
+  }
+  .anc-pm-formation__slots--n3 .anc-pm-figure__sprite-wrap {
+    --anc-fighter-size: clamp(48px, min(16.5vw, 8.8dvh), 76px);
+  }
+  .anc-pm-figure__sprite {
+    image-rendering: auto;
+  }
+  .anc-pm-formation__slots--n1 .anc-pm-figure__sprite {
+    transform: scale(0.94);
+  }
+  .anc-pm-formation__slots--n2 .anc-pm-figure__sprite {
+    transform: scale(0.76);
+  }
+  .anc-pm-formation__slots--n3 .anc-pm-figure__sprite {
+    transform: scale(0.62);
+  }
+  @supports (transform: scale(tan(atan2(128px, 96px)))) {
+    .anc-pm-formation__slots .anc-pm-figure__sprite {
+      transform: scale(tan(atan2(var(--anc-fighter-size), 96px)));
+    }
+  }
+  .anc-pm-figure__ring {
+    min-width: 48px;
+    height: 10px;
+  }
+  .anc-pm-figure__pips {
+    margin-top: 1px;
+    padding: 1px 4px;
+    gap: 2px;
+  }
+  .anc-pm-figure__pip {
+    width: 5px;
+    height: 5px;
+  }
+  .anc-pm-arena__cue {
+    bottom: 2px;
+    max-width: calc(100% - 8px);
+  }
+  .anc-pm-arena__cue-pill {
+    padding: 1px 7px;
+    font-size: 0.6rem;
+  }
+
+  /* Floating Fighter Skill Inspector Modal on Phone */
+  .anc-pm-inspector-backdrop {
+    padding: 6px 6px calc(var(--anc-space-sm) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-pm-inspector__header {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .anc-pm-inspector__identity {
+    flex: 1 1 160px;
+    gap: 6px;
+  }
+  .anc-pm-inspector__name {
+    font-size: 0.86rem;
+  }
+  .anc-pm-inspector__close {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-inspector__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .anc-pm-inspector__card {
+    min-height: 162px;
+    padding: 4px;
+  }
+
+  /* Floating Bottom Card Dock, Turn Timer HUD & Target Picker above #169 Dock */
+  .anc-pm-dock-wrap {
+    padding: 2px 6px calc(var(--anc-space-sm) + var(--anc-tap) / 2 + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-frame--focus .anc-pm-dock-wrap {
+    padding-bottom: calc(var(--anc-space-sm) + env(safe-area-inset-bottom, 0px));
+  }
+  .anc-pm-dock {
+    row-gap: 4px;
+  }
+  .anc-pm-dock:has(.anc-pm-forfeit [role="alert"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "hud"
+      "forfeit"
+      "hand";
+  }
+  .anc-pm-dock:has(.anc-pm-forfeit [role="alert"]) .anc-pm-hud {
+    border-right: 2px solid rgba(242, 179, 61, 0.72);
+    border-radius: var(--anc-radius-sm);
+  }
+  .anc-pm-dock:has(.anc-pm-forfeit [role="alert"]) .anc-pm-forfeit {
+    border-left: 2px solid rgba(242, 179, 61, 0.72);
+    border-radius: var(--anc-radius-sm);
+    justify-content: flex-start;
+  }
+  .anc-pm-hud {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .anc-pm-hud__avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .anc-pm-hud__avatar .anc-creature-avatar__sprite {
+    transform: scale(0.29);
+  }
+  .anc-pm-hud__headline {
+    font-size: 0.74rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .anc-pm-hud__timeout-pill {
+    font-size: 0.58rem;
+    white-space: normal;
+    max-width: 100%;
+  }
+  .anc-pm-hud__clock-row {
+    gap: 6px;
+    min-width: 0;
+  }
+  .anc-pm-hud__timer-text {
+    font-size: 0.56rem;
+  }
+  .anc-pm-clock-track {
+    min-width: 48px;
+    height: 8px;
+  }
+  .anc-pm-forfeit {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+  .anc-pm-forfeit .anc-button {
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-card-hand {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 10px 4px 4px;
+    margin-top: -4px;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: manipulation;
+  }
+  .anc-pm-card-slot {
+    flex: 0 0 clamp(104px, 28.5vw, 132px);
+    width: auto;
+    min-width: 104px;
+    scroll-snap-align: start;
+  }
+  .anc-pm-dock-skill-card {
+    min-width: var(--anc-tap);
+    min-height: var(--anc-tap);
+    height: clamp(114px, 16.5dvh, 146px);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-target-panel {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .anc-pm-target-panel__lead {
+    font-size: 0.8rem;
+  }
+  .anc-pm-target-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .anc-pm-target-chip {
+    width: 100%;
+    min-width: 0;
+    padding: 3px 4px;
+    gap: 4px;
+  }
+  .anc-pm-target-chip .anc-button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--anc-tap);
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-target-grid > .anc-button {
+    width: 100%;
+    min-height: var(--anc-tap);
+    min-width: var(--anc-tap);
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-pm-target-grid > .anc-button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .anc-pm-waiting-banner {
+    margin: 4px auto 0;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: ${PVP_PHONE_MAX_WIDTH}) and (max-height: 620px) {
+  .anc-pm-arena {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .anc-pm-dock-skill-card {
+    height: 110px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

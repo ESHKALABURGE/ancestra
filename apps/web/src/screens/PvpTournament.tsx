@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, PixelIcon } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
@@ -34,7 +34,7 @@ import {
 } from "./tournamentWords";
 import { useSending } from "./useSending";
 
-// Grand Season Championship Shrine (cards #133, #134, docs/design/pvp.md section 3, screen 10).
+// Grand Season Championship Shrine (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10).
 //
 // Everything on it is the server's: the matches, who won them, the standings and their order, how each tie was
 // settled, the champion, and what the player may do and why not. The browser sends only a size, which
@@ -210,7 +210,9 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
   return (
     <Card title="Open for joining" tone="highlight">
       {joinedWords(view).map((line) => (
-        <p key={line}>{line}</p>
+        <p key={line} className="anc-tourney-join-copy">
+          {line}
+        </p>
       ))}
       {you.entered ? (
         <Choice label="Leave" may={you.leave} sending={sending} onChoose={() => send(() => leave({ tournamentId }))} note="Leaving costs nothing." />
@@ -249,7 +251,7 @@ function Match({
 
   return (
     <li
-      className={`anc-pvp-fixture ${fixture.stage === "final" ? "anc-pvp-fixture--final" : ""} ${fixture.yours ? "anc-pvp-fixture--yours" : ""} ${isLive ? "anc-pvp-fixture--live" : ""} ${isDone ? "anc-pvp-fixture--done" : ""}`}
+      className={`anc-pvp-fixture ${fixture.stage === "final" ? "anc-pvp-fixture--final" : "anc-pvp-fixture--group"} ${fixture.yours ? "anc-pvp-fixture--yours" : ""} ${isLive ? "anc-pvp-fixture--live" : ""} ${isDone ? "anc-pvp-fixture--done" : ""}`}
     >
       <p className="anc-pvp-fixture__head">
         <strong>{fixtureName(fixture)}.</strong> {fixture.yours && "This match is yours. "}
@@ -257,7 +259,19 @@ function Match({
       </p>
       <div className="anc-pvp-fixture__badges">
         <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
-        {fixture.stage === "final" && <Badge tone="ex">Final</Badge>}
+        <Badge tone={fixture.stage === "final" ? "ex" : "level"}>{fixture.stage === "final" ? "Final" : "Group"}</Badge>
+        {fixture.yours && <Badge tone="energy">Your match</Badge>}
+      </div>
+      <div className="anc-tourney-matchup" aria-hidden="true">
+        {fixture.players.map((player, index) => {
+          const isWinner = fixture.result?.winnerId === player.playerId;
+          return (
+            <Fragment key={`${player.playerId}-${index}`}>
+              {index > 0 && <span className="anc-tourney-matchup__vs">vs</span>}
+              <span className={`anc-tourney-contender${isWinner ? " anc-tourney-contender--winner" : ""}`}>{player.displayName}</span>
+            </Fragment>
+          );
+        })}
       </div>
       {view.state === "running" && fixture.yours && fixture.result === null && (
         <>
@@ -339,7 +353,7 @@ function Past({ past }: { past: readonly PastTournament[] | null | undefined }) 
       {!past && <p>Loading…</p>}
       {past?.length === 0 && <p className="anc-pvp-muted">None yet.</p>}
       {past?.map((each) => (
-        <div key={each.tournamentId} className="anc-pvp-past-entry">
+        <div key={each.tournamentId} className={`anc-pvp-past-entry anc-pvp-past-entry--${each.state}`}>
           <p className="anc-pvp-past-entry__title">
             <strong>{pastWords(each)}</strong>
           </p>
@@ -357,7 +371,7 @@ function Past({ past }: { past: readonly PastTournament[] | null | undefined }) 
   );
 }
 
-/** Grand Season Championship Shrine (#134). `now` is the browser's clock. */
+/** Grand Season Championship Shrine (#134, #176). `now` is the browser's clock. */
 export function PvpTournament({ now }: { now: number }) {
   useTournamentScreenStyles();
   const view = useQuery(api.tournaments.current);
@@ -374,7 +388,7 @@ export function PvpTournament({ now }: { now: number }) {
 
   const active = view?.state === "open" || view?.state === "running";
   return (
-    <>
+    <div className="anc-pvp-stack anc-tourney-screen">
       <p role="status" className="anc-pvp-status-toast">
         {message}
       </p>
@@ -413,6 +427,6 @@ export function PvpTournament({ now }: { now: number }) {
       {view && view.startedAt !== null && <Played view={view} now={now} sending={sending} send={send} />}
       {view && active && <Cancelling view={view} sending={sending} send={send} />}
       <Past past={past} />
-    </>
+    </div>
   );
 }

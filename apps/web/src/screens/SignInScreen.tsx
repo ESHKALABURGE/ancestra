@@ -4,6 +4,8 @@ import {
 } from "@convex-dev/auth/methods/username-password/react";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { showCrash } from "../errors/crash";
+import { wordsForPlayer } from "../errors/errorReport";
 import {
   Badge,
   Button,
@@ -57,9 +59,13 @@ export function SignInScreen() {
     event.preventDefault();
     setProblem(null);
     const result = await (isNew ? signUp : signIn)({ username, password });
-    if (result.status === "error") {
-      setProblem(PROBLEMS[result.userError.error] ?? "Something went wrong. Try again.");
-    }
+    if (result.status !== "error") return;
+    const { userError } = result;
+    // The login service never throws: this is how it hands over an error it did not expect.
+    if (userError.error !== "OTHER_ERROR") return setProblem(PROBLEMS[userError.error] ?? "Something went wrong. Try again.");
+    const words = wordsForPlayer(userError.cause);
+    if (words === null) showCrash(userError.cause);
+    else setProblem(words);
   };
 
   const passwordReady = password.length >= 10;
