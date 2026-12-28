@@ -21,6 +21,7 @@ import {
   type PlaceId,
   type RegionMusicZoneId,
 } from "../ui-kit";
+import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
@@ -264,20 +265,24 @@ export function Game({
   };
 
   return (
-    <GameShellView
-      screen={screen}
-      me={{ ...me, resetInMs }}
-      notifications={notifications}
-      notificationsOpen={notificationsOpen}
-      place={lastRegionZoneRef.current ?? undefined}
-      placeName={here?.regionLabel}
-      now={now}
-      quiet={quiet}
-      onNavigate={handleNavigate}
-      onOpenNotifications={handleToggleNotifications}
-      onCloseNotifications={handleCloseNotifications}
-      onSelectNotification={handleSelectNotification}
-      onMarkAllRead={handleMarkAllRead}
-    />
+    <>
+      <GameShellView
+        screen={screen}
+        me={{ ...me, resetInMs }}
+        notifications={notifications}
+        notificationsOpen={notificationsOpen}
+        place={lastRegionZoneRef.current ?? undefined}
+        placeName={here?.regionLabel}
+        now={now}
+        quiet={quiet}
+        onNavigate={handleNavigate}
+        onOpenNotifications={handleToggleNotifications}
+        onCloseNotifications={handleCloseNotifications}
+        onSelectNotification={handleSelectNotification}
+        onMarkAllRead={handleMarkAllRead}
+      />
+      {/* Next to the frame, so nothing that opens on a page covers it. */}
+      <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
+    </>
   );
 }

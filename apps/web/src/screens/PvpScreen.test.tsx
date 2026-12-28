@@ -35,6 +35,7 @@ const serverSays = (answers: PvpAnswers) =>
     if (name === "matches:view") return answers.match;
     if (name === "challenges:challengeable") return { offerSeconds: 60, wagerLimits: LIMITS, players: [] };
     if (name === "record:mine") return record();
+    if (name.startsWith("tournaments:") || name === "record:ofPlayer") return undefined;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 beforeEach(() => {
@@ -110,6 +111,23 @@ test("the destination draws the lobby when there is no accepted challenge", () =
   serverSays(NOTHING);
   expect(words()).toContain("Challenge a player");
   expect(pressable(page()).slice(0, 3)).toEqual(["Challenge", "Tournament", "Record"]);
+});
+
+test("an offer is on the first tab, and the other two tabs call for it", () => {
+  serverSays({ ...NOTHING, challenges: challenges({ incoming: offer() }) });
+  expect(page()).not.toContain('role="alert"');
+  for (const tab of ["tournament", "record"] as const) {
+    const html = renderToStaticMarkup(<PvpScreen startOn={tab} />);
+    expect(read(html), tab).toContain("Bea challenges you");
+    expect(pressable(html), tab).toContain("View");
+  }
+});
+
+test("a draft takes the whole page, whichever tab was open", () => {
+  serverSays({ challenges: ACCEPTED, draft: draftGoing(), match: null });
+  for (const tab of ["tournament", "record"] as const) {
+    expect(read(renderToStaticMarkup(<PvpScreen startOn={tab} />)), tab).toContain("Draft against Bea");
+  }
 });
 
 test("the destination draws the draft for an accepted challenge", () => {

@@ -7,6 +7,7 @@ import type { api } from "../../../../../convex/_generated/api";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
+import { ChallengeCall } from "../../screens/ChallengeCall";
 import type { CaptureView } from "../../screens/captureWords";
 import { Game } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
@@ -18,9 +19,12 @@ import {
   SECOND,
   WAVE,
   asMove,
+  challenges,
+  draftGoing,
   matchGoing,
   matchOnTheirTurn,
   matchOver,
+  offer,
 } from "../../screens/pvpTestKit";
 import { WorldScreen } from "../../screens/WorldScreen";
 import {
@@ -610,12 +614,16 @@ function makeCaptureView(caught?: boolean): CaptureView {
   };
 }
 
+let mockDraft: FunctionReturnType<typeof api.draft.mine> = null;
+let mockChallenges: FunctionReturnType<typeof api.challenges.mine> = null;
 let mockWalkHere: Here | undefined;
 let mockCaptureView: CaptureView | null | undefined;
 let mockMoveFn: ReturnType<typeof vi.fn>;
 let mockMutationFn: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  mockChallenges = null;
+  mockDraft = null;
   resetHookRuntime();
   stopAmbientScene();
   registerSkillCardAudioHooks(null);
@@ -644,6 +652,9 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "capture:waiting") return null;
     if (name === "capture:view") return mockCaptureView;
+    if (name === "challenges:mine") return mockChallenges;
+    if (name === "draft:mine") return mockDraft;
+    if (name === "matches:view") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return undefined;
     return undefined;
@@ -1006,6 +1017,51 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(resolveBattleOutcomeAudio("fled")).toBe("escaped");
     expect(resolveBattleOutcomeAudio(null)).toBeNull();
     expect(resolveBattleOutcomeAudio(undefined)).toBeNull();
+  });
+
+  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {
+    vi.useFakeTimers({ now: NOW });
+    (globalThis as { window?: unknown }).window = createFakeWindow();
+    setAudioContext(MockAudioContext);
+    const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
+    const onView = vi.fn();
+    const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ quiet: screen === "pvp", onView }), { screen: "tasks" });
+    /** Shows a page, and says whether the call stands there and whether it was heard. */
+    const show = (screen: string) => {
+      const before = ctx.oscillators.length;
+      const alert = call.render({ screen }) as ReactElement<{ onGo: () => void; onDismiss: () => void }> | null;
+      return { alert, heard: ctx.oscillators.length > before };
+    };
+
+    expect(show("tasks")).toEqual({ alert: null, heard: false });
+    mockChallenges = challenges({ incoming: offer() });
+    expect(show("pvp")).toEqual({ alert: null, heard: false });
+    expect(show("tasks").heard).toBe(true);
+    vi.advanceTimersByTime(3 * SECOND);
+    expect(show("tasks").heard).toBe(false);
+    const onHome = show("home");
+    expect(onHome.heard).toBe(false);
+
+    onHome.alert!.props.onGo();
+    expect(onView).toHaveBeenCalledOnce();
+    onHome.alert!.props.onDismiss();
+    expect(show("home")).toEqual({ alert: null, heard: false });
+
+    mockChallenges = challenges({ incoming: offer({ wager: 5, answerBy: NOW + 60 * SECOND }) });
+    const again = show("home");
+    expect(again.alert).not.toBeNull();
+    expect(again.heard).toBe(true);
+
+    // Accepted: the pick that is theirs is heard once, also when they made the call small.
+    mockChallenges = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
+    mockDraft = draftGoing();
+    const pick = show("home");
+    expect(pick.heard).toBe(true);
+    pick.alert!.props.onDismiss();
+    const small = show("home");
+    expect(small.alert).not.toBeNull();
+    expect(small.heard).toBe(false);
+    call.unmount();
   });
 
   test("wires biome ambient, turn-start cue, mystery inspect, target lock, wild cast foley, and deduplicated victory stinger", () => {
