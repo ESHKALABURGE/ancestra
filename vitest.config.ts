@@ -26,6 +26,10 @@ export default defineConfig({
   plugins: [loadWasm, scrambleOnce],
   test: {
     setupFiles: ["./vitest.setup.ts"],
+    // Every test file still gets a fresh worker of its own. This kind starts with less work than a whole new program.
+    pool: "threads",
+    // Remembers which files each test loads, so that npm run check:quick knows what a change touches.
+    experimental: { recordDependencies: true },
     server: { deps: { inline: [/convex-test/, /@convex-dev/, /password-hash-wasm/] } },
     // The login service checks who signed a token. In tests the database has no real address.
     // Everybody may join, except where a test is about the invite code (convex/invites.test.ts).
