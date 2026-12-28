@@ -41,14 +41,15 @@ const MOST_FIGHTS = 60;
  * returns the effects of it that were never seen to happen in any of several fights.
  */
 export function effectsThatNeverHappen(classes: readonly CreatureClass[], one: CreatureClass, skill: CreatureSkill, ex: boolean): SkillEffect[] {
-  const skills = oneOfEach(one).map((other) => (other.part === skill.part ? skill : other));
   let missing: SkillEffect[] = [...(ex ? skill.exEffects : skill.effects)];
   for (let seed = 1; seed <= MOST_FIGHTS && missing.length > 0; seed += 1) {
     const random = seededRandom(seed);
-    // Other enemies each time: a Cleanse, say, only does something against one that leaves harm behind.
+    // Other skills beside it each time: a stronger Speed Up of the same creature, say, would hide a weak one for good.
+    const skills = oneOfEach(one, seed).map((other) => (other.part === skill.part ? skill : other));
+    // And other enemies: a Cleanse only does something against one that leaves harm behind.
     const foe = classes[seed % classes.length];
     const theirs = oneOfEach(foe, seed);
-    const friends = [fighter("user", "left", one, skills, ex ? [skill.id] : []), fighter("friend", "left", one, oneOfEach(one))];
+    const friends = [fighter("user", "left", one, skills, ex ? [skill.id] : []), fighter("friend", "left", one, oneOfEach(one, seed))];
     let battle: Battle = startBattle([...friends, fighter("foe-1", "right", foe, theirs), fighter("foe-2", "right", foe, theirs)], RULES, random);
     for (let turn = 0; turn < 80 && battle.actorId !== null && missing.length > 0; turn += 1) {
       const moves = legalMoves(battle, RULES);
