@@ -14,10 +14,18 @@ import {
   lookupSkillVisual,
   MysteryBattleCard,
   PixelIcon,
+  playBattleOutcome,
+  playCardSelect,
+  playMysteryInspect,
+  playTargetLock,
+  playTurnStart,
+  playUiClick,
   RegionModifierBanner,
+  resolveBattleOutcomeAudio,
   SkillCard,
   SkillVfx,
   StatBar,
+  useAmbientScene,
   type CreatureAnimation,
   type CreatureSpritePart,
   type RootClassId,
@@ -281,6 +289,7 @@ export function BattleScreen({
   const runAway = useMutation(api.fights.runAway);
   const here = useOptionalWalkHere();
   const backdrop = resolveBattleBackdrop(regionModifier?.regionName ?? here?.regionLabel, here?.position?.region);
+  useAmbientScene(backdrop.id);
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
   const [waiting, setWaiting] = useState(startWith);
@@ -298,9 +307,42 @@ export function BattleScreen({
   const fxKeyRef = useRef(0);
   const [fxQueue, setFxQueue] = useState<CastBeat[]>([]);
   const [activeFx, setActiveFx] = useState<CastBeat | null>(null);
+  const lastFxAudioKeyRef = useRef(0);
+  const prevTurnKeyRef = useRef<string | null>(null);
+  const playedOutcomeRef = useRef<string | null>(null);
   const logScrollRef = useRef<HTMLDivElement | null>(null);
 
   const liveEventCount = view.status === "notStarted" ? 0 : view.eventCount;
+  const activeTurnKey =
+    view.status === "going" && view.turn
+      ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}`
+      : null;
+  const battleOutcomeAudio = view.status === "over" ? resolveBattleOutcomeAudio(view.result) : null;
+  const battleOutcomeKey = battleOutcomeAudio ? `${view.encounterId}:${battleOutcomeAudio}` : null;
+
+  useEffect(() => {
+    if (activeTurnKey && prevTurnKeyRef.current !== activeTurnKey) {
+      prevTurnKeyRef.current = activeTurnKey;
+      playTurnStart(true);
+    } else if (!activeTurnKey) {
+      prevTurnKeyRef.current = null;
+    }
+  }, [activeTurnKey]);
+
+  useEffect(() => {
+    if (battleOutcomeAudio && battleOutcomeKey && playedOutcomeRef.current !== battleOutcomeKey) {
+      playedOutcomeRef.current = battleOutcomeKey;
+      playBattleOutcome(battleOutcomeAudio);
+    }
+  }, [battleOutcomeAudio, battleOutcomeKey]);
+
+  useEffect(() => {
+    if (!activeFx || activeFx.key === lastFxAudioKeyRef.current) return;
+    lastFxAudioKeyRef.current = activeFx.key;
+    if (activeFx.direction === "to-left") {
+      playCardSelect(activeFx.rootClassId, activeFx.ex);
+    }
+  }, [activeFx]);
 
   useEffect(() => {
     if (encounterRef.current !== view.encounterId) {
@@ -346,10 +388,13 @@ export function BattleScreen({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (logOpen) {
+        playUiClick("back");
         setLogOpen(false);
       } else if (inspectedId !== null) {
+        playUiClick("back");
         setInspectedId(null);
       } else if (waiting !== null) {
+        playUiClick("back");
         setWaiting(null);
       }
     };
@@ -378,7 +423,18 @@ export function BattleScreen({
     <p className="anc-b-runaway">
       {view.runAway.offered && (
         <>
-          <Button size="small" disabled={sending} onClick={() => send(() => runAway())}>
+          <Button
+            size="small"
+            disabled={sending}
+            onClick={() => {
+              if (view.status === "notStarted") {
+                playBattleOutcome("escaped");
+              } else {
+                playUiClick("back");
+              }
+              send(() => runAway());
+            }}
+          >
             Run away
           </Button>{" "}
         </>
@@ -424,7 +480,14 @@ export function BattleScreen({
           )}
           <div className="anc-b-encounter__actions">
             <p className="anc-b-encounter__fight">
-              <Button variant="primary" disabled={sending || closed} onClick={() => send(() => startBattle())}>
+              <Button
+                variant="primary"
+                disabled={sending || closed}
+                onClick={() => {
+                  playUiClick("confirm");
+                  send(() => startBattle());
+                }}
+              >
                 Fight
               </Button>
             </p>
@@ -461,6 +524,9 @@ export function BattleScreen({
   const inspectedCreature = inspectedId ? (creatureById.get(inspectedId) ?? null) : null;
 
   const play = (skillId: string, targetId?: string) => {
+    if (targetId !== undefined) {
+      playTargetLock();
+    }
     setWaiting(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
@@ -477,6 +543,16 @@ export function BattleScreen({
       if (sending) return;
       play(next.play.skillId, next.play.targetId);
     } else {
+      if (next.inspect !== null) {
+        const target = creatureById.get(next.inspect);
+        if (target && (target.side === "wild" || target.skills.some((card) => card.hidden))) {
+          playMysteryInspect();
+        } else {
+          playUiClick("soft");
+        }
+      } else {
+        playUiClick("back");
+      }
       setInspectedId(next.inspect);
     }
   };
@@ -807,7 +883,10 @@ export function BattleScreen({
             <div
               className="anc-b-inspector-backdrop"
               onClick={(event) => {
-                if (event.target === event.currentTarget) setInspectedId(null);
+                if (event.target === event.currentTarget) {
+                  playUiClick("back");
+                  setInspectedId(null);
+                }
               }}
             >
               <section
@@ -872,7 +951,10 @@ export function BattleScreen({
                       <Button
                         size="small"
                         variant="primary"
-                        onClick={() => setInspectedId(null)}
+                        onClick={() => {
+                          playUiClick("back");
+                          setInspectedId(null);
+                        }}
                         className="anc-b-inspector__back"
                       >
                         <PixelIcon name="pvp" scale={1} />
@@ -883,7 +965,10 @@ export function BattleScreen({
                       size="small"
                       variant="secondary"
                       aria-label="Close skill inspector"
-                      onClick={() => setInspectedId(null)}
+                      onClick={() => {
+                        playUiClick("back");
+                        setInspectedId(null);
+                      }}
                       className="anc-b-inspector__close"
                     >
                       <PixelIcon name="close" scale={1} />
@@ -995,7 +1080,14 @@ export function BattleScreen({
                         </span>
                       );
                     })}
-                    <Button size="small" disabled={sending} onClick={() => setWaiting(null)}>
+                    <Button
+                      size="small"
+                      disabled={sending}
+                      onClick={() => {
+                        playUiClick("back");
+                        setWaiting(null);
+                      }}
+                    >
                       Choose another move
                     </Button>
                   </p>
@@ -1030,7 +1122,7 @@ export function BattleScreen({
 
                   {/* Horizontal Axie-Style Collectible 16-Bit Skill Card Hand Floating Directly Over Painted Terrain */}
                   <div className="anc-b-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
-                    {choices.map(({ skill, move, waitTurns }) => {
+                    {choices.map(({ skill, move, waitTurns }, idx) => {
                       const visual = lookupSkillVisual(skill.skillId);
                       const cardRootClassId =
                         skill.skillId === "plain-attack"
@@ -1067,6 +1159,7 @@ export function BattleScreen({
                             badgeText={badgeText}
                             disabled={sending || !move}
                             interactive
+                            hoverIndex={idx}
                             size="dock"
                             onClick={() => move && press(move)}
                             ariaLabel={`${skill.name}${skill.ex ? " EX" : ""}: ${cardDesc}`}
@@ -1121,7 +1214,10 @@ export function BattleScreen({
             aria-expanded={logOpen}
             aria-controls="anc-b-log-popover"
             data-log-toggle="true"
-            onClick={() => setLogOpen((open) => !open)}
+            onClick={() => {
+              playUiClick(logOpen ? "back" : "tab");
+              setLogOpen((open) => !open);
+            }}
           >
             <PixelIcon name="feed" scale={1} />
             <span>Log ({view.events.length})</span>
@@ -1137,7 +1233,10 @@ export function BattleScreen({
                 type="button"
                 className="anc-b-log-popover__close"
                 aria-label="Close battle log"
-                onClick={() => setLogOpen(false)}
+                onClick={() => {
+                  playUiClick("back");
+                  setLogOpen(false);
+                }}
               >
                 <PixelIcon name="close" scale={1} />
               </button>
