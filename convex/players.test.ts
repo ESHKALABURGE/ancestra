@@ -3,7 +3,7 @@ import { sessionIdentity } from "@convex-dev/auth/test";
 import { afterEach, expect, test, vi } from "vitest";
 import { BODY_PARTS, creatureSchema, playerSchema } from "../packages/contracts/src/index.ts";
 import { api, internal } from "./_generated/api";
-import { STARTER_CLASSES } from "./starter";
+import { STARTER_CLASSES } from "./starterClasses";
 import { emptyGame, PASSWORD, signUp } from "./test.setup";
 
 const details = { displayName: " Tala ", resetTime: "03:00", timeZone: "Asia/Manila", classId: "emberoth" };
