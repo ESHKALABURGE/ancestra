@@ -1,6 +1,6 @@
 # Ready for Season 1 (`docs/SEASON_1_READY.md`)
 
-**The date:** the real game opens on **1 January 2027**. The seed generator (`docs/design/season-seed.md`) runs before that day. There is no long test season first. We find what is left while we play, and fix it with small patches all through Season 1.
+**The target:** the real game opens on **1 January 2027**. It is a date to aim for, not a deadline: if something below is not done, above all the art, the date moves and the list does not. The seed generator (`docs/design/season-seed.md`) runs before the opening. There is no long test season first. We find what is left while we play, and fix it with small patches all through Season 1.
 
 **The line:** when everything marked **Seed** is true, the generator runs. When everything marked **Opening** is true too, the game opens. Do the Seed lines first.
 
@@ -84,4 +84,4 @@ It starts once all four have agreed on this list. Work on the cards above does n
 
 ## After the line
 
-Before 1 January the AI generates the Season 1 world and seals it, it goes on the live site, and all four sign up. "Season 1" is only a name: calling the first world "Season 0" is fine too, if the group prefers that.
+The AI generates the Season 1 world and seals it, it goes on the live site, and all four sign up. "Season 1" is only a name: calling the first world "Season 0" is fine too, if the group prefers that.

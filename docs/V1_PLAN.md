@@ -98,7 +98,7 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 | M5 | Honesty | Object, reply, withdraw, remove your own entry, see notifications and disputed percentage. |
 | M6 | Live PvP | Challenge a relative, wager energy, play a timed match, see the record. |
 | M7 | Tournament | Start a tournament by hand and play it through. |
-| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Tune, generate the seed, open on 1 January 2027, then small patches. |
+| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Tune, generate the seed, open (target: 1 January 2027), then small patches. |
 
 ## 7. Where tasks live (`D-58`)
 
