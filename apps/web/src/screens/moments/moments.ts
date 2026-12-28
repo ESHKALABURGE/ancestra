@@ -20,11 +20,14 @@ export type Moment =
   /** A real-life skill went up a level. */
   | { kind: "level"; skill: string; name: string; level: number }
   | { kind: "win"; team: readonly Star[] }
-  /** A try to catch something. `caught` answers once the server has. It is told once the answer may be seen. */
-  | { kind: "catch"; creature: Star; caught: Promise<boolean>; onAnswer: () => void }
+  /**
+   * A try to catch something. `caught` answers once the server has, with null when it
+   * refused. `onAnswer` is called when the answer may be seen on the page.
+   */
+  | { kind: "catch"; creature: Star; caught: Promise<boolean | null>; onAnswer: () => void }
   | { kind: "hatch"; creature: Star }
   /** A skill became EX. */
-  | { kind: "ex"; skill: SkillShown; classId: string; creature: string }
+  | { kind: "ex"; skill: SkillShown; creature: string }
   /** A boss was beaten for the first time. */
   | { kind: "boss"; boss: Star }
   /** Something opened: a region with its painting, or what the total level gives. */
@@ -96,37 +99,68 @@ export interface Showing {
   short: boolean;
 }
 
+/** The one on the screen, and those that wait behind it. */
+let on: Showing | undefined;
 let line: readonly Showing[] = [];
 let lastKey = 0;
 let stages = 0;
+/** How many fights are being fought. While one is, only small moments are shown, and the others wait for its end. */
+let busy = 0;
 const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((listener) => listener());
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
+function next() {
+  if (!on) {
+    on = line.find(({ moment }) => busy === 0 || SIZES[moment.kind] === "small");
+    line = line.filter((one) => one !== on);
+  }
+  listeners.forEach((listener) => listener());
+}
 
 /**
  * Puts a moment in line. It is shown when those before it are over. False when there is no stage to show it on: then
- * nothing was put in line, and whoever asked goes on as if it had been.
+ * nothing was put in line, and whoever asked goes on as if it had been. What opened comes after what opened it.
  */
 export function celebrate(moment: Moment): boolean {
   if (stages === 0 || line.length >= LONGEST_LINE) return false;
-  line = [...line, { key: (lastKey += 1), moment, short: (seen()[moment.kind] ?? 0) >= FULL_TIMES }];
+  const showing = { key: (lastKey += 1), moment, short: (seen()[moment.kind] ?? 0) >= FULL_TIMES };
   countOne(moment.kind);
-  tell();
+  const last = line.findIndex((one) => one.moment.kind === "opens");
+  line = moment.kind === "opens" || last < 0 ? [...line, showing] : [...line.slice(0, last), showing, ...line.slice(last)];
+  next();
   return true;
 }
 
 /** The moment with this key is over, or was tapped away. */
 export function momentOver(key: number): void {
-  if (line[0]?.key !== key) return;
-  line = line.slice(1);
-  tell();
+  if (on?.key !== key) return;
+  on = undefined;
+  next();
 }
 
-const first = () => line[0];
-export const useShowing = (): Showing | undefined => useSyncExternalStore(subscribe, first, () => undefined);
+/** Called while a fight goes on. */
+export function fightGoesOn(): () => void {
+  busy += 1;
+  return () => {
+    busy -= 1;
+    // A moment later, so that the win itself is in line before what waited for it.
+    queueMicrotask(next);
+  };
+}
+
+/** Whether the boss that is being fought was never beaten before. Openings.tsx sees it, the fight asks for it once. */
+let firstWin = false;
+export const noteFirstWin = (first: boolean) => void (firstWin = first);
+export function takeFirstWin(): boolean {
+  const first = firstWin;
+  firstWin = false;
+  return first;
+}
+
+const now = () => on;
+export const useShowing = (): Showing | undefined => useSyncExternalStore(subscribe, now, () => undefined);
 
 /** Called by the stage while it is there. */
 export function stageIsUp(): () => void {
@@ -135,14 +169,18 @@ export function stageIsUp(): () => void {
     stages -= 1;
     if (stages > 0) return;
     // Whoever waits for an answer still gets it.
-    for (const { moment } of line) if (moment.kind === "catch") moment.onAnswer();
+    for (const one of [on, ...line]) if (one?.moment.kind === "catch") one.moment.onAnswer();
+    on = undefined;
     line = [];
   };
 }
 
 /** For tests: nothing is in line, and nothing has been seen. */
 export function forgetMoments(): void {
+  on = undefined;
   line = [];
   counts = null;
-  tell();
+  busy = 0;
+  firstWin = false;
+  next();
 }

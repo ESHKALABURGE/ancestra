@@ -70,6 +70,7 @@ const serverSays = (state: ServerState) =>
     if (name === "challenges:mine") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "errors:latest") return state.errorsLatest ?? null;
+    if (name === "unlocks:list" || name === "walk:worldMap") return null;
     throw new Error(`Unexpected query in ProfileScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
 

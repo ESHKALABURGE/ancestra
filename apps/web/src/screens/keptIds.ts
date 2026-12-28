@@ -59,5 +59,7 @@ export const closedEndings = keptIds("ancestra.closedEndings");
  * live on the server (`api.feed.latest`); only read state is kept locally until a server read cursor exists.
  */
 export const readNotifications = keptIds("ancestra.readNotifications", 200);
+/** Tournaments the player won and was told so with a big moment (screens/moments). */
+export const celebratedTournaments = keptIds("ancestra.celebratedTournaments");
 /** Calls to PvP the player has closed (ChallengeCall.tsx). What they called for still waits on the PvP page. */
 export const dismissedCalls = keptIds("ancestra.dismissedCalls");

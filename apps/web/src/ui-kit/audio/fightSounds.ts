@@ -51,4 +51,4 @@ export function playMove(move: Move, { hits, from = 0, to = 0 }: MoveTiming): St
 export const playHurt = (classId: AudioClassId, ms = 0, side = 0): StopSound => playSound(`hurt:${classId}`, () => hurtSound(classId), { at: ms / 1000, side: side * 0.35 });
 export const playFall = (classId: AudioClassId, side = 0): StopSound => playSound(`fall:${classId}`, () => fallSound(classId), { side: side * 0.35 });
 export const playFightSound = (name: FightSound, side = 0): StopSound => playSound(`fight:${name}`, () => fightSound(name), { side: side * 0.35 });
-export const playMoment = (name: MomentSound, ms = 0): StopSound => playSound(`moment:${name}`, () => momentSound(name), { at: ms / 1000 });
+export const playMoment = (name: MomentSound, ms = 0, pitch = 1): StopSound => playSound(`moment:${name}`, () => momentSound(name), { at: ms / 1000, pitch });

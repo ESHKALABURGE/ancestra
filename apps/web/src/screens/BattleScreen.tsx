@@ -41,6 +41,7 @@ import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
 import { useAction } from "./useAction";
+import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
 import { watchedEndings } from "./keptIds";
 
@@ -339,6 +340,8 @@ export function useFightToShow(): { view: FightView | null; leave: () => void; s
   return { view: fightToShow(shown ?? open), leave: () => setEncounterId(null), show: setEncounterId };
 }
 
+const battleParts = (creature: Battle["creatures"][number]) => resolveBattleCreatureParts(creature.classId, creature.skills, extractCreaturePartLooks(creature));
+
 /** What a fight costs or gives in energy, as a button shows it. A screen reader hears the sentence next to it instead. */
 const EnergyMark = ({ energy }: { energy: number }) => (
   <span className="anc-b-cost" aria-hidden="true">
@@ -447,6 +450,17 @@ export function BattleScreen({
     }
   }, [outcomeAudio, outcomeKey]);
   useFightSounds({ fightId: view.encounterId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: "player" });
+  useFightMoments({
+    fightId: view.encounterId,
+    live: view.status === "going" || playing,
+    playing,
+    won: view.status === "over" && view.result === "win",
+    creatures: view.status === "notStarted" ? [] : view.creatures,
+    mine: "player",
+    partsOf: battleParts,
+    bossId: view.status === "notStarted" ? null : view.bossId,
+    exAwards: view.status === "over" ? view.exAwards : undefined,
+  });
   const encounterRef = useRef(view.encounterId);
   useEffect(() => {
     if (encounterRef.current === view.encounterId) return;
@@ -549,9 +563,7 @@ export function BattleScreen({
   }
 
   const names = namesIn(view);
-  const partsById = new Map(
-    view.creatures.map((creature) => [creature.id, resolveBattleCreatureParts(creature.classId, creature.skills, extractCreaturePartLooks(creature))]),
-  );
+  const partsById = new Map(view.creatures.map((creature) => [creature.id, battleParts(creature)]));
   const { turn } = view;
   const actor = turn && view.creatures.find(({ id }) => id === turn.creatureId);
   const awaiting = moveAwaitingTarget(turn, waiting);

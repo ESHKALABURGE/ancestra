@@ -54,6 +54,7 @@ import {
   type MatchView,
   type Side,
 } from "./pvpWords";
+import { useFightMoments } from "./moments/useFightMoments";
 import { useFightSounds } from "./useFightSounds";
 import { useSending } from "./useSending";
 
@@ -378,6 +379,16 @@ export function PvpMatch({
     playBattleOutcome(outcomeAudio);
   }, [outcomeAudio, outcomeKey]);
   useFightSounds({ fightId: matchId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: view.status === "notStarted" ? "A" : view.youAre });
+  useFightMoments({
+    fightId: matchId,
+    live: view.status === "going" || playing,
+    playing,
+    won: view.status === "over" && view.result?.youWon === true,
+    creatures: view.status === "notStarted" ? [] : view.creatures,
+    mine: view.status === "notStarted" ? "A" : view.youAre,
+    partsOf: partsForMatchCreature,
+    against: view.opponent.displayName,
+  });
   const matchRef = useRef(matchId);
   useEffect(() => {
     if (matchRef.current === matchId) return;

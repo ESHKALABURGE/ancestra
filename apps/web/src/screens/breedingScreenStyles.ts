@@ -40,6 +40,15 @@ export const breedingScreenCss = `
 .anc-breed__rush { flex: none; gap: 8px; white-space: nowrap; }
 .anc-breed__rush small { padding: 1px 7px; border: 1px dashed currentColor; border-radius: 6px; font: 700 0.75rem/1.3 var(--anc-font-body); opacity: 0.85; }
 
+/* who came out of the egg */
+.anc-over__box.anc-hatched { display: grid; justify-items: center; gap: 14px; max-width: 520px; padding: 24px 28px 26px; text-align: center; }
+.anc-hatched h2 { padding: 0 50px; }
+.anc-hatched > .anc-fig { --anc-fig: 230; }
+.anc-hatched__parts { display: flex; gap: 12px; margin: 0 0 6px; padding: 0; list-style: none; }
+.anc-hatched__parts .anc-square { width: 72px; height: 72px; cursor: default; }
+.anc-hatched .anc-nameform { width: 100%; text-align: left; }
+.anc-hatched > .anc-button { min-width: 200px; }
+
 /* Too narrow for both next to each other: the pair first, then the creatures and the nests below it. */
 @container anc-team (max-width: 1091px) {
   .anc-breed { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -74,6 +83,12 @@ export const breedingScreenCss = `
   .anc-nest .anc-egg { width: 17px; height: 21px; }
   .anc-nest--ready .anc-egg { width: 26px; height: 26px; }
   .anc-breed__egg { min-height: 0; margin-top: 4px; font-size: 0.88rem; line-height: 1.25; }
+}
+@media (max-width: 767px) {
+  .anc-over__box.anc-hatched { gap: 10px; padding: 20px 16px 18px; }
+  .anc-hatched > .anc-fig { --anc-fig: 180; }
+  .anc-hatched__parts { gap: 8px; }
+  .anc-hatched__parts .anc-square { --anc-gem-size: 9px; width: min(56px, 15vw); height: min(56px, 15vw); border-radius: 14px; }
 }
 @container anc-team (max-width: 345px) {
   .anc-parent { --anc-fig: 96; }

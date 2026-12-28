@@ -127,7 +127,8 @@ export function drawLight(ctx: CanvasRenderingContext2D, { kind, rays, motes }: 
   ctx.translate(x, y);
   ctx.globalCompositeOperation = "lighter";
   const comes = kind === "gather" ? smooth(clamp(t * 1.1)) : smooth(clamp(t * 9));
-  const goes = 1 - smooth(clamp((t - 0.78) / 0.22));
+  // What gathers stays until it is let go.
+  const goes = kind === "gather" ? 1 : 1 - smooth(clamp((t - 0.78) / 0.22));
   const here = comes * goes;
 
   const flash = kind === "burst" ? 1 - smooth(clamp(t / 0.16)) : 0;

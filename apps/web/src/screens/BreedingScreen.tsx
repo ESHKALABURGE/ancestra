@@ -9,6 +9,7 @@ import { ACROSS, fill } from "./collectionView";
 import { CreatureFace, CreatureFigure, Dots, shortName, type OwnCreature } from "./CreatureLook";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
+import { HatchedCreature } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
 import { useAction } from "./useAction";
 import { useClock } from "./useSending";
@@ -145,6 +146,8 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const rushEgg = useMutation(api.breeding.rushHatch);
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
+  /** Who just came out of an egg. */
+  const [hatchedId, setHatchedId] = useState<CreatureId | null>(null);
   const now = useClock(CLOCK_STEP);
   if (!view || !creatures) return <Loading />;
 
@@ -168,7 +171,12 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
     });
   };
-  const collect = (egg: Egg) => send(async () => hatchedWords(await collectEgg({ eggId: egg.id })));
+  const collect = (egg: Egg) =>
+    send(async () => {
+      const hatched = await collectEgg({ eggId: egg.id });
+      setHatchedId(hatched.creatureId);
+      return hatchedWords(hatched);
+    });
 
   const rush = (egg: Egg) =>
     send(async () => {
@@ -204,10 +212,12 @@ export function BreedingScreen({ startWith = [], startOpen = null }: { startWith
   const waiting = view.rushHatch ? view.nests.find(({ egg }) => egg && egg.pausedWithLeft === null && !hasHatched(egg.hatchesAt, now))?.nest : undefined;
   const reading = open ?? waiting;
   const openEgg = view.nests.find(({ nest }) => nest === reading)?.egg;
+  const hatched = creatures.find(({ id }) => id === hatchedId);
 
   return (
     <div className="anc-sheet anc-breed">
       <BreedingScreenStyles />
+      {hatched && <HatchedCreature key={hatched.id} creature={hatched} onClose={() => setHatchedId(null)} />}
       <section className="anc-breed__pair" aria-label="Your pair">
         <Parent creature={first} bred={first && bred(first.id)} most={view.breedsPerCreature} onPress={() => first && press(first)} />
         <div className={cx("anc-breed__middle", !(full && pair?.mayBreed) && "anc-breed__middle--waiting")}>
