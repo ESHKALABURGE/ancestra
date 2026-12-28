@@ -3,7 +3,7 @@
 > **Single Source of Truth (`D-57`)** for Justin's folders and open questions. Justin's tasks live on the board (`D-58`).
 
 ## Your folders
-- `content/economy.json`, `content/skills/` and `content/quests/` (the real-life side, since 28 December. The open question about quests and perks is question 7 in `docs/briefs/jasper.md`)
+- `content/economy.json`, `content/skills/` and `content/quests/` (the real-life side, since 28 December)
 - `packages/game-rules/` (pure, deterministic TypeScript rules with Vitest tests — zero web or DB code)
 - `content/encounters/` (wild encounter tables & bosses, once Jason's creatures exist)
 - Plain working screens for battles, capture, breeding, PvP and tournaments under `apps/web/src/screens/` (built using Jasper's `ui-kit/`, styled by Jasper later per `D-48`)
@@ -41,6 +41,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 12. ~~**Tournament format (`D-36`):** Round robin among four, then a final, or bracket?~~ **Settled (#64):** everyone plays everyone once, then a final between the top two; ordinary live matches with no wager and no prize. See `docs/design/pvp.md` section 3.
 13. ~~**Class tie-break (with Jason):** What happens on a `2-2-1` or `1-1-1-1-1` gene split?~~ **Settled by Jason (`#25`, `docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`):** fewer than three matching parts makes a Wanderyn, which counts as 0 matching parts for breeding.
 14. ~~**Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.~~ **Settled (`D-67`, `#32`):** Kristian wrote the hand-off in `docs/design/world.md` section 2 and Justin agreed. The battle side, including running away, is in `docs/design/battle.md` section 4.
+15. **Quests & Perks (#16):** What are the one-time quests, and are perks in V1 or left for later? (Jasper's question 7 until 28 December.)
 
 *Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against a typical active day of 500 energy.*
 
