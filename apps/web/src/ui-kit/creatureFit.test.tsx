@@ -72,8 +72,8 @@ describe("eyes", () => {
     }
   });
 
-  test("Emberoth is seen from the side and has the near eye only", () => {
-    expect(layersOf("emberoth", "eyes", "spark-glance").map(({ id }) => id)).toEqual(["eyes-spark-glance"]);
+  test("Emberoth is seen from the side and has the near eye only, over plain skin for when it blinks", () => {
+    expect(layersOf("emberoth", "eyes", "spark-glance").map(({ id }) => id)).toEqual(["eyesSkin0-spark-glance", "eyes-spark-glance"]);
   });
 
   test("the painted eyes go under plain skin of the same body, but never before the eye part is there", () => {

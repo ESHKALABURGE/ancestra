@@ -132,6 +132,7 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
       "body",
       "armLeft-granite-fists",
       "armRight-granite-fists",
+      "eyesSkin0-tide-gaze",
       "eyes-tide-gaze",
     ]);
     expect(layers.find((l) => l.id === "body")?.src).toBe("/assets/creatures/emberoth/body.png");

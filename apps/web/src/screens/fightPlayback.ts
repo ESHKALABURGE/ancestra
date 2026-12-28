@@ -68,6 +68,8 @@ export interface PlayStep<Beat> {
   key: number;
   /** Nothing for Rest: no blow flies. */
   beat: Beat | null;
+  /** Who rests, when it is that. */
+  restsId?: string;
   before: Healths;
   hit: Healths;
   mana: ManaStep;
@@ -354,9 +356,10 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
     const beats = beatsOf(fresh, nextKey);
     const health = healthSteps(fresh);
     const mana = manaSteps(fresh, creatures, { mana: play.serverMana, turnId: play.turnId }, turnId);
-    const steps = fresh.filter(isMove).map(({ type }, index) => {
-      const beat = (type === "skillUsed" && beats.shift()) || null;
-      return { key: beat?.key ?? nextKey(), beat, ...health[index], mana: mana.steps[index] };
+    const steps = fresh.filter(isMove).map((event, index) => {
+      const beat = (event.type === "skillUsed" && beats.shift()) || null;
+      const rests = event.type === "rested" && "creatureId" in event ? { restsId: String(event.creatureId) } : {};
+      return { key: beat?.key ?? nextKey(), beat, ...rests, ...health[index], mana: mana.steps[index] };
     });
     now = { ...movesArrive({ ...play, fightId, lastKey }, eventCount, steps, shownLast.current, mana.after), serverMana: manaOf(creatures), turnId };
     setPlay(now);
@@ -381,5 +384,6 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
-  return { fx: (started && step?.beat) || null, shown, gains: now.gains, ticks: now.ticks, playing: !still && step !== undefined, done, skip };
+  const resting = started && step?.restsId ? { key: step.key, id: step.restsId } : null;
+  return { fx: (started && step?.beat) || null, resting, shown, gains: now.gains, ticks: now.ticks, playing: !still && step !== undefined, done, skip };
 }

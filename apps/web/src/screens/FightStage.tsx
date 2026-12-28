@@ -29,6 +29,7 @@ import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
 import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
+import { actOf, stanceOf } from "./fightMoves";
 import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
@@ -278,6 +279,8 @@ export interface ArenaProps {
   gains?: Readonly<Record<string, ManaGain>>;
   /** The last damage of a burn on each creature: its own number rises once. */
   ticks?: Ticks;
+  /** The creature that rests right now. */
+  resting?: { key: number; id: string } | null;
   inspectedId?: string | null;
   disabled?: boolean;
   onFighter: (id: string) => void;
@@ -287,7 +290,7 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   return (
     <div
       ref={arenaRef}
@@ -308,7 +311,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
               const targetable = Boolean(aiming?.targets.includes(creature.id));
               const struck = fx?.targetIds.includes(creature.id);
               const popups = fx?.popups[creature.id];
-              let animation: CreatureAnimation = creature.defeated ? "none" : "idle";
+              let animation: CreatureAnimation = "idle";
               if (fx?.attackerId === creature.id) animation = "attack";
               else if (struck) animation = "hit";
               return (
@@ -372,6 +375,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                         facing={side === "wild" ? "left" : "right"}
                         scale={1}
                         animate={animation}
+                        stance={stanceOf(creature)}
+                        act={actOf(creature, { fx, creatures, resting, ticks, slot })}
                         showShadow={false}
                         label={name}
                         className="anc-b-figure__sprite"

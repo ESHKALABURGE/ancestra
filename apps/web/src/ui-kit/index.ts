@@ -283,6 +283,7 @@ export {
   type SkillMetricKind,
 } from "./SkillCardIcons";
 export * from "./audio";
+export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 
 export {
   BattleVfxCanvas,

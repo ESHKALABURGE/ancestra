@@ -336,7 +336,7 @@ export function PvpMatch({
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
-  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { fx, resting, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -577,6 +577,7 @@ export function PvpMatch({
         spends={manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
+        resting={resting}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}

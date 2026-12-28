@@ -41,31 +41,7 @@ export const vfxChoreographyCss = `
   overflow: visible;
 }
 
-/* Attacker forward lunge toward opposing side (1.65x cinematic pace) */
-.anc-b-figure--casting.anc-b-figure--player .anc-b-figure__sprite-wrap,
-.anc-pm-figure--casting.anc-pm-figure--yours .anc-pm-figure__sprite-wrap {
-  animation: anc-cast-lunge-right 1480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.anc-b-figure--casting.anc-b-figure--wild .anc-b-figure__sprite-wrap,
-.anc-pm-figure--casting.anc-pm-figure--theirs .anc-pm-figure__sprite-wrap {
-  animation: anc-cast-lunge-left 1480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Target hit-stop flash + recoil knockback */
-.anc-b-figure--hit-impact.anc-b-figure--wild .anc-b-figure__sprite-wrap,
-.anc-pm-figure--hit-impact.anc-pm-figure--theirs .anc-pm-figure__sprite-wrap {
-  animation: anc-hit-recoil-right 920ms cubic-bezier(0.18, 0.9, 0.3, 1) var(--anc-hit-delay, 260ms) both;
-}
-.anc-b-figure--hit-impact.anc-b-figure--player .anc-b-figure__sprite-wrap,
-.anc-pm-figure--hit-impact.anc-pm-figure--yours .anc-pm-figure__sprite-wrap {
-  animation: anc-hit-recoil-left 920ms cubic-bezier(0.18, 0.9, 0.3, 1) var(--anc-hit-delay, 260ms) both;
-}
-
-/* Ally heal / buff gentle lift glow */
-.anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
-.anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap {
-  animation: anc-buff-lift 1150ms cubic-bezier(0.22, 1, 0.36, 1) var(--anc-hit-delay, 180ms) both;
-}
+/* The lunge, the push back and the lift belong to the creature itself (ui-kit/puppet). */
 
 /* Subtle arena impact shake */
 .anc-b-arena--shake-light,
@@ -123,42 +99,6 @@ export const vfxChoreographyCss = `
   font-size: 0.82rem;
 }
 
-@keyframes anc-cast-lunge-right {
-  0% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
-  16% { transform: translate(-12px, 3px) scale(0.96, 1.04); filter: drop-shadow(0 0 12px rgba(255, 226, 125, 0.85)); }
-  36% { transform: translate(34px, -10px) scale(1.08, 0.96); filter: drop-shadow(0 0 18px rgba(255, 232, 150, 0.95)); }
-  64% { transform: translate(18px, -3px) scale(1.02); }
-  100% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
-}
-@keyframes anc-cast-lunge-left {
-  0% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
-  16% { transform: translate(12px, 3px) scale(0.96, 1.04); filter: drop-shadow(0 0 12px rgba(255, 226, 125, 0.85)); }
-  36% { transform: translate(-34px, -10px) scale(1.08, 0.96); filter: drop-shadow(0 0 18px rgba(255, 232, 150, 0.95)); }
-  64% { transform: translate(-18px, -3px) scale(1.02); }
-  100% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
-}
-@keyframes anc-hit-recoil-right {
-  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-  14% { transform: translate(18px, -6px) scale(0.92, 1.08); filter: brightness(2.4) saturate(0.2); }
-  32% { transform: translate(-8px, 2px) scale(1.04, 0.96); filter: brightness(1.4) drop-shadow(0 0 10px rgba(255, 92, 58, 0.8)); }
-  54% { transform: translate(8px, -2px) scale(0.98); filter: brightness(1.1); }
-  76% { transform: translate(-3px, 0) scale(1); filter: brightness(1); }
-  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-}
-@keyframes anc-hit-recoil-left {
-  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-  14% { transform: translate(-18px, -6px) scale(0.92, 1.08); filter: brightness(2.4) saturate(0.2); }
-  32% { transform: translate(8px, 2px) scale(1.04, 0.96); filter: brightness(1.4) drop-shadow(0 0 10px rgba(255, 92, 58, 0.8)); }
-  54% { transform: translate(-8px, -2px) scale(0.98); filter: brightness(1.1); }
-  76% { transform: translate(3px, 0) scale(1); filter: brightness(1); }
-  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
-}
-@keyframes anc-buff-lift {
-  0% { transform: translateY(0) scale(1); filter: brightness(1); }
-  32% { transform: translateY(-10px) scale(1.06); filter: brightness(1.35) drop-shadow(0 0 16px rgba(120, 240, 175, 0.9)); }
-  70% { transform: translateY(-4px) scale(1.02); filter: brightness(1.12); }
-  100% { transform: translateY(0) scale(1); filter: brightness(1); }
-}
 @keyframes anc-arena-shake-light {
   0%, 100% { transform: translate(0, 0); }
   25% { transform: translate(-3px, 2px); }
@@ -188,12 +128,6 @@ export const vfxChoreographyCss = `
   100% { opacity: 0; transform: translate(-50%, -48px) scale(0.92); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anc-b-figure--casting .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--casting .anc-pm-figure__sprite-wrap,
-  .anc-b-figure--hit-impact .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--hit-impact .anc-pm-figure__sprite-wrap,
-  .anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap,
   .anc-b-arena--shake-light,
   .anc-b-arena--shake-medium,
   .anc-b-arena--shake-heavy,
@@ -1203,32 +1137,13 @@ html, body {
   z-index: 1;
 }
 
-.anc-creature--anim-idle { animation: anc-creature-idle 0.9s steps(2, end) infinite; }
 /* In a fight the flash waits for the blow to land, like the push and the number do. */
 .anc-creature--anim-hit { animation: anc-creature-hit 200ms steps(4, end) var(--anc-hit-delay, 0ms) 1; }
-.anc-creature--anim-attack { animation: anc-creature-attack-right 240ms steps(3, end) 1; }
-.anc-creature--anim-attack.anc-creature--facing-left { animation-name: anc-creature-attack-left; }
 
-@keyframes anc-creature-idle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
-}
 @keyframes anc-creature-hit {
-  0% { transform: translateX(0); filter: brightness(2.4) saturate(0.2); }
-  30% { transform: translateX(-6px); filter: brightness(2.4) saturate(0.2); }
-  60% { transform: translateX(5px); filter: brightness(1.3); }
-  85% { transform: translateX(-2px); filter: none; }
-  100% { transform: translateX(0); filter: none; }
-}
-@keyframes anc-creature-attack-right {
-  0% { transform: translateX(0); }
-  45% { transform: translateX(14px); }
-  100% { transform: translateX(0); }
-}
-@keyframes anc-creature-attack-left {
-  0% { transform: translateX(0); }
-  45% { transform: translateX(-14px); }
-  100% { transform: translateX(0); }
+  0%, 30% { filter: brightness(2.4) saturate(0.2); }
+  60% { filter: brightness(1.3); }
+  85%, 100% { filter: none; }
 }
 @keyframes anc-ex-gleam {
   0%, 100% {
@@ -3135,9 +3050,7 @@ ${vfxChoreographyCss}
   }
   .anc-creature__sparkle::before,
   .anc-creature__sparkle::after,
-  .anc-creature--anim-idle,
   .anc-creature--anim-hit,
-  .anc-creature--anim-attack,
   .anc-vfx__burst,
   .anc-vfx__banner,
   .anc-vfx__piece,
@@ -3146,12 +3059,6 @@ ${vfxChoreographyCss}
   .anc-skill-card__mystery-shimmer {
     animation: none;
   }
-  .anc-b-figure--casting .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--casting .anc-pm-figure__sprite-wrap,
-  .anc-b-figure--hit-impact .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--hit-impact .anc-pm-figure__sprite-wrap,
-  .anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
-  .anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap,
   .anc-b-arena--shake-light,
   .anc-b-arena--shake-medium,
   .anc-b-arena--shake-heavy,
