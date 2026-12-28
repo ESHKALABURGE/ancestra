@@ -256,6 +256,8 @@ export const fightScreenCss = `
   .anc-b-log__sheet { right: -111px; top: 54px; width: calc(100vw - 14px); padding: 14px 10px 14px 16px; }
   .anc-b-run { right: 9px; top: calc(8px + env(safe-area-inset-top, 0px)); }
   .anc-b-run .anc-button { gap: 5px; height: 40px; min-height: 40px; padding: 0 11px; font-size: 1rem; }
+  /* a finger's width around each button. Relative, or it would lie over the whole page and take the press of Fight. */
+  .anc-b-run .anc-button { position: relative; }
   .anc-b-run .anc-button::after { content: ""; position: absolute; inset: -3px; }
   .anc-b-met .anc-b-run > p { max-width: none; font-size: 0.94rem; }
   .anc-b-shell--going .anc-b-run > p:not(.anc-sr-only) { position: fixed; left: 16px; right: 16px; top: calc(64px + env(safe-area-inset-top, 0px)); max-width: none; font-size: 0.94rem; }

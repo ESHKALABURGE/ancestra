@@ -421,6 +421,8 @@ describe("What holds for the whole fight on a phone (#172)", () => {
     expect(rule(phoneCss, ".anc-b-log .anc-iconbtn::after")).toContain("inset: -3px");
     expect(rule(phoneCss, ".anc-b-run .anc-button")).toContain("height: 40px");
     expect(rule(phoneCss, ".anc-b-run .anc-button::after")).toContain("inset: -3px");
+    // Without this the finger's width of Run away covers the whole page, Fight included.
+    expect(phoneCss).toContain(".anc-b-run .anc-button { position: relative; }");
     expect(40 + 2 * 3).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
     expect(rule(phoneCss, ".anc-cap__choice > .anc-button")).toContain("height: 68px");
     expect(rule(fightScreenCss, ".anc-b-end__back > .anc-button")).toContain("min-height: 50px");
