@@ -5,7 +5,11 @@ import { z } from "zod";
  * a LifeSkill is Running or Cooking; a CreatureSkill is a move in battle.
  */
 export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking"] as const;
-export const lifeSkillId = z.enum(LIFE_SKILL_IDS);
+/**
+ * What a saved row may say. "strength" is not in the game yet: the database learns the name first, so that nothing saved
+ * has to change on the day the skill opens.
+ */
+export const lifeSkillId = z.enum([...LIFE_SKILL_IDS, "strength"]);
 export type LifeSkillId = z.infer<typeof lifeSkillId>;
 
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
@@ -24,12 +28,25 @@ export const taskSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   lifeSkillId,
   activity: z.string().min(1),
+  /**
+   * Daily tasks only. For an activity that splits into branches side by side: "Distance" and "Race", or "Full body" and
+   * "One muscle group". Each branch has its own steps. They still share the one tick a day of the activity.
+   */
+  branch: z.string().min(1).optional(),
+  /**
+   * Daily tasks only: on how many days of a week the branch can count, for things the body or the wallet cannot do every
+   * day, such as a race. Without a branch it is about the activity's tasks that have none. Every task of the same branch
+   * says the same number. Left out: every day.
+   */
+  perWeek: z.number().int().min(1).max(6).optional(),
   label: z.string().min(1),
   rhythm,
   /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */
   opensAtLevel: z.number().int().min(1).max(99).optional(),
   /** Weekly and monthly tasks only: on how many days of that week or month a daily task of this skill has to be ticked. */
   days: z.number().int().min(1).max(28).optional(),
+  /** Weekly and monthly tasks only: the ids of the daily tasks that make a day count. Left out: any daily task of this skill. */
+  counts: z.array(z.string()).min(1).optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 
@@ -46,6 +63,8 @@ export const questSchema = z.object({
   whatCounts: z.string().min(1),
   /** The level in this life skill that opens the quest. */
   opensAtLevel: z.number().int().min(1).max(99),
+  /** The one goal of the skill. It may open earlier than a quest that pays less. */
+  goal: z.literal(true).optional(),
 });
 export type Quest = z.infer<typeof questSchema>;
 
@@ -80,6 +99,8 @@ export const activityLogSchema = z.object({
   swaps: z.array(z.object({ at: z.number(), xp: z.number().int().positive() })).optional(),
   /** Set when the player removes their own tick. The row is kept. */
   removedAt: z.number().optional(),
+  /** The one photo its owner added as proof: which stored file it is, and since when. */
+  photo: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 

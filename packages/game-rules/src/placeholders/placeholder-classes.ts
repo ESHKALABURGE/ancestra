@@ -126,7 +126,7 @@ export const PLACEHOLDER_CLASSES: CreatureClass[] = [
     skills: [
       // Only one skill on this part, so a gene here has nowhere to mutate to.
       placeholderSkill("Green", "crown", 1, { tier: 1, target: "self", effects: [{ effect: "provoke", turns: 2 }] }),
-      placeholderSkill("Green", "eyes", 1, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }] }),
+      placeholderSkill("Green", "eyes", 1, { tier: 1, target: "oneAlly", effects: [{ effect: "cleanse" }, { effect: "mana", strength: 1 }] }),
       placeholderSkill("Green", "eyes", 2, {
         tier: 2,
         target: "allAllies",

@@ -94,6 +94,8 @@ export interface Fighter extends BattleCreature {
   /** Health left. It starts at the creature's Health stat. */
   health: number;
   defeated: boolean;
+  /** The mana it holds, from 0 to a full bar. Its skills are paid from it (7.3). */
+  mana: number;
   /** What is on it right now. Never two of the same kind (7.3). */
   effects: readonly ActiveEffect[];
   /** For each skill that is waiting, how many of the creature's own turns until it is ready (#24). A ready skill is not listed. */

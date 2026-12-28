@@ -6,3 +6,4 @@ export * from "./creatures.ts";
 export * from "./player.ts";
 export * from "./encounter.ts";
 export * from "./savedError.ts";
+export * from "./patchNotes.ts";

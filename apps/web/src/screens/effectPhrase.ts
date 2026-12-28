@@ -39,6 +39,8 @@ export function effectPhrase(effect: SkillEffect): string {
       return "Cleanse";
     case "empowerExpose":
       return `${effect.kind === "empower" ? "Empower" : "Expose"} ${effect.strength}% ${forTurns(effect.turns)}`;
+    case "mana":
+      return `Mana ${effect.strength}`;
     default: {
       // If the menu gains an effect, this line stops type checking until the effect has a phrase.
       const missing: never = effect;
@@ -140,6 +142,8 @@ export function skillEffectsToMetrics(
           sub: `${effect.turns}T`,
           label,
         };
+      case "mana":
+        return { kind: "mana", value: `+${effect.strength}`, label };
       default: {
         const missing: never = effect;
         return missing;

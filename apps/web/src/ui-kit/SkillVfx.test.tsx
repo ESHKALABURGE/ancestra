@@ -134,8 +134,8 @@ describe("SkillVfx config & backward-compatible particle engine", () => {
 });
 
 describe("resolvePrimaryBattleEffect & event inference helpers", () => {
-  test("maps all 13 battle effects and sub-kinds cleanly, defaulting to strike when empty or unknown", () => {
-    expect(BATTLE_EFFECT_TYPES).toHaveLength(13);
+  test("maps all 14 battle effects and sub-kinds cleanly, defaulting to strike when empty or unknown", () => {
+    expect(BATTLE_EFFECT_TYPES).toHaveLength(14);
     expect(resolvePrimaryBattleEffect(undefined)).toEqual({ effectType: "strike" });
     expect(resolvePrimaryBattleEffect(null)).toEqual({ effectType: "strike" });
     expect(resolvePrimaryBattleEffect([])).toEqual({ effectType: "strike" });
@@ -262,7 +262,7 @@ describe("SkillVfx AAA canvas component (#565)", () => {
     expect(plain).toContain('<canvas class="anc-vfx-canvas"');
     expect(plain).toContain('data-vfx-recipe="plain-attack"');
 
-    // Backward-compatible fallback for all 6 root classes and all 13 effect types without a skillId.
+    // Backward-compatible fallback for all 6 root classes and all 14 effect types without a skillId.
     for (const rootClassId of ROOT_CLASS_IDS) {
       const out = html(<SkillVfx rootClassId={rootClassId} active skillName="Test Skill" />);
       expect(out).toContain('<canvas class="anc-vfx-canvas"');

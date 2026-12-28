@@ -12,7 +12,7 @@ import { BattleVfxCanvas, preloadVfxSprites } from "./vfx/BattleVfxCanvas";
 
 export type VfxDirection = "to-right" | "to-left";
 
-/** Canonical 13 generic battle effect types from docs/design/battle.md section 7.1. */
+/** Canonical 14 generic battle effect types from docs/design/battle.md section 7.1. */
 export const BATTLE_EFFECT_TYPES = [
   "strike",
   "sweep",
@@ -27,6 +27,7 @@ export const BATTLE_EFFECT_TYPES = [
   "invisible",
   "cleanse",
   "empowerExpose",
+  "mana",
 ] as const;
 
 export type BattleEffectType = (typeof BATTLE_EFFECT_TYPES)[number];
@@ -296,6 +297,8 @@ export function resolveBattleEffectFromKind(kind?: string | null): ResolvedBattl
       return { effectType: "empowerExpose", effectKind: "empower" };
     case "expose":
       return { effectType: "empowerExpose", effectKind: "expose" };
+    case "mana":
+      return { effectType: "mana" };
     default:
       return { effectType: "strike" };
   }
@@ -348,6 +351,8 @@ function mapSingleDescriptor(entry: BattleEffectDescriptor): ResolvedBattleEffec
       return { effectType: "empowerExpose", effectKind: "empower" };
     case "expose":
       return { effectType: "empowerExpose", effectKind: "expose" };
+    case "mana":
+      return { effectType: "mana" };
     default:
       return null;
   }
