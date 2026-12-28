@@ -12,7 +12,7 @@ import { checkBossEncounter, STARTING_BOSS_LIMITS } from "../packages/game-rules
 import { checkEncounterTable, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { findMap, START_MAP } from "../packages/game-rules/src/worldMap.ts";
-import { UNLOCKS } from "./standIns";
+import { WORLD } from "./world";
 
 // What is inside a sealed world once it is open, and the check it has to pass (#520, docs/design/season-seed.md
 // section 4). The seal tool (scripts/boss.ts) checks a world here before it seals it, and the server checks it again
@@ -67,6 +67,9 @@ function checkPictures(skill: CreatureSkill) {
   must(skill.part !== "arms" || (rarePictures!.left !== undefined && rarePictures!.right !== undefined));
 }
 
+/** What can keep a region locked: the unlocks the practice world's regions use. A sealed world cannot invent another one. */
+const REGION_UNLOCKS = new Set(WORLD.flatMap(({ access }) => (access.kind === "gated" ? [access.unlockId] : [])));
+
 /** Reads an opened file as a world, or throws a `SealedWorldProblem`. */
 export function readWorld(content: unknown): World {
   const file = (typeof content === "object" && content !== null ? content : {}) as Record<SealedPart, unknown>;
@@ -87,7 +90,7 @@ export function readWorld(content: unknown): World {
   const regions = part("regions", () => {
     const read = z.array(regionSchema).min(1).parse(file.regions);
     findMap(read, START_MAP);
-    must(read.every(({ access }) => access.kind === "open" || Object.hasOwn(UNLOCKS, access.unlockId)));
+    must(read.every(({ access }) => access.kind === "open" || REGION_UNLOCKS.has(access.unlockId)));
     return read;
   });
   const encounterTables = part("encounterTables", () => {
