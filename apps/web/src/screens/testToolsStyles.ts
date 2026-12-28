@@ -12,8 +12,6 @@ export const testToolsCss = `
 .anc-tt__row > .anc-button { min-height: var(--anc-tap); }
 .anc-tt__levels > select { flex-basis: 260px; }
 .anc-tt select { width: 100%; min-width: 0; min-height: var(--anc-tap); padding: 0 12px; }
-.anc-tt__parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
-.anc-tt__parts label { display: grid; gap: 4px; font-weight: 700; }
 .anc-tt__said { padding: 10px 14px; border-radius: 14px; background: var(--anc-raised); box-shadow: inset 0 0 0 1.5px var(--anc-line); font-weight: 700; text-align: center; }
 .anc-tt-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .anc-tt-ex > p { flex-basis: 100%; }
@@ -22,10 +20,8 @@ export const testToolsCss = `
   .anc-tt section { gap: 12px; }
   .anc-tt__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .anc-tt__row > .anc-button { width: 100%; padding: 0 8px; }
-  .anc-tt__row > b { grid-column: 1 / -1; }
   .anc-tt__levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .anc-tt__levels > select { grid-column: 1 / -1; }
-  .anc-tt__parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 }
 `;
 
