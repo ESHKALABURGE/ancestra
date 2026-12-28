@@ -134,6 +134,7 @@ npx convex env set TEST_SERVER yes
 ```
 
 - They change only what belongs to whoever presses them.
+- **Something's wrong**, in Profile, under the bell and in the log of a fight, is no test tool: it is on the live site too. It copies a short text for the family chat and sends nothing.
 - **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server), and press **Fill my team**. Both windows have to stay in sight, or a player counts as away.
 - **Start over** needs new players to be able to join. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
 - **End my day** moves what you did back by one day. It does not give back energy wagered today, and eggs keep their time.

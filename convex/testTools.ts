@@ -30,6 +30,7 @@ import { usableTeamOf } from "./creatureLock";
 import { discover, knownTo } from "./discovery";
 import { draftGoingFor } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
+import { TEST_TOOLS } from "./economy";
 import { recordEnergy } from "./energy";
 import { joining } from "./invites";
 import { leaveLockedRegion } from "./lockedRegion";
@@ -51,8 +52,6 @@ import { mustBeFree } from "./walk";
 // - Whatever the game has a function or a rule for goes through it, so a tool leads to nothing the game cannot reach.
 
 const ONLY_THERE = "This only works on the test server.";
-/** What one press gives. Not a number of the game. */
-const ENERGY = 100;
 const A_DAY = 24 * 60 * 60 * 1000;
 
 /** One tool. Whether this is the test server is asked before anything else, and `player` is whoever is signed in. */
@@ -107,7 +106,7 @@ export const mine = query({
     const xp = await xpRows(ctx, player);
     const choosable = mayChoose(await knownTo(ctx, player));
     return {
-      energy: ENERGY,
+      energy: TEST_TOOLS.energyPerPress,
       /** What a total level opens, and whether this player is there. */
       opens: Object.entries(UNLOCKS).map(([id, { name, level }]) => ({ id, name, level, reached: total >= level })),
       lifeSkills: xp.map(({ lifeSkillId, xp }) => ({ id: lifeSkillId, level: levelFromXp(xp).level })),
@@ -129,8 +128,8 @@ export const mine = query({
 // ---------------------------------------------------------------------------------------------------------------
 
 export const energy = testTool({}, async (ctx, player) => {
-  await ctx.db.patch(player._id, { energy: player.energy + ENERGY });
-  await recordEnergy(ctx, player, { earned: ENERGY });
+  await ctx.db.patch(player._id, { energy: player.energy + TEST_TOOLS.energyPerPress });
+  await recordEnergy(ctx, player, { earned: TEST_TOOLS.energyPerPress });
 });
 
 interface SkillXp {
