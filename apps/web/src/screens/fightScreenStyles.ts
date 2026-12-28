@@ -42,7 +42,10 @@ export const fightScreenCss = `
 .anc-b-arena { position: relative; min-height: 0; container-type: size; }
 /* What a move paints may go past the stage: down behind the cards, and to the sides while the stage shakes. */
 .anc-b-arena__vfx { --anc-paint-side: 24px; --anc-paint-below: 36vh; }
-.anc-b-figure { --fighter: min(16.5cqw, 46cqh, 280px); --scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)); position: absolute; z-index: 2; bottom: var(--up); width: var(--fighter); height: var(--fighter); }
+.anc-b-figure { --fighter: min(16.5cqw, 46cqh, 280px); --scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1)); position: absolute; z-index: 2; bottom: min(var(--up), var(--most)); width: var(--fighter); height: var(--fighter); }
+/* As high as a creature may stand, so that its bars stay under the turn order. --over is the room for both; in the middle its effects need some too. */
+.anc-b-figure { --over: 118px; --most: max(2px, calc(100cqh - var(--over) - var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) - 4px)); }
+.anc-b-figure[data-slot="0"] { --over: 162px; }
 .anc-b-figure--player { left: var(--in); }
 .anc-b-figure--wild { right: var(--in); }
 .anc-b-team > .anc-b-figure { --in: 23cqw; --up: 9cqh; }
@@ -115,6 +118,8 @@ export const fightScreenCss = `
 .anc-b-hand { position: relative; --gap: min(32px, 2.4cqw); --card: min(192px, 23.5vh, calc((100cqw - 5 * var(--gap)) / 6 - 0.1px)); display: grid; grid-template-columns: repeat(auto-fit, var(--card)); justify-content: center; gap: var(--gap); width: 100%; }
 .anc-b-hand .anc-slot { width: var(--card); height: calc(var(--card) * 1.365); }
 .anc-b-hand .anc-slot:disabled { cursor: default; }
+/* The words stand over the middle of their card, as far as the row reaches: --anc-at counts the cards from the middle. */
+.anc-b-hand .anc-tip { --half: calc(50cqw - 165px); --middle: calc(var(--anc-at, 0) * (var(--card) + var(--gap))); margin-left: calc(clamp(-1 * var(--half), var(--middle), var(--half)) - var(--middle) - 165px); }
 .anc-b-hand .anc-slot__card, .anc-b-hand .anc-mini { transition: filter 150ms, opacity 150ms; }
 .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-slot__card, .anc-b-hand[data-picked] .anc-slot:not(.anc-slot--read) .anc-mini, .anc-b-move--costly .anc-slot__card, .anc-b-move--costly .anc-mini { filter: brightness(0.5) saturate(0.6); }
 .anc-b-hand .anc-slot--read { transform: translateY(-10px); }
@@ -220,10 +225,16 @@ export const fightScreenCss = `
 .anc-cap__hint { font-size: 0.94rem; line-height: 1; }
 .anc-cap__price { display: flex; align-items: center; gap: 4px; font: 800 0.94rem/1 var(--anc-font-body); }
 
-@media (max-width: 1340px) { .anc-b-order { --anc-face: 44; left: 20px; transform: none; } .anc-b-modifier { top: 84px; } }
+@media (max-width: 1340px) { .anc-b-order { --anc-face: 44; left: 20px; transform: none; } .anc-b-figure { --over: 162px; } .anc-b-modifier { top: 84px; } }
+/* Beside the button that brings the menu back. */
+@media (min-width: ${breakpoints.laptop}px) and (max-width: 1340px) { [data-sidebar-collapsed="true"] .anc-b-order { left: 148px; } }
 /* A low window: the same sheet with less air, so the end of a fight is seen whole. */
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 799.98px) {
   .anc-b-end { padding: 14px; }
+  .anc-b-figure, .anc-b-figure[data-slot="0"] { --over: 118px; }
+  /* A tall crown leaves no room above the bars either: the effects stand beside them, on the side of the middle. */
+  .anc-b-figure[data-tall] .anc-b-effects { bottom: 0; left: calc(100% + 8px); }
+  .anc-b-figure--wild[data-tall] .anc-b-effects { left: auto; right: calc(100% + 8px); }
   .anc-b-end__box { gap: 10px; padding: 14px 28px 18px; }
   .anc-b-end h2 { font-size: 1.75rem; }
   .anc-b-awards li, .anc-b-awards li[data-ex] { width: 50px; }
@@ -236,7 +247,7 @@ export const fightScreenCss = `
 }
 /* Without room for six cards large enough to read, there are small ones: the picture, the number and the name. */
 @media (min-width: ${breakpoints.tablet}px) and (max-width: 1339.98px), (min-width: ${breakpoints.tablet}px) and (max-height: 759.98px) {
-  .anc-b-hand { grid-template-columns: repeat(6, minmax(0, 132px)); gap: 20px; }
+  .anc-b-hand { --gap: 20px; --card: min(132px, calc((100cqw - 5 * var(--gap)) / 6)); grid-template-columns: repeat(6, minmax(0, 132px)); gap: 20px; }
   .anc-b-hand .anc-slot { width: auto; height: auto; }
   .anc-b-hand .anc-slot__card { display: none; }
   .anc-b-hand .anc-slot__mini { display: block; }
@@ -289,13 +300,14 @@ export const fightScreenCss = `
   .anc-b-met__cost { font-size: 0.94rem; }
 
   .anc-b-arena { grid-row: 2; }
+  .anc-b-figure, .anc-b-figure[data-slot="0"] { --most: 100cqh; }
   .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc((1 + var(--anc-class-scale, 1)) / 2 * var(--anc-boss-scale, 1)); --rise: calc(var(--fighter) * var(--scale) * (var(--anc-reach, 0) - 1) + 3px); }
   .anc-b-team > .anc-b-figure, .anc-b-team > [data-slot="0"]:not(:last-child) { --in: 5cqw; --up: 34cqh; }
   .anc-b-team > [data-slot="0"]:not(:last-child) { --up: 55cqh; }
   .anc-b-team > [data-slot="1"] { --in: 9cqw; --up: 12cqh; }
-  /* There is no room above the first one: with a tall crown it stands that much lower. */
+  /* There is no room above the first one, and the clock of a match is above the second: with a tall crown they stand that much lower. */
   .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); }
-  .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: 33cqh; z-index: 2; }
+  .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: calc(33cqh - 13px - max(-13px, var(--rise))); z-index: 2; }
   .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
   .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) + max(-13px, var(--rise))); gap: 3px; width: 88px; }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }

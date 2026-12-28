@@ -52,11 +52,15 @@ export const creatureLookCss = `
 /* The numbers give way to a narrow card, and three of them to each other. */
 .anc-mini .anc-facts { justify-content: center; height: 19px; margin: 0 -4px; font-size: min(0.88rem, 12.6cqw); }
 .anc-mini .anc-facts:has(> :nth-child(3)) { gap: 0.3em; font-size: min(0.88rem, 10cqw); }
+/* The arrows of numbers that are changed for now need room too. */
+.anc-mini .anc-facts:has(> :nth-child(2)):has(i) { font-size: min(0.88rem, 11.6cqw); }
+.anc-mini .anc-facts:has(> :nth-child(3)):has(i) { gap: 0.25em; font-size: min(0.88rem, 8.6cqw); }
 /* Five next to each other on a phone: two fit, on the narrowest one. The words below the row say the rest. */
 @container (max-width: 84px) {
   .anc-mini .anc-facts, .anc-mini .anc-facts:has(> :nth-child(3)) { gap: 0.3em; font-size: min(0.7rem, 19.4cqw); }
-  .anc-mini .anc-fact { gap: 0.1em; }
-  .anc-mini .anc-fact > svg { width: 1em; height: 1em; }
+  .anc-mini .anc-facts:has(> :nth-child(2)) { gap: 0.15em; font-size: min(0.7rem, 18cqw); }
+  .anc-mini .anc-fact { gap: 0.05em; }
+  .anc-mini .anc-fact > svg { width: 0.9em; height: 0.9em; }
   .anc-mini .anc-fact:nth-child(n + 3) { display: none; }
 }
 @container (max-width: 50px) {
@@ -87,6 +91,7 @@ export const creatureLookCss = `
 .anc-slot .anc-skill-card__body { flex: 1 1 auto; justify-content: flex-start; container-type: inline-size; }
 .anc-slot .anc-skill-card .anc-facts { font-size: min(1.06rem, 11.5cqw); }
 .anc-slot .anc-skill-card .anc-facts:has(> :nth-child(3)) { gap: 0.35em; font-size: min(1.06rem, 9.4cqw); }
+.anc-slot .anc-skill-card .anc-facts:has(> :nth-child(3)):has(i) { gap: 0.3em; font-size: min(1.06rem, 8cqw); }
 .anc-slot .anc-skill-card__desc { font-size: 0.86rem; line-height: 1.22; }
 .anc-slot .anc-tip { left: 50%; bottom: calc(100% + 24px); margin-left: -165px; }
 /* one skill as a small picture */

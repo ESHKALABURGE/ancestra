@@ -303,6 +303,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
             {team.map((creature, slot) => {
               const name = nameOf(creature.id);
               const parts = [...(partsById.get(creature.id) ?? [])];
+              const reach = creatureReach(creature.classId, parts);
               const boss = creature.id === bossId;
               const targetable = Boolean(aiming?.targets.includes(creature.id));
               const struck = fx?.targetIds.includes(creature.id);
@@ -325,7 +326,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     fx?.attackerId === creature.id && "anc-b-figure--casting",
                     struck && (popups?.some((pop) => pop.tone === "damage") ? "anc-b-figure--hit-impact" : "anc-b-figure--buff-impact"),
                   )}
-                  style={{ "--anc-reach": creatureReach(creature.classId, parts) } as CSSProperties}
+                  style={{ "--anc-reach": reach } as CSSProperties}
+                  data-tall={reach > 1 || undefined}
                   data-slot={slot}
                   data-fighter-id={creature.id}
                   data-fighter-side={side}
@@ -534,7 +536,7 @@ export function Hand({
         onFocus={lookAt}
         onBlur={() => onLook?.(null)}
       >
-        {cards.map(({ choice, card }) => {
+        {cards.map(({ choice, card }, index) => {
           const { skill, move } = choice;
           const tooMuch = !move && waitingFor === undefined;
           return (
@@ -553,6 +555,7 @@ export function Hand({
                 .filter(Boolean)
                 .join(" ")}
               data-dock-skill={skill.skillId}
+              style={{ "--anc-at": index - (cards.length - 1) / 2 } as CSSProperties}
               onClick={() => move && onPress(move)}
             >
               <CardFaces card={card} fresh={fresh.get(skill.skillId)} />
