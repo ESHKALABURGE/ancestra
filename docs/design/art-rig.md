@@ -116,10 +116,30 @@ How we keep all 7 class bodies and 150+ modular creature parts looking like one 
 
 ---
 
-## 4. Programmatic EX Shiny & Battle Idle Effects (`D-26`)
+## 4. EX Shine and Movement (`D-26`)
 
 - **EX Gene Visual Effect (Zero Extra Drawn Assets):** Per `D-26`, EX versions of skills are rendered **programmatically in the browser** on the specific EX part layer (golden silhouette drop-shadow gleam + sparkle overlay at `z = 50`) so every EX gene is visibly distinct without multiplying drawing work by 2×.
-- **Simple Battle Animation (`#207`, [`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md)):**
-  - **Idle Bob:** Living creatures in battle run a subtle vertical bob moving the base body and all attached part layers together cleanly.
-  - **Hit Reaction (Flash + Shake):** Taking damage triggers a brief bright flash and horizontal recoil shake.
-  - **Art Cost per Class:** **`0` extra drawn frames per class** — 100% browser-driven in code across all six classes + Wanderyn. Multi-frame hand-drawn breathing loops and custom attack animations stay post-V1.
+- **The paper puppet:** a creature moves by moving its painted pieces, like a paper puppet. No extra picture is drawn and no picture is changed. This goes further than the first plan ([`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md): one small bob and a shake). The code is in `apps/web/src/ui-kit/puppet/`.
+
+  | File | What is in it |
+  | --- | --- |
+  | `bodyJoints.ts` | Per body: where the arms and the head turn, which piece of the painting they are, and its nature (heavy, floating, tense) |
+  | `bones.ts` | Which picture hangs on which bone, and in what order |
+  | `idle.ts` | Standing still: breathing, swaying, blinking, floating |
+  | `moves.ts` | Every pose and act: attacks, helping skills, being hit, resting, falling, winning |
+  | `Puppet.tsx` | Draws the bones and plays the acts |
+  | `screens/fightMoves.ts` | Turns what happens in a fight into an act for each creature |
+
+  - **Bones:** the body, head, left arm, right arm, mantle and tail turn around their own point. The crown and the eyes sit on the head. A glove sits on the painted arm, so the two always turn together.
+  - **The body stays one picture.** The browser shows it four times, each time cut to one piece (trunk, head, two arms). Around a shoulder both pieces show the same round spot, so there is no gap when an arm turns.
+  - **Where:** in fights everything plays. Home, Team and the other pages only have standing still. Small round portraits do not move.
+  - **When:** the body hits at `impactMs` of the skill effect, the moment the number and the shake come. A move ends before its turn does, so a fight takes as long as before. Only the end of a fight waits 1.3 seconds (`screens/lastLook.ts`), so the last fall and the jump of the winners can be seen. A press skips it.
+  - **Only `transform`, `scale`, `rotate`, `translate` and `opacity` move.** Light is a filter in three places: the flash of a hit, the grey of a beaten creature, and the short highlight for reduced motion. Standing still is a script animation and not CSS, because React listens to every round of a CSS animation and the page would wake up all the time.
+  - **Off screen** nothing moves. With **reduced motion** nothing moves either: whoever acts or is hit only lights up for a moment.
+
+- **How a new part gets its movement:** by itself. The slot decides the bone and the kind of effect decides the act, never the name of the skill. Check three things:
+  1. *Arms* need two files, `-left.png` and `-right.png`. One picture for both arms lies flat and does not turn.
+  2. *A mantle that hangs on the back and not on the neck* (wings, a shell) needs its place in `creatureFit.ts`, as for standing still. It turns around that place.
+  3. *Eyes that cover more than the eyes* (a mask, a visor, a glow) get `mask: true` in `creatureFit.ts`. They do not blink, because a mask that is squeezed looks broken.
+
+- **How a new body gets its joints:** add it to `BODY_JOINTS` and `NATURES` in `bodyJoints.ts`, in the points of the 512 picture. `pin` is where a limb turns, `cut` is the outline of its piece, and `round` is the spot around the pin that both pieces show. Then look at it with the arms at their furthest (`within` in `moves.ts` has the limits). If something is doubled or missing, make the outline tighter or lower `reach`.
