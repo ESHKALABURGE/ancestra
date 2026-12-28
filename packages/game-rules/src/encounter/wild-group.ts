@@ -56,7 +56,7 @@ export interface EncounterTable {
   id: string;
   /** The region this table belongs to, as content/regions/ names it. */
   regionId: string;
-  /** The chance, from 0 to 1, that a wild creature makes its smart choice on a turn (battle.md 2.1). Not read here. */
+  /** How well its creatures think, from 0 to 1 (battle.md 2.1). Not read here. */
   sharpness: number;
   /**
    * Added to the capture chance of every creature met through this table (capture.md 2).

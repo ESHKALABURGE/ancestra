@@ -180,15 +180,13 @@ export function fightsIn(world: World, pick: PickMove = pickWildMove) {
         add("wild moves");
         add(`move: ${kindOf(skill, move)}`);
         if (skill) add("mana spent", costOf(skill, rules.settings));
-        if (actor.mana >= rules.settings.mana.full && !skill) add("full bar not used");
       }
       const played = playMove(battle, move, rules, random);
       if (style !== undefined) {
-        const own = played.events.slice(0, played.events.findIndex((event) => "creatureId" in event || event.type === "damageOverTime") >>> 0);
-        const did = own.filter((event) => event.type === "effectApplied" || event.type === "effectRefreshed" || event.type === "damage" || event.type === "heal" || event.type === "manaGained");
-        if (move.skillId !== REST_ID && did.length === 0) add("wasted moves");
-        add("overkill", own.reduce((sum, event) => sum + (event.type === "damage" && event.defeated ? event.amount - event.absorbed - event.healthLost : 0), 0));
-        add("damage", own.reduce((sum, event) => sum + (event.type === "damage" ? event.healthLost : 0), 0));
+        const did = played.events.filter((event) => "byId" in event && event.byId === actor.id && "skillId" in event && event.skillId === move.skillId);
+        for (const event of did) if (event.type === "damage") add("damage", event.healthLost);
+        // Everything the skill did was already there, or could not land.
+        if (move.skillId !== REST_ID && did.every(({ type }) => type === "skillUsed" || type === "effectDidNothing")) add("wasted moves");
       }
       battle = played.battle;
       events = [...events, ...played.events];

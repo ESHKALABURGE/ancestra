@@ -12,6 +12,7 @@
     "validate:content": "node scripts/validate-content.ts",
     "release": "node scripts/release.ts",
     "boss": "node scripts/boss.ts",
+    "enemies": "node scripts/enemies.ts",
     "backup": "node scripts/backup.ts",
     "decisions:check": "node scripts/build-decisions-index.mjs --check",
     "decisions:build": "node scripts/build-decisions-index.mjs"

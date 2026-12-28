@@ -83,7 +83,7 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   fewestEscorts: MOST_WILD_CREATURES - 1,
   mostEscorts: MOST_WILD_CREATURES - 1,
   allowedStyles: WILD_STYLES,
-  // It makes its smart choice from half the time to four times in five.
+  // From as sharp as the wild creatures of region 2 to sharper than any (battle.md 2.1).
   leastSharpness: 0.5,
   mostSharpness: 0.8,
   // From what every creature gains to half as much again.
