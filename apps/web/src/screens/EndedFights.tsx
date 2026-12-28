@@ -28,6 +28,7 @@ export function endedWords(ended: EndedFight): string[] {
     ];
   }
   const { contest } = ended;
+  if (ended.tournament) return [contestWords(contest, { yours: true, wager: false })];
   const winner = contest.forfeitedBy.length > 1 ? null : contest.result === "win" ? "you" : "them";
   return [contestWords(contest, { yours: true }), wagerOutcomeWords(contest.wager, winner, contest.opponent.displayName)];
 }
