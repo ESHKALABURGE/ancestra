@@ -34,14 +34,15 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { canBeRead } from "./battles";
 import { acceptedChallengeOf, type AcceptedChallenge } from "./challenges";
-import { CLASSES } from "./classes";
+import { classList, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
 import { WANDERYN_NAME, type CollectionPart } from "./creatures";
-import { knownTo, skillCardsFromGenes, skillWords, type HiddenSkillCard, type Known } from "./discovery";
+import { knownTo, skillCardsFromGenes, skillDetails, type HiddenSkillCard, type Known, type SkillDetails } from "./discovery";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
 import { recordEnergy } from "./energy";
 import { beginDraftedMatch } from "./matches";
+import { pictureLinks, skillsOn, type PictureLinks } from "./pictures";
 import { findPlayer, moveToToday, playerForChange } from "./session";
 
 // The team draft before a PvP match (card #200). The design is docs/design/pvp.md section 2.5, with 2.4 and
@@ -109,9 +110,6 @@ function forfeitSentence(forfeits: Forfeit[], you: DraftSide, name: string): str
 
 const sideOf = (draft: Draft, playerId: Id<"players">): DraftSide => (draft.playerAId === playerId ? "A" : "B");
 const playerIdOf = (draft: Draft, side: DraftSide) => (side === "A" ? draft.playerAId : draft.playerBId);
-
-
-const SKILL_BY_ID = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
 
 /** The draft of an accepted challenge, if it has begun. A challenge never has two. */
 const draftOfChallenge = (ctx: Reader, challengeId: Id<"challenges">) =>
@@ -393,7 +391,7 @@ export const leave = mutation({
  * One body part of a creature in a draft: the part, its skill and whether it is the EX version. For the other
  * player's creature, a skill the viewer has not discovered is a "?" card that says only which part it is (#197).
  */
-export type DraftPart = (Pick<CollectionPart, "part" | "skillId" | "skill" | "ex"> & { hidden?: false }) | HiddenSkillCard;
+export type DraftPart = (Pick<CollectionPart, "part" | "skillId" | "ex"> & { skill: SkillDetails | null; hidden?: false }) | HiddenSkillCard;
 
 /** One creature as the draft screen shows it: a player's own, or one the other player has picked. */
 export interface DraftCreature {
@@ -411,29 +409,29 @@ export interface DraftCreature {
  * A creature as the draft sends it to a browser. This is the ONE place a creature in a draft is turned into
  * what a player sees, for their own creatures and for the other player's picks alike.
  *
- * It sends its name, its class and, for each part, the same skill fields the collection sends (convex/creatures.ts).
+ * It sends its name, its class and, for each part, the same skill fields the collection sends (convex/creatures.ts), but not where the skill comes from.
  * It leaves out stats, purity, EX points and where the creature came from.
  * A skill of the other player's creature that this player has not discovered is sent as a "?" card (#197,
  * docs/design/battle.md section 5). The class still shows. `known` is everything the viewer has discovered.
  */
-export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; own: boolean }): DraftCreature {
-  const cards = skillCardsFromGenes(viewer.known, { id: row._id, genes: row.genes }, viewer.own);
+export function asDraftCreature(row: Doc<"creatures">, viewer: { known: Known; own: boolean; links?: PictureLinks }): DraftCreature {
+  const cards = skillCardsFromGenes(viewer.known, { id: row._id, genes: row.genes }, viewer.own, viewer.links);
   const parts = BODY_PARTS.map((part, place): DraftPart => {
     const card = cards[place];
     if (!viewer.own && card.hidden) return card;
     const gene = row.genes[part];
-    const found = SKILL_BY_ID.get(gene.skillId);
+    const found = skillById().get(gene.skillId);
     const skill = found?.part === part ? found : undefined;
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? { name: skill.name, ...skillWords(skill, gene.ex), effects: gene.ex ? skill.exEffects : skill.effects } : null,
+      skill: skill ? skillDetails(skill, gene.ex, viewer.links) : null,
       ex: gene.ex,
     };
   });
   if (!canBeRead(row.genes)) return { id: row._id, name: row.name, classId: null, className: null, parts };
-  const { classId } = classAndStats(row.genes, CLASSES, STARTING_CREATURE_STAT_SETTINGS);
-  const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (CLASSES.find((c) => c.id === classId)?.name ?? classId);
+  const { classId } = classAndStats(row.genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
+  const className = classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
   return { id: row._id, name: row.name, classId, className, parts };
 }
 
@@ -547,10 +545,12 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
   const waitingFor = going ? sidesToPick(draft, DRAFT_SETTINGS) : [];
   // Only the picks this player may see are ever looked up (2.5).
   const shown = picksShownTo(draft, you, DRAFT_SETTINGS);
-  const picked = async (side: DraftSide): Promise<DraftCreature[]> => {
-    const rows = await Promise.all(shown.filter((each) => each.side === side).map((each) => ctx.db.get(each.creatureId as Id<"creatures">)));
-    return rows.flatMap((row) => (row ? [asDraftCreature(row, { known, own: side === you })] : []));
-  };
+  const picks = await Promise.all(shown.map(async ({ side, creatureId }) => ({ side, row: await ctx.db.get(creatureId as Id<"creatures">) })));
+  const mayPick = picking ? [...picking.canPick, ...picking.locked.map(({ row }) => row)] : [];
+  const onScreen = [...picks.flatMap(({ row }) => row ?? []), ...mayPick];
+  const links = await pictureLinks(viewer, skillsOn(onScreen), known, { kind: "draft", id: draft._id });
+  const picked = (side: DraftSide): DraftCreature[] =>
+    picks.flatMap((each) => (each.row && each.side === side ? [asDraftCreature(each.row, { known, own: side === you, links })] : []));
 
   return {
     state,
@@ -568,10 +568,10 @@ async function viewOf(ctx: Reader, draft: Draft, viewer: Doc<"players">, now: nu
     yourPick: waitingFor.includes(you),
     pickBy: going ? (draft.pickBy ?? null) : null,
     pickSeconds: DRAFT_SETTINGS.pickSeconds,
-    yourPicks: await picked(you),
-    theirPicks: await picked(otherSide(you)),
-    canPick: picking ? picking.canPick.map((row) => asDraftCreature(row, { known, own: true })) : [],
-    locked: picking ? picking.locked.map(({ row, reason }) => ({ ...asDraftCreature(row, { known, own: true }), reason })) : [],
+    yourPicks: picked(you),
+    theirPicks: picked(otherSide(you)),
+    canPick: picking ? picking.canPick.map((row) => asDraftCreature(row, { known, own: true, links })) : [],
+    locked: picking ? picking.locked.map(({ row, reason }) => ({ ...asDraftCreature(row, { known, own: true, links }), reason })) : [],
     forfeit:
       by.length > 0
         ? {

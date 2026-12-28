@@ -1,6 +1,7 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { notePage } from "../errors/crash";
 import {
   AppShell,
   Button,
@@ -172,6 +173,8 @@ export function Game({
   const resetInMs = useTimeLeft(me?.resetsAt);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
+
+  notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;

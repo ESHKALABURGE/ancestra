@@ -4,9 +4,9 @@ import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { asOfToday, findPlayer, requireUserId } from "./session";
-import { newStarter, STARTER_CLASSES } from "./starter";
+import { newStarter } from "./starter";
+import { openWorld, starterClasses, startPosition } from "./theWorld";
 import { totalLevelOf } from "./unlocks";
-import { START } from "./world";
 
 /** The signed-in player, as the screens show them. */
 export const me = query({
@@ -37,7 +37,10 @@ function dayFor(resetTime: string, timeZone: string) {
 /** The classes a new player can pick their first creature from (#48). */
 export const starterChoices = query({
   args: {},
-  handler: async () => STARTER_CLASSES.map(({ id, name, theme }) => ({ id, name, theme })),
+  handler: async () => {
+    await openWorld();
+    return starterClasses().map(({ id, name, theme }) => ({ id, name, theme }));
+  },
 });
 
 /**
@@ -64,8 +67,8 @@ export const create = mutation({
       day,
       energy: 0,
       quietMovesLeft: 0,
-      position: START,
-      visitedMaps: [mapKey(START)],
+      position: startPosition(),
+      visitedMaps: [mapKey(startPosition())],
       bossesBeaten: [],
       // Owning a creature is one way to discover its skills (D-75).
       discovered: Object.values(genes).map(({ skillId }) => ({ skillId, ex: false })),
