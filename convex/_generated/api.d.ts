@@ -31,6 +31,7 @@ import type * as creatureRegions from "../creatureRegions.js";
 import type * as creatures from "../creatures.js";
 import type * as crons from "../crons.js";
 import type * as discovery from "../discovery.js";
+import type * as disputed from "../disputed.js";
 import type * as draft from "../draft.js";
 import type * as draftSettings from "../draftSettings.js";
 import type * as draftShape from "../draftShape.js";
@@ -103,6 +104,7 @@ declare const fullApi: ApiFromModules<{
   creatures: typeof creatures;
   crons: typeof crons;
   discovery: typeof discovery;
+  disputed: typeof disputed;
   draft: typeof draft;
   draftSettings: typeof draftSettings;
   draftShape: typeof draftShape;

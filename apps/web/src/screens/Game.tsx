@@ -5,18 +5,24 @@ import {
   AppShell,
   Button,
   Card,
+  countUnread,
   CreatureSprite,
   DEFAULT_CLASS_PARTS,
   DEFAULT_DESTINATION,
+  NotificationsDrawer,
+  NotificationsPane,
   PageFrame,
   PixelIcon,
   playUiClick,
   useGlobalAudioWiring,
+  type NotificationView,
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
 import { FeedScreen } from "./FeedScreen";
+import { readNotifications } from "./keptIds";
+import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { SignInScreen } from "./SignInScreen";
@@ -76,56 +82,45 @@ export function ShrineLoadingScreen() {
   );
 }
 
-/** Picks the right screen: sign in, make a player, or play. */
-export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: string } = {}) {
-  const { isLoading, isAuthenticated } = useConvexAuth();
-  const [screen, setScreen] = useState(initialScreen);
-  const [starter, setStarter] = useState<Starter | null>(null);
-  const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
-  useOnlineSignal(isAuthenticated && Boolean(me));
-  useGlobalAudioWiring();
+export interface GameShellViewProps {
+  screen: string;
+  me: { energy: number; totalLevel: number; displayName: string };
+  notifications?: readonly NotificationView[];
+  notificationsOpen: boolean;
+  onNavigate: (id: string) => void;
+  onOpenNotifications: () => void;
+  onCloseNotifications: () => void;
+  onSelectNotification: (item: NotificationView) => void;
+  onMarkAllRead: () => void;
+}
 
-  const handleNavigate = (nextScreen: string) => {
-    if (nextScreen !== screen) {
-      playUiClick("tab");
-    }
-    setScreen(nextScreen);
-  };
-
-  if (!isLoading && !isAuthenticated) return <SignInScreen />;
-  if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
-  if (me === null) return <CreatePlayerScreen onMade={setStarter} />;
-  if (!me) return <ShrineLoadingScreen />;
-
+/** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsPane to live server notices. */
+export function GameShellView({
+  screen,
+  me,
+  notifications,
+  notificationsOpen,
+  onNavigate,
+  onOpenNotifications,
+  onCloseNotifications,
+  onSelectNotification,
+  onMarkAllRead,
+}: GameShellViewProps) {
+  const unreadCount = countUnread(notifications);
   const activeView =
     SCREENS[screen] ??
     (screen === "notifications" ? (
-      <Card tone="parchment" className="anc-core-notice-card">
-        <div className="anc-core-notice-card__head">
-          <span className="anc-core-notice-card__medallion" aria-hidden="true">
-            <PixelIcon name="bell" scale={2} />
-          </span>
-          <div>
-            <h2 className="anc-core-notice-card__title">Shrine Bell &amp; Notices</h2>
-            <p className="anc-core-notice-card__copy">
-              Objections and replies from your fellow travelers will ring here once honesty notices open. Meanwhile, every deed appears live in the Adventure Chronicle.
-            </p>
-          </div>
-        </div>
-        <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => handleNavigate("feed")}>
-            Open Adventure Chronicle
-          </Button>
-          <Button variant="secondary" onClick={() => handleNavigate("tasks")}>
-            Back to Quest Board
-          </Button>
-        </div>
-      </Card>
+      <NotificationsPane
+        title="Shrine Bell & Notices"
+        items={notifications}
+        onSelect={onSelectNotification}
+        onMarkAllRead={onMarkAllRead}
+      />
     ) : (
       <Card tone="stone" className="anc-core-notice-card">
         <p className="anc-core-notice-card__copy">This screen is not built yet.</p>
         <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => handleNavigate(DEFAULT_DESTINATION)}>
+          <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
             Return to Tasks
           </Button>
         </div>
@@ -135,13 +130,104 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
   return (
     <AppShell
       activeId={screen}
-      onNavigate={handleNavigate}
+      onNavigate={onNavigate}
+      onOpenNotifications={onOpenNotifications}
+      notificationsOpen={notificationsOpen}
       fullBleed={screen === "world"}
-      status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}
+      status={{
+        energy: me.energy,
+        totalLevel: me.totalLevel,
+        displayName: me.displayName,
+        unreadCount: unreadCount > 0 ? unreadCount : undefined,
+      }}
     >
       <CoreScreenStyles />
       <EndedFights />
       {activeView}
+      <NotificationsDrawer
+        open={notificationsOpen}
+        onClose={onCloseNotifications}
+        items={notifications}
+        onSelect={onSelectNotification}
+        onMarkAllRead={onMarkAllRead}
+      />
     </AppShell>
+  );
+}
+
+/** Picks the right screen: sign in, make a player, or play. */
+export function Game({
+  initialScreen = DEFAULT_DESTINATION,
+  initialNotificationsOpen = false,
+}: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const [screen, setScreen] = useState(initialScreen);
+  const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
+  const [starter, setStarter] = useState<Starter | null>(null);
+  const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
+  const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
+  const readIds = readNotifications.useIds();
+  useOnlineSignal(isAuthenticated && Boolean(me));
+  useGlobalAudioWiring();
+
+  if (!isLoading && !isAuthenticated) return <SignInScreen />;
+  if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
+  if (me === null) return <CreatePlayerScreen onMade={setStarter} />;
+  if (!me) return <ShrineLoadingScreen />;
+
+  const notifications = notificationsFromFeed(feed, readIds);
+
+  const handleNavigate = (nextScreen: string) => {
+    if (nextScreen === "notifications") {
+      if (!notificationsOpen) {
+        playUiClick("tab");
+      }
+      setNotificationsOpen(true);
+      return;
+    }
+    if (nextScreen !== screen) {
+      playUiClick("tab");
+    }
+    setNotificationsOpen(false);
+    setScreen(nextScreen);
+  };
+
+  const handleToggleNotifications = () => {
+    playUiClick(notificationsOpen ? "back" : "tab");
+    setNotificationsOpen((was) => !was);
+  };
+
+  const handleCloseNotifications = () => {
+    if (notificationsOpen) {
+      playUiClick("back");
+    }
+    setNotificationsOpen(false);
+  };
+
+  const handleSelectNotification = (item: NotificationView) => {
+    playUiClick("tab");
+    readNotifications.add(item.id);
+    setNotificationsOpen(false);
+    setScreen(destinationForNotification(item));
+  };
+
+  const handleMarkAllRead = () => {
+    if (!notifications) return;
+    playUiClick("soft");
+    readNotifications.addMany(notifications.map((item) => item.id));
+  };
+
+  return (
+    <GameShellView
+      screen={screen}
+      me={me}
+      notifications={notifications}
+      notificationsOpen={notificationsOpen}
+      onNavigate={handleNavigate}
+      onOpenNotifications={handleToggleNotifications}
+      onCloseNotifications={handleCloseNotifications}
+      onSelectNotification={handleSelectNotification}
+      onMarkAllRead={handleMarkAllRead}
+    />
   );
 }

@@ -80,7 +80,10 @@ export default defineSchema({
     energy: v.number(),
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
-  }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+  })
+    .index("by_player_task_period", ["playerId", "taskId", "period"])
+    // For the disputed percentage (card #504), which only looks at the last days.
+    .index("by_player_logged", ["playerId", "loggedAt"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({

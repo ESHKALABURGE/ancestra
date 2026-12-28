@@ -53,6 +53,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "challenges.withdraw": ["challengeId"],
   "creatures.list": [],
   "creatures.rename": ["creatureId", "name"],
+  "disputed.mine": [],
+  "disputed.ofPlayer": ["playerId"],
   "draft.check": [],
   "draft.leave": [],
   "draft.mine": [],
