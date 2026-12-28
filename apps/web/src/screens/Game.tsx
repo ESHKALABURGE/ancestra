@@ -13,6 +13,8 @@ import {
   NotificationsPane,
   PageFrame,
   PixelIcon,
+  playUiClick,
+  useGlobalAudioWiring,
   type NotificationView,
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
@@ -166,6 +168,7 @@ export function Game({
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
   useOnlineSignal(isAuthenticated && Boolean(me));
+  useGlobalAudioWiring();
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
@@ -174,16 +177,35 @@ export function Game({
 
   const notifications = notificationsFromFeed(feed, readIds);
 
-  const handleNavigate = (id: string) => {
-    if (id === "notifications") {
+  const handleNavigate = (nextScreen: string) => {
+    if (nextScreen === "notifications") {
+      if (!notificationsOpen) {
+        playUiClick("tab");
+      }
       setNotificationsOpen(true);
       return;
     }
+    if (nextScreen !== screen) {
+      playUiClick("tab");
+    }
     setNotificationsOpen(false);
-    setScreen(id);
+    setScreen(nextScreen);
+  };
+
+  const handleToggleNotifications = () => {
+    playUiClick(notificationsOpen ? "back" : "tab");
+    setNotificationsOpen((was) => !was);
+  };
+
+  const handleCloseNotifications = () => {
+    if (notificationsOpen) {
+      playUiClick("back");
+    }
+    setNotificationsOpen(false);
   };
 
   const handleSelectNotification = (item: NotificationView) => {
+    playUiClick("tab");
     readNotifications.add(item.id);
     setNotificationsOpen(false);
     setScreen(destinationForNotification(item));
@@ -191,6 +213,7 @@ export function Game({
 
   const handleMarkAllRead = () => {
     if (!notifications) return;
+    playUiClick("soft");
     readNotifications.addMany(notifications.map((item) => item.id));
   };
 
@@ -201,8 +224,8 @@ export function Game({
       notifications={notifications}
       notificationsOpen={notificationsOpen}
       onNavigate={handleNavigate}
-      onOpenNotifications={() => setNotificationsOpen((was) => !was)}
-      onCloseNotifications={() => setNotificationsOpen(false)}
+      onOpenNotifications={handleToggleNotifications}
+      onCloseNotifications={handleCloseNotifications}
       onSelectNotification={handleSelectNotification}
       onMarkAllRead={handleMarkAllRead}
     />

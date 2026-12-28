@@ -65,6 +65,7 @@ export { DEMO_SKILL_LEVELS } from "./skillLevels.demo";
 export {
   CreatureLayers,
   snapScale,
+  toCoord,
   toPixel,
   type CreatureAnimation,
   type CreatureFacing,
@@ -75,6 +76,8 @@ export {
   ROOT_CLASS_IDS,
   CREATURE_CLASS_IDS,
   CREATURE_PART_SLOTS,
+  CREATURE_ART_CANVAS_SIZE,
+  CREATURE_PART_CANVAS_SIZE,
   CREATURE_Z_ORDER,
   CLASS_META,
   PART_SLOT_META,
@@ -86,6 +89,8 @@ export {
   resolveCreatureShadowPath,
   resolveCreatureBodyPath,
   resolveCreaturePartPath,
+  resolveCreatureArmLeftPath,
+  resolveCreatureArmRightPath,
   resolveCreatureMantleBackPath,
   buildCreatureLayers,
   type RootClassId,
@@ -98,7 +103,12 @@ export {
   type ClassSocketMap,
   type CreaturePartSpec,
 } from "./creatureRegistry";
-export { CreatureSprite, type CreatureSpritePart, type CreatureSpriteProps } from "./CreatureSprite";
+export {
+  CreatureSprite,
+  resolveCreatureFallbackLayers,
+  type CreatureSpritePart,
+  type CreatureSpriteProps,
+} from "./CreatureSprite";
 export { CreatureAvatar, type CreatureAvatarProps, type CreatureAvatarSize } from "./CreatureAvatar";
 export {
   SkillVfx,
@@ -120,6 +130,21 @@ export {
   type RegionModifierBannerProps,
 } from "./RegionModifierBanner";
 export { ClassBadge, type ClassBadgeProps, type ClassBadgeSize } from "./ClassBadge";
+export {
+  ErrorPage,
+  ErrorPageView,
+  ERROR_PAGE_TEXT,
+  ERROR_GLYPH_ROWS,
+  ERROR_GLYPH_GRID,
+  copyErrorDetails,
+  errorDetailsText,
+  glyphRowsFor,
+  type ClipboardLike,
+  type ErrorCopyState,
+  type ErrorPageAudience,
+  type ErrorPageProps,
+  type ErrorPageViewProps,
+} from "./ErrorPage";
 export { RpgModal, type RpgModalProps, type RpgModalSize } from "./RpgModal";
 export {
   NotificationsPane,
@@ -141,6 +166,24 @@ export {
   type NotificationsDrawerProps,
   type NotificationsPaneProps,
 } from "./NotificationsPane";
+export {
+  HowToPlayGuide,
+  GuideTriggerIcon,
+  GUIDE_TABS,
+  DAILY_LOOP_STEPS,
+  CLASS_ADVANTAGE_CIRCLE,
+  nextGuideTabId,
+  prevGuideTabId,
+  isGuideEscapeKey,
+  attachGuideEscape,
+  type GuideTabId,
+  type GuideTip,
+  type GuideTab,
+  type GuideKeyEventLike,
+  type GuideKeydownHostLike,
+  type HowToPlayGuideProps,
+} from "./HowToPlayGuide";
+export { howToPlayCss } from "./howToPlayStyles";
 export {
   RpgField,
   RpgInput,

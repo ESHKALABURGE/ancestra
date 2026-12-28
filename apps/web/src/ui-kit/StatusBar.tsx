@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
+import { GuideTriggerIcon } from "./HowToPlayGuide";
 import { PixelIcon } from "./PixelIcon";
 import { SoundToggleButton } from "./audio";
 
@@ -68,6 +69,9 @@ export interface StatusBarProps {
   displayName?: string;
   /** Current destination id; marks the bell or the profile chip as the open page. */
   activeId?: string;
+  /** Whether the How to Play guide dialog is currently open. */
+  guideOpen?: boolean;
+  onOpenGuide?: () => void;
   onOpenNotifications?: () => void;
   onOpenProfile?: () => void;
   className?: string;
@@ -75,7 +79,8 @@ export interface StatusBarProps {
 
 /**
  * Top-right header strip (screens.md §3): Daily Energy with reset countdown, Total Level pill,
- * notifications bell, profile chip. It only shows numbers it is given; it never calculates them.
+ * sound toggle, How to Play guide trigger, notifications bell, profile chip.
+ * It only shows numbers it is given; it never calculates them.
  */
 export function StatusBar({
   energy,
@@ -84,6 +89,8 @@ export function StatusBar({
   unreadCount,
   displayName,
   activeId,
+  guideOpen = false,
+  onOpenGuide,
   onOpenNotifications,
   onOpenProfile,
   className,
@@ -106,6 +113,18 @@ export function StatusBar({
         <span className="anc-status__label">Total Lv</span> <span className="anc-status__num">{formatCount(totalLevel)}</span>
       </Badge>
       <StatusSoundToggle compact className="anc-status__sound" />
+      <button
+        type="button"
+        className="anc-guide-btn anc-status__guide"
+        aria-label="How to Play guide"
+        aria-haspopup="dialog"
+        aria-expanded={guideOpen}
+        title="How to Play"
+        onClick={onOpenGuide}
+      >
+        <GuideTriggerIcon />
+        <span className="anc-guide-btn__label">Guide</span>
+      </button>
       <button
         type="button"
         className="anc-iconbtn"
