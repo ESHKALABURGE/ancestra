@@ -10,7 +10,7 @@ summary: Everything built so far is the practice world. Just before launch an AI
 
 ## Decision
 
-**This is a proposal.** Justin and Jasper chose the direction, and it changes things the whole group agreed on. All four settle it in one sitting after we have played (#507), together with the limits the AI works inside. Until then every earlier decision stands, and the generator does not run. Building the parts that are useful either way can start.
+**This is a proposal.** Justin and Jasper chose the direction, and it changes things the whole group agreed on. All four settle it in one sitting before the generator runs (#507), together with the limits the AI works inside. Until then every earlier decision stands, and the generator does not run. Building the parts that are useful either way can start.
 
 Everything in the game today is the **practice world**. We build, test and tune on it in the open. Just before launch, an AI generates the **Season 1 world** in one separate session, inside public limits, and saves it sealed. An automatic check reports only pass or fail.
 
@@ -35,4 +35,4 @@ It builds on the blind rebalance from the merge review of round #359 and on the 
 
 ## Why
 
-The four players are also the four designers. By launch they would know every rare skill, every map and where the boss stands, and most of the fun of discovering them would be gone. The trade-off is that no person will have played the final world before launch, so the practice world has to be played properly first, and the automatic check has to be strict.
+The four players are also the four designers. By launch they would know every rare skill, every map and where the boss stands, and most of the fun of discovering them would be gone. The trade-off is that no person will have played the final world before launch, so the automatic check has to be strict, and small patches fix what it misses while we play.

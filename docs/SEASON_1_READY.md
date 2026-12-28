@@ -1,58 +1,68 @@
 # Ready for Season 1 (`docs/SEASON_1_READY.md`)
 
-**The line:** when everything below is true, the seed generator runs (`docs/design/season-seed.md`) and Season 1 can open.
+**The date:** the real game opens on **1 January 2027**. The seed generator (`docs/design/season-seed.md`) runs before that day. There is no long test season first. We find what is left while we play, and fix it with small patches all through Season 1.
 
-Every line has one owner and its cards. Work on #513, #514, #517, #518, #519 and #520 starts once all four have agreed on this list. Whether a card is finished is on the board, not here (`D-58`).
+**The line:** when everything marked **Seed** is true, the generator runs. When everything marked **Opening** is true too, the game opens. Do the Seed lines first.
+
+Every line has one owner and its cards. Whether a card is finished is on the board, not here (`D-58`).
 
 ## Justin: real life, battles and the seed
 
-| Done when | Cards |
-|---|---|
-| The five skills and the quests are in the game with their real tasks, XP and energy | #14, #16, #76, #77, #78, #79, #80, #81, #82, #83, #84, #89, #502 |
-| The agreed unlock levels and the disputed percentage work | #503, #504 |
-| Region 2 has a practice boss, and the boss limits are set | #505, #357 |
-| No trial values are left in battles and breeding. For example, every egg takes 24 hours today, and rare parents should make it longer | #519 |
-| The numbers are tuned after we have played | #137, #138 |
-| Skills, maps and wild creatures can be sealed like the boss | #520 |
-| The generator and its automatic check work: it has made one throwaway world on the test site, rare art included, and an AI has played that world from sign-up to tournament with nothing left that blocks the launch | #518 |
-| All four have agreed on the rules that feed the generator | #507 |
+| Before | Done when | Cards |
+|---|---|---|
+| Seed | No trial values are left in battles and breeding. For example, every egg takes 24 hours today, and rare parents should make it longer | #519 |
+| Seed | Region 2 has a practice boss, and the boss limits are set | #505, #357 |
+| Seed | The battle, capture and breeding numbers are tuned, with fights played by the computer and what we have seen so far | #138 |
+| Seed | All four have agreed on the rules that feed the generator | #507 |
+| Seed | Skills, maps and wild creatures can be sealed like the boss | #520 |
+| Seed | The generator and its automatic check work: it has made one throwaway world on the test site, rare art included, and an AI has played that world from sign-up to tournament with nothing left that blocks the launch | #518 |
+| Opening | The five skills and the quests are in the game with their real tasks, XP and energy | #14, #16, #76, #77, #78, #79, #80, #81, #82, #83, #84, #89, #502 |
+| Opening | The agreed unlock levels and the disputed percentage work | #503, #504 |
+| Opening | The XP, energy and cost numbers are checked together once the real tasks are in | #137 |
 
 ## Jasper: everything a player sees
 
-| Done when | Cards |
-|---|---|
-| The tasks, breeding, notifications and profile screens are finished on a laptop | #87, #117, #122, #123, #124 |
-| Every screen is finished on a phone | #169, #170, #171, #172, #173, #174, #175, #176 |
-| The map tiles are drawn, and a skill's origin shows on its card | #294, #501 |
-| The error page is designed, for laptop and phone | #510 |
-| The screens draw the world the server sends, with nothing about it written into them | #513 |
-| The recipe for the rare art is written, and Jasper has tried it on the practice world | #517 |
-| A new player can read a short guide on how to play (agreed in the merge review of 27 December) | #514 |
+| Before | Done when | Cards |
+|---|---|---|
+| Seed | The style of the creatures is decided and written down, and the seven bodies are drawn in it | #523 |
+| Seed | The 150 body parts are drawn in that style | #524 |
+| Seed | The recipe for the rare art is written in that style, and Jasper has tried it on the practice world | #525 |
+| Seed | The screens draw the world the server sends, with nothing about it written into them | #522 |
+| Seed | The map tiles are drawn | #294 |
+| Opening | The breeding, notifications and profile screens are finished on a laptop | #117, #122, #123, #124 |
+| Opening | Every screen is finished on a phone | #169, #170, #171, #172, #173, #174, #175, #176 |
+| Opening | The error page is designed, for laptop and phone | #510 |
+| Opening | A skill's origin shows on its card | #501 |
+| Opening | A new player can read a short guide on how to play | #526 |
+
+**The art is Jasper's call.** The order of Jasper's Seed lines, and what the seed needs from them, is in `docs/design/season-seed.md` section 5.
 
 ## Kristian: the live game
 
-| Done when | Cards |
-|---|---|
-| The live site works with its own database, and the key for sealed files is on it | #141 |
-| The live game is backed up every day, stored pictures included, and a backup has been brought back | #382 |
-| The fight rate fits a 3-month season | #380 |
-| No XP, energy or cost number is written outside the economy file | #139 |
-| A crash shows an error page instead of a blank screen, and an error on the live site is saved privately so that we can fix it | #509, #511 |
+| Before | Done when | Cards |
+|---|---|---|
+| Seed | The live site works with its own database, and the key for sealed files is on it | #141 |
+| Seed | The fight rate fits a 3-month season | #380 |
+| Opening | The live game is backed up every day, stored pictures included, and a backup has been brought back | #382 |
+| Opening | No XP, energy or cost number is written outside the economy file | #139 |
+| Opening | A crash shows an error page instead of a blank screen, and an error on the live site is saved privately so that we can fix it | #509, #511 |
+| Opening | Players see when their energy resets | #528 |
+| Opening | Only people we invite can sign up on the live site | #529 |
 
 ## Jason: creatures
 
-| Done when | Cards |
-|---|---|
-| A skill can carry its origin story | #500 |
-| Jason has agreed on the rules for the generated skills, together with the others | #507 |
+| Before | Done when | Cards |
+|---|---|---|
+| Seed | A skill can carry its origin story | #500 |
+| Seed | Jason has agreed on the rules for the generated skills, together with the others | #507 |
 
 ## Good to have, but Season 1 does not wait for it
 
-The theme song (#494), the test server updating itself (#506) and the laptop steps (#74).
+The theme song (#494), the sounds in the live screens (#527), the test server updating itself (#506) and the laptop steps (#74). They are on the list, so their owners may build them.
 
 ## The card lock
 
-It starts once all four have agreed on this list.
+It starts once all four have agreed on this list. Work on the cards above does not have to wait for it.
 
 - **A new card is made only if Season 1 cannot open without it:** the game breaks, progress is lost, someone can cheat, a secret leaks, or a line above cannot be finished. It says which of these it is.
 - **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label, no owner and nobody assigned. This includes follow-ups that other rules ask for.
@@ -61,16 +71,16 @@ It starts once all four have agreed on this list.
 - **Every version 1 card has one owner, who is also the one person assigned to it on GitHub.** This includes the cards where all four decide together: the owner prepares it and makes sure it gets settled.
 - **Playing together needs no card.** We keep playing on the test site.
 
-## Why nothing else changes in the meantime
+## What is frozen, and when
 
-**The generator needs fixed ground.** It builds a world that fits the exact rules of that moment, and tests it with thousands of fights. If a rule changes later, that world may be unfair or broken, and nobody would notice, because nobody has seen it.
+**The generator needs fixed ground.** It builds a world that fits the exact rules of that moment, and tests it with thousands of fights. If a rule changes between the seed and the opening, that world may be unfair or broken, and nobody would notice, because nobody has seen it.
 
 | When | What is frozen |
 |---|---|
-| From the card lock until the seed runs | No new features. Only this list is finished, the last tuning of the numbers included |
-| From the seed run until Season 1 opens | Nothing that changes how fights, creatures, maps or energy work. Only repairs of things that are broken |
-| While Season 1 is open | Screens and other safe work may change. A change to how fights, creatures or maps work has to pass the generator's check against the sealed world first, or it waits for a next world |
+| From the card lock until the seed runs | No new features. Only this list is finished |
+| From the seed run until Season 1 opens | How fights, creatures, maps and energy prices work, and the style, sizes and attachment points of the creature art. Repairs, and the Opening lines above, go on |
+| While Season 1 is open | Nothing is frozen for good. Small patches go in all the time, each one tested first. A patch that touches fights, creatures or maps also passes the generator's check against the sealed world |
 
 ## After the line
 
-The AI generates the Season 1 world and seals it, it goes on the live site, and all four sign up.
+Before 1 January the AI generates the Season 1 world and seals it, it goes on the live site, and all four sign up. "Season 1" is only a name: calling the first world "Season 0" is fine too, if the group prefers that.
