@@ -39,7 +39,7 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | Piece | What it is for |
 |---|---|
 | `AppShell` | Signed-in app frame: skip link, carved-timber header with `StatusBar`, 5-destination menu with pixel icons (`APP_MENU`), main area. `focusMode` hides navigation during battle/draft. |
-| `StatusBar` | Header HUD strip: Energy and reset countdown, Total Level, notifications bell with unread count (`99+` cap), profile chip. |
+| `StatusBar` | Header HUD strip: Energy and reset countdown, Total Level, compact `SoundToggleButton`, notifications bell with unread count (`99+` cap), profile chip. |
 | `PixelIcon` | Crisp 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`, all 6 classes + `wanderyn`, 5 body parts, `mystery`, `sparkle`, `region`, `close`) at 1×, 2×, or 3×. |
 | `PageFrame` | Every screen's outer frame: header, navigation, main area. |
 | `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Timber bottom dock on phone, top bar on tablet, left sidebar on laptop. |
@@ -58,6 +58,7 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 | `RegionModifierBanner` | Ornate Daylight Shrine plaque announcing active region class modifiers (`#196`, `D-76`). |
 | `RpgModal` | Carved-timber & parchment accessible modal dialog (`role="dialog"`, Escape & backdrop dismissal). |
 | `RpgInput` / `RpgSelect` / `RpgTextarea` / `RpgField` | Recessed parchment form controls with labels, hints, and `role="alert"` error messaging. |
+| `audio/` (`SoundToggleButton`, `ancestraAudio`, `playCardHover`, `playCardSelect`, `useAmbientScene`, `playTurnStart`, `playTargetLock`, `playCountdownTick`, `playBattleOutcome`, `playCapturePulse`) | Zero-dependency procedural Web Audio synthesizer with warm lowpass + limiter bus, persistent `localStorage` mute/volume/ambient state, pentatonic card hover foley, 7 elemental class select signatures + EX shimmer, mystery `?` inspect chime, toggleable biome & PvP Colosseum ambient beds, and PvE/PvP turn/target/timer/outcome/capture cues (`#480`). |
 | `creatureRegistry.ts` | `CREATURE_Z_ORDER`, `CREATURE_SOCKETS`, `CLASS_META`, `PART_SLOT_META`, `buildCreatureLayers`, and asset path resolvers. |
 | `tokens.ts` | Colours, spacing, fonts (`Cinzel`, `Silkscreen`, `Nunito`), breakpoints, and CSS custom property generator. |
 
