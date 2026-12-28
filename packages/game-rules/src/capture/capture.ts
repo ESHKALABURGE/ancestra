@@ -14,8 +14,8 @@ export type HintWord = (typeof HINT_WORDS)[number];
 
 export interface CaptureSettings {
   /**
-   * The base chance for each capture difficulty level (2).
-   * STAND-IN for card #47: the level names here are made up until Jason names the real ones.
+   * The base chance for each capture difficulty level (2). The levels are Jason's (creatures.md section 5), and
+   * ./capture-level.ts works out which one a creature has.
    */
   baseChance: Readonly<Record<string, number>>;
   /** No capture is ever more likely than this, whatever is spent (3). It must be below 1. */

@@ -123,8 +123,7 @@ export type LeaveRefusal = "started" | "finished" | "cancelled" | "notIn" | "ope
  * Why this player may not leave right now, or null when they may. A player can leave until the tournament
  * is started. After that they concede their matches or vote to cancel it (3.2, 3.3).
  *
- * STAND-IN, not a decision. The design does not say what happens when the player who opened a tournament
- * leaves it. Only they can start it (3.2), so here they cannot leave: they cancel it instead.
+ * The player who opened it cannot leave, because only they can start it. They cancel it instead (3.2).
  */
 export function leaveRefusal<Player extends string>(tournament: TournamentNow<Player>, playerId: Player): LeaveRefusal | null {
   const closed = notOpen(tournament);
@@ -360,9 +359,8 @@ interface Tier<Player extends string> {
  * `results` are the group matches that are over, in any order. Players level on points and on everything
  * else come in the order they joined, which says nothing about who is ahead.
  *
- * STAND-IN, not a decision. The design does not say what a group match counts as when nobody won it, which
- * happens only when both players forfeited at the same moment. Here neither gets a point, it counts as a
- * match played and not won for both, and it is not played again. "A forfeit counts as losing every creature"
+ * Nobody wins a group match only when both players forfeit at the same moment. Neither gets a point, it counts as
+ * a match played and not won for both, and it is not played again (3.3). "A forfeit counts as losing every creature"
  * applies to both of them, so the knockout difference of each is unchanged by it.
  *
  * With two entrants there is no group stage (3.1), so nobody is ranked: both are at the top, level, and go
@@ -575,9 +573,8 @@ export const groupStageComplete = (fixtures: readonly FixtureNow[]): boolean =>
  *   between the top two. With two entrants the final is due at once.
  * - When a match of the final is over, the champion is whoever has won enough of the final's matches.
  *
- * STAND-IN, not a decision. The design does not say what happens when nobody wins a match of the final,
- * which happens only when both finalists forfeited at the same moment. A tournament must have a champion
- * (3.5), so here that match counts for neither and another match of the final is added.
+ * Nobody wins a match of the final only when both finalists forfeit at the same moment. That match counts for
+ * neither and is played again, because a tournament must have a champion (3.3).
  */
 export function nextStep<Player extends string>(
   entrantIds: readonly Player[],

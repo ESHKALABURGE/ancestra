@@ -7,6 +7,7 @@ import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { finishFight, openFight } from "./fightEnd";
 import schema from "./schema";
 
 /** An empty test database with the login service in it. */
@@ -76,6 +77,16 @@ export async function newPlayerWithNothing(t: ReturnType<typeof emptyGame>, user
   });
   return person;
 }
+
+/**
+ * Ends this player's open fight as a win, the way a won battle ends one, without playing it: for tests about what
+ * comes after a fight. Nothing in the game can do this.
+ */
+export const winOpenFight = (t: ReturnType<typeof emptyGame>, username: string) =>
+  t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
+    await finishFight(ctx, player, (await openFight(ctx, player._id))!, "win", "played");
+  });
 
 /** Gives a player with no other XP enough running XP to have exactly this total level. */
 export async function setTotalLevel(t: ReturnType<typeof emptyGame>, username: string, total: number) {

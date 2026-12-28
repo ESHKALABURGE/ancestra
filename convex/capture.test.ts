@@ -9,7 +9,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { BattleView } from "./battles";
 import type { CaptureView } from "./capture";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, winOpenFight } from "./test.setup";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -429,10 +429,10 @@ test("only a fight that was won as a real battle offers anything", async () => {
   await boss.t.run((ctx) => ctx.db.patch(boss.encounterId, { kind: "boss", encounterRef: "region-2-boss" }));
   await offersNothing(boss, NOTHING_TO_CAPTURE);
 
-  // A fight the walking stand-in won: there was no battle, so there are no wild creatures.
-  const standIn = await inAFight({ table: "no-such-table" });
-  expect(await standIn.person.mutation(api.fights.fight, {})).toBe("win");
-  await offersNothing(standIn, NOTHING_TO_CAPTURE);
+  // A win with no battle behind it, which nothing in the game can make: there are no wild creatures.
+  const unplayed = await inAFight({ table: "no-such-table" });
+  await winOpenFight(unplayed.t, unplayed.name);
+  await offersNothing(unplayed, NOTHING_TO_CAPTURE);
 });
 
 test("the same seed gives the same captures", async () => {

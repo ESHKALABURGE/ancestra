@@ -119,6 +119,8 @@ Each wild creature in an encounter table has one **style**. The style says what 
 | **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
 
 - If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
+- **Which attack:** when it attacks, it uses its strongest ready skill on that enemy. The hits, burn and poison written on the skill all count, a burn or a poison with everything it does over its turns.
+- **Which help:** a Guardian helps any ally that has lost Health, the one with the smallest share left first. With more than one way to help it picks Heal, then Shield, then Recovery. A Disruptor picks Stun, then Speed down.
 - A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
 - The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
 - More styles can be added later as data.
@@ -298,7 +300,7 @@ The EX version of a skill is discovered separately, in the same two ways.
 - **Kristian:** each player has a saved list of discovered parts. That is new saved data, so it goes through the shared data shapes (#33).
 - **The server never sends a hidden card to the browser.** It sends "?" in its place, so the text cannot be read out of the page.
 - **Jasper:** how a "?" card looks, in a fight and in the collection.
-- **Jason:** whether any parts are known to everyone from the start, beyond each player's starter.
+- **Nobody knows any skill from the start,** beyond those of their own first creature.
 
 ### 5.5 Checked for abuse
 
@@ -376,7 +378,7 @@ A skill has:
 
   The EX version has the same combo.
 
-**Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
+**Waits and the plain attack** (Jason's, `docs/design/creatures.md` sections 4.2 and 4.3, #24): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. The waits are settings.
 
 ### 7.3 Rules the battle system applies
 

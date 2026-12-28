@@ -148,7 +148,7 @@ This builds on section 1.2. The mutation chance per slot now has two inputs:
 
 How much each input adds is a setting. What a mutation can do is unchanged: the same class, the same tier or lower, and never a rare skill.
 
-Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. The number stays hidden.
+Before breeding, the player sees **one word** for the mutation chance: **Low, Medium or High**. Low is under 5%, Medium is from 5% to under 9%, and High is 9% or more. The number stays hidden.
 
 ### 3.3 Five nests
 
@@ -165,7 +165,7 @@ Before breeding, the player sees **one word** for the mutation chance: **Low, Me
 - It scales with **how rare the two parents' genes are**. If all ten are of the commonest level the egg takes 24 hours. If all ten are of the rarest level it takes 72 hours. In between it is in proportion. Both ends are settings.
 - It is worked out from the parents' genes, which the player can see, and not from the egg's. So the timer never gives away what is inside.
 - The exact time is shown before the player pays.
-- The rarity levels are Jason's (#136). Until they exist every egg takes 24 hours.
+- The rarity levels are Jason's (`docs/design/creatures.md` section 8): Common, Uncommon and Rare. A pair with ten uncommon genes takes 48 hours, and each rare gene in place of a common one adds almost 5 hours.
 - Nothing shortens the timer. It pauses while breeding is locked (`D-68`).
 
 ### 3.5 What it costs
