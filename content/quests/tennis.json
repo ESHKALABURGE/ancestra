@@ -5,6 +5,6 @@
     { "id": "tennis-first-new-opponent", "lifeSkillId": "tennis", "label": "First match against somebody new", "whatCounts": "At least one person on the other side you had never played.", "opensAtLevel": 10 },
     { "id": "tennis-first-new-court", "lifeSkillId": "tennis", "label": "First match on a new court", "whatCounts": "Any place where you had never played a match. It does not have to be a real court.", "opensAtLevel": 20 },
     { "id": "tennis-first-organised", "lifeSkillId": "tennis", "label": "First organised match", "whatCounts": "A club, a league, a tournament or a day somebody set up. The size does not matter.", "opensAtLevel": 30 },
-    { "id": "tennis-goal-beat-someone-better", "lifeSkillId": "tennis", "label": "Beat someone better than you", "whatCounts": "Somebody who usually beats you. One set is enough.", "opensAtLevel": 20, "goal": true }
+    { "id": "tennis-goal-higher-class", "lifeSkillId": "tennis", "label": "Win a tournament in a higher class", "whatCounts": "Singles only. The class is the next one up for you.", "opensAtLevel": 30, "goal": true }
   ]
 }

@@ -5,6 +5,6 @@
     { "id": "golf-first-par", "lifeSkillId": "golf", "label": "First par", "whatCounts": "Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too.", "opensAtLevel": 10 },
     { "id": "golf-first-new-course", "lifeSkillId": "golf", "label": "First round in a new place", "whatCounts": "At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself.", "opensAtLevel": 20 },
     { "id": "golf-first-birdie", "lifeSkillId": "golf", "label": "First birdie", "whatCounts": "Any hole in one shot under par, on a course or a simulator.", "opensAtLevel": 30 },
-    { "id": "golf-goal-break-100", "lifeSkillId": "golf", "label": "First time under 100", "whatCounts": "18 holes in 99 shots or fewer. A simulator counts.", "opensAtLevel": 20, "goal": true }
+    { "id": "golf-goal-break-90", "lifeSkillId": "golf", "label": "First month with 3 rounds under 90", "whatCounts": "18 holes in 89 shots or fewer, three times in one month. A simulator counts. Rounds from before this opened count too.", "opensAtLevel": 30, "goal": true }
   ]
 }

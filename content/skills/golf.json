@@ -6,14 +6,14 @@
     { "id": "golf-putting", "lifeSkillId": "golf", "activity": "Practice", "branch": "Putting", "label": "Practiced putting", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "golf-9-holes", "lifeSkillId": "golf", "activity": "Round", "label": "Played 9 holes", "rhythm": "daily", "opensAtLevel": 1, "perWeek": 2 },
     { "id": "golf-18-holes", "lifeSkillId": "golf", "activity": "Round", "label": "Played 18 holes", "rhythm": "daily", "opensAtLevel": 5, "perWeek": 2 },
-    { "id": "golf-broke-110", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 110", "rhythm": "daily", "opensAtLevel": 10, "perWeek": 2 },
-    { "id": "golf-broke-100", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 100", "rhythm": "daily", "opensAtLevel": 20, "perWeek": 2 },
-    { "id": "golf-broke-95", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 95", "rhythm": "daily", "opensAtLevel": 30, "perWeek": 2 },
-    { "id": "golf-broke-90", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 90", "rhythm": "daily", "opensAtLevel": 40, "perWeek": 2 },
-    { "id": "golf-broke-85", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 85", "rhythm": "daily", "opensAtLevel": 50, "perWeek": 2 },
-    { "id": "golf-week-2", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 2 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 2, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-110", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85"] },
-    { "id": "golf-week-3", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 3 days this week", "rhythm": "weekly", "opensAtLevel": 20, "days": 3, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-110", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85"] },
-    { "id": "golf-month-6", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 6 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 6, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-110", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85"] },
-    { "id": "golf-month-10", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 10 days this month", "rhythm": "monthly", "opensAtLevel": 20, "days": 10, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-110", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85"] }
+    { "id": "golf-broke-100", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 100", "rhythm": "daily", "opensAtLevel": 10, "perWeek": 2 },
+    { "id": "golf-broke-95", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 95", "rhythm": "daily", "opensAtLevel": 15, "perWeek": 2 },
+    { "id": "golf-broke-90", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 90", "rhythm": "daily", "opensAtLevel": 20, "perWeek": 2 },
+    { "id": "golf-broke-85", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 85", "rhythm": "daily", "opensAtLevel": 30, "perWeek": 2 },
+    { "id": "golf-broke-80", "lifeSkillId": "golf", "activity": "Round", "label": "Broke 80", "rhythm": "daily", "opensAtLevel": 45, "perWeek": 2 },
+    { "id": "golf-week-2", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 2 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 2, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85", "golf-broke-80"] },
+    { "id": "golf-week-3", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 3 days this week", "rhythm": "weekly", "opensAtLevel": 20, "days": 3, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85", "golf-broke-80"] },
+    { "id": "golf-month-6", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 6 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 6, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85", "golf-broke-80"] },
+    { "id": "golf-month-10", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 10 days this month", "rhythm": "monthly", "opensAtLevel": 20, "days": 10, "counts": ["golf-range", "golf-9-holes", "golf-18-holes", "golf-broke-100", "golf-broke-95", "golf-broke-90", "golf-broke-85", "golf-broke-80"] }
   ]
 }

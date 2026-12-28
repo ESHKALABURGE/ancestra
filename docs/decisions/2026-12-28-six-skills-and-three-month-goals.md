@@ -12,12 +12,13 @@ summary: Strength joins as the sixth real-life skill, and the tasks of the other
 
 **Proposed by Justin. It counts once all four agree,** because version 1 was locked with five skills.
 
-- **Every skill has one goal for three months:** a first half marathon, beating someone better than you at tennis, a first round of golf under 100, a week with enough sleep, water, steps and healthy food, a week without takeout, and a month with 12 workouts. The goal is the last quest of the skill and pays 300 XP. It opens at level 20, in week 4 of average weeks. The half marathon opens at level 40, in week 10.
+- **Every skill has one goal for three months:** a first half marathon, winning a singles tennis tournament in the next class up, a month with 3 rounds of golf under 90, a week with enough sleep, water, steps and healthy food, a week without takeout, and a month with 12 workouts. The goal is the last quest of the skill and pays 300 XP. It opens at level 20, in week 4 of average weeks. Tennis and Golf open theirs at level 30, in week 6 and 7, and the half marathon opens at level 40, in week 10.
 - **Strength is the sixth skill,** with weights or your own body, at a gym or at home. A workout comes in three sizes and you tick one a day: full body pays most, then a push, pull or leg day, then one muscle group. Pull-ups and push-ups are separate. Nobody writes down kilos, sets or repetitions, and there is no task for doing better than last time, because nobody can check it. A gym selfie is the proof.
 - **Tasks open at level 1, 5, 10, 15 and so on,** which is easy to remember. A harder step pays more XP and more energy. This replaces "the same energy" and "115 in every skill".
 - **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, or 100 for each of the four habits in Survival. No weekly goal asks for more than 5 days, so rest never costs XP. Most goals count only the real thing: a workout and not push-ups alone.
-- **Some things count only on so many days a week,** because not everybody can do them as often: matches, rounds of golf, races, long runs, a lesson with a coach, and each kind of dish.
-- **Fewer questions to answer.** A healthy day is vegetables or fruit in two meals, no fast food and no soda. Golf practice is the range or putting. A round of golf is one line, from 9 holes to a score under 85.
+- **Some things count only on so many days a week,** because not everybody can do them as often: matches, tournaments, rounds of golf, races, long runs, a lesson with a coach, and each kind of dish.
+- **Tennis is singles only, and tournaments are in,** because the goal needs them. They count once a week and pay more than a normal match. Doubles does not count.
+- **Fewer questions to answer.** A healthy day is vegetables or fruit in two meals, no fast food and no soda. Golf practice is the range or putting. A round of golf is one line, from 9 holes to a score under 80.
 - **One good dinner can count in both Cooking and Survival.** Cooking is about who made it, Survival about what you ate. Until now one meal never counted twice.
 - **Everyone's total level starts at 6,** and can reach 594. The levels that open breeding, rare creatures and region 3 stay at 40, 60 and 100.
 - **Nobody loses anything.** An entry of a task that is gone keeps its XP and energy, and can still be removed.

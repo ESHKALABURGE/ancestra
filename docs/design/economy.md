@@ -105,7 +105,7 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 40 to 47 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 41 to 47 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
@@ -116,20 +116,20 @@ Decisions: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md` for ho
 | Skill | The goal | Opens at level | An average week |
 | :--- | :--- | :---: | :--- |
 | Running | First half marathon. Walking breaks are fine | 40 | 3 runs, one of them long |
-| Tennis | Beat someone better than you | 20 | 2 trainings, 1 match, jump rope |
-| Golf | First time under 100 | 20 | 1 time at the range, 1 time putting, 1 round |
+| Tennis | Win a singles tournament in the next class up | 30 | 2 trainings, 1 match, jump rope |
+| Golf | 3 rounds under 90 in one month | 30 | 1 time at the range, 1 time putting, 1 round |
 | Survival | A week with all four: sleep, water, steps and healthy food | 20 | Most days |
 | Cooking | A week without takeout | 20 | 4 days of cooking |
 | Strength | 12 workouts in a month | 20 | 3 full body workouts, or 4 to 5 smaller ones |
 
-The goal is the last quest of each skill and is marked `goal` in its file (3.8). The five at level 20 open in week 4 of average weeks, so there is time to work on them. The half marathon opens at level 40, in week 10, because the long runs have to come first. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
+The goal is the last quest of each skill and is marked `goal` in its file (3.8). The three at level 20 open in week 4 of average weeks, so there is time to work on them. The two at level 30 open in week 6 (Tennis) and week 7 (Golf). The half marathon opens at level 40, in week 10, because the long runs have to come first. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
 
 **Why the numbers look like this:**
 
 - **Tasks and goals open at level 1, 5, 10, 15, 20 and so on.** That is easy to remember, and there is always a next one to look forward to.
 - **Harder steps pay more XP, and more energy too.** So the bigger step is worth it on the day itself, and not only for the level.
 - **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, more than almost any single task of the first weeks. In average weeks, the weekly and monthly goals bring 30% of all XP in Running and about half in Tennis, Survival and Cooking.
-- **What not everybody can do as often has a limit a week:** matches, rounds, races, long runs, hills and a lesson with a coach. Somebody with a club, a coach or more money cannot run away from the rest. Each kind of dish has a limit too, so cooking something different pays.
+- **What not everybody can do as often has a limit a week:** matches, tournaments, rounds, races, long runs, hills and a lesson with a coach. Somebody with a club, a coach or more money cannot run away from the rest. Each kind of dish has a limit too, so cooking something different pays.
 
 ### 3.1 The rules, the same for every skill
 
@@ -137,7 +137,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a race is only ever extra. No level depends on one.
 3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like an easy run, a long run and a race, or the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
 4. **Different activities add up.** Serve practice and a match both count, if they are two separate things (3.9).
-5. **You did it or you did not.** No serves to count, nothing to measure beyond the one plain fact in the task. A round of golf under 100 is such a fact, because everybody who plays keeps that score anyway.
+5. **You did it or you did not.** No serves to count, nothing to measure beyond the one plain fact in the task. A round of golf under 90 is such a fact, because everybody who plays keeps that score anyway.
 6. **Harder tasks pay more XP, and as much energy or more.** A later step of a branch never pays less energy than an earlier one. The easy tasks pay enough that nobody needs a hard day to be able to play.
 7. **A full day does not pay the same in every skill.** It depends on what the tasks ask of you. Every amount sits in one block of the economy file.
 8. **Some branches count only on so many days a week,** for what the body or the wallet cannot do every day, such as one race or two matches. When the week is full the task says when it opens again. Changing the tick of a day into another task of the same branch uses no second day, and removing it, or changing it into another branch, gives the day back.
@@ -180,13 +180,19 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Training | Coach | 10 | Lesson with a coach | 195 | 85 | 1 a week |
 | Jump rope |  | 1 | Jump rope, 15 minutes | 35 | 20 | every day |
 | Jump rope |  | 10 | Jump rope, 30 minutes | 65 | 30 | every day |
-| Match |  | 1 | Played a match | 100 | 45 | 2 a week |
-| Match |  | 5 | Won a set | 120 | 50 | 2 a week |
-| Match |  | 10 | Won a match | 150 | 60 | 2 a week |
+| Match | Singles | 1 | Played a singles match | 100 | 45 | 2 a week |
+| Match | Singles | 5 | Won a set in singles | 120 | 50 | 2 a week |
+| Match | Singles | 10 | Won a singles match | 150 | 60 | 2 a week |
+| Match | Tournament | 15 | Played a singles match in a tournament | 180 | 75 | 1 a week |
+| Match | Tournament | 25 | Won a singles match in a tournament | 230 | 85 | 1 a week |
+| Match | Tournament | 35 | Reached a singles final | 290 | 95 | 1 a week |
 
 - **A training session is mostly drills, not match play.** With a partner, a ball machine or a wall is all fine.
-- **An hour of training pays more than winning a match,** because everybody can train and not everybody can win.
-- A match is at least one full set. It counts on 2 days a week, and a lesson with a coach on 1. Serves and jump rope need no partner.
+- **An hour of training pays more than winning a normal match,** because everybody can train and not everybody can win.
+- **Only singles count.** Doubles is no task here, and the goal is about singles as well. A match is at least one full set and counts on 2 days a week.
+- **Tournaments are in because the goal needs them:** nobody wins one without playing some first. They pay more than a normal match, and count on 1 day a week, because not everybody has one nearby equally often. If a tournament goes on for another day, that day can be ticked as a normal singles match.
+- **The goal is equally hard for everybody:** it is the next class up for you, whatever your class is now.
+- A lesson with a coach counts on 1 day a week. Serves and jump rope need no partner.
 - Breaks during jump rope are fine.
 
 ### 3.4 Golf
@@ -197,14 +203,14 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Practice | Putting | 1 | Practiced putting | 35 | 15 | every day |
 | Round |  | 1 | Played 9 holes | 215 | 65 | 2 a week |
 | Round |  | 5 | Played 18 holes | 305 | 85 | 2 a week |
-| Round |  | 10 | Broke 110 | 360 | 90 | 2 a week |
-| Round |  | 20 | Broke 100 | 430 | 95 | 2 a week |
-| Round |  | 30 | Broke 95 | 505 | 100 | 2 a week |
-| Round |  | 40 | Broke 90 | 575 | 105 | 2 a week |
-| Round |  | 50 | Broke 85 | 665 | 110 | 2 a week |
+| Round |  | 10 | Broke 100 | 360 | 90 | 2 a week |
+| Round |  | 15 | Broke 95 | 405 | 95 | 2 a week |
+| Round |  | 20 | Broke 90 | 470 | 100 | 2 a week |
+| Round |  | 30 | Broke 85 | 560 | 105 | 2 a week |
+| Round |  | 45 | Broke 80 | 665 | 110 | 2 a week |
 
 - **Practice is the range or putting, that is all.** No minutes to count. Putting at home on a carpet is fine.
-- **A round is one line that gets better:** 9 holes, 18 holes, and then your score over 18 holes. "Broke 100" is 99 shots or fewer.
+- **A round is one line that gets better:** 9 holes, 18 holes, and then your score over 18 holes. "Broke 90" is 89 shots or fewer. Going under 90 once can be luck, so the goal asks for three times in one month.
 - A round counts on 2 days a week.
 - A simulator counts for the range and for a round, and so does riding in a cart.
 
@@ -284,15 +290,15 @@ They pay **XP only** (`D-52`). How many days they ask for follows what is realis
 | Running | 20 | Run on 4 days this week | Any Running task | 150 |
 | Running | 1 | Run on 12 days this month | Any Running task | 400 |
 | Running | 20 | Run on 16 days this month | Any Running task | 350 |
-| Tennis | 1 | Tennis on 2 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 300 |
-| Tennis | 10 | Tennis on 3 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 150 |
-| Tennis | 20 | Tennis on 4 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 100 |
-| Tennis | 1 | Tennis on 8 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 400 |
-| Tennis | 20 | Tennis on 12 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a match; Won a set; Won a match | 350 |
-| Golf | 1 | Golf on 2 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 300 |
-| Golf | 20 | Golf on 3 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 150 |
-| Golf | 1 | Golf on 6 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 400 |
-| Golf | 20 | Golf on 10 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 110; Broke 100; Broke 95; Broke 90; Broke 85 | 350 |
+| Tennis | 1 | Tennis on 2 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a singles match; Won a set in singles; Won a singles match; Played a singles match in a tournament; Won a singles match in a tournament; Reached a singles final | 300 |
+| Tennis | 10 | Tennis on 3 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a singles match; Won a set in singles; Won a singles match; Played a singles match in a tournament; Won a singles match in a tournament; Reached a singles final | 150 |
+| Tennis | 20 | Tennis on 4 days this week | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a singles match; Won a set in singles; Won a singles match; Played a singles match in a tournament; Won a singles match in a tournament; Reached a singles final | 100 |
+| Tennis | 1 | Tennis on 8 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a singles match; Won a set in singles; Won a singles match; Played a singles match in a tournament; Won a singles match in a tournament; Reached a singles final | 400 |
+| Tennis | 20 | Tennis on 12 days this month | Serve practice, 30 minutes; Training session, 1 hour; Training session, 90 minutes; Lesson with a coach; Played a singles match; Won a set in singles; Won a singles match; Played a singles match in a tournament; Won a singles match in a tournament; Reached a singles final | 350 |
+| Golf | 1 | Golf on 2 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 100; Broke 95; Broke 90; Broke 85; Broke 80 | 300 |
+| Golf | 20 | Golf on 3 days this week | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 100; Broke 95; Broke 90; Broke 85; Broke 80 | 150 |
+| Golf | 1 | Golf on 6 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 100; Broke 95; Broke 90; Broke 85; Broke 80 | 400 |
+| Golf | 20 | Golf on 10 days this month | Driving range or simulator; Played 9 holes; Played 18 holes; Broke 100; Broke 95; Broke 90; Broke 85; Broke 80 | 350 |
 | Survival | 1 | 8 hours of sleep on 5 days this week | Slept 8 hours | 100 |
 | Survival | 1 | 8 glasses of water on 5 days this week | Drank 8 glasses of water | 100 |
 | Survival | 1 | Healthy food on 5 days this week | Ate healthy all day | 100 |
@@ -321,7 +327,7 @@ The player ticks them like any other task. The server counts the days and refuse
 Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 30 real-life firsts, five for each skill. The last one of each skill is its goal for the season. It has the mark `goal` in the file and pays the most, 300 XP. It may open earlier than a quest that pays less. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
 
 1. **A quest can be done once ever.** It pays **XP only**, never energy (`D-52`).
-2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. The one exception is the goal of Strength: workouts of this season from before it opened count for its 12. Where a quest says "never", such as a route you had never run, it does mean never.
+2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. The two exceptions are goals that count over a month: workouts of this season from before the goal of Strength opened count for its 12, and rounds under 90 from before the goal of Golf opened count for its 3. Where a quest says "never", such as a route you had never run, it does mean never.
 3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
 4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
 5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
@@ -346,7 +352,7 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | 10 | First match against somebody new | At least one person on the other side you had never played. | 60 |
 | 20 | First match on a new court | Any place where you had never played a match. It does not have to be a real court. | 80 |
 | 30 | First organised match | A club, a league, a tournament or a day somebody set up. The size does not matter. | 200 |
-| 20 | **Beat someone better than you** (the goal) | Somebody who usually beats you. One set is enough. | 300 |
+| 30 | **Win a tournament in a higher class** (the goal) | Singles only. The class is the next one up for you. | 300 |
 
 **Golf**
 
@@ -356,7 +362,7 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | 10 | First par | Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too. | 60 |
 | 20 | First round in a new place | At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself. | 80 |
 | 30 | First birdie | Any hole in one shot under par, on a course or a simulator. | 200 |
-| 20 | **First time under 100** (the goal) | 18 holes in 99 shots or fewer. A simulator counts. | 300 |
+| 30 | **First month with 3 rounds under 90** (the goal) | 18 holes in 89 shots or fewer, three times in one month. A simulator counts. Rounds from before this opened count too. | 300 |
 
 **Survival**
 
@@ -404,7 +410,7 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | Who | How it works for them |
 | :--- | :--- |
 | Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
-| No court, no course, bad weather | Jump rope and putting can be done at home from level 1 and pay energy as well, but they are no day for the weekly goal. Treadmills and simulators count. The golf birdie and the goals of the two skills need a match, a course or a simulator. |
+| No court, no course, bad weather | Jump rope and putting can be done at home from level 1 and pay energy as well, but they are no day for the weekly goal. Treadmills and simulators count. The golf birdie and the goal of Golf need a course or a simulator, and the goal of Tennis needs a tournament. |
 | Living alone | Every meal you cook counts, also for one. In the quests, somebody can come along on the phone, and you can bring a meal to them. |
 | Fasting, or eating once a day | One healthy meal is enough for a tick, at any hour: before dawn, or after sunset. If you cook it yourself, it counts in both skills. Water after sunset counts for the day it falls in. |
 | Injured, ill or on a rest day | Survival and cooking go on, and one muscle group you can still train counts too. There are no streaks. A missed day costs that day and nothing more. |
@@ -424,8 +430,8 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Skill | 7 | 14 | 28 | 42 | 60 | 90 | The goal opens on day |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Running | 5 / 4 / 3 | 10 / 8 / 5 | 18 / 13 / 9 | 26 / 18 / 13 | 35 / 25 / 17 | 47 / 36 / 24 | 70 / after 90 / after 90 |
-| Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 23 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 44 / 39 / 31 | 22 / 28 / 40 |
-| Golf | 8 / 7 / 5 | 14 / 11 / 9 | 21 / 18 / 15 | 27 / 23 / 19 | 33 / 28 / 23 | 40 / 35 / 29 | 24 / 31 / 45 |
+| Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 24 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 45 / 39 / 32 | 42 / 54 / 79 |
+| Golf | 8 / 7 / 5 | 14 / 12 / 9 | 22 / 18 / 15 | 28 / 24 / 19 | 34 / 29 / 23 | 41 / 36 / 29 | 48 / 61 / after 90 |
 | Survival | 8 / 6 / 5 | 14 / 11 / 8 | 23 / 17 / 13 | 29 / 22 / 16 | 35 / 28 / 20 | 43 / 34 / 25 | 23 / 35 / 61 |
 | Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
 | Strength | 8 / 7 / 6 | 14 / 11 / 9 | 22 / 18 / 14 | 28 / 23 / 18 | 35 / 28 / 22 | 43 / 35 / 28 | 23 / 33 / 48 |
@@ -435,7 +441,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
 | 6 skills, average weeks | 6 (6) | 10 (9) | 19 (17) |
-| 6 skills at 80% | 8 (8) | 13 (12) | 26 (24) |
+| 6 skills at 80% | 8 (8) | 13 (12) | 26 (23) |
 | 4 skills at 80% | 12 (12) | 23 (21) | 49 (43) |
 | 3 skills, average weeks | 13 (13) | 24 (22) | 53 (47) |
 | 3 skills at 80% | 18 (17) | 35 (31) | 77 (66) |
@@ -447,9 +453,9 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
 - **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 53 in average weeks, but around day 77 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
-- **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. The other five goals open for everybody, on day 28 to 35 at 80%.
+- **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. At 80%, the goals of Survival, Cooking and Strength open on day 28 to 35, Tennis on day 54 and Golf on day 61. That still leaves a month for them.
 - **Running every day is no longer far ahead.** Always the longest distance that still counts is level 79 after 90 days, and an average runner has 47. Nobody runs like that, so no real player gets there.
-- **Small tasks count for a lot when they are done every single day.** The smallest tick of every activity, every day, brings a skill to level 35 to 57 in 90 days.
+- **Small tasks count for a lot when they are done every single day.** The smallest tick of every activity, every day, brings a skill to level 35 to 59 in 90 days.
 - Quests are not in these numbers. **Beyond 90 days is not checked.**
 
 ### 3.12 Checked for abuse
@@ -462,12 +468,12 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Every day only | Level | Average player | Energy a day |
 | :--- | :---: | :---: | :---: |
 | Ran 1 km | 44 | 47 | 60 |
-| Serve practice, 30 minutes | 51 | 44 | 50 |
-| Driving range or simulator | 56 | 40 | 60 |
-| Practiced putting | 22 | 40 | 15 |
+| Serve practice, 30 minutes | 51 | 45 | 50 |
+| Driving range or simulator | 56 | 41 | 60 |
+| Practiced putting | 22 | 41 | 15 |
 | Cooked a meal at home | 46 | 44 | 60 |
 | One muscle group | 44 | 43 | 45 |
-| Jump rope | 28 | 44 | 28 |
+| Jump rope | 28 | 45 | 28 |
 | 10 push-ups and a dead hang | 16 | 43 | 15 |
 
   The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.
@@ -504,7 +510,7 @@ Four skills at 80%, and three skills with average weeks, are close to the group'
 | 3 skills at 60% | 7 | 17 | 26 | 33 | 50 | 62 | 81 |
 | 3 skills at 80% | 8 | 21 | 33 | 43 | 67 | 84 | 109 |
 | 4 skills at 80% | 9 | 27 | 45 | 58 | 90 | 113 | 146 |
-| 6 skills, average weeks | 11 | 47 | 82 | 108 | 170 | 210 | 262 |
+| 6 skills, average weeks | 11 | 47 | 82 | 109 | 171 | 211 | 264 |
 
 *Averages of many tries, so a day more or less than the table above is normal.*
 
