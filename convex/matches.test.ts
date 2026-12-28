@@ -11,6 +11,7 @@ import {
   type BattleEvent,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { FIGHT_OPENING_MS } from "../packages/game-rules/src/battle/opening.ts";
 import { skipTurn } from "../packages/game-rules/src/battle/skipped-turn.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS, STARTING_PLAIN_STATS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { orderFor, type DraftSide } from "../packages/game-rules/src/pvp/draft.ts";
@@ -149,9 +150,11 @@ async function drafted(t: Game, { size = 3, wager = 20, playerA = "tala", talaTe
   return { t, tala, luis, mira, challengeId, draftId, teams, playerA, bySide };
 }
 
-/** The same, with the id of the match. Nobody has to start it. */
+/** The same, with the id of the match. Nobody has to start it. The opening has just been seen: the first turn begins now. */
 async function started(t: Game, setUp: SetUp = {}) {
+  vi.setSystemTime(Date.now() - FIGHT_OPENING_MS);
   const game = await drafted(t, setUp);
+  vi.advanceTimersByTime(FIGHT_OPENING_MS);
   return { ...game, matchId: (await saved(t))._id };
 }
 type InPlay = Awaited<ReturnType<typeof started>>;
@@ -237,7 +240,8 @@ test("a 1v1 match, from a complete draft to a win: the wagers are paid and both 
   expect(row).toMatchObject({ _id: begun.matchId, draftId: game.draftId, playerAId: tala.id, playerBId: luis.id, randomDraws: expect.any(Number) });
   expect(Number.isInteger(row.seed)).toBe(true);
   expectAt(row.startedAt, NOON + 10 * SECOND);
-  expectAt(row.turnBeganAt, NOON + 10 * SECOND);
+  // The clock of the first turn waits for the opening, so nobody loses seconds to it.
+  expect(row.turnBeganAt! - row.startedAt).toBe(FIGHT_OPENING_MS);
   expect([tala.id, luis.id]).toContain(row.turnPlayerId);
   expect(row.result).toBeUndefined();
   expect(() => matchSchema.parse(row)).not.toThrow();
