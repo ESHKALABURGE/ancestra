@@ -325,7 +325,8 @@ function sceneOf(scene: Omit<Scene<"win">, "moment"> & { moment: Moment }, taps:
   }
 }
 
-function OneMoment({ showing: { key, moment, short } }: { showing: Showing }) {
+/** One moment, for as long as it lasts. */
+export function OneMoment({ showing: { key, moment, short } }: { showing: Showing }) {
   const [still] = useState(wantsStill);
   const [taps, setTaps] = useState(0);
   const [began] = useState(() => performance.now());

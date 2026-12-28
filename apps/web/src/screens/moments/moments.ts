@@ -159,8 +159,8 @@ export function takeFirstWin(): boolean {
   return first;
 }
 
-const now = () => on;
-export const useShowing = (): Showing | undefined => useSyncExternalStore(subscribe, now, () => undefined);
+export const nowShowing = () => on;
+export const useShowing = (): Showing | undefined => useSyncExternalStore(subscribe, nowShowing, () => undefined);
 
 /** Called by the stage while it is there. */
 export function stageIsUp(): () => void {
