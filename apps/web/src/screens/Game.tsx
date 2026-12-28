@@ -26,6 +26,7 @@ import {
   type PlaceId,
   type RegionMusicZoneId,
 } from "../ui-kit";
+import { useBrowserBack } from "./browserBack";
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import type { Starter } from "./CreatePlayerScreen";
@@ -228,6 +229,10 @@ export function Game({
   const [pvpPage, setPvpPage] = useState<PvpPage>();
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
+  useBrowserBack(screen, (before) => {
+    setNotificationsOpen(false);
+    setScreen(before);
+  });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
