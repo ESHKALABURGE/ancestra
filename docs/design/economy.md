@@ -128,7 +128,7 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 
 1. **Everyone starts at level 1.** Fitter players tick bigger tasks as they open, so they go faster.
 2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a tournament is only ever extra. No level depends on one.
-3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also come in sizes, like a workout (3.6b). The sizes have their own steps and share the one tick.
+3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
 4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.9).
 5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
 6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
@@ -439,7 +439,7 @@ The computer played 900 seasons for each level below and 300 for each day someth
 - **A little of everything:** only the small home tasks of five skills, every single day: the wall, putting, a meal for tomorrow, push-ups, pull-ups and Survival. It pays about 305 energy and opens region 3 around day 27. Three skills done seriously get there around day 50, so five easy habits every day are still quick, but nobody misses a day in this check. The first practice step of golf and tennis can be done at home in a few minutes, so it keeps the XP it has in the game today (45 and 35). Putting every day brings golf to level 41 after 90 days, below an average golfer's 46.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
-- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its activity and size, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 

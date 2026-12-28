@@ -25,10 +25,10 @@ export const taskSchema = z.object({
   lifeSkillId,
   activity: z.string().min(1),
   /**
-   * For an activity that comes in sizes, such as a workout: "Full body" or "One muscle group". Each size is its own row of
-   * steps, side by side with the others. They still share the one tick a day of the activity.
+   * Daily tasks only. For an activity that splits into branches side by side: "Distance" and "Race", or "Full body" and
+   * "One muscle group". Each branch has its own steps. They still share the one tick a day of the activity.
    */
-  size: z.string().min(1).optional(),
+  branch: z.string().min(1).optional(),
   label: z.string().min(1),
   rhythm,
   /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */

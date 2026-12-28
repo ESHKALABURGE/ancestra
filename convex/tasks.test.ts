@@ -327,11 +327,11 @@ test("a weekly task opens again on Monday and a monthly one on the 1st (#89)", a
   expect((await view("running-month-12")).done).toBe(false);
 });
 
-test("a workout has three sizes on one tick a day: the biggest counts, and push-ups add up with it", async () => {
+test("a workout has three branches on one tick a day: the biggest counts, and push-ups add up with it", async () => {
   const { t, tick, view, has } = await onThursday();
   expect(await has("strength")).toEqual({ energy: 0, strength: 0 }); // no row yet
   await tick("strength-muscle");
-  expect(await view("strength-full")).toMatchObject({ size: "Full body", tickedInstead: "strength-muscle", locked: false });
+  expect(await view("strength-full")).toMatchObject({ branch: "Full body", tickedInstead: "strength-muscle", locked: false });
   await tick("strength-full");
   await expect(tick("strength-split")).rejects.toThrow('You already ticked "Full body workout" that day. Only the biggest one counts.');
   await tick("strength-push-ups-10");

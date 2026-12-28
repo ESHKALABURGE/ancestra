@@ -41,13 +41,13 @@ describe("the rules for tasks", () => {
     expect(problems(tasks, pay(70))).toEqual(['economy.json: taskRewards.late: must pay more XP than "b", which opens earlier']);
   });
 
-  test("sizes of one activity are side by side: a step only has to beat the earlier ones of its own size", () => {
-    const tasks = [task("full", { size: "Full body" }), task("one", { size: "One muscle" }), task("one-2", { size: "One muscle", opensAtLevel: 10 })];
+  test("branches of one activity are side by side: a step only has to beat the earlier ones of its own branch", () => {
+    const tasks = [task("full", { branch: "Full body" }), task("one", { branch: "One muscle" }), task("one-2", { branch: "One muscle", opensAtLevel: 10 })];
     const pay = (step: number) => ({ full: { xp: 55, energy: 75 }, one: { xp: 25, energy: 75 }, "one-2": { xp: step, energy: 75 } });
     expect(problems(tasks, pay(40))).toEqual([]);
     expect(problems(tasks, pay(25))).toEqual(['economy.json: taskRewards.one-2: must pay more XP than "one", which opens earlier']);
-    expect(problems([task("a"), task("w", { rhythm: "weekly", days: 3, size: "Full body" })])).toEqual([
-      'skills/running.json: task "w": only a daily task can have a size',
+    expect(problems([task("a"), task("w", { rhythm: "weekly", days: 3, branch: "Full body" })])).toEqual([
+      'skills/running.json: task "w": only a daily task can have a branch',
     ]);
   });
 
@@ -104,7 +104,7 @@ describe("the six real skills", () => {
   });
 
   test("a bigger workout always pays more than a smaller one that opens at the same level", () => {
-    const steps = (size: string) => files.find((file) => file.id === "strength")!.tasks.filter((task) => task.size === size);
+    const steps = (branch: string) => files.find((file) => file.id === "strength")!.tasks.filter((task) => task.branch === branch);
     const [full, split, muscle] = ["Full body", "Push, pull or legs", "One muscle group"].map(steps);
     expect(full.length).toBeGreaterThan(1);
     const xp = (task: Task) => economy.taskRewards[task.id].xp;

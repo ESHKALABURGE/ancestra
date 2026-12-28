@@ -13,7 +13,7 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
     }
     for (const task of data.tasks) {
       const isDaily = task.rhythm === "daily";
-      if (!isDaily && task.size !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have a size`);
+      if (!isDaily && task.branch !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have a branch`);
       if (isDaily && task.days !== undefined) problems.push(`${path}: task "${task.id}": a daily task cannot have days`);
       if (!isDaily && task.days === undefined) problems.push(`${path}: task "${task.id}": a ${task.rhythm} task has to say how many days`);
     }
@@ -38,12 +38,12 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
         continue;
       }
       // One tick counts for each activity a day, so a task that opens later has to be worth switching to.
-      // Sizes of a workout are side by side, so a step is only compared with the earlier ones of its own size.
+      // Branches are side by side, so a step is only compared with the earlier ones of its own branch.
       const better = data.tasks.find(
         (other) =>
           other.rhythm === "daily" &&
           other.activity === task.activity &&
-          other.size === task.size &&
+          other.branch === task.branch &&
           levelOf(other) < levelOf(task) &&
           Object.hasOwn(rewards, other.id) &&
           rewards[other.id].xp >= xp,
