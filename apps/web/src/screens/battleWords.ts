@@ -32,13 +32,15 @@ export const UNKNOWN_CREATURE = "A creature";
  * What every creature in a fight is called, by its id: its side, its name or class, and its place on its side, such
  * as "Your Emberoth 1", "Your Mossy (Emberoth) 1" or "Wild Thalune 2". The place is always there, so two creatures
  * of the same class, or with the same name, on one side are never called the same. The server sends each side in order, and that order is the place.
+ * Of the wild side only a boss has a name, and there is one of it, so it is called by that name alone.
  */
 export function creatureNames(creatures: readonly NamedCreature[]): Record<string, string> {
   const placed: Record<string, number> = {};
   const names: Record<string, string> = {};
   for (const creature of creatures) {
     const place = (placed[creature.side] = (placed[creature.side] ?? 0) + 1);
-    names[creature.id] = `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
+    names[creature.id] =
+      creature.side === "wild" && creature.name ? creature.name : `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
   }
   return names;
 }

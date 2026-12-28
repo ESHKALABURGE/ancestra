@@ -37,10 +37,13 @@ export function page<P extends object>(fetchCode: () => Promise<ComponentType<P>
 const quietMoment = () =>
   new Promise<void>((resolve) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => resolve(), { timeout: 2_000 }) : setTimeout(resolve, 300)));
 
-/** Waits until every picture on the page is there, but never longer than this. */
-export async function picturesDone(longest = 8_000): Promise<void> {
+/** Whether something on the page is still on its way: what it shows, or one of its pictures. */
+const onItsWay = () => Boolean(document.querySelector?.(".anc-loading")) || [...(document.images ?? [])].some((image) => !image.complete && image.loading !== "lazy");
+
+/** Waits until the page is finished and every picture on it is there, but never longer than this. */
+export async function picturesDone(longest = 30_000): Promise<void> {
   const until = Date.now() + longest;
-  while (Date.now() < until && [...(document.images ?? [])].some((image) => !image.complete && image.loading !== "lazy")) await new Promise((resolve) => setTimeout(resolve, 200));
+  while (Date.now() < until && onItsWay()) await new Promise((resolve) => setTimeout(resolve, 200));
 }
 
 /** Fetches the pages the player will likely open next, one after the other, once the page they are on is finished. */

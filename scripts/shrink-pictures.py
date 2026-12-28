@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent / "apps/web"
 FROM, TO = ROOT / "public/assets", ROOT / "pictures"
 LIST = TO / "made-from.json"
 # How alike a copy has to be at least, in decibels (PSNR), on a dark and on a light ground.
-ALIKE = 36.0
+ALIKE = 33.0
 
 
 def alike(one, two):

@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
 import { useEffect, useRef } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { CallAlert, formatTeamSize, formatWager, playTurnStart } from "../ui-kit";
+import { CallAlert, formatTeamSize, formatWager } from "../ui-kit";
 import { dismissedCalls } from "./keptIds";
 import { hasPassed, offerHeadline, type Challenge, type Challenges, type DraftView, type MatchView } from "./pvpWords";
 import { useClock } from "./useSending";
@@ -116,7 +116,8 @@ export function ChallengeCall({ quiet = false, onView }: { quiet?: boolean; onVi
   useEffect(() => {
     if (ringing === null || rung.current === ringing) return;
     rung.current = ringing;
-    playTurnStart(true);
+    // The sounds of a fight are not needed to open the game. When they cannot be had, the call is still on the screen.
+    void import("../ui-kit/audio/battleAudio").then(({ playTurnStart }) => playTurnStart(true), () => {});
   }, [ringing]);
 
   if (!shown) return null;

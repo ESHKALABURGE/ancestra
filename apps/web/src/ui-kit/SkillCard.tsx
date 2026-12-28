@@ -15,6 +15,7 @@ import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillC
 import { Rarity, rarityLevel, rarityName } from "./Rarity";
 import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
 import { picture } from "./pictures";
+import { getSkillCardAudioHooks, type SkillCardAudioInfo } from "./skillCardSounds";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
@@ -22,39 +23,6 @@ export type SkillCardMode = "battle" | "lore";
 
 /** Maximum 3D micro-tilt angle (in degrees) on interactive pointer hover (#481). */
 export const SKILL_CARD_MAX_TILT_DEG = 4.5;
-
-export interface SkillCardAudioInfo {
-  index: number;
-  rootClassId: CreatureClassId;
-  ex: boolean;
-  disabled: boolean;
-}
-
-export interface SkillCardAudioHooks {
-  onHover?: (info: SkillCardAudioInfo) => void;
-  onPress?: (info: SkillCardAudioInfo) => void;
-  onDisabledPress?: (info: SkillCardAudioInfo) => void;
-}
-
-let globalSkillCardAudioHooks: SkillCardAudioHooks | null = null;
-
-/**
- * Registers global default audio hooks for every interactive SkillCard across PvE, PvP, and Team.
- * Returns a cleanup callback that unregisters only if this hook set is still active.
- */
-export function registerSkillCardAudioHooks(hooks: SkillCardAudioHooks | null): () => void {
-  globalSkillCardAudioHooks = hooks;
-  return () => {
-    if (globalSkillCardAudioHooks === hooks) {
-      globalSkillCardAudioHooks = null;
-    }
-  };
-}
-
-/** Returns the currently registered global SkillCard audio hooks, if any. */
-export function getSkillCardAudioHooks(): SkillCardAudioHooks | null {
-  return globalSkillCardAudioHooks;
-}
 
 export interface SkillCardMetric {
   kind: SkillMetricKind;
@@ -563,14 +531,14 @@ export function SkillCard({
       pointerInsideRef.current = true;
       const info = buildAudioInfo(e.currentTarget);
       invokeAudioHook(onCardHover, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onHover, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onHover, info);
     };
 
     const handleFocus = (e: FocusEvent<HTMLButtonElement>) => {
       if (pointerInsideRef.current) return;
       const info = buildAudioInfo(e.currentTarget);
       invokeAudioHook(onCardHover, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onHover, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onHover, info);
     };
 
     const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
@@ -591,11 +559,11 @@ export function SkillCard({
       const info = buildAudioInfo(e.currentTarget);
       if (disabled) {
         invokeAudioHook(onCardPress, info);
-        invokeAudioHook(globalSkillCardAudioHooks?.onDisabledPress, info);
+        invokeAudioHook(getSkillCardAudioHooks()?.onDisabledPress, info);
         return;
       }
       invokeAudioHook(onCardPress, info);
-      invokeAudioHook(globalSkillCardAudioHooks?.onPress, info);
+      invokeAudioHook(getSkillCardAudioHooks()?.onPress, info);
       onClick?.();
     };
 

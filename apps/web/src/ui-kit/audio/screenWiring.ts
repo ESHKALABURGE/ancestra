@@ -3,7 +3,7 @@
 // Zero external dependencies; completely SSR/jsdom safe when AudioContext or window is absent.
 
 import { useEffect } from "react";
-import { registerSkillCardAudioHooks, type SkillCardAudioHooks } from "../SkillCard";
+import { registerSkillCardAudioHooks, type SkillCardAudioHooks } from "../skillCardSounds";
 import { ancestraAudio, UNLOCK_GESTURES } from "./audioEngine";
 import type { BattleOutcomeResult } from "./battleAudio";
 import { playCardDisabled, playCardHover, playCardSelect } from "./cardFoley";

@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ConnectionSign, ConnectionSignView } from "./ConnectionSign";
 import { keepTrying, waitOrOnline, WAITS } from "./keepTrying";
 import { firstPieceIn, isOtherVersion } from "./newVersion";
-import { page } from "./page";
+import { page, picturesDone } from "./page";
 
 vi.mock("convex/react", () => ({ useConvexConnectionState: vi.fn() }));
 afterEach(() => {
@@ -26,6 +26,29 @@ test("the code of a page is fetched once, however often it is asked for", async 
   await Promise.all([Later.load(), Later.load()]);
   await Later.load();
   expect(fetchCode).toHaveBeenCalledTimes(1);
+});
+
+test("what comes later waits until the page has stopped loading and has all its pictures", async () => {
+  vi.useFakeTimers();
+  const onPage = { loading: true, images: [] as { complete: boolean; loading?: string }[] };
+  vi.stubGlobal("document", { querySelector: () => (onPage.loading ? {} : null), get images() { return onPage.images; } });
+  let isDone = false;
+  const done = picturesDone().then(() => (isDone = true));
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(isDone).toBe(false);
+  // The page is there, and now its pictures are on their way. One far down the page is not waited for.
+  onPage.loading = false;
+  onPage.images = [{ complete: false }, { complete: false, loading: "lazy" }];
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(isDone).toBe(false);
+  onPage.images[0]!.complete = true;
+  await vi.advanceTimersByTimeAsync(400);
+  expect(isDone).toBe(true);
+  // A picture that never comes holds nothing up for ever.
+  onPage.images = [{ complete: false }];
+  const given = picturesDone(2_000);
+  await vi.advanceTimersByTimeAsync(2_200);
+  await Promise.all([done, given]);
 });
 
 test("what could not be loaded is tried again, with longer waits, until it is there", async () => {

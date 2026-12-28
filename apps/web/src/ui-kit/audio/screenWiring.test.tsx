@@ -1051,7 +1051,7 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     look.unmount();
   });
 
-  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {
+  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", async () => {
     vi.useFakeTimers({ now: NOW });
     (globalThis as { window?: unknown }).window = createFakeWindow();
     setAudioContext(MockAudioContext);
@@ -1059,38 +1059,40 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const onView = vi.fn();
     const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ quiet: screen === "pvp", onView }), { screen: "tasks" });
     /** Shows a page, and says whether the call stands there and whether it was heard. */
-    const show = (screen: string) => {
+    const show = async (screen: string) => {
       const before = ctx.oscillators.length;
       const alert = call.render({ screen }) as ReactElement<{ onGo: () => void; onDismiss: () => void }> | null;
+      // The sound is a piece of code of its own, fetched when a call comes.
+      await vi.dynamicImportSettled();
       return { alert, heard: ctx.oscillators.length > before };
     };
 
-    expect(show("tasks")).toEqual({ alert: null, heard: false });
+    expect(await show("tasks")).toEqual({ alert: null, heard: false });
     mockChallenges = challenges({ incoming: offer() });
-    expect(show("pvp")).toEqual({ alert: null, heard: false });
-    expect(show("tasks").heard).toBe(true);
+    expect(await show("pvp")).toEqual({ alert: null, heard: false });
+    expect((await show("tasks")).heard).toBe(true);
     vi.advanceTimersByTime(3 * SECOND);
-    expect(show("tasks").heard).toBe(false);
-    const onHome = show("home");
+    expect((await show("tasks")).heard).toBe(false);
+    const onHome = await show("home");
     expect(onHome.heard).toBe(false);
 
     onHome.alert!.props.onGo();
     expect(onView).toHaveBeenCalledOnce();
     onHome.alert!.props.onDismiss();
-    expect(show("home")).toEqual({ alert: null, heard: false });
+    expect(await show("home")).toEqual({ alert: null, heard: false });
 
     mockChallenges = challenges({ incoming: offer({ wager: 5, answerBy: NOW + 60 * SECOND }) });
-    const again = show("home");
+    const again = await show("home");
     expect(again.alert).not.toBeNull();
     expect(again.heard).toBe(true);
 
     // Accepted: the pick that is theirs is heard once, also when they made the call small.
     mockChallenges = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
     mockDraft = draftGoing();
-    const pick = show("home");
+    const pick = await show("home");
     expect(pick.heard).toBe(true);
     pick.alert!.props.onDismiss();
-    const small = show("home");
+    const small = await show("home");
     expect(small.alert).not.toBeNull();
     expect(small.heard).toBe(false);
     call.unmount();
