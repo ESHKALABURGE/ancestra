@@ -16,7 +16,7 @@ How the rules run it:
 
 1. The battle moves forward in equal **ticks**. No player sees ticks; they are how the server counts.
 2. Each tick, every living creature's bar goes up by its current Speed.
-3. A bar is **full** when it reaches the full mark. The full mark is one setting.
+3. A bar is **full** when it reaches the full mark. The full mark is one setting: **10,000**. Speeds are around 100, so a bar takes about 100 ticks to fill, and 10% more Speed gives about 10% more turns.
 4. If no bar is full, the next tick runs. If one or more are full, those creatures act, one at a time, in the order given in 1.3.
 5. When a creature acts, its bar goes back to empty.
 6. All bars start empty, so the first turn of a battle goes to the fastest creature.
@@ -77,12 +77,13 @@ The battle screen must show the upcoming turn order to both sides at all times, 
 - **Chaining bar-fills or knock-backs.** Closed by the guardrail and by the rule that a creature cannot fill its own bar.
 - **Stalling in PvP.** The turn timer is per turn (`D-34`), so extra turns cannot be used to run down a clock. Matches will vary in length.
 - **Luck.** Only step 3 of the tie ladder is random, it is drawn once, and both sides can see it.
+- **Moving first.** In fights played by the computer between two equal teams, the side that moves first wins 49 of 100 (#138). So the order does not decide a fight by itself.
 
-### 1.7 Expected to be tuned after playing
+### 1.7 Checked with fights played by the computer (#138)
 
-- Whether a bar should keep what it had past the full mark after acting, instead of emptying.
-- Whether the tie-break order should alternate each time it is used, if holding it for a whole PvP match feels unfair.
-- The full mark setting.
+- **The full mark was 100 and is now 10,000.** At 100 every bar was full after one or two ticks. More Speed then never gave an extra turn, and being slowed by 1% cost a creature half of its turns, as much as being slowed by 50%.
+- **A bar still empties after a turn.** With the new full mark at most about 1% of a bar is lost, so nothing has to be kept.
+- **The tie-break order stays the same for the whole battle,** because moving first gives no advantage.
 
 ## 2. How wild creatures choose (`D-62`, settles #23)
 
@@ -232,7 +233,7 @@ How the points are counted, over all fifteen genes of the group:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
 - **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
-- **How it is played.** On every turn the computer tries each move once and takes the one that leaves its side best off. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten 34 times in 100.
+- **How it is played.** On every turn the computer tries each move once and takes the one that leaves its side best off. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten 36 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
 - Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
