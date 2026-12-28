@@ -121,6 +121,8 @@ export interface GameShellViewProps {
   now?: number;
   /** Whether the news may open by itself: nothing is going on that it could interrupt. */
   quiet?: boolean;
+  /** In a fight, a draft or a match: nothing may open over it, because its clock goes on. */
+  busy?: boolean;
   onNavigate: (id: string) => void;
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
@@ -140,6 +142,7 @@ export function GameShellView({
   placeName,
   now,
   quiet = false,
+  busy = false,
   onNavigate,
   onOpenNotifications,
   onCloseNotifications,
@@ -197,7 +200,7 @@ export function GameShellView({
       }}
     >
       <CoreScreenStyles />
-      <EndedFights />
+      {!busy && <EndedFights />}
       <WhatsNewOnce quiet={quiet} />
       {activeView}
       <NotificationsDrawer
@@ -357,6 +360,7 @@ export function Game({
         placeName={here?.regionLabel}
         now={now}
         quiet={quiet}
+        busy={Boolean(here?.fight || here?.contest)}
         onNavigate={(to) => handleNavigate(to)}
         onOpenNotifications={handleToggleNotifications}
         onCloseNotifications={handleCloseNotifications}

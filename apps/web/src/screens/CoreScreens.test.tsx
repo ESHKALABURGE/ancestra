@@ -295,6 +295,16 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(html).toContain("<span>Total level</span> <b>9</b>");
   });
 
+  test("what ended elsewhere waits until a fight or a match is over, because it would lie over a running clock", () => {
+    const endedFights: EndedFight[] = [{ about: "fight", id: "ended-1", kind: "wild", endedAt: Date.UTC(2026, 11, 27, 9, 0), entryEnergy: 0 }];
+    const at = (busy: object) => ({ regionLabel: "Cinderback", position: { region: { x: 1, y: 0 } }, ...busy }) as unknown as ServerState["here"];
+    const shown = (here: ServerState["here"]) => {
+      serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, unlocks: SAMPLE_UNLOCKS, endedFights, here });
+      return read(renderToStaticMarkup(<Game initialScreen="tasks" />)).includes("Your wild fight ended");
+    };
+    expect([shown(at({})), shown(at({ fight: { kind: "wild" } })), shown(at({ contest: { kind: "match" } }))]).toEqual([true, false, false]);
+  });
+
   test("opens on the first page, headed by the place the player is in, and falls back to a plain name", () => {
     const here = { regionLabel: "Cinderback", position: { region: { x: 1, y: 0 } } } as unknown as ServerState["here"];
     serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, creatures: [], here });
