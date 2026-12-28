@@ -1,11 +1,8 @@
-# Brief: Jasper, real world, economy, UI and art (`@AcidTCell`)
+# Brief: Jasper, look, UI and art (`@AcidTCell`)
 
 > **Single Source of Truth (`D-57`)** for Jasper's folders and open questions. Jasper's tasks live on the board (`D-58`).
 
 ## Your folders
-- `content/economy.json` (ALL XP, energy amounts, energy costs, level curve & unlock levels — `D-47`)
-- `content/skills/` (one JSON file per real-life skill)
-- `content/quests/` (one-time milestone quests)
 - `apps/web/src/ui-kit/` (shared starter UI pieces & theme — `D-48`)
 - `apps/web/public/assets/` (creature art layers & visual assets)
 

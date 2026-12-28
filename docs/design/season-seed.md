@@ -101,6 +101,8 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 **After the seed has run,** the creature style, the picture sizes and the places where parts attach stay as they are. The 30 rare pictures are secret, so nobody could redraw them to match a new style. Screens, tiles, animations, music and effects can still change.
 
+**The boss gets no art of its own.** It and its helpers wear pictures that Season 1 already has, also for skills that no player can get. The screen may draw the boss bigger.
+
 **A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The sealed session follows it without showing Jasper the result. The recipe is tried first on the practice world. Jasper looks at those pictures and improves the recipe until they are good. Only the pictures of Season 1 itself stay secret.
 
 **Screens that hold no copy of the world.** They have to draw what the server sends, rare pictures included. Today two things are written into them:
