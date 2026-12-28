@@ -1,6 +1,6 @@
 # Ready for Season 1 (`docs/SEASON_1_READY.md`)
 
-**The target:** the real game opens on **1 January 2027**. It is a date to aim for, not a deadline: if something below is not done, above all the art, the date moves and the list does not. The seed generator (`docs/design/season-seed.md`) runs before the opening. There is no long test season first. We find what is left while we play, and fix it with small patches all through Season 1.
+**The target:** the real game opens on **1 January 2027**. It is a date to aim for, not a deadline: if something below is not done, above all the art, the date moves and the list does not. The seed generator (`docs/design/season-seed.md`) runs before the opening. There is no long test season first, only a short trial (below). We find what is left while we play, and fix it with small patches all through Season 1.
 
 **The line:** when everything marked **Seed** is true, the generator runs. When everything marked **Opening** is true too, the game opens. Do the Seed lines first.
 
@@ -25,7 +25,7 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 | Before | Done when | Cards |
 |---|---|---|
 | Seed | The style of the creatures is decided and written down, and the seven bodies are drawn in it | #523 |
-| Seed | The body parts and the card pictures are drawn in that style: all 150 of each, or the 120 that Season 1 uses | #524 |
+| Seed | All 150 body parts are drawn in that style. The card pictures keep the style they have | #524 |
 | Seed | The recipe for the rare art is written in that style, and Jasper has tried it on the practice world | #525 |
 | Seed | The screens draw the world the server sends, with nothing about it written into them | #522 |
 | Seed | The map tiles are drawn | #294 |
@@ -42,13 +42,13 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 
 | Before | Done when | Cards |
 |---|---|---|
-| Seed | The live site works with its own database, and the key for sealed files is on it | #141 |
+| Seed, and before the trial | The live site works with its own database. It has its own key for sealed files, not a copy of the test site's, and a safe backup of that key | #141 |
 | Seed | The fight rate fits a 3-month season | #380 |
 | Opening | The live game is backed up every day, stored pictures included, and a backup has been brought back | #382 |
 | Opening | No XP, energy or cost number is written outside the economy file | #139 |
-| Opening | A crash shows an error page instead of a blank screen, and an error on the live site is saved privately so that we can fix it | #509, #511 |
+| Opening, and before the trial | A crash shows an error page instead of a blank screen, and an error on the live site is saved privately so that we can fix it | #509, #511 |
 | Opening | Players see when their energy resets | #528 |
-| Opening | Only people we invite can sign up on the live site | #529 |
+| Opening, and before the trial | Only people we invite can sign up on the live site | #529 |
 
 ## Jason: creatures
 
@@ -56,6 +56,15 @@ Every line has one owner and its cards. Whether a card is finished is on the boa
 |---|---|---|
 | Seed | A skill can carry its origin story | #500 |
 | Seed | Jason has agreed on the rules for the generated skills, together with the others | #507 |
+
+## A short trial on the live site
+
+Kristian asked for it: the four of us play today's practice world on the live site while the Seed lines are finished.
+
+- **It starts** when Kristian's lines marked "before the trial" are done.
+- **It ends** when the secret world is ready to go live. Kristian empties the live database once, and everyone starts fresh.
+- **It never holds up the seed or the opening.** If the Seed lines are done early, the trial is shorter, or skipped.
+- **Problems we find** follow the card lock: one that blocks the opening gets a card, the rest is backlog.
 
 ## Good to have, but Season 1 does not wait for it
 

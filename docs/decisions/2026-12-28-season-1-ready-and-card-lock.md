@@ -12,7 +12,7 @@ summary: docs/SEASON_1_READY.md lists what must be true before the Season 1 seed
 
 `docs/SEASON_1_READY.md` is the finish line for version 1. When every line marked Seed is true, the seed generator runs. When the lines marked Opening are true too, Season 1 opens.
 
-- **The target for the opening is 1 January 2027,** and the seed runs before it. If a line is not finished, the date moves and the list does not. There is no long test season first. Season 1 gets small patches all the way through.
+- **The target for the opening is 1 January 2027,** and the seed runs before it. If a line is not finished, the date moves and the list does not. There is no long test season first, only a short trial of the practice world on the live site, which never holds up the seed. Season 1 gets small patches all the way through.
 
 - **Every line has one owner.** The play-together cards are gone, because nobody owned them. We still play.
 - **The cards are locked** once all four have said "I'm clear" on the pull request for #508. After that, a new card is made only if Season 1 cannot open without it. Everything else is backlog: anyone may add a card, and nobody starts one until Season 1 is open.
