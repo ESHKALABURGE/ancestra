@@ -6,6 +6,7 @@ import {
   moveAwaitingTarget,
   PVP_ARENA_BACKDROP_SRC,
   PvpMatch,
+  resolvePvpCastEffect,
   skillEffectsToMetrics,
   targetShortLabel,
   type WaitingMove,
@@ -466,4 +467,44 @@ test("live PvP match uses full-bleed zero-scroll 3v3 arena, floating dock over t
   expect(afterFighterPress("a2", awaitingLash, null)).toEqual({ inspect: "a2" });
   expect(afterFighterPress("b1", null, null)).toEqual({ inspect: "b1" });
   expect(afterFighterPress("b1", null, "b1")).toEqual({ inspect: null });
+});
+
+test("resolvePvpCastEffect maps PvP skill effects, plain attacks, and hidden-skill events to generic battle effect types", () => {
+  const poisonSkill: MatchSkill = {
+    skillId: "venom-fangs",
+    name: "Venom Fangs",
+    part: "arms",
+    ex: false,
+    target: "oneEnemy",
+    effects: [{ effect: "damageOverTime", kind: "poison", strength: 15, turns: 2 }],
+    waitTurns: 0,
+  };
+  const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
+  const creatures = [
+    matchCreature("a1", "A", "Noctharn", { classId: "noctharn", skills: [WAVE, SHELL, poisonSkill] }),
+    matchCreature("b1", "B", "Thalune", { classId: "thalune", skills: [hidden] }),
+  ];
+
+  expect(
+    resolvePvpCastEffect([{ type: "skillUsed", byId: "a1", skillId: WAVE.skillId, ex: true, targetId: null }], creatures),
+  ).toEqual({ effectType: "sweep" });
+  expect(
+    resolvePvpCastEffect([{ type: "skillUsed", byId: "a1", skillId: SHELL.skillId, ex: false, targetId: "a1" }], creatures),
+  ).toEqual({ effectType: "shield" });
+  expect(
+    resolvePvpCastEffect([{ type: "skillUsed", byId: "a1", skillId: poisonSkill.skillId, ex: false, targetId: "b1" }], creatures),
+  ).toEqual({ effectType: "dot", effectKind: "poison" });
+  expect(
+    resolvePvpCastEffect([{ type: "skillUsed", byId: "a1", skillId: "plain-attack", ex: false, targetId: "b1" }], creatures),
+  ).toEqual({ effectType: "strike" });
+  expect(
+    resolvePvpCastEffect(
+      [
+        { type: "skillUsed", byId: "b1", skillId: "hidden:b1:crown", ex: false, targetId: "b1" },
+        { type: "effectApplied", byId: "b1", skillId: "hidden:b1:crown", targetId: "b1", effect: "speedUp", size: 20, turns: 2 },
+      ],
+      creatures,
+    ),
+  ).toEqual({ effectType: "speed", effectKind: "speedUp" });
+  expect(resolvePvpCastEffect([], creatures)).toBeNull();
 });

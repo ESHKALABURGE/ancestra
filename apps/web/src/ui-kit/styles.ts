@@ -1031,7 +1031,7 @@ html, body {
 }
 
 /* ==========================================================================
-   6-Element Battle VFX Overlay (#207)
+   Clean Smooth Cartoon Cel-Shaded 13-Effect Battle VFX Overlay (#537, #207)
    ========================================================================== */
 .anc-vfx {
   position: relative;
@@ -1042,30 +1042,114 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  image-rendering: auto;
 }
-.anc-vfx__canvas {
+.anc-vfx__svg {
+  position: relative;
+  z-index: 2;
   display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  width: min(74%, 340px);
+  max-height: 215px;
+  height: auto;
+  overflow: visible;
+  image-rendering: auto;
+  filter: drop-shadow(0 4px 10px rgba(30, 23, 46, 0.24));
+}
+.anc-vfx__piece {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.anc-vfx__delay-1 {
+  animation-delay: 55ms;
+}
+.anc-vfx__delay-2 {
+  animation-delay: 110ms;
+}
+.anc-vfx__anim-slash {
+  animation: anc-vfx-slash 480ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-pop {
+  animation: anc-vfx-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+.anc-vfx__anim-sweep {
+  animation: anc-vfx-sweep 500ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.anc-vfx__anim-flurry {
+  animation: anc-vfx-flurry 320ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-flurry--1 {
+  animation-delay: 0ms;
+}
+.anc-vfx__anim-flurry--2 {
+  animation-delay: 85ms;
+}
+.anc-vfx__anim-flurry--3 {
+  animation-delay: 170ms;
+}
+.anc-vfx__anim-rise {
+  animation: anc-vfx-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-ring {
+  animation: anc-vfx-ring 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-shield {
+  animation: anc-vfx-shield 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-pulse {
+  animation: anc-vfx-pulse 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-orbit {
+  animation: anc-vfx-orbit 510ms cubic-bezier(0.25, 0.9, 0.35, 1) both;
+}
+.anc-vfx__anim-dash {
+  animation: anc-vfx-dash 460ms cubic-bezier(0.2, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-drop {
+  animation: anc-vfx-drop 490ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-veil {
+  animation: anc-vfx-veil 510ms ease-out both;
+}
+.anc-vfx__anim-bloom {
+  animation: anc-vfx-bloom 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-expose {
+  animation: anc-vfx-expose 480ms cubic-bezier(0.2, 0.92, 0.32, 1) both;
+}
+.anc-vfx__anim-sparkle {
+  animation: anc-vfx-sparkle 500ms ease-out both;
 }
 .anc-vfx__burst {
   position: absolute;
   inset: 0;
+  z-index: 1;
   opacity: 0;
-  animation: anc-vfx-flash 420ms steps(4) 1;
+  animation: anc-vfx-flash 460ms ease-out 1 both;
 }
-.anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.35), transparent 65%); }
-.anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.4), transparent 65%); }
-.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(95, 211, 223, 0.35), transparent 65%); }
-.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(166, 240, 236, 0.35), transparent 65%); }
-.anc-vfx--noctharn .anc-vfx__burst { background: radial-gradient(circle, rgba(125, 76, 196, 0.38), transparent 65%); }
-.anc-vfx--briaroth .anc-vfx__burst { background: radial-gradient(circle, rgba(135, 209, 88, 0.35), transparent 65%); }
+.anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.24), transparent 58%); }
+.anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.26), transparent 58%); }
+.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(95, 211, 223, 0.24), transparent 58%); }
+.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(166, 240, 236, 0.24), transparent 58%); }
+.anc-vfx--noctharn .anc-vfx__burst { background: radial-gradient(circle, rgba(155, 107, 226, 0.24), transparent 58%); }
+.anc-vfx--briaroth .anc-vfx__burst { background: radial-gradient(circle, rgba(135, 209, 88, 0.24), transparent 58%); }
+.anc-vfx--effect-heal .anc-vfx__burst,
+.anc-vfx--effect-recovery .anc-vfx__burst { background: radial-gradient(circle, rgba(92, 224, 138, 0.24), transparent 58%); }
+.anc-vfx--effect-shield .anc-vfx__burst { background: radial-gradient(circle, rgba(91, 192, 248, 0.24), transparent 58%); }
+.anc-vfx--kind-burn .anc-vfx__burst { background: radial-gradient(circle, rgba(240, 100, 41, 0.24), transparent 58%); }
+.anc-vfx--kind-poison .anc-vfx__burst { background: radial-gradient(circle, rgba(155, 93, 229, 0.24), transparent 58%); }
+.anc-vfx--effect-stun .anc-vfx__burst,
+.anc-vfx--effect-cleanse .anc-vfx__burst,
+.anc-vfx--kind-empower .anc-vfx__burst { background: radial-gradient(circle, rgba(255, 225, 125, 0.26), transparent 58%); }
+.anc-vfx--effect-provoke .anc-vfx__burst,
+.anc-vfx--kind-expose .anc-vfx__burst { background: radial-gradient(circle, rgba(232, 83, 66, 0.24), transparent 58%); }
+.anc-vfx--kind-speedUp .anc-vfx__burst { background: radial-gradient(circle, rgba(94, 224, 240, 0.24), transparent 58%); }
+.anc-vfx--kind-speedDown .anc-vfx__burst { background: radial-gradient(circle, rgba(108, 131, 168, 0.24), transparent 58%); }
+.anc-vfx--effect-invisible .anc-vfx__burst { background: radial-gradient(circle, rgba(220, 214, 252, 0.26), transparent 58%); }
 .anc-vfx__banner {
   position: absolute;
   top: var(--anc-space-xs);
   left: 50%;
+  z-index: 3;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -1080,7 +1164,7 @@ html, body {
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 3px 0 ${ink};
-  animation: anc-vfx-banner-pop 760ms steps(4) 1;
+  animation: anc-vfx-banner-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 .anc-vfx--ex .anc-vfx__banner {
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-ex-gleam) 100%);
@@ -1095,14 +1179,105 @@ html, body {
 }
 @keyframes anc-vfx-flash {
   0% { opacity: 0; }
-  35% { opacity: 1; }
+  30% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes anc-vfx-banner-pop {
-  0% { opacity: 0; transform: translate(-50%, 6px); }
-  20% { opacity: 1; transform: translate(-50%, 0); }
-  85% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -4px); }
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+  22% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -4px) scale(0.98); }
+}
+@keyframes anc-vfx-slash {
+  0% { opacity: 0; transform: translate(-22px, 16px) scale(0.68); }
+  24% { opacity: 1; transform: translate(0, 0) scale(1.06); }
+  74% { opacity: 1; transform: translate(4px, -3px) scale(1); }
+  100% { opacity: 0; transform: translate(10px, -8px) scale(0.96); }
+}
+@keyframes anc-vfx-pop {
+  0% { opacity: 0; transform: scale(0.45) rotate(-14deg); }
+  30% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  72% { opacity: 0.95; transform: scale(1) rotate(6deg); }
+  100% { opacity: 0; transform: scale(0.84) rotate(12deg); }
+}
+@keyframes anc-vfx-sweep {
+  0% { opacity: 0; transform: translateX(-34px) scale(0.82); }
+  28% { opacity: 1; transform: translateX(0) scale(1.04); }
+  75% { opacity: 0.96; transform: translateX(12px) scale(1); }
+  100% { opacity: 0; transform: translateX(26px) scale(0.96); }
+}
+@keyframes anc-vfx-flurry {
+  0% { opacity: 0; transform: scale(0.55); }
+  30% { opacity: 1; transform: scale(1.08); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes anc-vfx-rise {
+  0% { opacity: 0; transform: translateY(16px) scale(0.84); }
+  28% { opacity: 1; transform: translateY(0) scale(1.04); }
+  76% { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.94); }
+}
+@keyframes anc-vfx-ring {
+  0% { opacity: 0; transform: scale(0.68); }
+  32% { opacity: 0.95; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+@keyframes anc-vfx-shield {
+  0% { opacity: 0; transform: scale(0.72); }
+  30% { opacity: 1; transform: scale(1.05); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+@keyframes anc-vfx-pulse {
+  0% { opacity: 0; transform: scale(0.72); }
+  26% { opacity: 1; transform: scale(1.1); }
+  54% { opacity: 1; transform: scale(0.96); }
+  78% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes anc-vfx-orbit {
+  0% { opacity: 0; transform: scale(0.74) rotate(-20deg); }
+  28% { opacity: 1; transform: scale(1.04) rotate(0deg); }
+  80% { opacity: 1; transform: scale(1) rotate(14deg); }
+  100% { opacity: 0; transform: scale(0.92) rotate(24deg); }
+}
+@keyframes anc-vfx-dash {
+  0% { opacity: 0; transform: translateX(-24px) scale(0.86); }
+  30% { opacity: 1; transform: translateX(0) scale(1.04); }
+  76% { opacity: 1; transform: translateX(12px) scale(1); }
+  100% { opacity: 0; transform: translateX(24px) scale(0.95); }
+}
+@keyframes anc-vfx-drop {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.9); }
+  30% { opacity: 1; transform: translateY(0) scale(1.02); }
+  78% { opacity: 1; transform: translateY(10px) scale(1); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.95); }
+}
+@keyframes anc-vfx-veil {
+  0% { opacity: 0; transform: scale(0.84); }
+  32% { opacity: 0.94; transform: scale(1.02); }
+  74% { opacity: 0.82; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+@keyframes anc-vfx-bloom {
+  0% { opacity: 0; transform: scale(0.62) rotate(-12deg); }
+  34% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  78% { opacity: 0.96; transform: scale(1.02) rotate(10deg); }
+  100% { opacity: 0; transform: scale(1.14) rotate(16deg); }
+}
+@keyframes anc-vfx-expose {
+  0% { opacity: 0; transform: scale(0.76); }
+  26% { opacity: 1; transform: scale(1.08); }
+  58% { opacity: 1; transform: scale(0.98); }
+  82% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+@keyframes anc-vfx-sparkle {
+  0% { opacity: 0; transform: scale(0.65); }
+  35% { opacity: 1; transform: scale(1.08); }
+  80% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.86); }
 }
 
 /* ==========================================================================
@@ -2797,6 +2972,7 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-creature--anim-attack,
   .anc-vfx__burst,
   .anc-vfx__banner,
+  .anc-vfx__piece,
   .anc-mystery-card__shimmer,
   .anc-skill-card__ex-shimmer,
   .anc-skill-card__mystery-shimmer,
