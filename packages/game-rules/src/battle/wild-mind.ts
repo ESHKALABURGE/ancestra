@@ -29,11 +29,13 @@ export interface WildCares {
 export const WILD_CARES: Record<Exclude<WildStyle, "erratic">, WildCares> = {
   hunter: { hurt: 1.15, finish: 1.4, help: 0.55, hinder: 0.7, favourite: "weakest" },
   guardian: { hurt: 0.85, finish: 1, help: 1.6, hinder: 0.8, favourite: "whoHitUs" },
-  disruptor: { hurt: 0.9, finish: 1, help: 0.7, hinder: 1.7, favourite: "nextToMove" },
+  disruptor: { hurt: 0.9, finish: 1, help: 0.7, hinder: 2.8, favourite: "nextToMove" },
 };
 
 /** What a creature may or may not notice on a turn. What it does not notice is a beginner's mistake (2.2). */
 export const WILD_NOTICES = [
+  /** That it holds enough mana for one of its big skills. Without it, it stays with the small ones and its mana piles up. */
+  "bigSkills",
   /** That a hit is enough to defeat somebody, or far more than is needed. */
   "finishing",
   /** Class strength, Empower and Expose, the region, and combos. */
@@ -63,12 +65,15 @@ export interface WildMind {
  * and its `turnsAhead` is that of the lower one. Each region's sharpness is in its encounter table (content/encounters/).
  */
 export const WILD_MINDS: readonly WildMind[] = [
-  { sharpness: 0, notices: { finishing: 0, strength: 0, alreadyThere: 0, saving: 0, friends: 0 }, misjudges: 0.8, turnsAhead: 1 },
-  { sharpness: 0.2, notices: { finishing: 0.4, strength: 0.25, alreadyThere: 0.4, saving: 0.1, friends: 0.1 }, misjudges: 0.5, turnsAhead: 1 },
-  { sharpness: 0.5, notices: { finishing: 0.8, strength: 0.65, alreadyThere: 0.8, saving: 0.5, friends: 0.4 }, misjudges: 0.25, turnsAhead: 1 },
-  { sharpness: 0.8, notices: { finishing: 1, strength: 0.95, alreadyThere: 1, saving: 0.95, friends: 0.9 }, misjudges: 0.08, turnsAhead: 2 },
-  { sharpness: 1, notices: { finishing: 1, strength: 1, alreadyThere: 1, saving: 1, friends: 1 }, misjudges: 0, turnsAhead: 2 },
+  { sharpness: 0, notices: { bigSkills: 0, finishing: 0, strength: 0, alreadyThere: 0, saving: 0, friends: 0 }, misjudges: 0.9, turnsAhead: 1 },
+  { sharpness: 0.2, notices: { bigSkills: 0.15, finishing: 0.25, strength: 0.15, alreadyThere: 0.25, saving: 0, friends: 0.1 }, misjudges: 0.65, turnsAhead: 1 },
+  { sharpness: 0.5, notices: { bigSkills: 0.8, finishing: 0.8, strength: 0.65, alreadyThere: 0.8, saving: 0.5, friends: 0.4 }, misjudges: 0.25, turnsAhead: 1 },
+  { sharpness: 0.8, notices: { bigSkills: 1, finishing: 1, strength: 0.95, alreadyThere: 1, saving: 0.95, friends: 0.9 }, misjudges: 0.08, turnsAhead: 2 },
+  { sharpness: 1, notices: { bigSkills: 1, finishing: 1, strength: 1, alreadyThere: 1, saving: 1, friends: 1 }, misjudges: 0, turnsAhead: 2 },
 ];
+
+/** What a skill may cost and still be a small one. */
+export const SMALL_SKILL_COST = 2;
 
 /** The mind that belongs to a sharpness from 0 to 1. */
 export function mindAt(sharpness: number, minds: readonly WildMind[] = WILD_MINDS): WildMind {

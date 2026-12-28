@@ -34,7 +34,7 @@ import {
   type Move,
 } from "./state";
 import { upcomingTurns } from "./turn-order";
-import { caresOf, mindAt, noticedBy, WILD_STYLES, type WildCares, type WildNotice, type WildStyle } from "./wild-mind";
+import { caresOf, mindAt, noticedBy, SMALL_SKILL_COST, WILD_STYLES, type WildCares, type WildNotice, type WildStyle } from "./wild-mind";
 
 export { WILD_STYLES, type WildStyle };
 
@@ -55,11 +55,11 @@ export interface WildPickerExtras {
 }
 
 /** What a creature expects of a fight, in shares of a creature's full Health. Rough on purpose, and to be tuned. */
-export const EXPECT = {
+const EXPECT = {
   /** The strength of an ordinary hit. */
   ordinaryStrength: 30,
   /** Defeating somebody is worth this on top of the Health it takes, and a little more when they were next to move. */
-  finishing: 0.5,
+  finishing: 0.7,
   finishingInTime: 0.1,
   /** What an ordinary creature does with one turn. A stun, a slow and an Empower are worth a part of it. */
   oneTurn: 0.15,
@@ -76,7 +76,7 @@ export const EXPECT = {
   /** Mana given to a friend, for each point. */
   manaForFriend: 0.06,
   /** How much more it likes to aim at the enemy its style favours. */
-  favourite: 0.25,
+  favourite: 0.4,
   /** How much more it likes to aim at an enemy that is hurt already, when it works with its friends. */
   together: 0.25,
 };
@@ -154,8 +154,10 @@ export function pickWildMove(
     return { ...judged, now: judged.now * mistake, later: judged.later * mistake, again: judged.again * mistake };
   });
 
-  const payable = weighed.filter((option) => option.cost <= seen.actor.mana);
-  const ahead = seen.notices.saving ? planner(seen, weighed, mind.turnsAhead) : () => 0;
+  const { notices } = seen;
+  const uses = notices.bigSkills ? seen.actor.mana : Math.min(seen.actor.mana, SMALL_SKILL_COST);
+  const payable = weighed.filter((option) => option.cost <= uses);
+  const ahead = notices.saving ? planner(seen, weighed, mind.turnsAhead) : () => 0;
   let best = payable[0];
   let most = -Infinity;
   for (const option of payable) {
@@ -163,7 +165,7 @@ export function pickWildMove(
     if (total > most) [best, most] = [option, total];
   }
   const restGives = Math.min(mana.rest, mana.full - seen.actor.mana);
-  if (seen.notices.saving && restGives > 0 && ahead(seen.actor.mana + restGives, null) > most) return { skillId: REST_ID };
+  if (notices.saving && restGives > 0 && ahead(seen.actor.mana + restGives, null) > most) return { skillId: REST_ID };
   return best.move;
 }
 

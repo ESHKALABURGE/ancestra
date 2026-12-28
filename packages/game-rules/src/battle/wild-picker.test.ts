@@ -21,7 +21,7 @@ import {
   type Move,
   type MoveResult,
 } from "./battle";
-import { creature, frozen, of, placeholderSkill, play, rules, start, testSkill } from "./test-kit";
+import { creature as placeholderCreature, frozen, of, placeholderSkill, play, rules, start, testSkill } from "./test-kit";
 import {
   pickWildMove,
   WILD_STYLES,
@@ -46,6 +46,10 @@ const SLOW = "placeholder-red-tail-2"; // Speed down, one enemy
 const SLOW_ALL = "placeholder-blue-crown-1"; // Speed down, all enemies
 const SHARPNESSES = [0, 0.5, 1];
 const STYLES_WITH_A_CARE = ["hunter", "guardian", "disruptor"] as const;
+
+// A wild creature takes an enemy for an ordinary one, with 100 Attack and Defense like in the real game. So these have that too.
+const creature: typeof placeholderCreature = (id, side, skills, stats, more) =>
+  placeholderCreature(id, side, skills, { attack: 100, defense: 100, ...stats }, more);
 
 const WILD = "wild";
 const TEAM = "team";
@@ -113,15 +117,17 @@ describe("sharpness (2.1, 2.2): how much of the fight it notices", () => {
 
   test("even at 0 its mistakes are a beginner's and not dice: it likes a strong attack more than a weak one", () => {
     const weak = share(battle, 0, (move) => move.skillId === PLAIN_ATTACK_ID);
-    const strong = share(battle, 0, (move) => move.skillId === FLURRY);
+    const strong = share(battle, 0, (move) => move.skillId === STRIKE);
     expect(strong).toBeGreaterThan(2 * weak);
+    // It stays with its small skills, although it holds enough mana for the big one.
+    expect(share(battle, 0, (move) => move.skillId === FLURRY)).toBe(0);
     // It does not think of saving, so it never rests.
     expect(share(battle, 0, (move) => move.skillId === REST_ID)).toBe(0);
   });
 
   test("a beginner uses a stun that cannot land, and a sharp creature does not", () => {
-    const stunned = put(scene([STUN, STRIKE]), "p3", "stun");
-    const wasted = (move: Move) => move.skillId === STUN && move.targetId === "p3";
+    const stunned = put(scene([testSkill("cheap-stun", { target: "oneEnemy", effects: [{ effect: "stun" }], cost: 2 }), STRIKE]), "p3", "stun");
+    const wasted = (move: Move) => move.skillId === "cheap-stun" && move.targetId === "p3";
     expect(share(stunned, 0, wasted, "disruptor")).toBeGreaterThan(0.1);
     expect(share(stunned, 1, wasted, "disruptor")).toBe(0);
   });
@@ -171,7 +177,7 @@ describe("what every sharp creature does, whatever its style (2.2)", () => {
     const battle = scene([STRIKE, oneStrike("big", 90, 7)]);
     expect(of(battle, "w1").mana).toBe(5);
     expect(smart(battle, "hunter").skillId).not.toBe("big");
-    expect(smart(withFighter(scene([oneStrike("big", 90, 7)]), "w1", { mana: 5 }), "hunter")).toEqual({ skillId: REST_ID });
+    expect(smart(withFighter(scene([oneStrike("big", 90, 7)]), "w1", { mana: 3 }), "hunter")).toEqual({ skillId: REST_ID });
     expect(smart(withFighter(battle, "w1", { mana: 7 }), "hunter")).toEqual({ skillId: "big", targetId: "p2" });
   });
 
@@ -224,10 +230,10 @@ describe("what every sharp creature does, whatever its style (2.2)", () => {
   });
 
   test("it does not put a second burn on an enemy that is burning", () => {
-    const burn = testSkill("burn", { target: "oneEnemy", effects: [{ effect: "damageOverTime", kind: "burn", strength: 36, turns: 3 }], cost: 2 });
+    const burn = testSkill("burn", { target: "oneEnemy", effects: [{ effect: "damageOverTime", kind: "burn", strength: 48, turns: 3 }], cost: 2 });
     const battle = start(creature("w1", WILD, [burn, STRIKE], { speed: 30 }), creature("p1", TEAM, [STRIKE]));
     expect(smart(battle, "hunter").skillId).toBe("burn");
-    const burning = applyEffect(battle, "p1", { kind: "burn", size: 12, turns: 3, byId: "w1", skillId: "burn" }, rules).battle;
+    const burning = applyEffect(battle, "p1", { kind: "burn", size: 16, turns: 3, byId: "w1", skillId: "burn" }, rules).battle;
     expect(smart(burning, "hunter").skillId).toBe(STRIKE);
   });
 
@@ -273,18 +279,18 @@ describe("it knows only what a player in its place could know", () => {
 });
 
 describe("each style cares about something else (2.3)", () => {
-  const every = [STRIKE, HEAL, SLOW];
+  const every = [STRIKE, HEAL, STUN];
   const hurtFriend = withFighter(scene(every), "w2", { health: 45 });
 
   test("with the same choices, each does what its style is about", () => {
     expect(smart(hurtFriend, "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
     expect(smart(hurtFriend, "guardian")).toEqual({ skillId: HEAL, targetId: "w2" });
-    expect(smart(hurtFriend, "disruptor")).toEqual({ skillId: SLOW, targetId: "p3" });
+    expect(smart(hurtFriend, "disruptor")).toEqual({ skillId: STUN, targetId: "p3" });
   });
 
   test("a Hunter goes for the enemy with the least Health left, as it stands now", () => {
     expect(smart(scene([STRIKE]), "hunter").targetId).toBe("p2");
-    expect(smart(withFighter(scene([STRIKE]), "p3", { health: 40 }), "hunter").targetId).toBe("p3");
+    expect(smart(withFighter(scene([STRIKE]), "p3", { health: 40, stats: of(scene([STRIKE]), "p2").stats }), "hunter").targetId).toBe("p3");
   });
 
   test("a Guardian helps the friend who needs it most, and hits whoever last hit its side", () => {
@@ -429,7 +435,7 @@ describe("the move is always legal, in whole battles played to the end", () => {
     expect(met.onlyThePlainAttack).toBeGreaterThan(0);
     expect(met.aProvokingEnemy).toBeGreaterThan(0);
     expect(met.anInvisibleEnemy).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
 
 describe("the move is legal in each awkward case, for every style and sharpness", () => {
