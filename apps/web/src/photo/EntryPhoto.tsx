@@ -61,7 +61,7 @@ export function AddPhoto({ entryId, task }: { entryId: PhotoEntry["id"]; task: s
     return (
       <span className="anc-photo-added" role="status">
         <Camera />
-        Photo added
+        <span>Photo added</span>
       </span>
     );
   }
@@ -69,7 +69,7 @@ export function AddPhoto({ entryId, task }: { entryId: PhotoEntry["id"]; task: s
     <>
       <PickPhoto name={`Add a photo to ${task}`} className="anc-button anc-button--secondary anc-button--small anc-photo-add" disabled={sending} onChoose={choose}>
         <Camera />
-        {sending ? "Saving…" : "Add photo"}
+        <span>{sending ? "Saving…" : "Add photo"}</span>
       </PickPhoto>
       {message && (
         <span className="anc-photo-error" role="status">

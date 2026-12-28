@@ -163,12 +163,12 @@ export const tasksScreenCss = `
 .anc-tk-skill__foot { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 10px 6px 4px 0; }
 .anc-tk-skill__foot p { flex: 1; margin: 0; color: var(--anc-quiet); font-weight: 700; line-height: 1.35; }
 .anc-tk-logged { flex: 1; display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; font-weight: 700; }
-.anc-tk-logged li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
-.anc-tk-logged__label { flex: 0 1 auto; min-width: 0; }
-.anc-tk-logged .anc-plate__tick { flex: none; background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
-.anc-photo-add { flex: none; gap: 7px; white-space: nowrap; }
+.anc-tk-logged li { display: grid; grid-template-columns: 30px fit-content(100%) auto; justify-content: start; align-items: center; gap: 4px 12px; min-width: 0; }
+.anc-tk-logged__label { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.anc-tk-logged .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
+.anc-photo-add { gap: 7px; white-space: nowrap; }
 .anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: #3B6A22; white-space: nowrap; }
-.anc-tk-logged .anc-photo-error { flex: 1 0 100%; color: #8A3518; }
+.anc-tk-logged .anc-photo-error { grid-column: 1 / -1; color: #8A3518; }
 .anc-tk-log { min-width: 230px; height: 54px; font-size: 1.3rem; gap: 12px; }
 .anc-tk-log small { font: 800 1.06rem/1 var(--anc-font-body); }
 .anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }
@@ -223,14 +223,22 @@ export const tasksScreenCss = `
   .anc-tk-skill__list { margin: 2px -8px 0; padding: 0 8px 14px; }
   .anc-tk-skill__list section { gap: 8px; }
   .anc-tk-skill__list .anc-orn { margin-top: 8px; font-size: 0.98rem; }
-  .anc-plate { grid-template-columns: 27px minmax(0, 1fr) auto 46px; gap: 8px; height: 46px; padding: 0 12px 0 10px; border-radius: 16px; font-size: 0.98rem; }
-  /* a long text gets a second line, the plate keeps its size */
-  .anc-plate .anc-plate__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .anc-plate { grid-template-columns: 27px minmax(0, 1fr) auto 46px; gap: 8px; height: auto; min-height: 46px; padding: 3px 12px 3px 10px; border-radius: 16px; font-size: 0.98rem; }
+  /* a long text gets a second line, and one with a weekly count a third */
+  .anc-plate .anc-plate__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
   .anc-plate__tick { width: 26px; height: 26px; }
+  .anc-tk-goal .anc-plate__label, .anc-tk-later .anc-plate__label { padding: 3px 0; white-space: normal; }
   .anc-tk-goal { grid-template-columns: 34px minmax(0, 1fr) 50px auto; gap: 8px; min-height: 34px; padding: 0 2px; font-size: 0.94rem; }
   .anc-tk-later summary, .anc-tk-later li { grid-template-columns: 27px minmax(0, 1fr) auto; gap: 8px; min-height: 36px; padding: 0 2px; font-size: 0.94rem; }
   .anc-tk-skill__foot { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 6px 10px; }
   .anc-tk-skill__foot p, .anc-tk-logged { font-size: 0.94rem; }
+  .anc-tk-logged li { grid-template-columns: 26px minmax(0, 1fr) auto; justify-content: stretch; gap: 4px 10px; }
+  .anc-tk-logged .anc-button { padding: 0 12px; }
+  .anc-tk-skill__foot:has(> .anc-tk-logged) { gap: 13px; }
+  /* several at once: only the camera, so each stays on one line */
+  .anc-tk-logged--many { gap: 11px; }
+  .anc-tk-logged--many .anc-button { width: 52px; min-height: 34px; }
+  .anc-tk-logged--many .anc-photo-add > span { display: none; }
   .anc-tk-aim { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; min-height: 46px; margin-top: 2px; padding: 3px 12px 3px 8px; font-size: 0.94rem; }
   .anc-tk-aim__label { font-size: 1rem; }
   .anc-tk-aim__cup { width: 32px; height: 32px; }

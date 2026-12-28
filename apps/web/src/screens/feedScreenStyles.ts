@@ -46,7 +46,8 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
 .anc-photo-error { color: #8A3518; font-weight: 700; }
 .anc-fd li > .anc-photo-error { grid-column: 1 / -1; padding: 0 6px 10px 60px; }
 .anc-photo { display: grid; gap: 14px; }
-.anc-photo__frame { display: grid; place-items: center; min-height: 200px; overflow: hidden; border-radius: 16px; background: var(--anc-hole); box-shadow: 0 0 0 1px #1B1226, 0 0 0 3px #C08A3A, 0 4px 6px rgba(0, 0, 0, 0.4); color: #FBEBC4; }
+.anc-photo__frame { display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--anc-hole); box-shadow: 0 0 0 1px #1B1226, 0 0 0 3px #C08A3A, 0 4px 6px rgba(0, 0, 0, 0.4); color: #FBEBC4; }
+.anc-photo__frame:not(:has(img)) { min-height: 200px; }
 .anc-photo__frame img { display: block; max-width: 100%; max-height: min(52vh, 460px); }
 .anc-photo__change { display: flex; flex-wrap: wrap; gap: 12px; }
 .anc-photo__change > .anc-button { min-width: 150px; gap: 8px; }
@@ -56,9 +57,10 @@ button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright
   .anc-fd { padding: 8px 14px 12px; }
   .anc-fd h2 { padding: 8px 0 6px; font-size: 1.12rem; }
   .anc-fd section + section h2 { padding-top: 12px; }
-  .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 20px; column-gap: 10px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
+  .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 16px; column-gap: 8px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
   .anc-fd-row .anc-medal { width: 34px; height: 34px; }
-  .anc-fd li { grid-template-columns: minmax(0, 1fr) 40px; column-gap: 2px; }
+  .anc-fd li { grid-template-columns: minmax(0, 1fr) 40px; align-items: center; column-gap: 2px; }
+  .anc-fd li:has(.anc-fd-row__said) { align-items: start; }
   .anc-photo-mark { width: 40px; height: 50px; }
   .anc-photo-mark__in { width: 30px; height: 30px; }
   .anc-fd li > .anc-photo-error { padding: 0 0 8px 44px; font-size: 0.88rem; }

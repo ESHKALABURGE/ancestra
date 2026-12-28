@@ -319,13 +319,16 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
       <footer className="anc-tk-skill__foot">
         {quest && <p>{quest.whatCounts}</p>}
         {picks.length === 0 && logged.length > 0 && (
-          <ul className="anc-tk-logged">
+          <ul className={cx("anc-tk-logged", logged.length > 1 && "anc-tk-logged--many")}>
             {logged.map((one) => (
               <li key={one.entryId}>
                 <span className="anc-plate__tick" aria-hidden="true">
                   <CorePixelIcon name="check" scale={1} />
                 </span>
-                <span className="anc-tk-logged__label" role="status">Logged {one.item.label}</span>
+                <span className="anc-tk-logged__label" role="status">
+                  <span className={cx(logged.length > 1 && "anc-sr-only")}>Logged </span>
+                  {one.item.label}
+                </span>
                 {afterLog?.(one)}
               </li>
             ))}
