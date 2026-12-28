@@ -82,6 +82,8 @@ button.anc-photo__frame:focus-visible { outline: 3px solid var(--anc-color-gold-
 .anc-pick .anc-medal, .anc-pick .anc-medal__in { border-radius: 50%; }
 .anc-pick .anc-medal { padding: 2px; }
 .anc-pick__sign { display: grid; place-items: center; width: 82%; height: 82%; border-radius: 50%; background: var(--anc-hole); box-shadow: 0 0 0 1.5px var(--anc-rim-gold), 0 0 0 3px var(--anc-rim-dark); }
+.anc-pick__all { grid-template-columns: 1fr 1fr; gap: 1px; overflow: hidden; }
+.anc-pick__all > * { display: grid; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .anc-pick__sign svg { transition: transform 200ms var(--anc-soft-ease); }
 .anc-pick[data-turned] .anc-pick__sign svg { transform: scaleY(-1); }
 /* once one of a kind is chosen, the others step back */

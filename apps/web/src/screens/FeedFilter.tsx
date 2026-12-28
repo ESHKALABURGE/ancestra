@@ -7,7 +7,7 @@ import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { PlayerFace } from "./PlayerFace";
 import { skillName } from "./skillNames";
-import { SkillMedal } from "./SkillPicture";
+import { SkillMedal, SkillPicture } from "./SkillPicture";
 
 export type Person = NonNullable<FunctionReturnType<typeof api.feed.people>>[number];
 
@@ -54,8 +54,10 @@ export function FeedFilter({ people, choice, onChoose, onRecords }: { people: re
         {lifeSkillId ? (
           <SkillMedal id={lifeSkillId} />
         ) : (
-          <span className="anc-pick__sign">
-            <PixelIcon name="tasks" scale={2} />
+          <span className="anc-pick__sign anc-pick__all" aria-hidden="true">
+            {LIFE_SKILL_IDS.slice(0, 4).map((id) => (
+              <SkillPicture key={id} id={id} />
+            ))}
           </span>
         )}
       </button>
