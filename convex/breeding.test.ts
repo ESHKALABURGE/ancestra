@@ -13,7 +13,6 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
-import { STARTER_CLASSES } from "./starter";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
 import { UNLOCKS } from "./unlocks";
 
@@ -110,8 +109,9 @@ test("an egg takes longer when the parents' parts are rarer, and the server hold
   expect(await allCreatures(t)).toHaveLength(3);
 });
 
-test("with the real classes an egg takes from 24 to 72 hours: the rarest level is the one the skills use", () => {
-  const levels = STARTER_CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => skill.tier);
+test("with the real classes an egg takes from 24 to 72 hours: the rarest level is the one the skills use", async () => {
+  const { CLASSES } = await vi.importActual<typeof import("./classes")>("./classes");
+  const levels = CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => skill.tier);
   expect([Math.min(...levels), Math.max(...levels)]).toEqual([1, BREEDING_SETTINGS.rarestLevel]);
   const tenOf = (level: number) => Array.from({ length: 10 }, () => level);
   expect([1, 2, 3].map((level) => hatchHours(tenOf(level), BREEDING_SETTINGS))).toEqual([24, 48, 72]);
