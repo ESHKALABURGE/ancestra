@@ -1,6 +1,6 @@
 # The Season 1 seed (`docs/design/season-seed.md`)
 
-**Owner:** Justin, with Jasper for everything a player sees. Decided on 28 December 2026 (`docs/decisions/2026-12-28-season-1-seed.md`).
+**Owner:** Justin, with Jasper for everything a player sees. Proposed on 28 December 2026 (`docs/decisions/2026-12-28-season-1-seed.md`). All four confirm it in one sitting before anything is generated (#507).
 
 ## 1. The idea
 
@@ -50,7 +50,9 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 ## 3. The limits
 
-The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result. **The generator does not run while any limit still says "To do".**
+The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result.
+
+**All four agree on them in one last tuning session (#507)**, after we have played the practice world. The values below are only starting points for it. The session also confirms section 2: what is generated and what stays the same. **The generator does not run before that, or while any limit still says "To do".**
 
 | Limit | Value | From |
 |---|---|---|
@@ -108,12 +110,12 @@ Until this is done, anything new that is tied to one map or one skill will have 
 
 | Step | Who | Can start |
 |---|---|---|
-| 1. Settle the open limits in section 3 | Justin | Once we have played the practice world |
+| 1. Agree on the limits in section 3, and on section 2 (#507) | All four, prepared by Justin | Once we have played the practice world |
 | 2. Seal the skills, maps and wild creatures like the boss | Justin | Now |
 | 3. Build the generator and its check | Justin | After step 2 |
 | 4. Let the screens draw what the server sends (section 5) | Jasper | Now |
 | 5. Write and try the recipe for the rare art (section 5) | Jasper | Now |
-| 6. Rehearse with a throwaway world, rare art included | Justin and Jasper | After steps 3 to 5 |
+| 6. Rehearse with a throwaway world, rare art included | Justin and Jasper | After steps 1 and 3 to 5 |
 | 7. Generate the real world, just before launch | One separate AI session | When everything else is finished |
 
-Each step gets its own card. More seasons are outside version 1.
+Each step gets its own card. "Season 1" is only the name of the first real world: more seasons, and a season schedule, are outside version 1.
