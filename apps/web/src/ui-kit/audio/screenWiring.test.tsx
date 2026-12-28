@@ -4,7 +4,9 @@ import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
+import { FIGHT_OPENING_MS } from "../../../../../packages/game-rules/src/battle/opening.ts";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
+import { FIGHT_PACE } from "../../screens/fightPlayback";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import { ChallengeCall } from "../../screens/ChallengeCall";
@@ -1090,8 +1092,12 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(getActiveAmbientScene()).toBe("cinderback");
     const oscAfterNotStarted = ctx.oscillators.length;
 
-    // 2. Entering going state fires heroic your-turn start fifth (C5 -> G5) once
+    // 2. The fight opens with who goes first, and nothing says yet that it is their turn
     const goingView = makeBattleGoing();
+    battle.render({ view: goingView });
+    expect(ctx.oscillators.length).toBe(oscAfterNotStarted);
+    // Once it has opened, the heroic your-turn start fifth (C5 -> G5) fires once
+    vi.advanceTimersByTime(FIGHT_OPENING_MS);
     const goingTree = battle.render({ view: goingView });
     const turnStartFreqs = ctx.oscillators
       .slice(oscAfterNotStarted)
@@ -1138,7 +1144,10 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
     const oscBeforeWildFx = ctx.oscillators.length;
-    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage in the same render, with its sound
+    battle.render({ view: afterWildTurn }); // First it is announced, without a sound
+    expect(ctx.oscillators.length).toBe(oscBeforeWildFx);
+    vi.advanceTimersByTime(FIGHT_PACE.announce);
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage, with its sound
     expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
