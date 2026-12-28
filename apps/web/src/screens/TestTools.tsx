@@ -9,6 +9,7 @@ import { PART_NAMES } from "./CreatureDetails";
 import type { OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
+import { movement, tryMovement } from "../ui-kit/puppet/movement";
 import { skillName } from "./skillNames";
 import { TestToolsStyles } from "./testToolsStyles";
 import { useSending } from "./useSending";
@@ -60,6 +61,25 @@ export interface TestToolsViewProps {
 }
 
 const STEPS = [1, 5, 10];
+
+/** Jasper decides whether creatures move their own arms and tail (#587). Here it can be tried, on this device only. */
+function MovementChoice() {
+  const [kind, setKind] = useState(movement.kind);
+  const choose = (next: typeof kind) => {
+    tryMovement(next);
+    setKind(next);
+  };
+  return (
+    <div className="anc-tt__row">
+      <Button size="small" aria-pressed={kind === "whole"} variant={kind === "whole" ? "primary" : "secondary"} onClick={() => choose("whole")}>
+        In one piece
+      </Button>
+      <Button size="small" aria-pressed={kind === "limbs"} variant={kind === "limbs" ? "primary" : "secondary"} onClick={() => choose("limbs")}>
+        Arms and tail too
+      </Button>
+    </div>
+  );
+}
 
 /** A few tools under a heading. What a tool did is said under the ones it belongs to, where the player is looking. */
 function Section({ title, pressedIn, onPress, message, children }: { title: string; pressedIn: string | null; onPress: (title: string) => void; message: string | null; children: ReactNode }) {
@@ -171,6 +191,10 @@ export function TestToolsView({ tools, me, sending, message, does }: TestToolsVi
           </Button>
         </div>
         <p className="anc-quiet">You choose from skills you have met. A surprise, also in your team, can bring new ones.</p>
+      </Section>
+
+      <Section title="How creatures move" {...told}>
+        <MovementChoice />
       </Section>
 
       {tools.bosses.length > 0 && (

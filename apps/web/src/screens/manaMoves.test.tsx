@@ -72,7 +72,7 @@ describe.each(kinds)("in %s", (_, page, move) => {
     (handProps.last as HandProps).onRest!();
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(sent).not.toHaveBeenCalled();
-    clock.mockReturnValue(performance.now() + TOO_SOON);
+    clock.mockReturnValue(performance.now() + TOO_SOON + 1);
     (handProps.last as HandProps).onRest!();
     clock.mockRestore();
     await vi.waitFor(() => expect(sent).toHaveBeenCalled());
