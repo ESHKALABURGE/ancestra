@@ -37,15 +37,28 @@ When something breaks, the game shows one error page (`apps/web/src/errors/Crash
 
 `main` publishes the live site, with a live database of its own. `develop` and every other branch publish previews, which share one test database. `npm run build:site` keeps the two apart: only `main` may touch the live database, and it stops if the live key is missing.
 
-**Turning it on, once.** Only Kristian does this. Leave step 3 until steps 1 and 2 are done, or the live site cannot be published.
+**Turning it on, once.** Only Kristian does this. Go in this order: the live site cannot be published without steps 1 and 2, and nobody can join without step 3.
 
 1. **Make the live key.** In the Convex dashboard open the project, switch to its **Production** deployment, open **Settings**, find **Deploy keys** and generate one. It starts with `prod:`. Treat it like a password: never paste it in a chat, a card or a file.
 2. **Give it to Cloudflare.** In the Pages project open **Settings**, then the variables, and add `CONVEX_DEPLOY_KEY` as a **secret** for **Production** only. Do not add it to Preview.
-3. **Change the build command** in the same Cloudflare settings from `npm run build` to `npm run build:site`. **Do this only just before the release in step 4.** The setting counts for every branch, so a branch that does not have `build:site` yet stops getting a preview until `develop` is merged into it.
-4. **Release.** Merge a pull request from `develop` into `main`. Cloudflare then updates the live database and publishes the site.
-5. **Check it.** Set the invite code first (`convex/README.md`, "The invite code"): without it nobody can join. All four sign up on the live address, and then the code is taken away. Accounts from the previews do not exist there, because it is a different database.
+3. **Set the live server's private settings.** Every command has `--prod` at the end, which is what makes it the live one. `convex/README.md` has them, and says what each is for:
+   - `INVITE_CODE`: a secret code ("The invite code").
+   - `ERROR_READERS` and, for the trial only, `ERROR_NAMES` ("Errors players ran into").
+   - `BOSS_FILE_KEY`: a key of its own, not a copy of the test server's ("Sealed boss files"). The trial needs it too, for the pictures of parts nobody has discovered yet.
+   - `SITE_ADDRESS`: the live address, the one players open.
+     ```bash
+     npx convex env set SITE_ADDRESS "https://<the live address>" --prod
+     ```
 
-Settings kept in the test database are not copied either. Anything set there with `npx convex env set` has to be set again with `--prod` at the end.
+   Never set `TEST_SERVER` there. To see which ones are there, by name only:
+   ```bash
+   npx convex env list --names-only --prod
+   ```
+4. **Change the build command** in the same Cloudflare settings from `npm run build` to `npm run build:site`. **Do this only just before the release in step 5.** The setting counts for every branch, so a branch that does not have `build:site` yet stops getting a preview until `develop` is merged into it.
+5. **Release.** Merge a pull request from `develop` into `main`. Cloudflare then updates the live database and publishes the site.
+6. **Check it.** All four sign up on the live address, and then the invite code is taken away. Accounts from the previews do not exist there, because it is a different database.
+
+The private settings of a test server are not copied either, which is why step 3 is there.
 
 ## The test server updates itself
 
