@@ -68,6 +68,7 @@ export {
 } from "./effects";
 export { suddenDeathShare } from "./turns";
 export * from "./class-effects";
+export { normalEffects, realNumbers, type NumberCause, type RealNumbers } from "./real-numbers";
 
 /** Each class's own effect (#269), turned from its settings into what the battle rules run. */
 const CLASS_EFFECTS = classEffectRules(STARTING_CLASS_EFFECTS);
