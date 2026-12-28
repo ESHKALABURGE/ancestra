@@ -222,7 +222,7 @@ test("a check is owed only when the server says so, once for each step", () => {
   expect(read(page({ current: due }))).toContain("The server is working out what comes next…");
 });
 
-test("the PvP destination has two pages, and shows the one that is open", () => {
+test("the PvP destination has three pages, and shows the one that is open", () => {
   const shown = (open: "challenges" | "tournament") => {
     serverSays({ current: null, opening: opening(), past: [] });
     return renderToStaticMarkup(
@@ -231,7 +231,7 @@ test("the PvP destination has two pages, and shows the one that is open", () => 
       </PvpPages>,
     );
   };
-  expect(pressable(shown("challenges"))).toEqual(["Challenges", "Tournament"]);
+  expect(pressable(shown("challenges"))).toEqual(["Challenge", "Tournament", "Record"]);
   expect(read(shown("challenges"))).toContain("The lobby");
   expect(read(shown("challenges"))).not.toContain("How a tournament works");
   expect(read(shown("tournament"))).toContain("How a tournament works");

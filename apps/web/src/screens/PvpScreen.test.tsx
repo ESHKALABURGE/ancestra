@@ -109,7 +109,7 @@ test("a signed-in player with no data yet sees a plain Loading line", () => {
 test("the destination draws the lobby when there is no accepted challenge", () => {
   serverSays(NOTHING);
   expect(words()).toContain("Challenge a player");
-  expect(words()).toContain("Your record");
+  expect(pressable(page()).slice(0, 3)).toEqual(["Challenge", "Tournament", "Record"]);
 });
 
 test("the destination draws the draft for an accepted challenge", () => {
@@ -130,7 +130,8 @@ test("the destination draws the match once the draft is complete", () => {
 test("the destination draws a finished match, or a forfeited draft, with a way back to the lobby", () => {
   serverSays({ ...NOTHING, match: matchOver() });
   expect(page()).toContain('aria-label="Your match against Bea is over"');
-  expect(pressable(page())).toEqual(["Back to the lobby"]);
+  // The creatures can be pressed too: a button with a picture and no words.
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");
   expect(pressable(page())).toEqual(["Back to the lobby"]);

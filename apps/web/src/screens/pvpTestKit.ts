@@ -20,9 +20,10 @@ const plain = (text: string) => text.replace(/&#x27;/g, "'").replace(/&amp;/g, "
 export const read = (html: string) => plain(html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 /** Every button in some markup: what it says, its spoken name if it has one, and whether it can be pressed. */
 export const buttonsIn = (html: string) =>
-  [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(([, attributes, label]) => {
+  [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map(([, attributes, inside]) => {
+    const label = read(inside).trim();
     const name = /aria-label="([^"]*)"/.exec(attributes)?.[1];
-    return { label: plain(label), name: name === undefined ? undefined : plain(name), disabled: /\sdisabled(=|\s|$)/.test(attributes) };
+    return { label, name: name === undefined ? undefined : plain(name), disabled: /\sdisabled(=|\s|$)/.test(attributes) };
   });
 /** The buttons that can be pressed, by what they say. */
 export const pressable = (html: string) => buttonsIn(html).filter((button) => !button.disabled).map((button) => button.label);

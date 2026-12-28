@@ -41,13 +41,6 @@ export const pvpScreenCss = `
 .anc-pvp-shell .anc-card + .anc-card {
   margin-top: 0;
 }
-.anc-pvp-loading {
-  text-align: center;
-  padding: var(--anc-space-xl);
-  font-family: var(--anc-font-pixel);
-  font-size: 0.9rem;
-  color: var(--anc-color-ink-soft);
-}
 .anc-pvp-status-toast {
   margin: 0;
   padding: var(--anc-space-sm) var(--anc-space-md);
@@ -77,48 +70,6 @@ export const pvpScreenCss = `
   font-size: 0.88rem;
   color: var(--anc-color-ink-soft);
 }
-
-/* ==========================================================================
-   Carved-Stone Colosseum Sub-Navigation (PvpPages)
-   ========================================================================== */
-.anc-pvp-subnav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--anc-space-sm);
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background:
-    repeating-linear-gradient(90deg, rgba(107, 98, 83, 0.08) 0 24px, transparent 24px 48px),
-    linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 22%, var(--anc-color-timber-dark) 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 225, 125, 0.25),
-    inset 0 -3px 0 var(--anc-color-sunlight),
-    0 4px 0 var(--anc-color-stone-shadow);
-}
-.anc-pvp-subnav__emblem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-sunlight) 100%);
-  color: ${ink};
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 2px 0 ${ink};
-  flex: none;
-}
-.anc-pvp-subnav__tabs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--anc-space-sm);
-  margin: 0;
-  flex: 1;
-}
 .anc-pvp-tab {
   font-family: var(--anc-font-pixel);
   font-size: 0.78rem;
@@ -135,164 +86,6 @@ export const pvpScreenCss = `
     inset 0 2px 0 var(--anc-color-white),
     inset 0 -3px 0 var(--anc-color-gold-border),
     0 3px 0 ${ink};
-}
-
-/* ==========================================================================
-   Colosseum Challenge Hall (PvpLobby)
-   ========================================================================== */
-.anc-pvp-hall-grid {
-  display: grid;
-  gap: var(--anc-space-md);
-  grid-template-columns: 1fr;
-}
-.anc-pvp-offers-grid {
-  display: grid;
-  gap: var(--anc-space-md);
-  grid-template-columns: 1fr;
-}
-@media (min-width: ${breakpoints.tablet}px) {
-  .anc-pvp-hall-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .anc-pvp-offers-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-
-.anc-pvp-notice-strip {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--anc-space-sm);
-  margin: 0 0 var(--anc-space-md);
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid var(--anc-color-stone-dark);
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-  font-size: 0.88rem;
-  color: var(--anc-color-ink-soft);
-}
-.anc-pvp-roster {
-  display: grid;
-  gap: var(--anc-space-sm);
-}
-.anc-pvp-duelist {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--anc-space-sm);
-  padding: var(--anc-space-sm) var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
-  box-shadow: inset 4px 0 0 var(--anc-color-moss), 0 2px 0 var(--anc-color-parchment-deep);
-}
-.anc-pvp-duelist--busy {
-  background: linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-parchment) 100%);
-  box-shadow: inset 4px 0 0 var(--anc-color-stone-shadow), 0 2px 0 var(--anc-color-stone-dark);
-  opacity: 0.92;
-}
-.anc-pvp-duelist__crest {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 100%);
-  color: var(--anc-color-gold-bright);
-  box-shadow: 0 2px 0 ${ink};
-}
-.anc-pvp-duelist--ready .anc-pvp-duelist__crest {
-  background: linear-gradient(180deg, var(--anc-color-moss) 0%, #2B5722 100%);
-  color: var(--anc-color-parchment-light);
-}
-.anc-pvp-duelist__body {
-  min-width: 0;
-  flex: 1;
-}
-.anc-pvp-duelist__line {
-  margin: 0;
-  font-size: 0.92rem;
-}
-.anc-pvp-duelist__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--anc-space-xs);
-  margin-top: var(--anc-space-xs);
-}
-
-/* Challenge Offer Card & Gold Wager Seal */
-.anc-pvp-offer {
-  display: grid;
-  gap: var(--anc-space-sm);
-  padding: var(--anc-space-md);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 100%);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-stone-shadow);
-}
-.anc-pvp-offer--action {
-  border-color: var(--anc-color-gold-border);
-  box-shadow:
-    inset 0 0 0 2px var(--anc-color-sunlight),
-    0 3px 0 var(--anc-color-gold-border);
-}
-.anc-pvp-offer--lapsed {
-  background: var(--anc-color-stone-light);
-  opacity: 0.85;
-}
-.anc-pvp-offer__headline {
-  margin: 0;
-  font-weight: 800;
-  font-size: 0.98rem;
-  color: ${ink};
-}
-.anc-pvp-offer__timer-box {
-  display: grid;
-  gap: var(--anc-space-xs);
-  padding: var(--anc-space-xs) var(--anc-space-sm);
-  border: 2px solid var(--anc-color-stone-dark);
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment);
-}
-.anc-pvp-offer__timer-box--urgent {
-  border-color: var(--anc-color-ember);
-  background: var(--anc-color-class-emberoth-soft);
-}
-.anc-pvp-offer__timer {
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-.anc-pvp-offer__seals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--anc-space-xs);
-  align-items: center;
-}
-.anc-pvp-offer__cost {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--anc-color-ink-soft);
-}
-.anc-pvp-counter-box {
-  display: grid;
-  gap: var(--anc-space-xs);
-  padding: var(--anc-space-sm);
-  border: 2px dashed var(--anc-color-timber-light);
-  border-radius: var(--anc-radius-sm);
-  background: rgba(251, 243, 222, 0.72);
-}
-.anc-pvp-counter-box p {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--anc-space-xs);
-  font-size: 0.88rem;
 }
 
 /* Tactile Parchment Challenge Form (styles inputs without adding attributes to <input>) */
@@ -319,10 +112,6 @@ export const pvpScreenCss = `
 }
 .anc-pvp-field select,
 .anc-pvp-field input[type="number"],
-#pvp-wager,
-#pvp-counter-wager,
-#pvp-player,
-#pvp-size,
 #tournament-size {
   box-sizing: border-box;
   min-height: var(--anc-tap);
@@ -335,122 +124,6 @@ export const pvpScreenCss = `
   font-size: 0.95rem;
   font-weight: 700;
   box-shadow: inset 0 2px 0 rgba(30, 23, 46, 0.14), 0 2px 0 rgba(255, 255, 255, 0.45);
-}
-#pvp-wager,
-#pvp-counter-wager {
-  width: 112px;
-  font-family: var(--anc-font-numeric);
-  font-variant-numeric: tabular-nums;
-}
-.anc-pvp-limits__lines {
-  display: grid;
-  gap: var(--anc-space-xs);
-}
-.anc-pvp-limits__lines p {
-  margin: 0;
-  font-size: 0.9rem;
-}
-.anc-pvp-limits__meter {
-  margin-top: var(--anc-space-sm);
-}
-
-/* ==========================================================================
-   Duelist Record Banner & Win/Loss Shield Crests (PvpRecord)
-   ========================================================================== */
-.anc-pvp-record__summary {
-  margin: 0 0 var(--anc-space-md);
-  font-size: 0.95rem;
-}
-.anc-pvp-crests {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--anc-space-sm);
-  margin-bottom: var(--anc-space-md);
-}
-.anc-pvp-crest {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: var(--anc-space-sm);
-  border: 2px solid ${ink};
-  border-radius: var(--anc-radius-sm);
-  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment-deep) 100%);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 ${ink};
-  text-align: center;
-}
-.anc-pvp-crest--win {
-  background: linear-gradient(180deg, #E8F5E1 0%, #CEE8C2 100%);
-  border-color: var(--anc-color-moss);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 #264D1E;
-}
-.anc-pvp-crest--loss {
-  background: linear-gradient(180deg, #FDECE7 0%, #F5D2C7 100%);
-  border-color: var(--anc-color-ember);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 #7C281C;
-}
-.anc-pvp-crest--gold {
-  background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-sunlight) 100%);
-  border-color: var(--anc-color-gold-border);
-  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 3px 0 var(--anc-color-gold-border);
-}
-.anc-pvp-crest__num {
-  font-family: var(--anc-font-pixel);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: ${ink};
-}
-.anc-pvp-crest__label {
-  font-family: var(--anc-font-pixel);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--anc-color-ink-soft);
-}
-.anc-pvp-record__rivals {
-  display: grid;
-  gap: var(--anc-space-xs);
-  margin-bottom: var(--anc-space-md);
-}
-.anc-pvp-rival-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--anc-space-sm);
-  margin: 0;
-  padding: var(--anc-space-xs) var(--anc-space-md);
-  border: 2px solid var(--anc-color-stone-dark);
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-}
-.anc-pvp-record__heading {
-  margin: var(--anc-space-md) 0 var(--anc-space-xs);
-  font-family: var(--anc-font-heading);
-  font-size: 1rem;
-  border-bottom: 2px solid var(--anc-color-parchment-deep);
-  padding-bottom: 2px;
-}
-.anc-pvp-record__list {
-  margin: 0;
-  padding-left: 1.35rem;
-  display: grid;
-  gap: var(--anc-space-xs);
-}
-.anc-pvp-record__item {
-  padding: var(--anc-space-xs) var(--anc-space-sm);
-  border: 2px solid var(--anc-color-stone-dark);
-  border-radius: var(--anc-radius-sm);
-  background: var(--anc-color-parchment-light);
-  font-size: 0.88rem;
-}
-.anc-pvp-record__item--win {
-  border-left: 5px solid var(--anc-color-moss);
-}
-.anc-pvp-record__item--loss {
-  border-left: 5px solid var(--anc-color-ember);
 }
 
 /* ==========================================================================
@@ -790,29 +463,6 @@ export const pvpScreenCss = `
   }
 }
 
-.anc-pvp-chronicle ol {
-  margin: 0;
-  padding-left: 1.5rem;
-  display: grid;
-  gap: 4px;
-  max-height: 280px;
-  overflow-y: auto;
-}
-.anc-pvp-chronicle li {
-  padding: 4px var(--anc-space-sm);
-  border-bottom: 1px solid var(--anc-color-parchment-deep);
-  font-size: 0.88rem;
-}
-.anc-pvp-chronicle li:last-child {
-  border-bottom: 0;
-}
-.anc-pvp-result-card--win {
-  background: linear-gradient(180deg, var(--anc-color-white) 0%, #FFF6D6 45%, var(--anc-color-parchment) 100%);
-}
-.anc-pvp-result-card--loss {
-  border-left: 6px solid var(--anc-color-ember);
-}
-
 @keyframes anc-pm-aura-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.82; transform: scale(1.05); }
@@ -1054,11 +704,9 @@ export const pvpScreenCss = `
     padding-bottom: 0;
   }
   .anc-pvp-shell > *,
-  .anc-pvp-hall-grid > *,
-  .anc-pvp-offers-grid > *,
-  .anc-pvp-draft-teams > *,
-  .anc-pvp-draft-pool > *,
-  .anc-pvp-draft-pedestals > * {
+.anc-pvp-draft-teams > *,
+.anc-pvp-draft-pool > *,
+.anc-pvp-draft-pedestals > * {
     min-width: 0;
   }
   .anc-pvp-shell .anc-card {
@@ -1080,22 +728,6 @@ export const pvpScreenCss = `
     font-size: 0.86rem;
     overflow-wrap: anywhere;
   }
-
-  .anc-pvp-subnav {
-    flex-wrap: nowrap;
-    gap: var(--anc-space-xs);
-    padding: var(--anc-space-xs) var(--anc-space-sm);
-  }
-  .anc-pvp-subnav__emblem {
-    width: 34px;
-    height: 34px;
-  }
-  .anc-pvp-subnav__tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--anc-space-xs);
-    min-width: 0;
-  }
   .anc-pvp-tab {
     min-height: var(--anc-tap);
     min-width: var(--anc-tap);
@@ -1105,103 +737,15 @@ export const pvpScreenCss = `
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-
-  /* ---- Screen 1: PvP Lobby, Challenge Cards, Wager Form & Duelist Record ---- */
-  .anc-pvp-offers-grid,
-  .anc-pvp-hall-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--anc-space-sm);
-  }
-  .anc-pvp-notice-strip {
-    padding: var(--anc-space-xs) var(--anc-space-sm);
-    margin-bottom: var(--anc-space-sm);
-    font-size: 0.84rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .anc-pvp-duelist {
-    padding: var(--anc-space-sm);
-    gap: var(--anc-space-xs);
-    min-width: 0;
-  }
-  .anc-pvp-duelist__line {
-    font-size: 0.88rem;
-    overflow-wrap: anywhere;
-  }
-  .anc-pvp-offer {
-    padding: var(--anc-space-sm);
-    gap: var(--anc-space-xs);
-    min-width: 0;
-  }
-  .anc-pvp-offer__headline,
-  .anc-pvp-offer__timer,
-  .anc-pvp-offer__cost {
-    overflow-wrap: anywhere;
-  }
-  .anc-pvp-offer__headline {
-    font-size: 0.94rem;
-  }
-  .anc-pvp-offer .anc-pvp-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--anc-space-xs);
-  }
-  .anc-pvp-offer .anc-pvp-actions .anc-button {
-    flex: 1 1 calc(50% - var(--anc-space-xs));
-    min-height: var(--anc-tap);
-    min-width: var(--anc-tap);
-    padding: var(--anc-space-xs) var(--anc-space-sm);
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .anc-pvp-counter-box {
-    padding: var(--anc-space-sm);
-    min-width: 0;
-  }
-  .anc-pvp-counter-box p {
-    gap: var(--anc-space-xs);
-    align-items: stretch;
-    font-size: 0.84rem;
-  }
-  .anc-pvp-counter-box label {
-    flex: 1 0 100%;
-  }
-  #pvp-counter-wager {
-    flex: 1 1 112px;
-    width: auto;
-    min-width: 96px;
-    max-width: 100%;
-    min-height: var(--anc-tap);
-    font-size: 1rem;
-    touch-action: manipulation;
-  }
-  .anc-pvp-counter-box .anc-button {
-    flex: 1 1 112px;
-    min-height: var(--anc-tap);
-    min-width: var(--anc-tap);
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
   .anc-pvp-form {
     gap: var(--anc-space-sm);
   }
   .anc-pvp-field select,
-  .anc-pvp-field input[type="number"],
-  #pvp-player,
-  #pvp-size,
-  #pvp-wager {
+  .anc-pvp-field input[type="number"] {
     min-height: var(--anc-tap);
     font-size: 1rem;
     max-width: 100%;
     touch-action: manipulation;
-  }
-  #pvp-player,
-  #pvp-size {
-    width: 100%;
-  }
-  #pvp-wager {
-    width: 100%;
-    max-width: 180px;
   }
   .anc-pvp-field__row {
     flex-direction: column;
@@ -1218,42 +762,6 @@ export const pvpScreenCss = `
     min-width: var(--anc-tap);
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  .anc-pvp-crests {
-    gap: 6px;
-    margin-bottom: var(--anc-space-sm);
-  }
-  .anc-pvp-crest {
-    padding: 6px 4px;
-    min-width: 0;
-  }
-  .anc-pvp-crest__num {
-    font-size: 1.05rem;
-  }
-  .anc-pvp-crest__label {
-    font-size: 0.56rem;
-  }
-  .anc-pvp-rival-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--anc-space-xs);
-    padding: var(--anc-space-sm);
-  }
-  .anc-pvp-rival-row .anc-button,
-  .anc-pvp-record .anc-pvp-actions .anc-button {
-    width: 100%;
-    min-height: var(--anc-tap);
-    min-width: var(--anc-tap);
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .anc-pvp-record__list {
-    padding-left: 1.15rem;
-  }
-  .anc-pvp-record__item {
-    font-size: 0.84rem;
-    overflow-wrap: anywhere;
   }
 
   /* ---- Screen 2: PvP Team Draft / Ban-Pick Grid ---- */
@@ -1332,11 +840,6 @@ export const pvpScreenCss = `
     flex: 1 1 124px;
     min-width: 0;
     max-width: 100%;
-  }
-  .anc-pvp-chronicle ol {
-    padding-left: 1.2rem;
-    max-height: 220px;
-    -webkit-overflow-scrolling: touch;
   }
 
   /* 3v3 Side-by-Side Arena with Crisp Cel-Shaded Fighter Scaling (Zero Clipping) */

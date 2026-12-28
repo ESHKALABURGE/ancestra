@@ -16,6 +16,7 @@ import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages } from "./PvpPages";
+import { pvpHallCss } from "./pvpHallStyles";
 import { PVP_PHONE_MAX_WIDTH, pvpScreenCss } from "./pvpScreenStyles";
 import type { Challengeable } from "./pvpWords";
 import {
@@ -134,10 +135,6 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
   test("enforces >= 44px tap targets and touch-action: manipulation on every PvP action control", () => {
     const tapSelectors = [
       ".anc-pvp-shell .anc-button",
-      ".anc-pvp-tab",
-      ".anc-pvp-offer .anc-pvp-actions .anc-button",
-      ".anc-pvp-counter-box .anc-button",
-      ".anc-pvp-form .anc-pvp-actions .anc-button",
       ".anc-pvp-forfeit-row .anc-button",
       ".anc-pvp-draft-creature__head .anc-button",
     ];
@@ -146,56 +143,42 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
       expect(body, `${selector} min-height`).toContain("min-height: var(--anc-tap)");
       expect(body, `${selector} touch-action`).toContain("touch-action: manipulation");
     }
-
-    const rivalButtons = rule(phoneCss, ".anc-pvp-rival-row .anc-button,\n  .anc-pvp-record .anc-pvp-actions .anc-button");
-    expect(rivalButtons).toContain("min-height: var(--anc-tap)");
-    expect(rivalButtons).toContain("touch-action: manipulation");
   });
 });
 
 describe("Screen 1: PvP Lobby, Challenge Cards & Duelist Record on phone", () => {
-  test("styles compact two-tab sub-nav, 16px iOS-safe form inputs, offer actions, and stacked record rows", () => {
-    expect(rule(phoneCss, ".anc-pvp-subnav")).toContain("flex-wrap: nowrap");
-    expect(rule(phoneCss, ".anc-pvp-subnav__tabs")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-
-    expect(rule(phoneCss, "#pvp-counter-wager")).toContain("font-size: 1rem");
-    expect(rule(phoneCss, "#pvp-counter-wager")).toContain("min-height: var(--anc-tap)");
-    expect(rule(phoneCss, "#pvp-player,\n  #pvp-size")).toContain("width: 100%");
-    expect(rule(phoneCss, ".anc-pvp-field__row")).toContain("flex-direction: column");
-    expect(rule(phoneCss, ".anc-pvp-rival-row")).toContain("flex-direction: column");
-    expect(rule(phoneCss, ".anc-pvp-offer__headline,\n  .anc-pvp-offer__timer,\n  .anc-pvp-offer__cost")).toContain(
-      "overflow-wrap: anywhere",
-    );
+  test("the three pages, the players and the answers fit beside each other, and the wager field does not make Safari zoom in", () => {
+    const phone = mediaBlock(pvpHallCss, "@media (max-width: 767.98px)");
+    expect(rule(phone, ".anc-pv")).toContain("min-height: 100%");
+    expect(rule(phone, ".anc-pv-players > *")).toContain("/ 3)");
+    expect(rule(phone, ".anc-pv-answers")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    // 16px or more: below that, Safari on iPhone zooms in on the field.
+    expect(rule(pvpHallCss, '.anc-pv-wager.anc-pv-wager.anc-pv-wager.anc-pv-wager.anc-pv-wager input[type="number"]')).toMatch(/font: 800 1\.\d+rem/);
+    expect(rule(pvpHallCss, ".anc-pv-wager")).toContain("44px minmax(0, 1fr) 44px");
+    expect(pvpHallCss).not.toContain("\u2014");
   });
 
-  test("renders PvP Lobby with received/sent challenges, counter box, challenge form, and record inside AppShell", () => {
-    const html = renderToStaticMarkup(
+  const inShell = (mine: ReturnType<typeof challenges>) =>
+    renderToStaticMarkup(
       <AppShell activeId="pvp" status={{ energy: 40, displayName: "Ada" }}>
-        <div className="anc-pvp-shell">
-          <PvpPages page="challenges" onPage={() => {}} now={NOW}>
-            <PvpLobby
-              challenges={challenges({
-                incoming: offer(),
-                outgoing: offer({ id: "challenge-2" as ReturnType<typeof offer>["id"], opponent: CAL, yourTurn: false, size: 1, wager: 0 }),
-              })}
-              now={NOW}
-            />
-          </PvpPages>
-        </div>
+        <PvpPages page="challenges" onPage={() => {}} now={NOW}>
+          <PvpLobby challenges={mine} now={NOW} />
+        </PvpPages>
       </AppShell>,
     );
 
-    expect(html).toContain('class="anc-pvp-subnav"');
-    expect(html).toContain("anc-pvp-offers-grid");
-    expect(html).toContain("anc-pvp-offer anc-pvp-offer--action");
-    expect(html).toContain("anc-pvp-counter-box");
-    expect(html).toContain('id="pvp-counter-wager"');
-    expect(html).toContain("anc-pvp-hall-grid");
-    expect(html).toContain("anc-pvp-form");
-    expect(html).toContain("Send challenge");
-    expect(html).toContain("anc-pvp-record");
-    expect(html).toContain("anc-pvp-crests");
-    expect(html).toContain("anc-nav__button--featured");
+  test("shows the form, or the offer that waits, on one sheet inside AppShell", () => {
+    const form = inShell(challenges());
+    expect(form).toContain('id="pvp-wager"');
+    expect(form).toContain("Send challenge");
+    const waiting = inShell(challenges({ incoming: offer() }));
+    expect(waiting).toContain('class="anc-pv-ring"');
+    expect(waiting).toContain('id="pvp-counter-wager"');
+    expect(waiting).not.toContain("Send challenge");
+    for (const html of [form, waiting]) {
+      expect(html).toContain("anc-nav__button--featured");
+      expect(html.slice(html.indexOf('class="anc-pn anc-pv"')).replace(/<style[\s\S]*?<\/style>/g, "")).not.toMatch(/[\u2014\u2013]/);
+    }
   });
 });
 
