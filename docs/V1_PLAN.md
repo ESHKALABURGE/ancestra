@@ -11,7 +11,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 **Real life (Justin)**
 - Five skills: Tennis, Golf, Running, Survival, Cooking. Each has several activities.
 - Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (there is no overall daily cap, `D-59`); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
-- Quests: one-time goals. Perks: Justin's call.
+- Quests: 25 one-time real-life firsts, five for each skill, XP only. No perks in V1 (Justin, 28 December).
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
 - Same-day logging. Each player's day resets at their own reset time, chosen once at sign-up (`D-78`).
 
