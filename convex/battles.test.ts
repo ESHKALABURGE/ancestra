@@ -293,6 +293,22 @@ test("a whole fight to a loss: the map is told once and sends the player to an e
   expect(await fight.person.query(api.walk.here, {})).toMatchObject({ fight: null });
 });
 
+test("before the fight a part looks the same whether its skill is EX or not, so nothing tells which one is", async () => {
+  const lookIn = async (table: string) => {
+    const fight = await inAFight({ table, seed: 3 });
+    const view = (await fight.person.query(api.battles.view, {})) as Extract<BattleView, { status: "notStarted" }>;
+    await fight.person.mutation(api.battles.start, {});
+    const { genes: theirs } = (await fight.saved()).wild[0];
+    return { looks: view.wild![0].parts, ex: BODY_PARTS.map((part) => theirs[part].ex), skillIds: BODY_PARTS.map((part) => theirs[part].skillId) };
+  };
+  const [plain, ex] = [await lookIn(TEST_TABLE_IDS.oneHunter), await lookIn(TEST_TABLE_IDS.oneExHunter)];
+  expect([plain.ex, ex.ex]).toEqual([BODY_PARTS.map(() => false), BODY_PARTS.map(() => true)]);
+  expect(ex.skillIds).toEqual(plain.skillIds);
+  // The player has skills of this class, so some of these parts are known to them.
+  expect(plain.looks.some(({ artAssetKey }) => artAssetKey)).toBe(true);
+  expect(ex.looks).toEqual(plain.looks);
+});
+
 test("the server plays every wild turn itself, so a move on a wild creature's turn cannot happen", async () => {
   // `play` checks before every move that the turn is with one of the player's creatures.
   const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
