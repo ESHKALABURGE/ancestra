@@ -25,6 +25,7 @@ import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
 import { EndedFights } from "./EndedFights";
+import { FamilyRecords } from "./FamilyRecords";
 import { FeedScreen } from "./FeedScreen";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
@@ -45,11 +46,13 @@ import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
   tasks: <TasksScreen />,
-  feed: <FeedScreen />,
   world: <WorldScreen />,
   team: <TeamScreen />,
   pvp: <PvpScreen />,
 };
+
+/** The family records are a page of their own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
+const RECORDS = "records";
 
 /** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
@@ -75,6 +78,8 @@ function useOptionalWalkHere(active: boolean) {
 
 export interface GameShellViewProps {
   screen: string;
+  /** The page before this one, for a page that leads back. */
+  cameFrom?: string;
   me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -96,6 +101,7 @@ export interface GameShellViewProps {
 /** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsScreen to live server notices. */
 export function GameShellView({
   screen,
+  cameFrom = "feed",
   me,
   notifications,
   notificationsOpen,
@@ -114,8 +120,12 @@ export function GameShellView({
     SCREENS[screen] ??
     (screen === HOME_DESTINATION ? (
       <HomeScreen onOpen={onNavigate} />
+    ) : screen === "feed" ? (
+      <FeedScreen onRecords={() => onNavigate(RECORDS)} />
+    ) : screen === RECORDS ? (
+      <FamilyRecords onBack={() => onNavigate(cameFrom)} />
     ) : screen === "profile" ? (
-      <ProfileScreen />
+      <ProfileScreen onRecords={() => onNavigate(RECORDS)} />
     ) : screen === "notifications" ? (
       <NotificationsScreen
         items={notifications}
@@ -134,11 +144,11 @@ export function GameShellView({
 
   return (
     <AppShell
-      activeId={screen}
+      activeId={screen === RECORDS ? "feed" : screen}
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === RECORDS ? "Records" : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
@@ -171,6 +181,7 @@ export function Game({
 }: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [screen, setScreen] = useState(initialScreen);
+  const [cameFrom, setCameFrom] = useState("feed");
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
@@ -232,6 +243,7 @@ export function Game({
       playUiClick("tab");
     }
     setNotificationsOpen(false);
+    if (nextScreen === RECORDS) setCameFrom(screen);
     setScreen(nextScreen);
   };
 
@@ -264,6 +276,7 @@ export function Game({
     <>
       <GameShellView
         screen={screen}
+        cameFrom={cameFrom}
         me={{ ...me, resetInMs }}
         notifications={notifications}
         notificationsOpen={notificationsOpen}

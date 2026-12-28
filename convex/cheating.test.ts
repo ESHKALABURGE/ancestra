@@ -66,6 +66,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // An error can be made up, and gains nothing: convex/errors.test.ts.
   "errors.latest": [],
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
+  "familyRecords.all": [],
   "feed.latest": [],
   "feed.page": ["lifeSkillId", "oldestFirst", "paginationOpts", "playerId", "withPhoto"],
   "feed.people": [],
