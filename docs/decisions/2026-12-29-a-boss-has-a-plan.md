@@ -1,8 +1,8 @@
 ---
 date: 2026-12-29
 owner: Justin
-status: proposed
-issues: [#507]
+status: accepted
+issues: [#587]
 title: A boss has one plan that a player can see, learn and stop
 summary: The practice boss gets a name, two skills of its own that belong together and two helpers worth catching. The same goes for the Season 1 boss, inside the limits it already has. A good team still wins about 1 in 3.
 ---

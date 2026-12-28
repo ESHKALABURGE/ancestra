@@ -9,6 +9,7 @@
 import type { Nature } from "./bodyJoints";
 import type { Bone } from "./bones";
 import type { Stance } from "./moves";
+import { movement } from "./movement";
 
 export interface Idle {
   frames: Keyframe[];
@@ -31,9 +32,13 @@ const SWAYS: Partial<Record<Bone, { slow: number; late: number }>> = {
 const round = (value: number) => Math.round(value * 1000) / 1000;
 const sway = (angle: number): Keyframe[] => [{ rotate: `${round(-angle / 2)}deg` }, { rotate: `${round(angle / 2)}deg` }];
 
+/** Everything goes up by one of the 96 pixels and down again, in steps. */
+const BOB: Keyframe[] = [{ translate: "0% 0%", easing: "step-end" }, { translate: `0% ${round(-100 / 96)}%`, offset: 0.5, easing: "step-end" }, { translate: "0% 0%" }];
+
 /** What a bone does all the time. `step`, from nothing to one, makes every creature different. */
 export function idlesOf(bone: Bone, nature: Nature, stance: Stance, step: number, blinks: boolean): Idle[] {
   if (stance === "down") return [];
+  if (movement.kind === "whole") return bone === "root" ? [{ frames: BOB, time: 700, ahead: step * 9000, oneWay: true }] : [];
   const breath = nature.breath * 1000;
   if (bone === "root") {
     const { deep, float } = nature;

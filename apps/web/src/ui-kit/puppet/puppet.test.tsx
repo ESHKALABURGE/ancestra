@@ -1,5 +1,5 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { VFX_PLAYBACK_PACE } from "../vfx/BattleVfxCanvas";
 import { AAA_COMMON_VFX, AAA_RARE_VFX, PLAIN_ATTACK_VFX } from "../vfx/aaaVfxCatalog";
 import { VFX_DURATION_RANGE } from "../vfx/aaaVfxTypes";
@@ -8,6 +8,7 @@ import { buildCreatureLayers, CREATURE_CLASS_IDS, CREATURE_PART_SLOTS, type Crea
 import { ThemeStyles } from "../ThemeStyles";
 import { BODY_JOINTS, NATURES, type Joint } from "./bodyJoints";
 import { limbsOf, pinsOf, type Bone } from "./bones";
+import { movement } from "./movement";
 import { idlesOf } from "./idle";
 import { behindMask, keyframesOf, playOf, STANCES, standing, transformOf, within, type Act, type MoveKind, type Pose } from "./moves";
 
@@ -229,5 +230,29 @@ describe("acting", () => {
     expect(keyframesOf(play, "tail", false)![hit].offset).toBeGreaterThan(keyframesOf(play, "root", false)![hit].offset!);
     expect(keyframesOf(play, "tail", true)![hit].offset).toBe(keyframesOf(play, "root", false)![hit].offset);
     expect(transformOf(undefined)).toBe("translate(0%, 0%) rotate(0deg) skewX(0deg) scale(1, 1)");
+  });
+});
+
+describe("the one switch that takes the moving limbs back", () => {
+  afterEach(() => void (movement.kind = "limbs"));
+
+  test("a creature then moves in one piece, with the small bob, and still strikes, is hit and falls", () => {
+    movement.kind = "whole";
+    const nature = NATURES.zephyrn;
+    const limbBones: Bone[] = ["head", "crown", "eyes", "armLeft", "armRight", "mantle", "tail"];
+    for (const stance of Object.keys(STANCES) as (keyof typeof STANCES)[]) {
+      expect(Object.keys(standing(stance, nature))).toEqual(["root"]);
+      for (const bone of limbBones) expect(idlesOf(bone, nature, stance, 0.5, true), `${stance} ${bone}`).toEqual([]);
+    }
+    const [bob, ...others] = idlesOf("root", nature, "calm", 0.5, true);
+    expect(others).toEqual([]);
+    expect(bob.frames.map(({ translate }) => translate)).toEqual(["0% 0%", "0% -1.042%", "0% 0%"]);
+    expect(bob.time).toBeGreaterThanOrEqual(600);
+    expect(bob.time).toBeLessThanOrEqual(800);
+    for (const act of [move("strike", "arms"), "fall"] as const) {
+      const play = playOf(act, nature, "calm");
+      expect(keyframesOf(play, "root", false)).not.toBeNull();
+      for (const bone of limbBones) expect(keyframesOf(play, bone, true)).toBeNull();
+    }
   });
 });

@@ -412,5 +412,5 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 - **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
 - **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
 - **The road stops short of every map's edge.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
-- **What looks like road is road.** The middle of a crossing, where the main entrance is, is safe path as well, and a road is never drawn into a tile that can start a fight.
+- **What looks like road is road.** The middle of a crossing, where the main entrance is, is safe path as well, and a road is never drawn into a tile that can start a fight. (Kristian still looks at this, on #587.)
 - **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

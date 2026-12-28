@@ -38,7 +38,7 @@ import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { pictureLinks, skillLook, type SkillLook } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { RUSH_HATCH_ON } from "./testingHelp";
+import { rushHatchOn } from "./testingHelp";
 import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
@@ -292,7 +292,7 @@ export const nests = query({
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
       energyCost: BREEDING_ENERGY_COST,
-      rushHatch: RUSH_HATCH_ON,
+      rushHatch: rushHatchOn(),
       breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
@@ -477,13 +477,13 @@ export const start = mutation({
 });
 
 /**
- * For testing, and only while `RUSH_HATCH_ON` says so: one of the player's own eggs is ready now, at no cost. It is then
+ * For testing, and only while `rushHatchOn` says so: one of the player's own eggs is ready now, at no cost. It is then
  * collected like any other, so what hatches was still rolled when breeding started. An egg that is paused stays paused.
  */
 export const rushHatch = mutation({
   args: { eggId: v.id("eggs") },
   handler: async (ctx, { eggId }): Promise<void> => {
-    if (!RUSH_HATCH_ON) throw new ConvexError(NO_RUSH);
+    if (!rushHatchOn()) throw new ConvexError(NO_RUSH);
     const player = await playerForChange(ctx);
     const egg = await ctx.db.get(eggId);
     if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);

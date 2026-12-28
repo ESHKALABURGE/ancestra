@@ -1,8 +1,8 @@
 ---
 date: 2026-12-29
 owner: Justin
-status: proposed
-issues: [#507]
+status: accepted
+issues: [#587]
 title: You see who you fight, and who goes first
 summary: The wild creatures stand there before you choose to fight or run, and exactly those are fought. A fight opens with a short sign that says who goes first, and in PvP the first turn's clock starts after it. A boss is still not shown before its fight.
 ---

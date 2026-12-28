@@ -42,7 +42,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // Only reads the player's own two creatures. It never names a skill they have not discovered, and never reads an egg
   // (convex/breeding.test.ts).
   "breeding.preview": ["firstId", "secondId"],
-  // Skips the wait of the player's own egg, on purpose, while RUSH_HATCH_ON is true (convex/testingHelp.ts).
+  // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "wildId"],
@@ -149,6 +149,8 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
 // The test tools are switched on here, so that everything asked of a function below is asked of them too.
 beforeEach(() => void vi.stubEnv("TEST_SERVER", "yes"));
+// The most a player could ever do: also what only works where the setting is on.
+beforeEach(() => void vi.stubEnv("RUSH_HATCH", "on"));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();

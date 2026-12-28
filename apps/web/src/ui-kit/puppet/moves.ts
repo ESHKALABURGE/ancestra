@@ -6,6 +6,7 @@
 import type { CreaturePartSlot } from "../creatureRegistry";
 import type { Nature } from "./bodyJoints";
 import type { Bone } from "./bones";
+import { movement } from "./movement";
 
 /** How one bone stands. Places are in percent of the whole picture, turns in degrees, clockwise. Left out means as painted. */
 export interface Turn {
@@ -48,7 +49,10 @@ export function behindMask(pose: Pose): Pose {
 }
 
 /** The pose of a stance on one body. What floats comes down to the ground when it is beaten. */
-export const standing = (stance: Stance, { float }: Pick<Nature, "float">): Pose => (stance === "down" && float ? { ...STANCES.down, root: { ...STANCES.down.root, y: 5 } } : STANCES[stance]);
+export const standing = (stance: Stance, { float }: Pick<Nature, "float">): Pose => {
+  const pose = stance === "down" && float ? { ...STANCES.down, root: { ...STANCES.down.root, y: 5 } } : STANCES[stance];
+  return movement.kind === "whole" ? { root: pose.root } : pose;
+};
 
 /** What kind of move it is, whoever makes it and whatever it is called. */
 export type MoveKind =
@@ -389,6 +393,7 @@ const LAG: Partial<Record<Bone, number>> = { tail: 60, mantle: 45, crown: 35 };
 
 /** The keyframes of one bone, or nothing for one that stands still all the time. */
 export function keyframesOf({ moments, length }: Play, bone: Bone, leads: boolean): Keyframe[] | null {
+  if (movement.kind === "whole" && bone !== "root") return null;
   if (moments.every(({ pose }) => transformOf(pose[bone]) === transformOf(undefined) && (pose[bone]?.seen ?? 1) === 1)) return null;
   const fades = moments.some(({ pose }) => (pose[bone]?.seen ?? 1) !== 1);
   const lag = leads ? 0 : (LAG[bone] ?? 0);

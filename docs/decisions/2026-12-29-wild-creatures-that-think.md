@@ -1,8 +1,8 @@
 ---
 date: 2026-12-29
 owner: Justin
-status: proposed
-issues: [#507]
+status: accepted
+issues: [#587]
 title: Wild creatures look for their best move, and notice more the further you get
 summary: A wild creature no longer rolls between one smart move and a random one. It weighs every move it could make, and how much it notices grows from region to region. The first map stays as easy as it was. Further on, fights are harder.
 ---

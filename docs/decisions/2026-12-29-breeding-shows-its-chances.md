@@ -1,8 +1,8 @@
 ---
 date: 2026-12-29
 owner: Justin
-status: proposed
-issues: [#507]
+status: accepted
+issues: [#587]
 title: Before breeding, a player can see what the egg could get and how likely that is
 summary: After picking two creatures, a player can open "What could hatch" and see for every part what the egg could get, in pictures with whole percents, how likely a mutation is, and which class and purity it could have. A skill the player has not discovered stays a question mark. Until now only one word, Low, Medium or High, was shown.
 ---
