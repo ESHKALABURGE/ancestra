@@ -78,6 +78,10 @@ const css = `
 
 /* ---------- small: a sign at the top that lets everything through ---------- */
 .anc-mo--small { position: fixed; z-index: 85; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 9px 24px 9px 11px; border-radius: 22px; background: var(--anc-wood), linear-gradient(var(--anc-color-timber), var(--anc-color-timber-dark)); box-shadow: inset 0 1px 0 rgba(255, 226, 170, 0.3), 0 0 0 2px var(--anc-rim-dark), 0 0 0 4px var(--anc-rim-gold), 0 0 34px rgba(255, 194, 58, 0.55), 0 12px 22px rgba(0, 0, 0, 0.5); transform: translateX(-50%); pointer-events: none; animation: anc-mo-sign var(--anc-lasts) var(--anc-mo-out) both; }
+/* In a fight on a laptop it stands under the order of the turns. */
+@media (min-width: ${breakpoints.tablet}px) { :root:has(.anc-b-shell--going) .anc-mo--small { top: 140px; } }
+/* A question that has to be answered is not covered. */
+:root:has(.anc-b-run .anc-ask) .anc-mo--small { visibility: hidden; }
 .anc-mo__say { display: grid; min-width: 0; }
 .anc-mo__say > small { font: 700 0.95rem/1.2 var(--anc-font-body); }
 .anc-mo__say > b { color: var(--anc-color-gold-bright); font: 800 1.35rem/1.2 var(--anc-font-heading); text-shadow: 0 1px 0 var(--anc-rim-dark); overflow-wrap: anywhere; }
