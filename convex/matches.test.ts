@@ -1056,6 +1056,49 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(await allChallenges(t)).toEqual([]);
   });
 
+  /** What bringing a copy back does to the server's timers: none of those that were running are in it (#382). */
+  const loseTimers = (t: Game) =>
+    t.run(async (ctx) => {
+      for (const job of await ctx.db.system.query("_scheduled_functions").collect()) if (job.state.kind === "pending") await ctx.scheduler.cancel(job._id);
+    });
+
+  test("a match in a copy that was brought back goes on, from the turn it was at", async () => {
+    const t = emptyGame();
+    const game = await started(t, { size: 1 });
+    await loseTimers(t);
+    // A day later, on the new database. Nothing ends the turn, and nobody can move any more.
+    await pass(t, 24 * 60 * 60 * SECOND);
+    const stuck = await turnOf(game);
+    await expect(game[stuck.mover].person.mutation(api.matches.move, attack(stuck.view))).rejects.toThrow(TURN_RAN_OUT);
+
+    expect(await t.mutation(internal.restore.startTimers, {})).toMatchObject({ matches: 1 });
+    const { mover, view: shown } = await turnOf(game);
+    expect(mover).toBe(stuck.mover);
+    await game[mover].person.mutation(api.matches.move, attack(shown));
+    // And the timer runs again: if both leave now, the match still ends.
+    for (let turns = 0; turns < 12 && !(await saved(t)).result; turns += 1) await outwait(t);
+    expect((await saved(t)).result).toBeDefined();
+    // One that is over is left alone.
+    expect(await t.mutation(internal.restore.startTimers, {})).toMatchObject({ matches: 0 });
+  });
+
+  test("starting the timers of a brought back copy twice changes nothing: the turn still lasts its full time and ends once", async () => {
+    const t = emptyGame();
+    await started(t, { size: 1 });
+    await loseTimers(t);
+    await pass(t, 24 * 60 * 60 * SECOND);
+    await t.mutation(internal.restore.startTimers, {});
+    await pass(t, 10 * SECOND);
+    await t.mutation(internal.restore.startTimers, {});
+    const { battle } = await saved(t);
+    // The first timer goes off now, 10 seconds too early for the turn as it stands. It must not end it.
+    await pass(t, TURN - 5 * SECOND);
+    expect((await saved(t)).battle.turnsStarted).toBe(battle.turnsStarted);
+    // Now the turn is over. Both timers are for it, and it is skipped once.
+    await pass(t, 6 * SECOND);
+    expect((await saved(t)).battle.turnsStarted).toBe(battle.turnsStarted + 1);
+  });
+
   const endings: [string, (t: Game, game: InPlay) => Promise<unknown>][] = [
     ["one side is beaten", (_, game) => play(game)],
     ["a player gives up", (_, game) => game.luis.person.mutation(api.matches.forfeit, {})],

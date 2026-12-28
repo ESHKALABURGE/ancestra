@@ -64,6 +64,7 @@ import type * as presenceShape from "../presenceShape.js";
 import type * as record from "../record.js";
 import type * as recordSettings from "../recordSettings.js";
 import type * as reset from "../reset.js";
+import type * as restore from "../restore.js";
 import type * as sealedFile from "../sealedFile.js";
 import type * as sealedWorld from "../sealedWorld.js";
 import type * as sealedWorldFile from "../sealedWorldFile.js";
@@ -148,6 +149,7 @@ declare const fullApi: ApiFromModules<{
   record: typeof record;
   recordSettings: typeof recordSettings;
   reset: typeof reset;
+  restore: typeof restore;
   sealedFile: typeof sealedFile;
   sealedWorld: typeof sealedWorld;
   sealedWorldFile: typeof sealedWorldFile;
