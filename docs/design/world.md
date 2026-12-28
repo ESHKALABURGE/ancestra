@@ -266,7 +266,7 @@ The group decided that every player has their own reset time instead of one midn
 
 - **Chosen once,** when the account is created: a time of day and a time zone. The sign-up screen says clearly that it cannot be changed later.
 - **Fixed afterwards.** Only Kristian can correct it by hand, for a mistake or a move to another time zone.
-- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). When weekly and monthly tasks roll over is Justin's to set (#89).
+- **What follows it:** energy, daily tasks, same-day logging (`D-06`) and unfinished fights (section 2). Weekly tasks open again on Monday and monthly ones on the 1st, at the same reset time (#89, `docs/design/economy.md` section 3.7).
 - **The server decides** when a player's day ends. The clock on their phone is never used.
 
 ### 4.1 New saved data

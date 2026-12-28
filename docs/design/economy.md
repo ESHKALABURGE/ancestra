@@ -74,20 +74,20 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 50 after 70 to 85 days, for somebody who always does the biggest open task. Section 3.10 has the checked numbers for the first 90 days. The curve itself has not changed.*
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 50 after 70 to 85 days, for somebody who always does the biggest open task. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
 ## 3. The five real-life skills (`#14`, `#76` to `#78`)
 
-Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It replaces the Running pattern from `#13`. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are separate (`#16`).
+Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It replaces the Running pattern from `#13`. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
 
 ### 3.1 The rules, the same for every skill
 
 1. **Everyone starts at level 1.** Fitter players tick bigger tasks as they open, so they go faster.
 2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a tournament is only ever extra. No level depends on one.
 3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it.
-4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.8).
+4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.9).
 5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
 6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
 7. **A full day pays 115 energy in every skill,** split over its activities. That is the amount the prices in section 1 are built on.
@@ -180,7 +180,7 @@ Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It rep
 
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the task.
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned to" is the time you chose yourself, whatever that is.
-- **Food:** what you ate over the day, whoever made it, but not the meal you tick under Cook that day (section 3.8). A proper meal is one that fills you, not a snack.
+- **Food:** what you ate over the day, whoever made it, but not the meal you tick under Cook that day (section 3.9). A proper meal is one that fills you, not a snack.
 - **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 12,000 steps,** so nobody has to overdo it.
 - The tasks with "no" also need the meal or the water. **Eating or drinking nothing never pays.** Tick them at the end of your day. Tick the plain one earlier if you want the energy first, because the energy is the same.
 
@@ -219,11 +219,75 @@ The same six for every skill. They pay **XP only** (`D-52`). Any daily task of t
 | Monthly | 1 | 12 days this month | 400 |
 | Monthly | 18 | 18 days this month | 350 |
 
-These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. When the week and the month turn over is settled in `#89`.
+These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. **A week starts on Monday and a month on the 1st** (Justin, 28 December, `#89`), at each player's own reset time (`D-78`).
 
 The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. The server names those before the player confirms, so the screen can warn them.
 
-### 3.8 One thing is never ticked twice
+### 3.8 Quests (`#16`, `#84`)
+
+Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 25 real-life firsts, five for each skill. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
+
+1. **A quest can be done once ever.** It pays **XP only**, never energy (`D-52`).
+2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. Where a quest says "never", such as a route you had never run, it does mean never.
+3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
+4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
+5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
+6. **Removing a quest works like removing a task** (`docs/design/honesty.md` section 3). The XP goes back, a region can close, and the quest can be done again. The others can object to it in the feed.
+7. **Nothing depends on a quest.** Skipping one costs its XP and nothing else.
+
+**Running**
+
+| Opens at level | Quest | What counts | XP |
+| :---: | :--- | :--- | :---: |
+| 1 | First run on a new route | Any route you had never run before, as short as you like. A new treadmill programme or a loop the other way round counts. | 40 |
+| 8 | First run with somebody | Anyone who comes along the whole way, also walking, on a bike or on the phone. A dog counts. | 60 |
+| 20 | First organised run | Any run where somebody else set the time and the place. Free ones and small ones count, and so does walking parts of it. | 80 |
+| 35 | First 15 km | One day, in one run or several. | 200 |
+| 42 | First run in another town | Any town, village or part of a city you had never run in. | 300 |
+
+**Tennis**
+
+| Opens at level | Quest | What counts | XP |
+| :---: | :--- | :--- | :---: |
+| 1 | First practice in a new place | Any wall, park, yard or court where you had never practised. No court is needed. | 40 |
+| 8 | First match | Singles or doubles, at least one full set. Any flat ground counts, with a rope or a line as the net. | 60 |
+| 20 | First match against somebody new | At least one person on the other side you had never played. | 80 |
+| 33 | First match on a new court | Any place where you had never played a match. It does not have to be a real court. | 200 |
+| 42 | First organised match | A club, a league, a tournament or a day somebody set up. The size does not matter. | 300 |
+
+**Golf**
+
+| Opens at level | Quest | What counts | XP |
+| :---: | :--- | :--- | :---: |
+| 1 | First game of mini golf | A course, or one you build at home out of cups and books. At least six holes. | 40 |
+| 8 | First 9 holes | On one day. A simulator, a short course or holes you set out yourself all count. | 60 |
+| 18 | First 18 holes | On one day, also twice the same 9. A simulator, a short course or holes you set out yourself all count. | 80 |
+| 33 | First par | Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too. | 200 |
+| 42 | First round in a new place | At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself. | 300 |
+
+**Survival**
+
+| Opens at level | Quest | What counts | XP |
+| :---: | :--- | :--- | :---: |
+| 1 | First visit to a park, beach or forest | At least half an hour, at any time of the day or night. Sitting there counts. | 40 |
+| 10 | First new fruit or vegetable | One you had never eaten, or not for a year. Fresh, frozen or from a tin. | 60 |
+| 18 | First check-up | Any doctor, nurse, dentist or optician, also a free one. Only that you went counts, never what they said, and you do not have to say which. | 80 |
+| 33 | First two days in a row without sugary drinks | Any two days. Tick it at the end of the second one. A drink you need for your health does not break it. | 200 |
+| 42 | First three hours without a screen before sleep | Before your main sleep, whenever that is. Calls you have to take do not break it. | 300 |
+
+**Cooking**
+
+| Opens at level | Quest | What counts | XP |
+| :---: | :--- | :--- | :---: |
+| 1 | First family recipe | A dish somebody in your family or a friend taught you or told you about. | 40 |
+| 10 | First thing baked | Bread, cake, a pie or anything like it. A pan, a rice cooker or a steamer will do. | 60 |
+| 18 | First meal cooked for somebody else | They eat it with you, or you bring it to them. Family you live with counts. | 80 |
+| 33 | First whole day of home cooking | Everything you ate that day you made yourself. One meal is enough if you are fasting. Leftovers you cooked count. | 200 |
+| 42 | First meal from three countries | One meal with a dish from each of three countries. Small dishes count. | 300 |
+
+**No perks in version 1.** A perk would be a lasting bonus for the player, such as cheaper travel. Version 1 has none (Justin, 28 December). This is not about the special effects of creature classes, such as burn. Those stay.
+
+### 3.9 One thing is never ticked twice
 
 - **The serves inside a match are not serve training,** and putting during a round is not putting practice. Practice is its own session.
 - **One meal never counts in both Cooking and Survival.** The meal you tick under Cook is not also your meal, fruit or vegetables under Food. Anything else you ate that day is. The "no fast food" and "no sweets" tasks look at your whole day, and also need another meal than the one you ticked under Cook.
@@ -231,13 +295,13 @@ The player ticks them like any other task. The server counts the days and refuse
 - **Steps are walking.** Steps from a run, a match or a round you already ticked do not count for Survival too.
 - **Stretching and strength exercises belong to Running only,** also after tennis or golf.
 
-### 3.9 It has to work for everyone
+### 3.10 It has to work for everyone
 
 | Who | How it works for them |
 | :--- | :--- |
 | Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
-| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays its full energy share. Treadmills and simulators count. |
-| Living alone | "For two people **or two meals**". If you cook everything yourself, tick one meal under Cook and another one under Food. |
+| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays its full energy share. Treadmills and simulators count. Every quest of the two can be done without a real court or course too. |
+| Living alone | "For two people **or two meals**". If you cook everything yourself, tick one meal under Cook and another one under Food. In the quests, somebody can come along on the phone, and you can bring a meal to them. |
 | Fasting, or eating once a day | One proper meal is enough, at any hour: before dawn, or after sunset. If you eat only one meal and cook it yourself, tick it in one of the two skills. Water after sunset counts for the day it falls in. |
 | Injured, ill or on a rest day | Stretching counts, and so does practice at home. There are no streaks. A missed day costs that day and nothing more. |
 | Using a wheelchair | Rolling the distance counts as running it. |
@@ -245,7 +309,7 @@ The player ticks them like any other task. The server counts the days and refuse
 | Food and health | Nothing is about weight or calories. Whatever you take for your health never breaks a "no" task. |
 | Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens after about four full weeks of running, sooner than for anybody who runs less. |
 
-### 3.10 The balance check
+### 3.11 The balance check
 
 A golf round pays more than a glass of water, because people play it twice a week and drink every day. So the XP follows how often people really do each thing in a full week: running 5 days and body care 7, tennis practice 6 and play 3, golf practice 5 and play 2, Survival every day, cooking and the kitchen 6. With that, all five skills climb at the same speed.
 
@@ -268,17 +332,28 @@ A golf round pays more than a glass of water, because people play it twice a wee
 | 3 skills at 80% | day 15 | day 26 | day 46 |
 | 3 skills at 60% | day 20 | day 32 | day 64 |
 
+**Quests hardly move this.** The table above is without them. The check was run again with every quest done on the very day it opens, which is faster than anybody manages, and with every quest done a week after it opens:
+
+| Player | Opens on day, without quests | Every quest at once | Every quest a week later |
+| :--- | :---: | :---: | :---: |
+| 5 skills, full weeks | 7.0 / 11.6 / 21.4 | 0.1 / 1.2 / 0.5 days earlier | 0.0 / 0.3 / 0.3 days earlier |
+| 4 skills at 80% | 10.5 / 16.9 / 30.4 | 1.2 / 1.8 / 0.5 days earlier | 0.6 / 1.0 / 0.3 days earlier |
+| 3 skills at 80% | 14.1 / 24.1 / 44.7 | 0.5 / 2.0 / 2.2 days earlier | 0.1 / 1.3 / 1.6 days earlier |
+| 3 skills at 60% | 19.7 / 31.1 / 63.2 | 1.9 / 1.2 / 2.5 days earlier | 0.9 / 0.9 / 1.8 days earlier |
+
+Each box is breeding / rare creatures / region 3, as an average of 200 runs. So nothing opens more than two days earlier, except region 3 in the worst case for 3 skills: 2.2 and 2.5 days, on day 45 and day 63. That is why the small quests come early and the big ones only from level 33.
+
 - **Something new keeps opening.** At a full week, the longest wait in the first four weeks is 4 to 7 days, depending on the skill. In weeks 5 to 8 it is 7 to 13 days for four of the skills. In Running nothing opens between level 35 (about day 43) and level 50 (about day 70).
 - **These are the fastest speeds.** The check assumes everybody always does the biggest task that is open. From level 50 that means a half marathon or a tournament every time, which nobody does. So after about two months real players are slower than this table.
 - **Beyond 90 days is not checked.** The numbers are looked at again after the playtest (`#137`).
 
-### 3.11 Checked for abuse
+### 3.12 Checked for abuse
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
 - **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They do pay the full energy, which is the price of rule 6.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
-- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP, energy on a weekly or monthly task, and a task without a reward or a reward without a task.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
@@ -289,7 +364,7 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 
 ### 4.2 Season 1 Unlock Ladder (Total Level `5 → 495` across 5 skills × Lv 1–99)
 
-*The days below were worked out again on 28 December with the tasks of section 3 and the exact `D-60` curve. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after the playtests (`#137`).*
+*The days below were worked out again on 28 December with the tasks of section 3, without quests (3.11), and the exact `D-60` curve. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after the playtests (`#137`).*
 
 | Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 5 skills, full weeks | What Opens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -309,7 +384,7 @@ Against the first plan, for 4 skills at 80%, breeding and rare creatures come 4 
 | 4 skills at 80% | 8 | 32 | 56 | 74 | 129 | 166 | 212 |
 | 5 skills, full weeks | 10 | 44 | 76 | 100 | 176 | 224 | 283 |
 
-*Averages of many tries, so a day more or less than the table above is normal. The later days are the fastest possible, for the reason in section 3.10.*
+*Averages of many tries, so a day more or less than the table above is normal. The later days are the fastest possible, for the reason in section 3.11.*
 
 *Note on post-Season-1 runway:* After the Month 3 Final Tournament, nothing resets (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Later regions (Regions 4–9) follow the same Boss + Total Level pattern across `TL 140 → 400+` as future content patches ship.
 
@@ -322,8 +397,3 @@ Against the first plan, for 4 skills at 80%, breeding and rare creatures come 4 
 - **Double counting:** Locked regions check two independent conditions (Region 2 Boss win AND Total Level `100`); neither feeds the other.
 - **Judgement calls:** None — the server compares plain numbers.
 - **More than V1 needs:** No — sets exact Season 1 thresholds for three systems already in V1 scope.
-
----
-
-## 5. Upcoming Economy Sections (Tracked on GitHub Issues)
-- **Quests & Perks:** `#16`

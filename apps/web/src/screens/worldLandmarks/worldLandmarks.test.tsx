@@ -7,9 +7,13 @@ import {
   ALL_AMBIENT_PARTICLE_KINDS,
   ALL_LANDMARK_KINDS,
   ALL_MAP_ATMOSPHERES,
+  extractServerMapAtmosphere,
+  getMapLandmarks,
   lookupLandmarkAt,
   lookupMapAtmosphere,
   MapSectorTag,
+  normalizeLandmarkPlacements,
+  resolveMapAtmosphere,
   WorldAmbientLayer,
   WorldLandmarkLayer,
   WorldLandmarkOverlay,
@@ -230,5 +234,92 @@ describe("27-map landmark & ambient UI components (#479)", () => {
       expect(overlayHtml).toContain(`data-world-landmarks="${spec.regionId}:${spec.mapX},${spec.mapY}"`);
       expect(overlayHtml).toContain(`data-world-ambient="${spec.ambient}"`);
     }
+  });
+
+  test("resolves Season 1 server-supplied landmark placements over practice defaults and validates placements (#522)", () => {
+    const practice = getMapLandmarks("region-1", 1, 1);
+    expect(practice.length).toBeGreaterThanOrEqual(5);
+    expect(getMapLandmarks("unknown-region", 0, 0)).toEqual([]);
+
+    // Normalization filters out-of-bounds/unknown kinds, clamps scale, strips em dashes, and fills default labels.
+    const normalized = normalizeLandmarkPlacements([
+      { x: 5, y: 7, kind: "sun_shrine_arch", scale: 2.5 },
+      { x: 9, y: 3, kind: "crystal_spire", label: "Deep\u2014Crystal", scale: 0.4, accent: "#67E8F9" },
+      { x: -1, y: 2, kind: "ember_brazier" },
+      { x: 15, y: 2, kind: "ember_brazier" },
+      { x: 3.5, y: 2, kind: "ember_brazier" },
+      { x: 2, y: 2, kind: "not_a_real_kind" as never },
+    ]);
+    expect(normalized).toHaveLength(2);
+    expect(normalized[0]).toMatchObject({ x: 5, y: 7, kind: "sun_shrine_arch", label: "Sun Shrine Arch", scale: 1.25 });
+    expect(normalized[1]).toMatchObject({
+      x: 9,
+      y: 3,
+      kind: "crystal_spire",
+      label: "Deep-Crystal",
+      scale: 0.85,
+      accent: "#67E8F9",
+    });
+
+    // Server placements strictly replace practice coordinates without leaking old coordinates.
+    const resolvedServer = resolveMapAtmosphere({
+      regionId: "region-1",
+      mapX: 1,
+      mapY: 1,
+      serverLandmarks: [{ x: 1, y: 1, kind: "obsidian_arch", label: "Seed Gate" }],
+      serverAtmosphere: { sectorName: "Generated Inlet", subtitle: "Created by the Season 1 seed." },
+    });
+    expect(resolvedServer?.landmarkSource).toBe("server");
+    expect(resolvedServer?.atmosphere.landmarks).toHaveLength(1);
+    expect(resolvedServer?.atmosphere.landmarks[0].label).toBe("Seed Gate");
+    expect(resolvedServer?.atmosphere.sectorName).toBe("Generated Inlet");
+
+    // Empty server placement list yields zero landmarks (never falls back to practice placements).
+    const resolvedEmpty = resolveMapAtmosphere({
+      regionId: "region-1",
+      mapX: 1,
+      mapY: 1,
+      serverLandmarks: [],
+    });
+    expect(resolvedEmpty?.landmarkSource).toBe("server");
+    expect(resolvedEmpty?.atmosphere.landmarks).toEqual([]);
+
+    // Extractor supports both top-level `landmarks` and nested `map.landmarks`.
+    expect(extractServerMapAtmosphere({ position: {} })).toBeUndefined();
+    const extracted = extractServerMapAtmosphere({
+      map: {
+        landmarks: [{ x: 6, y: 6, kind: "harbor_lantern" }],
+        sectorName: "Hidden Cove",
+        ambient: "gull_shadows",
+      },
+    });
+    expect(extracted?.landmarks).toHaveLength(1);
+    expect(extracted?.sectorName).toBe("Hidden Cove");
+    expect(extracted?.ambient).toBe("gull_shadows");
+
+    // WorldLandmarkOverlay honors `serverLandmarks` directly.
+    const serverOverlayHtml = renderToStaticMarkup(
+      <WorldLandmarkOverlay
+        regionId="region-2"
+        mapX={0}
+        mapY={1}
+        serverLandmarks={[{ x: 8, y: 8, kind: "caldera_monolith", label: "Season Monolith" }]}
+      />
+    );
+    expect(serverOverlayHtml).toContain('data-landmark-source="server"');
+    expect(serverOverlayHtml).toContain('data-landmark-label="Season Monolith"');
+    expect(serverOverlayHtml.match(/data-landmark-kind="/g)).toHaveLength(1);
+
+    // MapSectorTag omits rendering when server explicitly clears sectorName.
+    expect(
+      renderToStaticMarkup(
+        <MapSectorTag
+          atmosphere={{
+            ...lookupMapAtmosphere("region-1", 1, 1)!,
+            sectorName: "",
+          }}
+        />
+      )
+    ).toBe("");
   });
 });
