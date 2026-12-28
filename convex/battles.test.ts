@@ -20,10 +20,10 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
-import { UNLOCKS } from "./standIns";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.

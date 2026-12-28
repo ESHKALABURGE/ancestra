@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
+import practiceBoss from "../content/encounters/region-2-practice-boss.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID, type BattleEvent, type Move } from "../packages/game-rules/src/battle/battle.ts";
 import { WILD_STYLES } from "../packages/game-rules/src/battle/wild-picker.ts";
@@ -25,8 +26,8 @@ import { WALKING } from "./walkSettings";
 
 // Boss fights on the server (card #115). The design is docs/design/battle.md section 3 (D-63, D-18, D-19, D-81).
 //
-// The real class list, the real list of encounter tables and the real list of bosses are all empty for now, so
-// these tests use made-up ones. The bosses are the plain stand-in boss and changed copies of it
+// These tests use made-up classes, encounter tables and bosses, so a change to a real one never breaks them. The real
+// practice boss has its own tests (convex/practiceBoss.test.ts). The bosses here are the plain stand-in boss and changed copies of it
 // (convex/test.bossEncounters.ts). Nothing here is the real boss, which nobody has read.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({
@@ -211,9 +212,9 @@ const seenUsed = (events: readonly BattleEvent[]) =>
 // Where a boss comes from
 // ---------------------------------------------------------------------------------------------------------------
 
-test("no boss is ever listed where it can be read: the real list is empty, and real bosses are sealed files", async () => {
+test("the only boss that can be read is the practice world's, and no made-up one is listed for players", async () => {
   const real = await vi.importActual<typeof import("./bossEncounters")>("./bossEncounters");
-  expect(real.BOSS_ENCOUNTERS).toEqual([]);
+  expect(real.BOSS_ENCOUNTERS).toEqual([practiceBoss]);
   // The made-up bosses are in this test's list and nowhere else.
   expect(BOSS_ENCOUNTERS).toBe(TEST_BOSS_ENCOUNTERS);
 });

@@ -35,8 +35,7 @@ import { discover } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { UNLOCKS } from "./standIns";
-import { lockedReason, requireUnlock, timesBelow, totalLevelOf, type LockedTime } from "./unlocks";
+import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
 //

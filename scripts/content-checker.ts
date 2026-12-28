@@ -1,8 +1,9 @@
 import { crossingProblems, drawingProblems, mapProblems, safePathProblems } from "./map-checks.ts";
 import type { z } from "zod";
-import { BODY_PARTS, creatureClassSchema, economySchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureClassSchema, type Economy, economySchema, lifeSkillFileSchema, regionSchema } from "../packages/contracts/src/index.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { sideEntranceProblems } from "./entrance-checks.ts";
+import { taskProblems } from "./task-checks.ts";
 
 export interface ContentFile {
   /** Where it is inside content/, for example "regions/region-1.json". */
@@ -29,6 +30,7 @@ export function checkContent(files: ContentFile[]): CheckResult {
   const problems: string[] = [];
   const unchecked: string[] = [];
   const parsed: Parsed = { regions: [], classes: [], skills: [] };
+  let economy: Economy | undefined;
 
   for (const { path, text } of files) {
     let data: unknown;
@@ -45,7 +47,8 @@ export function checkContent(files: ContentFile[]): CheckResult {
     };
     if (path === "economy.json") {
       const result = economySchema.safeParse(data);
-      if (!result.success) report(result.error);
+      if (result.success) economy = result.data;
+      else report(result.error);
       continue;
     }
     const folder = path.split("/")[0];
@@ -99,6 +102,7 @@ export function checkContent(files: ContentFile[]): CheckResult {
       if (task.lifeSkillId !== data.id) problems.push(`${path}: task "${task.id}" belongs to "${task.lifeSkillId}"`);
     }
   }
+  problems.push(...taskProblems(parsed.skills, economy));
   problems.push(...sideEntranceProblems(parsed.regions));
   // A new player's first creature is drawn from the common skills of the class they pick (#48).
   for (const { path, data } of parsed.classes) {
