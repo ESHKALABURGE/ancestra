@@ -165,6 +165,8 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
   const parents = picked.map((id) => creatures.find((creature) => creature.id === id)).filter((found) => found !== undefined);
   const full = picked.length >= PARENTS;
   const mutationTone = pair?.mutationChance?.toLowerCase() ?? "";
+  const firstHasEx = parents[0]?.parts.some((part) => part.ex) ?? false;
+  const secondHasEx = parents[1]?.parts.some((part) => part.ex) ?? false;
 
   return (
     <div className="anc-brd-shell">
@@ -215,7 +217,19 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
 
       <Card title="Your pair" tone="highlight" className="anc-brd-pair">
         <div className="anc-brd-pedestal">
-          <div className={cx("anc-brd-pedestal__slot", !parents[0] && "anc-brd-pedestal__slot--empty")}>
+          <div
+            className={cx(
+              "anc-brd-pedestal__slot",
+              !parents[0] && "anc-brd-pedestal__slot--empty",
+              firstHasEx && "anc-brd-pedestal__slot--ex",
+            )}
+            data-has-ex={firstHasEx ? "true" : undefined}
+          >
+            {firstHasEx && (
+              <span className="anc-brd-pedestal__ex-gem" title="Has EX gene" aria-hidden="true">
+                <PixelIcon name="sparkle" scale={1} />
+              </span>
+            )}
             {parents[0] ? (
               <CreatureSprite
                 classId={parents[0].readable ? parents[0].classId : "wanderyn"}
@@ -237,7 +251,19 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           >
             <PixelIcon name="sparkle" scale={2} />
           </span>
-          <div className={cx("anc-brd-pedestal__slot", !parents[1] && "anc-brd-pedestal__slot--empty")}>
+          <div
+            className={cx(
+              "anc-brd-pedestal__slot",
+              !parents[1] && "anc-brd-pedestal__slot--empty",
+              secondHasEx && "anc-brd-pedestal__slot--ex",
+            )}
+            data-has-ex={secondHasEx ? "true" : undefined}
+          >
+            {secondHasEx && (
+              <span className="anc-brd-pedestal__ex-gem" title="Has EX gene" aria-hidden="true">
+                <PixelIcon name="sparkle" scale={1} />
+              </span>
+            )}
             {parents[1] ? (
               <CreatureSprite
                 classId={parents[1].readable ? parents[1].classId : "wanderyn"}
@@ -312,6 +338,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
             const breeds = view.creatures.find((counted) => counted.id === creature.id)?.breedsLeft;
             const creatureClassId = creature.readable ? creature.classId : "wanderyn";
             const spriteParts = resolveBreedingCreatureParts(creatureClassId, creature.parts);
+            const hasEx = creature.parts.some((part) => part.ex);
 
             return (
               <div
@@ -319,8 +346,10 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                 className={cx(
                   "anc-brd-picker-card",
                   place > 0 && "anc-brd-picker-card--picked",
+                  hasEx && "anc-brd-picker-card--ex",
                   (breeds === 0 || view.locked !== null) && "anc-brd-picker-card--spent",
                 )}
+                data-has-ex={hasEx ? "true" : undefined}
               >
                 <CreatureAvatar
                   classId={creatureClassId}
@@ -329,6 +358,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                   size="md"
                   active={place > 0}
                   defeated={breeds === 0}
+                  hasEx={hasEx}
                   label={creatureName(creature)}
                 />
                 <p className="anc-brd-picker-card__body">

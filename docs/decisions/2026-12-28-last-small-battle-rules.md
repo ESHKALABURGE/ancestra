@@ -23,7 +23,7 @@ summary: The thirteen values that were still marked as trial values are settled.
 
 **Creatures** (`docs/design/creatures.md`)
 
-These four are in Jason's area. They count once Jason agrees, or once the creatures have moved to Justin (`docs/MEETING_AGENDA.md` item 8).
+These four are in Jason's area and are how the game works today. Justin made the call on 28 December, because Jason is not available. Jason can still ask for a change.
 
 - The plain attack is called "Plain attack" and has a strength of 15, half of an ordinary skill.
 - Venom Touch's poison has a strength of 12 over its 4 turns together.

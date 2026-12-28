@@ -2,7 +2,7 @@
 // Uses design tokens from ../ui-kit so every screen shares Artsy Option #3 "Daylight Shrine & Stone" (D-82, D-83).
 import { createElement } from "react";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { breakpoints, glyphPath, PIXEL_ICON_GRID, type PixelIconScale } from "../ui-kit";
+import { breakpoints, glyphPath, MIN_TAP_TARGET, PIXEL_ICON_GRID, type PixelIconScale } from "../ui-kit";
 
 export const CORE_PIXEL_GLYPHS = {
   // Winged boot for Running
@@ -261,6 +261,14 @@ export function CorePixelIcon({ name, scale = 2, className }: CorePixelIconProps
 
 const ink = "var(--anc-color-ink)";
 
+/** Widest phone viewport matching AppShell's mobile frame (#169, screens.md §1, §3). */
+export const CORE_PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
+
+/** Portrait phone stacking threshold covering 375px-430px iPhones up through 540px narrow viewports (#170). */
+export const CORE_COMPACT_PHONE_MAX_WIDTH = "540px";
+
+const tapTarget = `var(--anc-tap, ${MIN_TAP_TARGET}px)`;
+
 export const coreScreenCss = `
 /* ==========================================================================
    Sunlit Shrine Loading Screen & Shell Notices (Game.tsx)
@@ -441,6 +449,8 @@ export const coreScreenCss = `
 .anc-core-stack {
   display: grid;
   gap: var(--anc-space-lg);
+  width: 100%;
+  min-width: 0;
   max-width: 1120px;
   margin: 0 auto;
 }
@@ -550,6 +560,8 @@ export const coreScreenCss = `
 .anc-core-tick-btn {
   flex-shrink: 0;
   min-width: 84px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .anc-core-tick-btn--done.anc-button:disabled {
@@ -752,6 +764,8 @@ export const coreScreenCss = `
   letter-spacing: 0.02em;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   text-shadow: 0 1px 0 ${ink};
   transition: background-color 60ms steps(1), color 60ms steps(1);
 }
@@ -855,6 +869,8 @@ export const coreScreenCss = `
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   box-shadow: inset 0 1px 0 var(--anc-color-white), 0 1px 0 rgba(30, 23, 46, 0.16);
   transition: transform 60ms steps(1), background-color 60ms steps(1), border-color 60ms steps(1);
 }
@@ -1096,6 +1112,7 @@ export const coreScreenCss = `
   font-weight: 800;
   color: ${ink};
   line-height: 1.22;
+  overflow-wrap: anywhere;
 }
 
 .anc-qb-card--done .anc-qb-card__title {
@@ -1158,26 +1175,6 @@ export const coreScreenCss = `
 
 .anc-qb-skills-pane .anc-card + .anc-card {
   margin-top: 0;
-}
-
-@media (max-width: ${breakpoints.tablet - 1}px) {
-  .anc-qb-header__row {
-    padding: 6px 10px;
-    gap: 6px;
-  }
-  .anc-qb-header__title {
-    font-size: 1rem;
-  }
-  .anc-qb-chip {
-    padding: 2px 6px;
-    font-size: 0.68rem;
-  }
-  .anc-qb-card {
-    padding: 8px 10px;
-  }
-  .anc-qb-card__title {
-    font-size: 0.9rem;
-  }
 }
 
 /* ==========================================================================
@@ -1429,6 +1426,7 @@ export const coreScreenCss = `
   font-size: 0.98rem;
   font-weight: 700;
   color: ${ink};
+  overflow-wrap: anywhere;
 }
 
 .anc-core-entry--removed .anc-core-entry__card {
@@ -1540,6 +1538,8 @@ export const coreScreenCss = `
   font-size: 0.88rem;
   color: ${ink};
   line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .anc-core-objection__who {
@@ -1561,6 +1561,7 @@ export const coreScreenCss = `
   background: var(--anc-color-parchment-light);
   font-size: 0.86rem;
   color: ${ink};
+  overflow-wrap: anywhere;
 }
 
 /* ==========================================================================
@@ -1748,6 +1749,7 @@ export const coreScreenCss = `
   font-size: 1rem;
   font-weight: 800;
   color: ${ink};
+  overflow-wrap: anywhere;
 }
 
 .anc-core-milestone__req {
@@ -1755,6 +1757,411 @@ export const coreScreenCss = `
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--anc-color-ink-soft);
+}
+
+/* ==========================================================================
+   Phone Layout for Tasks & Feed Screens (#170, screens.md §1, §3, §4)
+   ========================================================================== */
+@media (max-width: ${CORE_PHONE_MAX_WIDTH}) {
+  /* Zero horizontal overflow and bottom safe clearance above #169 mobile dock */
+  .anc-core-stack {
+    gap: var(--anc-space-md);
+    max-width: 100%;
+    overflow-x: hidden;
+    padding-bottom: calc(var(--anc-space-md) + ${tapTarget} / 2 + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Single-scroll natural flow inside AppFrame's scrolling main viewport (no nested scroll trap) */
+  .anc-qb {
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-x: hidden;
+    margin-bottom: calc(var(--anc-space-sm) + ${tapTarget} / 2 + env(safe-area-inset-bottom, 0px));
+  }
+
+  .anc-qb-pane {
+    overflow-y: visible;
+    overflow-x: hidden;
+    padding: 10px 10px calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .anc-qb-header__row {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .anc-qb-header__title {
+    font-size: 1.06rem;
+    line-height: 1.2;
+  }
+
+  .anc-qb-header__meta {
+    font-size: 0.66rem;
+    overflow-wrap: anywhere;
+  }
+
+  .anc-qb-chip {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+
+  /* Thumb-friendly horizontal tab strips (>= 44px tap targets + scroll snap) */
+  .anc-qb-tabs {
+    gap: 6px;
+    padding: 8px 10px 0;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .anc-qb-tab {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    padding: 8px 12px;
+    font-size: 0.7rem;
+    scroll-snap-align: start;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-qb-tab:active {
+    transform: translateY(1px);
+  }
+
+  .anc-qb-subtabs {
+    gap: 8px;
+    padding: 8px 10px;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .anc-qb-subtab {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    scroll-snap-align: start;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-qb-subtab:active {
+    transform: translateY(1px);
+  }
+
+  /* Single-column Tasks grids, readable card typography, and >= 44px Tick/CTA buttons */
+  .anc-qb-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .anc-qb-skill-strip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+
+  .anc-qb-card {
+    padding: 10px 12px;
+    min-width: 0;
+  }
+
+  .anc-qb-card__guild-chip {
+    font-size: 0.64rem;
+    padding: 2px 7px;
+  }
+
+  .anc-core-rhythm {
+    font-size: 0.64rem;
+    padding: 2px 7px;
+  }
+
+  .anc-core-quest__activity,
+  .anc-core-quest__xp-note {
+    font-size: 0.78rem;
+  }
+
+  .anc-qb-card__title {
+    font-size: 0.96rem;
+    line-height: 1.3;
+  }
+
+  .anc-core-tick-btn,
+  .anc-core-tick-btn.anc-button--small {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-qb-empty .anc-button,
+  .anc-core-notice-card__actions .anc-button {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-core-ladder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  /* Feed chronicle overflow guard, >= 44px honesty controls, and iOS anti-zoom 1rem inputs */
+  .anc-core-chronicle {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .anc-core-chronicle__header > div {
+    min-width: 0;
+  }
+
+  .anc-core-entry__card {
+    min-width: 0;
+  }
+
+  .anc-core-entry__task {
+    font-size: 0.98rem;
+    line-height: 1.32;
+  }
+
+  .anc-core-skill-pill {
+    font-size: 0.68rem;
+  }
+
+  .anc-core-objection__copy,
+  .anc-core-objection__reply {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .anc-core-entry__actions .anc-button,
+  .anc-core-objection__actions .anc-button,
+  .anc-core-honesty-control .anc-button {
+    min-height: ${tapTarget};
+    min-width: ${tapTarget};
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .anc-core-honesty-control input,
+  .anc-frame .anc-core-honesty-control input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: ${tapTarget};
+    font-size: 1rem;
+    padding: var(--anc-space-sm) var(--anc-space-md);
+  }
+
+  .anc-core-honesty-control [role="alert"] {
+    font-size: 0.88rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .anc-core-status-banner {
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .anc-core-loader__stage {
+    width: min(216px, 100%);
+  }
+}
+
+/* Portrait phone stacking (375px-430px iPhones up through 540px narrow viewports) */
+@media (max-width: ${CORE_COMPACT_PHONE_MAX_WIDTH}) {
+  /* TasksScreen single-column card stacking and full-width thumb actions */
+  .anc-qb-header__row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .anc-qb-header__chips {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .anc-qb-skill-strip__id {
+    flex-wrap: wrap;
+  }
+
+  .anc-qb-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .anc-core-tick-btn,
+  .anc-core-tick-btn.anc-button--small {
+    width: 100%;
+  }
+
+  .anc-qb-empty {
+    padding: var(--anc-space-lg) var(--anc-space-sm);
+  }
+
+  .anc-qb-empty .anc-button {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .anc-core-unlocks__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-milestone {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 10px 12px;
+  }
+
+  /* FeedScreen single-column card stacking (reclaims left timeline rail on narrow phones) */
+  .anc-core-chronicle__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--anc-space-sm);
+    padding: var(--anc-space-md);
+  }
+
+  .anc-core-chronicle__eyebrow {
+    font-size: 0.62rem;
+    flex-wrap: wrap;
+  }
+
+  .anc-core-chronicle__title {
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+
+  .anc-core-chronicle__subtitle {
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+
+  .anc-core-chronicle__body {
+    padding: 10px;
+  }
+
+  .anc-core-timeline {
+    gap: 10px;
+  }
+
+  .anc-core-timeline::before {
+    display: none;
+  }
+
+  .anc-core-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .anc-core-avatar-crest {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+    z-index: 2;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 2px 0 ${ink};
+  }
+
+  .anc-core-entry__card {
+    padding: 12px 12px 12px 14px;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-entry__top {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 38px;
+    padding-left: 46px;
+  }
+
+  .anc-core-entry__who {
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+
+  .anc-core-entry__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--anc-space-xs);
+  }
+
+  .anc-core-entry__deed {
+    width: 100%;
+  }
+
+  .anc-core-entry__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+    padding-top: var(--anc-space-sm);
+  }
+
+  .anc-core-honesty-control {
+    width: 100%;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-honesty-control form {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+    padding: var(--anc-space-sm);
+  }
+
+  .anc-core-honesty-control label {
+    width: 100%;
+    line-height: 1.35;
+  }
+
+  .anc-core-honesty-control input,
+  .anc-frame .anc-core-honesty-control input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    width: 100%;
+    flex: none;
+  }
+
+  .anc-core-honesty-control .anc-button,
+  .anc-core-entry__actions .anc-button,
+  .anc-core-objection__actions .anc-button {
+    width: 100%;
+  }
+
+  .anc-core-objection {
+    padding: 10px;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-objection__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-objection__actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--anc-space-sm);
+  }
+
+  .anc-core-loader__body {
+    padding: var(--anc-space-lg) var(--anc-space-md);
+  }
+
+  .anc-core-loading-card {
+    padding: var(--anc-space-md);
+  }
 }
 
 /* ==========================================================================
@@ -1766,6 +2173,8 @@ export const coreScreenCss = `
   .anc-qb-tab,
   .anc-qb-subtab,
   .anc-qb-header__progress-fill { transition: none; }
+  .anc-qb-tab:active,
+  .anc-qb-subtab:active { transform: none; }
 }
 `;
 
