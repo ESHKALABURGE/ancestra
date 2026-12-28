@@ -39,11 +39,11 @@ Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `t
 
 | Piece | What it is for |
 |---|---|
-| `AppShell` | Signed-in app frame: skip link, carved-timber header with `StatusBar`, 5-destination menu with pixel icons (`APP_MENU`), main area. `focusMode` hides navigation during battle/draft. |
-| `StatusBar` | Header HUD strip: Energy and reset countdown, Total Level, compact `SoundToggleButton`, How to Play `?` / `Guide` button, notifications bell with unread count (`99+` cap), profile chip. |
-| `PixelIcon` | Crisp 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `bell`, all 6 classes + `wanderyn`, 5 body parts, `mystery`, `sparkle`, `region`, `close`) at 1×, 2×, or 3×. |
+| `AppShell` | Signed-in app frame: skip link, carved-timber header with `StatusBar`, 5-destination menu with pixel icons (`APP_MENU`), main area. `focusMode` hides navigation during battle/draft. On phone the header and dock stay on screen and only the main area scrolls; World (`FEATURED_DESTINATION`) is the raised centre button. |
+| `StatusBar` | Header HUD strip: Energy and reset countdown, Total Level, compact `SoundToggleButton`, How to Play `?` / `Guide` button, notifications bell with unread count (`99+` cap), profile chip. On phone: compact single-line strip showing Energy, countdown, Total Level (`Lv`), sound toggle, `?` guide button, bell, and avatar. |
+| `PixelIcon` | Crisp 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `energy`, `bell`, all 6 classes + `wanderyn`, 5 body parts, `mystery`, `sparkle`, `region`, `close`) at 1×, 2×, or 3×. |
 | `PageFrame` | Every screen's outer frame: header, navigation, main area. |
-| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Timber bottom dock on phone, top bar on tablet, left sidebar on laptop. |
+| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Timber bottom dock on phone, top bar on tablet, left sidebar on laptop. An item with `featured: true` becomes the raised centre button on phone. |
 | `Card` | Parchment / stone / gilded highlight panel. Give it a `title` to make it a labelled section. |
 | `Button` | Chunky tactile 16-bit buttons (`primary`, `secondary`, `danger`, `ghost`). At least 44×44px tap target. |
 | `Badge` | Small pill (`neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`). |
