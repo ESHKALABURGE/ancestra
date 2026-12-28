@@ -117,7 +117,8 @@ describe("the Collection page", () => {
     expect(html.match(/class="anc-square[^"]*"[^>]*aria-pressed="true"/g)).toHaveLength(3);
     expect(html).toContain('aria-label="Emberoth, 3 of its skills" aria-pressed="true"');
     expect(html).toContain('aria-label="About Alder (Emberoth)"');
-    expect(html.match(/aria-label="Open (emberoth|thalune) \w+"/g)).toHaveLength(5);
+    expect(html.match(/aria-label="Open (emberoth|thalune) \w+(, EX)?"/g)).toHaveLength(5);
+    expect(html.match(/aria-label="Open [^"]*, EX"/g)).toHaveLength(1);
     expect(pressCreature(shown, water, skills).creature).toBeNull();
   });
 

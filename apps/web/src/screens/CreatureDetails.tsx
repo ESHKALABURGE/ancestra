@@ -47,7 +47,7 @@ export const FiveSkills = ({ creature, onCard }: { creature: OwnCreature; onCard
     {creature.parts.map((part) => {
       const card = cardOf(creature, part);
       return (
-        <button key={part.part} type="button" aria-label={`Open ${card.name}`} onClick={() => onCard(part.skillId)}>
+        <button key={part.part} type="button" data-ex={part.ex || undefined} aria-label={`Open ${card.name}${part.ex ? ", EX" : ""}`} onClick={() => onCard(part.skillId)}>
           {card.art ? <img src={picture(card.art)} alt="" /> : "?"}
         </button>
       );

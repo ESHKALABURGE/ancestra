@@ -70,7 +70,7 @@ export const fightScreenCss = `
 .anc-b-figure__hit { position: absolute; inset: 0; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .anc-b-figure__hit:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; border-radius: 28px; }
 .anc-b-figure__sprite-wrap { position: absolute; z-index: 2; left: 50%; bottom: 0; display: flex; align-items: flex-end; justify-content: center; width: calc(var(--fighter) * var(--scale)); height: calc(var(--fighter) * var(--scale)); margin-left: calc(var(--fighter) * var(--scale) / -2); transform-origin: center bottom; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.5)); }
-.anc-b-figure__sprite { display: block; flex: none; transform-origin: center bottom; transform: scale(tan(atan2(calc(var(--fighter) * var(--scale)), 96px))); }
+.anc-b-figure__sprite { display: block; flex: none; transform-origin: center bottom; transform: scale(var(--fit, 1)); }
 .anc-b-figure__ring { position: absolute; z-index: 1; left: -2%; bottom: calc(var(--fighter) * -0.05); width: 104%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 6, 4, 0.5), transparent); }
 .anc-b-figure--acting .anc-b-figure__ring { box-shadow: 0 0 0 3px var(--anc-color-gold-bright), 0 0 14px 3px rgba(255, 171, 46, 0.8), inset 0 0 14px rgba(255, 171, 46, 0.6); }
 .anc-b-figure--targetable .anc-b-figure__ring { box-shadow: 0 0 0 3px #FF8F7A, 0 0 14px 4px rgba(225, 60, 40, 0.85), inset 0 0 14px rgba(225, 60, 40, 0.7); animation: anc-b-aim 700ms ease-in-out infinite alternate; }

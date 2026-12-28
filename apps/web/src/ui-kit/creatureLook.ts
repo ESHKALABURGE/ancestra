@@ -75,6 +75,9 @@ export const creatureLookCss = `
   .anc-mini .anc-mini__name { margin: 0 -4px; font-size: 0.75rem; letter-spacing: -0.03em; }
 }
 .anc-mini__ex { position: absolute; z-index: 4; right: 0; bottom: 0; padding: 0 6px; border-radius: 9px 0 9px 0; background: var(--anc-gold); color: #3A2010; font: 800 0.75rem/1.5 var(--anc-font-heading); }
+.anc-mini--ex { box-shadow: 0 0 0 3px #FFE17D, 0 0 12px #FFC23A; }
+.anc-mini--ex .anc-mini__art { overflow: hidden; border-radius: 10px; }
+.anc-mini--ex img { animation: anc-ex-breathe 1.8s ease-in-out infinite alternate; }
 .anc-minibtn, .anc-slot, .anc-facebtn, .anc-strip { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .anc-minibtn--on .anc-mini, .anc-slot--read .anc-mini { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 14px #FFAB2E; }
 .anc-minibtn:focus-visible, .anc-slot:focus-visible, .anc-facebtn:focus-visible, .anc-strip:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 18px; }
@@ -126,7 +129,7 @@ export const creatureLookCss = `
 .anc-square--ex img { animation: anc-ex-breathe 1.8s ease-in-out infinite alternate; }
 .anc-square > .anc-mana { --anc-mana: 38px; right: -8px; top: -11px; }
 .anc-square--ex::after { content: "EX"; position: absolute; z-index: 4; right: 0; bottom: 0; padding: 0 8px; border-radius: 10px 0 18px 0; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
-@media (prefers-reduced-motion: reduce) { .anc-square--ex img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .anc-square--ex img, .anc-mini--ex img { animation: none; } }
 @media (hover: hover) and (min-width: ${breakpoints.tablet}px) {
   .anc-slot:hover .anc-tip, .anc-facebtn:hover .anc-tip { opacity: 1; visibility: visible; }
   .anc-square--hidden:hover { z-index: 5; }

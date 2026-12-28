@@ -1,11 +1,12 @@
 // The stage both kinds of fight stand on: against wild creatures (BattleScreen) and against another player (PvpMatch).
 // It shows what the server sent and says what was pressed. It decides nothing.
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import type { api } from "../../../../convex/_generated/api";
 import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
   Button,
+  CREATURE_NATIVE_SIZE,
   CreatureSprite,
   creatureReach,
   isUndiscoveredSkillCard,
@@ -292,6 +293,33 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
+/**
+ * The box of a creature on the stage, which says how much bigger than its picture it is (`--fit`).
+ *
+ * It is measured, and not worked out in CSS. The only sum for it there is `tan(atan2(…))`, and Safari does that one
+ * wrong for a size that follows the stage: on every iPhone creatures stood upside down, or were tiny or huge.
+ */
+export function FittedFigure({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const figure = box.current;
+    if (!figure) return;
+    const fit = () => {
+      if (figure.offsetWidth > 0) figure.style.setProperty("--fit", String(figure.offsetWidth / CREATURE_NATIVE_SIZE));
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(figure);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <span ref={box} className="anc-b-figure__sprite-wrap">
+      {children}
+    </span>
+  );
+}
+
 export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");
   useEffect(() => warmVfxSprites(classes.split(" "), picturesDone), [classes]);
@@ -377,7 +405,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                           {pop.text}
                         </span>
                       ))}
-                    <span className="anc-b-figure__sprite-wrap">
+                    <FittedFigure>
                       <CreatureSprite
                         classId={creature.classId}
                         parts={parts}
@@ -390,7 +418,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                         label={name}
                         className="anc-b-figure__sprite"
                       />
-                    </span>
+                    </FittedFigure>
                   </button>
                 </div>
               );
