@@ -19,7 +19,7 @@ const tools = api.testTools;
 
 const NOON = Date.parse("2026-12-29T12:00:00+08:00");
 beforeEach(() => {
-  vi.stubEnv("TEST_SERVER", "yes");
+  vi.stubEnv("TESTING_HELP", "on");
   vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] });
 });
 afterEach(() => {

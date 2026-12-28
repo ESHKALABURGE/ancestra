@@ -102,7 +102,7 @@ When something breaks, the game shows one error page (`apps/web/src/errors/Crash
      npx convex env set SITE_ADDRESS "https://<the live address>" --prod
      ```
 
-   Never set `TEST_SERVER` there. To see which ones are there, by name only:
+   To see which ones are there, by name only:
    ```bash
    npx convex env list --names-only --prod
    ```

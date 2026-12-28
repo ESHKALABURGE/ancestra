@@ -172,7 +172,7 @@
   },
   "testTools": {
     "energyPerPress": 100,
-    "notes": "Not part of the game. What the energy button of the test tools gives, on the test server only (convex/README.md)."
+    "notes": "Not part of the game. What the energy button of the test tools gives, while the game is being tried out (convex/README.md)."
   },
   "totalLevelUnlocks": {
     "notes": "Decided in #36 for a season of about 3 months, and checked with the real tasks in #137.",

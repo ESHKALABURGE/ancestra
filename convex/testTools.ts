@@ -39,22 +39,22 @@ import { MATCH_SETTINGS } from "./matchSettings";
 import { dropPhotos } from "./photos";
 import { findPlayer, moveToToday, playerForChange } from "./session";
 import { classList, regionList, skillById, startPosition } from "./theWorld";
-import { onTestServer } from "./testingHelp";
+import { testingHelpOn } from "./testingHelp";
 import { regionsOpenTo, totalLevelOf, UNLOCKS } from "./unlocks";
 import { mustBeFree } from "./walk";
 
 // The test tools: so that a few people can try everything in minutes, not weeks. FOR TESTING.
 //
-// - They work only on the test server (`onTestServer`, convex/README.md). Every change below is made with `testTool`,
-//   which asks that first, every time. The live server has the same code, answers null to `mine` and refuses the rest,
-//   and the screens show nothing until `mine` answers.
+// - They work only while the game is being tried out (`testingHelpOn`, convex/README.md). Every change below is made
+//   with `testTool`, which asks that first, every time. In a season the server answers null to `mine` and refuses the
+//   rest, and the screens show nothing until `mine` answers.
 // - A tool works for whoever is signed in and changes only what is theirs.
 // - Whatever the game has a function or a rule for goes through it, so a tool leads to nothing the game cannot reach.
 
-const ONLY_THERE = "This only works on the test server.";
+const ONLY_THERE = "This only works while the game is being tried out.";
 const A_DAY = 24 * 60 * 60 * 1000;
 
-/** One tool. Whether this is the test server is asked before anything else, and `player` is whoever is signed in. */
+/** One tool. Whether the tools work is asked before anything else, and `player` is whoever is signed in. */
 const testTool = <Args extends PropertyValidators, Answer>(
   args: Args,
   does: (ctx: MutationCtx, player: Doc<"players">, given: ObjectType<Args>) => Promise<Answer>,
@@ -62,7 +62,7 @@ const testTool = <Args extends PropertyValidators, Answer>(
   mutation({
     args: args as PropertyValidators,
     handler: async (ctx, given): Promise<Answer> => {
-      if (!onTestServer()) throw new ConvexError(ONLY_THERE);
+      if (!testingHelpOn()) throw new ConvexError(ONLY_THERE);
       return does(ctx, await playerForChange(ctx), given as ObjectType<Args>);
     },
   });
@@ -99,7 +99,7 @@ async function clockOf(ctx: QueryCtx, player: Doc<"players">, now: number) {
 export const mine = query({
   args: {},
   handler: async (ctx) => {
-    if (!onTestServer()) return null;
+    if (!testingHelpOn()) return null;
     const player = await findPlayer(ctx);
     if (!player) return null;
     const total = await totalLevelOf(ctx, player);
@@ -107,6 +107,8 @@ export const mine = query({
     const choosable = mayChoose(await knownTo(ctx, player));
     return {
       energy: TEST_TOOLS.energyPerPress,
+      /** Whether somebody who starts over needs the invite code to come back. */
+      needsCode: joining() === "code",
       /** What a total level opens, and whether this player is there. */
       opens: Object.entries(UNLOCKS).map(([id, { name, level }]) => ({ id, name, level, reached: total >= level })),
       lifeSkills: xp.map(({ lifeSkillId, xp }) => ({ id: lifeSkillId, level: levelFromXp(xp).level })),

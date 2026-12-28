@@ -729,7 +729,7 @@ test("a lock that was over before the egg was started does not slow it down", as
 });
 
 test("for testing, an egg can be rushed: it is ready at once, costs nothing and hatches what was rolled", async () => {
-  vi.stubEnv("RUSH_HATCH", "on");
+  vi.stubEnv("TESTING_HELP", "on");
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
   const luis = await breeder(t, "luis");
@@ -753,7 +753,7 @@ test("for testing, an egg can be rushed: it is ready at once, costs nothing and 
 });
 
 test("a paused egg cannot be rushed, and one that was paused before is ready at once", async () => {
-  vi.stubEnv("RUSH_HATCH", "on");
+  vi.stubEnv("TESTING_HELP", "on");
   const t = emptyGame();
   const { tala, eggId, nest } = await justUnlocked(t);
   vi.setSystemTime(NOON + 2 * HOUR);
@@ -768,8 +768,8 @@ test("a paused egg cannot be rushed, and one that was paused before is ready at 
   expect(await allEggs(t)).toEqual([]);
 });
 
-test.each([undefined, "", "off", "yes"])("on a server whose setting says %j, an egg cannot be rushed and the button is not there", async (setting) => {
-  vi.stubEnv("RUSH_HATCH", setting);
+test("where the help for testing is off, an egg cannot be rushed and the button is not there", async () => {
+  vi.stubEnv("TESTING_HELP", "off");
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
   const { eggId } = await tala.mutation(api.breeding.start, pair);

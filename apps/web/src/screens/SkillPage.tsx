@@ -29,7 +29,7 @@ export interface SkillPageProps {
   open: number;
   onOpen: (index: number) => void;
   onClose: () => void;
-  /** Stands under the EX meter: "Make EX", on the test server only. */
+  /** Stands under the EX meter: "Make EX", while the game is being tried out. */
   tool?: ReactNode;
 }
 

@@ -20,6 +20,7 @@ const tools: Tools = {
   ],
   skills: [{ skillId: "a-crown", name: "Leaf Crown", part: "crown", className: "Alder" }],
   bosses: [{ region: "The Shore", beaten: false }],
+  needsCode: false,
   clock: null,
 } as Tools;
 const does = Object.fromEntries(["energy", "reachLevel", "raiseSkill", "makeCreature", "surprise", "fillTeam", "visitBoss", "markBoss", "endDay", "runOutMyTime", "startOver"].map((name) => [name, vi.fn()])) as never;
@@ -33,7 +34,7 @@ const makeEx = (creatures: OwnCreature[], skillId = "a-crown") => renderToStatic
 
 beforeEach(() => void vi.mocked(useQuery).mockReturnValue(tools));
 
-test("nothing is shown unless the server says that this is the test server", () => {
+test("nothing is shown unless the server says that the tools work", () => {
   for (const answer of [null, undefined]) {
     vi.mocked(useQuery).mockReturnValue(answer);
     expect(renderToStaticMarkup(<TestToolsButton />)).toBe("");
@@ -41,7 +42,7 @@ test("nothing is shown unless the server says that this is the test server", () 
   }
 });
 
-test("on the test server there is one button, which opens them", () => {
+test("where they work there is one button, which opens them", () => {
   expect(read(renderToStaticMarkup(<TestToolsButton />))).toMatch(/^ ?Test tools ?$/);
 });
 

@@ -1,16 +1,17 @@
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
-import { onTestServer } from "./testingHelp";
+import { testingHelpOn } from "./testingHelp";
 import { giveXpUpTo } from "./testTools";
 import { totalLevelOf } from "./unlocks";
 
 /**
- * Help for trying things out on the test server from the command line (convex/README.md). The buttons for it are in
- * convex/testTools.ts. Everything here is internal, so a browser cannot call it, and it refuses on any server whose private settings do not say TEST_SERVER is "yes". The live one never does.
+ * Help for trying things out from the command line (convex/README.md). The buttons for it are in
+ * convex/testTools.ts. Everything here is internal, so a browser cannot call it, and
+ * it refuses where the help for testing is off (convex/testingHelp.ts).
  */
-function requireTestServer() {
-  if (!onTestServer()) {
-    throw new Error('This only works on the test server, where TEST_SERVER is set to "yes". Never set it on the live one.');
+function requireTestingHelp() {
+  if (!testingHelpOn()) {
+    throw new Error('This only works while the game is being tried out (convex/testingHelp.ts).');
   }
 }
 
@@ -23,7 +24,7 @@ function requireTestServer() {
 export const raiseLevel = internalMutation({
   args: { displayName: v.string(), totalLevel: v.number() },
   handler: async (ctx, { displayName, totalLevel }): Promise<{ totalLevel: number }> => {
-    requireTestServer();
+    requireTestingHelp();
     const [player, another] = (await ctx.db.query("players").collect()).filter((one) => one.displayName === displayName);
     if (!player) throw new Error(`There is no player called "${displayName}".`);
     if (another) throw new Error(`More than one player is called "${displayName}". Use one whose name nobody else has.`);

@@ -15,7 +15,7 @@ import { TestToolsStyles } from "./testToolsStyles";
 import { useSending } from "./useSending";
 
 // Buttons to try everything in minutes instead of weeks (convex/testTools.ts). The server says whether they work here.
-// It answers null everywhere but on the test server, and then nothing on this page is shown.
+// It answers null once the game is not being tried out any more, and then nothing on this page is shown.
 
 export type Tools = NonNullable<FunctionReturnType<typeof api.testTools.mine>>;
 
@@ -107,7 +107,7 @@ export function TestToolsView({ tools, me, sending, message, does }: TestToolsVi
         <h2>
           Test tools <Badge>Test</Badge>
         </h2>
-        <p className="anc-quiet">Only on the test server, and only for your own things.</p>
+        <p className="anc-quiet">Until Season 1, and only for your own things.</p>
         <p>
           Energy <b>{formatEnergy(me.energy)}</b>, total level <b>{me.totalLevel}</b>
         </p>
@@ -230,7 +230,7 @@ export function TestToolsView({ tools, me, sending, message, does }: TestToolsVi
           size="small"
           variant="danger"
           label="Start over as new"
-          question="Your player and everything they have are deleted. This cannot be undone."
+          question={`Your player and everything they have are deleted. This cannot be undone.${tools.needsCode ? " To come back you need the invite code." : ""}`}
           yes="Yes, start over"
           disabled={sending}
           onConfirm={does.startOver}

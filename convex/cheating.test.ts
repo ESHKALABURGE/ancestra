@@ -42,7 +42,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // Only reads the player's own two creatures. It never names a skill they have not discovered, and never reads an egg
   // (convex/breeding.test.ts).
   "breeding.preview": ["firstId", "secondId"],
-  // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
+  // Skips the wait of the player's own egg, on purpose, only while the game is being tried out (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
@@ -104,8 +104,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],
-  // They work only where the private setting TEST_SERVER is "yes", so never on the live server (below, and
-  // convex/testTools.test.ts). There a player may give themself things on purpose, and nobody else.
+  // They work only while the game is being tried out, so never in a season (below, convex/testingHelp.test.ts and
+  // convex/testTools.test.ts). Until then a player may give themself things on purpose, and nobody else.
   "testTools.endDay": [],
   "testTools.energy": [],
   "testTools.fillTeam": [],
@@ -147,10 +147,9 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 
 // The server's turn timers are the test's own, so none goes off during a test or is left running after it.
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
-// The test tools are switched on here, so that everything asked of a function below is asked of them too.
-beforeEach(() => void vi.stubEnv("TEST_SERVER", "yes"));
-// The most a player could ever do: also what only works where the setting is on.
-beforeEach(() => void vi.stubEnv("RUSH_HATCH", "on"));
+// The help for testing is switched on here: the most a player could ever do. So everything asked of a function below is
+// asked of the test tools too.
+beforeEach(() => void vi.stubEnv("TESTING_HELP", "on"));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -712,20 +711,18 @@ describe("a faked objection, or somebody else's entry", () => {
 describe("the test tools", () => {
   const tools = listed.filter(({ name }) => name.startsWith("testTools."));
 
-  test("on a server that is not marked as the test server every one is refused, saves nothing and shows nothing", async () => {
+  test("where the help for testing is off every one is refused, saves nothing and shows nothing", async () => {
     const { t, tala, argsFor } = await busyGame();
     expect(tools).toHaveLength(13);
-    for (const setting of [undefined, "", "no", "true", "YES", " yes"]) {
-      vi.stubEnv("TEST_SERVER", setting);
-      for (const one of tools) {
-        const call = () => callAs(tala.person, one, argsFor(one.name));
-        if (one.isQuery) expect(await call(), String(setting)).toBeNull();
-        else await expectRefused(t, call, "only works on the test server", `${one.name} with TEST_SERVER ${setting}`);
-      }
+    vi.stubEnv("TESTING_HELP", "off");
+    for (const one of tools) {
+      const call = () => callAs(tala.person, one, argsFor(one.name));
+      if (one.isQuery) expect(await call()).toBeNull();
+      else await expectRefused(t, call, "only works while the game is being tried out", one.name);
     }
   });
 
-  test("on the test server none of them changes anything of another player's", async () => {
+  test("where it is on none of them changes anything of another player's", async () => {
     const { t, tala, luis, mira, argsFor } = await busyGame();
     /** Every row that names one of these two players, wherever it does. */
     const theirs = async () =>

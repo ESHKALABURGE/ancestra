@@ -118,37 +118,27 @@ When the game breaks for a player, the error page tells the server, which saves 
    npx convex env remove ERROR_NAMES
    ```
 
-## Switching "Rush hatch" on and off
+## Help for testing: "Rush hatch" and the test tools
 
-The button "Rush hatch" on the breeding page makes an egg ready at once, so testers need not wait one to three days. It is off, unless a server is told otherwise: then there is no button, and the server refuses to rush an egg.
+So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
 
-1. **Switch it on**, on the test server. For the live server add `--prod`, only while the family is still trying things out.
-   ```bash
-   npx convex env set RUSH_HATCH on
-   ```
-2. **Before Season 1,** take it away again wherever it is on:
-   ```bash
-   npx convex env remove RUSH_HATCH
-   ```
+**Until Season 1 they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
 
-## Test tools, on the test server only
-
-So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**, and **Make EX** is on the page of a skill (`convex/testTools.ts`).
-
-**Mark the test server, once.** The server asks for this setting at every press, and the site shows the buttons only where the server says they work. Without it there are no buttons and every call is refused. **Never do this on the live server** (no `--prod`).
-```bash
-npx convex env set TEST_SERVER yes
-```
+- **To switch them off on one server at once,** without new code. For the live server add `--prod`:
+  ```bash
+  npx convex env set TESTING_HELP off
+  ```
+- **For Season 1,** make `TRYING_OUT` in `convex/testingHelp.ts` `false`, or take the help out. What was reached with it goes when the database is emptied for the season.
 
 - They change only what belongs to whoever presses them.
 - **Something's wrong**, in Profile, under the bell and in the log of a fight, is no test tool: it is on the live site too. It copies a short text for the family chat and sends nothing.
 - **A tournament with one or two people:** open the site in a private window for each extra player, make a player there (`INVITE_CODE` is `everyone` on a test server), and press **Fill my team**. Both windows have to stay in sight, or a player counts as away.
-- **Start over** needs new players to be able to join. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
+- **Start over** needs new players to be able to join: with the invite code, or without one where everybody may. An old player who has played against others stays, empty and without a login, so that the others still see whom they played.
 - **End my day** moves what you did back by one day. It does not give back energy wagered today, and eggs keep their time.
 
 ### Reaching a level for somebody else
 
-The same as the button for levels, as a command, for somebody with access to the Convex project. A browser cannot call it, and it needs the setting above.
+The same as the button for levels, as a command, for somebody with access to the Convex project. A browser cannot call it, and it works where the test tools do.
 
 ```bash
 npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'

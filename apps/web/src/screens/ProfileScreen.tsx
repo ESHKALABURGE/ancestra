@@ -114,7 +114,7 @@ export interface ProfileScreenViewProps {
   energy?: number;
   /** Only wired when `profile?.isOwn` is true. */
   onSignOut?: () => void;
-  /** One more button, on the test server only. */
+  /** One more button, while the game is being tried out. */
   testTools?: ReactNode;
   /** Opens the family records. */
   onRecords?: () => void;
