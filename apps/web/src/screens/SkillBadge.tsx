@@ -54,7 +54,7 @@ export function ManaCost({ cost }: { cost: number | null | undefined }) {
   if (cost === null || cost === undefined) return null;
   return (
     <span className="anc-mana" data-mana-cost={cost} aria-hidden="true">
-      <b data-long={cost > 9 || undefined}>{cost}</b>
+      <b data-long={String(cost).length > 1 || undefined}>{cost}</b>
     </span>
   );
 }

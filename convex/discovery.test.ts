@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
-import { BODY_PARTS, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
 import {
   PLAIN_ATTACK_ID,
   playMove,
@@ -158,7 +158,7 @@ const numbersOf = (skill: CreatureSkill, ex: boolean) =>
   (ex ? skill.exEffects : skill.effects).flatMap((effect) => ("strength" in effect ? [`"strength":${effect.strength}`] : []));
 
 /** What a creature of these made-up classes does with a skill: with an Attack of 100 that is its strength, in whole points. */
-const asDone = (effects: CreatureSkill["effects"]) =>
+const asDone = (effects: readonly SkillEffect[]) =>
   effects.map((effect) => ("strength" in effect && !["speed", "empowerExpose", "mana"].includes(effect.effect) ? { ...effect, strength: Math.round(effect.strength) } : effect));
 
 /** All that is sent about a skill the player has not discovered: the part, and how it looks. */
