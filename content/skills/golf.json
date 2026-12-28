@@ -13,11 +13,11 @@
     { "id": "golf-18-score", "lifeSkillId": "golf", "activity": "Play", "label": "Played 18 holes and kept score", "rhythm": "daily", "opensAtLevel": 20 },
     { "id": "golf-18-other-course", "lifeSkillId": "golf", "activity": "Play", "label": "Played 18 holes away from my usual course", "rhythm": "daily", "opensAtLevel": 35 },
     { "id": "golf-competition", "lifeSkillId": "golf", "activity": "Play", "label": "Played in a golf competition", "rhythm": "daily", "opensAtLevel": 50 },
-    { "id": "golf-week-3", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1 },
-    { "id": "golf-week-4", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12 },
-    { "id": "golf-week-5", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22 },
-    { "id": "golf-week-6", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32 },
-    { "id": "golf-month-12", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1 },
-    { "id": "golf-month-18", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18 }
+    { "id": "golf-week-3", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
+    { "id": "golf-week-4", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12, "days": 4 },
+    { "id": "golf-week-5", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22, "days": 5 },
+    { "id": "golf-week-6", "lifeSkillId": "golf", "activity": "Weekly goal", "label": "Golf on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32, "days": 6 },
+    { "id": "golf-month-12", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },
+    { "id": "golf-month-18", "lifeSkillId": "golf", "activity": "Monthly goal", "label": "Golf on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18, "days": 18 }
   ]
 }

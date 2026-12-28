@@ -1,8 +1,8 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
+import { findTask } from "./lifeSkills";
 import { isOpen, objectionsTo, objectRefusal } from "./objections";
 import { findPlayer } from "./session";
-import { TASKS } from "./standIns";
 
 /** How many ticks the feed shows, removed ones included. */
 const FEED_LENGTH = 100;
@@ -28,10 +28,12 @@ export const latest = query({
         id: log._id,
         who: nameOf(log.playerId),
         lifeSkillId: log.lifeSkillId,
-        task: TASKS.find((task) => task.id === log.taskId)?.label ?? log.taskId,
+        task: findTask(log.taskId)?.label ?? "A task that is no longer in the game",
         xp: log.xp,
         energy: log.energy,
         loggedAt: log.loggedAt,
+        /** When it was last changed to a bigger task, if it ever was. */
+        ...(log.swaps ? { changedAt: log.swaps.at(-1)!.at } : {}),
         /** Only the player who ticked it can remove it. */
         mine: log.playerId === me._id,
         removed: log.removedAt !== undefined,

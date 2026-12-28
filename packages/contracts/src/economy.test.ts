@@ -17,6 +17,13 @@ test("a price of a whole day or more is refused, and so is one that is not a who
   for (const wrong of [0, -1, 1.5, undefined]) expect(problems(withCosts({ breedingEgg: wrong }))).toHaveLength(1);
 });
 
+test("a task reward is whole numbers, and the file cannot leave the rewards out", () => {
+  const withReward = (reward: object) => ({ ...real, taskRewards: { "run-1": reward } });
+  expect(problems(withReward({ xp: 50, energy: 0 }))).toEqual([]);
+  expect(problems({ ...real, taskRewards: undefined })).toHaveLength(1);
+  for (const wrong of [{ xp: 1.5, energy: 0 }, { xp: 50, energy: -1 }, { xp: 50 }]) expect(problems(withReward(wrong))).toHaveLength(1);
+});
+
 test("a total level that opens something is one a player still has to reach, and can", () => {
   const withUnlocks = (change: object) => ({ ...real, totalLevelUnlocks: { ...real.totalLevelUnlocks, ...change } });
   const { startingTotalLevel: start, maxTotalLevel: max } = real.totalLevelUnlocks;
@@ -38,11 +45,4 @@ test("the step and running costs cannot say two different things, and may be lef
   const twice = { ...withCosts({ runAway: 3 }), worldMovement: { movesPerEnergy: 1, runAwayMoves: 2 } };
   expect(problems(twice)).toEqual(["worldMovement: must say the same as energyCosts.walkStep and energyCosts.runAway"]);
   expect(problems({ ...twice, worldMovement: undefined })).toEqual([]);
-});
-
-test("a task reward is whole numbers, and a file without rewards is still fine", () => {
-  const withReward = (reward: object) => ({ ...real, taskRewards: { "run-1": reward } });
-  expect(problems(withReward({ xp: 50, energy: 0 }))).toEqual([]);
-  expect(problems({ ...real, taskRewards: undefined })).toEqual([]);
-  for (const wrong of [{ xp: 1.5, energy: 0 }, { xp: 50, energy: -1 }, { xp: 50 }]) expect(problems(withReward(wrong))).toHaveLength(1);
 });

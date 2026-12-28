@@ -9,6 +9,26 @@ Authoritative server code powered by **Convex Free** (`D-53`):
 - Automatic real-time updates across players
 - Scheduled server timers (`ctx.scheduler.runAfter`) for live PvP turn timeouts (`D-34`), breeding hatch timers (`D-27`), and each player's own daily reset (`D-78`).
 
+## The invite code
+
+Nobody can make a player without the invite code (`convex/invites.ts`). It is one shared code in the server's private settings, never in this repo, which is public. While the setting is missing, or shorter than 12 characters, nobody new can join. Players who are already in are not affected.
+
+- **On the live server:** make a code, look it up, and send it privately to the people you invite.
+  ```bash
+  npx convex env set INVITE_CODE "$(openssl rand -hex 8)" --prod
+  ```
+  ```bash
+  npx convex env get INVITE_CODE --prod
+  ```
+- **Once everyone is in,** close the door:
+  ```bash
+  npx convex env remove INVITE_CODE --prod
+  ```
+- **On a test server or your own laptop,** let everyone in without a code. Each of them needs this once:
+  ```bash
+  npx convex env set INVITE_CODE everyone
+  ```
+
 ## The sealed world
 
 The same code runs two worlds (`docs/design/season-seed.md` section 4). The **practice world** is the open files in `content/`. A **sealed world** is one sealed file with everything a season keeps secret: the classes with their skills, the maps with their landmarks, the wild creatures and the boss. It uses the same key as the sealed bosses.

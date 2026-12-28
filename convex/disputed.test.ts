@@ -73,7 +73,7 @@ test("the example in honesty.md: 2 of 40 is 5%, and everyone sees the same", asy
 test("a real tick is counted, and there is no percentage before the first one", async () => {
   const { tala, shown } = await start();
   expect(await shown()).toEqual({ percent: null, disputed: 0, counted: 0, windowDays: 30 });
-  await tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   expect(await shown()).toEqual({ percent: 0, disputed: 0, counted: 1, windowDays: 30 });
 });
 

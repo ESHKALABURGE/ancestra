@@ -54,7 +54,7 @@ async function onOneTask(t: Game) {
     const running = (await ctx.db.query("playerLifeSkills").first())!;
     await ctx.db.patch(running._id, { xp: running.xp - 1 });
   });
-  const tick = () => tala.mutation(api.tasks.tick, { taskId: "sample-running" });
+  const tick = () => tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   await tick();
   const [starter] = (await player(t)).teamIds as Id<"creatures">[];
   const caught = await give(t);

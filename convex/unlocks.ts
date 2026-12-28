@@ -116,7 +116,9 @@ export async function timesBelow(ctx: QueryCtx, player: Doc<"players">, level: n
 
   const changes = logs
     .flatMap((log) => [
-      { at: log.loggedAt, skill: log.lifeSkillId, amount: log.xp },
+      // A tick that was changed to a bigger task gave the rest of its XP at that moment.
+      { at: log.loggedAt, skill: log.lifeSkillId, amount: (log.swaps ?? []).reduce((xp, swap) => xp - swap.xp, log.xp) },
+      ...(log.swaps ?? []).map((swap) => ({ at: swap.at, skill: log.lifeSkillId, amount: swap.xp })),
       ...(log.removedAt === undefined ? [] : [{ at: log.removedAt, skill: log.lifeSkillId, amount: -log.xp }]),
     ])
     .sort((a, b) => a.at - b.at);
