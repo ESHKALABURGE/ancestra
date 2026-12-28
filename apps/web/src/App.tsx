@@ -1,6 +1,7 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { saveErrorsWith } from "./errors/crash";
 import { Game } from "./screens/Game";
 import { Card, PageFrame, ThemeStyles } from "./ui-kit";
 
@@ -29,7 +30,10 @@ const authApi = {
 };
 let client: ConvexReactClient | undefined;
 function Connected({ url }: { url: string }) {
-  client ??= new ConvexReactClient(url);
+  if (!client) {
+    const server = (client = new ConvexReactClient(url));
+    saveErrorsWith((error) => server.mutation(api.errors.save, error));
+  }
   return (
     <ConvexAuthProvider client={client} api={authApi}>
       <Game />

@@ -67,6 +67,23 @@ The boss of the practice world needs none of this: it is an open file, listed in
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
 
+## Errors players ran into
+
+When the game breaks for a player, the error page tells the server, which saves what failed (`convex/errors.ts`). The list is on the profile page, for the players named in a private setting only. Without the setting nobody sees it, but the errors are still saved.
+
+1. **Say who may read them:** the names they sign in with, with commas between them. For the live server add `--prod`.
+   ```bash
+   npx convex env set ERROR_READERS "first,second,third,fourth"
+   ```
+2. **During the trial only,** let a saved error name skills and maps:
+   ```bash
+   npx convex env set ERROR_NAMES trial
+   ```
+3. **Before the secret world goes live,** take that away again (`docs/design/season-seed.md` section 4), and empty the `errors` table together with the rest of the trial:
+   ```bash
+   npx convex env remove ERROR_NAMES
+   ```
+
 ## Reaching a level on the test server
 
 Breeding, rare creatures and the locked region open at the total levels in `content/economy.json`, which take weeks of tasks. To try them sooner, somebody with access to the Convex project can give a player the XP. It is a command, not a button: a browser cannot call it.

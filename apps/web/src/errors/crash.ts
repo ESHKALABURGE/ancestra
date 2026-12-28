@@ -1,6 +1,8 @@
 // The one place an unexpected error is handed to, from anywhere in the game (#509). CrashGuard listens and shows
 // the error page.
 
+import type { ErrorToSave } from "./errorReport";
+
 type Listener = (error: unknown) => void;
 let listener: Listener | null = null;
 let page = "start";
@@ -14,6 +16,24 @@ export const currentPage = () => page;
 /** Shows the error page. For errors nobody expected: an answer like "Finish your fight first." is not one. */
 export function showCrash(error: unknown) {
   listener?.(error);
+}
+
+type Saver = (error: ErrorToSave) => Promise<unknown>;
+let saver: Saver | null = null;
+
+/** Says how an error is sent to the server. App.tsx sets it once there is a server to talk to. */
+export function saveErrorsWith(next: Saver) {
+  saver = next;
+}
+
+/** Sends an error to the server, so that we hear of it (#511). It never makes a second error of its own. */
+export function saveError(error: ErrorToSave) {
+  try {
+    // Somebody signed out is refused, and a server that is down does not answer. Neither matters to the player.
+    void saver?.(error).catch(() => undefined);
+  } catch {
+    // The same: there is nothing more to do here.
+  }
 }
 
 export function onCrash(next: Listener): () => void {
