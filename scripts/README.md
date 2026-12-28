@@ -29,6 +29,10 @@ node scripts/pr-metal-detector.mjs --base-ref origin/develop
 node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/develop --allow-bootstrap --base-branch develop --head-branch feature/example --author-id 150170894
 ```
 
+## How hard are the wild creatures and the boss?
+
+`npm run enemies` lets the computer play a few thousand fights with whatever is in `content/`, and prints how often a player wins, how long a fight takes and what the wild creatures do. Run it after changing skills, encounter tables or the practice boss. It takes a minute or more, depending on how busy the computer is; `npm run enemies -- --cores 2` keeps it out of the way. What the numbers should be is in `docs/design/battle.md` sections 2 and 3.5.
+
 ## The daily copy of the live game
 
 Every day a job copies the whole live game out of Convex: every table, the accounts, and the stored pictures. It locks the copy and keeps it in a private repo of Kristian's, for the whole season. **No copy ever goes in this repo, locked or not.** It is public, and `npm run backup` refuses to save one here.

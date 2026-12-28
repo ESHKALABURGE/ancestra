@@ -16,7 +16,8 @@
 //   class-circle.ts  which class is strong against which
 //   class-effects.ts  each class's own effect and Thalune's healing, as settings
 //   region-modifier.ts  a region's modifier, added to a wild fight's rules by `rulesForWildFight`
-//   wild-picker.ts  how a wild creature chooses its move: sharpness and the four styles
+//   wild-picker.ts  how a wild creature chooses its move: it weighs what each one would do
+//   wild-mind.ts    what it notices at each sharpness, and what each of the four styles cares about
 //   skipped-turn.ts  a turn with no skill: Rest, and one whose player ran out of time in a live match
 //
 // Running away is not a battle rule: the map ends the fight (convex/fights.ts), and running-away.ts here only
