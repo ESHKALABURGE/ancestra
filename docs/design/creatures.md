@@ -230,7 +230,7 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 
 The Gravorn parts above add no Defense. Skills can still raise or lower a stat for a while during a battle.
 
-## 4. EX skills and waiting times (`docs/decisions/2026-12-27-ex-extension-and-skill-waiting-times.md`, settles #24)
+## 4. EX skills and what a skill costs (`docs/decisions/2026-12-27-ex-extension-and-skill-waiting-times.md`, settles #24)
 
 ### 4.1 What EX does to a skill
 
@@ -243,43 +243,33 @@ Every skill has an EX version (`D-25`). It is **the same skill with one extensio
 
 How EX is earned is in `docs/design/breeding-ex.md` section 2.
 
-### 4.2 Waiting times
+### 4.2 What a skill costs (`docs/decisions/2026-12-28-battles-run-on-mana.md`)
 
-A creature can use all five of its skills in a battle. After it uses one, that skill waits before it can be used again.
+A creature can use all five of its skills in a battle, as long as it has the mana. No skill has a waiting time.
 
-| Skill | Wait |
+| Skill | Costs about |
 |---|---|
-| Common, and only attacks one enemy | None |
-| Any other common skill | 1 turn |
-| Uncommon | 2 turns |
-| Rare | 4 turns |
+| Common | 0 to 4 |
+| Uncommon | 2 to 6 |
+| Rare | 5 or 6 |
 
-Rare was 3 turns until rare skills could have up to four effects (`docs/decisions/2026-12-28-rare-skills-and-combos.md`).
-
-Three effects wait longer, whatever the skill's rarity:
-
-| Effect | Wait |
-|---|---|
-| Stun | 5 turns |
-| Cleanse on the whole team | 5 turns |
-| Invisible | 2 turns, or 4 on a rare skill |
-
-- **The longest wait counts** when more than one line fits.
-- **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.
-- **Every skill is ready when a battle starts.**
+- **The cost follows what the skill does,** not only its level. Stunning an enemy costs more, and a skill that gives mana costs little. How to choose it is in `content/classes/README.md`.
+- **Every class has a few skills that cost 0 or 1,** so a new creature has something worth doing on its first turn.
+- **An EX skill costs the same** as the normal one.
+- How mana is gained and spent is in `docs/design/battle.md` section 7.3.
 
 ### 4.3 The plain attack
 
-Every creature has a small attack on one enemy that is always ready, so it is never left with nothing to do.
+Every creature has a small attack on one enemy that costs nothing, so it is never left with nothing to do.
 
 - It is called **"Plain attack"** on the screen.
-- It is weaker than a normal attack skill: a **strength of 15**, half of an ordinary skill.
+- It is weaker than any attack skill with a cost: a **strength of 10**. It gives no mana.
 - It does not come from a body part, so it is not a gene, cannot be bred and has no EX version.
 
 ### 4.4 Not decided here
 
 - The extension each skill gets. Those are designed with the skills, starting with the first class (#46).
-- Exact strengths of the skills. They depend on the damage formula (#28). The waits are starting numbers too, to be tuned after playing.
+- Exact strengths of the skills. They depend on the damage formula (#28). The costs are starting numbers too, to be tuned after playing.
 
 ## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
 
@@ -407,7 +397,7 @@ In test fights of one starter against one common wild creature, Emberoth won mos
 - **"Ultra-rare" is not a fourth level.** Wherever a note says ultra-rare, such as the rare sightings in #36 and #67, it means these 30 skills.
 - **A boss's escorts take their rare genes from this list** (`D-63`). The escorts never carry a rare gene that is not on it.
 - **An EX skill keeps the level of its normal version.**
-- **A skill belongs to one body part**, and its level is the level of that gene. Capture difficulty (#47), waiting times (#24) and the hatch timer (`docs/design/breeding-ex.md` section 3.4) all read it.
+- **A skill belongs to one body part**, and its level is the level of that gene. Capture difficulty (#47) and the hatch timer (`docs/design/breeding-ex.md` section 3.4) all read it.
 
 ### 8.1 The level of every skill
 

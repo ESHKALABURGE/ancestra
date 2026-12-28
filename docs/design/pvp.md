@@ -11,7 +11,7 @@ A PvP match uses the same battle rules as a wild fight (`docs/design/battle.md`)
 ### 1.1 The turn timer
 
 - Each creature's turn has **30 seconds**. The timer starts when that turn begins. It is one setting.
-- If it runs out, that creature's turn is skipped (`D-34`). A skipped turn counts as a turn taken for the turn-order guardrail (`docs/design/battle.md` section 1.2).
+- If it runs out, that creature's turn is skipped (`D-34`). A skipped turn counts as a turn taken for the turn-order guardrail (`docs/design/battle.md` section 1.2). The creature gains its normal 2 mana, but not the 2 more that Rest gives.
 
 ### 1.2 Forfeiting
 
@@ -35,7 +35,7 @@ A disconnect gets no special treatment. The match lives on the server and its ti
 
 - **Stalling.** The most a player can take is 30 seconds a turn. Using the whole timer every turn is allowed.
 - **Dropping the connection to dodge a loss.** It ends in a forfeit, which is a loss and pays the wager.
-- **Skipping on purpose to manipulate turn order.** A skip only costs the skipper a turn.
+- **Skipping on purpose to manipulate turn order.** A skip only costs the skipper a turn, and resting on purpose gives more mana.
 
 ### 1.5 Expected to be tuned after playing
 
