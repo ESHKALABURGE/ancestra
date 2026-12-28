@@ -423,14 +423,14 @@ export function OverworldViewport({
             {here.bossOffer && (
               <Notice
                 icon="crown"
-                says="A boss and its escorts are here!"
+                says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
                 choices={
                   <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined} onClick={onBossFight}>
                     Fight
                   </Button>
                 }
               >
-                Fight them, or walk on. {entryCostWords(here.bossOffer)}
+                {here.bossOffer.tileLine ?? "Fight them, or walk on."} {entryCostWords(here.bossOffer)}
               </Notice>
             )}
           </div>
