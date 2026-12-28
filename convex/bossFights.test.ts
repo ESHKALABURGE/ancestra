@@ -6,7 +6,7 @@ import { PLAIN_ATTACK_ID, type BattleEvent, type Move } from "../packages/game-r
 import { WILD_STYLES } from "../packages/game-rules/src/battle/wild-picker.ts";
 import { captureChance, STARTING_CAPTURE_SETTINGS } from "../packages/game-rules/src/capture/capture.ts";
 import { bossEncounterProblems, type BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
-import { checkBossEncounter } from "../packages/game-rules/src/encounter/boss-limits.ts";
+import { checkBossEncounter, STARTING_BOSS_LIMITS } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { PLACEHOLDER_BOSS, PLACEHOLDER_BOSS_SKILL } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { findMap } from "../packages/game-rules/src/worldMap.ts";
@@ -36,6 +36,9 @@ vi.mock("./encounterTables", async () => ({
 vi.mock("./bossEncounters", async () => ({
   BOSS_ENCOUNTERS: (await import("./test.bossEncounters")).TEST_BOSS_ENCOUNTERS,
 }));
+vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+  (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal<typeof import("../packages/game-rules/src/encounter/boss-limits.ts")>()),
+);
 // No real region has a modifier yet. Here Region 2 makes the made-up red class deal twice the damage, so one
 // test can meet a boss group that ends the fight before the player's first turn.
 const RED_IN_REGION_2 = vi.hoisted(() => ({ classId: "placeholder-red", damagePercent: 100 }));
@@ -220,7 +223,7 @@ test("the only boss that can be read is the practice world's, and no made-up one
 });
 
 test("the made-up bosses are what they say they are, by the same automatic check the server uses", () => {
-  const check = (bossId: string) => checkBossEncounter(entryOf(bossId), TEST_CLASSES);
+  const check = (bossId: string) => checkBossEncounter(entryOf(bossId), TEST_CLASSES, STARTING_BOSS_LIMITS);
   for (const bossId of [
     TEST_BOSS_IDS.bossAndTwoEscorts,
     TEST_BOSS_IDS.bossAndOneEscort,
