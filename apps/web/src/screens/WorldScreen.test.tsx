@@ -1034,3 +1034,67 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
   expect(worldScreenCss).toContain("#4A311E");
   expect(worldScreenCss).toContain("#F5C242");
 });
+
+test("WorldScreen wires #483 landmarks and MapSectorTag with practice fallback and strict Season 1 server priority (#522)", () => {
+  // 1. Practice world fallback: when server sends no landmark placements, practice coordinates & sector tag render cleanly.
+  serverSays({ here: here(false), fight: null });
+  const practiceHtml = renderToStaticMarkup(<WorldScreen />);
+  expect(practiceHtml).toContain('data-world-landmarks="region-1:1,1"');
+  expect(practiceHtml).toContain('data-landmark-source="practice"');
+  expect(practiceHtml).toContain('data-sector-tag="region-1:1,1"');
+  expect(practiceHtml).toContain('data-world-ambient="');
+  expect(practiceHtml).not.toContain("\u2014");
+
+  // 2. Season 1 Seed server-supplied prop: server placements strictly replace practice defaults (zero stale practice leaks).
+  const serverLandmarks = [
+    { x: 4, y: 6, kind: "sun_shrine_arch" as const, label: "Season One Wayarch" },
+    { x: 11, y: 3, kind: "crystal_spire" as const, label: "Vault Beacon" },
+  ];
+  const serverAtmosphere = {
+    sectorName: "Sunken Tidewatch",
+    subtitle: "Freshly generated coast from the Season 1 seed.",
+    ambient: "mist_wisps" as const,
+  };
+  const propOverrideHtml = renderToStaticMarkup(
+    <WorldScreen serverLandmarks={serverLandmarks} serverAtmosphere={serverAtmosphere} />,
+  );
+  expect(propOverrideHtml).toContain('data-landmark-source="server"');
+  expect(propOverrideHtml).toContain('data-landmark-kind="sun_shrine_arch"');
+  expect(propOverrideHtml).toContain('data-landmark-label="Season One Wayarch"');
+  expect(propOverrideHtml).toContain('data-landmark-kind="crystal_spire"');
+  expect(propOverrideHtml).toContain('data-landmark-label="Vault Beacon"');
+  // Player stands at (4, 6), so the server-placed landmark at (4, 6) gently dims under the player.
+  expect(propOverrideHtml).toContain('data-x="4" data-y="6" data-under-player="true"');
+  expect(propOverrideHtml).toContain("anc-wl-cell--under-player");
+  // Exactly 2 landmarks rendered (no practice landmarks mixed in!).
+  expect(propOverrideHtml.match(/data-landmark-kind="/g)).toHaveLength(2);
+  // Sector tag & ambient particles honor server overrides cleanly with zero em dashes.
+  expect(propOverrideHtml).toContain("Sunken Tidewatch");
+  expect(propOverrideHtml).toContain("Freshly generated coast from the Season 1 seed.");
+  expect(propOverrideHtml).toContain('data-world-ambient="mist_wisps"');
+  expect(propOverrideHtml).not.toContain("\u2014");
+
+  // 3. Server payload adapter: optional `map.landmarks` / `landmarks` attached on `api.walk.here` also strictly win.
+  const serverHereWithMapLandmarks = {
+    ...here(false),
+    map: {
+      landmarks: [{ x: 2, y: 2, kind: "ember_brazier" as const, label: "Seed Brazier" }],
+      sectorName: "Sealed Crossing",
+      subtitle: "Placed by the server map generator.",
+    },
+  } as unknown as NonNullable<Here>;
+  serverSays({ here: serverHereWithMapLandmarks, fight: null });
+  const adaptedHtml = renderToStaticMarkup(<WorldScreen />);
+  expect(adaptedHtml).toContain('data-landmark-source="server"');
+  expect(adaptedHtml).toContain('data-landmark-kind="ember_brazier"');
+  expect(adaptedHtml).toContain('data-landmark-label="Seed Brazier"');
+  expect(adaptedHtml.match(/data-landmark-kind="/g)).toHaveLength(1);
+  expect(adaptedHtml).toContain("Sealed Crossing");
+  expect(adaptedHtml).not.toContain("\u2014");
+
+  // 4. Explicit empty server placement list renders zero landmarks and never falls back to practice coordinates.
+  serverSays({ here: here(false), fight: null });
+  const emptyServerHtml = renderToStaticMarkup(<WorldScreen serverLandmarks={[]} />);
+  expect(emptyServerHtml).toContain('data-landmark-source="server"');
+  expect(emptyServerHtml).not.toContain('data-landmark-kind="');
+});

@@ -1,8 +1,16 @@
 // Crisp 16-bit Daylight Shrine SVG landmark sprites, 15x15 grid overlay, ambient atmosphere layer,
 // and compact sector badge across all 27 launch maps (#479).
 import type { CSSProperties, ReactElement } from "react";
-import { lookupMapAtmosphere } from "./registry";
-import type { AmbientParticleKind, LandmarkKind, MapAtmosphereSpec, RegionBiomeId } from "./types";
+import { resolveMapAtmosphere } from "./registry";
+import type {
+  AmbientParticleKind,
+  LandmarkDataSource,
+  LandmarkKind,
+  MapAtmosphereSpec,
+  MapLandmarkPlacement,
+  RegionBiomeId,
+  ServerMapAtmosphere,
+} from "./types";
 import { useWorldLandmarkStyles } from "./worldLandmarkStyles";
 
 const INK = "#1E172E";
@@ -886,8 +894,17 @@ export interface WorldLandmarkLayerProps {
   mapY: number;
   playerX?: number;
   playerY?: number;
-  /** Optional explicit spec override (defaults to lookupMapAtmosphere(regionId, mapX, mapY)) */
+  /** Optional explicit spec override (takes precedence over registry fallback). */
   atmosphere?: MapAtmosphereSpec;
+  /**
+   * Optional Season 1 Seed server-supplied landmark placements (docs/design/season-seed.md §5).
+   * Strictly overrides practice-world coordinates when provided.
+   */
+  serverLandmarks?: readonly MapLandmarkPlacement[] | null;
+  /** Optional Season 1 Seed server-supplied atmosphere override. */
+  serverAtmosphere?: ServerMapAtmosphere | null;
+  /** Optional explicit source tag when `atmosphere` was pre-resolved by the caller. */
+  landmarkSource?: LandmarkDataSource;
   className?: string;
 }
 
@@ -898,16 +915,23 @@ export function WorldLandmarkLayer({
   playerX,
   playerY,
   atmosphere,
+  serverLandmarks,
+  serverAtmosphere,
+  landmarkSource,
   className,
 }: WorldLandmarkLayerProps) {
   useWorldLandmarkStyles();
-  const spec = atmosphere ?? lookupMapAtmosphere(regionId, mapX, mapY);
-  if (!spec) return null;
+  const resolved = atmosphere
+    ? { atmosphere, landmarkSource: landmarkSource ?? (serverLandmarks !== undefined ? "server" : "practice") }
+    : resolveMapAtmosphere({ regionId, mapX, mapY, serverLandmarks, serverAtmosphere });
+  if (!resolved) return null;
+  const { atmosphere: spec, landmarkSource: source } = resolved;
 
   return (
     <div
       className={className ? `anc-wl-layer ${className}` : "anc-wl-layer"}
       data-world-landmarks={`${spec.regionId}:${spec.mapX},${spec.mapY}`}
+      data-landmark-source={source}
       aria-hidden="true"
     >
       {spec.landmarks.map((lm) => {
@@ -1116,22 +1140,27 @@ export interface MapSectorTagProps {
 
 export function MapSectorTag({ atmosphere, className }: MapSectorTagProps) {
   useWorldLandmarkStyles();
+  const sectorName = atmosphere.sectorName.trim();
+  if (!sectorName) return null;
+  const subtitle = atmosphere.subtitle.trim();
   const baseClass = `anc-wl-sector-tag anc-wl-sector-tag--${atmosphere.regionId}`;
   return (
     <div
       className={className ? `${baseClass} ${className}` : baseClass}
       data-sector-tag={`${atmosphere.regionId}:${atmosphere.mapX},${atmosphere.mapY}`}
-      title={atmosphere.subtitle}
-      aria-label={`${atmosphere.sectorName}. ${atmosphere.subtitle}`}
+      title={subtitle || undefined}
+      aria-label={subtitle ? `${sectorName}. ${subtitle}` : sectorName}
       tabIndex={0}
     >
       <span className="anc-wl-sector-tag__crest">
         <SectorCrest regionId={atmosphere.regionId} />
       </span>
-      <span className="anc-wl-sector-tag__name">{atmosphere.sectorName}</span>
-      <span className="anc-wl-sector-tag__tip" role="tooltip">
-        {atmosphere.subtitle}
-      </span>
+      <span className="anc-wl-sector-tag__name">{sectorName}</span>
+      {subtitle && (
+        <span className="anc-wl-sector-tag__tip" role="tooltip">
+          {subtitle}
+        </span>
+      )}
     </div>
   );
 }
@@ -1143,9 +1172,22 @@ export interface WorldLandmarkOverlayProps {
   playerX?: number;
   playerY?: number;
   atmosphere?: MapAtmosphereSpec;
+  /**
+   * Optional Season 1 Seed server-supplied landmark placements (docs/design/season-seed.md §5).
+   * Strictly overrides practice-world coordinates whenever supplied by the server.
+   */
+  serverLandmarks?: readonly MapLandmarkPlacement[] | null;
+  /** Optional Season 1 Seed server-supplied atmosphere override. */
+  serverAtmosphere?: ServerMapAtmosphere | null;
+  /** Optional explicit source tag when `atmosphere` was pre-resolved by the caller. */
+  landmarkSource?: LandmarkDataSource;
 }
 
-/** Convenience combined overlay dropping both bespoke landmarks and ambient atmosphere cleanly over any 15x15 map. */
+/**
+ * Convenience combined overlay dropping both environmental landmarks and ambient atmosphere cleanly over any 15x15 map.
+ * Season 1 Seed contract: server-supplied placements (`serverLandmarks` / `serverAtmosphere.landmarks`) always take
+ * precedence; practice-world coordinates from `lookupMapAtmosphere` are used strictly as fallback.
+ */
 export function WorldLandmarkOverlay({
   regionId,
   mapX,
@@ -1153,9 +1195,15 @@ export function WorldLandmarkOverlay({
   playerX,
   playerY,
   atmosphere,
+  serverLandmarks,
+  serverAtmosphere,
+  landmarkSource,
 }: WorldLandmarkOverlayProps) {
-  const spec = atmosphere ?? lookupMapAtmosphere(regionId, mapX, mapY);
-  if (!spec) return null;
+  const resolved = atmosphere
+    ? { atmosphere, landmarkSource: landmarkSource ?? (serverLandmarks !== undefined ? "server" : "practice") }
+    : resolveMapAtmosphere({ regionId, mapX, mapY, serverLandmarks, serverAtmosphere });
+  if (!resolved) return null;
+  const { atmosphere: spec, landmarkSource: source } = resolved;
   return (
     <>
       <WorldLandmarkLayer
@@ -1165,6 +1213,7 @@ export function WorldLandmarkOverlay({
         playerX={playerX}
         playerY={playerY}
         atmosphere={spec}
+        landmarkSource={source}
       />
       <WorldAmbientLayer ambient={spec.ambient} tintOverlay={spec.tintOverlay} />
     </>

@@ -83,9 +83,12 @@ export default defineSchema({
     xp: v.number(),
     energy: v.number(),
     loggedAt: v.number(),
+    swaps: v.optional(v.array(v.object({ at: v.number(), xp: v.number() }))),
     removedAt: v.optional(v.number()),
   })
     .index("by_player_task_period", ["playerId", "taskId", "period"])
+    // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
+    .index("by_player_day", ["playerId", "day"])
     // For the disputed percentage (card #504), which only looks at the last days.
     .index("by_player_logged", ["playerId", "loggedAt"]),
 

@@ -10,3 +10,6 @@ export const ENERGY_COSTS = economy.energyCosts;
 
 /** The total level that opens each thing (docs/decisions/2026-12-27-total-level-unlocks.md). */
 export const TOTAL_LEVEL_UNLOCKS = economy.totalLevelUnlocks;
+
+/** What each real-life task pays, by task id. Use TASKS in convex/lifeSkills.ts, which puts it next to the task. */
+export const TASK_REWARDS = economy.taskRewards;

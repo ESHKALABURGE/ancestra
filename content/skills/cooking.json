@@ -14,11 +14,11 @@
     { "id": "cooking-clean-up", "lifeSkillId": "cooking", "activity": "Kitchen", "label": "Cleaned up the kitchen", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "cooking-tomorrow", "lifeSkillId": "cooking", "activity": "Kitchen", "label": "Prepared another meal for tomorrow", "rhythm": "daily", "opensAtLevel": 8 },
     { "id": "cooking-ahead", "lifeSkillId": "cooking", "activity": "Kitchen", "label": "Prepared food for the next three days", "rhythm": "daily", "opensAtLevel": 23 },
-    { "id": "cooking-week-3", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1 },
-    { "id": "cooking-week-4", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12 },
-    { "id": "cooking-week-5", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22 },
-    { "id": "cooking-week-6", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32 },
-    { "id": "cooking-month-12", "lifeSkillId": "cooking", "activity": "Monthly goal", "label": "Cooking on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1 },
-    { "id": "cooking-month-18", "lifeSkillId": "cooking", "activity": "Monthly goal", "label": "Cooking on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18 }
+    { "id": "cooking-week-3", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
+    { "id": "cooking-week-4", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12, "days": 4 },
+    { "id": "cooking-week-5", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22, "days": 5 },
+    { "id": "cooking-week-6", "lifeSkillId": "cooking", "activity": "Weekly goal", "label": "Cooking on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32, "days": 6 },
+    { "id": "cooking-month-12", "lifeSkillId": "cooking", "activity": "Monthly goal", "label": "Cooking on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },
+    { "id": "cooking-month-18", "lifeSkillId": "cooking", "activity": "Monthly goal", "label": "Cooking on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18, "days": 18 }
   ]
 }

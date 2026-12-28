@@ -204,10 +204,38 @@ None of the four should know a boss before fighting it, Justin included. So no p
 **Who writes it.**
 
 - An AI writes the boss and its escorts in one separate session, run once before launch. No AI runs inside the game.
-- It works inside **public limits** that Justin writes in the repo: how strong the group may be in total, how many escorts it has, which styles and sharpness are allowed, and which effects its skills may use.
+- It works inside the **public limits** below, which are the same for every boss and say nothing about any one of them.
 - Anything unusual a boss does is built from the menu of skill effects (#22). New battle code cannot be secret in the repo, so a boss never needs any.
 - The escorts' rare genes are written in the same session, inside the limits Jason sets for a rare gene (#136).
 - The session saves only the sealed file, and says only whether the automatic check passed.
+
+**The public limits** (#357). The numbers are in `packages/game-rules/src/encounter/boss-limits.ts`, and the automatic check holds every sealed boss to them.
+
+| What | Limit |
+|---|---|
+| Creatures | The boss and exactly two escorts |
+| Strength of the whole group | 35 to 45 points |
+| Styles | Any of the four in section 2.3 |
+| Sharpness | 0.5 to 0.8 |
+| Effects on the boss's own skills | Any from the menu in section 7.1 |
+| Numbers on the boss's own skills | Never bigger than the biggest a player's skill has for the same effect |
+| EX a win gives | 8, like any wild win in region 2 |
+| Capture modifier | 0 |
+
+How the points are counted, over all fifteen genes of the group:
+
+- A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
+- One of the boss's own skills is 9 points.
+- The practice boss has 35.
+
+**The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
+
+- **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
+- **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
+- **How it is played.** On every turn the computer tries each move once and takes the one that leaves its side best off. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten 34 times in 100.
+- **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
+- If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
+- Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
 
 **Where it is kept.**
 
@@ -230,7 +258,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 - **Peeking.** Possible only on purpose, for whoever holds the key or ran the session. Accepted.
 - **Reading it from the browser.** Closed by `D-75`.
 - **Telling the others after the first fight.** Allowed, as with any discovered skill.
-- **A boss that is far too strong or too weak.** Held by the strength limit, and replaced if it is broken.
+- **A boss that is far too strong or too weak.** Held by the public limits and by the fights the computer plays, and replaced if it is broken.
 - **Padding, double counting, judgement calls:** none. The one human step, approving the pull request, relies on the automatic check.
 - **Is it more than version 1 needs.** No new game feature. It needs a small sealing tool and a check.
 

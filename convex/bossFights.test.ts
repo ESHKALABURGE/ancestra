@@ -1,12 +1,13 @@
 // @vitest-environment edge-runtime
 import { afterEach, expect, test, vi } from "vitest";
+import economy from "../content/economy.json";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
 import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import { PLAIN_ATTACK_ID, type BattleEvent, type Move } from "../packages/game-rules/src/battle/battle.ts";
 import { WILD_STYLES } from "../packages/game-rules/src/battle/wild-picker.ts";
 import { captureChance, STARTING_CAPTURE_SETTINGS } from "../packages/game-rules/src/capture/capture.ts";
 import { bossEncounterProblems, type BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
-import { checkBossEncounter } from "../packages/game-rules/src/encounter/boss-limits.ts";
+import { checkBossEncounter, STARTING_BOSS_LIMITS } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { PLACEHOLDER_BOSS, PLACEHOLDER_BOSS_SKILL } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { findMap } from "../packages/game-rules/src/worldMap.ts";
@@ -16,7 +17,6 @@ import { battleIn, type BattleView } from "./battles";
 import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { BOSS_ENTRY_ENERGY as ENTRY_COST } from "./bossSettings";
 import type { CaptureView } from "./capture";
-import { rewardFor, TASKS } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS, TEST_BOSS_IDS } from "./test.bossEncounters";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
@@ -36,6 +36,9 @@ vi.mock("./encounterTables", async () => ({
 vi.mock("./bossEncounters", async () => ({
   BOSS_ENCOUNTERS: (await import("./test.bossEncounters")).TEST_BOSS_ENCOUNTERS,
 }));
+vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+  (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal<typeof import("../packages/game-rules/src/encounter/boss-limits.ts")>()),
+);
 // No real region has a modifier yet. Here Region 2 makes the made-up red class deal twice the damage, so one
 // test can meet a boss group that ends the fight before the player's first turn.
 const RED_IN_REGION_2 = vi.hoisted(() => ({ classId: "placeholder-red", damagePercent: 100 }));
@@ -220,7 +223,7 @@ test("the only boss that can be read is the practice world's, and no made-up one
 });
 
 test("the made-up bosses are what they say they are, by the same automatic check the server uses", () => {
-  const check = (bossId: string) => checkBossEncounter(entryOf(bossId), TEST_CLASSES);
+  const check = (bossId: string) => checkBossEncounter(entryOf(bossId), TEST_CLASSES, STARTING_BOSS_LIMITS);
   for (const bossId of [
     TEST_BOSS_IDS.bossAndTwoEscorts,
     TEST_BOSS_IDS.bossAndOneEscort,
@@ -332,7 +335,7 @@ test("starting a boss fight costs its entry energy once, however often it is sta
 });
 
 test("the entry cost is less than a day's energy, and the screen is told it before the player presses Fight", async () => {
-  const aDay = TASKS.reduce((energy, task) => energy + rewardFor(task).energy, 0);
+  const aDay = economy.energyScale.typicalActiveDayBenchmark;
   expect(ENTRY_COST).toBeGreaterThan(0);
   expect(ENTRY_COST).toBeLessThan(aDay);
   const fight = await atTheBoss();

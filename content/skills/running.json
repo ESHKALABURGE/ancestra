@@ -15,11 +15,11 @@
     { "id": "running-stretch", "lifeSkillId": "running", "activity": "Body care", "label": "Stretched for 10 minutes", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "running-strength-15", "lifeSkillId": "running", "activity": "Body care", "label": "Strength exercises, 15 minutes", "rhythm": "daily", "opensAtLevel": 8 },
     { "id": "running-strength-30", "lifeSkillId": "running", "activity": "Body care", "label": "Strength exercises, 30 minutes", "rhythm": "daily", "opensAtLevel": 29 },
-    { "id": "running-week-3", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1 },
-    { "id": "running-week-4", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12 },
-    { "id": "running-week-5", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22 },
-    { "id": "running-week-6", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32 },
-    { "id": "running-month-12", "lifeSkillId": "running", "activity": "Monthly goal", "label": "Running on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1 },
-    { "id": "running-month-18", "lifeSkillId": "running", "activity": "Monthly goal", "label": "Running on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18 }
+    { "id": "running-week-3", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
+    { "id": "running-week-4", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12, "days": 4 },
+    { "id": "running-week-5", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22, "days": 5 },
+    { "id": "running-week-6", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Running on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32, "days": 6 },
+    { "id": "running-month-12", "lifeSkillId": "running", "activity": "Monthly goal", "label": "Running on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },
+    { "id": "running-month-18", "lifeSkillId": "running", "activity": "Monthly goal", "label": "Running on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18, "days": 18 }
   ]
 }

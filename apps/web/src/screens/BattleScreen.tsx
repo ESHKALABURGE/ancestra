@@ -10,8 +10,9 @@ import {
   ClassBadge,
   CreatureAvatar,
   CreatureSprite,
+  extractCreaturePartLooks,
   isCreatureClassId,
-  lookupSkillVisual,
+  isUndiscoveredSkillCard,
   MysteryBattleCard,
   PixelIcon,
   playBattleOutcome,
@@ -25,6 +26,7 @@ import {
   resolveBattleEffectFromEvents,
   resolveBattleOutcomeAudio,
   resolvePrimaryBattleEffect,
+  resolveSkillCardVisual,
   SkillCard,
   SkillVfx,
   StatBar,
@@ -35,6 +37,7 @@ import {
   type CreaturePartSlot,
   type CreatureSpritePart,
   type RootClassId,
+  type ServerSkillMetadata,
   type VfxAnchorPoint,
   type VfxDirection,
 } from "../ui-kit";
@@ -180,6 +183,7 @@ function formatStatusPopupLabel(effect: string): FloatPopup | null {
 export interface CastBeat {
   key: number;
   skillId: string;
+  artKey?: string | null;
   partSlot?: CreaturePartSlot | null;
   attackerId: string;
   targetIds: string[];
@@ -210,30 +214,39 @@ export function parseEventCastBeats(
     const event = events[idx];
     if (event.type === "skillUsed") {
       const attacker = byId.get(event.byId);
-      const { rootClassId, rare } = resolveSkillVfxMeta(event.skillId, attacker?.classId ?? "gravorn");
-      const direction: VfxDirection = attacker?.side === "wild" ? "to-left" : "to-right";
-      const skillCard = attacker?.skills.find((card) => !card.hidden && card.skillId === event.skillId);
+      const matchedCard = attacker?.skills.find(
+        (card) => !isUndiscoveredSkillCard(card) && !card.hidden && card.skillId === event.skillId,
+      );
       const hiddenCard = attacker?.skills.find((card) => card.hidden && card.key === event.skillId);
+      const serverSkill: ServerSkillMetadata =
+        matchedCard && !matchedCard.hidden
+          ? { ...(matchedCard as Partial<ServerSkillMetadata>), skillId: event.skillId, name: matchedCard.name }
+          : { skillId: event.skillId };
+      const { rootClassId, rare } = resolveSkillVfxMeta(event.skillId, attacker?.classId ?? "gravorn", serverSkill);
+      const visual = resolveSkillCardVisual(serverSkill, attacker?.classId);
+      const direction: VfxDirection = attacker?.side === "wild" ? "to-left" : "to-right";
       const resolvedEffect =
         event.skillId === "plain-attack"
           ? { effectType: "strike" as const }
-          : skillCard && !skillCard.hidden && skillCard.effects.length > 0
-            ? resolvePrimaryBattleEffect(skillCard.effects)
+          : matchedCard && !matchedCard.hidden && matchedCard.effects.length > 0
+            ? resolvePrimaryBattleEffect(matchedCard.effects)
             : resolveBattleEffectFromEvents(events.slice(idx + 1), event.skillId);
       const skillName =
         event.skillId === "plain-attack"
           ? "Plain attack"
-          : (names.skill(event.skillId) ?? lookupSkillVisual(event.skillId)?.name ?? "Skill");
+          : (names.skill(event.skillId) ?? visual.name ?? "Skill");
       const partSlot =
         event.skillId === "plain-attack"
           ? null
-          : skillCard && !skillCard.hidden
-            ? skillCard.part
+          : matchedCard && !matchedCard.hidden
+            ? matchedCard.part
             : hiddenCard
               ? hiddenCard.part
-              : (lookupSkillVisual(event.skillId)?.part ?? null);
+              : (visual.part ?? null);
+      const artKey = event.skillId === "plain-attack" ? null : (visual.artAssetKey ?? null);
       const recipe = resolveAaaSkillVfx({
         skillId: event.skillId,
+        artKey,
         rootClassId,
         partSlot,
         rare,
@@ -243,6 +256,7 @@ export function parseEventCastBeats(
       current = {
         key: nextKey(),
         skillId: event.skillId,
+        artKey,
         partSlot,
         attackerId: event.byId,
         targetIds: event.targetId ? [event.targetId] : [],
@@ -471,7 +485,12 @@ export function BattleScreen({
       const delta = view.eventCount - prevEventCountRef.current;
       prevEventCountRef.current = view.eventCount;
       const fresh = view.events.slice(-delta);
-      const localNames = battleNames(view.creatures);
+      const localNames = battleNames(
+        view.creatures.map((creature) => ({
+          ...creature,
+          skills: creature.skills.map((card) => (isUndiscoveredSkillCard(card) ? { hidden: true as const } : card)),
+        })),
+      );
       const beats = parseEventCastBeats(fresh, view.creatures, localNames, () => {
         fxKeyRef.current += 1;
         return fxKeyRef.current;
@@ -640,10 +659,18 @@ export function BattleScreen({
     );
   }
 
-  const names = battleNames(view.creatures);
+  const names = battleNames(
+    view.creatures.map((creature) => ({
+      ...creature,
+      skills: creature.skills.map((card) => (isUndiscoveredSkillCard(card) ? { hidden: true as const } : card)),
+    })),
+  );
   const creatureById = new Map(view.creatures.map((creature) => [creature.id, creature]));
   const partsById = new Map(
-    view.creatures.map((creature) => [creature.id, resolveBattleCreatureParts(creature.classId, creature.skills)]),
+    view.creatures.map((creature) => [
+      creature.id,
+      resolveBattleCreatureParts(creature.classId, creature.skills, extractCreaturePartLooks(creature)),
+    ]),
   );
   const wildPartsById: Record<string, readonly CreatureSpritePart[]> = Object.fromEntries(
     view.creatures
@@ -924,12 +951,26 @@ export function BattleScreen({
                               {/* Accessible wild skill summary so screen readers see discovered & "?" slots without cluttering the stage */}
                               {side !== "player" && creature.skills.length > 0 && (
                                 <div className="anc-sr-only" data-wild-skills-summary={creature.id}>
-                                  {creature.skills.map((card, idx) => (
-                                    <span key={card.hidden ? card.key : card.skillId}>
-                                      {skillCardWords(card, PART_NAMES)}
-                                      {idx < creature.skills.length - 1 ? " " : ""}
-                                    </span>
-                                  ))}
+                                  {creature.skills.map((card, idx) => {
+                                    const hidden = isUndiscoveredSkillCard(card);
+                                    const cardKey = card.hidden
+                                      ? card.key
+                                      : hidden
+                                        ? `hidden:${creature.id}:${card.part ?? idx}`
+                                        : card.skillId;
+                                    const words =
+                                      hidden && card.part !== null
+                                        ? skillCardWords({ hidden: true, part: card.part }, PART_NAMES)
+                                        : hidden
+                                          ? "?"
+                                          : skillCardWords(card, PART_NAMES);
+                                    return (
+                                      <span key={cardKey}>
+                                        {words}
+                                        {idx < creature.skills.length - 1 ? " " : ""}
+                                      </span>
+                                    );
+                                  })}
                                 </div>
                               )}
                             </div>
@@ -976,17 +1017,18 @@ export function BattleScreen({
                               <span className="anc-b-figure__ring" aria-hidden="true" />
                               {side !== "player" && creature.skills.length > 0 && (
                                 <span className="anc-b-figure__pips" aria-hidden="true">
-                                  {creature.skills.map((card) => {
-                                    if (card.hidden) {
-                                      return <span key={card.key} className="anc-b-figure__pip anc-b-figure__pip--mystery" />;
+                                  {creature.skills.map((card, idx) => {
+                                    if (card.hidden || isUndiscoveredSkillCard(card)) {
+                                      const hiddenKey = card.hidden ? card.key : `hidden:${creature.id}:${card.part ?? idx}`;
+                                      return <span key={hiddenKey} className="anc-b-figure__pip anc-b-figure__pip--mystery" />;
                                     }
-                                    const visual = lookupSkillVisual(card.skillId);
+                                    const visual = resolveSkillCardVisual(card as ServerSkillMetadata);
                                     return (
                                       <span
                                         key={card.skillId}
                                         className={cx(
                                           "anc-b-figure__pip anc-b-figure__pip--known",
-                                          visual && `anc-b-figure__pip--${visual.classId}`,
+                                          visual.rootClassId && `anc-b-figure__pip--${visual.rootClassId}`,
                                           card.ex && "anc-b-figure__pip--ex",
                                         )}
                                       />
@@ -1028,6 +1070,7 @@ export function BattleScreen({
                 effectKind={activeFx?.effectKind}
                 skillName={activeFx?.skillName}
                 skillId={activeFx?.skillId}
+                artKey={activeFx?.artKey}
                 partSlot={activeFx?.partSlot}
                 origin={fxAnchors.origin}
                 targets={fxAnchors.targets}
@@ -1141,24 +1184,21 @@ export function BattleScreen({
                   <p className="anc-b-inspector__empty">No skill cards are listed for this fighter yet.</p>
                 ) : (
                   <div className="anc-b-inspector__grid">
-                    {inspectedCreature.skills.map((card) => {
-                      if (card.hidden) {
+                    {inspectedCreature.skills.map((card, idx) => {
+                      if (card.hidden || isUndiscoveredSkillCard(card)) {
+                        const hiddenKey = card.hidden ? card.key : `hidden:${inspectedCreature.id}:${card.part ?? idx}`;
                         return (
-                          <div key={card.key} className="anc-b-inspector__slot">
+                          <div key={hiddenKey} className="anc-b-inspector__slot">
                             <MysteryBattleCard
-                              partSlot={card.part}
+                              partSlot={card.part ?? undefined}
                               size="inspector"
                               className="anc-b-inspector__card"
                             />
                           </div>
                         );
                       }
-                      const visual = lookupSkillVisual(card.skillId);
-                      const cardRootClassId =
-                        card.skillId === "plain-attack"
-                          ? "wanderyn"
-                          : (visual?.classId ??
-                            (isCreatureClassId(inspectedCreature.classId) ? inspectedCreature.classId : undefined));
+                      const visual = resolveSkillCardVisual(card as ServerSkillMetadata, inspectedCreature.classId);
+                      const cardRootClassId = card.skillId === "plain-attack" ? "wanderyn" : visual.classId;
                       const effectLine = `${skillPhrase(card.effects)}. Target: ${TARGET_WORDS[card.target]}.`;
                       const extraWords = descriptionPhrase(card);
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
@@ -1172,14 +1212,17 @@ export function BattleScreen({
                         <div key={card.skillId} className="anc-b-inspector__slot" data-inspect-skill={card.skillId}>
                           <SkillCard
                             skillId={card.skillId}
-                            name={card.name}
+                            name={visual.name ?? card.name}
                             description={cardDesc}
                             mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}
                             partSlot={card.part ?? undefined}
-                            rare={visual?.rare}
+                            rarity={visual.rarity}
+                            rare={visual.rare}
+                            artAssetKey={visual.artAssetKey}
+                            artUrl={visual.artUrl}
                             ex={card.ex}
                             badgeText={waitBadge}
                             interactive={false}
@@ -1284,11 +1327,8 @@ export function BattleScreen({
                   {/* Horizontal Axie-Style Collectible 16-Bit Skill Card Hand Floating Directly Over Painted Terrain */}
                   <div className="anc-b-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
                     {choices.map(({ skill, move, waitTurns }, idx) => {
-                      const visual = lookupSkillVisual(skill.skillId);
-                      const cardRootClassId =
-                        skill.skillId === "plain-attack"
-                          ? "wanderyn"
-                          : (visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined));
+                      const visual = resolveSkillCardVisual(skill as ServerSkillMetadata, actor.classId);
+                      const cardRootClassId = skill.skillId === "plain-attack" ? "wanderyn" : visual.classId;
                       const effectLine = `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.`;
                       const extraWords = descriptionPhrase(skill);
                       const cardDesc = extraWords ? `${effectLine} ${extraWords}` : effectLine;
@@ -1309,14 +1349,17 @@ export function BattleScreen({
                         >
                           <SkillCard
                             skillId={skill.skillId}
-                            name={skill.name}
+                            name={visual.name ?? skill.name}
                             description={cardDesc}
                             mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}
                             partSlot={skill.part ?? undefined}
-                            rare={visual?.rare}
+                            rarity={visual.rarity}
+                            rare={visual.rare}
+                            artAssetKey={visual.artAssetKey}
+                            artUrl={visual.artUrl}
                             ex={skill.ex}
                             badgeText={badgeText}
                             disabled={sending || !move}

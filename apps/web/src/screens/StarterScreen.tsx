@@ -4,18 +4,23 @@ import {
   Button,
   ClassBadge,
   CreatureSprite,
-  DEFAULT_CLASS_PARTS,
   getClassMeta,
+  getDefaultPartForSlot,
   isCreatureClassId,
   isRootClassId,
+  isSafeArtUrl,
+  lookupPracticeSkillByName,
   PageFrame,
   PART_SLOT_META,
   PixelIcon,
-  SKILL_VISUAL_LOOKUP,
+  resolveSidedPartArtUrls,
+  resolveSkillCardVisual,
   SkillCard,
   type CreatureClassId,
   type CreaturePartSlot,
   type CreatureSpritePart,
+  type ServerSkillMetadata,
+  type SkillRarity,
 } from "../ui-kit";
 import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
@@ -30,7 +35,7 @@ const PART_NAMES: Record<Starter["skills"][number]["part"], string> = {
   tail: "Tail",
 };
 
-const ALL_SKILL_VISUALS = Object.values(SKILL_VISUAL_LOOKUP);
+type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
 
 /** Official canon lineage lore for the First Six (content/classes/*.json) and Wanderyn (docs/design/creatures.md 1.6). */
 export const CLASS_LINEAGE_LORE: Readonly<Record<CreatureClassId, string>> = CLASS_STORIES;
@@ -42,7 +47,10 @@ export interface ResolvedStarterSkillCard {
   originStory?: string;
   skillId?: string;
   rootClassId: CreatureClassId;
+  rarity?: SkillRarity;
   rare: boolean;
+  artAssetKey?: string;
+  artUrl?: string | null;
 }
 
 /** Normalises the server's starter class name to a visual class id for CreatureSprite and ClassBadge. */
@@ -65,49 +73,84 @@ export function resolveStarterSkillDescription(skill: Starter["skills"][number])
   return `${slotMeta.label} skill. ${slotMeta.roleHint}.`;
 }
 
-/** Resolves the starter's five rolled skills to their exact layered pixel-art parts (with class defaults as fallback). */
+/**
+ * Resolves the starter's five rolled skills to their exact layered pixel-art parts (Season 1 Seed server-first).
+ * Prefers server-supplied `skillId`, `classId`, `artAssetKey`, and `partArtUrl`/`rarePartArtUrl` directly;
+ * falls back to practice-world name lookup and class default slot art only when those server fields are omitted.
+ */
 export function resolveStarterParts(starter: Starter): CreatureSpritePart[] {
   const classId = resolveStarterClassId(starter.className);
-  const fallbackBySlot = new Map<CreaturePartSlot, CreatureSpritePart>(
-    isRootClassId(classId) ? DEFAULT_CLASS_PARTS[classId].map((part) => [part.part, part]) : [],
-  );
+  const rootClass = isRootClassId(classId) ? classId : null;
 
   const resolved: CreatureSpritePart[] = [];
-  for (const skill of starter.skills) {
-    const normalizedName = skill.name.trim().toLowerCase();
-    const match =
-      ALL_SKILL_VISUALS.find(
-        (entry) => entry.part === skill.part && entry.classId === classId && entry.name.toLowerCase() === normalizedName,
-      ) ?? ALL_SKILL_VISUALS.find((entry) => entry.part === skill.part && entry.name.toLowerCase() === normalizedName);
+  for (const rawSkill of starter.skills) {
+    const skill = rawSkill as SeasonAwareStarterSkill;
+    const serverPartUrl = isSafeArtUrl(skill.rarePartArtUrl)
+      ? skill.rarePartArtUrl.trim()
+      : isSafeArtUrl(skill.partArtUrl)
+        ? skill.partArtUrl.trim()
+        : undefined;
+    const explicitAssetKey = skill.artAssetKey?.trim() || skill.assetKey?.trim() || undefined;
+    const explicitSkillId = skill.skillId?.trim() || undefined;
+    const sided = resolveSidedPartArtUrls(skill.part, skill);
 
-    if (match) {
-      resolved.push({ skillId: match.skillId, classId: match.classId, part: match.part });
-    } else {
-      const fallback = fallbackBySlot.get(skill.part);
+    if (serverPartUrl || explicitAssetKey || explicitSkillId || sided.left || sided.right) {
+      const visual = resolveSkillCardVisual({ ...skill, part: skill.part }, classId);
+      const fallback = rootClass ? getDefaultPartForSlot(rootClass, skill.part) : undefined;
+      const partSkillId = explicitSkillId ?? explicitAssetKey ?? fallback?.skillId ?? `${classId}-${skill.part}`;
+      const partClassId = visual.rootClassId ?? visual.classId ?? fallback?.classId ?? classId;
+      resolved.push({
+        skillId: partSkillId,
+        classId: partClassId,
+        part: skill.part,
+        ...(skill.hasBackLayer ? { hasBackLayer: true } : {}),
+        ...(explicitAssetKey ? { artAssetKey: explicitAssetKey } : {}),
+        ...(serverPartUrl ? { artUrl: serverPartUrl } : {}),
+        ...(visual.partBackArtUrl ? { backArtUrl: visual.partBackArtUrl } : {}),
+        ...(sided.left ? { artUrlLeft: sided.left } : {}),
+        ...(sided.right ? { artUrlRight: sided.right } : {}),
+      });
+      continue;
+    }
+
+    const practiceMatch = lookupPracticeSkillByName(skill.part, skill.name, classId);
+    if (practiceMatch) {
+      resolved.push({ skillId: practiceMatch.skillId, classId: practiceMatch.classId, part: practiceMatch.part });
+    } else if (rootClass) {
+      const fallback = getDefaultPartForSlot(rootClass, skill.part);
       if (fallback) resolved.push(fallback);
     }
   }
   return resolved;
 }
 
-/** Resolves all five starter skills into full-text lore card view-models for collectible root-class SkillCards. */
+/**
+ * Resolves all five starter skills into full-text lore card view-models for collectible root-class SkillCards.
+ * Server-supplied `name`, `skillId`, `classId`, `rarity`/`rare`, `originStory`, `artAssetKey`, and `artUrl`/`rareArtUrl`
+ * always take priority over practice-world name lookup (`docs/design/season-seed.md` §5).
+ */
 export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkillCard[] {
   const classId = resolveStarterClassId(starter.className);
   const resolvedRoot: CreatureClassId = isCreatureClassId(classId) ? classId : "wanderyn";
-  const fallbackBySlot = new Map<CreaturePartSlot, CreatureSpritePart>(
-    isRootClassId(classId) ? DEFAULT_CLASS_PARTS[classId].map((part) => [part.part, part]) : [],
-  );
+  const rootClass = isRootClassId(classId) ? classId : null;
 
-  return starter.skills.map((skill) => {
-    const normalizedName = skill.name.trim().toLowerCase();
-    const match =
-      ALL_SKILL_VISUALS.find(
-        (entry) => entry.part === skill.part && entry.classId === classId && entry.name.toLowerCase() === normalizedName,
-      ) ?? ALL_SKILL_VISUALS.find((entry) => entry.part === skill.part && entry.name.toLowerCase() === normalizedName);
+  return starter.skills.map((rawSkill) => {
+    const skill = rawSkill as SeasonAwareStarterSkill;
+    const fallback = rootClass ? getDefaultPartForSlot(rootClass, skill.part) : undefined;
+    const practiceMatch =
+      !skill.skillId && !skill.artAssetKey && !skill.assetKey
+        ? lookupPracticeSkillByName(skill.part, skill.name, classId)
+        : undefined;
 
-    const fallback = fallbackBySlot.get(skill.part);
-    const skillId = match?.skillId ?? fallback?.skillId;
-    const cardClassId: CreatureClassId = match?.classId ?? (fallback && isCreatureClassId(fallback.classId) ? fallback.classId : resolvedRoot);
+    const merged: ServerSkillMetadata = {
+      ...skill,
+      skillId: skill.skillId ?? practiceMatch?.skillId ?? fallback?.skillId,
+      part: skill.part,
+      name: skill.name,
+    };
+    const visual = resolveSkillCardVisual(merged, fallback?.classId ?? resolvedRoot);
+    const cardClassId: CreatureClassId =
+      visual.classId ?? (fallback && isCreatureClassId(fallback.classId) ? fallback.classId : resolvedRoot);
     const originStory = resolveSkillOriginStory(skill);
 
     return {
@@ -115,9 +158,12 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
       name: skill.name,
       description: resolveStarterSkillDescription(skill),
       originStory,
-      skillId,
+      skillId: visual.skillId,
       rootClassId: cardClassId,
-      rare: match?.rare ?? false,
+      rarity: visual.rarity,
+      rare: visual.rare,
+      artAssetKey: visual.artAssetKey,
+      artUrl: visual.artUrl,
     };
   });
 }
@@ -280,7 +326,10 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                   mode="lore"
                   rootClassId={card.rootClassId}
                   partSlot={card.part}
+                  rarity={card.rarity}
                   rare={card.rare}
+                  artAssetKey={card.artAssetKey}
+                  artUrl={card.artUrl}
                   size="inspector"
                   interactive
                   selected={selectedPart === card.part}

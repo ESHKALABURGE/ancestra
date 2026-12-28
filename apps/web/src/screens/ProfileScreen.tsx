@@ -2,7 +2,18 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { Card, ProfilePanel, type DisputedView, type ProfileView } from "../ui-kit";
+import {
+  Badge,
+  Button,
+  Card,
+  formatCount,
+  formatEnergy,
+  PixelIcon,
+  ProfilePanel,
+  type DisputedView,
+  type ProfileView,
+} from "../ui-kit";
+import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
 import { SKILL_NAMES } from "./TasksScreen";
 
@@ -22,6 +33,8 @@ export interface ServerLifeSkill {
 export interface ServerProfilePlayer {
   displayName: string;
   totalLevel: number;
+  day?: string;
+  energy?: number;
   resetTime?: string;
   timeZone?: string;
   captures?: number;
@@ -58,6 +71,21 @@ export function resolveServerDisputed(
     return { percent: player.disputedPercent };
   }
   return undefined;
+}
+
+/** Formats the passport summary crest for Disputed % without fabricating 0% or using em dashes. */
+export function formatPassportDisputed(disputed: DisputedView | null | undefined): string {
+  if (disputed === undefined) return "Loading...";
+  if (disputed === null || disputed.percent === null || !Number.isFinite(disputed.percent)) {
+    return "None yet";
+  }
+  return `${Math.round(Math.min(100, Math.max(0, disputed.percent)))}%`;
+}
+
+/** Formats Total Level for the passport crest without em dashes when unavailable on partial lookups. */
+function formatPassportLevel(totalLevel: number | undefined): string {
+  if (totalLevel === undefined || !Number.isFinite(totalLevel)) return "Pending";
+  return formatCount(totalLevel);
 }
 
 /** Pure adapter turning live Convex query results into `ProfileView`. Never uses `DEMO_PROFILE`. */
@@ -101,6 +129,98 @@ export function ProfileScreenView({ profile, onSignOut }: ProfileScreenViewProps
   return <ProfilePanel profile={profile} onSignOut={profile?.isOwn ? onSignOut : undefined} />;
 }
 
+interface ProfilePassportBannerProps {
+  isOwn: boolean;
+  day?: string;
+  energy?: number;
+  totalLevel?: number;
+  disputed: DisputedView | null | undefined;
+  onBack?: () => void;
+}
+
+function ProfilePassportBanner({
+  isOwn,
+  day,
+  energy,
+  totalLevel,
+  disputed,
+  onBack,
+}: ProfilePassportBannerProps) {
+  const showEnergy = isOwn && energy !== undefined && Number.isFinite(energy);
+  const energyOwed = showEnergy && Math.trunc(energy) < 0;
+  const energyText = showEnergy ? formatEnergy(energy) : null;
+  const levelText = formatPassportLevel(totalLevel);
+  const disputedText = formatPassportDisputed(disputed);
+
+  return (
+    <Card tone="highlight" className="anc-profile-passport" aria-label="Traveler Shrine Passport">
+      <div className="anc-profile-passport__top">
+        <div className="anc-profile-passport__heading">
+          <span className="anc-profile-passport__eyebrow">
+            <PixelIcon name="crown" scale={1} />
+            <span>{isOwn ? "TRAVELER SHRINE PASSPORT" : "TRAVELER SHRINE RECORD"}</span>
+          </span>
+          <h2 className="anc-profile-passport__title">
+            {isOwn ? "Traveler Shrine Passport" : "Fellow Traveler Record"}
+          </h2>
+          <p className="anc-profile-passport__subtitle">
+            {isOwn
+              ? "Registered bearer of the Daylight Shrine"
+              : "Public honesty, PvP record, and mastery ledger in the Daylight Shrine"}
+          </p>
+        </div>
+        <div className="anc-profile-passport__meta">
+          {isOwn && day && <Badge tone="info">Shrine Day · {day}</Badge>}
+          {onBack && (
+            <Button size="small" variant="ghost" onClick={onBack}>
+              Back to Tasks
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className={showEnergy ? "anc-profile-crests" : "anc-profile-crests anc-profile-crests--other"}>
+        {showEnergy && energyText !== null && (
+          <div className={energyOwed ? "anc-profile-crest anc-profile-crest--owed" : "anc-profile-crest anc-profile-crest--energy"}>
+            <span className="anc-profile-crest__icon" aria-hidden="true">
+              <PixelIcon name="sparkle" scale={2} />
+            </span>
+            <div className="anc-profile-crest__body">
+              <span className="anc-profile-crest__label">Daily Energy</span>
+              <span className="anc-profile-crest__value">{energyText}</span>
+              <span className="anc-profile-crest__hint">
+                {energyOwed ? "Owed energy comes off what you earn next" : "Resets daily at your shrine hour"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div className="anc-profile-crest anc-profile-crest--level">
+          <span className="anc-profile-crest__icon" aria-hidden="true">
+            <PixelIcon name="crown" scale={2} />
+          </span>
+          <div className="anc-profile-crest__body">
+            <span className="anc-profile-crest__label">Total Level</span>
+            <span className="anc-profile-crest__value">{levelText}</span>
+            <span className="anc-profile-crest__hint">Combined mastery across five skills</span>
+          </div>
+        </div>
+
+        <div className="anc-profile-crest anc-profile-crest--disputed">
+          <span className="anc-profile-crest__icon" aria-hidden="true">
+            <PixelIcon name="feed" scale={2} />
+          </span>
+          <div className="anc-profile-crest__body">
+            <span className="anc-profile-crest__label">Disputed %</span>
+            <span className="anc-profile-crest__value">{disputedText}</span>
+            <span className="anc-profile-crest__hint">Cosmetic honesty mark only</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export interface ProfileScreenProps {
   /**
    * When set, loads that player's profile data via `api.disputed.ofPlayer` and `api.record.ofPlayer`
@@ -113,14 +233,23 @@ export interface ProfileScreenProps {
   lifeSkills?: readonly ServerLifeSkill[];
   /** Override whether this is the signed-in player's own profile. Defaults to `!playerId`. Sign out only renders when true. */
   isOwn?: boolean;
+  /** Optional back handler returning the player to their home Tasks screen on laptop. */
+  onBack?: () => void;
 }
 
 /**
- * Live Profile screen (`#123`, docs/design/screens.md section 4 screen 11).
+ * Live Profile screen (`#123`, `#124`, docs/design/screens.md section 4 screen 11).
  * Reads real player state from Convex (`api.players.me`, `api.tasks.list`, `api.record.mine` / `ofPlayer`,
- * and `api.disputed.mine` / `ofPlayer` from `#504` / `#542`) and mounts `ProfilePanel`. Never renders `DEMO_PROFILE`.
+ * and `api.disputed.mine` / `ofPlayer` from `#504` / `#542`) and renders the Daylight Shrine Traveler
+ * Passport around `ProfilePanel`. Never renders `DEMO_PROFILE`.
  */
-export function ProfileScreen({ playerId, player: otherPlayer, lifeSkills: otherSkills, isOwn }: ProfileScreenProps = {}) {
+export function ProfileScreen({
+  playerId,
+  player: otherPlayer,
+  lifeSkills: otherSkills,
+  isOwn,
+  onBack,
+}: ProfileScreenProps = {}) {
   const { signOut } = useAuthActions();
   const viewingOther = Boolean(playerId);
   const resolvedIsOwn = isOwn ?? !viewingOther;
@@ -134,13 +263,28 @@ export function ProfileScreen({ playerId, player: otherPlayer, lifeSkills: other
 
   if (viewingOther) {
     if (theirDisputed === undefined && theirRecord === undefined && !otherPlayer) {
-      return <ProfileScreenView profile={undefined} />;
+      return (
+        <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+          <ProfileScreenStyles />
+          <ProfileScreenView profile={undefined} />
+        </div>
+      );
     }
     if (!otherPlayer && theirRecord === null && theirDisputed === null) {
       return (
-        <Card title="Profile">
-          <p>No player profile is available yet.</p>
-        </Card>
+        <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+          <ProfileScreenStyles />
+          <Card tone="stone" className="anc-profile-empty" title="Profile">
+            <p>No player profile is available yet.</p>
+            {onBack && (
+              <div className="anc-profile-empty__actions">
+                <Button variant="ghost" onClick={onBack}>
+                  Back to Tasks
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
       );
     }
     const targetPlayer: ServerProfilePlayer = otherPlayer ?? {
@@ -154,18 +298,58 @@ export function ProfileScreen({ playerId, player: otherPlayer, lifeSkills: other
       disputed: theirDisputed,
       record: theirRecord,
     });
-    return <ProfileScreenView profile={profile} onSignOut={resolvedIsOwn ? () => void signOut() : undefined} />;
+    return (
+      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+        <ProfileScreenStyles />
+        <ProfilePassportBanner
+          isOwn={resolvedIsOwn}
+          day={targetPlayer.day}
+          energy={targetPlayer.energy}
+          totalLevel={targetPlayer.totalLevel}
+          disputed={profile.disputed}
+          onBack={onBack}
+        />
+        <ProfileScreenView profile={profile} />
+        {resolvedIsOwn && (
+          <Card tone="stone" className="anc-profile-gatehouse" title="Your account">
+            <div className="anc-profile-gate">
+              <p className="anc-profile-gate__copy">
+                Your skills, creatures, and PvP record remain sealed in the shrine whenever you step away.
+              </p>
+              <Button variant="danger" onClick={() => void signOut()}>
+                Sign out
+              </Button>
+            </div>
+          </Card>
+        )}
+      </div>
+    );
   }
 
   if (me === undefined || tasks === undefined) {
-    return <ProfileScreenView profile={undefined} />;
+    return (
+      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+        <ProfileScreenStyles />
+        <ProfileScreenView profile={undefined} />
+      </div>
+    );
   }
 
   if (me === null || tasks === null) {
     return (
-      <Card title="Profile">
-        <p>No player profile is available yet.</p>
-      </Card>
+      <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+        <ProfileScreenStyles />
+        <Card tone="stone" className="anc-profile-empty" title="Profile">
+          <p>No player profile is available yet.</p>
+          {onBack && (
+            <div className="anc-profile-empty__actions">
+              <Button variant="ghost" onClick={onBack}>
+                Back to Tasks
+              </Button>
+            </div>
+          )}
+        </Card>
+      </div>
     );
   }
 
@@ -178,9 +362,30 @@ export function ProfileScreen({ playerId, player: otherPlayer, lifeSkills: other
   });
 
   return (
-    <>
-      <ProfileScreenView profile={profile} onSignOut={resolvedIsOwn ? () => void signOut() : undefined} />
-      <SavedErrors />
-    </>
+    <div className="anc-profile-shell" data-profile-theme="daylight-shrine">
+      <ProfileScreenStyles />
+      <ProfilePassportBanner
+        isOwn={resolvedIsOwn}
+        day={me.day}
+        energy={me.energy}
+        totalLevel={me.totalLevel}
+        disputed={profile.disputed}
+        onBack={onBack}
+      />
+      <ProfileScreenView profile={profile} />
+      {resolvedIsOwn && (
+        <Card tone="stone" className="anc-profile-gatehouse" title="Your account">
+          <div className="anc-profile-gate">
+            <p className="anc-profile-gate__copy">
+              Your skills, creatures, and PvP record remain sealed in the shrine whenever you step away.
+            </p>
+            <Button variant="danger" onClick={() => void signOut()}>
+              Sign out
+            </Button>
+          </div>
+        </Card>
+      )}
+      {resolvedIsOwn && <SavedErrors />}
+    </div>
   );
 }
