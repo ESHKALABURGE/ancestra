@@ -489,7 +489,7 @@ test("a fight that has only just begun opens with who goes first, and one that i
 });
 
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
-  ["won", "win", "played", "You won. You stay where you are."],
+  ["won", "win", "played", "Victory"],
   ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],
   ["run from", "fled", "played", "You ran away. You stay where you are."],
   [

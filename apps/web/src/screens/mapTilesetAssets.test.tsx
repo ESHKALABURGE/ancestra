@@ -132,6 +132,7 @@ function stubWorldHere(region: RegionJson, map: RegionMapJson): void {
     if (name === "walk:here") return here;
     if (name === "battles:view") return null;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return [];
     throw new Error(`Unexpected query in mapTilesetAssets test: ${name}`);
   }) as typeof useQuery);
 }
@@ -365,9 +366,9 @@ describe("Three-biome map tileset assets and real-map rendering (#294)", () => {
       expect(bodyHtml).not.toContain("anc-tile--shallow");
     }
 
-    // Terrain Key displays a dedicated swatch for every tile type defined in TILE_TYPES.
+    // The Terrain Key has a swatch for every kind of tile on this map, and for no other.
     for (const symbol of Object.keys(TILE_TYPES)) {
-      expect(bodyHtml).toContain(`data-terrain-swatch="${symbol}"`);
+      expect(bodyHtml.includes(`data-terrain-swatch="${symbol}"`)).toBe(presentSymbols.includes(symbol));
     }
   });
 });

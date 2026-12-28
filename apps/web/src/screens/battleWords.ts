@@ -318,7 +318,7 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
 
 /** How a fight ended, in plain words. The server says how it ended and why; this only words it. */
 export function resultWords(result: EncounterResult | null, endedBy: "played" | "reset" | null): string {
-  if (result === "win") return "You won. You stay where you are.";
+  if (result === "win") return "You won.";
   if (result === "fled") return "You ran away. You stay where you are.";
   if (result === "loss") {
     return endedBy === "reset"

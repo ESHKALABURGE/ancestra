@@ -18,7 +18,7 @@ type Fighter = Battle["creatures"][number];
 
 /** What the screen asked about capture, each time it asked. */
 let askedAboutCapture: unknown[] = [];
-const serverSays = (answers: { capture?: CaptureView | null; me?: Me }) =>
+const serverSays = (answers: { capture?: CaptureView | null; me?: Me; creatures?: unknown }) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (name === "capture:view") {
@@ -26,6 +26,7 @@ const serverSays = (answers: { capture?: CaptureView | null; me?: Me }) =>
       return answers.capture;
     }
     if (name === "players:me") return answers.me;
+    if (name === "creatures:list") return answers.creatures;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 beforeEach(() => {
@@ -74,7 +75,7 @@ const page = (result: Battle["result"] = "win") => renderToStaticMarkup(<BattleS
 const resultBox = (html: string) => html.slice(html.indexOf('<section class="anc-pn anc-b-end__box"'), html.indexOf('<div class="anc-b-arena'));
 const resultWords = (result?: Battle["result"]) => read(resultBox(page(result)));
 /** While something is undecided, going back means leaving the rest. */
-const LEAVE = { label: "Leave and go back to the map", disabled: false };
+const LEAVE = { label: "Leave", disabled: false };
 const BACK = { label: "Back to the map", disabled: false };
 
 /** The choices for one creature. `energy` is what the player has, so the server's `canPay` matches it. */
@@ -120,15 +121,12 @@ test("after a win the result says what can be done, what a boost is, and how muc
   serverSays({ capture: TWO_TO_TRY, me: me(20) });
   const html = page();
   const text = read(resultBox(html));
-  expect(text).toContain("Victory You won. You stay where you are. You can try to capture the wild creatures you beat. You have 20 energy.");
+  expect(text).toContain("Victory Catch them? You have 20 energy.");
   // The rules are one press away, so the creatures and the choices come first on a phone.
   const [, rules] = /<details><summary>How it works<\/summary>([\s\S]*?)<\/details>/.exec(html)!;
   expect(read(rules)).toBe(
-    "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have. " +
-      "Trying with no boost is free. A boost costs energy and can raise the chance, but no number of boosts makes a capture certain. " +
-      "The energy is spent whether or not the capture works. " +
-      "The word on each choice is the chance with that many boosts. From lowest to highest: Slim, Fair, Good, Strong. " +
-      "Boosts cost 5, then 10, then 20 energy. Each choice shows the total for its boosts.",
+    "Each one gets one try. The first choice is free. A boost can raise the chance, but is never certain, and its energy is spent either way. " +
+      "From the lowest chance to the highest: Slim, Fair, Good, Strong.",
   );
   expect(askedAboutCapture).toEqual([{ encounterId }]);
 });
@@ -186,7 +184,7 @@ test("a choice the player cannot pay for cannot be pressed and says why, and the
   const text = resultWords();
   expect(text).toContain(
     "Try to capture Wild Cedar 1. 3 boosts: Strong, 35 energy You do not have enough energy: it costs 35 and you have 20. " +
-      "Wild Cedar 2 Try to capture Wild Cedar 2. No boost: Slim, free",
+      "Wild Cedar 2 Your chance, and what it costs Try to capture Wild Cedar 2. No boost: Slim, free",
   );
   expect(text.match(/You do not have enough energy/g)).toHaveLength(2);
 });
@@ -209,7 +207,7 @@ test("a creature that was caught says so, what went on it, and that it is now wi
     me: me(5),
   });
   const text = resultWords();
-  expect(text).toContain("Wild Cedar 1 Caught You caught Wild Cedar 1! You tried with 2 boosts, for 15 energy. It is now with your creatures. Wild Cedar 2 Try to capture");
+  expect(text).toContain("Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Your chance, and what it costs Try to capture");
   // The one that was tried has no choices left; the other still has all of its own.
   expect(buttonsIn(page()).map((button) => button.label)).toEqual([
     "Try to capture Wild Cedar 2. No boost: Slim, free",
@@ -218,7 +216,20 @@ test("a creature that was caught says so, what went on it, and that it is now wi
     "Try to capture Wild Cedar 2. 3 boosts: Fair, 35 energy",
     LEAVE.label,
   ]);
-  expect(text).toContain("You can try to capture the wild creatures you beat.");
+  expect(text).toContain("Catch them?");
+});
+
+test("a caught creature can join the team at once, while there is room", () => {
+  const mine = (id: string, teamPosition: number | null) => ({ id, teamPosition, locked: null });
+  const view = capture([tried("wild-1", "Cedar", { boosts: 0, energySpent: 0, caught: true })]);
+  const offered = (creatures: unknown) => {
+    serverSays({ capture: view, me: me(5), creatures });
+    return buttonsIn(page()).map(({ label }) => label);
+  };
+  expect(offered([mine("starter", 1), mine("creature-1", null)])).toEqual(["Add to team", BACK.label]);
+  expect(offered([mine("a", 1), mine("b", 2), mine("c", 3), mine("creature-1", null)])).toEqual([BACK.label]);
+  expect(offered([mine("starter", 1), mine("creature-1", 2)])).toEqual([BACK.label]);
+  expect(resultWords()).toContain("It is in your team now.");
 });
 
 test("a creature that got away says so and what went on it, and once every creature is tried nothing is left to choose", () => {
@@ -231,11 +242,9 @@ test("a creature that got away says so and what went on it, and once every creat
   });
   const text = resultWords();
   expect(text).toContain(
-    "You won. You stay where you are. There is nothing left to capture from this fight. " +
-      "Wild Cedar 1 Caught You caught Wild Cedar 1! You tried with no boost, for no energy. It is now with your creatures. " +
-      "Wild Cedar 2 Got away Wild Cedar 2 got away. You tried with 1 boost, for 5 energy. Back to the map",
+    "Victory Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Got away 5 energy spent. Back to the map",
   );
-  expect(text).not.toContain("You can try to capture");
+  expect(text).not.toContain("Catch them?");
   expect(buttonsIn(page())).toEqual([BACK]);
 });
 
@@ -249,7 +258,7 @@ test("a fight left behind says what was tried and that the rest was left behind,
   });
   const text = resultWords();
   expect(text).toContain(
-    "There is nothing left to capture from this fight. Wild Cedar 1 Got away Wild Cedar 1 got away. You tried with no boost, for no energy. " +
+    "Wild Cedar 1 Got away " +
       "Wild Cedar 2 Left behind Wild Cedar 2 was left behind when your day ended. " +
       "Wild Dune 3 Left behind Wild Dune 3 was left behind when your day ended. Back to the map",
   );
@@ -259,7 +268,7 @@ test("a fight left behind says what was tried and that the rest was left behind,
 test("when the server says the fight offers nothing to capture, or has not answered yet, there is no capture step at all", () => {
   for (const answer of [null, undefined]) {
     serverSays({ capture: answer, me: me(40) });
-    expect(resultWords()).toBe("Victory You won. You stay where you are. Back to the map");
+    expect(resultWords()).toBe("Victory Back to the map");
     expect(buttonsIn(page())).toEqual([BACK]);
   }
 });
@@ -288,7 +297,7 @@ test("each creature is called what the battle screen called it, by its own id", 
     expect(battle).toContain(`${name} Defeated`);
   }
   expect(read(result)).not.toContain("Wild Cedar 1");
-  expect(read(result)).toContain("You caught Wild Dune 3!");
+  expect(read(result)).toContain("Wild Dune 3 Caught");
   expect(buttonsIn(html)[0].label).toBe("Try to capture Wild Cedar 2. No boost: Fair, free");
 });
 
