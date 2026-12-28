@@ -13,6 +13,9 @@ export interface SkillBadge {
   icon: SkillMetricKind;
 }
 
+/** What a skill costs, for those who listen: the crystal on a card is only a picture. */
+export const costWords = (cost: number) => `Costs ${cost} mana.`;
+
 export interface SkillToSay {
   target?: CreatureSkill["target"];
   effects: readonly SkillEffect[];

@@ -30,8 +30,8 @@ import { FaceFrame, shortName } from "./CreatureLook";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
-import { MiniCard, SkillBadge } from "./SkillBadge";
-import { fullWords, shortWords, skillBadge } from "./skillFacts";
+import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
+import { costWords, fullWords, shortWords, skillBadge } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -85,9 +85,10 @@ function CardFaces({ card }: { card: FightCard }) {
           size="inspector"
         />
         <SkillBadge badge={card.badge} />
+        <ManaCost cost={skill.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} level={card.level} ex={skill.ex} />
+        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} cost={skill.cost} level={card.level} ex={skill.ex} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
@@ -157,7 +158,6 @@ function HealthBar({ name, health, fullHealth }: { name: string; health: number;
   );
 }
 
-const costWords = (cost: number) => `Costs ${cost} mana.`;
 const tooMuchWords = (cost: number) => `Not enough mana. It costs ${cost}.`;
 
 /** Every skill of a creature in words, the ones nobody has seen yet as a "?". For screen readers. */
@@ -498,7 +498,7 @@ export function Inspector({
                     <MysteryBattleCard partSlot={card.part ?? undefined} badgeText="Hidden" size="inspector" />
                   </span>
                   <span className="anc-slot__mini">
-                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} level={null} />
+                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} cost={null} level={null} />
                   </span>
                   <span className="anc-tip">
                     <b>{card.part ? `${PART_NAMES[card.part]}: ?` : "?"}</b>

@@ -20,7 +20,9 @@ import { CreatureDetails } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { SkillPage } from "./SkillPage";
+import { ManaCost } from "./SkillBadge";
 import { cardLabel, cardOf } from "./skillCardOf";
+import { costWords } from "./skillFacts";
 import { useCreatureChoices } from "./teamChoice";
 
 const GRIDS = [
@@ -117,11 +119,12 @@ export function CollectionView({ creatures, shown, onShown, onDetails, onCard }:
                 key={one.id}
                 type="button"
                 className={cx("anc-square", one.ex && "anc-square--ex")}
-                aria-label={cardLabel(one.card, one.ex)}
+                aria-label={`${cardLabel(one.card, one.ex)}${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`}
                 aria-pressed={lit(one)}
                 onClick={() => onShown(pressSkill(shown, one.id))}
               >
                 <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
               </button>
             ) : (

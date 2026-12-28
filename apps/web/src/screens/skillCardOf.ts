@@ -2,7 +2,7 @@
 import { rarityLevel, rarityName, resolveSkillCardVisual, type ServerSkillMetadata } from "../ui-kit";
 import { classOf, type OwnCreature, type OwnPart } from "./CreatureLook";
 import { resolveSkillOriginStory } from "./classLore";
-import { fullWords, shortWords, skillBadge, type SkillBadge } from "./skillFacts";
+import { costWords, fullWords, shortWords, skillBadge, type SkillBadge } from "./skillFacts";
 
 export const MISSING_SKILL = "This skill is missing from the game right now.";
 
@@ -11,6 +11,8 @@ export interface CardFacts {
   name: string;
   /** Null while the skill is missing from the game: then nothing can be said about it. */
   badge: SkillBadge | null;
+  /** The mana it costs, from the server. Null while the skill is missing. */
+  cost: number | null;
   art: string | null;
   classId: string;
   rare: boolean;
@@ -30,12 +32,13 @@ export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
   const look = resolveSkillCardVisual(server, classOf(creature));
   const classId = look.classId ?? classOf(creature);
   if (!skill) {
-    return { part, name: "Unknown skill", badge: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
+    return { part, name: "Unknown skill", badge: null, cost: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
   }
   return {
     part,
     name: skill.name,
     badge: skillBadge(skill),
+    cost: skill.cost ?? null,
     art: look.artUrl ?? null,
     classId,
     rare: look.rare,
@@ -47,6 +50,9 @@ export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
     story: resolveSkillOriginStory(skill),
   };
 }
+
+/** Everything a card does and what it costs, for a label. */
+export const cardWords = ({ full, cost }: Pick<CardFacts, "full" | "cost">) => (cost === null ? full : `${full} ${costWords(cost)}`);
 
 /** A card's name for a label, with what its border and its corner show: "Sunfire Halo, rare, EX". */
 export const cardLabel = ({ name, level }: Pick<CardFacts, "name" | "level">, ex: boolean) => [name, rarityName(level), ex ? "EX" : null].filter(Boolean).join(", ");

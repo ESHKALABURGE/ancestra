@@ -8,8 +8,8 @@ import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
 import { ClassLine, CreatureFace, CreatureFigure, CreatureStats, classWords, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { onPhone } from "./onPhone";
-import { MiniCard, SkillBadge } from "./SkillBadge";
-import { cardLabel, cardOf, type CardFacts } from "./skillCardOf";
+import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
+import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { useCreatureChoices } from "./teamChoice";
 
@@ -22,7 +22,7 @@ const PLACES = Array.from({ length: LARGEST_TEAM }, (_, index) => index);
 function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onPress: () => void }) {
   const { part, exPoints, exPointsNeeded, ex } = card.part;
   return (
-    <button type="button" className={cx("anc-slot", read && "anc-slot--read")} aria-label={`${PART_NAMES[part]}: ${cardLabel(card, ex)}. ${card.full}`} onClick={onPress}>
+    <button type="button" className={cx("anc-slot", read && "anc-slot--read")} aria-label={`${PART_NAMES[part]}: ${cardLabel(card, ex)}. ${cardWords(card)}`} onClick={onPress}>
       <span className="anc-slot__card">
         <SkillCard
           skillId={card.part.skill ? card.part.skillId : undefined}
@@ -38,9 +38,10 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
           size="inspector"
         />
         <SkillBadge badge={card.badge} />
+        <ManaCost cost={card.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={card.art} name={card.name} badge={card.badge} level={card.level} />
+        <MiniCard art={card.art} name={card.name} badge={card.badge} cost={card.cost} level={card.level} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>

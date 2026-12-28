@@ -168,7 +168,7 @@ test("a wild creature shows the skills the player has seen, and a ? for each one
       wildSkillsById={{
         "wild-1": [
           { hidden: true, key: "hidden:wild-1:crown", part: "crown" },
-          { skillId: "made-up-bite", name: "Made-up Bite", part: "arms", ex: true, target: "oneEnemy", effects: [{ effect: "strike", strength: 30 }], ...({ rarity: "uncommon" } as object) },
+          { skillId: "made-up-bite", name: "Made-up Bite", part: "arms", ex: true, cost: 2, target: "oneEnemy", effects: [{ effect: "strike", strength: 30 }], ...({ rarity: "uncommon" } as object) },
         ],
       }}
     />,

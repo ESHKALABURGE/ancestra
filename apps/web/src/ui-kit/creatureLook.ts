@@ -4,6 +4,7 @@ import { PHONE_MAX_WIDTH } from "./styles";
 import { breakpoints } from "./tokens";
 
 export const creatureLookCss = `
+:root { --anc-crystal: url("/assets/ui/mana-crystal.svg"); }
 /* ---------- a creature ---------- */
 .anc-fig { width: calc(var(--anc-fig, 200) * 1px); height: calc(var(--anc-fig, 200) * 1px); }
 .anc-fig > .anc-creature-sprite { transform: scale(calc(var(--anc-fig, 200) / 384)); transform-origin: 0 0; }
@@ -29,11 +30,16 @@ export const creatureLookCss = `
 .anc-shape > b[data-long] { font-size: 27cqw; }
 .anc-shape--burn > b, .anc-shape--poison > b { padding-top: 18cqw; }
 .anc-shape--heal > b { padding-bottom: 8cqw; }
+/* what a skill costs: the crystal on the other corner. Its size is in one place; the number follows it. */
+.anc-mana { position: absolute; z-index: 9; right: -13px; top: -17px; display: grid; place-items: center; width: var(--anc-mana, 50px); aspect-ratio: 100 / 116; container-type: size; background: var(--anc-crystal) center / contain no-repeat; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)); pointer-events: none; }
+.anc-mana > b { color: var(--anc-color-white); font: 800 47cqw/1 var(--anc-font-body); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #04142E, 0 2px 2px #04142E, 0 0 6px #04142E; }
+.anc-mana > b[data-long] { font-size: 40cqw; }
+.anc-mini .anc-mana { --anc-mana: 32px; right: -4px; top: -13px; }
 .anc-mini { --anc-gem-size: 9px; position: relative; display: block; width: 100%; padding: 5px; border-radius: 14px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-color-ink); color: #FFF4E2; }
 .anc-mini img, .anc-mini__none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .anc-mini__none { display: grid; place-items: center; background: var(--anc-hole); color: var(--anc-line); font: 800 1.5rem/1 var(--anc-font-heading); }
-.anc-mini__name { display: grid; place-items: center; height: 34px; font: 800 0.82rem/1.1 var(--anc-font-body); text-align: center; overflow-wrap: anywhere; }
-.anc-mini__ex { position: absolute; z-index: 4; right: 0; top: 0; padding: 0 6px; border-radius: 0 14px 0 9px; background: var(--anc-gold); color: #3A2010; font: 800 0.75rem/1.5 var(--anc-font-heading); }
+.anc-mini__name { display: grid; place-items: center; height: var(--anc-mini-name, 34px); font: 800 0.82rem/1.1 var(--anc-font-body); text-align: center; overflow-wrap: anywhere; }
+.anc-mini__ex { position: absolute; z-index: 4; right: 5px; bottom: calc(var(--anc-mini-name, 34px) + 5px); padding: 0 6px; border-radius: 9px 0 9px 0; background: var(--anc-gold); color: #3A2010; font: 800 0.75rem/1.5 var(--anc-font-heading); }
 .anc-mini .anc-shape { --anc-shape: 42px; left: -9px; top: -11px; }
 .anc-minibtn, .anc-slot, .anc-facebtn, .anc-strip { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .anc-minibtn--on .anc-mini, .anc-slot--read .anc-mini { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 14px #FFAB2E; }
@@ -51,10 +57,10 @@ export const creatureLookCss = `
 
 .anc-slot .anc-skill-card { width: 100%; height: 100%; max-height: none; padding: 6px; border-radius: 18px; }
 .anc-slot .anc-skill-card__inner { height: 100%; }
-.anc-slot .anc-skill-card__header { height: 34px; padding: 2px 6px 2px 44px; border-radius: 12px; }
+.anc-slot .anc-skill-card__header { height: 34px; padding: 2px 34px 2px 44px; border-radius: 12px; }
 .anc-slot .anc-skill-card__name { display: -webkit-box; font-size: 0.82rem; line-height: 1.12; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.anc-slot .anc-skill-card__slot, .anc-slot .anc-skill-card__art-emblem { display: none; }
-.anc-slot .anc-skill-card__emblem { width: 24px; height: 24px; }
+/* The crystal stands where the class emblem was: the class is the color of the card. */
+.anc-slot .anc-skill-card__slot, .anc-slot .anc-skill-card__emblem, .anc-slot .anc-skill-card__art-emblem { display: none; }
 .anc-slot .anc-skill-card__art { border-radius: 12px; }
 .anc-slot .anc-skill-card__body { flex: 1 1 auto; }
 .anc-slot .anc-skill-card__desc { font-size: 0.9rem; }
@@ -67,7 +73,8 @@ export const creatureLookCss = `
 .anc-square--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.6; cursor: default; }
 .anc-square--ex { box-shadow: 0 0 0 3px #FFE17D, 0 0 16px #FFC23A; }
 .anc-square--ex img { animation: anc-ex-breathe 1.8s ease-in-out infinite alternate; }
-.anc-square--ex::after { content: "EX"; position: absolute; z-index: 4; right: 0; top: 0; padding: 0 8px; border-radius: 0 18px 0 10px; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
+.anc-square > .anc-mana { --anc-mana: 38px; right: -8px; top: -11px; }
+.anc-square--ex::after { content: "EX"; position: absolute; z-index: 4; right: 0; bottom: 0; padding: 0 8px; border-radius: 10px 0 18px 0; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
 @media (prefers-reduced-motion: reduce) { .anc-square--ex img { animation: none; } }
 @media (hover: hover) and (min-width: ${breakpoints.tablet}px) {
   .anc-slot:hover .anc-tip, .anc-facebtn:hover .anc-tip { opacity: 1; visibility: visible; }
@@ -77,12 +84,16 @@ export const creatureLookCss = `
 
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-square { --anc-gem-size: 8px; border-radius: 14px; }
-  .anc-square--ex::after { padding: 0 5px; border-radius: 0 14px 0 8px; font-size: 0.75rem; }
+  .anc-square--ex::after { padding: 0 5px; border-radius: 8px 0 14px 0; font-size: 0.75rem; }
+  .anc-square > .anc-mana { --anc-mana: 28px; right: -5px; top: -9px; }
   .anc-tip { display: none; }
   .anc-slot__card { display: none; }
   .anc-slot__mini { display: block; }
   .anc-mini__name { font-size: 0.75rem; }
   .anc-mini .anc-shape { --anc-shape: 38px; }
+  /* Five next to each other: both corners a little smaller, so a cost never touches the badge of the next card. */
+  :is(.anc-slots, .anc-skillpage__row, .anc-pv-reader__cards, .anc-sr-hand) .anc-mini .anc-shape { --anc-shape: 33px; left: -7px; }
+  :is(.anc-slots, .anc-skillpage__row, .anc-pv-reader__cards, .anc-sr-hand) .anc-mini .anc-mana { --anc-mana: 26px; right: -3px; top: -11px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip { transition: none; } }
 `;

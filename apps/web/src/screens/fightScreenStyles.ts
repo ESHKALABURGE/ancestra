@@ -302,7 +302,8 @@ export const fightScreenCss = `
   .anc-b-hand .anc-slot { width: auto; height: auto; touch-action: manipulation; }
   .anc-b-hand .anc-slot--read { transform: none; }
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 68px; aspect-ratio: auto; }
-  .anc-b-hand .anc-mini__name { height: 26px; white-space: nowrap; }
+  .anc-b-hand .anc-mini { --anc-mini-name: 26px; }
+  .anc-b-hand .anc-mini__name { white-space: nowrap; }
   .anc-b-hand .anc-slot:nth-child(3n + 1) .anc-shape { left: -5px; }
 
   .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
