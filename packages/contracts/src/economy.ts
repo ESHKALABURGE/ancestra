@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { rewardSchema } from "./realLife.ts";
 
 const price = z.number().int().positive();
 
@@ -24,7 +25,7 @@ const levels = z
   });
 
 /**
- * content/economy.json: every XP and energy amount in the game (D-47). The amounts are Jasper's.
+ * content/economy.json: every XP and energy amount in the game (D-47).
  * Only the part the server reads is checked here. The rest of the file is let through as it is.
  */
 export const economySchema = z
@@ -33,6 +34,8 @@ export const economySchema = z
     energyScale: z.looseObject({ typicalActiveDayBenchmark: price }),
     /** The step and running costs again, written as moves. Optional, because `energyCosts` is their home. */
     worldMovement: z.looseObject({ movesPerEnergy: z.number().positive(), runAwayMoves: z.number().positive() }).optional(),
+    /** What each real-life task pays, by task id. The content check ties it to content/skills/. */
+    taskRewards: z.record(z.string(), rewardSchema),
     energyCosts: z.looseObject({
       walkStep: price,
       runAway: price,
@@ -46,6 +49,24 @@ export const economySchema = z
       pvpWagerCapPerMatch: price,
       pvpWagerCapPerDay: price,
     }),
+    /** The total level that opens each thing (docs/decisions/2026-12-27-total-level-unlocks.md). */
+    totalLevelUnlocks: z
+      .looseObject({
+        startingTotalLevel: price,
+        maxTotalLevel: price,
+        breeding: price,
+        rareWildsOutsideStartRegion: price,
+        firstLockedRegion: price,
+        /** The server always asks for the boss as well (D-32), so the file may not say anything else. */
+        firstLockedRegionRequiresBossWin: z.literal(true),
+      })
+      .superRefine((unlocks, ctx) => {
+        for (const name of ["breeding", "rareWildsOutsideStartRegion", "firstLockedRegion"] as const) {
+          if (unlocks[name] > unlocks.startingTotalLevel && unlocks[name] <= unlocks.maxTotalLevel) continue;
+          const message = `must be above ${unlocks.startingTotalLevel}, where every player starts, and no more than ${unlocks.maxTotalLevel}`;
+          ctx.addIssue({ code: "custom", path: [name], message });
+        }
+      }),
   })
   .superRefine(({ energyScale, worldMovement, energyCosts }, ctx) => {
     const day = energyScale.typicalActiveDayBenchmark;

@@ -10,8 +10,8 @@ import type { BattleView } from "./battles";
 import { BREEDING_ENERGY_COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { UNLOCKS } from "./standIns";
-import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, winOpenFight } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 // EX progress on the server (card #59, docs/design/breeding-ex.md section 2). The rule itself has its own tests in
 // packages/game-rules/src/ex/. These play real fights on the server and look at what is saved and what is sent.
@@ -312,7 +312,7 @@ test("a gene that reaches the line becomes EX, points past the line are dropped,
   expect((await fight.team())[0]!.genes).toEqual(nearlyAllEx("red", {}));
 });
 
-test("a loss, a fight the player ran from, a fight ended by the daily reset and a win by the stand-in give nothing", async () => {
+test("a loss, a fight the player ran from, a fight ended by the daily reset and a win with no battle behind it give nothing", async () => {
   // Each creature is one win from an EX gene, so anything given would show.
   const close = () => nearlyAllEx("red", { tail: NEEDED - 1 });
 
@@ -345,12 +345,12 @@ test("a loss, a fight the player ran from, a fight ended by the daily reset and 
   expect(await everyCreature(reset.t)).toEqual(beforeReset);
   vi.useRealTimers();
 
-  // The stand-in that wins at once, for a fight with nothing real to fight: a win, but not one that was played.
-  const standIn = await inAFight({ team: [close(), close(), close()], table: "no-such-table" });
-  const beforeStandIn = await everyCreature(standIn.t);
-  expect(await standIn.person.mutation(api.fights.fight, {})).toBe("win");
-  expect((await standIn.row()).outcome).toMatchObject({ result: "win", endedBy: "played" });
-  expect(await everyCreature(standIn.t)).toEqual(beforeStandIn);
+  // A win with no battle behind it, which nothing in the game can make: no battle, so no points.
+  const unplayed = await inAFight({ team: [close(), close(), close()], table: "no-such-table" });
+  const beforeWin = await everyCreature(unplayed.t);
+  await winOpenFight(unplayed.t, unplayed.name);
+  expect((await unplayed.row()).outcome).toMatchObject({ result: "win", endedBy: "played" });
+  expect(await everyCreature(unplayed.t)).toEqual(beforeWin);
 });
 
 test("a fight is paid once: no move, and no second start, can give its points again", async () => {

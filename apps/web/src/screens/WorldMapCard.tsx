@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Badge, Button, Card, PixelIcon } from "../ui-kit";
+import { Badge, Card, PixelIcon } from "../ui-kit";
+import { TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
 import { useAction } from "./useAction";
 import { when } from "./when";
-import { BIOME_META, PLAYER_SPRITE_SRC, resolveBiomeId, tileImageSrc, type BiomeId } from "./worldScreenStyles";
+import { BIOME_META, resolveBiomeId, type BiomeId } from "./worldScreenStyles";
 
 export const OVERMAP_VIEWBOX = { width: 960, height: 540 } as const;
 
@@ -40,8 +41,10 @@ export interface IslandTerritory {
   path: string;
   bounds: { x: number; y: number; width: number; height: number };
   center: { x: number; y: number };
+  /** Lower-third SVG coordinate leaving 95%+ of painted terrain & central landmarks unobstructed. */
+  pin: { x: number; y: number };
   centerPct: { left: number; top: number };
-  /** Lower-edge pin position leaving 85%+ of unlocked painted region art unobstructed. */
+  /** Lower-edge pin position leaving 95%+ of unlocked painted region art unobstructed. */
   pinPct: { left: number; top: number };
   driftVariant: "a" | "b" | "c";
 }
@@ -281,7 +284,7 @@ function buildTerritory(x: number, y: number): IslandTerritory {
   const maxY = Math.max(...ys);
   const cx = Math.round((minX + maxX) / 2);
   const cy = Math.round((minY + maxY) / 2);
-  // Pin floats near the bottom third of each unlocked region, leaving 85%+ of painted terrain open.
+  // Lettering sits cleanly near the lower third of each unlocked region, leaving 95%+ of painted terrain open.
   const pinY = Math.min(OVERMAP_VIEWBOX.height - 28, Math.round(cy + (maxY - minY) * 0.28));
   const variants: readonly ("a" | "b" | "c")[] = ["a", "b", "c"];
 
@@ -292,6 +295,7 @@ function buildTerritory(x: number, y: number): IslandTerritory {
     path: pointsToSvgPath(poly),
     bounds: { x: minX, y: minY, width: maxX - minX, height: maxY - minY },
     center: { x: cx, y: cy },
+    pin: { x: cx, y: pinY },
     centerPct: {
       left: Number(((cx / OVERMAP_VIEWBOX.width) * 100).toFixed(2)),
       top: Number(((cy / OVERMAP_VIEWBOX.height) * 100).toFixed(2)),
@@ -354,6 +358,49 @@ function PixelLockIcon({ size = 14 }: { size?: number }) {
         fill="currentColor"
         d="M4 1h4v1H4zM3 2h2v2H3zM7 2h2v2H7zM2 4h8v1H2zM1 5h10v1H1zM1 6h4v2H1zM7 6h4v2H7zM1 8h10v2H1zM2 10h8v1H2z"
       />
+    </svg>
+  );
+}
+
+/** Crisp 12x12 pixel-art energy lightning bolt matching Daylight Shrine PixelIcon geometry. */
+function PixelEnergyIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      shapeRendering="crispEdges"
+      className="anc-shrine-energy-coin__bolt"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="currentColor"
+        d="M6 1h3v1H6zM5 2h3v1H5zM4 3h3v1H4zM3 4h4v1H3zM2 5h8v1H2zM5 6h5v1H5zM5 7h3v1H5zM4 8h3v1H4zM3 9h3v1H3zM3 10h2v1H3zM2 11h2v1H2z"
+      />
+    </svg>
+  );
+}
+
+/** Four-point antique compass star crest for active map markers and cartographic callouts. */
+function CompassStarCrest({ size = 12, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <polygon
+        points="8,1 10.1,5.9 15,8 10.1,10.1 8,15 5.9,10.1 1,8 5.9,5.9"
+        fill="currentColor"
+        stroke="#3B2514"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="8" r="1.8" fill="#FFF8E6" />
     </svg>
   );
 }
@@ -708,6 +755,8 @@ export interface WorldAtlasViewProps {
   inspectedLockedId: string | null;
   going: TravelSelection | null;
   message: string | null;
+  hoveredTerritoryKey?: string | null;
+  onHoverTerritory?: (territoryKey: string | null) => void;
   onSelectRegion: (regionId: string) => void;
   onBackToOvermap: () => void;
   onInspectLocked: (regionId: string) => void;
@@ -720,8 +769,9 @@ export interface WorldAtlasViewProps {
  * Pure presentation view for the Island Cartographer's Atlas:
  * - Macro View (default): Massive unified N-S-E-W 3x3 fantasy continent (~85% land) with zero interior cut
  *   lines, feathered seamless biome blending for unlocked regions, one sweeping 100% opaque cloud-sea over
- *   locked and uncharted territories, and sleek floating map pins leaving 85%+ of terrain unobstructed.
- * - Region Zoom View: Replaces the entire Atlas interior with the chosen region's biome-styled 3x3 map chart.
+ *   locked and uncharted territories, and boxless Tolkien-style cartographic lettering leaving 95%+ of
+ *   painted terrain completely unobstructed.
+ * - Region Zoom View: Replaces the entire Atlas interior with the chosen region's Daylight Shrine 3x3 map chart.
  */
 export function WorldAtlasView({
   world,
@@ -730,6 +780,8 @@ export function WorldAtlasView({
   inspectedLockedId,
   going,
   message,
+  hoveredTerritoryKey = null,
+  onHoverTerritory,
   onSelectRegion,
   onBackToOvermap,
   onInspectLocked,
@@ -765,22 +817,25 @@ export function WorldAtlasView({
         data-zoomed-region={zoomedRegion.id}
       >
         <div className="anc-region-view__topbar">
-          <Button
-            size="small"
-            className="anc-region-view__back"
+          <button
+            type="button"
+            className="anc-shrine-back-btn anc-region-view__back"
+            data-shrine-back-btn="true"
             aria-label="Back to World Map"
             onClick={onBackToOvermap}
           >
-            ← Back to World Map
-          </Button>
+            <span className="anc-shrine-back-btn__arrow" aria-hidden="true">
+              ←
+            </span>
+            <span>Back to World Map</span>
+          </button>
 
           <div className="anc-region-view__identity">
             <h3 className="anc-region-view__title">{zoomedRegion.label}</h3>
             <span className="anc-region-view__biome">
-              <img
-                src={tileImageSrc(zoomedBiome, "open")}
-                alt=""
-                aria-hidden="true"
+              <TerrainTileSwatch
+                biome={zoomedBiome}
+                symbol="."
                 className="anc-region-view__biome-swatch"
               />
               <span>{zoomedMeta.islandTitle}</span>
@@ -819,27 +874,28 @@ export function WorldAtlasView({
                 return (
                   <div
                     key={`${at.x},${at.y}`}
-                    className="anc-region-tile anc-region-tile--current"
+                    className={
+                      entry.boss
+                        ? "anc-region-tile anc-region-tile--current anc-region-tile--boss"
+                        : "anc-region-tile anc-region-tile--current"
+                    }
                     data-region-tile="current"
                   >
-                    <img
-                      src={tileImageSrc(zoomedBiome, entry.boss ? "landmark" : "open")}
-                      alt=""
-                      aria-hidden="true"
+                    <TerrainTileSwatch
+                      biome={zoomedBiome}
+                      symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord">Map {coord}</span>
+                    <span className="anc-region-tile__coord anc-region-tile__coord--current">Map {coord}</span>
                     <span className="anc-region-tile__center">
-                      <span className="anc-region-tile__traveler-ring" aria-hidden="true" />
-                      <img
-                        src={PLAYER_SPRITE_SRC}
-                        alt=""
-                        aria-hidden="true"
-                        className="anc-region-tile__sprite"
-                      />
+                      <span className="anc-region-tile__traveler-ring" aria-hidden="true">
+                        <CompassStarCrest size={42} className="anc-region-tile__compass-star" />
+                      </span>
+                      <TravelerFallbackSvg className="anc-region-tile__sprite" />
                     </span>
                     <span className="anc-region-tile__footer anc-region-tile__footer--current">
-                      You are here
+                      <CompassStarCrest size={11} className="anc-region-tile__footer-star" />
+                      <span>You are here</span>
                     </span>
                   </div>
                 );
@@ -861,6 +917,7 @@ export function WorldAtlasView({
                     aria-label={`Go to map ${coord} (${entry.travelCost} energy)`}
                     aria-pressed={isSelectedTarget}
                     data-region-tile="travel"
+                    data-shrine-travel-btn="tile"
                     onClick={() =>
                       onChooseTravel({
                         region: zoomedRegion.cell,
@@ -870,13 +927,12 @@ export function WorldAtlasView({
                       })
                     }
                   >
-                    <img
-                      src={tileImageSrc(zoomedBiome, entry.boss ? "landmark" : "open")}
-                      alt=""
-                      aria-hidden="true"
+                    <TerrainTileSwatch
+                      biome={zoomedBiome}
+                      symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord">Map {coord}</span>
+                    <span className="anc-region-tile__coord anc-region-tile__coord--visited">Map {coord}</span>
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
@@ -888,7 +944,14 @@ export function WorldAtlasView({
                       )}
                     </span>
                     <span className="anc-region-tile__footer anc-region-tile__footer--travel">
-                      Travel ({entry.travelCost} energy)
+                      <span className="anc-sr-only">Travel ({entry.travelCost} energy)</span>
+                      <span className="anc-region-tile__travel-word" aria-hidden="true">
+                        Travel
+                      </span>
+                      <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
+                        <PixelEnergyIcon size={10} />
+                        <span>{entry.travelCost}E</span>
+                      </span>
                     </span>
                   </button>
                 );
@@ -905,13 +968,12 @@ export function WorldAtlasView({
                     }
                     data-region-tile="visited"
                   >
-                    <img
-                      src={tileImageSrc(zoomedBiome, entry.boss ? "landmark" : "open")}
-                      alt=""
-                      aria-hidden="true"
+                    <TerrainTileSwatch
+                      biome={zoomedBiome}
+                      symbol={entry.boss ? "*" : "."}
                       className="anc-region-tile__bg"
                     />
-                    <span className="anc-region-tile__coord">Map {coord}</span>
+                    <span className="anc-region-tile__coord anc-region-tile__coord--visited">Map {coord}</span>
                     <span className="anc-region-tile__center">
                       {entry.boss ? (
                         <span className="anc-region-tile__boss-badge">
@@ -922,7 +984,7 @@ export function WorldAtlasView({
                         <span className="anc-region-tile__seen-badge">Visited</span>
                       )}
                     </span>
-                    <span className="anc-region-tile__footer">Seen</span>
+                    <span className="anc-region-tile__footer anc-region-tile__footer--seen">Seen</span>
                   </div>
                 );
               }
@@ -937,7 +999,7 @@ export function WorldAtlasView({
                     <span className="anc-mist-puff anc-mist-puff--a" />
                     <span className="anc-mist-puff anc-mist-puff--b" />
                   </span>
-                  <span className="anc-region-tile__coord">Map {coord}</span>
+                  <span className="anc-region-tile__coord anc-region-tile__coord--mist">Map {coord}</span>
                   <span className="anc-region-tile__center">
                     <span className="anc-region-tile__q">?</span>
                   </span>
@@ -953,15 +1015,30 @@ export function WorldAtlasView({
             <p className="anc-atlas-tip">Fast travel is paused until your active PvP match or draft ends.</p>
           ) : going ? (
             <p className="anc-travel-confirm">
-              <span>
+              <span className="anc-travel-confirm__prompt">
                 Travel to map {going.map.x + 1}, {going.map.y + 1} of {going.regionLabel} for {going.cost} energy?
               </span>{" "}
-              <Button variant="primary" size="small" onClick={onConfirmTravel}>
-                Travel
-              </Button>{" "}
-              <Button size="small" onClick={onCancelTravel}>
-                Stay here
-              </Button>
+              <span className="anc-travel-confirm__actions">
+                <button
+                  type="button"
+                  className="anc-shrine-confirm-btn anc-shrine-confirm-btn--go"
+                  data-shrine-travel-btn="confirm"
+                  onClick={onConfirmTravel}
+                >
+                  <span>Travel</span>
+                  <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
+                    <PixelEnergyIcon size={10} />
+                    <span>{going.cost}E</span>
+                  </span>
+                </button>{" "}
+                <button
+                  type="button"
+                  className="anc-shrine-confirm-btn anc-shrine-confirm-btn--stay"
+                  onClick={onCancelTravel}
+                >
+                  Stay here
+                </button>
+              </span>
             </p>
           ) : (
             <p className="anc-atlas-legend">
@@ -1105,6 +1182,11 @@ export function WorldAtlasView({
                 height={OVERMAP_VIEWBOX.height + 240}
               >
                 <feGaussianBlur stdDeviation="10" />
+              </filter>
+
+              {/* Soft warm dark-ink drop shadow behind boxless Tolkien cartographic map lettering */}
+              <filter id="anc-lotr-text-shadow" x="-30%" y="-40%" width="160%" height="180%">
+                <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" floodColor="#140B04" floodOpacity="0.82" />
               </filter>
 
               {/* ONE continuous unified continent outer silhouette clipPath */}
@@ -1280,20 +1362,27 @@ export function WorldAtlasView({
               {/* 3G. Clean invisible interactive hit-areas for all 9 territories (hover warmth, click zoom, exact state attrs) */}
               <g className="anc-island-territories">
                 {territoryEntries.map(({ territory, region, state }) => {
+                  const isHovered = hoveredTerritoryKey === territory.key;
+
                   if (state === "open" && region) {
                     const isCurrent = region === current;
                     return (
                       <g
                         key={territory.key}
-                        className={
-                          isCurrent
-                            ? "anc-territory anc-territory--open anc-territory--current"
-                            : "anc-territory anc-territory--open"
-                        }
+                        className={[
+                          "anc-territory",
+                          "anc-territory--open",
+                          isCurrent ? "anc-territory--current" : "",
+                          isHovered ? "anc-territory--hovered" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                         data-territory-cell={territory.key}
                         data-region-state="open"
                         data-region-id={region.id}
                         onClick={() => onSelectRegion(region.id)}
+                        onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                        onMouseLeave={() => onHoverTerritory?.(null)}
                       >
                         <path d={territory.path} className="anc-territory__hit" />
                       </g>
@@ -1304,11 +1393,17 @@ export function WorldAtlasView({
                     return (
                       <g
                         key={territory.key}
-                        className="anc-territory anc-territory--locked"
+                        className={
+                          isHovered
+                            ? "anc-territory anc-territory--locked anc-territory--hovered"
+                            : "anc-territory anc-territory--locked"
+                        }
                         data-territory-cell={territory.key}
                         data-region-state="locked"
                         data-region-id={region.id}
                         onClick={() => onInspectLocked(region.id)}
+                        onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                        onMouseLeave={() => onHoverTerritory?.(null)}
                       >
                         <path d={territory.path} className="anc-territory__hit" />
                       </g>
@@ -1318,9 +1413,15 @@ export function WorldAtlasView({
                   return (
                     <g
                       key={territory.key}
-                      className="anc-territory anc-territory--uncharted"
+                      className={
+                        isHovered
+                          ? "anc-territory anc-territory--uncharted anc-territory--hovered"
+                          : "anc-territory anc-territory--uncharted"
+                      }
                       data-territory-cell={territory.key}
                       data-region-state="uncharted"
+                      onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                      onMouseLeave={() => onHoverTerritory?.(null)}
                     >
                       <path d={territory.path} className="anc-territory__hit" />
                     </g>
@@ -1338,14 +1439,168 @@ export function WorldAtlasView({
               strokeLinejoin="round"
               pointerEvents="none"
             />
+
+            {/* Layer 4 (SVG): Boxless Tolkien-style cartographic lettering drawn directly over terrain (zero boxes!) */}
+            <g className="anc-overmap-lotr-labels" pointerEvents="none">
+              {territoryEntries.map(({ territory, region, biome, state }) => {
+                const isHovered = hoveredTerritoryKey === territory.key;
+
+                if (state === "open" && region && biome) {
+                  const visitedCount = region.maps.filter((m) => m.visited).length;
+                  const hasBoss = region.maps.some((m) => m.boss);
+                  const isCurrent = region === current;
+                  const { x: cx, y: pinY } = territory.pin;
+
+                  return (
+                    <g
+                      key={`lotr-${region.id}`}
+                      className={[
+                        "anc-lotr-label",
+                        "anc-lotr-label--open",
+                        `anc-lotr-label--${biome}`,
+                        isCurrent ? "anc-lotr-label--current" : "",
+                        isHovered ? "anc-lotr-label--hovered" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      data-lotr-label="true"
+                      data-lotr-state="open"
+                      data-lotr-region={region.id}
+                      data-lotr-cell={territory.key}
+                      filter="url(#anc-lotr-text-shadow)"
+                    >
+                      {isCurrent && (
+                        <g className="anc-lotr-here-group">
+                          <polygon
+                            className="anc-lotr-compass-diamond"
+                            points={`${cx},${pinY - 29} ${cx + 2.2},${pinY - 25.2} ${cx + 6},${pinY - 23} ${cx + 2.2},${pinY - 20.8} ${cx},${pinY - 17} ${cx - 2.2},${pinY - 20.8} ${cx - 6},${pinY - 23} ${cx - 2.2},${pinY - 25.2}`}
+                          />
+                          <text
+                            className="anc-lotr-here"
+                            x={cx}
+                            y={pinY - 11.5}
+                            textAnchor="middle"
+                          >
+                            You are here
+                          </text>
+                        </g>
+                      )}
+                      <text
+                        className="anc-lotr-name anc-lotr-name--open"
+                        x={cx}
+                        y={pinY + 2}
+                        textAnchor="middle"
+                      >
+                        {region.label}
+                      </text>
+                      <g className="anc-lotr-meta-row">
+                        <text
+                          className="anc-lotr-count"
+                          x={hasBoss ? cx - 8 : cx}
+                          y={pinY + 14.5}
+                          textAnchor="middle"
+                        >
+                          {visitedCount}/{region.maps.length}
+                        </text>
+                        {hasBoss && (
+                          <g
+                            className="anc-lotr-boss-crown"
+                            transform={`translate(${cx + 10}, ${pinY + 6}) scale(0.86)`}
+                          >
+                            <path
+                              d="M1 9 L1 3 L4 6 L6 2 L8 6 L11 3 L11 9 Z"
+                              fill="#FFD84D"
+                              stroke="#180F08"
+                              strokeWidth="1.9"
+                              strokeLinejoin="round"
+                              paintOrder="stroke"
+                            />
+                            <path d="M2.4 8.4 H9.6" stroke="#B5402F" strokeWidth="1.6" strokeLinecap="round" />
+                          </g>
+                        )}
+                      </g>
+                    </g>
+                  );
+                }
+
+                if (state === "locked" && region) {
+                  const isInspected = inspectedLocked?.id === region.id;
+                  const { x: cx, y: cy } = territory.center;
+
+                  return (
+                    <g
+                      key={`lotr-${region.id}`}
+                      className={[
+                        "anc-lotr-label",
+                        "anc-lotr-label--locked",
+                        isInspected ? "anc-lotr-label--inspected" : "",
+                        isHovered ? "anc-lotr-label--hovered" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      data-lotr-label="true"
+                      data-lotr-state="locked"
+                      data-lotr-region={region.id}
+                      data-lotr-cell={territory.key}
+                      filter="url(#anc-lotr-text-shadow)"
+                    >
+                      <g
+                        className="anc-map-pin-locked__medallion anc-lotr-lock-crest"
+                        transform={`translate(${cx - 6.5}, ${cy - 20}) scale(1.08)`}
+                      >
+                        <path
+                          d="M4 1h4v1H4zM3 2h2v2H3zM7 2h2v2H7zM2 4h8v1H2zM1 5h10v1H1zM1 6h4v2H1zM7 6h4v2H7zM1 8h10v2H1zM2 10h8v1H2z"
+                          fill="#F2C25B"
+                          stroke="#180F08"
+                          strokeWidth="1.6"
+                          strokeLinejoin="round"
+                          paintOrder="stroke"
+                        />
+                      </g>
+                      <text
+                        className="anc-lotr-name anc-lotr-name--locked"
+                        x={cx}
+                        y={cy + 7}
+                        textAnchor="middle"
+                      >
+                        {region.label}
+                      </text>
+                    </g>
+                  );
+                }
+
+                return (
+                  <g
+                    key={`lotr-uncharted-${territory.key}`}
+                    className={
+                      isHovered
+                        ? "anc-lotr-label anc-lotr-label--uncharted anc-lotr-label--hovered"
+                        : "anc-lotr-label anc-lotr-label--uncharted"
+                    }
+                    data-lotr-label="true"
+                    data-lotr-state="uncharted"
+                    data-lotr-cell={territory.key}
+                  >
+                    <text
+                      className="anc-lotr-name anc-lotr-name--uncharted"
+                      x={territory.center.x}
+                      y={territory.center.y + 4}
+                      textAnchor="middle"
+                    >
+                      Uncharted
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
           </svg>
 
-          {/* Compact top-left Cartographer's Atlas ribbon */}
+          {/* Compact top-left Cartographer's Atlas watermark */}
           <div className="anc-overmap-hud" aria-hidden="true">
             <span className="anc-overmap-hud__caption">Island Cartographer&apos;s Atlas</span>
           </div>
 
-          {/* Layer 4: Sleek floating map pins (leaving 85%+ of unlocked terrain completely unobstructed!) */}
+          {/* Layer 5 (Interactive): Boxless, transparent accessible hit-targets synced with SVG Tolkien labels */}
           {territoryEntries.map(({ territory, region, biome, state }) => {
             if (state === "open" && region && biome) {
               const visitedCount = region.maps.filter((m) => m.visited).length;
@@ -1359,6 +1614,7 @@ export function WorldAtlasView({
                   type="button"
                   className={[
                     "anc-map-pin",
+                    "anc-map-pin--lotr",
                     `anc-map-pin--${biome}`,
                     isCurrent ? "anc-map-pin--current" : "",
                   ]
@@ -1369,24 +1625,15 @@ export function WorldAtlasView({
                   data-region-beacon={region.id}
                   data-region-cell={territory.key}
                   onClick={() => onSelectRegion(region.id)}
+                  onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                  onMouseLeave={() => onHoverTerritory?.(null)}
+                  onFocus={() => onHoverTerritory?.(territory.key)}
+                  onBlur={() => onHoverTerritory?.(null)}
                 >
-                  {isCurrent && (
-                    <span className="anc-map-pin__here">
-                      <span className="anc-map-pin__here-dot" aria-hidden="true" />
-                      <span>You are here</span>
-                    </span>
-                  )}
-                  <span className={`anc-map-pin__gem anc-map-pin__gem--${biome}`} aria-hidden="true" />
-                  <span className="anc-map-pin__name">{region.label}</span>
-                  <span className="anc-map-pin__count">
-                    {visitedCount}/{region.maps.length}
+                  <span className="anc-sr-only">
+                    {region.label} {visitedCount}/{region.maps.length}
+                    {hasBoss ? " Boss" : ""}
                   </span>
-                  {hasBoss && (
-                    <span className="anc-map-pin__boss" title="Boss">
-                      <PixelIcon name="crown" scale={1} />
-                      <span className="anc-sr-only">Boss</span>
-                    </span>
-                  )}
                 </button>
               );
             }
@@ -1401,8 +1648,8 @@ export function WorldAtlasView({
                   type="button"
                   className={
                     isInspected
-                      ? "anc-map-pin-locked anc-map-pin-locked--inspected"
-                      : "anc-map-pin-locked"
+                      ? "anc-map-pin-locked anc-map-pin-locked--lotr anc-map-pin-locked--inspected"
+                      : "anc-map-pin-locked anc-map-pin-locked--lotr"
                   }
                   style={{ left: `${territory.centerPct.left}%`, top: `${territory.centerPct.top}%` }}
                   aria-label={`${region.label} (${territory.compassLabel}, Locked). ${gateSummary}`}
@@ -1411,11 +1658,12 @@ export function WorldAtlasView({
                   data-locked-region={region.id}
                   data-region-cell={territory.key}
                   onClick={() => onInspectLocked(region.id)}
+                  onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                  onMouseLeave={() => onHoverTerritory?.(null)}
+                  onFocus={() => onHoverTerritory?.(territory.key)}
+                  onBlur={() => onHoverTerritory?.(null)}
                 >
-                  <span className="anc-map-pin-locked__medallion" aria-hidden="true">
-                    <PixelLockIcon size={14} />
-                  </span>
-                  <span className="anc-map-pin-locked__tag">{region.label}</span>
+                  <span className="anc-sr-only">{region.label}</span>
                   <span className="anc-overmap-beacon__tooltip" role="tooltip">
                     {gateSummary}
                   </span>
@@ -1432,9 +1680,11 @@ export function WorldAtlasView({
                 role="note"
                 aria-label={`Uncharted (${territory.compassLabel})`}
                 data-uncharted-cell={territory.key}
-              >
-                <span className="anc-overmap-uncharted-hotspot__label">Uncharted</span>
-              </div>
+                onMouseEnter={() => onHoverTerritory?.(territory.key)}
+                onMouseLeave={() => onHoverTerritory?.(null)}
+                onFocus={() => onHoverTerritory?.(territory.key)}
+                onBlur={() => onHoverTerritory?.(null)}
+              />
             );
           })}
         </div>
@@ -1469,9 +1719,13 @@ export function WorldAtlasView({
             </div>
           </div>
           {inspectedLocked && (
-            <Button size="small" onClick={() => onInspectLocked(activeLockedBanner.id)}>
+            <button
+              type="button"
+              className="anc-shrine-gate-hide"
+              onClick={() => onInspectLocked(activeLockedBanner.id)}
+            >
               Hide
-            </Button>
+            </button>
           )}
         </div>
       )}
@@ -1487,25 +1741,50 @@ export function WorldAtlasView({
 
         {inContest ? null : going ? (
           <p className="anc-travel-confirm">
-            <span>
+            <span className="anc-travel-confirm__prompt">
               Travel to map {going.map.x + 1}, {going.map.y + 1} of {going.regionLabel} for {going.cost} energy?
             </span>{" "}
-            <Button variant="primary" size="small" onClick={onConfirmTravel}>
-              Travel
-            </Button>{" "}
-            <Button size="small" onClick={onCancelTravel}>
-              Stay here
-            </Button>
+            <span className="anc-travel-confirm__actions">
+              <button
+                type="button"
+                className="anc-shrine-confirm-btn anc-shrine-confirm-btn--go"
+                data-shrine-travel-btn="confirm"
+                onClick={onConfirmTravel}
+              >
+                <span>Travel</span>
+                <span className="anc-shrine-energy-coin anc-shrine-energy-coin--compact" aria-hidden="true">
+                  <PixelEnergyIcon size={10} />
+                  <span>{going.cost}E</span>
+                </span>
+              </button>{" "}
+              <button
+                type="button"
+                className="anc-shrine-confirm-btn anc-shrine-confirm-btn--stay"
+                onClick={onCancelTravel}
+              >
+                Stay here
+              </button>
+            </span>
           </p>
         ) : (
           currentTravelOptions.length > 0 && (
-            <div className="anc-overmap-quicktravel">
-              <span className="anc-overmap-quicktravel__label">Quick travel ({current.label}):</span>
+            <div className="anc-overmap-quicktravel" data-shrine-quicktravel="true">
+              <span className="anc-overmap-quicktravel__label">
+                <CompassStarCrest size={12} className="anc-overmap-quicktravel__star" />
+                <span>Quick travel ({current.label}):</span>
+              </span>
               <div className="anc-travel-routes">
-                {currentTravelOptions.map(({ map, travelCost }) => (
+                {currentTravelOptions.map(({ map, travelCost, boss }) => (
                   <span key={`${map.x},${map.y}`}>
-                    <Button
-                      size="small"
+                    <button
+                      type="button"
+                      className={
+                        boss
+                          ? "anc-shrine-travel-btn anc-shrine-travel-btn--boss"
+                          : "anc-shrine-travel-btn"
+                      }
+                      data-shrine-travel-btn="quick"
+                      aria-label={`Go to map ${map.x + 1}, ${map.y + 1} (${travelCost} energy)`}
                       onClick={() =>
                         onChooseTravel({
                           region: current.cell,
@@ -1515,8 +1794,20 @@ export function WorldAtlasView({
                         })
                       }
                     >
-                      Go to map {map.x + 1}, {map.y + 1} ({travelCost} energy)
-                    </Button>
+                      <span className="anc-sr-only">
+                        Go to map {map.x + 1}, {map.y + 1} ({travelCost} energy)
+                      </span>
+                      <span className="anc-shrine-travel-btn__crest" aria-hidden="true">
+                        <PixelIcon name={boss ? "crown" : "world"} scale={1} />
+                      </span>
+                      <span className="anc-shrine-travel-btn__label" aria-hidden="true">
+                        Map {map.x + 1}, {map.y + 1}
+                      </span>
+                      <span className="anc-shrine-energy-coin" aria-hidden="true">
+                        <PixelEnergyIcon size={10} />
+                        <span>{travelCost}E</span>
+                      </span>
+                    </button>
                   </span>
                 ))}
               </div>
@@ -1561,9 +1852,11 @@ export function WorldMapCard({
 
   const [inspectedLockedId, setInspectedLockedId] = useState<string | null>(null);
   const [going, setGoing] = useState<TravelSelection | null>(null);
+  const [hoveredTerritoryKey, setHoveredTerritoryKey] = useState<string | null>(null);
 
   useEffect(() => {
     setGoing(null);
+    setHoveredTerritoryKey(null);
   }, [activeZoomedId]);
 
   const setZoomed = useCallback(
@@ -1610,13 +1903,17 @@ export function WorldMapCard({
       inspectedLockedId={inspectedLockedId}
       going={going}
       message={message}
+      hoveredTerritoryKey={hoveredTerritoryKey}
+      onHoverTerritory={setHoveredTerritoryKey}
       onSelectRegion={(regionId) => {
         setInspectedLockedId(null);
         setGoing(null);
+        setHoveredTerritoryKey(null);
         setZoomed(regionId);
       }}
       onBackToOvermap={() => {
         setGoing(null);
+        setHoveredTerritoryKey(null);
         setZoomed(null);
       }}
       onInspectLocked={(regionId) => {

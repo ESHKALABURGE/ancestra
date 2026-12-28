@@ -9,6 +9,12 @@ const rootVars = Object.entries(cssVariables())
 
 const ink = "var(--anc-color-ink)";
 
+/** Widest phone viewport: just under the tablet breakpoint (screens.md §1: phones are 375–430px). */
+export const PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
+
+/** Visually hidden but still read by screen readers. */
+const srOnly = "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;";
+
 export const kitCss = `
 :root {
 ${rootVars}
@@ -68,6 +74,10 @@ html, body {
 }
 .anc-frame__title {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--anc-font-heading);
   font-size: 1.25rem;
   font-weight: 800;
@@ -128,6 +138,8 @@ html, body {
   letter-spacing: 0.02em;
   text-shadow: 0 1px 0 ${ink};
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 60ms steps(1), background-color 60ms steps(1), box-shadow 60ms steps(1);
 }
 .anc-nav__button[aria-current="page"] {
@@ -341,7 +353,7 @@ html, body {
   white-space: nowrap;
   box-shadow: inset 0 1px 0 var(--anc-color-parchment-light);
 }
-.anc-status__reset .anc-status__label, .anc-chip__name { display: none; }
+.anc-chip__name { display: none; }
 
 .anc-iconbtn, .anc-chip {
   position: relative;
@@ -357,6 +369,8 @@ html, body {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 60ms steps(1), box-shadow 60ms steps(1);
 }
 .anc-iconbtn { padding: 0; border-radius: var(--anc-radius-sm); }
@@ -415,6 +429,8 @@ html, body {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 60ms steps(1), box-shadow 60ms steps(1), filter 80ms ease;
 }
 .anc-sound-toggle--compact {
@@ -490,10 +506,76 @@ html, body {
 }
 
 @media (min-width: ${breakpoints.tablet}px) {
-  .anc-status__reset .anc-status__label, .anc-chip__name { display: inline; }
+  .anc-chip__name { display: inline; }
   .anc-status__sound { padding: 0 10px; }
   .anc-status__sound .anc-sound-toggle__label { display: inline; }
   .anc-chip { padding-right: var(--anc-space-md); }
+}
+
+/*
+ * Phone (screens.md §3, #169): the frame fills the screen, header and dock stay put and only the
+ * main area scrolls. The header stays on one compact line with Energy, Total Level ("Lv N"),
+ * sound toggle, guide button, bell and avatar. World is the raised centre button.
+ */
+@media (max-width: ${PHONE_MAX_WIDTH}) {
+  .anc-frame { height: 100vh; height: 100dvh; }
+  .anc-frame__header {
+    flex-wrap: nowrap;
+    gap: var(--anc-space-xs);
+    padding: var(--anc-space-xs) var(--anc-space-sm);
+  }
+  .anc-frame__main {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2);
+  }
+  .anc-frame--focus .anc-frame__main { padding-bottom: calc(var(--anc-space-md) + env(safe-area-inset-bottom, 0px)); }
+  .anc-frame--full-bleed .anc-frame__main { padding: 0; }
+  .anc-frame__nav { position: relative; z-index: 4; }
+  .anc-frame__title { font-size: 0.95rem; }
+  .anc-frame__status { flex: none; }
+  .anc-status { flex-wrap: nowrap; gap: 3px; }
+  .anc-status__energy { flex-direction: column; align-items: center; gap: 1px; line-height: 1; }
+  .anc-status .anc-badge { padding: 2px 5px; font-size: 0.72rem; gap: 3px; }
+  .anc-status__reset {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--anc-color-parchment-light);
+    font-size: 0.65rem;
+    line-height: 1.05;
+  }
+  .anc-status__sound { padding: 0; }
+  .anc-status .anc-status__guide {
+    padding: 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .anc-status .anc-status__label { ${srOnly} }
+
+  .anc-nav { align-items: flex-end; }
+  .anc-nav__button--featured { background: transparent; border-color: transparent; }
+  .anc-nav__button--featured .anc-nav__icon {
+    width: var(--anc-tap);
+    height: var(--anc-tap);
+    margin-top: calc(var(--anc-tap) / -2);
+    border: 2px solid ${ink};
+    border-radius: 999px;
+    background: var(--anc-color-sunlight);
+    color: ${ink};
+    box-shadow: 0 3px 0 ${ink};
+  }
+  .anc-nav__button--featured:active .anc-nav__icon { transform: translateY(2px); box-shadow: 0 1px 0 ${ink}; }
+  .anc-nav__button--featured[aria-current="page"] {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--anc-color-gold-bright);
+    text-shadow: 0 1px 0 ${ink};
+  }
+  .anc-nav__button--featured[aria-current="page"] .anc-nav__icon { background: ${ink}; color: var(--anc-color-sunlight); }
 }
 
 /* ==========================================================================
@@ -853,22 +935,125 @@ html, body {
 }
 
 /* ==========================================================================
+   Profile (#123): name plaque, cosmetic Disputed % (D-12), lifetime record, reset time
+   ========================================================================== */
+.anc-profile { display: grid; gap: var(--anc-space-md); min-width: 0; }
+.anc-profile > .anc-card { margin-top: 0; }
+.anc-profile__head {
+  display: flex;
+  align-items: center;
+  gap: var(--anc-space-md);
+  padding: var(--anc-space-md);
+  background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 100%);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -3px 0 var(--anc-color-timber-dark), 0 4px 0 var(--anc-color-stone-shadow);
+  min-width: 0;
+}
+.anc-profile__avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid ${ink};
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--anc-color-plum) 0%, var(--anc-color-mystery-edge) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 0 0 2px var(--anc-color-gold-bright);
+  color: var(--anc-color-white);
+  font-family: var(--anc-font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.anc-profile__who { display: grid; gap: var(--anc-space-xs); min-width: 0; }
+.anc-profile__name {
+  margin: 0;
+  padding: 2px var(--anc-space-sm);
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--anc-color-parchment-light);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  font-family: var(--anc-font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: ${ink};
+}
+.anc-profile__badges { display: inline-flex; flex-wrap: wrap; gap: var(--anc-space-xs); }
+.anc-profile__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--anc-space-md); }
+.anc-profile__grid > .anc-card { margin-top: 0; }
+.anc-profile__card-title { display: inline-flex; align-items: center; gap: var(--anc-space-sm); }
+.anc-profile__card-title .anc-icon { image-rendering: pixelated; image-rendering: crisp-edges; }
+.anc-profile__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--anc-space-sm);
+  margin: 0;
+}
+.anc-profile__stat {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--anc-space-sm) var(--anc-space-xs);
+  background: var(--anc-color-parchment-light);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 2px 0 var(--anc-color-parchment-deep);
+}
+.anc-profile__stat dt { font-size: 0.78rem; font-weight: 800; color: var(--anc-color-ink-soft); }
+.anc-profile__stat dd { margin: 0; font-family: var(--anc-font-pixel); font-size: 1.25rem; line-height: 1.1; }
+.anc-profile__reset-time { margin: 0 0 var(--anc-space-xs); font-family: var(--anc-font-pixel); font-size: 1.1rem; overflow-wrap: anywhere; }
+.anc-profile__hint { margin: 0; font-size: 0.85rem; color: var(--anc-color-ink-soft); }
+.anc-profile__actions { display: flex; justify-content: flex-end; }
+
+.anc-disputed__value {
+  margin: 0 0 var(--anc-space-sm);
+  font-family: var(--anc-font-pixel);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.anc-disputed--empty .anc-disputed__value { color: var(--anc-color-ink-soft); }
+.anc-disputed__bar { margin-bottom: var(--anc-space-sm); }
+.anc-disputed__detail { margin: 0 0 var(--anc-space-sm); font-size: 0.9rem; }
+.anc-disputed__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--anc-space-xs);
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--anc-color-ink-soft);
+}
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-profile__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anc-profile__grid > .anc-disputed { grid-row: span 2; }
+}
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-profile__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .anc-profile__grid > .anc-disputed { grid-row: auto; }
+}
+
+/* ==========================================================================
    Creature Rig Compositor, Animations (#207), EX Gleam (D-26) & Avatar
    ========================================================================== */
 .anc-creature {
   position: relative;
   display: inline-block;
-  overflow: hidden;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  overflow: visible;
+  image-rendering: auto;
 }
 .anc-creature--empty { border: 2px dashed var(--anc-color-stone-dark); border-radius: var(--anc-radius-sm); }
 .anc-creature__layer {
   position: absolute;
   display: block;
   max-width: none;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
   pointer-events: none;
   user-select: none;
 }
@@ -902,8 +1087,7 @@ html, body {
   position: relative;
   display: inline-block;
   flex-shrink: 0;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 .anc-creature-sprite__anim {
   position: relative;
@@ -1034,7 +1218,7 @@ html, body {
 }
 
 /* ==========================================================================
-   6-Element Battle VFX Overlay (#207)
+   Clean Smooth Cartoon Cel-Shaded 13-Effect Battle VFX Overlay (#537, #207)
    ========================================================================== */
 .anc-vfx {
   position: relative;
@@ -1045,30 +1229,114 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  image-rendering: auto;
 }
-.anc-vfx__canvas {
+.anc-vfx__svg {
+  position: relative;
+  z-index: 2;
   display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  width: min(74%, 340px);
+  max-height: 215px;
+  height: auto;
+  overflow: visible;
+  image-rendering: auto;
+  filter: drop-shadow(0 4px 10px rgba(30, 23, 46, 0.24));
+}
+.anc-vfx__piece {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.anc-vfx__delay-1 {
+  animation-delay: 95ms;
+}
+.anc-vfx__delay-2 {
+  animation-delay: 190ms;
+}
+.anc-vfx__anim-slash {
+  animation: anc-vfx-slash 900ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-pop {
+  animation: anc-vfx-pop 860ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+.anc-vfx__anim-sweep {
+  animation: anc-vfx-sweep 920ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.anc-vfx__anim-flurry {
+  animation: anc-vfx-flurry 620ms cubic-bezier(0.18, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-flurry--1 {
+  animation-delay: 0ms;
+}
+.anc-vfx__anim-flurry--2 {
+  animation-delay: 150ms;
+}
+.anc-vfx__anim-flurry--3 {
+  animation-delay: 300ms;
+}
+.anc-vfx__anim-rise {
+  animation: anc-vfx-rise 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-ring {
+  animation: anc-vfx-ring 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-shield {
+  animation: anc-vfx-shield 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-pulse {
+  animation: anc-vfx-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-orbit {
+  animation: anc-vfx-orbit 900ms cubic-bezier(0.25, 0.9, 0.35, 1) both;
+}
+.anc-vfx__anim-dash {
+  animation: anc-vfx-dash 880ms cubic-bezier(0.2, 0.9, 0.32, 1) both;
+}
+.anc-vfx__anim-drop {
+  animation: anc-vfx-drop 880ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-veil {
+  animation: anc-vfx-veil 900ms ease-out both;
+}
+.anc-vfx__anim-bloom {
+  animation: anc-vfx-bloom 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-vfx__anim-expose {
+  animation: anc-vfx-expose 900ms cubic-bezier(0.2, 0.92, 0.32, 1) both;
+}
+.anc-vfx__anim-sparkle {
+  animation: anc-vfx-sparkle 920ms ease-out both;
 }
 .anc-vfx__burst {
   position: absolute;
   inset: 0;
+  z-index: 1;
   opacity: 0;
-  animation: anc-vfx-flash 420ms steps(4) 1;
+  animation: anc-vfx-flash 880ms ease-out 1 both;
 }
-.anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.35), transparent 65%); }
-.anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.4), transparent 65%); }
-.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(95, 211, 223, 0.35), transparent 65%); }
-.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(166, 240, 236, 0.35), transparent 65%); }
-.anc-vfx--noctharn .anc-vfx__burst { background: radial-gradient(circle, rgba(125, 76, 196, 0.38), transparent 65%); }
-.anc-vfx--briaroth .anc-vfx__burst { background: radial-gradient(circle, rgba(135, 209, 88, 0.35), transparent 65%); }
+.anc-vfx--emberoth .anc-vfx__burst { background: radial-gradient(circle, rgba(242, 179, 61, 0.24), transparent 58%); }
+.anc-vfx--gravorn .anc-vfx__burst { background: radial-gradient(circle, rgba(207, 198, 180, 0.26), transparent 58%); }
+.anc-vfx--thalune .anc-vfx__burst { background: radial-gradient(circle, rgba(95, 211, 223, 0.24), transparent 58%); }
+.anc-vfx--zephyrn .anc-vfx__burst { background: radial-gradient(circle, rgba(166, 240, 236, 0.24), transparent 58%); }
+.anc-vfx--noctharn .anc-vfx__burst { background: radial-gradient(circle, rgba(155, 107, 226, 0.24), transparent 58%); }
+.anc-vfx--briaroth .anc-vfx__burst { background: radial-gradient(circle, rgba(135, 209, 88, 0.24), transparent 58%); }
+.anc-vfx--effect-heal .anc-vfx__burst,
+.anc-vfx--effect-recovery .anc-vfx__burst { background: radial-gradient(circle, rgba(92, 224, 138, 0.24), transparent 58%); }
+.anc-vfx--effect-shield .anc-vfx__burst { background: radial-gradient(circle, rgba(91, 192, 248, 0.24), transparent 58%); }
+.anc-vfx--kind-burn .anc-vfx__burst { background: radial-gradient(circle, rgba(240, 100, 41, 0.24), transparent 58%); }
+.anc-vfx--kind-poison .anc-vfx__burst { background: radial-gradient(circle, rgba(155, 93, 229, 0.24), transparent 58%); }
+.anc-vfx--effect-stun .anc-vfx__burst,
+.anc-vfx--effect-cleanse .anc-vfx__burst,
+.anc-vfx--kind-empower .anc-vfx__burst { background: radial-gradient(circle, rgba(255, 225, 125, 0.26), transparent 58%); }
+.anc-vfx--effect-provoke .anc-vfx__burst,
+.anc-vfx--kind-expose .anc-vfx__burst { background: radial-gradient(circle, rgba(232, 83, 66, 0.24), transparent 58%); }
+.anc-vfx--kind-speedUp .anc-vfx__burst { background: radial-gradient(circle, rgba(94, 224, 240, 0.24), transparent 58%); }
+.anc-vfx--kind-speedDown .anc-vfx__burst { background: radial-gradient(circle, rgba(108, 131, 168, 0.24), transparent 58%); }
+.anc-vfx--effect-invisible .anc-vfx__burst { background: radial-gradient(circle, rgba(220, 214, 252, 0.26), transparent 58%); }
 .anc-vfx__banner {
   position: absolute;
   top: var(--anc-space-xs);
   left: 50%;
+  z-index: 3;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -1083,7 +1351,7 @@ html, body {
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 3px 0 ${ink};
-  animation: anc-vfx-banner-pop 760ms steps(4) 1;
+  animation: anc-vfx-banner-pop 960ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 .anc-vfx--ex .anc-vfx__banner {
   background: linear-gradient(180deg, var(--anc-color-gold-bright) 0%, var(--anc-color-ex-gleam) 100%);
@@ -1098,14 +1366,105 @@ html, body {
 }
 @keyframes anc-vfx-flash {
   0% { opacity: 0; }
-  35% { opacity: 1; }
+  30% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes anc-vfx-banner-pop {
-  0% { opacity: 0; transform: translate(-50%, 6px); }
-  20% { opacity: 1; transform: translate(-50%, 0); }
-  85% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -4px); }
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.96); }
+  22% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -4px) scale(0.98); }
+}
+@keyframes anc-vfx-slash {
+  0% { opacity: 0; transform: translate(-22px, 16px) scale(0.68); }
+  24% { opacity: 1; transform: translate(0, 0) scale(1.06); }
+  74% { opacity: 1; transform: translate(4px, -3px) scale(1); }
+  100% { opacity: 0; transform: translate(10px, -8px) scale(0.96); }
+}
+@keyframes anc-vfx-pop {
+  0% { opacity: 0; transform: scale(0.45) rotate(-14deg); }
+  30% { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  72% { opacity: 0.95; transform: scale(1) rotate(6deg); }
+  100% { opacity: 0; transform: scale(0.84) rotate(12deg); }
+}
+@keyframes anc-vfx-sweep {
+  0% { opacity: 0; transform: translateX(-34px) scale(0.82); }
+  28% { opacity: 1; transform: translateX(0) scale(1.04); }
+  75% { opacity: 0.96; transform: translateX(12px) scale(1); }
+  100% { opacity: 0; transform: translateX(26px) scale(0.96); }
+}
+@keyframes anc-vfx-flurry {
+  0% { opacity: 0; transform: scale(0.55); }
+  30% { opacity: 1; transform: scale(1.08); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes anc-vfx-rise {
+  0% { opacity: 0; transform: translateY(16px) scale(0.84); }
+  28% { opacity: 1; transform: translateY(0) scale(1.04); }
+  76% { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.94); }
+}
+@keyframes anc-vfx-ring {
+  0% { opacity: 0; transform: scale(0.68); }
+  32% { opacity: 0.95; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+@keyframes anc-vfx-shield {
+  0% { opacity: 0; transform: scale(0.72); }
+  30% { opacity: 1; transform: scale(1.05); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+@keyframes anc-vfx-pulse {
+  0% { opacity: 0; transform: scale(0.72); }
+  26% { opacity: 1; transform: scale(1.1); }
+  54% { opacity: 1; transform: scale(0.96); }
+  78% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes anc-vfx-orbit {
+  0% { opacity: 0; transform: scale(0.74) rotate(-20deg); }
+  28% { opacity: 1; transform: scale(1.04) rotate(0deg); }
+  80% { opacity: 1; transform: scale(1) rotate(14deg); }
+  100% { opacity: 0; transform: scale(0.92) rotate(24deg); }
+}
+@keyframes anc-vfx-dash {
+  0% { opacity: 0; transform: translateX(-24px) scale(0.86); }
+  30% { opacity: 1; transform: translateX(0) scale(1.04); }
+  76% { opacity: 1; transform: translateX(12px) scale(1); }
+  100% { opacity: 0; transform: translateX(24px) scale(0.95); }
+}
+@keyframes anc-vfx-drop {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.9); }
+  30% { opacity: 1; transform: translateY(0) scale(1.02); }
+  78% { opacity: 1; transform: translateY(10px) scale(1); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.95); }
+}
+@keyframes anc-vfx-veil {
+  0% { opacity: 0; transform: scale(0.84); }
+  32% { opacity: 0.94; transform: scale(1.02); }
+  74% { opacity: 0.82; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.16); }
+}
+@keyframes anc-vfx-bloom {
+  0% { opacity: 0; transform: scale(0.62) rotate(-12deg); }
+  34% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  78% { opacity: 0.96; transform: scale(1.02) rotate(10deg); }
+  100% { opacity: 0; transform: scale(1.14) rotate(16deg); }
+}
+@keyframes anc-vfx-expose {
+  0% { opacity: 0; transform: scale(0.76); }
+  26% { opacity: 1; transform: scale(1.08); }
+  58% { opacity: 1; transform: scale(0.98); }
+  82% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(0.94); }
+}
+@keyframes anc-vfx-sparkle {
+  0% { opacity: 0; transform: scale(0.65); }
+  35% { opacity: 1; transform: scale(1.08); }
+  80% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.86); }
 }
 
 /* ==========================================================================
@@ -1275,6 +1634,119 @@ html, body {
 .anc-region-banner__note { margin: 2px 0 0; font-size: 0.8rem; color: var(--anc-color-ink-soft); }
 
 /* ==========================================================================
+   Error Page: cracked shrine tablet (#510)
+   ========================================================================== */
+.anc-error-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--anc-space-lg) var(--anc-space-md);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 225, 125, 0.45) 0%, rgba(255, 225, 125, 0) 60%),
+    linear-gradient(180deg, var(--anc-color-stone-light) 0%, var(--anc-color-stone) 100%);
+  color: ${ink};
+  font-family: var(--anc-font-body);
+}
+.anc-error-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  padding: var(--anc-space-xl) var(--anc-space-lg);
+  border: 3px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
+  text-align: center;
+  box-shadow:
+    inset 0 2px 0 var(--anc-color-white),
+    inset 0 -4px 0 var(--anc-color-parchment-deep),
+    0 6px 0 ${ink};
+}
+.anc-error-page--testing .anc-error-panel {
+  box-shadow:
+    inset 0 2px 0 var(--anc-color-white),
+    inset 0 -4px 0 var(--anc-color-parchment-deep),
+    inset 0 4px 0 var(--anc-color-ember),
+    0 6px 0 ${ink};
+}
+.anc-error-panel__art { line-height: 0; margin-bottom: var(--anc-space-xs); }
+.anc-error-glyph { display: block; image-rendering: pixelated; }
+.anc-error-glyph__ink { fill: var(--anc-color-ink); }
+.anc-error-glyph__stone { fill: var(--anc-color-stone-tile); }
+.anc-error-glyph__glint { fill: var(--anc-color-gold-bright); }
+.anc-error-glyph__crack { fill: var(--anc-color-ink-soft); }
+.anc-error-glyph__timber { fill: var(--anc-color-timber); }
+.anc-error-panel__tag {
+  padding: 1px 8px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-timber);
+  color: var(--anc-color-parchment-light);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+.anc-error-page--testing .anc-error-panel__tag { background: var(--anc-color-ember); color: var(--anc-color-white); }
+.anc-error-panel__title {
+  margin: var(--anc-space-xs) 0 0;
+  font-family: var(--anc-font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: ${ink};
+}
+.anc-error-panel__body { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--anc-color-ink-soft); max-width: 36ch; }
+.anc-error-panel__label {
+  margin: var(--anc-space-xs) 0 0;
+  font-family: var(--anc-font-pixel);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--anc-color-ink-soft);
+}
+.anc-error-panel__reason {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-stone-light);
+  box-shadow: inset 0 2px 0 var(--anc-color-stone-dark);
+  font-family: var(--anc-font-numeric);
+  font-size: 0.9rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.anc-error-panel__actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--anc-space-sm);
+  margin-top: var(--anc-space-sm);
+}
+.anc-error-panel__actions .anc-button { width: 100%; }
+.anc-error-panel__status { min-height: 1.2em; margin: 0; font-size: 0.85rem; color: var(--anc-color-ink-soft); }
+.anc-error-panel__details {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  font-family: var(--anc-font-numeric);
+  font-size: 0.8rem;
+}
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-error-panel { padding: var(--anc-space-xxl) var(--anc-space-xl); }
+  .anc-error-panel__title { font-size: 1.85rem; }
+  .anc-error-panel__actions { flex-direction: row; justify-content: center; }
+  .anc-error-panel__actions .anc-button { width: auto; min-width: 180px; }
+}
+
+/* ==========================================================================
    Daylight Shrine Modal Dialog
    ========================================================================== */
 .anc-modal-backdrop {
@@ -1397,20 +1869,22 @@ button.anc-skill-card {
 }
 
 .anc-skill-card--dock {
-  flex: 0 1 clamp(112px, 14.8vw, 186px);
-  width: min(100%, clamp(112px, 14.8vw, 186px));
-  height: clamp(150px, 23vh, 224px);
+  flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px);
+  width: min(100%, clamp(104px, min(14.8vw, 19.5dvh), 164px));
+  height: auto;
 }
 .anc-skill-card--inspector {
-  flex: 0 1 206px;
+  flex: 0 0 auto;
   width: min(100%, 206px);
-  min-height: clamp(202px, 27vh, 248px);
+  height: auto;
+  max-height: none;
+  min-height: 0;
   padding: 6px;
 }
 .anc-skill-card--compact {
-  flex: 0 1 clamp(104px, 12vw, 146px);
+  flex: 0 0 auto;
   width: min(100%, clamp(104px, 12vw, 146px));
-  height: clamp(130px, 18.5vh, 170px);
+  height: auto;
   padding: 4px;
 }
 
@@ -1421,7 +1895,8 @@ button.anc-skill-card {
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  height: 100%;
+  height: auto;
+  flex: 1 0 auto;
   min-width: 0;
   min-height: 0;
 }
@@ -1526,12 +2001,14 @@ button.anc-skill-card {
   display: block;
 }
 
-/* Center Illustrated Art Window */
+/* Center Illustrated Art Window (strict 4:3 matching 280x210 PNGs) */
 .anc-skill-card__art {
   position: relative;
-  flex: 1 1 0;
-  min-height: 48px;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
   width: 100%;
+  height: auto;
+  min-height: 0;
   border: 2px solid ${ink};
   border-radius: var(--anc-radius-sm);
   overflow: hidden;
@@ -1820,6 +2297,82 @@ button.anc-skill-card {
   line-clamp: 2;
 }
 
+/* Dedicated Ancestral Origin / Lore Plaque (Team & Starter Reveal large cards only, #501) */
+.anc-skill-card--lore {
+  flex: 0 0 auto;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+.anc-skill-card--lore .anc-skill-card__inner {
+  height: auto;
+  flex: 1 0 auto;
+}
+.anc-skill-card--lore .anc-skill-card__art {
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.anc-skill-card--lore .anc-skill-card__art-img {
+  object-fit: cover;
+  object-position: center;
+}
+.anc-skill-card--lore .anc-skill-card__body {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 6px 8px;
+}
+.anc-skill-card--lore .anc-skill-card__desc {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+.anc-skill-card__origin {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1.5px solid var(--anc-color-timber);
+  border-left: 3px solid var(--anc-color-sunlight-deep);
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, rgba(255, 252, 240, 0.96) 0%, rgba(242, 230, 200, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  flex: 0 0 auto;
+  min-width: 0;
+  text-align: left;
+}
+.anc-skill-card__origin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--anc-font-pixel);
+  font-size: 0.52rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--anc-color-timber-dark);
+}
+.anc-skill-card__origin-icon {
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.anc-skill-card__origin-text {
+  display: block;
+  font-family: var(--anc-font-body);
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.36;
+  color: ${ink};
+  word-break: break-word;
+}
+
 /* ==========================================================================
    Full Root-Class Elemental Collectible Card Skins (High Contrast >= 11:1)
    ========================================================================== */
@@ -1906,6 +2459,14 @@ button.anc-skill-card {
   color: #FFF7EB;
 }
 .anc-skill-card--emberoth .anc-skill-card__desc { color: #FFF4E2; }
+.anc-skill-card--emberoth .anc-skill-card__origin {
+  border-color: #8F441B;
+  border-left-color: #F2A73B;
+  background: linear-gradient(180deg, #1E0B07 0%, #150704 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 120, 0.14);
+}
+.anc-skill-card--emberoth .anc-skill-card__origin-label { color: #FFD178; }
+.anc-skill-card--emberoth .anc-skill-card__origin-text { color: #FCEBD4; }
 
 /* 2. GRAVORN (Stone): Carved granite-slate & terracotta-ochre + hammered bronze bevel */
 .anc-skill-card--gravorn {
@@ -1942,6 +2503,14 @@ button.anc-skill-card {
   color: #FFF9EE;
 }
 .anc-skill-card--gravorn .anc-skill-card__desc { color: #F7F0E1; }
+.anc-skill-card--gravorn .anc-skill-card__origin {
+  border-color: #6B573D;
+  border-left-color: #C9A469;
+  background: linear-gradient(180deg, #1A1613 0%, #13100D 100%);
+  box-shadow: inset 0 1px 0 rgba(242, 224, 186, 0.14);
+}
+.anc-skill-card--gravorn .anc-skill-card__origin-label { color: #E7CB96; }
+.anc-skill-card--gravorn .anc-skill-card__origin-text { color: #F1E8D7; }
 
 /* 3. THALUNE (Water): Luminous ocean-azure & seafoam-teal + pearl-cyan bevel */
 .anc-skill-card--thalune {
@@ -1978,6 +2547,14 @@ button.anc-skill-card {
   color: #F4FDFF;
 }
 .anc-skill-card--thalune .anc-skill-card__desc { color: #ECFBFF; }
+.anc-skill-card--thalune .anc-skill-card__origin {
+  border-color: #25627D;
+  border-left-color: #6EDDF0;
+  background: linear-gradient(180deg, #081824 0%, #05111B 100%);
+  box-shadow: inset 0 1px 0 rgba(165, 238, 252, 0.14);
+}
+.anc-skill-card--thalune .anc-skill-card__origin-label { color: #9AF0FF; }
+.anc-skill-card--thalune .anc-skill-card__origin-text { color: #E0F8FF; }
 
 /* 4. ZEPHYRN (Wind): Sky-emerald & tempest-teal + bright mint-gold bevel */
 .anc-skill-card--zephyrn {
@@ -2014,6 +2591,14 @@ button.anc-skill-card {
   color: #F4FFFA;
 }
 .anc-skill-card--zephyrn .anc-skill-card__desc { color: #EEFFF7; }
+.anc-skill-card--zephyrn .anc-skill-card__origin {
+  border-color: #2A6458;
+  border-left-color: #86EBD2;
+  background: linear-gradient(180deg, #091D19 0%, #061512 100%);
+  box-shadow: inset 0 1px 0 rgba(184, 252, 234, 0.14);
+}
+.anc-skill-card--zephyrn .anc-skill-card__origin-label { color: #B4F7E2; }
+.anc-skill-card--zephyrn .anc-skill-card__origin-text { color: #E2FFF4; }
 
 /* 5. NOCTHARN (Night): Midnight obsidian-violet + glowing amethyst bevel */
 .anc-skill-card--noctharn {
@@ -2050,6 +2635,14 @@ button.anc-skill-card {
   color: #FBF6FF;
 }
 .anc-skill-card--noctharn .anc-skill-card__desc { color: #F5ECFF; }
+.anc-skill-card--noctharn .anc-skill-card__origin {
+  border-color: #4C2F7D;
+  border-left-color: #B487FF;
+  background: linear-gradient(180deg, #100A1D 0%, #0A0613 100%);
+  box-shadow: inset 0 1px 0 rgba(210, 180, 255, 0.14);
+}
+.anc-skill-card--noctharn .anc-skill-card__origin-label { color: #DEC2FF; }
+.anc-skill-card--noctharn .anc-skill-card__origin-text { color: #EFE4FF; }
 
 /* 6. BRIAROTH (Seed): Lush woodland-emerald & bark + sunlit leaf-gold bevel */
 .anc-skill-card--briaroth {
@@ -2086,6 +2679,14 @@ button.anc-skill-card {
   color: #FAFFEF;
 }
 .anc-skill-card--briaroth .anc-skill-card__desc { color: #F3FCE2; }
+.anc-skill-card--briaroth .anc-skill-card__origin {
+  border-color: #36632F;
+  border-left-color: #B6DF63;
+  background: linear-gradient(180deg, #0B1B0E 0%, #07130A 100%);
+  box-shadow: inset 0 1px 0 rgba(204, 245, 148, 0.14);
+}
+.anc-skill-card--briaroth .anc-skill-card__origin-label { color: #D4F489; }
+.anc-skill-card--briaroth .anc-skill-card__origin-text { color: #E9F9D4; }
 
 /* 7. WANDERYN & PLAIN ATTACK: Warm antique sunlit parchment & carved timber */
 .anc-skill-card--wanderyn,
@@ -2155,6 +2756,21 @@ button.anc-skill-card {
 }
 .anc-skill-card--wanderyn .anc-skill-card__desc,
 .anc-skill-card--plain .anc-skill-card__desc {
+  color: ${ink};
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin,
+.anc-skill-card--plain .anc-skill-card__origin {
+  border-color: var(--anc-color-timber);
+  border-left-color: var(--anc-color-sunlight-deep);
+  background: linear-gradient(180deg, #FFFDF5 0%, var(--anc-color-parchment-light) 100%);
+  box-shadow: inset 0 1px 0 var(--anc-color-white);
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin-label,
+.anc-skill-card--plain .anc-skill-card__origin-label {
+  color: var(--anc-color-timber-dark);
+}
+.anc-skill-card--wanderyn .anc-skill-card__origin-text,
+.anc-skill-card--plain .anc-skill-card__origin-text {
   color: ${ink};
 }
 
@@ -2472,7 +3088,7 @@ button.anc-skill-card {
     flex: 1 1 0;
     width: 100%;
     max-width: clamp(112px, 31vw, 156px);
-    height: clamp(126px, 19vh, 166px);
+    height: auto;
     padding: 3px;
   }
   .anc-skill-card--dock .anc-skill-card__inner {
@@ -2490,7 +3106,7 @@ button.anc-skill-card {
     height: 16px;
   }
   .anc-skill-card--dock .anc-skill-card__art {
-    min-height: 36px;
+    min-height: 0;
   }
   .anc-skill-card--dock .anc-skill-card__metrics {
     padding: 2px 3px;
@@ -2506,6 +3122,21 @@ button.anc-skill-card {
   .anc-skill-card--dock .anc-skill-card__body {
     padding: 3px 4px;
     min-height: 3.1em;
+  }
+  .anc-skill-card--lore .anc-skill-card__desc {
+    font-size: 0.82rem;
+    line-height: 1.38;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin-label {
+    font-size: 0.56rem;
+  }
+  .anc-skill-card--lore .anc-skill-card__origin-text {
+    font-size: 0.8rem;
+    line-height: 1.42;
   }
 }
 
@@ -2525,6 +3156,152 @@ button.anc-skill-card {
 }
 
 /* ==========================================================================
+   Notifications Pane, Drawer & Challenge Alert (#122, D-13)
+   ========================================================================== */
+.anc-notifs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, var(--anc-color-parchment-light) 0%, var(--anc-color-parchment) 100%);
+  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 4px 0 var(--anc-color-stone-shadow);
+  overflow: hidden;
+}
+.anc-notifs__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--anc-space-sm);
+  flex-wrap: wrap;
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  background: linear-gradient(180deg, var(--anc-color-timber-light) 0%, var(--anc-color-timber) 25%, var(--anc-color-timber-dark) 100%);
+  color: var(--anc-color-parchment-light);
+  border-bottom: 2px solid ${ink};
+  box-shadow: inset 0 -2px 0 var(--anc-color-sunlight);
+}
+.anc-notifs__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  margin: 0;
+  font-family: var(--anc-font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-shadow: 0 2px 0 ${ink};
+}
+.anc-notifs__title .anc-badge { text-shadow: none; }
+.anc-notifs__actions { display: inline-flex; align-items: center; gap: var(--anc-space-xs); }
+.anc-notifs__actions .anc-button--ghost { color: var(--anc-color-parchment-light); border-color: var(--anc-color-sunlight); }
+.anc-notifs__empty { margin: 0; padding: var(--anc-space-lg) var(--anc-space-md); color: var(--anc-color-ink-soft); text-align: center; }
+.anc-notifs__list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.anc-notif + .anc-notif { border-top: 2px dashed var(--anc-color-parchment-deep); }
+.anc-notif__button {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--anc-space-sm);
+  width: 100%;
+  min-height: var(--anc-tap);
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  border: 0;
+  background: transparent;
+  color: ${ink};
+  font: inherit;
+  text-align: left;
+}
+button.anc-notif__button { cursor: pointer; }
+button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -3px; }
+.anc-notif--unread .anc-notif__button {
+  background: linear-gradient(90deg, rgba(242, 179, 61, 0.28) 0%, rgba(255, 225, 125, 0.12) 100%);
+  box-shadow: inset 4px 0 0 var(--anc-color-sunlight);
+}
+.anc-notif__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-parchment-light);
+  box-shadow: 0 2px 0 ${ink};
+}
+.anc-notif--objection .anc-notif__icon { color: var(--anc-color-ember); }
+.anc-notif--reply .anc-notif__icon { color: var(--anc-color-sky); }
+.anc-notif--challenge .anc-notif__icon { color: var(--anc-color-plum); }
+.anc-notif__content { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.anc-notif__meta { display: flex; align-items: center; gap: var(--anc-space-xs); flex-wrap: wrap; }
+.anc-notif__dot {
+  padding: 0 4px;
+  border: 2px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: var(--anc-color-gold-bright);
+  font-family: var(--anc-font-pixel);
+  font-size: 0.6rem;
+  line-height: 16px;
+}
+.anc-notif__ago { font-family: var(--anc-font-numeric); font-size: 0.75rem; color: var(--anc-color-ink-soft); }
+.anc-notif__headline { font-weight: 800; overflow-wrap: anywhere; }
+.anc-notif__text { font-size: 0.88rem; color: var(--anc-color-ink-soft); overflow-wrap: anywhere; }
+@media (hover: hover) {
+  button.anc-notif__button:hover { background: var(--anc-color-parchment-light); }
+  .anc-notifs__actions .anc-button--ghost:hover:not(:disabled) { color: ${ink}; }
+}
+
+.anc-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(30, 23, 46, 0.6);
+}
+.anc-drawer {
+  width: 100%;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: anc-drawer-up 160ms steps(4) both;
+}
+.anc-drawer > .anc-notifs { max-height: 100%; border-radius: var(--anc-radius-md) var(--anc-radius-md) 0 0; box-shadow: 0 -4px 0 ${ink}; }
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-drawer-backdrop { align-items: stretch; justify-content: flex-end; }
+  .anc-drawer { width: 400px; max-height: none; padding: var(--anc-space-md); animation-name: anc-drawer-left; }
+  .anc-drawer > .anc-notifs { border-radius: var(--anc-radius-sm); box-shadow: 0 6px 0 ${ink}; }
+}
+@keyframes anc-drawer-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes anc-drawer-left { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.anc-challenge-alert {
+  position: fixed;
+  z-index: 55;
+  left: var(--anc-space-sm);
+  right: var(--anc-space-sm);
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--anc-space-sm);
+  padding: var(--anc-space-sm) var(--anc-space-md);
+  border: 3px solid ${ink};
+  border-radius: var(--anc-radius-sm);
+  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-parchment-light) 35%, var(--anc-color-parchment) 100%);
+  color: ${ink};
+  box-shadow: inset 0 0 0 2px var(--anc-color-sunlight), 0 4px 0 ${ink};
+  animation: anc-drawer-up 160ms steps(4) both;
+}
+.anc-challenge-alert__icon { flex: none; color: var(--anc-color-plum); }
+.anc-challenge-alert__content { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.anc-challenge-alert__headline { font-family: var(--anc-font-heading); font-weight: 800; overflow-wrap: anywhere; }
+.anc-challenge-alert__details { font-size: 0.85rem; color: var(--anc-color-ink-soft); }
+.anc-challenge-alert__actions { display: inline-flex; align-items: center; gap: var(--anc-space-xs); flex: none; }
+@media (min-width: ${breakpoints.tablet}px) {
+  .anc-challenge-alert { left: auto; right: var(--anc-space-md); bottom: auto; top: 76px; width: 380px; }
+}
+
+/* ==========================================================================
    Reduced Motion Accessibility
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
@@ -2532,6 +3309,8 @@ button.anc-skill-card {
     animation: none;
     filter: drop-shadow(1px 0 0 var(--anc-color-ex-gleam)) drop-shadow(-1px 0 0 var(--anc-color-ex-gleam));
   }
+  .anc-drawer,
+  .anc-challenge-alert,
   .anc-creature__sparkle::before,
   .anc-creature__sparkle::after,
   .anc-creature--anim-idle,
@@ -2539,6 +3318,7 @@ button.anc-skill-card {
   .anc-creature--anim-attack,
   .anc-vfx__burst,
   .anc-vfx__banner,
+  .anc-vfx__piece,
   .anc-mystery-card__shimmer,
   .anc-skill-card__ex-shimmer,
   .anc-skill-card__mystery-shimmer,

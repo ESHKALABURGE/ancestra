@@ -80,6 +80,32 @@ Each class is strong against one class and weak against one other. Together the 
 - **It changes damage only**, and it is the same in wild fights and against other players.
 - **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
 
+### 1.6 The story behind each class and each skill (#488)
+
+Each class file in `content/classes/` holds a short story of the ancestor in `theme`, and one origin for each of its 25 skills in `originStory`. An origin is one or two short sentences about a small moment in the ancestor's life. It is flavor only: `description` says what the skill does, and the origin never has to be read to play.
+
+**Each family of skills is a stage of the habit**, from its first day to its greatest:
+
+| Class | First day | | | | Legend (rare) |
+|---|---|---|---|---|---|
+| Emberoth | Spark | Ember | Flame | Furnace | Sun |
+| Gravorn | Pebble | Slate | Boulder | Cliff | Mountain |
+| Thalune | Dew | Stream | River | Tide | Ocean |
+| Zephyrn | Breath | Breeze | Gust | Gale | Storm |
+| Noctharn | Dusk | Shadow | Midnight | Venom | Eclipse |
+| Briaroth | Seed | Sprout | Vine | Bramble | Elderwood |
+
+**Rare skills lean towards legend.** Many of them tell how the habit brought part of the world to life, such as the first sunrise or the first sea, and those often begin with "They say", because nobody is sure.
+
+Rules for writing one:
+
+- Small and daily, never an epic battle. No other named people, no quests and no numbers.
+- It fits the skill: a skill that helps a friend comes from a moment of helping a friend.
+- The travelers are "they", because nobody knows more about them than their habit.
+- It is not taken from the folklore of any real place (`D-42`).
+
+The Wanderyn has no skills of its own, so it has no origins, only a class story: "Mixed. The seventh traveler helped all of the First Six and did something different every day, so nobody ever thought to count them. Their descendants still belong everywhere: they can do a little of everything and master none of it."
+
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
 Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
@@ -146,7 +172,7 @@ The bonus is on top of the numbers its class starts from (section 6.1). It grows
 | **Wanderyn** | None | - | - | - |
 
 - **The sizes differ on purpose.** A little Defense or Speed is worth more than the same amount of Attack or Health.
-- **Thalune's healing** goes to the most hurt creature on its team, itself included: the one with the smallest share of its health left. It is part of the class, not a skill. It counts health actually taken by a hit, so damage soaked up by a shield, damage beyond what defeats the target, and damage over time do not heal.
+- **Thalune's healing** goes to the most hurt creature on its team, itself included: the one with the smallest share of its health left. It is part of the class, not a skill. It counts health actually taken by a hit, so damage soaked up by a shield, damage beyond what defeats the target, and damage over time do not heal. The amount is rounded to the nearest whole number, so a very small hit heals nothing.
 - **Emberoth's burn comes from its skills, not from the class.** Its bonus stays Attack. When the skills are redesigned, more of Emberoth's should burn. **Burn is hot and fast:** big damage over 2 turns. **Noctharn's poison is small and long:** less damage each turn, for more turns. The exact numbers come with the skills.
 - **These are starting numbers**, to be tuned once the skills are final and people have played.
 
@@ -183,6 +209,7 @@ Nothing may happen outside the creature's own turn, apart from the start of the 
 - **A chance is rolled once per turn**, on a turn when the creature hits an enemy, including with the plain attack. Sweep and Flurry do not roll more often. After a Sweep, one of the enemies it hit is picked at random.
 - **Clear Water** goes to the most hurt creature on the team that has something to remove. If nobody does, nothing happens.
 - **Normal effect rules apply** (`docs/design/battle.md` section 7.3). The same effect does not stack: the stronger one stays.
+- **Venom Touch's poison has a strength of 12** over its 4 turns together, against 30 for an ordinary attack.
 - **Damage over time is not a hit**, so it never sets off a chance.
 - **These are starting numbers**, to be tuned after playing (#138).
 
@@ -245,13 +272,14 @@ Three effects wait longer, whatever the skill's rarity:
 
 Every creature has a small attack on one enemy that is always ready, so it is never left with nothing to do.
 
-- It is weaker than a normal attack skill.
+- It is called **"Plain attack"** on the screen.
+- It is weaker than a normal attack skill: a **strength of 15**, half of an ordinary skill.
 - It does not come from a body part, so it is not a gene, cannot be bred and has no EX version.
 
 ### 4.4 Not decided here
 
 - The extension each skill gets. Those are designed with the skills, starting with the first class (#46).
-- Exact strengths, including the plain attack. They depend on the damage formula (#28). The waits are starting numbers too, to be tuned after playing.
+- Exact strengths of the skills. They depend on the damage formula (#28). The waits are starting numbers too, to be tuned after playing.
 
 ## 5. How hard a wild creature is to capture (`docs/decisions/2026-12-27-capture-difficulty-levels.md`, settles #47)
 

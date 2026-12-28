@@ -1,9 +1,18 @@
+import { readFileSync } from "node:fs";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
+import briarothClass from "../../../../content/classes/briaroth.json";
+import emberothClass from "../../../../content/classes/emberoth.json";
+import gravornClass from "../../../../content/classes/gravorn.json";
+import noctharnClass from "../../../../content/classes/noctharn.json";
+import thaluneClass from "../../../../content/classes/thalune.json";
+import zephyrnClass from "../../../../content/classes/zephyrn.json";
 import type { api } from "../../../../convex/_generated/api";
-import { ALL_LOCKED, CollectionScreen, EMPTY_TEAM, teamAfterPress } from "./CollectionScreen";
+import { battleScreenCss } from "./battleScreenStyles";
+import { WANDERYN_CLASS_STORY } from "./classLore";
+import { ALL_LOCKED, CLASS_LORE, CollectionScreen, EMPTY_TEAM, lookupClassLore, teamAfterPress } from "./CollectionScreen";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -240,4 +249,169 @@ test("a locked creature says so with the level it needs, and cannot be added to 
   expect(words()).not.toContain("Locked");
   expect(button()).not.toMatch(/ disabled/);
   expect(words()).toContain(EMPTY_TEAM);
+});
+
+test("every real Ancestra class has official lineage lore without em dashes, and CreatureCard displays lore, stat chips, and full-text SkillCards", () => {
+  for (const [classId, lore] of Object.entries(CLASS_LORE)) {
+    expect(lookupClassLore(classId)).toBe(lore);
+    expect(lore).not.toContain("\u2014");
+  }
+  expect(lookupClassLore("made-up-class")).toBeNull();
+
+  const emberoth: Creature = {
+    ...madeUp,
+    classId: "emberoth",
+    className: "Emberoth",
+    parts: parts({
+      crown: {
+        skillId: "sunfire-halo",
+        skill: {
+          name: "Sunfire Halo",
+          effects: [{ effect: "sweep", strength: 22 }],
+          description: "Scorches all wild foes in a ring of sunlit flame.",
+        },
+      },
+      arms: {
+        skillId: "flame-whip",
+        ex: true,
+        exPoints: 100,
+        skill: {
+          name: "Flame Whip",
+          effects: [{ effect: "strike", strength: 30 }],
+          description: "Lashes one enemy with fire.",
+          exDescription: "Leaves a hotter burn.",
+        },
+      },
+    }),
+  };
+
+  serverSays([emberoth]);
+  const html = page();
+  const text = words();
+
+  // Official Fire lineage lore blurb rendered cleanly inside the card
+  expect(html).toContain('data-class-lore="emberoth"');
+  expect(text).toContain(CLASS_LORE.emberoth);
+
+  // Compact visual RPG stat chips (HP, ATK, DEF, SPD, LCK) rendered cleanly alongside accessible summary
+  expect(html).toContain('data-stat-chips="true"');
+  expect(html).toContain("anc-col-stat-chip--hp");
+  expect(html).toContain("anc-col-stat-chip--atk");
+  expect(html).toContain("anc-col-stat-chip--def");
+  expect(html).toContain("anc-col-stat-chip--spd");
+  expect(html).toContain("anc-col-stat-chip--luck");
+
+  // All 5 body parts render collectible root-class SkillCards with full readable plain-English text (not icons-only metrics)
+  expect(html).toContain('data-collection-skill-cards="true"');
+  expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
+  expect(html).toContain("anc-skill-card--inspector");
+  expect(html).toContain("anc-skill-card--emberoth");
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).not.toContain('data-has-metrics="true"');
+  expect(html).toContain("Scorches all wild foes in a ring of sunlit flame.");
+  expect(html).toContain("Lashes one enemy with fire. EX: Leaves a hotter burn.");
+  expect(text).not.toContain("\u2014");
+});
+
+test("Team screen shows updated class stories from content/classes/*.json, Wanderyn matching creatures.md 1.6, and separated skill origins (#501)", () => {
+  const firstSixFiles = [
+    emberothClass,
+    gravornClass,
+    thaluneClass,
+    zephyrnClass,
+    noctharnClass,
+    briarothClass,
+  ] as const;
+
+  for (const classFile of firstSixFiles) {
+    expect(CLASS_LORE[classFile.id as keyof typeof CLASS_LORE]).toBe(classFile.theme);
+    expect(lookupClassLore(classFile.id)).toBe(classFile.theme);
+  }
+
+  // Wanderyn story must match docs/design/creatures.md section 1.6 verbatim
+  const creaturesDoc = readFileSync(new URL("../../../../docs/design/creatures.md", import.meta.url), "utf8");
+  expect(creaturesDoc).toContain(`"${WANDERYN_CLASS_STORY}"`);
+  expect(CLASS_LORE.wanderyn).toBe(WANDERYN_CLASS_STORY);
+  expect(lookupClassLore("wanderyn")).toBe(WANDERYN_CLASS_STORY);
+
+  const sunfireHalo = emberothClass.skills.find((s) => s.id === "sunfire-halo")!;
+  const flameWhip = emberothClass.skills.find((s) => s.id === "flame-whip")!;
+  const serverOrigin = "Server-supplied origin story renders cleanly once #500 ships.";
+
+  const emberothWithOrigins: Creature = {
+    ...madeUp,
+    id: "creature-emberoth" as Creature["id"],
+    classId: "emberoth",
+    className: "Emberoth",
+    parts: parts({
+      crown: {
+        skillId: "sunfire-halo",
+        skill: {
+          name: "Sunfire Halo",
+          effects: [{ effect: "sweep", strength: 22 }],
+          description: sunfireHalo.description,
+          ...({ originStory: sunfireHalo.originStory } as object),
+        } as NonNullable<Part["skill"]>,
+      },
+      eyes: {
+        skillId: "spark-glance",
+        skill: {
+          name: "Spark Glance",
+          effects: [{ effect: "strike", strength: 19 }],
+          description: "A sharp look throws a spark at one enemy.",
+          ...({ originStory: serverOrigin } as object),
+        } as NonNullable<Part["skill"]>,
+      },
+      // Canonical skill whose server payload omits originStory must NOT fabricate or leak one client-side (D-75)
+      arms: {
+        skillId: "flame-whip",
+        skill: {
+          name: "Flame Whip",
+          effects: [{ effect: "strike", strength: 30 }],
+          description: flameWhip.description,
+        },
+      },
+    }),
+  };
+
+  const wanderynCreature: Creature = {
+    ...madeUp,
+    id: "creature-wanderyn" as Creature["id"],
+    classId: "wanderyn",
+    className: "Wanderyn",
+    matchingParts: 0,
+    purity: 0,
+    parts: parts(),
+  };
+
+  serverSays([emberothWithOrigins, wanderynCreature]);
+  const html = page();
+  const text = words();
+
+  // Updated class stories (Emberoth from emberoth.json + Wanderyn from creatures.md 1.6)
+  expect(html).toContain('data-class-lore="emberoth"');
+  expect(text).toContain("Ancestral Story");
+  expect(text).toContain(emberothClass.theme);
+  expect(html).toContain('data-class-lore="wanderyn"');
+  expect(text).toContain(WANDERYN_CLASS_STORY);
+
+  // Large lore SkillCards show server-sent origin separated from mechanical description
+  expect(html).toContain('data-card-mode="lore"');
+  expect(html).toContain('data-skill-origin="true"');
+  expect(html).toContain(`<span class="anc-skill-card__origin-text">${sunfireHalo.originStory}</span>`);
+  expect(html).toContain(`<span class="anc-skill-card__origin-text">${serverOrigin}</span>`);
+  expect(html.indexOf(sunfireHalo.description)).toBeLessThan(html.indexOf(sunfireHalo.originStory));
+
+  // Skills without server-sent originStory (even canonical skills like flame-whip) never render or leak origin text
+  expect(html).not.toContain(flameWhip.originStory);
+  expect(html.match(/data-skill-origin="true"/g)).toHaveLength(2);
+
+  // Team phone layout defaults to single full-width column below 540px, with unified auto-height cards, strict 4:3 artwork, snug origin text, and non-overlapping footer
+  expect(battleScreenCss).toContain(".anc-col-parts {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);");
+  expect(battleScreenCss).toContain("flex: 1 0 auto;\n  height: auto !important;\n  max-height: none !important;");
+  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__art {\n  flex: 0 0 auto;\n  aspect-ratio: 4 / 3;\n  width: 100%;\n  height: auto;\n  min-height: 0;");
+  expect(battleScreenCss).toContain(".anc-col-part__card .anc-skill-card__origin {\n  flex: 0 0 auto;\n}");
+  expect(battleScreenCss).toContain(".anc-col-card__footer {\n  margin: 12px 0 0;");
+  expect(text).not.toContain("\u2014");
 });

@@ -1,6 +1,7 @@
-// 6-Element Root-Class Battle VFX Engine (#207).
-// Pure $0-cost integer-snapped 16-bit HTML5 Canvas + pixelated CSS particle engine.
-// Always tied strictly to the *skill's* rootClassId (e.g. a Thalune casting a Noctharn skill fires Noctharn shadow-venom).
+// Clean, Smooth Cartoon Cel-Shaded 13-Effect Battle Animation Engine (#537, #207).
+// Keyed strictly to the 13 generic battle effects in docs/design/battle.md section 7.1 (100% Season 1 Seed-proof).
+// Uses crisp anti-aliased SVG + CSS cel-shaded impact graphics (stroke="#1E172E", 2-tone cel fills, subtle class
+// accent tinting on damage effects only) with full backward compatibility for existing SkillVfxProps & helpers.
 import { useEffect, useRef } from "react";
 import type { RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
@@ -8,20 +9,65 @@ import { PixelIcon } from "./PixelIcon";
 
 export type VfxDirection = "to-right" | "to-left";
 
+/** Canonical 13 generic battle effect types from docs/design/battle.md section 7.1. */
+export const BATTLE_EFFECT_TYPES = [
+  "strike",
+  "sweep",
+  "flurry",
+  "heal",
+  "shield",
+  "recovery",
+  "dot",
+  "stun",
+  "provoke",
+  "speed",
+  "invisible",
+  "cleanse",
+  "empowerExpose",
+] as const;
+
+export type BattleEffectType = (typeof BATTLE_EFFECT_TYPES)[number];
+
+/** Minimal structural shape matching server-provided SkillEffect entries without coupling ui-kit to game rules. */
+export interface BattleEffectDescriptor {
+  readonly effect: string;
+  readonly kind?: string;
+  readonly direction?: string;
+}
+
+/** Minimal structural shape for inferring a visible cast's effect from server BattleEvent entries. */
+export interface BattleEventEffectHint {
+  readonly type: string;
+  readonly targetId?: string | null;
+  readonly effect?: string;
+  readonly reason?: string;
+  readonly skillId?: string | null;
+}
+
+/** Normalized battle effect type plus optional sub-kind ("burn", "poison", "dot", "speedUp", "speedDown", "empower", "expose"). */
+export interface ResolvedBattleEffect {
+  readonly effectType: BattleEffectType;
+  readonly effectKind?: string;
+}
+
 export interface SkillVfxProps {
-  /** Root class of the SKILL being cast (drives the elemental palette and particle geometry). */
+  /** Root class of the SKILL being cast (used for subtle accent tinting on damage effects & callout emblem). */
   rootClassId: RootClassId;
   /** Whether the VFX burst is currently playing. */
   active: boolean;
-  /** Travel direction across the battle arena. Defaults to "to-right" (player -> wild). */
+  /** Travel direction across the battle arena. Defaults to "to-right" (player -> wild/opponent). */
   direction?: VfxDirection;
-  /** Optional skill name shown in a crisp 16-bit battle callout ribbon during the cast. */
+  /** Generic battle effect type from docs/design/battle.md section 7.1. Defaults to "strike". */
+  effectType?: BattleEffectType;
+  /** Optional effect sub-kind ("burn", "poison", "speedUp", "speedDown", "empower", "expose"). */
+  effectKind?: string;
+  /** Optional skill name shown in a crisp battle callout ribbon during the cast. */
   skillName?: string;
-  /** Rare (tier 3) skill: increases particle density and adds an impact shockwave ring. */
+  /** Rare (tier 3) skill: adds a clean expanding outer cel impact ring. */
   rare?: boolean;
-  /** EX gene skill: adds golden-prismatic pixel sparkles and gilded ribbon flare. */
+  /** EX gene skill: adds crisp golden cel sparkles and gilded callout flare. */
   ex?: boolean;
-  /** Optional callback fired once the burst animation finishes (~760ms). */
+  /** Optional callback fired once the burst animation finishes (~1000ms). */
   onComplete?: () => void;
   className?: string;
 }
@@ -37,7 +83,7 @@ export interface ElementVfxConfig {
   spark: string;
 }
 
-/** Canonical elemental palettes & particle motifs for the First Six root classes. */
+/** Canonical elemental palettes for the First Six root classes (used for subtle damage accent tinting). */
 export const ELEMENT_VFX_CONFIG: Record<RootClassId, ElementVfxConfig> = {
   emberoth: {
     id: "emberoth",
@@ -115,9 +161,12 @@ export interface VfxParticle {
 
 export const VFX_CANVAS_WIDTH = 160;
 export const VFX_CANVAS_HEIGHT = 96;
-export const VFX_DURATION_MS = 760;
+export const VFX_DURATION_MS = 1000;
 
-/** Deterministic PRNG so burst patterns stay crisp and testable. */
+const VFX_REDUCED_MOTION_MS = 260;
+const INK = "#1E172E";
+
+/** Deterministic PRNG kept for backward compatibility with `createVfxParticles`. */
 function makeRng(seedStr: string): () => number {
   let state = 2166136261;
   for (let i = 0; i < seedStr.length; i += 1) {
@@ -132,13 +181,16 @@ function makeRng(seedStr: string): () => number {
   };
 }
 
-/** Generates the initial burst particle set for a given root class, direction, and rarity/EX modifiers. */
+/**
+ * Generates deterministic burst particles for a given root class, direction, and rarity/EX modifiers.
+ * Preserved for backward compatibility with existing consumers and unit tests.
+ */
 export function createVfxParticles(
   rootClassId: RootClassId,
   direction: VfxDirection,
   options?: { rare?: boolean; ex?: boolean; seed?: string },
 ): VfxParticle[] {
-  const cfg = ELEMENT_VFX_CONFIG[rootClassId];
+  const cfg = ELEMENT_VFX_CONFIG[rootClassId] ?? ELEMENT_VFX_CONFIG.emberoth;
   const rare = options?.rare ?? false;
   const ex = options?.ex ?? false;
   const dir = direction === "to-right" ? 1 : -1;
@@ -192,290 +244,1056 @@ export function createVfxParticles(
   return particles;
 }
 
-function drawPixelStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
-  const x = Math.round(cx);
-  const y = Math.round(cy);
-  ctx.fillStyle = color;
-  ctx.fillRect(x - r, y, r * 2 + 1, 1);
-  ctx.fillRect(x, y - r, 1, r * 2 + 1);
-  if (r >= 3) {
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(x, y, 1, 1);
+/** Maps a single server effect name or EffectKind string onto one of the 13 generic battle effects. */
+export function resolveBattleEffectFromKind(kind?: string | null): ResolvedBattleEffect {
+  switch (kind) {
+    case "strike":
+      return { effectType: "strike" };
+    case "sweep":
+      return { effectType: "sweep" };
+    case "flurry":
+      return { effectType: "flurry" };
+    case "heal":
+      return { effectType: "heal" };
+    case "shield":
+      return { effectType: "shield" };
+    case "recovery":
+      return { effectType: "recovery" };
+    case "burn":
+      return { effectType: "dot", effectKind: "burn" };
+    case "poison":
+      return { effectType: "dot", effectKind: "poison" };
+    case "dot":
+    case "damageOverTime":
+      return { effectType: "dot", effectKind: "dot" };
+    case "stun":
+      return { effectType: "stun" };
+    case "provoke":
+      return { effectType: "provoke" };
+    case "speedUp":
+    case "speed":
+      return { effectType: "speed", effectKind: "speedUp" };
+    case "speedDown":
+      return { effectType: "speed", effectKind: "speedDown" };
+    case "invisible":
+      return { effectType: "invisible" };
+    case "cleanse":
+      return { effectType: "cleanse" };
+    case "empower":
+    case "empowerExpose":
+      return { effectType: "empowerExpose", effectKind: "empower" };
+    case "expose":
+      return { effectType: "empowerExpose", effectKind: "expose" };
+    default:
+      return { effectType: "strike" };
   }
 }
 
-/** Draws one integer-snapped 16-bit VFX frame at normalized progress `t` in [0, 1]. */
-function drawVfxFrame(
-  ctx: CanvasRenderingContext2D,
-  rootClassId: RootClassId,
-  direction: VfxDirection,
-  t: number,
-  particles: readonly VfxParticle[],
-  rare: boolean,
-  ex: boolean,
-) {
-  const cfg = ELEMENT_VFX_CONFIG[rootClassId];
-  const dir = direction === "to-right" ? 1 : -1;
-  const startX = direction === "to-right" ? 18 : VFX_CANVAS_WIDTH - 18;
-  const endX = direction === "to-right" ? VFX_CANVAS_WIDTH - 22 : 22;
-  const travel = Math.min(1, t / 0.68);
-  const impact = t > 0.55 ? (t - 0.55) / 0.45 : 0;
-  const headX = Math.round(startX + (endX - startX) * travel);
-  const midY = Math.round(VFX_CANVAS_HEIGHT / 2);
-
-  ctx.clearRect(0, 0, VFX_CANVAS_WIDTH, VFX_CANVAS_HEIGHT);
-
-  // 1. Class-specific primary elemental geometry
-  if (cfg.motif === "fireball") {
-    // Blazing pixel fireball core + trailing flame tongues
-    const radius = rare ? 13 : 10;
-    for (let k = 4; k >= 0; k -= 1) {
-      const tx = Math.round(headX - dir * k * 7);
-      const ty = Math.round(midY + Math.sin(t * 18 + k) * 4);
-      const r = Math.max(3, radius - k * 2);
-      ctx.fillStyle = k === 0 ? "#1E172E" : cfg.deep;
-      ctx.fillRect(tx - r - 1, ty - r - 1, (r + 1) * 2, (r + 1) * 2);
-      ctx.fillStyle = k <= 1 ? cfg.primary : cfg.secondary;
-      ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
-      ctx.fillStyle = k === 0 ? cfg.highlight : cfg.secondary;
-      ctx.fillRect(tx - Math.floor(r * 0.5), ty - Math.floor(r * 0.5), Math.max(2, r), Math.max(2, r));
+function mapSingleDescriptor(entry: BattleEffectDescriptor): ResolvedBattleEffect | null {
+  switch (entry.effect) {
+    case "strike":
+      return { effectType: "strike" };
+    case "sweep":
+      return { effectType: "sweep" };
+    case "flurry":
+      return { effectType: "flurry" };
+    case "heal":
+      return { effectType: "heal" };
+    case "shield":
+      return { effectType: "shield" };
+    case "recovery":
+      return { effectType: "recovery" };
+    case "damageOverTime":
+    case "dot": {
+      const kind = entry.kind === "burn" ? "burn" : entry.kind === "poison" ? "poison" : "dot";
+      return { effectType: "dot", effectKind: kind };
     }
-  } else if (cfg.motif === "boulder") {
-    // Tumbling stone boulders + ground shockwave pillars
-    for (let b = 0; b < 3; b += 1) {
-      const bx = Math.round(headX - dir * b * 14);
-      const arc = Math.round(-Math.sin(travel * Math.PI) * 18 + b * 6);
-      const by = midY + arc;
-      const sz = (rare ? 11 : 9) - b * 2;
-      ctx.fillStyle = "#1E172E";
-      ctx.fillRect(bx - sz - 1, by - sz - 1, sz * 2 + 2, sz * 2 + 2);
-      ctx.fillStyle = cfg.deep;
-      ctx.fillRect(bx - sz, by - sz, sz * 2, sz * 2);
-      ctx.fillStyle = cfg.primary;
-      ctx.fillRect(bx - sz, by - sz, sz * 2 - 2, sz * 2 - 3);
-      ctx.fillStyle = cfg.highlight;
-      ctx.fillRect(bx - sz + 1, by - sz + 1, Math.max(2, sz - 2), 3);
+    case "burn":
+      return { effectType: "dot", effectKind: "burn" };
+    case "poison":
+      return { effectType: "dot", effectKind: "poison" };
+    case "stun":
+      return { effectType: "stun" };
+    case "provoke":
+      return { effectType: "provoke" };
+    case "speed": {
+      const isDown = entry.direction === "down" || entry.kind === "speedDown" || entry.kind === "down";
+      return { effectType: "speed", effectKind: isDown ? "speedDown" : "speedUp" };
     }
-    // Shockwave slab on impact
-    if (impact > 0) {
-      const w = Math.round(impact * 36);
-      ctx.fillStyle = cfg.secondary;
-      ctx.fillRect(Math.round(endX - w / 2), midY + 18, w, 4);
-      ctx.fillStyle = cfg.highlight;
-      ctx.fillRect(Math.round(endX - w / 3), midY + 15, Math.round((w * 2) / 3), 3);
+    case "speedUp":
+      return { effectType: "speed", effectKind: "speedUp" };
+    case "speedDown":
+      return { effectType: "speed", effectKind: "speedDown" };
+    case "invisible":
+      return { effectType: "invisible" };
+    case "cleanse":
+      return { effectType: "cleanse" };
+    case "empowerExpose": {
+      const isExpose = entry.kind === "expose";
+      return { effectType: "empowerExpose", effectKind: isExpose ? "expose" : "empower" };
     }
-  } else if (cfg.motif === "tidal") {
-    // Surging turquoise tidal wave crest + foam
-    for (let col = 0; col < 10; col += 1) {
-      const wx = Math.round(headX - dir * col * 6);
-      const waveH = Math.max(4, Math.round((rare ? 26 : 20) - col * 2 + Math.sin(t * 14 + col) * 4));
-      const topY = midY + 14 - waveH;
-      ctx.fillStyle = "#1E172E";
-      ctx.fillRect(wx - 4, topY - 1, 8, waveH + 2);
-      ctx.fillStyle = col < 3 ? cfg.secondary : cfg.primary;
-      ctx.fillRect(wx - 3, topY, 6, waveH);
-      ctx.fillStyle = cfg.highlight;
-      ctx.fillRect(wx - 3, topY, 6, 3);
-    }
-  } else if (cfg.motif === "windslash") {
-    // Razor cyan-silver wind crescents + speed lines
-    for (let s = 0; s < 5; s += 1) {
-      const sy = Math.round(18 + s * 15);
-      const sx = Math.round(headX - dir * ((s * 13) % 34));
-      const len = rare ? 34 : 24;
-      ctx.fillStyle = s % 2 === 0 ? cfg.highlight : cfg.secondary;
-      ctx.fillRect(dir > 0 ? sx - len : sx, sy, len, 2);
-    }
-    // Twin wind crescents
-    for (let c = 0; c < 2; c += 1) {
-      const cx = Math.round(headX - dir * c * 14);
-      const cy = midY + (c === 0 ? -6 : 8);
-      for (let dy = -12; dy <= 12; dy += 2) {
-        const bend = Math.round((dy * dy) / 24) * -dir;
-        ctx.fillStyle = cfg.primary;
-        ctx.fillRect(cx + bend - 2, cy + dy, 5, 2);
-        ctx.fillStyle = cfg.highlight;
-        ctx.fillRect(cx + bend, cy + dy, 2, 2);
-      }
-    }
-  } else if (cfg.motif === "shadowvenom") {
-    // Wicked Noctharn violet shadow-venom slashes + dark crescent orbs
-    for (let o = 0; o < 3; o += 1) {
-      const angle = t * 10 + o * 2.1;
-      const ox = Math.round(headX - dir * o * 10 + Math.cos(angle) * 8);
-      const oy = Math.round(midY + Math.sin(angle) * 14);
-      ctx.fillStyle = "#1E172E";
-      ctx.fillRect(ox - 5, oy - 5, 10, 10);
-      ctx.fillStyle = cfg.primary;
-      ctx.fillRect(ox - 4, oy - 4, 8, 8);
-      ctx.fillStyle = o === 0 ? cfg.spark : cfg.secondary;
-      ctx.fillRect(ox - 2, oy - 2, 4, 4);
-    }
-    // Diagonal violet X-slash at target on impact
-    if (impact > 0.05) {
-      const span = Math.round(Math.min(1, impact * 1.6) * (rare ? 26 : 20));
-      for (let i = -span; i <= span; i += 2) {
-        ctx.fillStyle = cfg.deep;
-        ctx.fillRect(endX + i - 2, midY + i - 2, 5, 5);
-        ctx.fillRect(endX + i - 2, midY - i - 2, 5, 5);
-        ctx.fillStyle = cfg.secondary;
-        ctx.fillRect(endX + i - 1, midY + i - 1, 3, 3);
-        ctx.fillRect(endX + i - 1, midY - i - 1, 3, 3);
-        ctx.fillStyle = cfg.highlight;
-        ctx.fillRect(endX + i, midY + i, 1, 1);
-      }
-    }
-  } else if (cfg.motif === "thornyvine") {
-    // Lashing thorny emerald pixel vines weaving across the arena
-    const steps = Math.max(2, Math.round(travel * 28));
-    for (let i = 0; i <= steps; i += 1) {
-      const frac = i / 28;
-      const vx = Math.round(startX + (endX - startX) * frac);
-      const vy = Math.round(midY + Math.sin(frac * Math.PI * 3.5 + t * 8) * 14);
-      ctx.fillStyle = "#1E172E";
-      ctx.fillRect(vx - 3, vy - 3, 6, 6);
-      ctx.fillStyle = i % 3 === 0 ? cfg.secondary : cfg.primary;
-      ctx.fillRect(vx - 2, vy - 2, 4, 4);
-      if (i % 4 === 0) {
-        // Pixel thorn spike
-        ctx.fillStyle = cfg.highlight;
-        ctx.fillRect(vx - 1, vy - 5, 2, 3);
-        ctx.fillStyle = cfg.spark;
-        ctx.fillRect(vx + 1, vy + 3, 2, 2);
-      }
-    }
-  }
-
-  // 2. Impact shockwave ring (stronger on rare & EX)
-  if (impact > 0 && impact < 0.95) {
-    const ringR = Math.round(6 + impact * (rare || ex ? 32 : 22));
-    ctx.fillStyle = ex ? "#FFD84D" : cfg.highlight;
-    for (let a = 0; a < 16; a += 1) {
-      const rad = (a / 16) * Math.PI * 2;
-      const rx = Math.round(endX + Math.cos(rad) * ringR);
-      const ry = Math.round(midY + Math.sin(rad) * ringR);
-      ctx.fillRect(rx - 1, ry - 1, 3, 3);
-    }
-  }
-
-  // 3. Pixel particles (elemental + EX golden prismatic stars)
-  const frames = t * 28;
-  for (const p of particles) {
-    if (t > p.maxLife) continue;
-    const px = Math.round(p.x + p.vx * frames);
-    const py = Math.round(p.y + p.vy * frames + (cfg.motif === "boulder" ? frames * frames * 0.06 : 0));
-    if (p.kind === "star") {
-      drawPixelStar(ctx, px, py, p.size, p.color);
-    } else if (p.kind === "slash") {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(px - 3, py, 7, 2);
-    } else {
-      ctx.fillStyle = "#1E172E";
-      ctx.fillRect(px - 1, py - 1, p.size + 2, p.size + 2);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(px, py, p.size, p.size);
-    }
+    case "empower":
+      return { effectType: "empowerExpose", effectKind: "empower" };
+    case "expose":
+      return { effectType: "empowerExpose", effectKind: "expose" };
+    default:
+      return null;
   }
 }
 
 /**
- * 6-Element Root-Class Battle VFX overlay (#207).
- * Mount over a battle stage; toggle `active={true}` with the cast skill's `rootClassId` to fire an unmistakable 16-bit burst.
+ * Picks the primary battle effect (from the 13 generic effects in docs/design/battle.md section 7.1)
+ * from a server-provided skill `effects` list. Defaults cleanly to `{ effectType: "strike" }`.
+ */
+export function resolvePrimaryBattleEffect(
+  effects?: readonly BattleEffectDescriptor[] | null,
+): ResolvedBattleEffect {
+  if (!effects || effects.length === 0) {
+    return { effectType: "strike" };
+  }
+  for (const entry of effects) {
+    const resolved = mapSingleDescriptor(entry);
+    if (resolved) return resolved;
+  }
+  return { effectType: "strike" };
+}
+
+/**
+ * Infers a generic battle effect from visible follow-up BattleEvents for a single cast beat
+ * when a skill's own card data is hidden or unavailable. Defaults cleanly to `"strike"`.
+ */
+export function resolveBattleEffectFromEvents(
+  events: readonly BattleEventEffectHint[],
+  skillId?: string,
+): ResolvedBattleEffect {
+  let damageCount = 0;
+  const damageTargets = new Set<string>();
+  let fallbackEffect: ResolvedBattleEffect | null = null;
+
+  for (const event of events) {
+    if (event.type === "skillUsed") break;
+    if (skillId && event.skillId !== undefined && event.skillId !== null && event.skillId !== skillId) {
+      continue;
+    }
+    if (event.type === "damage") {
+      damageCount += 1;
+      if (event.targetId) damageTargets.add(event.targetId);
+      continue;
+    }
+    if (fallbackEffect !== null) continue;
+    if (event.type === "heal") {
+      fallbackEffect = { effectType: "heal" };
+    } else if (event.type === "effectRemoved" && event.reason === "cleansed") {
+      fallbackEffect = { effectType: "cleanse" };
+    } else if (
+      (event.type === "effectApplied" || event.type === "effectRefreshed" || event.type === "effectDidNothing") &&
+      event.effect
+    ) {
+      fallbackEffect = resolveBattleEffectFromKind(event.effect);
+    }
+  }
+
+  if (damageCount >= 2 && damageTargets.size <= 1) {
+    return { effectType: "flurry" };
+  }
+  if (damageTargets.size >= 2) {
+    return { effectType: "sweep" };
+  }
+  if (damageCount === 1) {
+    return { effectType: "strike" };
+  }
+  return fallbackEffect ?? { effectType: "strike" };
+}
+
+function normalizeEffectProps(effectType?: BattleEffectType, effectKind?: string): ResolvedBattleEffect {
+  const type: BattleEffectType = effectType ?? "strike";
+  if (type === "dot") {
+    const kind = effectKind === "burn" ? "burn" : effectKind === "poison" ? "poison" : "dot";
+    return { effectType: "dot", effectKind: kind };
+  }
+  if (type === "speed") {
+    const kind = effectKind === "speedDown" || effectKind === "down" ? "speedDown" : "speedUp";
+    return { effectType: "speed", effectKind: kind };
+  }
+  if (type === "empowerExpose") {
+    const kind = effectKind === "expose" ? "expose" : "empower";
+    return { effectType: "empowerExpose", effectKind: kind };
+  }
+  return { effectType: type };
+}
+
+/** 5-point star polygon path centered at (cx, cy) for crisp cartoon cel impact stars. */
+function star5Path(cxPos: number, cyPos: number, outerR: number, innerR: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const x = +(cxPos + Math.cos(angle) * r).toFixed(1);
+    const y = +(cyPos + Math.sin(angle) * r).toFixed(1);
+    pts.push(`${i === 0 ? "M" : "L"}${x} ${y}`);
+  }
+  return `${pts.join(" ")} Z`;
+}
+
+/** 4-point cartoon cel sparkle path centered at (cx, cy). */
+function sparkle4Path(cxPos: number, cyPos: number, outerR: number, innerR: number): string {
+  return [
+    `M${cxPos} ${cyPos - outerR}`,
+    `L${cxPos + innerR} ${cyPos - innerR}`,
+    `L${cxPos + outerR} ${cyPos}`,
+    `L${cxPos + innerR} ${cyPos + innerR}`,
+    `L${cxPos} ${cyPos + outerR}`,
+    `L${cxPos - innerR} ${cyPos + innerR}`,
+    `L${cxPos - outerR} ${cyPos}`,
+    `L${cxPos - innerR} ${cyPos - innerR}`,
+    "Z",
+  ].join(" ");
+}
+
+/** Rounded plus-cross path centered at (cx, cy) for clean cel-shaded heal symbols. */
+function plusCrossPath(cxPos: number, cyPos: number, arm: number, halfThickness: number): string {
+  const t = halfThickness;
+  const a = arm;
+  return [
+    `M${cxPos - t} ${cyPos - a}`,
+    `H${cxPos + t}`,
+    `V${cyPos - t}`,
+    `H${cxPos + a}`,
+    `V${cyPos + t}`,
+    `H${cxPos + t}`,
+    `V${cyPos + a}`,
+    `H${cxPos - t}`,
+    `V${cyPos + t}`,
+    `H${cxPos - a}`,
+    `V${cyPos - t}`,
+    `H${cxPos - t}`,
+    "Z",
+  ].join(" ");
+}
+
+function renderEffectGeometry(
+  resolved: ResolvedBattleEffect,
+  cfg: ElementVfxConfig,
+) {
+  const { effectType, effectKind } = resolved;
+
+  switch (effectType) {
+    case "strike":
+      return (
+        <g data-effect-shape="strike">
+          <g className="anc-vfx__piece anc-vfx__anim-slash">
+            <path
+              d="M 56 116 Q 108 62 184 28 Q 134 86 68 122 Q 58 122 56 116 Z"
+              fill={cfg.primary}
+              stroke={INK}
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 78 104 Q 114 68 168 38 Q 132 76 84 108 Z"
+              fill="#FFFDF5"
+              stroke={cfg.highlight}
+              strokeWidth="1"
+              strokeLinejoin="round"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-pop">
+            <path
+              d={sparkle4Path(132, 68, 22, 6.5)}
+              fill="#FFFDF5"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d={sparkle4Path(132, 68, 12, 4)} fill={cfg.secondary} />
+            <circle cx="172" cy="52" r="4" fill={cfg.highlight} stroke={INK} strokeWidth="2" />
+            <circle cx="152" cy="96" r="3.2" fill={cfg.secondary} stroke={INK} strokeWidth="1.8" />
+          </g>
+        </g>
+      );
+
+    case "sweep":
+      return (
+        <g data-effect-shape="sweep">
+          <g className="anc-vfx__piece anc-vfx__anim-sweep">
+            <path
+              d="M 26 98 Q 118 28 214 60 Q 134 58 42 110 Q 30 108 26 98 Z"
+              fill={cfg.primary}
+              stroke={INK}
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 44 92 Q 120 40 198 60 Q 128 54 54 98 Z"
+              fill="#FFFDF5"
+              opacity="0.92"
+            />
+            <path
+              d="M 50 112 Q 124 68 194 86 Q 128 82 60 118 Z"
+              fill={cfg.secondary}
+              stroke={INK}
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 40 66 Q 64 54 88 50"
+              fill="none"
+              stroke={cfg.highlight}
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 162 100 Q 186 96 206 90"
+              fill="none"
+              stroke={cfg.highlight}
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+      );
+
+    case "flurry":
+      return (
+        <g data-effect-shape="flurry">
+          <g className="anc-vfx__piece anc-vfx__anim-flurry anc-vfx__anim-flurry--1">
+            <path
+              d="M 60 44 Q 94 58 130 84 Q 92 72 56 54 Z"
+              fill={cfg.primary}
+              stroke={INK}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <path d="M 70 50 Q 96 62 120 78 Q 92 68 66 54 Z" fill="#FFFDF5" />
+            <circle cx="96" cy="64" r="3.5" fill={cfg.secondary} stroke={INK} strokeWidth="2" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-flurry anc-vfx__anim-flurry--2">
+            <path
+              d="M 180 42 Q 146 66 108 92 Q 140 58 174 36 Z"
+              fill={cfg.secondary}
+              stroke={INK}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <path d="M 170 46 Q 144 64 118 82 Q 142 58 166 42 Z" fill="#FFFDF5" />
+            <circle cx="144" cy="64" r="3.5" fill={cfg.highlight} stroke={INK} strokeWidth="2" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-flurry anc-vfx__anim-flurry--3">
+            <path
+              d="M 72 110 Q 118 82 172 56 Q 124 94 80 116 Z"
+              fill={cfg.primary}
+              stroke={INK}
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            <path d="M 86 104 Q 120 82 158 64 Q 124 90 92 108 Z" fill="#FFFDF5" />
+            <path
+              d={sparkle4Path(124, 84, 13, 4)}
+              fill="#FFFDF5"
+              stroke={INK}
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+      );
+
+    case "heal":
+      return (
+        <g data-effect-shape="heal">
+          <g className="anc-vfx__piece anc-vfx__anim-ring">
+            <ellipse
+              cx="120"
+              cy="98"
+              rx="58"
+              ry="17"
+              fill="#5CE08A"
+              fillOpacity="0.26"
+              stroke="#FFE17D"
+              strokeWidth="3"
+            />
+            <ellipse
+              cx="120"
+              cy="98"
+              rx="42"
+              ry="11"
+              fill="none"
+              stroke="#B7FFD0"
+              strokeWidth="2"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise">
+            <path
+              d={plusCrossPath(120, 68, 20, 6.5)}
+              fill="#45D47E"
+              stroke={INK}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <rect x="116" y="51" width="8" height="10" rx="2" fill="#DCFFE8" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-1">
+            <path
+              d={plusCrossPath(78, 84, 13, 4.5)}
+              fill="#6CE89A"
+              stroke={INK}
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <circle cx="96" cy="48" r="3.5" fill="#FFE17D" stroke={INK} strokeWidth="1.8" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-2">
+            <path
+              d={plusCrossPath(162, 78, 14, 4.8)}
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <circle cx="148" cy="46" r="3" fill="#DCFFE8" stroke={INK} strokeWidth="1.8" />
+          </g>
+        </g>
+      );
+
+    case "shield":
+      return (
+        <g data-effect-shape="shield">
+          <g className="anc-vfx__piece anc-vfx__anim-ring">
+            <polygon
+              points="120,20 174,46 174,102 120,128 66,102 66,46"
+              fill="none"
+              stroke="#A6E6FF"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-shield">
+            <path
+              d="M 120 28 L 164 50 L 160 94 Q 144 114 120 122 Q 96 114 80 94 L 76 50 Z"
+              fill="#5BC0F8"
+              fillOpacity="0.46"
+              stroke={INK}
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 120 35 L 157 54 L 154 91 Q 140 108 120 115 Q 100 108 86 91 L 83 54 Z"
+              fill="none"
+              stroke="#2C82C9"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 92 54 L 116 42 L 104 82 L 88 86 Z"
+              fill="#EEFAFF"
+              fillOpacity="0.82"
+            />
+            <path
+              d="M 124 44 L 136 48 L 122 86 L 112 82 Z"
+              fill="#EEFAFF"
+              fillOpacity="0.65"
+            />
+            <polygon
+              points="120,22 128,31 120,40 112,31"
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+      );
+
+    case "recovery":
+      return (
+        <g data-effect-shape="recovery">
+          <g className="anc-vfx__piece anc-vfx__anim-ring">
+            <ellipse
+              cx="120"
+              cy="98"
+              rx="56"
+              ry="15"
+              fill="#52D980"
+              fillOpacity="0.2"
+              stroke="#52D980"
+              strokeWidth="3.2"
+            />
+            <ellipse
+              cx="120"
+              cy="64"
+              rx="40"
+              ry="11"
+              fill="none"
+              stroke="#C8FFCE"
+              strokeWidth="2.5"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise">
+            <path
+              d="M 86 92 Q 62 74 74 52 Q 96 58 92 84 Z"
+              fill="#4AC96F"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d="M 76 58 Q 88 64 87 80 Q 74 74 76 58 Z" fill="#C2FF9E" />
+            <path d="M 86 88 Q 82 72 78 60" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-1">
+            <path
+              d="M 154 84 Q 178 66 166 44 Q 144 50 148 76 Z"
+              fill="#4AC96F"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d="M 164 50 Q 152 56 153 72 Q 166 66 164 50 Z" fill="#C2FF9E" />
+            <path d="M 154 80 Q 158 64 162 52" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+            <circle cx="120" cy="48" r="5" fill="#B8FFCA" stroke={INK} strokeWidth="2.2" />
+            <circle cx="104" cy="72" r="3.5" fill="#FFE17D" stroke={INK} strokeWidth="1.8" />
+            <circle cx="136" cy="64" r="3.5" fill="#6EE7A0" stroke={INK} strokeWidth="1.8" />
+          </g>
+        </g>
+      );
+
+    case "dot":
+      if (effectKind === "burn") {
+        return (
+          <g data-effect-shape="burn">
+            <g className="anc-vfx__piece anc-vfx__anim-rise">
+              <path
+                d="M 120 34 Q 144 58 138 86 Q 134 106 120 108 Q 104 106 102 86 Q 98 62 120 34 Z"
+                fill="#F06429"
+                stroke={INK}
+                strokeWidth="3.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 120 56 Q 132 72 128 92 Q 120 100 112 92 Q 108 72 120 56 Z"
+                fill="#FFD84D"
+              />
+              <circle cx="120" cy="84" r="5" fill="#FFF7CC" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-1">
+              <path
+                d="M 86 58 Q 100 74 96 92 Q 92 104 84 104 Q 74 102 74 90 Q 74 74 86 58 Z"
+                fill="#F06429"
+                stroke={INK}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <path d="M 86 72 Q 92 84 88 94 Q 82 96 80 90 Q 80 80 86 72 Z" fill="#FFD84D" />
+              <circle cx="98" cy="42" r="3.5" fill="#FFD84D" stroke={INK} strokeWidth="1.8" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-2">
+              <path
+                d="M 154 54 Q 168 72 164 90 Q 160 102 152 102 Q 142 100 142 88 Q 142 72 154 54 Z"
+                fill="#F06429"
+                stroke={INK}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              <path d="M 154 68 Q 160 80 156 90 Q 150 94 148 86 Q 148 76 154 68 Z" fill="#FFD84D" />
+              <circle cx="142" cy="36" r="3.5" fill="#FF9E3D" stroke={INK} strokeWidth="1.8" />
+            </g>
+          </g>
+        );
+      }
+
+      if (effectKind === "poison") {
+        return (
+          <g data-effect-shape="poison">
+            <g className="anc-vfx__piece anc-vfx__anim-rise">
+              <circle cx="118" cy="76" r="18" fill="#62D95B" stroke={INK} strokeWidth="3" />
+              <circle cx="112" cy="70" r="5" fill="#DCFFBA" />
+              <circle cx="152" cy="88" r="14" fill="#9B5DE5" stroke={INK} strokeWidth="2.8" />
+              <circle cx="147" cy="83" r="4" fill="#EAD6FF" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-1">
+              <circle cx="88" cy="64" r="13" fill="#9B5DE5" stroke={INK} strokeWidth="2.8" />
+              <circle cx="84" cy="59" r="3.8" fill="#EAD6FF" />
+              <circle cx="86" cy="96" r="9" fill="#4CC750" stroke={INK} strokeWidth="2.4" />
+              <circle cx="83" cy="93" r="2.6" fill="#DCFFBA" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-2">
+              <circle cx="148" cy="56" r="11" fill="#62D95B" stroke={INK} strokeWidth="2.6" />
+              <circle cx="144" cy="52" r="3.2" fill="#DCFFBA" />
+              <circle cx="124" cy="44" r="6" fill="#B57BFF" stroke={INK} strokeWidth="2.2" />
+            </g>
+          </g>
+        );
+      }
+
+      return (
+        <g data-effect-shape="dot">
+          <g className="anc-vfx__piece anc-vfx__anim-pulse">
+            <circle cx="120" cy="75" r="38" fill="none" stroke={INK} strokeWidth="10" />
+            <circle cx="120" cy="75" r="38" fill="none" stroke="#E86A33" strokeWidth="5.5" />
+            <circle cx="120" cy="75" r="25" fill="none" stroke="#FFD066" strokeWidth="3" strokeDasharray="8 6" />
+            <polygon points="120,26 127,40 113,40" fill="#FFD066" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="120,124 127,110 113,110" fill="#FFD066" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="70,75 84,68 84,82" fill="#FFD066" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="170,75 156,68 156,82" fill="#FFD066" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="120,63 132,75 120,87 108,75" fill="#E86A33" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+          </g>
+        </g>
+      );
+
+    case "stun":
+      return (
+        <g data-effect-shape="stun">
+          <g className="anc-vfx__piece anc-vfx__anim-orbit">
+            <ellipse
+              cx="120"
+              cy="74"
+              rx="54"
+              ry="20"
+              transform="rotate(-8 120 74)"
+              fill="none"
+              stroke={INK}
+              strokeWidth="5"
+              strokeDasharray="12 8"
+              opacity="0.45"
+            />
+            <ellipse
+              cx="120"
+              cy="74"
+              rx="54"
+              ry="20"
+              transform="rotate(-8 120 74)"
+              fill="none"
+              stroke="#FFE27A"
+              strokeWidth="3"
+              strokeDasharray="12 8"
+            />
+            <path
+              d={star5Path(120, 48, 16, 7.2)}
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d={star5Path(120, 48, 8, 3.8)} fill="#FFF9D6" />
+            <path
+              d={star5Path(74, 82, 13.5, 6)}
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <path d={star5Path(74, 82, 6.5, 3)} fill="#FFF9D6" />
+            <path
+              d={star5Path(166, 70, 14.5, 6.5)}
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <path d={star5Path(166, 70, 7, 3.2)} fill="#FFF9D6" />
+          </g>
+        </g>
+      );
+
+    case "provoke":
+      return (
+        <g data-effect-shape="provoke">
+          <g className="anc-vfx__piece anc-vfx__anim-ring">
+            <circle cx="120" cy="75" r="46" fill="none" stroke={INK} strokeWidth="8.5" />
+            <circle cx="120" cy="75" r="46" fill="none" stroke="#D94336" strokeWidth="4.5" />
+            <circle cx="120" cy="75" r="32" fill="none" stroke="#FFB830" strokeWidth="3.5" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-pulse">
+            <path
+              d="M 111 42 H 129 L 125 80 H 115 Z"
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            <path d="M 115 46 H 121 L 119 75 H 116 Z" fill="#FFF8D6" />
+            <circle cx="120" cy="95" r="7.5" fill="#E0463A" stroke={INK} strokeWidth="3" />
+            <circle cx="118" cy="93" r="2.5" fill="#FFD84D" />
+            <path d="M 80 42 L 90 52" stroke="#FFB830" strokeWidth="4" strokeLinecap="round" />
+            <path d="M 160 42 L 150 52" stroke="#FFB830" strokeWidth="4" strokeLinecap="round" />
+            <path d="M 80 108 L 90 98" stroke="#D94336" strokeWidth="4" strokeLinecap="round" />
+            <path d="M 160 108 L 150 98" stroke="#D94336" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </g>
+      );
+
+    case "speed":
+      if (effectKind === "speedDown") {
+        return (
+          <g data-effect-shape="speedDown">
+            <g className="anc-vfx__piece anc-vfx__anim-drop">
+              <path
+                d="M 76 42 Q 120 62 164 42 Q 120 76 76 42 Z"
+                fill="#9AB2D4"
+                stroke={INK}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-drop anc-vfx__delay-1">
+              <path
+                d="M 68 68 Q 120 92 172 68 Q 120 108 68 68 Z"
+                fill="#6C83A8"
+                stroke={INK}
+                strokeWidth="3.2"
+                strokeLinejoin="round"
+              />
+              <path d="M 92 78 Q 120 92 148 78 Q 120 98 92 78 Z" fill="#D9E6F7" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-drop anc-vfx__delay-2">
+              <path
+                d="M 82 98 Q 120 116 158 98 Q 120 130 82 98 Z"
+                fill="#52688C"
+                stroke={INK}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
+        );
+      }
+
+      return (
+        <g data-effect-shape="speedUp">
+          <g className="anc-vfx__piece anc-vfx__anim-dash">
+            <path
+              d="M 64 46 L 88 75 L 64 104 L 78 104 L 104 75 L 78 46 Z"
+              fill="#56DCF0"
+              stroke={INK}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-dash anc-vfx__delay-1">
+            <path
+              d="M 102 44 L 128 75 L 102 106 L 118 106 L 146 75 L 118 44 Z"
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            <path d="M 114 52 L 134 75 L 114 98 L 120 98 L 140 75 L 120 52 Z" fill="#FFF9D6" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-dash anc-vfx__delay-2">
+            <path
+              d="M 142 48 L 166 75 L 142 102 L 156 102 L 180 75 L 156 48 Z"
+              fill="#7CF0FF"
+              stroke={INK}
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <path d="M 46 46 H 74" stroke="#E8FDFF" strokeWidth="3" strokeLinecap="round" />
+            <path d="M 42 104 H 70" stroke="#FFE17D" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        </g>
+      );
+
+    case "invisible":
+      return (
+        <g data-effect-shape="invisible">
+          <g className="anc-vfx__piece anc-vfx__anim-veil">
+            <ellipse
+              cx="120"
+              cy="75"
+              rx="56"
+              ry="34"
+              fill="#E8E3FF"
+              fillOpacity="0.28"
+              stroke="#A89AD9"
+              strokeWidth="3"
+            />
+            <ellipse
+              cx="120"
+              cy="75"
+              rx="42"
+              ry="22"
+              transform="rotate(-14 120 75)"
+              fill="none"
+              stroke="#F7F5FF"
+              strokeWidth="3.5"
+              strokeOpacity="0.88"
+            />
+            <ellipse
+              cx="120"
+              cy="75"
+              rx="28"
+              ry="15"
+              transform="rotate(14 120 75)"
+              fill="none"
+              stroke={INK}
+              strokeWidth="2.4"
+              strokeOpacity="0.5"
+              strokeDasharray="10 6"
+            />
+            <path d={sparkle4Path(78, 56, 10, 3)} fill="#FFFFFF" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+            <path d={sparkle4Path(162, 60, 9, 2.8)} fill="#E8E3FF" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+            <path d={sparkle4Path(96, 98, 8, 2.5)} fill="#FFFFFF" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+            <path d={sparkle4Path(148, 94, 7.5, 2.4)} fill="#E8E3FF" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          </g>
+        </g>
+      );
+
+    case "cleanse":
+      return (
+        <g data-effect-shape="cleanse">
+          <g className="anc-vfx__piece anc-vfx__anim-bloom">
+            <circle cx="120" cy="75" r="24" fill="#FFF8D1" fillOpacity="0.62" />
+            <circle cx="120" cy="75" r="40" fill="none" stroke={INK} strokeWidth="8.5" strokeOpacity="0.65" />
+            <circle cx="120" cy="75" r="40" fill="none" stroke="#FFE17D" strokeWidth="5" />
+            <circle cx="120" cy="75" r="32" fill="none" stroke="#8CE8FF" strokeWidth="2.6" />
+            <path d={sparkle4Path(120, 26, 12, 3.8)} fill="#FFFDF0" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+            <path d={sparkle4Path(120, 124, 12, 3.8)} fill="#FFFDF0" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+            <path d={sparkle4Path(70, 75, 12, 3.8)} fill="#FFE17D" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+            <path d={sparkle4Path(170, 75, 12, 3.8)} fill="#FFE17D" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+            <circle cx="88" cy="44" r="4" fill="#8CE8FF" stroke={INK} strokeWidth="2" />
+            <circle cx="152" cy="44" r="4" fill="#8CE8FF" stroke={INK} strokeWidth="2" />
+            <circle cx="88" cy="106" r="4" fill="#FFE17D" stroke={INK} strokeWidth="2" />
+            <circle cx="152" cy="106" r="4" fill="#FFE17D" stroke={INK} strokeWidth="2" />
+          </g>
+        </g>
+      );
+
+    case "empowerExpose":
+      if (effectKind === "expose") {
+        return (
+          <g data-effect-shape="expose">
+            <g className="anc-vfx__piece anc-vfx__anim-ring">
+              <circle
+                cx="120"
+                cy="75"
+                r="46"
+                fill="none"
+                stroke="#E85342"
+                strokeWidth="3.5"
+                strokeDasharray="16 11"
+              />
+              <path d="M 120 20 V 34" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+              <path d="M 120 20 V 34" stroke="#F25C43" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M 120 116 V 130" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+              <path d="M 120 116 V 130" stroke="#F25C43" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M 65 75 H 79" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+              <path d="M 65 75 H 79" stroke="#F25C43" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M 161 75 H 175" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+              <path d="M 161 75 H 175" stroke="#F25C43" strokeWidth="3.2" strokeLinecap="round" />
+            </g>
+            <g className="anc-vfx__piece anc-vfx__anim-expose">
+              <path
+                d="M 117 44 L 92 54 L 94 86 Q 103 99 116 106 L 111 86 L 119 74 L 112 61 Z"
+                fill="#E85D4A"
+                stroke={INK}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <path d="M 98 58 L 112 52 L 108 72 L 98 76 Z" fill="#FFD2C2" opacity="0.8" />
+              <path
+                d="M 125 44 L 150 54 L 148 86 Q 139 99 126 106 L 121 86 L 129 74 L 122 61 Z"
+                fill="#D14436"
+                stroke={INK}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 121 44 L 116 61 L 124 74 L 116 86 L 121 106"
+                fill="none"
+                stroke="#FFE17D"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
+        );
+      }
+
+      return (
+        <g data-effect-shape="empower">
+          <g className="anc-vfx__piece anc-vfx__anim-ring">
+            <ellipse
+              cx="120"
+              cy="96"
+              rx="56"
+              ry="16"
+              fill="#FFE17D"
+              fillOpacity="0.26"
+              stroke="#F5B324"
+              strokeWidth="2.8"
+            />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise">
+            <path
+              d="M 92 78 L 120 42 L 148 78 L 134 78 L 120 60 L 106 78 Z"
+              fill="#F5B324"
+              stroke={INK}
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            <path d="M 102 74 L 120 50 L 138 74 L 130 74 L 120 60 L 110 74 Z" fill="#FFF3B0" />
+          </g>
+          <g className="anc-vfx__piece anc-vfx__anim-rise anc-vfx__delay-1">
+            <path
+              d="M 64 102 L 84 78 L 104 102 L 94 102 L 84 90 L 74 102 Z"
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 136 102 L 156 78 L 176 102 L 166 102 L 156 90 L 146 102 Z"
+              fill="#FFD84D"
+              stroke={INK}
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d={sparkle4Path(102, 42, 7.5, 2.4)} fill="#FFF8D6" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+            <path d={sparkle4Path(138, 42, 7.5, 2.4)} fill="#FFF8D6" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+          </g>
+        </g>
+      );
+  }
+}
+
+/**
+ * Clean, smooth Cartoon Cel-Shaded 13-effect battle animation overlay (#537, #207).
+ * Mount over a battle stage; toggle `active={true}` with the skill's `effectType` (and optional `effectKind`)
+ * to play a crisp, readable (~1000ms) anti-aliased impact animation.
  */
 export function SkillVfx({
   rootClassId,
   active,
   direction = "to-right",
+  effectType,
+  effectKind,
   skillName,
   rare = false,
   ex = false,
   onComplete,
   className,
 }: SkillVfxProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cfg = ELEMENT_VFX_CONFIG[rootClassId];
+  const cfg = ELEMENT_VFX_CONFIG[rootClassId] ?? ELEMENT_VFX_CONFIG.emberoth;
+  const resolved = normalizeEffectProps(effectType, effectKind);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      if (active) onComplete?.();
-      return;
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      if (active) onComplete?.();
-      return;
-    }
+    if (!active) return;
 
-    if (!active) {
-      ctx.clearRect(0, 0, VFX_CANVAS_WIDTH, VFX_CANVAS_HEIGHT);
-      return;
-    }
-
-    const particles = createVfxParticles(rootClassId, direction, { rare, ex, seed: skillName });
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (reduced) {
-      drawVfxFrame(ctx, rootClassId, direction, 0.65, particles, rare, ex);
-      const timer = window.setTimeout(() => onComplete?.(), 360);
-      return () => window.clearTimeout(timer);
-    }
+    const duration = reduced ? VFX_REDUCED_MOTION_MS : VFX_DURATION_MS;
+    const timer = window.setTimeout(() => {
+      onCompleteRef.current?.();
+    }, duration);
 
-    let rafId = 0;
-    const start = performance.now();
-
-    const step = (now: number) => {
-      const elapsed = now - start;
-      const t = Math.min(1, elapsed / VFX_DURATION_MS);
-      drawVfxFrame(ctx, rootClassId, direction, t, particles, rare, ex);
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(step);
-      } else {
-        ctx.clearRect(0, 0, VFX_CANVAS_WIDTH, VFX_CANVAS_HEIGHT);
-        onComplete?.();
-      }
-    };
-
-    rafId = window.requestAnimationFrame(step);
     return () => {
-      window.cancelAnimationFrame(rafId);
-      ctx.clearRect(0, 0, VFX_CANVAS_WIDTH, VFX_CANVAS_HEIGHT);
+      window.clearTimeout(timer);
     };
-  }, [active, rootClassId, direction, skillName, rare, ex, onComplete]);
+  }, [active, cfg.id, direction, resolved.effectType, resolved.effectKind, skillName, rare, ex]);
+
+  const isDirectional =
+    resolved.effectType === "strike" ||
+    resolved.effectType === "sweep" ||
+    resolved.effectType === "flurry" ||
+    (resolved.effectType === "speed" && resolved.effectKind !== "speedDown");
+
+  const mirrorTransform = isDirectional && direction === "to-left" ? "translate(240 0) scale(-1 1)" : undefined;
 
   return (
     <div
       className={cx(
         "anc-vfx",
-        `anc-vfx--${rootClassId}`,
+        `anc-vfx--${cfg.id}`,
         `anc-vfx--${direction}`,
+        `anc-vfx--effect-${resolved.effectType}`,
+        resolved.effectKind && `anc-vfx--kind-${resolved.effectKind}`,
         active && "anc-vfx--active",
         rare && "anc-vfx--rare",
         ex && "anc-vfx--ex",
         className,
       )}
-      data-vfx-class={rootClassId}
+      data-vfx-class={cfg.id}
       data-vfx-motif={cfg.motif}
       data-vfx-active={active ? "true" : "false"}
       data-vfx-direction={direction}
+      data-effect-type={resolved.effectType}
+      data-effect-kind={resolved.effectKind}
       data-vfx-rare={rare ? "true" : undefined}
       data-vfx-ex={ex ? "true" : undefined}
       aria-hidden={!active || !skillName}
     >
-      <canvas
-        ref={canvasRef}
-        className="anc-vfx__canvas"
-        width={VFX_CANVAS_WIDTH}
-        height={VFX_CANVAS_HEIGHT}
-        aria-hidden="true"
-      />
       {active && <span className="anc-vfx__burst" aria-hidden="true" />}
+      {active && (
+        <svg
+          className={cx(
+            "anc-vfx__svg",
+            `anc-vfx__svg--${resolved.effectType}`,
+            resolved.effectKind && `anc-vfx__svg--kind-${resolved.effectKind}`,
+          )}
+          viewBox="0 0 240 150"
+          shapeRendering="geometricPrecision"
+          data-effect-type={resolved.effectType}
+          data-effect-kind={resolved.effectKind}
+          aria-hidden="true"
+          focusable="false"
+        >
+          {rare && (
+            <g className="anc-vfx__piece anc-vfx__anim-ring" data-vfx-rare-ring="true">
+              <circle
+                cx="120"
+                cy="75"
+                r="56"
+                fill="none"
+                stroke={INK}
+                strokeWidth="4.5"
+                strokeOpacity="0.4"
+              />
+              <circle
+                cx="120"
+                cy="75"
+                r="56"
+                fill="none"
+                stroke="#FFF6CC"
+                strokeWidth="2.4"
+              />
+            </g>
+          )}
+          <g transform={mirrorTransform}>{renderEffectGeometry(resolved, cfg)}</g>
+          {ex && (
+            <g className="anc-vfx__piece anc-vfx__anim-sparkle" data-vfx-ex-sparkles="true">
+              <path
+                d={sparkle4Path(62, 34, 10, 3)}
+                fill="#FFD84D"
+                stroke={INK}
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path
+                d={sparkle4Path(180, 38, 11, 3.2)}
+                fill="#FFF8D6"
+                stroke={INK}
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path
+                d={sparkle4Path(172, 114, 9, 2.8)}
+                fill="#FFD84D"
+                stroke={INK}
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+        </svg>
+      )}
       {active && skillName && (
         <div className="anc-vfx__banner" role="status" aria-live="polite">
-          <PixelIcon name={rootClassId} scale={1} className="anc-vfx__banner-icon" />
+          <PixelIcon name={cfg.id} scale={1} className="anc-vfx__banner-icon" />
           <span className="anc-vfx__banner-name">{skillName}</span>
           {ex && <span className="anc-vfx__banner-ex">EX</span>}
         </div>

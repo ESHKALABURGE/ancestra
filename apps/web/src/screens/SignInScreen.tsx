@@ -4,6 +4,8 @@ import {
 } from "@convex-dev/auth/methods/username-password/react";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { showCrash } from "../errors/crash";
+import { wordsForPlayer } from "../errors/errorReport";
 import {
   Badge,
   Button,
@@ -15,6 +17,7 @@ import {
   PageFrame,
   PixelIcon,
   RpgInput,
+  SoundToggleButton,
   type RootClassId,
 } from "../ui-kit";
 import { OnboardingStyles } from "./onboardingStyles";
@@ -56,89 +59,86 @@ export function SignInScreen() {
     event.preventDefault();
     setProblem(null);
     const result = await (isNew ? signUp : signIn)({ username, password });
-    if (result.status === "error") {
-      setProblem(PROBLEMS[result.userError.error] ?? "Something went wrong. Try again.");
-    }
+    if (result.status !== "error") return;
+    const { userError } = result;
+    // The login service never throws: this is how it hands over an error it did not expect.
+    if (userError.error !== "OTHER_ERROR") return setProblem(PROBLEMS[userError.error] ?? "Something went wrong. Try again.");
+    const words = wordsForPlayer(userError.cause);
+    if (words === null) showCrash(userError.cause);
+    else setProblem(words);
   };
 
   const passwordReady = password.length >= 10;
 
   return (
     <PageFrame
-      title="Ancestra"
-      focusMode
-      className="anc-ob-frame"
-      status={
-        <span className="anc-ob-header-pill">
-          <PixelIcon name="sparkle" scale={1} />
-          Daylight Shrine
+      title={
+        <span className="anc-ob-wordmark">
+          <span className="anc-ob-wordmark__gem" aria-hidden="true" />
+          ANCESTRA
         </span>
+      }
+      focusMode
+      fullBleed
+      className="anc-ob-frame anc-ob-frame--signin"
+      status={
+        <div className="anc-ob-topbar-actions">
+          <span className="anc-ob-header-pill anc-ob-header-pill--glass">
+            <PixelIcon name="sparkle" scale={1} />
+            Daylight Shrine
+          </span>
+          <SoundToggleButton compact className="anc-ob-sound-toggle" />
+        </div>
       }
     >
       <OnboardingStyles />
-      <div className="anc-ob-shell anc-ob-signin">
-        <div className="anc-ob-portal">
-          {/* Left / Top: Daylight Shrine Hero Vista & Animated Creature Showcase */}
-          <section className="anc-ob-hero-col" aria-label="Welcome to Ancestra">
-            <div className="anc-ob-hero-monument">
-              <div className="anc-ob-hero-stage">
-                <img
-                  className="anc-ob-hero-img"
-                  src="/assets/ui/hero-shrine.png"
-                  alt="Sunlit 16-bit island shrine, coast, and volcano"
-                  width={960}
-                  height={540}
-                />
-                <div className="anc-ob-hero-vignette" aria-hidden="true" />
-                <div className="anc-ob-hero-ribbon">
-                  <PixelIcon name="sparkle" scale={1} />
-                  SIX ANCIENT LINEAGES
+      <div className="anc-ob-signin-stage" data-fullbleed-signin="true">
+        {/* Full-bleed edge-to-edge painted Daylight Shrine island vista */}
+        <div className="anc-ob-backdrop">
+          <img
+            className="anc-ob-backdrop__img"
+            src="/assets/ui/hero-shrine.png"
+            alt="Sunlit 16-bit island shrine, coast, and volcano"
+            width={960}
+            height={540}
+          />
+          <div className="anc-ob-backdrop__glow" aria-hidden="true" />
+          <div className="anc-ob-backdrop__scrim" aria-hidden="true" />
+          <div className="anc-ob-backdrop__motes" aria-hidden="true">
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--1" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--2" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--3" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--4" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--5" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--6" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--7" />
+            <span className="anc-ob-ambient-mote anc-ob-ambient-mote--8" />
+          </div>
+        </div>
+
+        {/* Floating Daylight Shrine Foreground Over the Living World */}
+        <div className="anc-ob-signin-foreground">
+          <div className="anc-ob-portal">
+            {/* Left / Top: Unboxed Floating Hero Title & Sunlit Feature Pills */}
+            <section className="anc-ob-hero-col" aria-label="Welcome to Ancestra">
+              <div className="anc-ob-hero-eyebrow">
+                <PixelIcon name="sparkle" scale={1} />
+                SIX ANCIENT LINEAGES
+              </div>
+
+              <div className="anc-ob-hero-crest">
+                <div className="anc-ob-hero-title-row">
+                  <span className="anc-ob-hero-diamond" aria-hidden="true" />
+                  <p className="anc-ob-hero-title">ANCESTRA</p>
+                  <span className="anc-ob-hero-diamond" aria-hidden="true" />
                 </div>
-                <div className="anc-ob-hero-crest">
-                  <div className="anc-ob-hero-title-row">
-                    <span className="anc-ob-hero-diamond" aria-hidden="true" />
-                    <p className="anc-ob-hero-title">ANCESTRA</p>
-                    <span className="anc-ob-hero-diamond" aria-hidden="true" />
-                  </div>
-                  <p className="anc-ob-hero-tagline">
-                    Real-life habits awaken ancient creatures across one mystical island
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="anc-ob-parade-panel" aria-label="Ancient creature showcase">
-              <div className="anc-ob-parade-head">
-                <span className="anc-ob-parade-label">
-                  <PixelIcon name="team" scale={1} />
-                  THE FIRST SIX
-                </span>
-                <span className="anc-ob-parade-sub">5 genes · 150 parts</span>
+                <div className="anc-ob-hero-rule" aria-hidden="true" />
+                <p className="anc-ob-hero-tagline">
+                  Real-life habits awaken ancient creatures across one mystical island
+                </p>
               </div>
 
-              <div className="anc-ob-parade-grid">
-                {SHOWCASE_COMPANIONS.map(({ classId, facing }) => {
-                  const meta = CLASS_META[classId];
-                  const tileStyle = { "--anc-ob-tile-soft": meta.softBg } as CSSProperties;
-                  return (
-                    <div key={classId} className="anc-ob-parade-tile" style={tileStyle}>
-                      <div className="anc-ob-parade-sprite">
-                        <CreatureSprite
-                          classId={classId}
-                          parts={DEFAULT_CLASS_PARTS[classId]}
-                          scale={1}
-                          facing={facing}
-                          animate="idle"
-                          label={`${meta.name} guardian`}
-                        />
-                      </div>
-                      <ClassBadge classId={classId} size="sm" />
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="anc-ob-pillars">
+              <div className="anc-ob-pillars" aria-label="Game highlights">
                 <div className="anc-ob-pillar">
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
                     <PixelIcon name="tasks" scale={1} />
@@ -149,7 +149,7 @@ export function SignInScreen() {
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
                     <PixelIcon name="world" scale={1} />
                   </span>
-                  <span>Explore a 9×9 island</span>
+                  <span>Explore a 9x9 island</span>
                 </div>
                 <div className="anc-ob-pillar">
                   <span className="anc-ob-pillar__icon" aria-hidden="true">
@@ -158,92 +158,136 @@ export function SignInScreen() {
                   <span>3v3 battles &amp; breeding</span>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* Right / Bottom: Tactile Parchment Sign-In / Create-Account Shrine Card */}
-          <div className="anc-ob-auth-col">
-            <div className="anc-ob-mode-switch" role="group" aria-label="Account mode">
-              <button
-                type="button"
-                className={`anc-ob-mode-btn${!isNew ? " anc-ob-mode-btn--active" : ""}`}
-                aria-pressed={!isNew}
-                onClick={() => switchMode(false)}
-              >
-                Sign in
-              </button>
-              <button
-                type="button"
-                className={`anc-ob-mode-btn${isNew ? " anc-ob-mode-btn--active" : ""}`}
-                aria-pressed={isNew}
-                onClick={() => switchMode(true)}
-              >
-                I am new here
-              </button>
-            </div>
-
-            <Card title={isNew ? "Create an account" : "Sign in"} tone="highlight">
-              <p className="anc-ob-auth-intro">
-                {isNew
-                  ? "Claim your seal and awaken your first creature."
-                  : "Return to the shrine and pick up today's run."}
-              </p>
-
-              <form className="anc-ob-auth-form" onSubmit={(event) => void submit(event)}>
-                <RpgInput
-                  id="username"
-                  label="Username"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  placeholder="Your username"
-                  required
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                />
-
-                <RpgInput
-                  id="password"
-                  label="Password"
-                  type="password"
-                  autoComplete={isNew ? "new-password" : "current-password"}
-                  placeholder={isNew ? "10+ characters" : "Your password"}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-
-                {isNew && (
-                  <div className="anc-ob-password-guide">
-                    <div className="anc-ob-password-meter">
-                      <strong>Password rule</strong>
-                      <Badge tone={passwordReady ? "success" : "neutral"}>
-                        {passwordReady ? "Ready" : `${password.length}/10`}
-                      </Badge>
-                    </div>
-                    <p>10+ characters. No email reset yet, so save it safely.</p>
-                  </div>
-                )}
-
-                <p role="alert" className="anc-ob-alert">
-                  {problem}
-                </p>
-
-                <div className="anc-ob-auth-actions">
-                  <Button type="submit" variant="primary" fullWidth disabled={signingIn || signingUp}>
-                    {isNew ? "Create account" : "Sign in"}
-                  </Button>
+            {/* Right / Bottom: Cohesive Frosted Warm-Parchment Shrine Portal */}
+            <div className="anc-ob-auth-col">
+              <div className="anc-ob-auth-shrine">
+                <div className="anc-ob-mode-switch" role="group" aria-label="Account mode">
+                  <button
+                    type="button"
+                    className={`anc-ob-mode-btn${!isNew ? " anc-ob-mode-btn--active" : ""}`}
+                    aria-pressed={!isNew}
+                    onClick={() => switchMode(false)}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    className={`anc-ob-mode-btn${isNew ? " anc-ob-mode-btn--active" : ""}`}
+                    aria-pressed={isNew}
+                    onClick={() => switchMode(true)}
+                  >
+                    I am new here
+                  </button>
                 </div>
 
-                {isNew && (
-                  <div className="anc-ob-auth-footer">
-                    <Button variant="ghost" size="small" onClick={() => switchMode(false)}>
-                      I already have an account
-                    </Button>
-                  </div>
-                )}
-              </form>
-            </Card>
+                <Card
+                  title={isNew ? "Create an account" : "Sign in"}
+                  tone="highlight"
+                  className="anc-ob-auth-card"
+                >
+                  <p className="anc-ob-auth-intro">
+                    {isNew
+                      ? "Claim your seal and awaken your first creature."
+                      : "Return to the shrine and pick up today's run."}
+                  </p>
+
+                  <form className="anc-ob-auth-form" onSubmit={(event) => void submit(event)}>
+                    <RpgInput
+                      id="username"
+                      label="Username"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      placeholder="Your username"
+                      required
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                    />
+
+                    <RpgInput
+                      id="password"
+                      label="Password"
+                      type="password"
+                      autoComplete={isNew ? "new-password" : "current-password"}
+                      placeholder={isNew ? "10+ characters" : "Your password"}
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+
+                    {isNew && (
+                      <div className="anc-ob-password-guide">
+                        <div className="anc-ob-password-meter">
+                          <strong>Password rule</strong>
+                          <Badge tone={passwordReady ? "success" : "neutral"}>
+                            {passwordReady ? "Ready" : `${password.length}/10`}
+                          </Badge>
+                        </div>
+                        <p>10+ characters. No email reset yet, so save it safely.</p>
+                      </div>
+                    )}
+
+                    <p role="alert" className="anc-ob-alert">
+                      {problem}
+                    </p>
+
+                    <div className="anc-ob-auth-actions">
+                      <Button type="submit" variant="primary" fullWidth disabled={signingIn || signingUp}>
+                        {isNew ? "Create account" : "Sign in"}
+                      </Button>
+                    </div>
+
+                    {isNew && (
+                      <div className="anc-ob-auth-footer">
+                        <Button variant="ghost" size="small" onClick={() => switchMode(false)}>
+                          I already have an account
+                        </Button>
+                      </div>
+                    )}
+                  </form>
+                </Card>
+              </div>
+            </div>
           </div>
+
+          {/* Bottom Horizon Guardian Ribbon: The First Six */}
+          <section className="anc-ob-horizon-ribbon" aria-label="Ancient creature showcase">
+            <div className="anc-ob-horizon-head">
+              <span className="anc-ob-horizon-label">
+                <PixelIcon name="team" scale={1} />
+                THE FIRST SIX
+              </span>
+              <span className="anc-ob-horizon-sub">5 genes · 150 parts</span>
+            </div>
+
+            <div className="anc-ob-horizon-track">
+              {SHOWCASE_COMPANIONS.map(({ classId, facing }) => {
+                const meta = CLASS_META[classId];
+                const guardianStyle = {
+                  "--anc-ob-tile-soft": meta.softBg,
+                  "--anc-ob-tile-accent": meta.color,
+                } as CSSProperties;
+                return (
+                  <div key={classId} className="anc-ob-horizon-guardian" style={guardianStyle}>
+                    <div className="anc-ob-horizon-sprite">
+                      <span className="anc-ob-horizon-aura" aria-hidden="true" />
+                      <span className="anc-ob-horizon-shadow" aria-hidden="true" />
+                      <CreatureSprite
+                        classId={classId}
+                        parts={DEFAULT_CLASS_PARTS[classId]}
+                        scale={1}
+                        facing={facing}
+                        animate="idle"
+                        label={`${meta.name} guardian`}
+                      />
+                    </div>
+                    <ClassBadge classId={classId} size="sm" />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       </div>
     </PageFrame>

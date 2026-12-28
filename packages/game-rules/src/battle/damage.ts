@@ -15,7 +15,7 @@ import type { CombineAdjustments } from "./settings";
 import { fighterOf, workingCopy, type Battle, type BattleRules, type Fighter } from "./state";
 
 /**
- * STAND-IN for card #18 (Jason's stat list). The battle rules themselves read only
+ * The five stats of a creature (Jason's list, creatures.md 3.1). The battle rules themselves read only
  * `health`, `speed` and `luck`; the rest is for the damage formula.
  */
 export interface Stats {

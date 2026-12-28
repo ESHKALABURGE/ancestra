@@ -1,7 +1,7 @@
 {
   "id": "gravorn",
   "name": "Gravorn",
-  "theme": "Stone. Descended from the traveler who stacked stones into shelter. It protects its friends by drawing attacks to itself.",
+  "theme": "Stone. Gravorn set one stone on another every day, until there was a shelter big enough for everyone. Their descendants still stand in the way of trouble: they protect their friends by drawing attacks to themselves.",
   "bonus": {
     "defense": 3.5
   },
@@ -16,6 +16,7 @@
       "target": "self",
       "description": "A ring of pebbles circles its head. This creature heals, and enemies must choose it when they attack one target.",
       "exDescription": "More pebbles join the ring, so this creature heals more.",
+      "originStory": "Gravorn laid a ring of pebbles around the place where they slept, to say that somebody was home. Trouble always knocked there first.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
         { "effect": "heal", "strength": 27 }
@@ -35,6 +36,7 @@
       "target": "oneEnemy",
       "description": "Lowers a stone visor that shields this creature and spots a weak point, so one enemy takes more damage.",
       "exDescription": "It spots a bigger weak point, so that enemy takes even more damage.",
+      "originStory": "Gravorn held a flat piece of slate over their eyes to keep the rain off. Through the gap, they could see just where a rock would crack.",
       "effects": [
         { "effect": "empowerExpose", "kind": "expose", "strength": 48, "turns": 2 },
         { "effect": "shield", "strength": 50, "turns": 2 }
@@ -54,6 +56,7 @@
       "target": "oneEnemy",
       "description": "A heavy glare slows one enemy, and enemies must choose this creature when they attack one target.",
       "exDescription": "The glare is heavier, so the enemy is even slower, and both effects last one more turn.",
+      "originStory": "A boulder blocked the path, so Gravorn leaned their forehead on it and pushed. By evening it had moved, and nothing has hurried past Gravorn since.",
       "effects": [
         { "effect": "speed", "direction": "down", "strength": 46, "turns": 3 },
         { "effect": "provoke", "turns": 2 }
@@ -73,6 +76,7 @@
       "target": "self",
       "description": "Stands as firm as a cliff. This creature is shielded, and enemies must choose it when they attack one target.",
       "exDescription": "The shield is bigger.",
+      "originStory": "Gravorn held up a leaning cliff with their own head while the others finished the wall. The cliff stayed up, and so did Gravorn.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
         { "effect": "shield", "strength": 42, "turns": 2 }
@@ -92,6 +96,7 @@
       "target": "self",
       "description": "Rises like a mountain. This creature is shielded and heals each turn, and enemies must choose it when they attack one target.",
       "exDescription": "It stands firm for one more turn and heals more.",
+      "originStory": "Gravorn added a stone to the pile every day and never took one away. They say it became the first mountain, and this is its peak.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
         { "effect": "recovery", "strength": 74, "turns": 3 },
@@ -113,6 +118,7 @@
       "target": "self",
       "description": "Rests like a stone in the sun, and this creature heals each turn.",
       "exDescription": "The rest is deeper, so it heals more, for one more turn.",
+      "originStory": "After work, Gravorn sat among the sun-warmed pebbles and did not move until supper. It was the best rest in the world.",
       "effects": [
         { "effect": "recovery", "strength": 54, "turns": 3 }
       ],
@@ -130,6 +136,7 @@
       "target": "allEnemies",
       "description": "A cold stare finds the cracks in every enemy, which take more damage, while this creature heals each turn.",
       "exDescription": "It finds deeper cracks, so they take even more damage.",
+      "originStory": "Slate splits along lines that most people never see. Gravorn would look at a piece all morning, then tap it, and it fell open.",
       "effects": [
         { "effect": "empowerExpose", "kind": "expose", "strength": 28, "turns": 2 },
         { "effect": "recovery", "strength": 35, "turns": 3 }
@@ -149,6 +156,7 @@
       "target": "self",
       "description": "Refuses to move. This creature is shielded and heals each turn. It heals much more if it was already shielded.",
       "exDescription": "The shield is bigger.",
+      "originStory": "The wind told Gravorn to move, and then the rain did. Gravorn stayed, and the longer they stayed, the better they felt.",
       "effects": [
         { "effect": "shield", "strength": 30, "turns": 2 },
         { "effect": "recovery", "strength": 34, "turns": 3 }
@@ -169,6 +177,7 @@
       "target": "oneEnemy",
       "description": "Dares one enemy to come closer. That enemy takes much more damage, and enemies must choose this creature when they attack one target.",
       "exDescription": "The dare is bolder, so the extra damage is bigger and lasts one more turn.",
+      "originStory": "When a storm came for the shelter, Gravorn stood outside and glared at it. The storm forgot the shelter and picked a fight with Gravorn.",
       "effects": [
         { "effect": "empowerExpose", "kind": "expose", "strength": 62, "turns": 2 },
         { "effect": "provoke", "turns": 2 }
@@ -188,6 +197,7 @@
       "target": "allAllies",
       "description": "Watches over the whole team, which heals at once, heals more each turn, and is shielded.",
       "exDescription": "The team heals more each turn.",
+      "originStory": "From the top of their pile of stones, Gravorn could see every friend. They sat up there each evening until the last one was home.",
       "effects": [
         { "effect": "shield", "strength": 13, "turns": 2 },
         { "effect": "recovery", "strength": 15, "turns": 3 },
@@ -209,6 +219,7 @@
       "target": "oneEnemy",
       "description": "Punches one enemy and stands in the way, so enemies must choose this creature when they attack one target.",
       "exDescription": "The punch hits harder.",
+      "originStory": "Gravorn knocked on every stone before using it, to hear whether it was sound. They knocked on trouble the same way, and it always turned around.",
       "effects": [
         { "effect": "strike", "strength": 19 },
         { "effect": "provoke", "turns": 2 }
@@ -228,6 +239,7 @@
       "target": "oneEnemy",
       "description": "Quick cuts from thin stone blades hit one enemy, and the blades fold into a shield. The cuts are much deeper if this creature is already shielded.",
       "exDescription": "One more blade joins in for an extra hit.",
+      "originStory": "Broken slate is as sharp as a knife and as flat as a door. Gravorn never threw a piece away, because it could always be both.",
       "effects": [
         { "effect": "flurry", "strength": 16, "hits": 3 },
         { "effect": "shield", "strength": 21, "turns": 2 }
@@ -248,6 +260,7 @@
       "target": "oneEnemy",
       "description": "A rock-hard punch leaves one enemy dazed, so it misses its next turn.",
       "exDescription": "The punch hits harder.",
+      "originStory": "There was a stone that would not fit, so Gravorn hit it with a fist. It fit.",
       "effects": [
         { "effect": "strike", "strength": 12 },
         { "effect": "stun" }
@@ -267,6 +280,7 @@
       "target": "allEnemies",
       "description": "Slams the ground and hits every enemy, while the shaking knocks the harmful effects off this creature.",
       "exDescription": "The slam hits harder.",
+      "originStory": "To find good stone, Gravorn struck the foot of the cliff and waited to see what fell. It was also a fine way to shake out a dusty coat.",
       "effects": [
         { "effect": "sweep", "strength": 15 },
         { "effect": "cleanse" }
@@ -286,6 +300,7 @@
       "target": "allEnemies",
       "description": "Great stone hammers hit every enemy, and the fallen rock shields this creature. They land much harder if it was already shielded.",
       "exDescription": "More rock falls, so the shield is bigger.",
+      "originStory": "Gravorn broke a road through the mountain with hammers nobody else could lift. The rubble piled up beside them and became the walls.",
       "effects": [
         { "effect": "sweep", "strength": 16 },
         { "effect": "shield", "strength": 30, "turns": 2 }
@@ -306,6 +321,7 @@
       "target": "self",
       "description": "A coat of small stones shields this creature.",
       "exDescription": "The shield is bigger and lasts one more turn.",
+      "originStory": "Gravorn picked up useful pebbles all day long and put them in their pockets. By evening, it was as good as armor.",
       "effects": [
         { "effect": "shield", "strength": 38, "turns": 2 }
       ],
@@ -323,6 +339,7 @@
       "target": "oneAlly",
       "description": "Slides stone plates in front of one friend, who is shielded.",
       "exDescription": "The plates are thicker, so the shield is bigger and lasts one more turn.",
+      "originStory": "The first shelter was a flat stone, held up over a friend in the rain. Gravorn's arms ached all night, and the friend stayed dry.",
       "effects": [
         { "effect": "shield", "strength": 36, "turns": 2 }
       ],
@@ -340,6 +357,7 @@
       "target": "self",
       "description": "Rolls up inside a boulder. The harmful effects on this creature are gone, and it is shielded.",
       "exDescription": "The shield is bigger and lasts one more turn.",
+      "originStory": "Caught out in a hailstorm, Gravorn curled up so tightly that they looked like a boulder. They rolled all the way home without a mark.",
       "effects": [
         { "effect": "shield", "strength": 48, "turns": 2 },
         { "effect": "cleanse" }
@@ -359,6 +377,7 @@
       "target": "allAllies",
       "description": "Raises a stone wall that shields the whole team.",
       "exDescription": "The wall is stronger and stands for one more turn.",
+      "originStory": "Stone by stone, Gravorn's wall grew until every traveler could fit behind it. It was the first place that anyone called home.",
       "effects": [
         { "effect": "shield", "strength": 21, "turns": 2 }
       ],
@@ -376,6 +395,7 @@
       "target": "allAllies",
       "description": "The team shelters behind its back. The harmful effects on them are gone, and they are shielded.",
       "exDescription": "The shields are bigger.",
+      "originStory": "One night the wall fell down, so Gravorn became the wall. The others slept behind their back until morning and never knew.",
       "effects": [
         { "effect": "shield", "strength": 8, "turns": 2 },
         { "effect": "cleanse" }
@@ -395,6 +415,7 @@
       "target": "self",
       "description": "Rattles its tail to tease its enemies, who must choose it when they attack one target, and it is faster for a few turns.",
       "exDescription": "It keeps up the noise for one more turn, and is even faster.",
+      "originStory": "Gravorn dragged a string of pebbles along to scare pests away. It turns out that pests follow a noise, so Gravorn learned to run.",
       "effects": [
         { "effect": "provoke", "turns": 2 },
         { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
@@ -414,6 +435,7 @@
       "target": "oneAlly",
       "description": "Drops a slab of stone in front of one friend, who is shielded and cannot be chosen for a turn.",
       "exDescription": "The slab is thicker, so the shield is bigger.",
+      "originStory": "Rocks began to fall while a friend was out in the open. Gravorn swung a slab in front of them, and when the dust cleared, the friend was nowhere to be seen.",
       "effects": [
         { "effect": "shield", "strength": 36, "turns": 2 },
         { "effect": "invisible" }
@@ -433,6 +455,7 @@
       "target": "oneEnemy",
       "description": "Swings a boulder that leaves one enemy dazed, so it misses its next turn, and dares the others to come closer.",
       "exDescription": "It keeps up the dare for one more turn.",
+      "originStory": "Gravorn moved the biggest boulders by rope, swinging them into place. It was wise to stand well back, and not everyone was wise.",
       "effects": [
         { "effect": "stun" },
         { "effect": "provoke", "turns": 2 }
@@ -452,6 +475,7 @@
       "target": "allEnemies",
       "description": "Sweeps its tail through every enemy, and they must choose this creature when they attack one target.",
       "exDescription": "The sweep hits harder.",
+      "originStory": "Every evening, Gravorn swept the loose stones away from the door. It was noisy work, and everything outside knew who to be angry with.",
       "effects": [
         { "effect": "sweep", "strength": 12 },
         { "effect": "provoke", "turns": 2 }
@@ -471,6 +495,7 @@
       "target": "allEnemies",
       "description": "Shakes the ground under every enemy, which hits them, leaves them open to more damage and makes them turn on this creature.",
       "exDescription": "The ground shakes harder, so they take even more damage.",
+      "originStory": "They say the whole world jumped when Gravorn set the last stone on the mountain. Everything alive turned to look at them.",
       "effects": [
         { "effect": "sweep", "strength": 13 },
         { "effect": "empowerExpose", "kind": "expose", "strength": 14, "turns": 2 },

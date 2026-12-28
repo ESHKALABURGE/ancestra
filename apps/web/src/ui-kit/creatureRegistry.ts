@@ -1,4 +1,5 @@
-// Canonical creature class metadata, 5-part anatomy, z-order layers, and per-class anchor sockets (#39, D-23, D-83).
+// Canonical creature class metadata, 5-part anatomy, z-order layers, and calibrated per-class
+// Cartoon Cel-Shaded anchor sockets (#39, #523, D-23, amends D-83).
 import type { CreatureLayer } from "./CreatureLayers";
 import type { PixelIconName } from "./PixelIcon";
 import { colors, CREATURE_NATIVE_SIZE } from "./tokens";
@@ -12,6 +13,12 @@ export type CreatureClassId = (typeof CREATURE_CLASS_IDS)[number];
 export const CREATURE_PART_SLOTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
 export type CreaturePartSlot = (typeof CREATURE_PART_SLOTS)[number];
 
+/** High-resolution cel-shaded base body PNG canvas size in pixels (#523). */
+export const CREATURE_ART_CANVAS_SIZE = 512;
+
+/** High-resolution cel-shaded modular part PNG canvas size in pixels (#523). */
+export const CREATURE_PART_CANVAS_SIZE = 256;
+
 export function isRootClassId(id: string): id is RootClassId {
   return (ROOT_CLASS_IDS as readonly string[]).includes(id);
 }
@@ -21,16 +28,19 @@ export function isCreatureClassId(id: string): id is CreatureClassId {
 }
 
 /**
- * Canonical pixel-rig z-order stack (#39).
- * Arms strictly sit above mantleFront (31 > 30) so gauntlets and claws never clip behind cloaks or shells.
+ * Canonical creature rig z-order stack (#39, #523).
+ * Primary cel-shaded mantles mount behind the body at mantleBack (14) so capes and wings frame shoulders cleanly.
+ * Split arm gauntlets (armLeft 31, armRight 32) strictly sit above body (20) and optional mantleFront (30).
  */
 export const CREATURE_Z_ORDER = {
   shadow: 0,
   tail: 10,
-  mantleBack: 12,
+  mantleBack: 14,
   body: 20,
   mantleFront: 30,
   arms: 31,
+  armLeft: 31,
+  armRight: 32,
   eyes: 40,
   crown: 41,
   ex: 50,
@@ -54,7 +64,7 @@ export interface ClassMetadata {
   weakAgainst?: RootClassId;
 }
 
-/** Lore colours, pixel emblems, and elemental circle for the First Six + Wanderyn (docs/design/creatures.md). */
+/** Lore colours, emblems, and elemental circle for the First Six + Wanderyn (docs/design/creatures.md). */
 export const CLASS_META: Record<CreatureClassId, ClassMetadata> = {
   emberoth: {
     id: "emberoth",
@@ -184,13 +194,13 @@ export const PART_SLOT_META: Record<CreaturePartSlot, PartSlotMeta> = {
   crown: { id: "crown", label: "Crown", roleHint: "Disrupts enemies", icon: "crown", zIndex: CREATURE_Z_ORDER.crown },
   eyes: { id: "eyes", label: "Eyes", roleHint: "Heals & boosts", icon: "eyes", zIndex: CREATURE_Z_ORDER.eyes },
   arms: { id: "arms", label: "Arms", roleHint: "Strikes & attacks", icon: "arms", zIndex: CREATURE_Z_ORDER.arms },
-  mantle: { id: "mantle", label: "Mantle", roleHint: "Guards & shields", icon: "mantle", zIndex: CREATURE_Z_ORDER.mantleFront },
+  mantle: { id: "mantle", label: "Mantle", roleHint: "Guards & shields", icon: "mantle", zIndex: CREATURE_Z_ORDER.mantleBack },
   tail: { id: "tail", label: "Tail", roleHint: "Speed & tricks", icon: "tail", zIndex: CREATURE_Z_ORDER.tail },
 };
 
 /**
- * Integer-only anchor socket on the 96×96 native creature canvas (docs/design/art-rig.md §2).
- * `x`/`y` are whole-pixel canvas offsets for full-canvas 96×96 layers; `anchorX`/`anchorY` mark the exact joint centre.
+ * Calibrated socket on the 96-unit logical creature canvas (converted from 512px cel-shaded calibration, docs/design/art-rig.md §2).
+ * `x`/`y` are top-left bounds in 96-unit space; `width`/`height` are calibrated part dimensions; `anchorX`/`anchorY` mark the exact joint centre.
  */
 export interface CreatureSocket {
   x: number;
@@ -204,73 +214,139 @@ export interface CreatureSocket {
 }
 
 export type ClassSocketMap = Record<
-  "shadow" | "body" | "tail" | "mantleBack" | "mantleFront" | "arms" | "eyes" | "crown",
+  "shadow" | "body" | "tail" | "mantleBack" | "mantleFront" | "arms" | "armLeft" | "armRight" | "eyes" | "crown",
   CreatureSocket
 >;
 
-const baseSockets = (dx = 0, dy = 0): ClassSocketMap => ({
-  shadow: { x: 0, y: 0, anchorX: 48, anchorY: 82, zIndex: CREATURE_Z_ORDER.shadow },
-  tail: { x: dx, y: dy, anchorX: 24 + dx, anchorY: 60 + dy, zIndex: CREATURE_Z_ORDER.tail },
-  mantleBack: { x: dx, y: dy, anchorX: 42 + dx, anchorY: 46 + dy, zIndex: CREATURE_Z_ORDER.mantleBack },
-  body: { x: 0, y: 0, anchorX: 48, anchorY: 54, zIndex: CREATURE_Z_ORDER.body },
-  mantleFront: { x: dx, y: dy, anchorX: 44 + dx, anchorY: 46 + dy, zIndex: CREATURE_Z_ORDER.mantleFront },
-  arms: { x: dx, y: dy, anchorX: 54 + dx, anchorY: 56 + dy, zIndex: CREATURE_Z_ORDER.arms },
-  eyes: { x: dx, y: dy, anchorX: 56 + dx, anchorY: 36 + dy, zIndex: CREATURE_Z_ORDER.eyes },
-  crown: { x: dx, y: dy, anchorX: 50 + dx, anchorY: 22 + dy, zIndex: CREATURE_Z_ORDER.crown },
-});
+/** Scale factor converting visually verified 512px calibration `[cx, cy, size]` into the 96-unit logical canvas (`96 / 512 = 0.1875`). */
+const CAL_TO_NATIVE = CREATURE_NATIVE_SIZE / CREATURE_ART_CANVAS_SIZE;
 
-/** Per-class anchor socket map on the 96×96 pixel grid. All coordinates are whole integers (0/1,050 gap-verified by Codex-2 Astra Ultra). */
+type CalibratedTuple = readonly [cx: number, cy: number, size: number];
+
+interface ClassCalibration512 {
+  crown: CalibratedTuple;
+  eyes: CalibratedTuple;
+  mantle: CalibratedTuple;
+  armLeft: CalibratedTuple;
+  armRight: CalibratedTuple;
+  tail: CalibratedTuple;
+}
+
+function toCalibratedSocket([cx, cy, size]: CalibratedTuple, zIndex: number): CreatureSocket {
+  const dim = size * CAL_TO_NATIVE;
+  return {
+    x: (cx - size / 2) * CAL_TO_NATIVE,
+    y: (cy - size / 2) * CAL_TO_NATIVE,
+    anchorX: cx * CAL_TO_NATIVE,
+    anchorY: cy * CAL_TO_NATIVE,
+    width: dim,
+    height: dim,
+    zIndex,
+  };
+}
+
+function buildClassSocketMap(cal: ClassCalibration512): ClassSocketMap {
+  const [lx, ly] = cal.armLeft;
+  const [rx, ry] = cal.armRight;
+  return {
+    shadow: {
+      x: 0,
+      y: 0,
+      width: CREATURE_NATIVE_SIZE,
+      height: CREATURE_NATIVE_SIZE,
+      anchorX: 48,
+      anchorY: 82,
+      zIndex: CREATURE_Z_ORDER.shadow,
+    },
+    body: {
+      x: 0,
+      y: 0,
+      width: CREATURE_NATIVE_SIZE,
+      height: CREATURE_NATIVE_SIZE,
+      anchorX: 48,
+      anchorY: 54,
+      zIndex: CREATURE_Z_ORDER.body,
+    },
+    crown: toCalibratedSocket(cal.crown, CREATURE_Z_ORDER.crown),
+    eyes: toCalibratedSocket(cal.eyes, CREATURE_Z_ORDER.eyes),
+    mantleBack: toCalibratedSocket(cal.mantle, CREATURE_Z_ORDER.mantleBack),
+    mantleFront: toCalibratedSocket(cal.mantle, CREATURE_Z_ORDER.mantleFront),
+    armLeft: toCalibratedSocket(cal.armLeft, CREATURE_Z_ORDER.armLeft),
+    armRight: toCalibratedSocket(cal.armRight, CREATURE_Z_ORDER.armRight),
+    arms: {
+      x: 0,
+      y: 0,
+      width: CREATURE_NATIVE_SIZE,
+      height: CREATURE_NATIVE_SIZE,
+      anchorX: ((lx + rx) / 2) * CAL_TO_NATIVE,
+      anchorY: ((ly + ry) / 2) * CAL_TO_NATIVE,
+      zIndex: CREATURE_Z_ORDER.arms,
+    },
+    tail: toCalibratedSocket(cal.tail, CREATURE_Z_ORDER.tail),
+  };
+}
+
+/**
+ * Visually verified per-class anchor sockets for all 7 varied-size Cartoon Cel-Shaded bodies (#523).
+ * Derived cleanly from 512px `[cx, cy, size]` measurements using `k = 96 / 512 = 0.1875`.
+ */
 export const CREATURE_SOCKETS: Record<CreatureClassId, ClassSocketMap> = {
-  emberoth: {
-    ...baseSockets(0, 0),
-    crown: { x: 2, y: -2, anchorX: 52, anchorY: 20, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: -1, y: -6, anchorX: 55, anchorY: 30, zIndex: CREATURE_Z_ORDER.eyes },
-    mantleBack: { x: -9, y: -4, anchorX: 33, anchorY: 42, zIndex: CREATURE_Z_ORDER.mantleBack },
-    mantleFront: { x: -9, y: -4, anchorX: 35, anchorY: 42, zIndex: CREATURE_Z_ORDER.mantleFront },
-    arms: { x: 4, y: -6, anchorX: 58, anchorY: 50, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: 1, y: 1, anchorX: 25, anchorY: 61, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  gravorn: {
-    ...baseSockets(0, -2),
-    crown: { x: 0, y: -1, anchorX: 50, anchorY: 21, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: -5, y: -3, anchorX: 51, anchorY: 33, zIndex: CREATURE_Z_ORDER.eyes },
-    mantleBack: { x: -1, y: -2, anchorX: 41, anchorY: 44, zIndex: CREATURE_Z_ORDER.mantleBack },
-    mantleFront: { x: -1, y: -2, anchorX: 43, anchorY: 44, zIndex: CREATURE_Z_ORDER.mantleFront },
-    arms: { x: 2, y: 0, anchorX: 58, anchorY: 56, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: 2, y: 2, anchorX: 26, anchorY: 62, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  thalune: {
-    ...baseSockets(0, -1),
-    crown: { x: 0, y: -2, anchorX: 50, anchorY: 20, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: -6, y: -5, anchorX: 50, anchorY: 31, zIndex: CREATURE_Z_ORDER.eyes },
-    arms: { x: -1, y: -6, anchorX: 53, anchorY: 50, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: -2, y: 0, anchorX: 22, anchorY: 60, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  zephyrn: {
-    ...baseSockets(2, -1),
-    crown: { x: 14, y: 0, anchorX: 64, anchorY: 22, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: 9, y: -4, anchorX: 65, anchorY: 32, zIndex: CREATURE_Z_ORDER.eyes },
-    arms: { x: 1, y: -5, anchorX: 55, anchorY: 51, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: -1, y: -2, anchorX: 23, anchorY: 58, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  noctharn: {
-    ...baseSockets(1, 2),
-    crown: { x: 10, y: 7, anchorX: 60, anchorY: 29, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: 6, y: 5, anchorX: 62, anchorY: 41, zIndex: CREATURE_Z_ORDER.eyes },
-    arms: { x: 1, y: 6, anchorX: 55, anchorY: 62, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: -3, y: 2, anchorX: 21, anchorY: 62, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  briaroth: {
-    ...baseSockets(0, 0),
-    crown: { x: 0, y: -2, anchorX: 50, anchorY: 20, zIndex: CREATURE_Z_ORDER.crown },
-    eyes: { x: -3, y: -4, anchorX: 53, anchorY: 32, zIndex: CREATURE_Z_ORDER.eyes },
-    arms: { x: -2, y: -6, anchorX: 52, anchorY: 50, zIndex: CREATURE_Z_ORDER.arms },
-    tail: { x: 2, y: 1, anchorX: 26, anchorY: 61, zIndex: CREATURE_Z_ORDER.tail },
-  },
-  wanderyn: {
-    ...baseSockets(0, 0),
-    eyes: { x: -6, y: -2, anchorX: 50, anchorY: 34, zIndex: CREATURE_Z_ORDER.eyes },
-  },
+  gravorn: buildClassSocketMap({
+    crown: [274, 38, 152],
+    eyes: [290, 94, 98],
+    mantle: [256, 144, 500],
+    armLeft: [100, 342, 150],
+    armRight: [422, 340, 150],
+    tail: [78, 334, 215],
+  }),
+  emberoth: buildClassSocketMap({
+    crown: [306, 74, 132],
+    eyes: [324, 114, 76],
+    mantle: [236, 188, 350],
+    armLeft: [120, 270, 126],
+    armRight: [406, 282, 126],
+    tail: [126, 332, 215],
+  }),
+  briaroth: buildClassSocketMap({
+    crown: [282, 126, 136],
+    eyes: [298, 176, 94],
+    mantle: [256, 250, 440],
+    armLeft: [120, 362, 130],
+    armRight: [394, 356, 130],
+    tail: [104, 352, 200],
+  }),
+  thalune: buildClassSocketMap({
+    crown: [258, 108, 116],
+    eyes: [268, 142, 76],
+    mantle: [252, 210, 255],
+    armLeft: [196, 304, 88],
+    armRight: [314, 300, 88],
+    tail: [182, 318, 195],
+  }),
+  noctharn: buildClassSocketMap({
+    crown: [262, 42, 114],
+    eyes: [268, 78, 76],
+    mantle: [252, 156, 265],
+    armLeft: [200, 266, 86],
+    armRight: [312, 266, 86],
+    tail: [182, 298, 195],
+  }),
+  zephyrn: buildClassSocketMap({
+    crown: [264, 126, 106],
+    eyes: [276, 166, 72],
+    mantle: [246, 222, 245],
+    armLeft: [176, 294, 80],
+    armRight: [336, 286, 80],
+    tail: [176, 302, 185],
+  }),
+  wanderyn: buildClassSocketMap({
+    crown: [268, 184, 118],
+    eyes: [286, 232, 94],
+    mantle: [248, 302, 240],
+    armLeft: [176, 376, 84],
+    armRight: [328, 364, 84],
+    tail: [164, 390, 175],
+  }),
 };
 
 export function getClassSockets(classId: string): ClassSocketMap {
@@ -292,6 +368,16 @@ export function resolveCreaturePartPath(partClassId: string, part: CreaturePartS
   return `/assets/creatures/${key}/${part}/${skillId}.png`;
 }
 
+export function resolveCreatureArmLeftPath(partClassId: string, skillId: string): string {
+  const key = partClassId.trim().toLowerCase();
+  return `/assets/creatures/${key}/arms/${skillId}-left.png`;
+}
+
+export function resolveCreatureArmRightPath(partClassId: string, skillId: string): string {
+  const key = partClassId.trim().toLowerCase();
+  return `/assets/creatures/${key}/arms/${skillId}-right.png`;
+}
+
 export function resolveCreatureMantleBackPath(partClassId: string, skillId: string): string {
   const key = partClassId.trim().toLowerCase();
   return `/assets/creatures/${key}/mantle/${skillId}-back.png`;
@@ -305,9 +391,15 @@ export interface CreaturePartSpec {
   hasBackLayer?: boolean;
 }
 
+/** Mirrors a horizontal layer offset cleanly around the 96-unit canvas center when facing left. */
+function mirrorLayerX(x: number, width: number, flipX: boolean): number {
+  return flipX ? CREATURE_NATIVE_SIZE - x - width : x;
+}
+
 /**
  * Builds the sorted CreatureLayer[] stack for a creature from its classId and genetic parts.
- * Guarantees canonical z-order: shadow(0) < tail(10) < mantleBack(12) < body(20) < mantleFront(30) < arms(31) < eyes(40) < crown(41).
+ * Guarantees canonical z-order:
+ * shadow(0) < tail(10) < mantleBack(14) < body(20) < mantleFront(30) < armLeft(31) < armRight(32) < eyes(40) < crown(41).
  */
 export function buildCreatureLayers(
   classId: string,
@@ -330,42 +422,84 @@ export function buildCreatureLayers(
     });
   }
 
+  const bodyWidth = sockets.body.width ?? CREATURE_NATIVE_SIZE;
+  const bodyHeight = sockets.body.height ?? CREATURE_NATIVE_SIZE;
   layers.push({
     id: "body",
     src: resolveCreatureBodyPath(classId),
-    x: sockets.body.x,
+    x: mirrorLayerX(sockets.body.x, bodyWidth, flipX),
     y: sockets.body.y,
     zIndex: CREATURE_Z_ORDER.body,
-    width: sockets.body.width ?? CREATURE_NATIVE_SIZE,
-    height: sockets.body.height ?? CREATURE_NATIVE_SIZE,
+    width: bodyWidth,
+    height: bodyHeight,
     flipX,
   });
 
   for (const p of parts) {
     if (p.part === "mantle") {
+      const backSocket = sockets.mantleBack;
+      const backW = backSocket.width ?? CREATURE_NATIVE_SIZE;
+      const backH = backSocket.height ?? CREATURE_NATIVE_SIZE;
+
       if (p.hasBackLayer) {
-        const backSocket = sockets.mantleBack;
         layers.push({
           id: `mantleBack-${p.skillId}`,
           src: resolveCreatureMantleBackPath(p.classId, p.skillId),
-          x: flipX ? -backSocket.x : backSocket.x,
+          x: mirrorLayerX(backSocket.x, backW, flipX),
           y: backSocket.y,
-          zIndex: CREATURE_Z_ORDER.mantleBack,
-          width: backSocket.width ?? CREATURE_NATIVE_SIZE,
-          height: backSocket.height ?? CREATURE_NATIVE_SIZE,
+          zIndex: CREATURE_Z_ORDER.mantleBack - 2,
+          width: backW,
+          height: backH,
           flipX,
           ex: p.ex,
         });
       }
-      const frontSocket = sockets.mantleFront;
+
+      // Cel-shaded mantles render behind the body (z=14) so capes and wings frame every class's shoulders cleanly.
       layers.push({
         id: `mantle-${p.skillId}`,
         src: resolveCreaturePartPath(p.classId, "mantle", p.skillId),
-        x: flipX ? -frontSocket.x : frontSocket.x,
-        y: frontSocket.y,
-        zIndex: CREATURE_Z_ORDER.mantleFront,
-        width: frontSocket.width ?? CREATURE_NATIVE_SIZE,
-        height: frontSocket.height ?? CREATURE_NATIVE_SIZE,
+        x: mirrorLayerX(backSocket.x, backW, flipX),
+        y: backSocket.y,
+        zIndex: CREATURE_Z_ORDER.mantleBack,
+        width: backW,
+        height: backH,
+        flipX,
+        ex: p.ex,
+      });
+      continue;
+    }
+
+    if (p.part === "arms") {
+      const unsplitFallback = resolveCreaturePartPath(p.classId, "arms", p.skillId);
+      const leftSocket = sockets.armLeft;
+      const leftW = leftSocket.width ?? CREATURE_NATIVE_SIZE;
+      const leftH = leftSocket.height ?? CREATURE_NATIVE_SIZE;
+      layers.push({
+        id: `armLeft-${p.skillId}`,
+        src: resolveCreatureArmLeftPath(p.classId, p.skillId),
+        fallbackSrc: unsplitFallback,
+        x: mirrorLayerX(leftSocket.x, leftW, flipX),
+        y: leftSocket.y,
+        zIndex: CREATURE_Z_ORDER.armLeft,
+        width: leftW,
+        height: leftH,
+        flipX,
+        ex: p.ex,
+      });
+
+      const rightSocket = sockets.armRight;
+      const rightW = rightSocket.width ?? CREATURE_NATIVE_SIZE;
+      const rightH = rightSocket.height ?? CREATURE_NATIVE_SIZE;
+      layers.push({
+        id: `armRight-${p.skillId}`,
+        src: resolveCreatureArmRightPath(p.classId, p.skillId),
+        fallbackSrc: unsplitFallback,
+        x: mirrorLayerX(rightSocket.x, rightW, flipX),
+        y: rightSocket.y,
+        zIndex: CREATURE_Z_ORDER.armRight,
+        width: rightW,
+        height: rightH,
         flipX,
         ex: p.ex,
       });
@@ -373,14 +507,16 @@ export function buildCreatureLayers(
     }
 
     const socket = sockets[p.part];
+    const width = socket.width ?? CREATURE_NATIVE_SIZE;
+    const height = socket.height ?? CREATURE_NATIVE_SIZE;
     layers.push({
       id: `${p.part}-${p.skillId}`,
       src: resolveCreaturePartPath(p.classId, p.part, p.skillId),
-      x: flipX ? -socket.x : socket.x,
+      x: mirrorLayerX(socket.x, width, flipX),
       y: socket.y,
       zIndex: socket.zIndex,
-      width: socket.width ?? CREATURE_NATIVE_SIZE,
-      height: socket.height ?? CREATURE_NATIVE_SIZE,
+      width,
+      height,
       flipX,
       ex: p.ex,
     });

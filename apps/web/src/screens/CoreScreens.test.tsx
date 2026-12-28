@@ -4,11 +4,13 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
-import { PIXEL_ICON_GRID } from "../ui-kit";
+import { AppShell, NotificationsDrawer, PIXEL_ICON_GRID } from "../ui-kit";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
-import { Game, ShrineLoadingScreen } from "./Game";
+import { Game, GameShellView, ShrineLoadingScreen } from "./Game";
+import { readNotifications } from "./keptIds";
+import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import {
   filterTasksBySkill,
   nextTabFromKey,
@@ -55,6 +57,9 @@ const serverSays = (state: ServerState) =>
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "unlocks:list") return state.unlocks;
+    if (name === "errors:latest") return null;
+    if (name === "record:mine") return null;
+    if (name === "disputed:mine") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "walk:here" || name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
@@ -79,6 +84,7 @@ const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-27",
   energy: 60,
+  resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
 
@@ -209,7 +215,14 @@ const SAMPLE_FEED: NonNullable<Feed> = [
   },
 ];
 
+let keptStorage: Map<string, string>;
+
 beforeEach(() => {
+  keptStorage = new Map();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => keptStorage.get(key) ?? null,
+    setItem: (key: string, value: string) => void keptStorage.set(key, value),
+  });
   vi.mocked(useQuery).mockReset();
   vi.mocked(useConvexAuth).mockReset();
   vi.mocked(useConvexAuth).mockReturnValue({ isLoading: false, isAuthenticated: true, isRefreshing: false });
@@ -239,6 +252,15 @@ describe("coreScreenStyles", () => {
 });
 
 describe("Game shell & Sunlit Shrine Loading Screen", () => {
+  test("the top bar counts down to the moment the server gave", () => {
+    vi.useFakeTimers({ now: SAMPLE_ME.resetsAt - (4 * 60 + 5) * 60_000, toFake: ["Date"] });
+    serverSays({ me: SAMPLE_ME, tasks: null, feed: [], unlocks: null });
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*4h 05m/);
+    vi.setSystemTime(SAMPLE_ME.resetsAt);
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*now/);
+    vi.useRealTimers();
+  });
+
   test("renders Sunlit Shrine Loading Screen with animated CreatureSprite while me loads", () => {
     serverSays({ me: undefined });
     const html = renderToStaticMarkup(<Game />);
@@ -293,6 +315,187 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     serverSays({});
     const html = renderToStaticMarkup(<Game />);
     expect(read(html)).toContain("Sign in");
+  });
+});
+
+describe("Notifications wiring (#122, D-13)", () => {
+  const NOTIFY_FEED: NonNullable<Feed> = [
+    {
+      id: "log-mine" as FeedEntry["id"],
+      who: "Jasper",
+      lifeSkillId: "running",
+      task: "Run 5km",
+      xp: 50,
+      energy: 20,
+      loggedAt: Date.UTC(2026, 11, 27, 9, 0),
+      mine: true,
+      removed: false,
+      canObject: false,
+      objections: [
+        {
+          id: "obj-on-mine" as FeedEntry["objections"][number]["id"],
+          who: "Kristian",
+          reason: "GPS split looked short.",
+          mine: false,
+          reply: null,
+        },
+      ],
+    },
+    {
+      id: "log-theirs" as FeedEntry["id"],
+      who: "Justin",
+      lifeSkillId: "cooking",
+      task: "Cook a real meal",
+      xp: 50,
+      energy: 20,
+      loggedAt: Date.UTC(2026, 11, 27, 8, 0),
+      mine: false,
+      removed: false,
+      canObject: false,
+      objections: [
+        {
+          id: "obj-by-me-replied" as FeedEntry["objections"][number]["id"],
+          who: "Jasper",
+          reason: "Was that takeout?",
+          mine: true,
+          reply: "Homemade pasta from scratch!",
+        },
+        {
+          id: "obj-by-me-unreplied" as FeedEntry["objections"][number]["id"],
+          who: "Jasper",
+          reason: "Waiting for answer.",
+          mine: true,
+          reply: null,
+        },
+        {
+          id: "obj-by-other" as FeedEntry["objections"][number]["id"],
+          who: "Jason",
+          reason: "Other player objection.",
+          mine: false,
+          reply: "Not my objection.",
+        },
+      ],
+    },
+  ];
+
+  test("notificationsFromFeed maps server objections on your entries and replies to your objections", () => {
+    expect(notificationsFromFeed(undefined, [])).toBeUndefined();
+    expect(notificationsFromFeed(null, [])).toBeUndefined();
+    expect(notificationsFromFeed([], [])).toEqual([]);
+
+    const items = notificationsFromFeed(NOTIFY_FEED, ["objection:obj-on-mine"]);
+    expect(items).toEqual([
+      {
+        id: "objection:obj-on-mine",
+        kind: "objection",
+        who: "Kristian",
+        task: "Run 5km",
+        text: "GPS split looked short.",
+        at: Date.UTC(2026, 11, 27, 9, 0),
+        unread: false,
+      },
+      {
+        id: "reply:obj-by-me-replied",
+        kind: "reply",
+        who: "Justin",
+        task: "Cook a real meal",
+        text: "Homemade pasta from scratch!",
+        at: Date.UTC(2026, 11, 27, 8, 0),
+        unread: true,
+      },
+    ]);
+    expect(destinationForNotification({ kind: "objection" })).toBe("feed");
+    expect(destinationForNotification({ kind: "reply" })).toBe("feed");
+    expect(destinationForNotification({ kind: "challenge" })).toBe("pvp");
+  });
+
+  test("GameShellView wires the StatusBar bell to NotificationsDrawer with live server items and read actions", () => {
+    const onNavigate = vi.fn();
+    const onOpenNotifications = vi.fn();
+    const onCloseNotifications = vi.fn();
+    const onSelectNotification = vi.fn();
+    const onMarkAllRead = vi.fn();
+    const items = notificationsFromFeed(NOTIFY_FEED, [])!;
+
+    const tree = GameShellView({
+      screen: "tasks",
+      me: SAMPLE_ME,
+      notifications: items,
+      notificationsOpen: true,
+      onNavigate,
+      onOpenNotifications,
+      onCloseNotifications,
+      onSelectNotification,
+      onMarkAllRead,
+    });
+    const elements = collectElements(tree);
+    const shell = elements.find((el) => el.type === AppShell);
+    const drawer = elements.find((el) => el.type === NotificationsDrawer);
+    expect(shell).toBeDefined();
+    expect(drawer).toBeDefined();
+
+    const shellProps = shell!.props as {
+      onOpenNotifications?: () => void;
+      notificationsOpen?: boolean;
+      status?: { unreadCount?: number };
+    };
+    expect(shellProps.notificationsOpen).toBe(true);
+    expect(shellProps.status?.unreadCount).toBe(2);
+    shellProps.onOpenNotifications?.();
+    expect(onOpenNotifications).toHaveBeenCalledOnce();
+
+    const drawerProps = drawer!.props as {
+      open: boolean;
+      items?: typeof items;
+      onClose: () => void;
+      onSelect?: (item: (typeof items)[number]) => void;
+      onMarkAllRead?: () => void;
+    };
+    expect(drawerProps.open).toBe(true);
+    expect(drawerProps.items).toEqual(items);
+    drawerProps.onSelect?.(items[0]);
+    expect(onSelectNotification).toHaveBeenCalledWith(items[0]);
+    drawerProps.onMarkAllRead?.();
+    expect(onMarkAllRead).toHaveBeenCalledOnce();
+    drawerProps.onClose();
+    expect(onCloseNotifications).toHaveBeenCalledOnce();
+  });
+
+  test("Game shows unread count on the bell, opens NotificationsDrawer with live server items, and distinguishes read from unread", () => {
+    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, feed: NOTIFY_FEED, unlocks: SAMPLE_UNLOCKS });
+
+    const closedHtml = renderToStaticMarkup(<Game />);
+    expect(closedHtml).toContain('aria-label="Notifications, 2 unread"');
+    expect(closedHtml).toContain('<span class="anc-iconbtn__count" aria-hidden="true">2</span>');
+    expect(closedHtml).not.toContain('role="dialog"');
+
+    const openHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);
+    expect(openHtml).toContain('role="dialog" aria-modal="true" aria-label="Notifications"');
+    expect(openHtml).toContain("Kristian objected to your Run 5km");
+    expect(openHtml).toContain("GPS split looked short.");
+    expect(openHtml).toContain("Justin replied to your objection on Cook a real meal");
+    expect(openHtml).toContain("Homemade pasta from scratch!");
+    expect(openHtml.match(/anc-notif--unread/g)).toHaveLength(2);
+    expect(openHtml).toContain("Mark all read");
+    expect(read(openHtml)).not.toContain("Other player objection.");
+
+    readNotifications.add("objection:obj-on-mine");
+    const oneReadHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);
+    expect(oneReadHtml).toContain('aria-label="Notifications, 1 unread"');
+    expect(oneReadHtml.match(/anc-notif--unread/g)).toHaveLength(1);
+    expect(oneReadHtml).toContain("Kristian objected to your Run 5km");
+
+    readNotifications.addMany(["objection:obj-on-mine", "reply:obj-by-me-replied"]);
+    const allReadHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);
+    expect(allReadHtml).toContain('aria-label="Notifications"');
+    expect(allReadHtml).not.toContain("anc-iconbtn__count");
+    expect(allReadHtml).not.toContain("anc-notif--unread");
+    expect(allReadHtml).not.toContain("Mark all read");
+    expect(allReadHtml).toContain("Justin replied to your objection on Cook a real meal");
+
+    const paneHtml = renderToStaticMarkup(<Game initialScreen="notifications" />);
+    expect(paneHtml).toContain("Shrine Bell &amp; Notices");
+    expect(paneHtml).toContain("Kristian objected to your Run 5km");
   });
 });
 

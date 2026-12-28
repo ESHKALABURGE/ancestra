@@ -1,0 +1,52 @@
+// The rules for real-life tasks that need more than one task or more than one file (docs/design/economy.md section 3).
+import type { Economy, LifeSkillFile, Task } from "../packages/contracts/src/index.ts";
+
+const levelOf = (task: Task) => task.opensAtLevel ?? 1;
+
+export function taskProblems(skills: { path: string; data: LifeSkillFile }[], economy?: Economy): string[] {
+  const problems: string[] = [];
+  for (const { path, data } of skills) {
+    // Everyone starts at level 1, so every activity needs something to tick there.
+    const openFromTheStart = new Set(data.tasks.filter((task) => levelOf(task) === 1).map((task) => task.activity));
+    for (const activity of new Set(data.tasks.map((task) => task.activity))) {
+      if (!openFromTheStart.has(activity)) problems.push(`${path}: "${activity}" has no task that is open from level 1`);
+    }
+    for (const task of data.tasks) {
+      const isDaily = task.rhythm === "daily";
+      if (isDaily && task.days !== undefined) problems.push(`${path}: task "${task.id}": a daily task cannot have days`);
+      if (!isDaily && task.days === undefined) problems.push(`${path}: task "${task.id}": a ${task.rhythm} task has to say how many days`);
+    }
+  }
+  // Without the economy file, or without any skill file, there is nothing to compare.
+  if (!economy || !skills.length) return problems;
+  const rewards = economy.taskRewards;
+
+  const ids = new Set(skills.flatMap(({ data }) => data.tasks.map((task) => task.id)));
+  for (const id of Object.keys(rewards)) {
+    if (!ids.has(id)) problems.push(`economy.json: taskRewards.${id}: no file in skills/ has this task`);
+  }
+  for (const { path, data } of skills) {
+    for (const task of data.tasks) {
+      if (!Object.hasOwn(rewards, task.id)) {
+        problems.push(`${path}: task "${task.id}" has no reward in economy.json, under taskRewards`);
+        continue;
+      }
+      const { xp, energy } = rewards[task.id];
+      if (task.rhythm !== "daily") {
+        if (energy) problems.push(`economy.json: taskRewards.${task.id}: only daily tasks pay energy (D-52)`);
+        continue;
+      }
+      // One tick counts for each activity a day, so a task that opens later has to be worth switching to.
+      const better = data.tasks.find(
+        (other) =>
+          other.rhythm === "daily" &&
+          other.activity === task.activity &&
+          levelOf(other) < levelOf(task) &&
+          Object.hasOwn(rewards, other.id) &&
+          rewards[other.id].xp >= xp,
+      );
+      if (better) problems.push(`economy.json: taskRewards.${task.id}: must pay more XP than "${better.id}", which opens earlier`);
+    }
+  }
+  return problems;
+}

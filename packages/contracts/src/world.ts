@@ -45,6 +45,17 @@ const tileRow = z
   .length(WORLD_SIZE.tiles)
   .refine((row) => [...row].every(isTileSymbol), { message: `Use only these tiles: ${Object.keys(TILE_TYPES).join(" ")}` });
 
+/**
+ * Something to see on a map, such as an arch or a lantern (#520). The screens draw it and the game does nothing with it.
+ * The kinds are Jasper's, in apps/web/src/screens/worldLandmarks/types.ts.
+ */
+export const landmarkSchema = tileCell.extend({
+  kind: z.string().regex(/^[a-z_]+$/),
+  /** A few words about it, for a screen reader. */
+  label: z.string().min(1).optional(),
+});
+export type Landmark = z.infer<typeof landmarkSchema>;
+
 /** One map: what every tile is, its entrances, and the boss if it has one. */
 export const worldMapSchema = z.object({
   map: mapCell,
@@ -53,6 +64,8 @@ export const worldMapSchema = z.object({
   /** One more on each side where a player can walk in from the next map (docs/design/world.md section 1.1). */
   sideEntrances: z.array(tileCell).default([]),
   boss: z.object({ tile: tileCell, bossRef: z.string().min(1) }).optional(),
+  /** Left out for a map whose landmarks the screens place themselves, as they do for the practice world. */
+  landmarks: z.array(landmarkSchema).optional(),
   /** The rows from top to bottom, so a map file looks like the map. */
   tiles: z.array(tileRow).length(WORLD_SIZE.tiles),
 });

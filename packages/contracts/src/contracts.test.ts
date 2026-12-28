@@ -61,6 +61,12 @@ describe("tasks and ticks", () => {
     expect(ok(taskSchema, { ...task, lifeSkillId: "chess" })).toBe(false);
     expect(ok(taskSchema, { ...task, rhythm: "yearly" })).toBe(false);
   });
+  test("a task may say which level opens it, and one that does not say is still fine", () => {
+    const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
+    expect(taskSchema.parse(task).opensAtLevel).toBeUndefined();
+    expect(taskSchema.parse({ ...task, opensAtLevel: 99 }).opensAtLevel).toBe(99);
+    for (const wrong of [0, 100, 1.5, "10"]) expect(ok(taskSchema, { ...task, opensAtLevel: wrong })).toBe(false);
+  });
   test("a tick keeps what it paid, and stays on record when removed", () => {
     const log = {
       playerId: "p",
@@ -210,6 +216,13 @@ describe("creatures", () => {
     const withWords = (words: object) => ({ ...creatureClass, skills: [{ ...skill, ...words }] });
     expect(ok(creatureClassSchema, withWords({ description: "Hits one enemy.", exDescription: "Hits harder." }))).toBe(true);
     expect(ok(creatureClassSchema, withWords({ description: "" }))).toBe(false);
+  });
+  test("a skill may carry its origin story, which is kept when the file is read", () => {
+    const withOrigin = (originStory: string) => ({ ...creatureClass, skills: [{ ...skill, originStory }] });
+    const story = "The first campfire was lit here.";
+    expect(creatureClassSchema.parse(withOrigin(story)).skills[0]?.originStory).toBe(story);
+    expect(ok(creatureClassSchema, creatureClass)).toBe(true);
+    expect(ok(creatureClassSchema, withOrigin(""))).toBe(false);
   });
   test("a class file holds only its own skills", () => {
     expect(ok(creatureClassSchema, { ...creatureClass, skills: [{ ...skill, classId: "blue" }] })).toBe(false);

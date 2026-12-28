@@ -5,9 +5,9 @@ import { BODY_PARTS, type Creature } from "../packages/contracts/src/index.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
 import { newKey, seal, type SealedFile } from "./sealedFile.ts";
-import { UNLOCKS } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS } from "./test.bossEncounters";
 import { emptyGame, newPlayer } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 // The whole way into region 3 (card #116, D-32): the total level, and a win over the boss that guards it. The boss
 // is the made-up one that only tests use. Here it is a sealed file, opened by the server as the real one will be.
@@ -18,6 +18,11 @@ vi.mock("./bosses", async (importOriginal) => {
 });
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("../packages/game-rules/src/encounter/boss-limits.ts", async (importOriginal) =>
+  (await import("./test.bossEncounters")).withTestBossLimits(await importOriginal<typeof import("../packages/game-rules/src/encounter/boss-limits.ts")>()),
+);
+// The practice boss has the same name and comes first in the practice world, so here there is none.
+vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 
 const BOSS = "region-2-boss";
 const { level: LEVEL } = UNLOCKS["locked-region"];

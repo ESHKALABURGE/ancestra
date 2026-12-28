@@ -26,10 +26,10 @@ import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
 import { asIfStillWaiting } from "./test.waitingMatch";
-import { rewardFor, TASKS } from "./standIns";
+import { findTask } from "./lifeSkills";
 
 /** What the one task everybody ticks pays. */
-const ONE_TASK = rewardFor(TASKS[0]).energy;
+const ONE_TASK = findTask("running-1km")!.energy;
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -92,7 +92,7 @@ const release = (t: Game, creatureId: Id<"creatures">) => t.run((ctx) => ctx.db.
  */
 async function contender(t: Game, name: string, team: (Colour | Genes)[]) {
   const person = await newPlayer(t, name);
-  await person.mutation(api.tasks.tick, { taskId: "sample-running" });
+  await person.mutation(api.tasks.tick, { taskId: "running-1km" });
   const id = await idOf(t, name);
   await t.run((ctx) => ctx.db.patch(id, { energy: 50 }));
   const creatures: Id<"creatures">[] = [];
@@ -583,7 +583,13 @@ test("a match uses the one set of starting rules: an EX skill fights as its EX v
   // Luis has a red creature of his own, so he knows the plain version. The EX version is discovered separately
   // (#197), so until it is used he is sent a "?" for it.
   expect(await shownTo(game.luis.person)).toEqual([
-    { hidden: true, key: `hidden:${game.teams.tala[0]}:arms`, part: "arms", waitTurns: null },
+    {
+      hidden: true,
+      key: `hidden:${game.teams.tala[0]}:arms`,
+      part: "arms",
+      partVisual: { part: "arms", classId: "placeholder-red", rare: false },
+      waitTurns: null,
+    },
     expect.objectContaining(plain),
   ]);
   const bothShown = async (person: Person) =>
@@ -1494,7 +1500,10 @@ test("a skill a player has not discovered never reaches their browser, at any st
           const part = BODY_PARTS[index];
           const { skillId, ex } = own[part];
           if (creature.yours || used.has(`${skillId} ${ex}`)) expect(card).toMatchObject({ skillId, ex, part, name: skills.get(skillId)!.name });
-          else expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, waitTurns: null });
+          else {
+            const { classId, rare } = skills.get(skillId)!;
+            expect(card).toEqual({ hidden: true, key: `hidden:${creature.id}:${part}`, part, partVisual: { part, classId, rare }, waitTurns: null });
+          }
         });
       }
     }

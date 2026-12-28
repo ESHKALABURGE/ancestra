@@ -1,12 +1,14 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { playerSchema } from "../packages/contracts/src/index.ts";
-import { gameDay } from "../packages/game-rules/src/day.ts";
+import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { checkMayJoin, joining as howToJoin, type Joining } from "./invites";
 import { asOfToday, findPlayer, requireUserId } from "./session";
-import { newStarter, STARTER_CLASSES } from "./starter";
+import { newStarter } from "./starter";
+import { openWorld, starterClasses, startPosition } from "./theWorld";
 import { totalLevelOf } from "./unlocks";
-import { START } from "./world";
 
 /** The signed-in player, as the screens show them. */
 export const me = query({
@@ -14,8 +16,11 @@ export const me = query({
   handler: async (ctx) => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const { displayName, day, energy } = asOfToday(saved, Date.now());
-    return { displayName, day, energy, totalLevel: await totalLevelOf(ctx, saved) };
+    const now = Date.now();
+    const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
+    // When their energy resets (#528). The screen only counts down to it.
+    const resetsAt = nextReset(now, timeZone, resetTime, day);
+    return { displayName, day, energy, resetsAt, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 
@@ -34,18 +39,28 @@ function dayFor(resetTime: string, timeZone: string) {
 /** The classes a new player can pick their first creature from (#48). */
 export const starterChoices = query({
   args: {},
-  handler: async () => STARTER_CLASSES.map(({ id, name, theme }) => ({ id, name, theme })),
+  handler: async () => {
+    await openWorld();
+    return starterClasses().map(({ id, name, theme }) => ({ id, name, theme }));
+  },
+});
+
+/** Whether somebody who has no player yet needs the invite code (#529). It never says what the code is. */
+export const joining = query({
+  args: {},
+  handler: async (ctx): Promise<Joining | null> => ((await getAuthUserId(ctx)) && !(await findPlayer(ctx)) ? howToJoin() : null),
 });
 
 /**
- * Makes the player for a new login. Each login has exactly one. Its reset time is chosen here, once (D-78), and so is the
+ * Makes the player for a new login. Each login has exactly one, and the server checks the invite code first. Its reset time is chosen here, once (D-78), and so is the
  * class of its first creature (#48). The browser sends only the class; the creature is drawn here and sent back to be shown.
  */
 export const create = mutation({
-  args: { displayName: v.string(), resetTime: v.string(), timeZone: v.string(), classId: v.string() },
+  args: { displayName: v.string(), resetTime: v.string(), timeZone: v.string(), classId: v.string(), inviteCode: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (await findPlayer(ctx)) throw new ConvexError("You already have a player.");
+    checkMayJoin(args.inviteCode);
     const displayName = args.displayName.trim();
     if (displayName.length < 1 || displayName.length > 24) throw new ConvexError("Use a name of 1 to 24 letters.");
     const day = dayFor(args.resetTime, args.timeZone);
@@ -61,8 +76,8 @@ export const create = mutation({
       day,
       energy: 0,
       quietMovesLeft: 0,
-      position: START,
-      visitedMaps: [mapKey(START)],
+      position: startPosition(),
+      visitedMaps: [mapKey(startPosition())],
       bossesBeaten: [],
       // Owning a creature is one way to discover its skills (D-75).
       discovered: Object.values(genes).map(({ skillId }) => ({ skillId, ex: false })),

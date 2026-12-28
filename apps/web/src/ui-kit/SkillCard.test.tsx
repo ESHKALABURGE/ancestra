@@ -427,6 +427,186 @@ describe("SkillCard", () => {
     expect(kitCss).toContain("line-clamp: 3");
     expect(kitCss).toContain("image-rendering: pixelated");
   });
+
+  test("renders a dedicated Origin section apart from mechanical effects on large lore cards across all classes (#501)", () => {
+    const desc = "A spark lands on one enemy, which takes much more damage for a few turns.";
+    const origin = "On the first cold night, Emberoth struck stone after stone until a spark jumped and landed in their hair. It never quite went out.";
+
+    for (const classId of CREATURE_CLASS_IDS) {
+      const out = html(
+        <SkillCard
+          name={`${classId} relic`}
+          description={desc}
+          originStory={origin}
+          mode="lore"
+          rootClassId={classId}
+          partSlot="crown"
+          size="inspector"
+        />,
+      );
+
+      expect(out, classId).toContain("anc-skill-card--lore");
+      expect(out, classId).toContain("anc-skill-card--has-origin");
+      expect(out, classId).toContain('data-card-mode="lore"');
+      expect(out, classId).toContain('data-has-origin="true"');
+      expect(out, classId).toContain('data-skill-origin="true"');
+      expect(out, classId).toContain("anc-skill-card__origin-label");
+      expect(out, classId).toContain(">Origin<");
+      expect(out, classId).toContain(`<span class="anc-skill-card__origin-text">${origin}</span>`);
+
+      // Mechanical effect body ends strictly before the dedicated Origin section starts
+      const bodyEnd = out.indexOf("anc-skill-card__desc");
+      const originStart = out.indexOf("anc-skill-card__origin");
+      expect(bodyEnd, classId).toBeGreaterThan(-1);
+      expect(originStart, classId).toBeGreaterThan(bodyEnd);
+      expect(out, classId).not.toContain("\u2014");
+    }
+
+    // showOrigin opt-in works on large cards when mode is not battle
+    const optIn = html(
+      <SkillCard
+        skillId="spark-tuft"
+        name="Spark Tuft"
+        description={desc}
+        originStory={origin}
+        showOrigin
+        size="inspector"
+      />,
+    );
+    expect(optIn).toContain('data-skill-origin="true"');
+    expect(optIn).toContain(origin);
+
+    // Blank origin never renders an empty origin plaque
+    const blankOrigin = html(
+      <SkillCard
+        skillId="spark-tuft"
+        name="Spark Tuft"
+        description={desc}
+        originStory="   "
+        mode="lore"
+        size="inspector"
+      />,
+    );
+    expect(blankOrigin).not.toContain('data-skill-origin="true"');
+    expect(blankOrigin).not.toContain("anc-skill-card__origin");
+
+    // Stylesheet defines distinct origin styling, strict 4:3 artwork, unified auto height, and snug non-stretching text boxes
+    expect(kitCss).toContain(".anc-skill-card__origin");
+    expect(kitCss).toContain(".anc-skill-card__origin-label");
+    expect(kitCss).toContain(".anc-skill-card__origin-text");
+    expect(kitCss).toContain(".anc-skill-card--lore .anc-skill-card__art");
+    expect(kitCss).toContain("aspect-ratio: 4 / 3;");
+    expect(kitCss).toContain("height: auto !important;");
+    expect(kitCss).toContain("max-height: none !important;");
+    expect(kitCss).toContain(".anc-skill-card--lore .anc-skill-card__origin-text");
+  });
+
+  test("never renders or leaks origin stories on battle, metric, compact, or undiscovered ? cards (D-75, #501)", () => {
+    const secretOrigin = "Secret ancestral legend that must never appear in battle or on a mystery card.";
+    const desc = "Strikes one enemy for heavy damage.";
+
+    const cases: Array<{ label: string; markup: string }> = [
+      {
+        label: "default battle mode",
+        markup: html(
+          <SkillCard
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            size="inspector"
+          />,
+        ),
+      },
+      {
+        label: "explicit mode=battle even with showOrigin",
+        markup: html(
+          <SkillCard
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            mode="battle"
+            showOrigin
+            size="inspector"
+          />,
+        ),
+      },
+      {
+        label: "battle metrics tray card",
+        markup: html(
+          <SkillCard
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            metrics={[{ kind: "strike", value: "28" }]}
+            mode="lore"
+            showOrigin
+            size="dock"
+          />,
+        ),
+      },
+      {
+        label: "compact card",
+        markup: html(
+          <SkillCard
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            mode="lore"
+            showOrigin
+            size="compact"
+          />,
+        ),
+      },
+      {
+        label: "mystery=true card",
+        markup: html(
+          <SkillCard
+            mystery
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            mode="lore"
+            showOrigin
+            partSlot="crown"
+            size="inspector"
+          />,
+        ),
+      },
+      {
+        label: "discovered=false card",
+        markup: html(
+          <SkillCard
+            discovered={false}
+            skillId="spark-tuft"
+            name="Spark Tuft"
+            description={desc}
+            originStory={secretOrigin}
+            mode="lore"
+            showOrigin
+            partSlot="crown"
+            size="inspector"
+          />,
+        ),
+      },
+      {
+        label: "MysteryBattleCard wrapper",
+        markup: html(<MysteryBattleCard partSlot="crown" size="inspector" />),
+      },
+    ];
+
+    for (const { label, markup } of cases) {
+      expect(markup, label).not.toContain(secretOrigin);
+      expect(markup, label).not.toContain("Secret ancestral legend");
+      expect(markup, label).not.toContain("anc-skill-card__origin");
+      expect(markup, label).not.toContain('data-skill-origin="true"');
+      expect(markup, label).not.toContain("\u2014");
+    }
+  });
 });
 
 describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () => {

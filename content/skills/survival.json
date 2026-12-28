@@ -1,0 +1,28 @@
+{
+  "id": "survival",
+  "name": "Survival",
+  "tasks": [
+    { "id": "survival-water-6", "lifeSkillId": "survival", "activity": "Water", "label": "Drank 6 glasses of water", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "survival-water-8", "lifeSkillId": "survival", "activity": "Water", "label": "Drank 8 glasses of water", "rhythm": "daily", "opensAtLevel": 9 },
+    { "id": "survival-no-sugary-drinks", "lifeSkillId": "survival", "activity": "Water", "label": "Drank water, no sugary drinks today", "rhythm": "daily", "opensAtLevel": 20 },
+    { "id": "survival-sleep-6", "lifeSkillId": "survival", "activity": "Sleep", "label": "Slept 6 hours, naps count", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "survival-sleep-7", "lifeSkillId": "survival", "activity": "Sleep", "label": "Slept 7 hours, naps count", "rhythm": "daily", "opensAtLevel": 5 },
+    { "id": "survival-sleep-on-time", "lifeSkillId": "survival", "activity": "Sleep", "label": "Went to sleep when I planned to", "rhythm": "daily", "opensAtLevel": 14 },
+    { "id": "survival-sleep-no-phone", "lifeSkillId": "survival", "activity": "Sleep", "label": "No phone for 30 minutes before sleep", "rhythm": "daily", "opensAtLevel": 30 },
+    { "id": "survival-proper-meal", "lifeSkillId": "survival", "activity": "Food", "label": "Ate a proper meal", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "survival-fruit-or-veg", "lifeSkillId": "survival", "activity": "Food", "label": "Ate fruit or vegetables", "rhythm": "daily", "opensAtLevel": 3 },
+    { "id": "survival-no-fast-food", "lifeSkillId": "survival", "activity": "Food", "label": "A proper meal and no fast food today", "rhythm": "daily", "opensAtLevel": 17 },
+    { "id": "survival-no-sweets", "lifeSkillId": "survival", "activity": "Food", "label": "A proper meal, no sweets or chips today", "rhythm": "daily", "opensAtLevel": 25 },
+    { "id": "survival-veg-twice", "lifeSkillId": "survival", "activity": "Food", "label": "Ate vegetables in two meals", "rhythm": "daily", "opensAtLevel": 38 },
+    { "id": "survival-steps-5000", "lifeSkillId": "survival", "activity": "Steps", "label": "Walked 5,000 steps", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "survival-steps-8000", "lifeSkillId": "survival", "activity": "Steps", "label": "Walked 8,000 steps", "rhythm": "daily", "opensAtLevel": 7 },
+    { "id": "survival-steps-10000", "lifeSkillId": "survival", "activity": "Steps", "label": "Walked 10,000 steps", "rhythm": "daily", "opensAtLevel": 22 },
+    { "id": "survival-steps-12000", "lifeSkillId": "survival", "activity": "Steps", "label": "Walked 12,000 steps", "rhythm": "daily", "opensAtLevel": 45 },
+    { "id": "survival-week-3", "lifeSkillId": "survival", "activity": "Weekly goal", "label": "Survival on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
+    { "id": "survival-week-4", "lifeSkillId": "survival", "activity": "Weekly goal", "label": "Survival on 4 days this week", "rhythm": "weekly", "opensAtLevel": 12, "days": 4 },
+    { "id": "survival-week-5", "lifeSkillId": "survival", "activity": "Weekly goal", "label": "Survival on 5 days this week", "rhythm": "weekly", "opensAtLevel": 22, "days": 5 },
+    { "id": "survival-week-6", "lifeSkillId": "survival", "activity": "Weekly goal", "label": "Survival on 6 days this week", "rhythm": "weekly", "opensAtLevel": 32, "days": 6 },
+    { "id": "survival-month-12", "lifeSkillId": "survival", "activity": "Monthly goal", "label": "Survival on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },
+    { "id": "survival-month-18", "lifeSkillId": "survival", "activity": "Monthly goal", "label": "Survival on 18 days this month", "rhythm": "monthly", "opensAtLevel": 18, "days": 18 }
+  ]
+}

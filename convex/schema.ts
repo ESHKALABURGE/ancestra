@@ -47,6 +47,10 @@ export default defineSchema({
     energyOwed: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
+  // Where each rare picture of a sealed world is in the private file storage (#520, convex/pictures.ts). `name` is the
+  // one the sealed world gives the picture, and says nothing about the skill.
+  rarePictures: defineTable({ name: v.string(), storageId: v.id("_storage") }).index("by_name", ["name"]),
+
   // A creature's class, purity and stats are worked out from its genes and never saved.
   creatures: defineTable({
     ownerId: v.id("players"),
@@ -79,8 +83,14 @@ export default defineSchema({
     xp: v.number(),
     energy: v.number(),
     loggedAt: v.number(),
+    swaps: v.optional(v.array(v.object({ at: v.number(), xp: v.number() }))),
     removedAt: v.optional(v.number()),
-  }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+  })
+    .index("by_player_task_period", ["playerId", "taskId", "period"])
+    // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
+    .index("by_player_day", ["playerId", "day"])
+    // For the disputed percentage (card #504), which only looks at the last days.
+    .index("by_player_logged", ["playerId", "loggedAt"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
@@ -345,4 +355,26 @@ export default defineSchema({
       }),
     ),
   }).index("by_player_outcome", ["playerId", "outcome"]),
+
+  // One kind of error one player ran into (#511). Only the players named in a private server setting can read it.
+  errors: defineTable({
+    playerId: v.id("players"),
+    part: v.union(v.literal("server"), v.literal("connection"), v.literal("page")),
+    page: v.string(),
+    serverFunction: v.optional(v.string()),
+    kind: v.string(),
+    places: v.array(v.string()),
+    requestId: v.optional(v.string()),
+    siteVersion: v.optional(v.string()),
+    fightId: v.optional(v.union(v.id("encounters"), v.id("matches"))),
+    // Whatever can name a skill or a map. Saved during the trial only.
+    names: v.optional(
+      v.object({ words: v.optional(v.string()), map: v.optional(v.string()), skillIds: v.array(v.string()) }),
+    ),
+    times: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+  })
+    .index("by_player", ["playerId"])
+    .index("by_last", ["lastAt"]),
 });

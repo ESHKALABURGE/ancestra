@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { HowToPlayGuide } from "./HowToPlayGuide";
 import { NavBar, PRIMARY_DESTINATIONS, type NavItem } from "./NavBar";
 import { PageFrame } from "./PageFrame";
 import { PixelIcon, isPixelIconName } from "./PixelIcon";
 import { StatusBar, type StatusBarProps } from "./StatusBar";
 
+/** The signature adventure button, centred and raised in the phone dock (screens.md §3). */
+export const FEATURED_DESTINATION = "world";
+
 /** The five menu destinations with their pixel icons, in dock order (screens.md §3). */
-export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) =>
-  isPixelIconName(item.id) ? { ...item, icon: <PixelIcon name={item.id} /> } : item,
-);
+export const APP_MENU: readonly NavItem[] = PRIMARY_DESTINATIONS.map((item) => ({
+  ...item,
+  ...(isPixelIconName(item.id) && { icon: <PixelIcon name={item.id} /> }),
+  ...(item.id === FEATURED_DESTINATION && { featured: true }),
+}));
 
 /** Pages reached from the header instead of the menu (screens.md §3). */
 export const HEADER_DESTINATIONS: readonly NavItem[] = [
@@ -21,7 +27,10 @@ export function destinationLabel(id: string): string | undefined {
 }
 
 /** Player numbers for the header. Every field is optional: a missing one shows "—". */
-export type AppStatus = Omit<StatusBarProps, "activeId" | "onOpenNotifications" | "onOpenProfile" | "className">;
+export type AppStatus = Omit<
+  StatusBarProps,
+  "activeId" | "guideOpen" | "onOpenGuide" | "onOpenNotifications" | "onOpenProfile" | "className"
+>;
 
 export const MAIN_CONTENT_ID = "anc-main";
 
@@ -86,6 +95,10 @@ export interface AppShellProps {
   activeId: string;
   /** Called with a destination id from the menu, bell or profile chip. The app decides how to switch screens. */
   onNavigate?: (id: string) => void;
+  /** Optional override for the header bell (e.g. toggling NotificationsDrawer over the current screen). */
+  onOpenNotifications?: () => void;
+  /** Marks the header bell as open while a notifications drawer sits over the current screen. */
+  notificationsOpen?: boolean;
   status?: AppStatus;
   /** Overrides the screen name in the header (defaults to the destination's label). */
   title?: ReactNode;
@@ -99,18 +112,29 @@ export interface AppShellProps {
   sidebarCollapsed?: boolean;
   /** Called whenever the desktop sidebar collapses or expands. */
   onSidebarCollapsedChange?: (collapsed: boolean) => void;
+  /** Initial How to Play guide open state when uncontrolled (defaults to false). */
+  defaultGuideOpen?: boolean;
+  /** Controlled How to Play guide open state. */
+  guideOpen?: boolean;
+  /** Called whenever the How to Play guide opens or closes. */
+  onGuideOpenChange?: (open: boolean) => void;
   children?: ReactNode;
 }
 
 export interface AppShellViewProps {
   activeId: string;
   onNavigate?: (id: string) => void;
+  onOpenNotifications?: () => void;
+  notificationsOpen?: boolean;
   status?: AppStatus;
   title?: ReactNode;
   focusMode?: boolean;
   fullBleed?: boolean;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  guideOpen?: boolean;
+  onOpenGuide?: () => void;
+  onCloseGuide?: () => void;
   children?: ReactNode;
 }
 
@@ -118,12 +142,17 @@ export interface AppShellViewProps {
 export function AppShellView({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
   fullBleed = false,
   sidebarCollapsed = false,
   onToggleSidebar,
+  guideOpen = false,
+  onOpenGuide,
+  onCloseGuide,
   children,
 }: AppShellViewProps) {
   return (
@@ -136,8 +165,10 @@ export function AppShellView({
         status={
           <StatusBar
             {...status}
-            activeId={activeId}
-            onOpenNotifications={onNavigate ? () => onNavigate("notifications") : undefined}
+            activeId={notificationsOpen ? "notifications" : activeId}
+            guideOpen={guideOpen}
+            onOpenGuide={onOpenGuide}
+            onOpenNotifications={onOpenNotifications ?? (onNavigate ? () => onNavigate("notifications") : undefined)}
             onOpenProfile={onNavigate ? () => onNavigate("profile") : undefined}
           />
         }
@@ -150,6 +181,7 @@ export function AppShellView({
       >
         {children}
       </PageFrame>
+      {guideOpen && <HowToPlayGuide open onClose={onCloseGuide} />}
     </>
   );
 }
@@ -157,11 +189,14 @@ export function AppShellView({
 /**
  * The app frame every signed-in screen sits in: header with player status, the five-destination
  * menu (collapsible left sidebar on laptop, top bar on tablet, bottom dock on phone) and the main area.
+ * On phone the header and dock stay fixed and only the main area scrolls.
  * Presentational only: pass the player's numbers in `status` and switch screens in `onNavigate`.
  */
 export function AppShell({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
@@ -169,11 +204,17 @@ export function AppShell({
   defaultSidebarCollapsed = false,
   sidebarCollapsed: controlledCollapsed,
   onSidebarCollapsedChange,
+  defaultGuideOpen = false,
+  guideOpen: controlledGuideOpen,
+  onGuideOpenChange,
   children,
 }: AppShellProps) {
   const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultSidebarCollapsed);
+  const [uncontrolledGuideOpen, setUncontrolledGuideOpen] = useState(defaultGuideOpen);
   const isControlled = controlledCollapsed !== undefined;
   const sidebarCollapsed = isControlled ? controlledCollapsed : uncontrolledCollapsed;
+  const isGuideControlled = controlledGuideOpen !== undefined;
+  const guideOpen = isGuideControlled ? controlledGuideOpen : uncontrolledGuideOpen;
 
   const toggleSidebar = useCallback(() => {
     if (isControlled) {
@@ -185,6 +226,19 @@ export function AppShell({
     onSidebarCollapsedChange?.(next);
   }, [controlledCollapsed, isControlled, onSidebarCollapsedChange, uncontrolledCollapsed]);
 
+  const setGuideOpen = useCallback(
+    (next: boolean) => {
+      if (!isGuideControlled) {
+        setUncontrolledGuideOpen(next);
+      }
+      onGuideOpenChange?.(next);
+    },
+    [isGuideControlled, onGuideOpenChange],
+  );
+
+  const openGuide = useCallback(() => setGuideOpen(true), [setGuideOpen]);
+  const closeGuide = useCallback(() => setGuideOpen(false), [setGuideOpen]);
+
   useEffect(() => {
     if (focusMode || typeof window === "undefined") return;
     return attachSidebarShortcut(window, toggleSidebar);
@@ -194,12 +248,17 @@ export function AppShell({
     <AppShellView
       activeId={activeId}
       onNavigate={onNavigate}
+      onOpenNotifications={onOpenNotifications}
+      notificationsOpen={notificationsOpen}
       status={status}
       title={title}
       focusMode={focusMode}
       fullBleed={fullBleed}
       sidebarCollapsed={sidebarCollapsed}
       onToggleSidebar={toggleSidebar}
+      guideOpen={guideOpen}
+      onOpenGuide={openGuide}
+      onCloseGuide={closeGuide}
     >
       {children}
     </AppShellView>

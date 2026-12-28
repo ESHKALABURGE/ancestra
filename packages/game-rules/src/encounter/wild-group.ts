@@ -66,7 +66,7 @@ export interface EncounterTable {
   exValue: number;
   /**
    * How many of each wild creature's five genes are EX, from 0 to 5 (breeding-ex.md 2.4).
-   * STAND-IN: the docs say wild creatures may have EX skills, set per table, but not how. A plain count is the simplest.
+   * Justin sets it for each table (content/encounters/README.md). Which of its genes they are is drawn at random.
    */
   exGenes: number;
   /**
@@ -95,7 +95,8 @@ export interface EncounterTable {
 export interface WildGroupSettings {
   /**
    * The chance, from 0 to 1, that one part of a wild creature comes from another class in its table.
-   * STAND-IN: the docs do not say how mixed a wild creature is. At 0 every wild creature is pure.
+   * Only for a table that does not say it itself. Every launch table does (content/encounters/). At 0 every wild
+   * creature is pure.
    */
   mixedPartChance: number;
   /**

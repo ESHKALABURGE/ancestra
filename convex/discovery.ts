@@ -11,7 +11,8 @@ import {
 } from "../packages/game-rules/src/discovery/discovery.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { CLASSES } from "./classes";
+import { NO_LINKS, partLook, skillLook, type PartLook, type PictureLinks, type SkillLook } from "./pictures";
+import { skillById } from "./theWorld";
 
 // Undiscovered skills on the server (card #197). The design is docs/design/battle.md section 5 (D-75); section
 // numbers below point there. The rules themselves are in packages/game-rules/src/discovery/.
@@ -89,8 +90,34 @@ export const skillWords = ({ description, exDescription }: CreatureSkill, ex: bo
   ...(ex ? { exDescription } : {}),
 });
 
-/** A skill card the viewer may read. This is the whole of what a browser is told about a skill. */
-export interface ShownSkillCard extends SkillWords {
+/**
+ * What a browser is told about a skill the viewer may read, wherever it is shown: its name and words, what it does for
+ * this creature (the EX version's effects once the gene is EX), whom it hits and how it looks. Its origin story is not
+ * here, because a fight does not show it: the screens that do ask for `withOrigin`.
+ *
+ * Whom it hits and its look are always sent (convex/discovery.test.ts). They are optional here only so that the samples
+ * in the screens' own tests may leave them out.
+ */
+export interface SkillDetails extends SkillWords, Partial<SkillLook> {
+  name: string;
+  target?: CreatureSkill["target"];
+  effects: SkillEffect[];
+}
+export const skillDetails = (skill: CreatureSkill, ex: boolean, links: PictureLinks = NO_LINKS) => ({
+  name: skill.name,
+  ...skillWords(skill, ex),
+  target: skill.target,
+  effects: ex ? skill.exEffects : skill.effects,
+  ...skillLook(skill, links),
+}) satisfies SkillDetails;
+
+/** The same, with where the skill comes from. Only for a player's own creature: its skills are always discovered (5.1). */
+export type SkillWithOrigin = SkillDetails & Pick<CreatureSkill, "originStory">;
+export const withOrigin = (skill: CreatureSkill, details: SkillDetails): SkillWithOrigin =>
+  skill.originStory === undefined ? details : { ...details, originStory: skill.originStory };
+
+/** A skill card the viewer may read in a fight or a draft. The plain attack is not a gene, so it has no look. */
+export interface ShownSkillCard extends SkillWords, Partial<SkillLook> {
   /** Never set on a card that is shown. It is here so the two kinds of card can be told apart. */
   hidden?: false;
   skillId: string;
@@ -105,9 +132,9 @@ export interface ShownSkillCard extends SkillWords {
 }
 
 /**
- * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is, and
- * nothing about the skill: no id, no name, no words, no version, no target, no effects and no waiting time. A
- * skill's id is made of readable words, so it would give the name away, and is never sent.
+ * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is and how that
+ * part looks, and nothing about the skill: no id, no name, no words, no origin story, no version, no target, no effects
+ * and no waiting time. A skill's id is made of readable words, so it would give the name away, and is never sent.
  */
 export interface HiddenSkillCard {
   hidden: true;
@@ -117,6 +144,8 @@ export interface HiddenSkillCard {
    */
   key: string;
   part: BodyPart;
+  /** How the part looks on the creature, which is never hidden (5.2). Left out when the game does not know the skill. */
+  partVisual?: PartLook;
 }
 
 export type SkillCard = ShownSkillCard | HiddenSkillCard;
@@ -125,14 +154,11 @@ export type SkillCard = ShownSkillCard | HiddenSkillCard;
 export const hiddenSkillKey = (creatureId: string, part: BodyPart | null) => `hidden:${creatureId}:${part ?? "unknown"}`;
 
 /** One skill as a card that can be read: the EX version's effects when it runs as EX. */
-export const shownSkillCard = (skill: CreatureSkill, ex: boolean): ShownSkillCard => ({
+export const shownSkillCard = (skill: CreatureSkill, ex: boolean, links?: PictureLinks): ShownSkillCard => ({
   skillId: skill.id,
-  name: skill.name,
-  ...skillWords(skill, ex),
   part: skill.part,
   ex,
-  target: skill.target,
-  effects: ex ? skill.exEffects : skill.effects,
+  ...skillDetails(skill, ex, links),
 });
 
 /**
@@ -144,9 +170,10 @@ export function skillCard(
   on: { creatureId: string; own: boolean },
   skill: CreatureSkill,
   ex: boolean,
+  links?: PictureLinks,
 ): SkillCard {
-  if (on.own || !isHidden({ skillId: skill.id, ex }, known)) return shownSkillCard(skill, ex);
-  return { hidden: true, key: hiddenSkillKey(on.creatureId, skill.part), part: skill.part };
+  if (on.own || !isHidden({ skillId: skill.id, ex }, known)) return shownSkillCard(skill, ex, links);
+  return { hidden: true, key: hiddenSkillKey(on.creatureId, skill.part), part: skill.part, partVisual: partLook(skill, links) };
 }
 
 /** What these functions read from a creature in a battle. A battle's own `Fighter` fits. */
@@ -159,15 +186,13 @@ export interface CreatureInBattle {
 
 /**
  * The five skill cards of a creature in a battle, as one viewer may see them. `own` is true when the creature
- * is the viewer's own.
+ * is the viewer's own. `links` are the picture links made for this viewer (`pictureLinks` in convex/pictures.ts).
  */
-export function skillCards(known: Known, creature: CreatureInBattle, own: boolean): SkillCard[] {
+export function skillCards(known: Known, creature: CreatureInBattle, own: boolean, links?: PictureLinks): SkillCard[] {
   return creature.skills.map((skill) =>
-    skillCard(known, { creatureId: creature.id, own }, skill, creature.exSkillIds?.includes(skill.id) ?? false),
+    skillCard(known, { creatureId: creature.id, own }, skill, creature.exSkillIds?.includes(skill.id) ?? false, links),
   );
 }
-
-const SKILL_BY_ID = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
 
 /**
  * The five skill cards of a saved creature, read from its genes, as one viewer may see them: for a screen that
@@ -178,12 +203,13 @@ export function skillCardsFromGenes(
   known: Known,
   creature: { id: string; genes: Creature["genes"] },
   own: boolean,
+  links?: PictureLinks,
 ): SkillCard[] {
   return BODY_PARTS.map((part): SkillCard => {
     const gene = creature.genes[part];
-    const skill = SKILL_BY_ID.get(gene.skillId);
+    const skill = skillById().get(gene.skillId);
     if (skill?.part !== part) return { hidden: true, key: hiddenSkillKey(creature.id, part), part };
-    return skillCard(known, { creatureId: creature.id, own }, skill, gene.ex);
+    return skillCard(known, { creatureId: creature.id, own }, skill, gene.ex, links);
   });
 }
 

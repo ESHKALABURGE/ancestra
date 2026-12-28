@@ -4,9 +4,14 @@ import { gameDay } from "../packages/game-rules/src/day.ts";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { finishFight, openFight } from "./fightEnd";
+import { openWorld } from "./theWorld";
 
-/** The player of whoever is asking. Null when they are signed out or have not made one yet. */
+/**
+ * The player of whoever is asking. Null when they are signed out or have not made one yet.
+ * It also opens the world, so everything after it may ask for skills and maps (convex/theWorld.ts).
+ */
 export async function findPlayer(ctx: QueryCtx): Promise<Doc<"players"> | null> {
+  await openWorld();
   const userId = await getAuthUserId(ctx);
   if (!userId) return null;
   return ctx.db
@@ -16,6 +21,7 @@ export async function findPlayer(ctx: QueryCtx): Promise<Doc<"players"> | null> 
 }
 
 export async function requireUserId(ctx: QueryCtx) {
+  await openWorld();
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError("Please sign in again.");
   return userId;

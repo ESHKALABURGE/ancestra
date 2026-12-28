@@ -5,7 +5,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { openFight } from "./fightEnd";
 import { REGION_CLOSURE_MS } from "./settings";
 import { regionsOpenTo } from "./unlocks";
-import { WORLD } from "./world";
+import { regionList } from "./theWorld";
 
 /**
  * Moves a player out of a region that has locked, at no cost (D-68, docs/design/world.md section 3.2). A fight that is
@@ -15,11 +15,11 @@ import { WORLD } from "./world";
 export async function leaveLockedRegion(ctx: MutationCtx, playerId: Id<"players">) {
   const player = (await ctx.db.get(playerId))!;
   const isOpen = await regionsOpenTo(ctx, player);
-  if (isOpen(findRegion(WORLD, player.position.region)!) || (await openFight(ctx, playerId))) return;
-  const to = closestOpenMap(player.position, WORLD, isOpen);
+  if (isOpen(findRegion(regionList(), player.position.region)!) || (await openFight(ctx, playerId))) return;
+  const to = closestOpenMap(player.position, regionList(), isOpen);
   const key = mapKey(to);
   await ctx.db.patch(playerId, {
-    position: { ...to, tile: findMap(WORLD, to).entrance },
+    position: { ...to, tile: findMap(regionList(), to).entrance },
     visitedMaps: player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key],
   });
 }
@@ -30,11 +30,11 @@ export async function leaveLockedRegion(ctx: MutationCtx, playerId: Id<"players"
  * Ask it before the entry is removed. The screen's warning and the removal itself both do, so they always agree.
  */
 export async function closureByRemoving(ctx: QueryCtx, player: Doc<"players">, entry: Doc<"activityLogs">) {
-  const region = findRegion(WORLD, player.position.region)!;
+  const region = findRegion(regionList(), player.position.region)!;
   const isOpenNow = await regionsOpenTo(ctx, player);
   const staysOpen = await regionsOpenTo(ctx, player, entry);
   if (!isOpenNow(region) || staysOpen(region)) return null;
-  return { region, movesTo: closestOpenMap(player.position, WORLD, staysOpen) };
+  return { region, movesTo: closestOpenMap(player.position, regionList(), staysOpen) };
 }
 
 /** Closes a region to a player from now on. It does not matter what they do meanwhile: it opens when the time is up. */
