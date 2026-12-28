@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { PHOTO_LONGEST_SIDE, PHOTO_MAX_BYTES } from "../../../../packages/game-rules/src/photo.ts";
-import { fitInside, smallEnough } from "./shrinkPhoto";
+import { fitInside, longestFor, smallEnough } from "./shrinkPhoto";
 
 /** A made-up photo whose JPEG takes `weight` bytes for each pixel at full quality. It writes down every try. */
 function photo(width: number, height: number, weight: number) {
@@ -23,6 +23,16 @@ test("an ordinary photo is saved once, at the longest side and the best quality"
   const ordinary = photo(4032, 3024, 0.15);
   await smallEnough(ordinary);
   expect(ordinary.tries).toEqual([[PHOTO_LONGEST_SIDE, 960, 0.8]]);
+});
+
+test("a tall screenshot stays longer, so its words can be read, with no more pixels than an ordinary photo", async () => {
+  expect([longestFor(4032, 3024), longestFor(3000, 3000), longestFor(100, 90_000)]).toEqual([1280, 1280, 2560]);
+  const screenshot = photo(1179, 2556, 0.15);
+  await smallEnough(screenshot);
+  const [[width, height]] = screenshot.tries;
+  expect(height).toBeGreaterThan(1600);
+  expect(width / height).toBeCloseTo(1179 / 2556, 2);
+  expect(width * height).toBeLessThanOrEqual(1280 * 960 * 1.01);
 });
 
 test("a photo that stays too big gets a lower quality first, and a smaller size after that", async () => {

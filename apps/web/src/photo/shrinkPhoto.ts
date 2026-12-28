@@ -11,6 +11,18 @@ const SMALLER = 0.75;
 /** Below this many pixels it gives up. No real photo gets here. */
 const SMALLEST_SIDE = 200;
 
+/** Never longer than this many times the usual longest side, whatever its shape. */
+const LONGEST_EVER = 2;
+
+/**
+ * How long the longest side may be. A tall screenshot is mostly words, and would be too narrow to read at the usual
+ * length. It may be longer, up to as many pixels as an ordinary photo (4 by 3) has.
+ */
+export function longestFor(width: number, height: number): number {
+  const shape = Math.max(width, height) / Math.min(width, height);
+  return Math.round(PHOTO_LONGEST_SIDE * Math.min(LONGEST_EVER, Math.max(1, Math.sqrt(0.75 * shape))));
+}
+
 /** The size to draw a photo at, so that its longest side is at most `longest`. It is never made bigger. */
 export function fitInside(width: number, height: number, longest: number): { width: number; height: number } {
   const scale = Math.min(1, longest / Math.max(width, height));
@@ -26,7 +38,7 @@ export interface OpenPhoto {
 
 /** The best JPEG that is small enough: first a lower quality, then a smaller size. */
 export async function smallEnough({ width, height, save }: OpenPhoto): Promise<Blob> {
-  for (let longest = PHOTO_LONGEST_SIDE; longest >= SMALLEST_SIDE; longest = Math.floor(longest * SMALLER)) {
+  for (let longest = longestFor(width, height); longest >= SMALLEST_SIDE; longest = Math.floor(longest * SMALLER)) {
     const size = fitInside(width, height, longest);
     for (const quality of QUALITIES) {
       const jpeg = await save(size.width, size.height, quality);

@@ -1,14 +1,15 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { EntryPhoto, PhotoMark } from "../photo/EntryPhoto";
+import { EntryPhoto, PhotoMark, photosOf } from "../photo/EntryPhoto";
 import { Button, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { AskText } from "./AskText";
 import { ConfirmButton } from "./ConfirmButton";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
+import { FeedFilter, leavesOut, useFeedChoice } from "./FeedFilter";
 import { FeedScreenStyles } from "./feedScreenStyles";
 import { durationWords } from "./hatchTime";
 import { Over } from "./Over";
@@ -99,8 +100,8 @@ export function byDay(feed: readonly FeedEntry[], now: number): { day: string; e
 }
 
 /** Whether there is more to an entry than its row: something to do with it, a photo, or an objection to read in full. */
-export const hasMore = ({ mine, removed, canObject, objections, photoAddedAt }: FeedEntry) =>
-  (mine && !removed) || canObject || objections.length > 0 || photoAddedAt !== undefined;
+export const hasMore = (entry: FeedEntry) =>
+  (entry.mine && !entry.removed) || entry.canObject || entry.objections.length > 0 || photosOf(entry).length > 0;
 
 const Time = ({ at }: { at: number }) => <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>;
 
@@ -228,18 +229,50 @@ export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdra
   );
 }
 
+/** Asks for more as soon as the end of the list comes near the screen. */
+function NearTheEnd({ loading, onNear }: { loading: boolean; onNear: () => void }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const ask = useRef(onNear);
+  ask.current = onNear;
+  useEffect(() => {
+    if (loading || !ref.current) return;
+    if (typeof IntersectionObserver === "undefined") return ask.current();
+    const watcher = new IntersectionObserver((seen) => seen.some((one) => one.isIntersecting) && ask.current(), { rootMargin: "700px" });
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [loading]);
+  return (
+    <p ref={ref} className="anc-fd-more" role="status">
+      {loading && "Loading…"}
+    </p>
+  );
+}
+
+export interface FeedViewProps {
+  feed: readonly FeedEntry[];
+  now: number;
+  onOpen: (id: FeedEntry["id"]) => void;
+  /** Set while a filter is on: shows everything again. */
+  onShowAll?: () => void;
+  /** Another choice is on its way, and these are still the entries of the last one. */
+  changing?: boolean;
+  /** What stands at the end of the list while there is more of it. */
+  end?: ReactNode;
+}
+
 /** What everyone did in real life, day by day. */
-export function FeedView({ feed, now, onOpen }: { feed: readonly FeedEntry[]; now: number; onOpen: (id: FeedEntry["id"]) => void }) {
+export function FeedView({ feed, now, onOpen, onShowAll, changing, end }: FeedViewProps) {
   if (feed.length === 0) {
     return (
       <div className="anc-pn anc-note">
         <CorePixelIcon name="scroll" scale={3} />
-        <p>Nobody has ticked anything yet.</p>
+        <p>{onShowAll ? "Nothing like this yet." : "Nobody has ticked anything yet."}</p>
+        {onShowAll && <Button onClick={onShowAll}>Show everything</Button>}
       </div>
     );
   }
   return (
-    <div className="anc-pn anc-fd">
+    <div className="anc-pn anc-fd" aria-busy={changing || undefined}>
       {byDay(feed, now).map(({ day, entries }) => (
         <section key={day} aria-label={day}>
           <h2>{day}</h2>
@@ -253,13 +286,27 @@ export function FeedView({ feed, now, onOpen }: { feed: readonly FeedEntry[]; no
           </ol>
         </section>
       ))}
+      {end}
     </div>
   );
 }
 
-/** Everyone's real-life ticks and what was said about them (D-11, D-12). `startWith` opens one entry at once. */
-export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] | null } = {}) {
-  const feed = useQuery(api.feed.latest);
+/** How many entries come at a time. */
+const AT_ONCE = 25;
+
+/**
+ * Everyone's real-life ticks and what was said about them (D-11, D-12), a part at a time as the player goes down. What
+ * is left out is left out by the server, so it is never only what was loaded already. `startWith` opens one entry at once.
+ */
+export function FeedScreen({ startWith = null, onRecords }: { startWith?: FeedEntry["id"] | null; onRecords?: () => void } = {}) {
+  const [choice, choose] = useFeedChoice();
+  const people = useQuery(api.feed.people);
+  const { results, status, loadMore } = usePaginatedQuery(api.feed.page, { ...choice }, { initialNumItems: AT_ONCE });
+  const coming = status === "LoadingFirstPage";
+  // The entries of the last choice stay until those of the new one are here, so the page does not jump.
+  const last = useRef<readonly FeedEntry[] | null>(null);
+  if (!coming) last.current = results;
+  const feed = last.current;
   const now = useServerNow();
   const remove = useMutation(api.tasks.remove);
   const object = useMutation(api.objections.object);
@@ -267,12 +314,20 @@ export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] |
   const reply = useMutation(api.objections.reply);
   const { message, sending, send } = useSending();
   const [open, setOpen] = useState<FeedEntry["id"] | null>(startWith);
-  if (!feed) return <Loading />;
+  if (!feed || !people) return <Loading />;
   const entry = feed.find((one) => one.id === open);
   return (
     <>
       <FeedScreenStyles />
-      <FeedView feed={feed} now={now} onOpen={setOpen} />
+      <FeedFilter people={people} choice={choice} onChoose={choose} onRecords={onRecords} />
+      <FeedView
+        feed={feed}
+        now={now}
+        onOpen={setOpen}
+        onShowAll={leavesOut(choice) ? () => choose({ oldestFirst: choice.oldestFirst }) : undefined}
+        changing={coming}
+        end={(status === "CanLoadMore" || status === "LoadingMore") && <NearTheEnd loading={status === "LoadingMore"} onNear={() => loadMore(AT_ONCE)} />}
+      />
       {entry && (
         <Over label={entry.task} className="anc-fd-entry" onClose={() => setOpen(null)}>
           <EntryPage

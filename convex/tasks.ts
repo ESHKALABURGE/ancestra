@@ -14,7 +14,7 @@ import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { findQuest, findTask, type PaidQuest, type PaidTask, QUESTS, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
-import { dropPhoto } from "./photos";
+import { dropPhotos } from "./photos";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { regionList } from "./theWorld";
@@ -236,7 +236,7 @@ export const remove = mutation({
     const removedAt = Date.now();
     for (const tick of [log, ...lost]) {
       await ctx.db.patch(tick._id, { removedAt });
-      await dropPhoto(ctx, tick);
+      await dropPhotos(ctx, tick);
     }
     const skill = await skillRow(ctx, player._id, log.lifeSkillId);
     if (!skill) throw new Error("There is no record of the XP this task gave.");

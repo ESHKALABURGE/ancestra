@@ -167,6 +167,7 @@ export const tasksScreenCss = `
 .anc-tk-logged li { display: grid; grid-template-columns: 30px fit-content(100%) auto; justify-content: start; align-items: center; gap: 4px 12px; min-width: 0; }
 .anc-tk-logged__label { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .anc-tk-logged .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
+.anc-photo-acts { display: inline-flex; align-items: center; gap: 12px; }
 .anc-photo-add { gap: 7px; white-space: nowrap; }
 .anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: var(--anc-added); white-space: nowrap; }
 .anc-tk-logged .anc-photo-error { grid-column: 1 / -1; color: var(--anc-said); }
@@ -239,7 +240,7 @@ export const tasksScreenCss = `
   /* several at once: only the camera, so each stays on one line */
   .anc-tk-logged--many { gap: 11px; }
   .anc-tk-logged--many .anc-button { width: 52px; min-height: 34px; }
-  .anc-tk-logged--many .anc-photo-add > span { display: none; }
+  .anc-tk-logged--many .anc-photo-add > span, .anc-tk-logged--many .anc-photo-added > span { display: none; }
   .anc-tk-aim { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; min-height: 46px; margin-top: 2px; padding: 3px 12px 3px 8px; font-size: 0.94rem; }
   .anc-tk-aim__label { font-size: 1rem; }
   .anc-tk-aim__cup { width: 32px; height: 32px; }
