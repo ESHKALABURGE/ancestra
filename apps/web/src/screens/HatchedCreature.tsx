@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, Rarity } from "../ui-kit";
+import { Button, Rarity, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveCollectionCreatureParts } from "./battleScreenStyles";
 import { NameForm, UNREADABLE } from "./CreatureDetails";
@@ -45,7 +45,7 @@ export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreat
             return (
               <li key={part.part} title={cardLabel(card, part.ex)}>
                 <span className={cx("anc-square", part.ex && "anc-square--ex")} aria-hidden="true">
-                  <span className="anc-square__art">{card.art && <img src={card.art} alt="" draggable={false} />}</span>
+                  <span className="anc-square__art">{card.art && <img src={picture(card.art)} alt="" draggable={false} />}</span>
                   <Rarity level={card.level} />
                 </span>
                 <span className="anc-sr-only">{cardLabel(card, part.ex)}</span>

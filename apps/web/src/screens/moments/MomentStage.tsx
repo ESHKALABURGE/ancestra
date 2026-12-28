@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CreatureSprite, playMoment, Rarity } from "../../ui-kit";
+import { CreatureSprite, playMoment, Rarity, picture } from "../../ui-kit";
 import { cx } from "../../ui-kit/cx";
 import { SkillMedal } from "../SkillPicture";
 import { CLASS_LIGHT, GOLD_LIGHT, type LightKind, type Tint } from "./light";
@@ -87,7 +87,7 @@ const Words = ({ title, children }: { title: ReactNode; children?: ReactNode }) 
 /** A skill's picture in its metal border. */
 const SkillArt = ({ skill, ex, className }: { skill: SkillShown; ex?: boolean; className?: string }) => (
   <span className={cx("anc-square", ex && "anc-square--ex", className)}>
-    <span className="anc-square__art">{skill.art && <img src={skill.art} alt="" draggable={false} />}</span>
+    <span className="anc-square__art">{skill.art && <img src={picture(skill.art)} alt="" draggable={false} />}</span>
     <Rarity level={skill.level} />
   </span>
 );
@@ -270,7 +270,7 @@ function Opens({ moment, lasts, still }: Scene<"opens">) {
       <MomentLight kind="burst" tint={GOLD_LIGHT} lasts={lasts} still={still} />
       {moment.painting ? (
         <div className="anc-mo__gate">
-          <img src={moment.painting} alt="" draggable={false} />
+          <img src={picture(moment.painting)} alt="" draggable={false} />
         </div>
       ) : (
         <div className="anc-mo__sign">

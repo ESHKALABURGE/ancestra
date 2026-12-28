@@ -4,7 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { LIFE_SKILL_IDS, type LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
+import { Button, Chevron, Loading, PixelIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { PixelEgg } from "./BreedingScreen";
 import { ClassFigure } from "./ClassFigure";
@@ -41,7 +41,7 @@ const REAL_LIFE = {
 const ISLAND = {
   caught: { title: "Most creatures caught", picture: <ClassFigure classId="emberoth" name="" still />, says: plain },
   bred: { title: "Most eggs hatched", picture: <PixelEgg hatched />, says: plain },
-  maps: { title: "Most maps seen", picture: <img className="anc-rec__walker" src={PLAYER_SPRITE_SRC} alt="" />, says: plain },
+  maps: { title: "Most maps seen", picture: <img className="anc-rec__walker" src={picture(PLAYER_SPRITE_SRC)} alt="" />, says: plain },
   wins: { title: "Most PvP wins", picture: <PixelIcon name="pvp" scale={3} />, says: plain },
   firstBoss: { title: "First to beat a boss", picture: <PixelIcon name="crown" scale={3} />, says: (moment) => date.format(moment) },
 } satisfies Partial<Record<RecordId, About>>;

@@ -27,6 +27,7 @@ import {
   type ServerSkillMetadata,
   type SoundEffect,
   type VfxDirection,
+  picture,
 } from "../ui-kit";
 import { noteFight } from "../errors/steps";
 import { cx } from "../ui-kit/cx";
@@ -435,7 +436,7 @@ export function PvpMatch({
 
   const name = view.opponent.displayName;
   const shell = {
-    style: { "--anc-b-painting": `url("${PVP_ARENA_BACKDROP_SRC}")` } as CSSProperties,
+    style: { "--anc-b-painting": `url("${picture(PVP_ARENA_BACKDROP_SRC)}")` } as CSSProperties,
     "data-battle-viewport": "true",
     "data-pvp-backdrop": PVP_ARENA_BACKDROP_SRC,
   };

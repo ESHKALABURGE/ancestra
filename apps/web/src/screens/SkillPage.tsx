@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Rarity, rarityName } from "../ui-kit";
+import { Rarity, rarityName, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { Over } from "./Over";
 import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
@@ -40,7 +40,7 @@ export function SkillPage({ cards, open, onOpen, onClose, tool }: SkillPageProps
   return (
     <Over label={card.name} className="anc-skillpage" onClose={onClose}>
       <div className="anc-skillpage__art">
-        {card.art ? <img src={card.art} alt="" /> : <span className="anc-mini__none">?</span>}
+        {card.art ? <img src={picture(card.art)} alt="" /> : <span className="anc-mini__none">?</span>}
         <ManaCost cost={card.cost} />
         <Rarity level={card.level} />
       </div>

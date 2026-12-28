@@ -1,5 +1,5 @@
 // The small picture of a card that was used in a fight: the skill, the plain attack, or Rest.
-import { SkillMetricIcon } from "../ui-kit";
+import { SkillMetricIcon, picture } from "../ui-kit";
 import type { TurnKind } from "./fightTurns";
 import { fightCardOf, isHidden, type Fighter } from "./FightStage";
 
@@ -31,7 +31,7 @@ export function PlayedCard({ card, kind = "rest" }: { card: Played | null; kind?
   if (card) {
     return (
       <span className="anc-b-used" data-ex={card.ex || undefined}>
-        {card.art ? <img src={card.art} alt="" draggable={false} /> : <span>?</span>}
+        {card.art ? <img src={picture(card.art)} alt="" draggable={false} /> : <span>?</span>}
       </span>
     );
   }

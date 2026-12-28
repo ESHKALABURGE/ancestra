@@ -21,6 +21,7 @@ import {
   type CreatureSpritePart,
   type ServerSkillMetadata,
   type SkillRarity,
+  picture,
 } from "../ui-kit";
 import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
@@ -196,7 +197,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
   return (
     <PageFrame title="Ancestra" focusMode fullBleed className="anc-ob-frame anc-ob-frame--starter" status={<SoundToggleButton compact />}>
       <OnboardingStyles />
-      <img className="anc-ob-painting" src="/assets/battle/bg-wakeshore.png" alt="" />
+      <img className="anc-ob-painting" src={picture("/assets/battle/bg-wakeshore.png")} alt="" />
       <div className="anc-ob-shade" aria-hidden="true" />
       <div className="anc-ob-stage anc-sr-stage" data-starter-class={classId}>
         <div className="anc-sr-meet">

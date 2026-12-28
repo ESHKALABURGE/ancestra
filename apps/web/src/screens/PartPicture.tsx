@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
-import { getClassMeta, getPartVisualAsset } from "../ui-kit";
+import { getClassMeta, getPartVisualAsset, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 
 /** How a part looks, as the server sends it with its skill. */
@@ -16,7 +16,7 @@ export function PartPicture({ part, skillId, look, isNew, className, style }: { 
   const src = look ? getPartVisualAsset(classId, part, look.artAssetKey ?? skillId, look.rarePartArtUrl) : null;
   return (
     <span className={cx("anc-bead", isNew && "anc-bead--new", className)} style={{ "--anc-bead-ring": getClassMeta(classId).color, ...style } as CSSProperties} aria-hidden="true">
-      {src ? <img src={src} alt="" draggable={false} /> : <span>?</span>}
+      {src ? <img src={picture(src)} alt="" draggable={false} /> : <span>?</span>}
     </span>
   );
 }

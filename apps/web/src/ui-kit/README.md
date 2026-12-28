@@ -37,6 +37,8 @@ import {
 
 Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `textarea`, `fieldset`, and `legend` elements inside `.anc-frame`, `.anc-app`, or `.anc-page` automatically receive Daylight Shrine parchment styling.
 
+A picture or a song of `public/assets` is always called by its own name, such as `/assets/ui/hero-shrine.png`, and goes through `picture()` where it reaches the page (`src`, `href` or `url(...)`): `<img src={picture(name)} />`. On the published site that gives the small copy, which a browser keeps.
+
 | Piece | What it is for |
 |---|---|
 | `AppShell` | Signed-in app frame: skip link, carved-timber header with `StatusBar`, 5-destination menu with pixel icons (`APP_MENU`), main area. `focusMode` hides navigation during battle/draft. On phone the header and dock stay on screen and only the main area scrolls; World (`FEATURED_DESTINATION`) is the raised centre button. |

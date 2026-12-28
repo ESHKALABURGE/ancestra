@@ -1,5 +1,6 @@
 import { CREATURE_NATIVE_SIZE, PIXEL_SCALES, type PixelScale } from "./tokens";
 import { cx } from "./cx";
+import { picture } from "./pictures";
 
 /** Battle / portrait animation states (#207): standing still, and the flash of a hit. How the body moves is in ui-kit/puppet. */
 export type CreatureAnimation = "idle" | "hit" | "attack" | "none";
@@ -119,7 +120,7 @@ export function CreatureLayers({
         return (
           <img
             key={layer.id}
-            src={layer.src}
+            src={picture(layer.src)}
             alt=""
             draggable={false}
             data-layer={layer.id}

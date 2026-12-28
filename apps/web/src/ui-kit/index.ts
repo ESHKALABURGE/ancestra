@@ -284,6 +284,7 @@ export {
   type SkillMetricIconProps,
   type SkillMetricKind,
 } from "./SkillCardIcons";
+export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
 export { vfxHitTimes } from "./vfx/hitTimes";
 export { type Act, type MoveKind, type Stance } from "./puppet/moves";
@@ -293,6 +294,7 @@ export {
   BATTLE_VFX_CANVAS_FALLBACK,
   VFX_PLAYBACK_PACE,
   preloadVfxSprites,
+  warmVfxSprites,
   type BattleVfxCanvasProps,
 } from "./vfx/BattleVfxCanvas";
 export {

@@ -18,6 +18,7 @@ import {
   useAmbientScene,
   useZoneMusic,
   type PixelIconName,
+  picture,
 } from "../ui-kit";
 import { ArrowPad } from "./ArrowPad";
 import { BattleScreen, useFightToShow, type FightView } from "./BattleScreen";
@@ -193,7 +194,7 @@ function PlayerToken({ className }: { className: string }) {
   if (failed) return <TravelerFallbackSvg className={className} />;
   return (
     <img
-      src={PLAYER_SPRITE_SRC}
+      src={picture(PLAYER_SPRITE_SRC)}
       alt=""
       aria-hidden="true"
       className={className}

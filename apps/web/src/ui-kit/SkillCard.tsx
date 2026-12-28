@@ -14,6 +14,7 @@ import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
 import { Rarity, rarityLevel, rarityName } from "./Rarity";
 import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
+import { picture } from "./pictures";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
@@ -467,7 +468,7 @@ export function SkillCard({
           {showArt && artSrc && (
             <img
               className={cx("anc-skill-card__art-img", artLoaded && "anc-skill-card__art-img--loaded")}
-              src={artSrc}
+              src={picture(artSrc)}
               alt=""
               loading="lazy"
               draggable={false}

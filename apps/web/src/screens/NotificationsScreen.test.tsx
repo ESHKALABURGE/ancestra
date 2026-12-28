@@ -1,11 +1,11 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import type { NotificationView } from "../ui-kit";
 import type { FeedEntry } from "./FeedScreen";
-import { Game } from "./Game";
+import { Game, loadEveryPage } from "./Game";
 import { NotificationsScreen } from "./NotificationsScreen";
 
 vi.mock("convex/react", () => ({
@@ -118,6 +118,9 @@ const serverSays = (feed: Feed | undefined) =>
     if (name === "walk:worldMap") return null;
     throw new Error(`Unexpected query in NotificationsScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   const storage = new Map<string, string>();

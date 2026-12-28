@@ -5,6 +5,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toCoord, type CreatureFacing, type CreatureLayer } from "../CreatureLayers";
 import { CREATURE_NATIVE_SIZE } from "../tokens";
+import { picture } from "../pictures";
 import { cx } from "../cx";
 import { getClassMeta, type CreaturePartSlot } from "../creatureRegistry";
 import { NATURES, type Nature } from "./bodyJoints";
@@ -165,7 +166,7 @@ export function Puppet({ classId, layers, mantlePicture, label, scale, facing, s
             ...drawn.map((layer) => (
               <img
                 key={layer.id}
-                src={layer.src}
+                src={picture(layer.src)}
                 alt=""
                 draggable={false}
                 data-layer={layer.id}

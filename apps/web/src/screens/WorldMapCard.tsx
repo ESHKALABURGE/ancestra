@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
-import { Card, Loading, PixelIcon } from "../ui-kit";
+import { Card, Loading, PixelIcon, picture } from "../ui-kit";
 import { Chevron } from "../ui-kit/Chevron";
 import { TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
 import { useAction } from "./useAction";
@@ -1235,7 +1235,7 @@ export function WorldAtlasView({
                       fill={fallbackFill}
                     />
                     <image
-                      href={terrainSrc}
+                      href={picture(terrainSrc)}
                       x={territory.bounds.x - 16}
                       y={territory.bounds.y - 16}
                       width={territory.bounds.width + 32}
@@ -1257,7 +1257,7 @@ export function WorldAtlasView({
                     pointerEvents="none"
                   >
                     <image
-                      href={terrainSrc}
+                      href={picture(terrainSrc)}
                       x={territory.bounds.x - 24}
                       y={territory.bounds.y - 24}
                       width={territory.bounds.width + 48}

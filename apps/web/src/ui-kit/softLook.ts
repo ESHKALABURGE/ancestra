@@ -5,6 +5,7 @@
 import { looksCss } from "./looks";
 import { breakpoints } from "./tokens";
 import { PHONE_MAX_WIDTH } from "./styles";
+import { picture } from "./pictures";
 
 const noise = (size: string, frequency: string, octaves: number, seed: number, matrix: string) => {
   const [w, h] = size.split("x");
@@ -16,7 +17,7 @@ export const PLACE_IDS = ["wakeshore", "cinderback", "underglow"] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
 const places = PLACE_IDS.map(
-  (id) => `.anc-frame[data-place="${id}"] { --anc-place: url("/assets/battle/bg-${id}.png"); }`,
+  (id) => `.anc-frame[data-place="${id}"] { --anc-place: url("${picture(`/assets/battle/bg-${id}.png`)}"); }`,
 ).join("\n");
 
 /** A few small stars, for the sky of a painting. */
@@ -46,7 +47,7 @@ ${lightCss}
   --anc-grain: ${noise("320x320", ".45 .5", 3, 4, "0 0 0 0 .38 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .55 -.2")};
   --anc-wood: ${noise("600x200", ".006 .16", 4, 9, "0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 1.5 -.55")};
   --anc-gold: linear-gradient(#FFE9A0, #D99A2B 45%, #8A5512 55%, #F2C355);
-  --anc-place: url("/assets/battle/bg-wakeshore.png");
+  --anc-place: url("${picture("/assets/battle/bg-wakeshore.png")}");
   --anc-rim: #3A2010;
   --anc-rim-dark: #24150C;
   --anc-rim-wood: #5A3822;

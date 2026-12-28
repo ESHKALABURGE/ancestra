@@ -1136,6 +1136,12 @@ html, body {
   position: relative;
   z-index: 1;
 }
+/* A creature shows once all its pictures are there, or two seconds after its body. */
+.anc-creature-sprite[data-pictures="ready"] .anc-creature-sprite__layers { transition: opacity 160ms ease-out; }
+.anc-creature-sprite[data-pictures="partly"] .anc-creature-sprite__layers { transition: opacity 160ms ease-out 2s; }
+.anc-creature-sprite[data-pictures="coming"] .anc-creature-sprite__layers,
+.anc-creature-sprite[data-pictures="coming"] .anc-creature-sprite__fallback { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .anc-creature-sprite .anc-creature-sprite__layers { transition-duration: 0s; } }
 
 /* In a fight the flash waits for the blow to land, like the push and the number do. */
 .anc-creature--anim-hit { animation: anc-creature-hit 200ms steps(4, end) var(--anc-hit-delay, 0ms) 1; }
