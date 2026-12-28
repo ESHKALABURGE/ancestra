@@ -36,7 +36,10 @@ export function useDayLight(timeZone: string | undefined) {
     return () => clearInterval(timer);
   }, [timeZone]);
   useEffect(() => {
-    document.documentElement.dataset.light = light;
-    return () => void delete document.documentElement.dataset.light;
+    // Some tests have a page without <html>. Nothing is lit there.
+    const page = document.documentElement as HTMLElement | undefined;
+    if (!page) return;
+    page.dataset.light = light;
+    return () => void delete page.dataset.light;
   }, [light]);
 }
