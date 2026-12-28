@@ -37,7 +37,7 @@ export const teamScreenCss = `
 .anc-team[data-page="team"] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .anc-team[data-page="collection"], .anc-team[data-page="breeding"] { height: auto; min-height: 100%; }
 .anc-coll { --anc-face: 102; display: grid; grid-template-columns: auto auto 64px; justify-content: center; gap: 0 46px; margin-top: 30px; padding: 26px 48px 38px; }
-.anc-coll__tabs, .anc-coll__who, .anc-coll__whoinfo { display: none; }
+.anc-coll__tabs { display: none; }
 .anc-coll > section { position: relative; }
 .anc-coll__skills::before { content: ""; position: absolute; left: -24px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(transparent, var(--anc-line) 15% 85%, transparent); }
 .anc-coll > section > header { display: flex; align-items: center; gap: 12px; height: 44px; margin-bottom: 10px; }
@@ -54,6 +54,8 @@ export const teamScreenCss = `
 .anc-square:focus-visible, .anc-coll__five button:focus-visible, .anc-coll__classes button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
 .anc-coll__five { display: flex; gap: 8px; margin-left: auto; }
 .anc-coll__five button { width: 42px; height: 42px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-rim-gold); color: #FFF4E2; font: 800 1rem/1 var(--anc-font-body); cursor: pointer; }
+.anc-details .anc-coll__five { justify-content: space-between; max-width: 360px; margin: 0; }
+.anc-details .anc-coll__five button { width: 52px; height: 52px; }
 .anc-coll__five img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .anc-coll__classes { display: flex; flex-direction: column; gap: 14px; padding-top: 54px; }
 .anc-coll__classes button { position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #6D4A2F, #2D1B10); box-shadow: inset 0 0 0 2px #A0713A, inset 0 3px 8px rgba(0, 0, 0, 0.67); cursor: pointer; }
@@ -73,9 +75,6 @@ export const teamScreenCss = `
   .anc-coll > section > header { gap: 8px; margin-bottom: 6px; }
   .anc-five { justify-content: space-between; }
   .anc-coll__classes { order: 1; flex-direction: row; justify-content: space-between; padding: 4px 0 0; }
-  .anc-coll__its { display: none; }
-  .anc-coll__who { display: inline; }
-  .anc-coll__whoinfo { display: contents; }
 }
 @container anc-team (max-width: 767px) {
   .anc-coll { --anc-face: 62; gap: 6px; margin-top: 12px; padding: 16px 18px 24px; }
@@ -86,7 +85,6 @@ export const teamScreenCss = `
   .anc-coll__classes svg { width: 26px; height: 26px; }
   .anc-coll__classes b { right: -4px; top: -4px; min-width: 22px; font-size: 0.88rem; line-height: 22px; }
   .anc-coll__five { gap: 5px; }
-  .anc-coll__five button { width: 36px; height: 36px; border-radius: 9px; }
 }
 @container anc-team (max-width: 345px) { .anc-coll { --anc-face: 52; } }
 
