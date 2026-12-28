@@ -8,9 +8,10 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { draftedMatchOf, type DraftView } from "./draft";
 import { DRAFT_SETTINGS } from "./draftSettings";
 import { draftSchema } from "./draftShape";
-import { rewardFor, TASKS, UNLOCKS } from "./standIns";
+import { rewardFor, TASKS } from "./standIns";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
 import { stoppedBy, tryToWalk, WALKS } from "./test.walking";
+import { UNLOCKS } from "./unlocks";
 
 /** What the one task everybody ticks pays. */
 const ONE_TASK = rewardFor(TASKS[0]).energy;

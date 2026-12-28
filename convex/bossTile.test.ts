@@ -6,9 +6,9 @@ import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { BOSS_ENTRY_ENERGY as PRICE } from "./bossSettings";
-import { UNLOCKS } from "./standIns";
 import { TEST_BOSS_ENCOUNTERS } from "./test.bossEncounters";
 import { emptyGame, newPlayer } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 /** What a player in these tests starts with: enough for the fight and for a few steps, at 1 energy each. */
 const PURSE = PRICE + 25;

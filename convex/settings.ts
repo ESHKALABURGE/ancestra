@@ -15,5 +15,11 @@ export const SAME_DAY_ONLY = true;
  */
 export const OBJECTION_DAYS_AFTER = 1;
 
+/**
+ * How many of a player's own days the disputed percentage looks back, today included (docs/design/honesty.md
+ * section 2).
+ */
+export const DISPUTED_WINDOW_DAYS = 30;
+
 /** The longest reason or reply a player can write. Not a decision: only there so nobody can fill the feed. */
 export const OBJECTION_MAX_LETTERS = 200;

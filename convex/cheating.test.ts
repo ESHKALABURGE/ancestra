@@ -9,9 +9,9 @@ import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { ENERGY_COSTS } from "./economy";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
-import { UNLOCKS } from "./standIns";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
 import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
+import { UNLOCKS } from "./unlocks";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
 // any values they like. These tests do that, and check each time that the call was refused AND that nothing at all
@@ -53,6 +53,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "challenges.withdraw": ["challengeId"],
   "creatures.list": [],
   "creatures.rename": ["creatureId", "name"],
+  "disputed.mine": [],
+  "disputed.ofPlayer": ["playerId"],
   "draft.check": [],
   "draft.leave": [],
   "draft.mine": [],
