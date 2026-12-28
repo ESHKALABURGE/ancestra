@@ -5,6 +5,6 @@
     { "id": "running-first-with-somebody", "lifeSkillId": "running", "label": "First run with somebody", "whatCounts": "Anyone who comes along the whole way, also walking, on a bike or on the phone. A dog counts.", "opensAtLevel": 8 },
     { "id": "running-first-organised", "lifeSkillId": "running", "label": "First organised run", "whatCounts": "Any run where somebody else set the time and the place. Free ones and small ones count, and so does walking parts of it.", "opensAtLevel": 20 },
     { "id": "running-first-15km", "lifeSkillId": "running", "label": "First 15 km", "whatCounts": "One day, in one run or several.", "opensAtLevel": 35 },
-    { "id": "running-first-new-town", "lifeSkillId": "running", "label": "First run in another town", "whatCounts": "Any town, village or part of a city you had never run in.", "opensAtLevel": 42 }
+    { "id": "running-first-half-marathon", "lifeSkillId": "running", "label": "First half marathon", "whatCounts": "21 km in one go. Walking breaks are fine.", "opensAtLevel": 42 }
   ]
 }

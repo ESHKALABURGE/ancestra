@@ -1,0 +1,10 @@
+{
+  "id": "strength",
+  "quests": [
+    { "id": "strength-first-new-exercise", "lifeSkillId": "strength", "label": "First time doing a new exercise", "whatCounts": "Any exercise you had never done.", "opensAtLevel": 1 },
+    { "id": "strength-first-with-somebody", "lifeSkillId": "strength", "label": "First workout with somebody", "whatCounts": "In the same room or on the phone.", "opensAtLevel": 8 },
+    { "id": "strength-first-new-place", "lifeSkillId": "strength", "label": "First workout in a new place", "whatCounts": "A park, a gym or a hotel room.", "opensAtLevel": 20 },
+    { "id": "strength-first-pull-up", "lifeSkillId": "strength", "label": "First pull-up on your own", "whatCounts": "If you already could: 3 more than ever before.", "opensAtLevel": 35 },
+    { "id": "strength-first-month-12-workouts", "lifeSkillId": "strength", "label": "First month with 12 workouts", "whatCounts": "Any workout counts, big or small. The month it opens in counts.", "opensAtLevel": 42 }
+  ]
+}

@@ -1,6 +1,7 @@
 // @vitest-environment edge-runtime
 import { expect, test } from "vitest";
 import economy from "../content/economy.json";
+import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { emptyGame, newPlayer } from "./test.setup";
@@ -18,7 +19,7 @@ const setPlayer = async (t: Game, change: Partial<Doc<"players">>) => {
 async function setTotalLevel(t: Game, total: number) {
   const { levelFromXp } = await import("../packages/game-rules/src/levels.ts");
   let xp = 0;
-  while (levelFromXp(xp).level + 4 < total) xp += 5;
+  while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
   const { _id: playerId } = await player(t);
   await t.run(async (ctx) => {
     const row = await ctx.db.query("playerLifeSkills").first();
@@ -115,5 +116,5 @@ test("a level that a swap brings back counts as lost until the moment of the swa
     await ctx.db.insert("activityLogs", { ...daily, taskId: "run", xp: 60, loggedAt: 110, swaps: [{ at: 300, xp: 20 }] });
     await ctx.db.insert("playerLifeSkills", { playerId: saved._id, lifeSkillId: "running", xp: 60 });
   });
-  expect(await t.run((ctx) => timesBelow(ctx, saved, 6))).toEqual([{ from: 200, until: 300 }]);
+  expect(await t.run((ctx) => timesBelow(ctx, saved, LIFE_SKILL_IDS.length + 1))).toEqual([{ from: 200, until: 300 }]);
 });

@@ -41,6 +41,16 @@ describe("the rules for tasks", () => {
     expect(problems(tasks, pay(70))).toEqual(['economy.json: taskRewards.late: must pay more XP than "b", which opens earlier']);
   });
 
+  test("sizes of one activity are side by side: a step only has to beat the earlier ones of its own size", () => {
+    const tasks = [task("full", { size: "Full body" }), task("one", { size: "One muscle" }), task("one-2", { size: "One muscle", opensAtLevel: 10 })];
+    const pay = (step: number) => ({ full: { xp: 55, energy: 75 }, one: { xp: 25, energy: 75 }, "one-2": { xp: step, energy: 75 } });
+    expect(problems(tasks, pay(40))).toEqual([]);
+    expect(problems(tasks, pay(25))).toEqual(['economy.json: taskRewards.one-2: must pay more XP than "one", which opens earlier']);
+    expect(problems([task("a"), task("w", { rhythm: "weekly", days: 3, size: "Full body" })])).toEqual([
+      'skills/running.json: task "w": only a daily task can have a size',
+    ]);
+  });
+
   test("weekly and monthly tasks pay no energy, and a later one may pay less XP", () => {
     const tasks = [task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
     expect(problems(tasks, { m1: { xp: 400, energy: 0 }, m2: { xp: 350, energy: 0 } })).toEqual([]);
@@ -83,7 +93,7 @@ describe("the rules for quests", () => {
   });
 });
 
-describe("the five real skills", () => {
+describe("the six real skills", () => {
   const files: LifeSkillFile[] = readdirSync("content/skills")
     .filter((name) => name.endsWith(".json"))
     .map((name) => lifeSkillFileSchema.parse(read(`skills/${name}`)));
@@ -91,6 +101,17 @@ describe("the five real skills", () => {
   test("are all there, and pass", () => {
     expect(files.map((file) => file.id).sort()).toEqual([...LIFE_SKILL_IDS].sort());
     expect(taskProblems(files.map((data) => ({ path: `skills/${data.id}.json`, data })), economy)).toEqual([]);
+  });
+
+  test("a bigger workout always pays more than a smaller one that opens at the same level", () => {
+    const steps = (size: string) => files.find((file) => file.id === "strength")!.tasks.filter((task) => task.size === size);
+    const [full, split, muscle] = ["Full body", "Push, pull or legs", "One muscle group"].map(steps);
+    expect(full.length).toBeGreaterThan(1);
+    const xp = (task: Task) => economy.taskRewards[task.id].xp;
+    full.forEach((task, step) => {
+      expect([split[step], muscle[step]].map((one) => one.opensAtLevel)).toEqual([task.opensAtLevel, task.opensAtLevel]);
+      expect(xp(task) > xp(split[step]) && xp(split[step]) > xp(muscle[step]), task.id).toBe(true);
+    });
   });
 
   test("a full day pays the same energy in every one, at level 1 and at level 99", () => {

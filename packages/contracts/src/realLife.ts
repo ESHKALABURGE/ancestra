@@ -4,12 +4,8 @@ import { z } from "zod";
  * "Skill" means two things in this game. In code they never share a name:
  * a LifeSkill is Running or Cooking; a CreatureSkill is a move in battle.
  */
-export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking"] as const;
-/**
- * What a saved row may say. "strength" is not in the game yet: the database learns the name first, so that nothing saved
- * has to change on the day the skill opens.
- */
-export const lifeSkillId = z.enum([...LIFE_SKILL_IDS, "strength"]);
+export const LIFE_SKILL_IDS = ["running", "tennis", "golf", "survival", "cooking", "strength"] as const;
+export const lifeSkillId = z.enum(LIFE_SKILL_IDS);
 export type LifeSkillId = z.infer<typeof lifeSkillId>;
 
 export const rhythm = z.enum(["daily", "weekly", "monthly"]);
@@ -28,6 +24,11 @@ export const taskSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   lifeSkillId,
   activity: z.string().min(1),
+  /**
+   * For an activity that comes in sizes, such as a workout: "Full body" or "One muscle group". Each size is its own row of
+   * steps, side by side with the others. They still share the one tick a day of the activity.
+   */
+  size: z.string().min(1).optional(),
   label: z.string().min(1),
   rhythm,
   /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */

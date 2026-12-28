@@ -2,9 +2,9 @@
   "id": "tennis",
   "quests": [
     { "id": "tennis-first-new-place", "lifeSkillId": "tennis", "label": "First practice in a new place", "whatCounts": "Any wall, park, yard or court where you had never practised. No court is needed.", "opensAtLevel": 1 },
-    { "id": "tennis-first-match", "lifeSkillId": "tennis", "label": "First match", "whatCounts": "Singles or doubles, at least one full set. Any flat ground counts, with a rope or a line as the net.", "opensAtLevel": 8 },
+    { "id": "tennis-first-match", "lifeSkillId": "tennis", "label": "First set against somebody", "whatCounts": "One set, to the end. Winning does not matter. Any flat ground counts, with a rope or a line as the net.", "opensAtLevel": 8 },
     { "id": "tennis-first-new-opponent", "lifeSkillId": "tennis", "label": "First match against somebody new", "whatCounts": "At least one person on the other side you had never played.", "opensAtLevel": 20 },
     { "id": "tennis-first-new-court", "lifeSkillId": "tennis", "label": "First match on a new court", "whatCounts": "Any place where you had never played a match. It does not have to be a real court.", "opensAtLevel": 33 },
-    { "id": "tennis-first-organised", "lifeSkillId": "tennis", "label": "First organised match", "whatCounts": "A club, a league, a tournament or a day somebody set up. The size does not matter.", "opensAtLevel": 42 }
+    { "id": "tennis-first-best-of-three", "lifeSkillId": "tennis", "label": "First best-of-three singles match", "whatCounts": "Played to the end, on any flat ground. Winning does not matter.", "opensAtLevel": 42 }
   ]
 }

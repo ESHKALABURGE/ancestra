@@ -1,6 +1,7 @@
 // @vitest-environment edge-runtime
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
+import { findTask } from "./lifeSkills";
 import { emptyGame, newPlayer, signUp } from "./test.setup";
 
 test("all four players see every tick, newest first", async () => {
@@ -12,7 +13,7 @@ test("all four players see every tick, newest first", async () => {
   for (const person of four) {
     const feed = (await person.query(api.feed.latest, {}))!;
     expect(feed.map((entry) => entry.who)).toEqual(["tala", "nilo", "mara", "luis", "tala"]);
-    expect(feed[0]).toMatchObject({ task: "Cooked something simple", lifeSkillId: "cooking", xp: 45 });
+    expect(feed[0]).toMatchObject({ task: "Cooked something simple", lifeSkillId: "cooking", xp: findTask("cooking-simple")!.xp });
   }
 });
 

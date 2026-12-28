@@ -375,16 +375,16 @@ describe("made-up XP or energy", () => {
     for (const taskId of ["running-marathon", "tennis-tournament", "golf-9-holes", "golf-week-4"]) {
       await expectRefused(t, tick(taskId), "opens at", taskId);
     }
-    await tala.person.mutation(api.tasks.tick, { taskId: "running-1km" });
-    await tala.person.mutation(api.tasks.tick, { taskId: "running-stretch" }); // the same day, so still one day
-    for (const taskId of ["running-week-3", "running-week-6", "running-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
+    await tala.person.mutation(api.tasks.tick, { taskId: "cooking-simple" });
+    await tala.person.mutation(api.tasks.tick, { taskId: "cooking-tomorrow" }); // the same day, so still one day
+    for (const taskId of ["cooking-week-3", "cooking-month-12"]) await expectRefused(t, tick(taskId), "You have 1 so far", taskId);
   });
 
   test("a locked quest and a finished one are refused, also when it is sent many times at once", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const tick = (taskId: string) => () => tala.person.mutation(api.tasks.tick, { taskId });
-    for (const taskId of ["running-first-new-town", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
+    for (const taskId of ["running-first-half-marathon", "golf-first-par"]) await expectRefused(t, tick(taskId), "opens at", taskId);
     const quest = tick("running-first-new-route");
     const sent = await Promise.allSettled([quest(), quest(), quest(), quest()]);
     expect(sent.filter((one) => one.status === "fulfilled")).toHaveLength(1);

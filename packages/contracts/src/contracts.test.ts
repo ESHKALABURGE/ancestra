@@ -55,7 +55,7 @@ describe("player", () => {
 });
 
 describe("tasks and ticks", () => {
-  test("a task belongs to one of the five life skills and has a rhythm", () => {
+  test("a task belongs to one of the six life skills and has a rhythm", () => {
     const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
     expect(ok(taskSchema, task)).toBe(true);
     expect(ok(taskSchema, { ...task, lifeSkillId: "chess" })).toBe(false);

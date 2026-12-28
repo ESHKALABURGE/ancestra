@@ -678,7 +678,7 @@ test("an egg pauses each time breeding is locked, and carries on with the time i
   await expect(tala.mutation(api.breeding.collect, { eggId })).rejects.toThrow(refused);
 
   // Open again 20 hours later, so it hatches 20 hours later. Another tick changes nothing.
-  await tala.mutation(api.tasks.tick, { taskId: "tennis-singles" });
+  await tala.mutation(api.tasks.tick, { taskId: "tennis-rally" });
   await tala.mutation(api.tasks.tick, { taskId: "cooking-simple" });
   expect(await nest()).toMatchObject({ pausedWithLeft: null });
   expectAt((await nest()).hatchesAt, NOON + HATCH + 20 * HOUR);
@@ -687,7 +687,7 @@ test("an egg pauses each time breeding is locked, and carries on with the time i
   vi.setSystemTime(NOON + 35 * HOUR);
   await removeTick(t, "cooking-simple");
   expect(await nest()).toMatchObject({ pausedWithLeft: null });
-  await removeTick(t, "tennis-singles");
+  await removeTick(t, "tennis-rally");
   expectAt((await nest()).pausedWithLeft!, 9 * HOUR);
   vi.setSystemTime(NOON + 40 * HOUR);
   await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
