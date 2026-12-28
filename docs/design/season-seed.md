@@ -16,9 +16,9 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 |---|---|---|
 | **Skills** | The 13 effects a skill can be built from, how combos work, how many effects a skill may have, how many skills are common, uncommon and rare | All 150 skills: name, power, EX version, story, and which ones are rare |
 | **Classes** | The six classes and Wanderyn: name, look, story, core effect, and who is strong against whom | Nothing |
-| **Regions** | Wakeshore, Cinderback and Underglow: name, theme, order, and their place on the painted island | Which class each region favours |
+| **Regions** | Wakeshore, Cinderback and Underglow: name, theme, order, their place on the painted island, how hard each one is, and how much a favoured class gains | Which class region 2 favours |
 | **Maps** | Nine maps a region, 15 by 15 tiles, the seven tile types and the rules every map obeys | The layout of all 27 maps, the start tile, the crossings, the safe paths, the boss tile and the landmarks |
-| **Wild creatures** | How encounters, capture, breeding and EX work | Which creatures live where, how often, and how they fight |
+| **Wild creatures** | How encounters, capture, breeding and EX work. Group sizes, how smart they are, capture chances and EX in each region. Two of each class's rare skills in region 2 and three in the locked region | Which classes are most common where, which rare skills are where, and which style each creature fights in |
 | **Boss** | The public limits a boss must fit | The boss and its helpers |
 | **Combinations** | Nothing stops a player from finding them | A few strong ones, put in on purpose |
 | **Real life** | Tasks, quests, XP, energy, prices and unlock levels | Nothing |
@@ -36,7 +36,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 ### 2.2 The maps
 
-- Every map still obeys `docs/design/world.md` section 6.3, so nobody can be trapped.
+- Every map still obeys `docs/design/world.md` section 6.3, so nobody can be trapped. How many safe paths each region has (section 6.5) and which tile types it may use stay too.
 - The three regions keep their places, because the island map is a painting. The start map stays the middle map of region 1.
 - **The boss may stand in any map of region 2.** `docs/design/world.md` section 1.2 gives it a fixed tile, four maps from the start. That stays true for the practice world. In Season 1 the seed picks the tile, about as far from the start as today and close to that map's main entrance, for the reasons in that section.
 - The crossings may move only as far as `docs/design/world.md` section 1.1 allows. If they should move more, that rule is changed first.
@@ -50,7 +50,7 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 ## 3. The limits
 
-The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result.
+The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result. **The generator does not run while any limit still says "To do".**
 
 | Limit | Value | From |
 |---|---|---|
@@ -70,7 +70,7 @@ The row about a full team replaces the 60 to 70 in 100 that #362 used, because t
 It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 - **One separate AI session** makes the world. It says only "pass" or "fail", and which check failed. Nobody reads its history.
-- **The result is saved sealed.** The key is in the server's private settings, never in this repo.
+- **The result is saved sealed.** The key is in the server's private settings, which Kristian looks after (`D-71`), never in this repo.
 - **No pull request describes it.** This repo is public, and the reviews explain every change in plain words. The pull request holds only the sealed file and the result of the check.
 - **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the sealed session puts them there itself.
   - **The server checks every time.** It hands a picture over only after checking that this player may see it (section 2.3). An ordinary Convex file link must not be used, because anyone who has such a link can open it.
@@ -114,4 +114,4 @@ Until this is done, anything new that is tied to one map or one skill will have 
 | 6. Rehearse with a throwaway world, rare art included | Justin and Jasper | After steps 3 to 5 |
 | 7. Generate the real world, just before launch | One separate AI session | When everything else is finished |
 
-Each step gets its own card. A later season could use a new seed.
+Each step gets its own card. More seasons are outside version 1.
