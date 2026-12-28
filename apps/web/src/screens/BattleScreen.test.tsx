@@ -7,6 +7,7 @@ import {
   BattleScreen,
   fightToShow,
   moveAwaitingTarget,
+  parseEventCastBeats,
   resolveBattleBackdrop,
   skillEffectsToMetrics,
   targetShortLabel,
@@ -14,6 +15,7 @@ import {
   type FightView,
   type WaitingMove,
 } from "./BattleScreen";
+import { battleNames } from "./battleWords";
 import { battleScreenCss } from "./battleScreenStyles";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
@@ -941,4 +943,46 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(battleScreenCss).toContain("transform: translateY(-20px)");
   expect(battleScreenCss).toContain("bottom: 4px");
   expect(read(html)).not.toContain("\u2014");
+});
+
+test("parseEventCastBeats wires each cast beat to its generic battle effectType and effectKind cleanly", () => {
+  const burnSkill = skill("Ember Flare", {
+    skillId: "ember-flare",
+    name: "Ember Flare",
+    effects: [{ effect: "damageOverTime", kind: "burn", strength: 16, turns: 2 }],
+  });
+  const creatures = [
+    creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [LASH, WAVE, MEND, SHELL, burnSkill] }),
+    creature("wild-1", "wild", "Thalune", { classId: "thalune", skills: [hidden("wild-1", "crown")] }),
+    creature("wild-2", "wild", "Gravorn", { classId: "gravorn" }),
+  ];
+  const names = battleNames(creatures);
+  let seq = 0;
+
+  const beats = parseEventCastBeats(
+    [
+      { type: "skillUsed", byId: "mine-a", skillId: WAVE.skillId, ex: true, targetId: null },
+      { type: "damage", byId: "mine-a", skillId: WAVE.skillId, targetId: "wild-1", amount: 15, lucky: false, absorbed: 0, healthLost: 15, healthLeft: 95, defeated: false },
+      { type: "skillUsed", byId: "mine-a", skillId: MEND.skillId, ex: false, targetId: "mine-a" },
+      { type: "skillUsed", byId: "mine-a", skillId: burnSkill.skillId, ex: false, targetId: "wild-1" },
+      { type: "skillUsed", byId: "mine-a", skillId: "plain-attack", ex: false, targetId: "wild-1" },
+      // Hidden wild skill infers its animation cleanly from visible battle events (never leaks hidden card data).
+      { type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:crown", ex: false, targetId: "mine-a" },
+      { type: "effectApplied", byId: "wild-1", skillId: "hidden:wild-1:crown", targetId: "mine-a", effect: "stun", size: 0, turns: null },
+    ],
+    creatures,
+    names,
+    () => {
+      seq += 1;
+      return seq;
+    },
+  );
+
+  expect(beats.map((beat) => ({ skillName: beat.skillName, effectType: beat.effectType, effectKind: beat.effectKind, direction: beat.direction }))).toEqual([
+    { skillName: "Made-up Wave", effectType: "sweep", effectKind: undefined, direction: "to-right" },
+    { skillName: "Made-up Mend", effectType: "cleanse", effectKind: undefined, direction: "to-right" },
+    { skillName: "Ember Flare", effectType: "dot", effectKind: "burn", direction: "to-right" },
+    { skillName: "Plain attack", effectType: "strike", effectKind: undefined, direction: "to-right" },
+    { skillName: "Skill", effectType: "stun", effectKind: undefined, direction: "to-left" },
+  ]);
 });
