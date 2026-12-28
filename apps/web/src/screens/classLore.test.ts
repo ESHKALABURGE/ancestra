@@ -11,7 +11,6 @@ import {
   lookupClassStory,
   readServerOriginStory,
   resolveSkillOriginStory,
-  SKILL_ORIGIN_STANDIN_BY_ID,
   WANDERYN_CLASS_STORY,
 } from "./classLore";
 
@@ -24,7 +23,7 @@ const CLASS_FILES = [
   briarothClass,
 ] as const;
 
-describe("classLore canonical class stories and skill origins (#488, #501)", () => {
+describe("classLore canonical class stories and server-only skill origins (#488, #501)", () => {
   test("loads all 6 class stories verbatim from content/classes/*.json and matches Wanderyn in docs/design/creatures.md 1.6", () => {
     for (const classFile of CLASS_FILES) {
       expect(CLASS_STORIES[classFile.id as keyof typeof CLASS_STORIES]).toBe(classFile.theme);
@@ -41,30 +40,37 @@ describe("classLore canonical class stories and skill origins (#488, #501)", () 
     expect(lookupClassStory("unknown-class")).toBeNull();
   });
 
-  test("indexes all 150 skill origin stories from content/classes/*.json with <= 157 chars and zero em dashes", () => {
-    const entries = Object.entries(SKILL_ORIGIN_STANDIN_BY_ID);
-    expect(entries).toHaveLength(150);
-    for (const [skillId, origin] of entries) {
-      expect(origin.length, skillId).toBeGreaterThan(0);
-      expect(origin.length, skillId).toBeLessThanOrEqual(157);
-      expect(origin, skillId).not.toContain("\u2014");
+  test("imports only named class themes (never whole class JSON files or skill origin lookup tables) so secrets stay off the client (D-75)", () => {
+    const source = readFileSync(new URL("./classLore.ts", import.meta.url), "utf8");
+    const classImports = source.match(/^import .*content\/classes\/.*\.json";$/gm) ?? [];
+    expect(classImports).toHaveLength(6);
+    for (const line of classImports) {
+      expect(line).toMatch(/^import \{ theme as [a-z]+ \} from "\.\.\/\.\.\/\.\.\/\.\.\/content\/classes\/[a-z]+\.json";$/);
     }
+    expect(source).not.toContain("SKILL_ORIGIN_STANDIN_BY_ID");
+    expect(source).not.toContain(".skills");
   });
 
-  test("resolveSkillOriginStory prefers server-provided originStory, falls back to #500 stand-in, and returns undefined for null or unknown skills", () => {
+  test("resolveSkillOriginStory strictly reads server-sent originStory and returns undefined whenever omitted or hidden (D-75)", () => {
     const serverOrigin = "Custom server origin story.";
     expect(readServerOriginStory({ originStory: `  ${serverOrigin}  ` })).toBe(serverOrigin);
     expect(readServerOriginStory({ originStory: "   " })).toBeUndefined();
+    expect(readServerOriginStory({ originStory: 123 })).toBeUndefined();
     expect(readServerOriginStory(null)).toBeUndefined();
+    expect(readServerOriginStory(undefined)).toBeUndefined();
 
-    // Server always wins over local #500 stand-in
-    expect(resolveSkillOriginStory({ name: "Spark Tuft", originStory: serverOrigin }, "spark-tuft")).toBe(serverOrigin);
-    // Falls back to #500 stand-in when server has not sent originStory yet
-    expect(resolveSkillOriginStory({ name: "Spark Tuft" }, "spark-tuft")).toBe(SKILL_ORIGIN_STANDIN_BY_ID["spark-tuft"]);
-    // Missing/null skill never leaks an origin
-    expect(resolveSkillOriginStory(null, "spark-tuft")).toBeUndefined();
-    expect(resolveSkillOriginStory(undefined, "spark-tuft")).toBeUndefined();
-    // Unknown/made-up skills without server origin stay undefined
-    expect(resolveSkillOriginStory({ name: "Made-Up Move" }, "made-up-move")).toBeUndefined();
+    // Server-provided originStory on a discovered skill renders verbatim (trimmed)
+    expect(resolveSkillOriginStory({ name: "Spark Tuft", originStory: `  ${serverOrigin}  ` })).toBe(serverOrigin);
+
+    // Omitted server originStory returns undefined even for real canonical skills (zero client-side fallback)
+    expect(resolveSkillOriginStory({ id: "spark-tuft", name: "Spark Tuft" })).toBeUndefined();
+    expect(resolveSkillOriginStory({ id: "sunfire-halo", name: "Sunfire Halo" })).toBeUndefined();
+
+    // Missing/null and hidden "?" skills never leak an origin
+    expect(resolveSkillOriginStory(null)).toBeUndefined();
+    expect(resolveSkillOriginStory(undefined)).toBeUndefined();
+    expect(resolveSkillOriginStory({ hidden: true, key: "crown", part: "crown" })).toBeUndefined();
+    expect(resolveSkillOriginStory({ hidden: true, key: "crown", part: "crown", originStory: serverOrigin })).toBeUndefined();
+    expect(resolveSkillOriginStory({ discovered: false, name: "Spark Tuft", originStory: serverOrigin })).toBeUndefined();
   });
 });

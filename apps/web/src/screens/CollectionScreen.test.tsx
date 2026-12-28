@@ -336,7 +336,8 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
   expect(lookupClassLore("wanderyn")).toBe(WANDERYN_CLASS_STORY);
 
   const sunfireHalo = emberothClass.skills.find((s) => s.id === "sunfire-halo")!;
-  const serverOrigin = "Server-supplied origin story takes priority once #500 ships.";
+  const flameWhip = emberothClass.skills.find((s) => s.id === "flame-whip")!;
+  const serverOrigin = "Server-supplied origin story renders cleanly once #500 ships.";
 
   const emberothWithOrigins: Creature = {
     ...madeUp,
@@ -350,7 +351,8 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
           name: "Sunfire Halo",
           effects: [{ effect: "sweep", strength: 22 }],
           description: sunfireHalo.description,
-        },
+          ...({ originStory: sunfireHalo.originStory } as object),
+        } as NonNullable<Part["skill"]>,
       },
       eyes: {
         skillId: "spark-glance",
@@ -360,6 +362,15 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
           description: "A sharp look throws a spark at one enemy.",
           ...({ originStory: serverOrigin } as object),
         } as NonNullable<Part["skill"]>,
+      },
+      // Canonical skill whose server payload omits originStory must NOT fabricate or leak one client-side (D-75)
+      arms: {
+        skillId: "flame-whip",
+        skill: {
+          name: "Flame Whip",
+          effects: [{ effect: "strike", strength: 30 }],
+          description: flameWhip.description,
+        },
       },
     }),
   };
@@ -385,14 +396,15 @@ test("Team screen shows updated class stories from content/classes/*.json, Wande
   expect(html).toContain('data-class-lore="wanderyn"');
   expect(text).toContain(WANDERYN_CLASS_STORY);
 
-  // Large lore SkillCards show origin separated from mechanical description
+  // Large lore SkillCards show server-sent origin separated from mechanical description
   expect(html).toContain('data-card-mode="lore"');
   expect(html).toContain('data-skill-origin="true"');
   expect(html).toContain(`<span class="anc-skill-card__origin-text">${sunfireHalo.originStory}</span>`);
   expect(html).toContain(`<span class="anc-skill-card__origin-text">${serverOrigin}</span>`);
   expect(html.indexOf(sunfireHalo.description)).toBeLessThan(html.indexOf(sunfireHalo.originStory));
 
-  // Made-up skills without originStory do not render empty origin plaques (only crown & eyes on emberoth have origins)
+  // Skills without server-sent originStory (even canonical skills like flame-whip) never render or leak origin text
+  expect(html).not.toContain(flameWhip.originStory);
   expect(html.match(/data-skill-origin="true"/g)).toHaveLength(2);
 
   // Team phone layout defaults to single full-width column below 540px (crisp readability at 390px)

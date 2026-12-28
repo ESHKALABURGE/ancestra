@@ -249,7 +249,7 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     }
   });
 
-  test("renders each starting skill's origin story apart from its mechanical description, readable at phone size, and matches Wanderyn creatures.md 1.6 (#501)", () => {
+  test("renders server-sent skill origins apart from mechanical descriptions, omits origins when absent, and matches Wanderyn creatures.md 1.6 (#501)", () => {
     const creaturesDoc = readFileSync(new URL("../../../../docs/design/creatures.md", import.meta.url), "utf8");
     expect(creaturesDoc).toContain(`"${WANDERYN_CLASS_STORY}"`);
     expect(resolveStarterLore("wanderyn")).toBe(WANDERYN_CLASS_STORY);
@@ -258,8 +258,16 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
       CLASS_FILES.flatMap((classFile) => classFile.skills.map((skill) => [skill.name, skill.originStory] as const)),
     );
 
+    const withServerOrigins = (starter: Starter): Starter => ({
+      ...starter,
+      skills: starter.skills.map((skill) => ({
+        ...skill,
+        ...({ originStory: originByName.get(skill.name) } as object),
+      })) as Starter["skills"],
+    });
+
     for (const starter of ALL_STARTER_SAMPLES) {
-      const html = renderToStaticMarkup(<StarterScreen starter={starter} onContinue={() => {}} />);
+      const html = renderToStaticMarkup(<StarterScreen starter={withServerOrigins(starter)} onContinue={() => {}} />);
       const words = textOf(html);
 
       expect(html.match(/data-card-mode="lore"/g)).toHaveLength(5);
@@ -281,8 +289,17 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
       expect(words).not.toContain("\u2014");
     }
 
-    // Server-sent originStory wins over local #500 stand-in, and unknown skills never fabricate an origin
-    const serverOrigin = "Server override story for Dew Drops.";
+    // Without server-sent originStory, Starter Reveal renders zero origin plaques and leaks zero client-bundled origins (D-75)
+    const noOriginHtml = renderToStaticMarkup(<StarterScreen starter={EMBEROTH_STARTER} onContinue={() => {}} />);
+    expect(noOriginHtml).not.toContain('data-skill-origin="true"');
+    expect(noOriginHtml).not.toContain('data-has-origin="true"');
+    expect(noOriginHtml).not.toContain('class="anc-skill-card__origin"');
+    for (const skill of EMBEROTH_STARTER.skills) {
+      expect(noOriginHtml).not.toContain(escapeHtml(originByName.get(skill.name)!));
+    }
+
+    // Server-sent originStory renders only on skills that carry it; skills omitting it stay undefined
+    const serverOrigin = "Server story for Dew Drops.";
     const customStarter: Starter = {
       className: "Thalune",
       skills: [
@@ -301,7 +318,7 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
     const resolved = resolveStarterSkillCards(customStarter);
     expect(resolved[0].originStory).toBe(serverOrigin);
     expect(resolved[1].originStory).toBeUndefined();
-    expect(resolved[2].originStory).toBe(originByName.get("Dew Ribbons"));
+    expect(resolved[2].originStory).toBeUndefined();
 
     // Mobile snap-scroll slot width gives ample phone readability (~296px on 390px screens)
     expect(starterScreenCss).toContain("flex: 0 0 min(296px, 84vw);");

@@ -74,7 +74,7 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
     : "This skill is missing from the game right now.";
   const extraWords = part.skill ? descriptionPhrase(part.skill) : "";
   const fullCardDescription = extraWords ? `${effectText}. ${extraWords}` : effectText;
-  const originStory = part.skill ? resolveSkillOriginStory(part.skill, part.skillId) : undefined;
+  const originStory = part.skill ? resolveSkillOriginStory(part.skill) : undefined;
 
   return (
     <div

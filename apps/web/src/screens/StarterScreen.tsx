@@ -108,7 +108,7 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
     const fallback = fallbackBySlot.get(skill.part);
     const skillId = match?.skillId ?? fallback?.skillId;
     const cardClassId: CreatureClassId = match?.classId ?? (fallback && isCreatureClassId(fallback.classId) ? fallback.classId : resolvedRoot);
-    const originStory = resolveSkillOriginStory(skill, match?.skillId);
+    const originStory = resolveSkillOriginStory(skill);
 
     return {
       part: skill.part,
