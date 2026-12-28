@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { api } from "../../../../../convex/_generated/api";
 import { celebratedTournaments } from "../keptIds";
+import { useTournamentCall } from "../useTournamentCheck";
 import { regionTerrainImageSrc } from "../WorldMapCard";
 import { resolveBiomeId } from "../worldScreenStyles";
 import { celebrate, noteFirstWin } from "./moments";
@@ -51,7 +52,7 @@ const NEWS_FOR = 3 * 24 * 60 * 60 * 1000;
 
 /** On the PvP pages: the champion of the last tournament is told so, once. */
 export function Champion({ player }: { player: string }) {
-  const last = useQuery(api.tournaments.current);
+  const last = useTournamentCall(true);
   const id = last?.champion?.displayName === player && last.finishedAt !== null && Date.now() - last.finishedAt < NEWS_FOR ? last.tournamentId : null;
   useEffect(() => {
     if (id === null || celebratedTournaments.ids().includes(id)) return;

@@ -5,9 +5,9 @@ import { CallAlert, formatTeamSize, formatWager } from "../ui-kit";
 import { dismissedCalls } from "./keptIds";
 import type { PvpPage } from "./PvpPages";
 import { hasPassed, offerHeadline, versus, type Challenge, type Challenges, type DraftView, type MatchView } from "./pvpWords";
-import type { Tournament } from "./tournamentWords";
+import type { TournamentCall } from "./tournamentWords";
 import { useClock } from "./useSending";
-import { useTournamentCheck } from "./useTournamentCheck";
+import { useTournamentCall, useTournamentCheck } from "./useTournamentCheck";
 
 // Tells a player on any page what waits for them in PvP: an offer to answer, and once one is accepted the pick or the
 // turn that is theirs. That is needed because the other player's screen begins the draft and the last pick begins the
@@ -21,7 +21,7 @@ export interface CallAnswers {
   challenges: Challenges | null | undefined;
   draft?: DraftView | null;
   match?: MatchView | null;
-  tournament?: Tournament | null;
+  tournament?: TournamentCall | null;
 }
 
 export interface Call {
@@ -49,7 +49,7 @@ const accepted = (challenges: Challenges | null | undefined): Challenge | null =
   [challenges?.incoming, challenges?.outgoing].find((challenge) => challenge?.state === "accepted") ?? null;
 
 /** What the tournament wants from this player. Only while they are free, because nothing of it can be done in a match. */
-function tournamentCall(view: Tournament | null | undefined, now: number): Call | null {
+function tournamentCall(view: TournamentCall | null | undefined, now: number): Call | null {
   if (!view) return null;
   const call = { about: "offer", yours: true, by: null, go: "View", page: "tournament" } as const;
   const size = versus(view.size);
@@ -145,7 +145,7 @@ export function ChallengeCall({ quiet = false, fighting = false, on, onView }: {
   const playing = !quiet && accepted(challenges) !== null;
   const draft = useQuery(api.draft.mine, playing ? {} : "skip");
   const match = useQuery(api.matches.view, playing ? {} : "skip");
-  const tournament = useQuery(api.tournaments.current, quiet || fighting || playing ? "skip" : {});
+  const tournament = useTournamentCall(!quiet && !fighting && !playing);
   useTournamentCheck(tournament);
   const dismissed = dismissedCalls.useIds();
   const now = useClock();

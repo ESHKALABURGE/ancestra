@@ -220,6 +220,9 @@ async function activeTournament(ctx: Reader): Promise<Tournament | null> {
   return null;
 }
 
+/** That one, or when there is none the last one that ended. Null when there has never been a tournament. */
+const newestTournament = async (ctx: Reader): Promise<Tournament | null> => (await activeTournament(ctx)) ?? (await ctx.db.query("tournaments").order("desc").first());
+
 /** Why a player forfeited a tournament match: as the draft or the match saved it, or by conceding it (3.3). */
 export type FixtureForfeitReason = ContestForfeitReason | "conceded";
 
@@ -807,9 +810,8 @@ async function fixtureViewOf(
   };
 }
 
-async function viewOf(ctx: QueryCtx, tournament: Tournament, viewer: Doc<"players">, now: number): Promise<TournamentView> {
+async function viewOf(ctx: QueryCtx, tournament: Tournament, viewer: Doc<"players">, now: number, reads: readonly FixtureRead[]): Promise<TournamentView> {
   const names = await everyName(ctx);
-  const reads = await readFixtures(ctx, tournament);
   const fixtures = asRulesReadThem(tournament, reads);
   const coinFlips = coinFlipsOf(tournament);
   const withName = (row: Standing<PlayerId>): StandingView => ({ ...row, displayName: names.get(row.playerId) ?? "" });
@@ -881,9 +883,35 @@ export const current = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const now = Date.now();
-    // Only one is open or running at a time, so when there is none the newest is the last one that ended.
-    const tournament = (await activeTournament(ctx)) ?? (await ctx.db.query("tournaments").order("desc").first());
-    return tournament && viewOf(ctx, tournament, asOfToday(saved, now), now);
+    const tournament = await newestTournament(ctx);
+    return tournament && viewOf(ctx, tournament, asOfToday(saved, now), now, await readFixtures(ctx, tournament));
+  },
+});
+
+/** What calls a player to the tournament from any page: the part of `TournamentView` that needs nothing from inside a match. */
+export type TournamentCall = Pick<TournamentView, "tournamentId" | "state" | "size" | "openedBy" | "entrants" | "mostEntrants" | "you" | "coinFlips" | "champion" | "needsCheck" | "finishedAt"> & {
+  fixtures: Pick<FixtureView, "fixture" | "stage" | "status" | "yours" | "ready">[];
+};
+
+/**
+ * The same tournament as `current`, for the calls on every page of the game. A match holds its whole battle, up to
+ * 100 KB, and this is asked again at every step that anybody walks. So a tournament that is over is answered from its
+ * own row alone, for as long as it is the last one. Only while one is running are its matches read, to say what is due.
+ */
+export const forCalls = query({
+  args: {},
+  handler: async (ctx): Promise<TournamentCall | null> => {
+    const saved = await findPlayer(ctx);
+    if (!saved) return null;
+    const now = Date.now();
+    const tournament = await newestTournament(ctx);
+    if (!tournament) return null;
+    const reads = tournament.state === "running" ? await readFixtures(ctx, tournament) : tournament.fixtures.map((): FixtureRead => ({ status: "finished", draftId: null, matchId: null, ending: null, lost: null }));
+    const { tournamentId, state, size, openedBy, entrants, mostEntrants, you, coinFlips, champion, needsCheck, finishedAt, fixtures } = await viewOf(ctx, tournament, asOfToday(saved, now), now, reads);
+    return {
+      tournamentId, state, size, openedBy, entrants, mostEntrants, you, coinFlips, champion, needsCheck, finishedAt,
+      fixtures: fixtures.map(({ fixture, stage, status, yours, ready }) => ({ fixture, stage, status, yours, ready })),
+    };
   },
 });
 

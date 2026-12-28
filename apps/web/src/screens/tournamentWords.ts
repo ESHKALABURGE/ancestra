@@ -10,6 +10,8 @@ import { dayAndTime, reasonIsOutOfDate, timeOfDay, versus, type ChallengeablePla
 
 /** The server's answers, as the tournament screen is sent them. */
 export type Tournament = NonNullable<FunctionReturnType<typeof api.tournaments.current>>;
+/** The part of it that calls a player from any page. */
+export type TournamentCall = NonNullable<FunctionReturnType<typeof api.tournaments.forCalls>>;
 export type Opening = NonNullable<FunctionReturnType<typeof api.tournaments.opening>>;
 export type PastTournament = NonNullable<FunctionReturnType<typeof api.tournaments.past>>[number];
 export type Allowed = Tournament["you"]["join"];
