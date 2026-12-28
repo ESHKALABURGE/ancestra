@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import emberothClass from "../../../../content/classes/emberoth.json";
 import {
   afterFighterPress,
   afterMovePress,
@@ -507,4 +508,55 @@ test("resolvePvpCastEffect maps PvP skill effects, plain attacks, and hidden-ski
     ),
   ).toEqual({ effectType: "speed", effectKind: "speedUp" });
   expect(resolvePvpCastEffect([], creatures)).toBeNull();
+});
+
+test("live PvP fights show zero skill origins on both dock cards and large inspector cards including ? slots (#501, D-75)", () => {
+  const sunfireHalo = emberothClass.skills.find((s) => s.id === "sunfire-halo")!;
+  const sparkTuft = emberothClass.skills.find((s) => s.id === "spark-tuft")!;
+  const sunfireCard: MatchSkill = {
+    ...LASH,
+    skillId: "sunfire-halo",
+    name: "Sunfire Halo",
+    part: "crown",
+    target: "allEnemies",
+    effects: [{ effect: "damageOverTime", kind: "burn", strength: 22, turns: 2 }],
+    waitTurns: 0,
+  };
+  const sparkCard: MatchSkill = {
+    ...LASH,
+    skillId: "spark-tuft",
+    name: "Spark Tuft",
+    part: "crown",
+    target: "oneEnemy",
+    effects: [{ effect: "empowerExpose", kind: "expose", strength: 75, turns: 3 }],
+    waitTurns: null,
+  };
+
+  const view = matchGoing({
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [sunfireCard] }),
+      matchCreature("b1", "B", "Emberoth", {
+        classId: "emberoth",
+        skills: [sparkCard, { ...hiddenCard("b1", "tail"), waitTurns: null }],
+      }),
+    ],
+    turn: {
+      side: "A",
+      yours: true,
+      creatureId: "a1",
+      moves: [asMove(sunfireCard, null), PLAIN],
+      beganAt: NOW - 18 * SECOND,
+      endsAt: NOW + 12 * SECOND,
+    },
+  });
+
+  const html = page(view, undefined, undefined, "b1");
+
+  expect(html).toContain('data-card-mode="battle"');
+  expect(html).toContain('data-mystery="true"');
+  expect(html).not.toContain('data-skill-origin="true"');
+  expect(html).not.toContain("anc-skill-card__origin");
+  expect(html).not.toContain(sunfireHalo.originStory);
+  expect(html).not.toContain(sparkTuft.originStory);
+  expect(html).not.toContain("\u2014");
 });

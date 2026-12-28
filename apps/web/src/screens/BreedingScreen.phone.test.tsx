@@ -133,7 +133,7 @@ const makeView = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}, lo
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: creatureId(name), breedsLeft: left })),
 });
 
-const me: NonNullable<Me> = { displayName: "Jasper", day: "2027-01-15", energy: 120, totalLevel: 45 };
+const me: NonNullable<Me> = { displayName: "Jasper", day: "2027-01-15", energy: 120, resetsAt: Date.parse("2027-01-15T20:00:00Z"), totalLevel: 45 };
 const readyPair: NonNullable<Pair> = {
   mayBreed: true,
   reason: null,

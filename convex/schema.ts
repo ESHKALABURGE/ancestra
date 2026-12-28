@@ -355,4 +355,26 @@ export default defineSchema({
       }),
     ),
   }).index("by_player_outcome", ["playerId", "outcome"]),
+
+  // One kind of error one player ran into (#511). Only the players named in a private server setting can read it.
+  errors: defineTable({
+    playerId: v.id("players"),
+    part: v.union(v.literal("server"), v.literal("connection"), v.literal("page")),
+    page: v.string(),
+    serverFunction: v.optional(v.string()),
+    kind: v.string(),
+    places: v.array(v.string()),
+    requestId: v.optional(v.string()),
+    siteVersion: v.optional(v.string()),
+    fightId: v.optional(v.union(v.id("encounters"), v.id("matches"))),
+    // Whatever can name a skill or a map. Saved during the trial only.
+    names: v.optional(
+      v.object({ words: v.optional(v.string()), map: v.optional(v.string()), skillIds: v.array(v.string()) }),
+    ),
+    times: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+  })
+    .index("by_player", ["playerId"])
+    .index("by_last", ["lastAt"]),
 });

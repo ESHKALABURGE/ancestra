@@ -743,6 +743,7 @@ export function BattleScreen({
                             className={cx(
                               "anc-b-figure",
                               `anc-b-figure--${side}`,
+                              `anc-b-figure--${classColorKey(creature.classId)}`,
                               `anc-b-figure--slot-${slotIndex}`,
                               isActing && "anc-b-figure--acting",
                               isBoss && "anc-b-figure--boss",
@@ -753,6 +754,7 @@ export function BattleScreen({
                             )}
                             data-fighter-id={creature.id}
                             data-fighter-side={side}
+                            data-fighter-class={classColorKey(creature.classId)}
                             data-targetable={isTargetable ? "true" : undefined}
                             data-inspected={isInspected ? "true" : undefined}
                           >
@@ -1031,6 +1033,7 @@ export function BattleScreen({
                             skillId={card.skillId}
                             name={card.name}
                             description={cardDesc}
+                            mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}
@@ -1167,6 +1170,7 @@ export function BattleScreen({
                             skillId={skill.skillId}
                             name={skill.name}
                             description={cardDesc}
+                            mode="battle"
                             metrics={cardMetrics}
                             targetLabel={cardTargetLabel}
                             rootClassId={cardRootClassId}
