@@ -1,13 +1,14 @@
 // Draws a creature as a paper puppet and plays what it does (docs/design/art-rig.md §4).
 //
-// Standing still is CSS (puppetStyles.ts). An act is played once by the browser, on top of it: only transforms and
+// Standing still goes on for ever (idle.ts). An act is played once, on top of it (moves.ts). Both are only transforms and
 // opacity, so nothing on the page is measured or laid out again while a creature moves.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toCoord, type CreatureFacing, type CreatureLayer } from "../CreatureLayers";
 import { CREATURE_NATIVE_SIZE } from "../tokens";
 import { cx } from "../cx";
 import { getClassMeta, type CreaturePartSlot } from "../creatureRegistry";
-import { NATURES } from "./bodyJoints";
+import { NATURES, type Nature } from "./bodyJoints";
+import { idlesOf, playIdle } from "./idle";
 import { behindMask, keyframesOf, playOf, standing, transformOf, type Act, type Stance } from "./moves";
 import { limbsOf, originOf, pinsOf, type Bone } from "./bones";
 
@@ -34,6 +35,20 @@ export interface PuppetProps {
 const LEADING: Record<CreaturePartSlot, readonly Bone[]> = { crown: ["crown"], eyes: [], arms: [], mantle: ["mantle"], tail: ["tail"] };
 
 const wantsStillness = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Follows the setting, also when it is changed while the game is open. */
+function useStillness() {
+  const [still, setStill] = useState(wantsStillness);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const setting = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const look = () => setStill(setting.matches);
+    look();
+    setting.addEventListener?.("change", look);
+    return () => setting.removeEventListener?.("change", look);
+  }, []);
+  return still;
+}
 
 /** From nothing to one, different for each creature, and the same each time it is drawn. */
 const stepOf = (id: string): number => {
@@ -91,6 +106,17 @@ function useActs(root: React.RefObject<HTMLDivElement | null>, classId: string, 
   useEffect(() => () => running.current.forEach((one) => one.cancel()), []);
 }
 
+/** Breathing, swaying and blinking. `built` changes when a limb is added, so that one gets its movement too. */
+function useIdle(root: React.RefObject<HTMLDivElement | null>, nature: Nature, stance: Stance, step: number, blinks: boolean, asleep: boolean, built: string) {
+  const still = useStillness();
+  useLayoutEffect(() => {
+    const puppet = root.current;
+    if (asleep || still || !puppet || typeof puppet.animate !== "function") return;
+    const going = [...puppet.querySelectorAll<HTMLElement>("[data-bone]")].flatMap((element) => idlesOf(element.dataset.bone as Bone, nature, stance, step, blinks).map((idle) => playIdle(element, idle)));
+    return () => going.forEach((one) => one.cancel());
+  }, [root, nature, stance, step, blinks, asleep, still, built]);
+}
+
 /** Nothing moves while nobody can see it. */
 function useAsleep(box: React.RefObject<HTMLDivElement | null>) {
   const [asleep, setAsleep] = useState(false);
@@ -114,14 +140,8 @@ export function Puppet({ classId, layers, mantlePicture, label, scale, facing, s
   const asleep = useAsleep(box);
   useActs(box, classId, act, stance, !blinks);
 
-  // The two sides of a crown, or an arm and its glove, breathe as one, also when one of them came later.
   const built = limbs.map(({ key }) => key).join();
-  useEffect(() => {
-    if (asleep || typeof box.current?.getAnimations !== "function" || typeof CSSAnimation === "undefined") return;
-    for (const animation of box.current.getAnimations({ subtree: true })) {
-      if (animation instanceof CSSAnimation && animation.animationName.startsWith("anc-puppet") && animation.playState === "running") animation.startTime = 0;
-    }
-  }, [asleep, built, stance]);
+  useIdle(box, nature, stance, step, blinks, asleep, built);
 
   const pose = blinks ? standing(stance, nature) : behindMask(standing(stance, nature));
   const stand = (bone: Bone, zIndex?: number): CSSProperties => ({ transformOrigin: originOf(pins[bone]), ...(zIndex === undefined ? {} : { zIndex }), ...(pose[bone] ? { transform: transformOf(pose[bone]) } : {}) });
@@ -137,21 +157,7 @@ export function Puppet({ classId, layers, mantlePicture, label, scale, facing, s
       data-mirrored={facing === "left" || undefined}
       data-stance={stance}
       data-asleep={asleep || undefined}
-      data-floats={nature.float ? true : undefined}
-      style={
-        {
-          width: size,
-          height: size,
-          "--step": toCoord(step),
-          "--breath": `${nature.breath}s`,
-          "--deep": nature.deep,
-          "--arms": `${nature.arms}deg`,
-          "--head": `${nature.head}deg`,
-          "--mantle": `${nature.mantle}deg`,
-          "--tail": `${nature.tail}deg`,
-          ...(nature.float ? { "--up": `${-nature.float.up}%`, "--side": `${nature.float.side}%`, "--float": `${nature.float.time}s` } : {}),
-        } as CSSProperties
-      }
+      style={{ width: size, height: size }}
     >
       <div className="anc-puppet__root" data-bone="root" style={stand("root")}>
         {limbs.map(({ key, bone, inner, zIndex, layers: drawn, sparkles }) => {

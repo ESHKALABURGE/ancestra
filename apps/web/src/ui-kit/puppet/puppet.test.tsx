@@ -8,6 +8,7 @@ import { buildCreatureLayers, CREATURE_CLASS_IDS, CREATURE_PART_SLOTS, type Crea
 import { ThemeStyles } from "../ThemeStyles";
 import { BODY_JOINTS, NATURES, type Joint } from "./bodyJoints";
 import { limbsOf, pinsOf, type Bone } from "./bones";
+import { idlesOf } from "./idle";
 import { behindMask, keyframesOf, playOf, STANCES, standing, transformOf, within, type Act, type MoveKind, type Pose } from "./moves";
 
 const PARTS: CreaturePartSpec[] = [
@@ -103,10 +104,24 @@ describe("standing still", () => {
     expect(places(left)).toEqual(places(right));
   });
 
-  test("two creatures of the same kind do not breathe in step", () => {
-    const both = html(<><CreatureSprite classId="gravorn" parts={PARTS} animate="idle" /><CreatureSprite classId="gravorn" parts={PARTS} animate="idle" /></>);
-    const [one, two] = [...both.matchAll(/--step:([\d.]+)/g)].map(([, step]) => step);
-    expect(one).not.toBe(two);
+  test("two creatures of the same kind do not breathe in step, and the two sides of one crown do", () => {
+    const at = (step: number, bone: Bone = "root") => idlesOf(bone, NATURES.gravorn, "calm", step, true).map(({ ahead }) => ahead);
+    expect(at(0.2)).not.toEqual(at(0.7));
+    expect(at(0.2, "mantle")).toEqual(at(0.2, "mantle"));
+  });
+
+  test("heavy bodies breathe slowly, and only what floats goes up and down", () => {
+    const breath = (id: (typeof CREATURE_CLASS_IDS)[number]) => idlesOf("root", NATURES[id], "calm", 0, true)[0].time;
+    for (const heavy of ["gravorn", "briaroth"] as const) for (const other of ["emberoth", "zephyrn", "wanderyn"] as const) expect(breath(heavy)).toBeGreaterThan(breath(other));
+    expect(CREATURE_CLASS_IDS.filter((id) => idlesOf("root", NATURES[id], "calm", 0, true).length > 1).sort()).toEqual(["noctharn", "zephyrn"]);
+  });
+
+  test("a tired creature breathes faster, a dizzy one rolls its head and does not blink, a beaten one is quiet", () => {
+    const { thalune } = NATURES;
+    expect(idlesOf("root", thalune, "weary", 0, true)[0].time).toBeLessThan(idlesOf("root", thalune, "calm", 0, true)[0].time);
+    expect(idlesOf("head", thalune, "stunned", 0, true)[0].frames).toEqual([{ rotate: "-4.5deg" }, { rotate: "4.5deg" }]);
+    expect(idlesOf("eyes", thalune, "stunned", 0, true)).toEqual([]);
+    for (const bone of ["root", "head", "tail", "eyes"] as const) expect(idlesOf(bone, thalune, "down", 0, true)).toEqual([]);
   });
 
   test("a mask over the face does not blink, bare eyes do", () => {
@@ -118,11 +133,15 @@ describe("standing still", () => {
 
   test("only transforms and opacity move, and nothing at all for somebody who wants no motion", () => {
     const css = html(<ThemeStyles />);
-    const frames = [...css.matchAll(/@keyframes anc-puppet-[a-z]+ \{(.*)\}/g)].map(([, body]) => body);
-    expect(frames).toHaveLength(4);
-    for (const body of frames) expect(body.replace(/(?:scale|rotate|translate):[^;]*;/g, "")).not.toMatch(/[a-z-]+:/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.anc-puppet [^}]*animation: none; transition: none;/);
-    expect(css).toContain("animation-play-state: paused");
+    expect(css).not.toContain("@keyframes anc-puppet");
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.anc-puppet [^}]*transition: none;/);
+    for (const id of CREATURE_CLASS_IDS) {
+      for (const bone of ["root", "head", "eyes", "mantle", "tail", "armLeft"] as const) {
+        for (const { frames } of idlesOf(bone, NATURES[id], "calm", 0.3, true)) {
+          for (const frame of frames) expect(Object.keys(frame).filter((name) => name !== "offset").every((name) => ["scale", "rotate", "translate"].includes(name))).toBe(true);
+        }
+      }
+    }
   });
 });
 

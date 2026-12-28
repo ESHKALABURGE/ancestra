@@ -169,7 +169,7 @@ const ATTACKS: Record<CreaturePartSlot | "plain", Lead> = {
   },
   eyes: {
     wind: { root: { x: -1.5, lean: -3, tall: 0.975 }, head: { turn: 6 }, armLeft: { turn: 6 }, armRight: { turn: 4 }, eyes: { tall: 0.3 } },
-    hit: { root: { x: 3.5, lean: 8 }, head: { turn: 3, x: 1.2 }, armLeft: { turn: 16 }, armRight: { turn: -12 }, eyes: { tall: 1.28, wide: 1.1 }, tail: { turn: 8 } },
+    hit: { root: { x: 6, lean: 11 }, head: { turn: 6, x: 1.6 }, armLeft: { turn: 26 }, armRight: { turn: -20 }, eyes: { tall: 1.34, wide: 1.12 }, tail: { turn: 12 }, mantle: { wide: 1.05 } },
     hold: 360,
   },
   mantle: {
