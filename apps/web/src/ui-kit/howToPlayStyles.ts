@@ -103,7 +103,6 @@ export const howToPlayCss = `
 
 @media (max-width: ${breakpoints.tablet - 0.02}px) {
   .anc-guide { gap: 14px; padding: 18px 16px 18px; }
-  .anc-guide .anc-guide__tabs > button { padding: 0 2px; font-size: 0.94rem; }
   .anc-guide__tips li { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; min-height: 84px; padding: 9px 6px; }
   .anc-guide__crest, .anc-guide__stone { width: 42px; height: 42px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px #C58F3B, 0 0 0 3.5px #3A2210; }
     .anc-guide__tips p { font-size: 1.06rem; }
@@ -111,5 +110,11 @@ export const howToPlayCss = `
   .anc-guide__circle ol { font-size: 0.75rem; letter-spacing: -0.02em; }
   .anc-guide__circle li { gap: 7px; }
   .anc-guide__circle li + li::before { left: -4px; top: 17px; width: 7px; height: 7px; border-width: 2px 2px 0 0; }
+}
+@media (max-width: 374px) {
+  .anc-guide { gap: 10px; }
+  .anc-guide__tips li { grid-template-columns: 50px minmax(0, 1fr); min-height: 60px; padding: 6px 2px; }
+  .anc-guide__tips p { font-size: 0.98rem; line-height: 1.25; }
+  .anc-guide__circle ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 0; }
 }
 `;

@@ -7,7 +7,7 @@ import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 export const teamScreenCss = `
 /* here it opens over the team only: the header and the menu stay in sight */
 .anc-team .anc-over { position: absolute; }
-.anc-details { display: grid; gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
+.anc-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .anc-details [role="status"]:empty { display: none; }
 .anc-details__locked { color: var(--anc-alarm); font-weight: 700; }
@@ -163,6 +163,13 @@ export const teamScreenCss = `
   .anc-skillpage__words { gap: 6px; font-size: 1rem; }
   .anc-skillpage__words > .anc-facts { font-size: 1.2rem; }
   .anc-skillpage__words > .anc-facts + p { font-size: 1.06rem; }
+}
+@media (max-width: 345px) {
+  .anc-stats > div { grid-template-columns: 14px minmax(0, 1fr); gap: 0 3px; }
+  .anc-stats svg { width: 14px; height: 14px; }
+  .anc-stats dd { font-size: 0.94rem; line-height: 1.55; }
+  .anc-stats dd[data-long] { font-size: 0.8rem; line-height: 1.82; letter-spacing: -0.03em; }
+  .anc-stats dt { font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip, .anc-square { transition: none; } }
 `;
