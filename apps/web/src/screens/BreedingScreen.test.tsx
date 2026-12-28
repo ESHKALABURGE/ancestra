@@ -336,18 +336,12 @@ test("after a collect the player is told what hatched, or that it is safe when i
   );
 });
 
-test("the Team page opens on the roster, with a switch to breeding", () => {
+test("breeding is one of the pages behind the Team tabs", () => {
   serverSays({ nests: view([], twoCounts), creatures: twoCreatures, me });
-  const roster = renderToStaticMarkup(<TeamScreen />);
-  expect(buttonsIn(roster).slice(0, 2).map((button) => button.label)).toEqual(["Roster &amp; Team", "Breeding"]);
-  expect(roster).toMatch(/aria-pressed="true"[^>]*>Roster &amp; Team</);
-  expect(read(roster)).toContain("Your team");
-  expect(read(roster)).not.toContain("Your nests");
-
+  expect(read(renderToStaticMarkup(<TeamScreen />))).not.toContain("Your nests");
   const breeding = renderToStaticMarkup(<TeamScreen startOn="breeding" />);
   expect(breeding).toMatch(/aria-pressed="true"[^>]*>Breeding</);
   expect(read(breeding)).toContain("Your nests");
-  expect(read(breeding)).not.toContain("Your team");
 });
 
 test("creatures with names of their own are shown by them, with their class, as parents and in the pair", () => {

@@ -1,0 +1,50 @@
+import { cx } from "../ui-kit/cx";
+import { Over } from "./Over";
+import { MiniCard, SkillBadge } from "./SkillBadge";
+import type { CardFacts } from "./skillCardOf";
+
+/** How far a skill is on its way to EX, or that it is there. */
+export function ExMeter({ card }: { card: CardFacts }) {
+  const { ex, exPoints, exPointsNeeded } = card.part;
+  const share = ex ? 100 : Math.min(100, Math.round((exPoints / exPointsNeeded) * 100));
+  return (
+    <div className="anc-ex">
+      <b>EX</b>
+      <span className="anc-meter" aria-hidden="true">
+        <i style={{ width: `${share}%` }} />
+      </span>
+      <span>{ex ? "Done" : `${exPoints} / ${exPointsNeeded}`}</span>
+    </div>
+  );
+}
+
+/** One card, big: what it does with every number, how far it is to EX, and where it comes from. The others are below it. */
+export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly CardFacts[]; open: number; onOpen: (index: number) => void; onClose: () => void }) {
+  const card = cards[open];
+  if (!card) return null;
+  return (
+    <Over label={card.name} className="anc-skillpage" onClose={onClose}>
+      <div className="anc-skillpage__art">
+        {card.art ? <img src={card.art} alt="" /> : <span className="anc-mini__none">?</span>}
+        <SkillBadge badge={card.badge} />
+      </div>
+      <div className="anc-skillpage__words">
+        <h2>{card.name}</h2>
+        <p>{card.full}</p>
+        {card.own && <p className="anc-quiet">{card.own}</p>}
+        {card.badge && <ExMeter card={card} />}
+        {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
+        {card.story && <p className="anc-quiet anc-skillpage__story">{card.story}</p>}
+      </div>
+      {cards.length > 1 && (
+        <div className="anc-skillpage__row">
+          {cards.map((one, index) => (
+            <button key={one.part.part} type="button" className={cx("anc-minibtn", index === open && "anc-minibtn--on")} aria-pressed={index === open} onClick={() => onOpen(index)}>
+              <MiniCard art={one.art} name={one.name} badge={one.badge} />
+            </button>
+          ))}
+        </div>
+      )}
+    </Over>
+  );
+}

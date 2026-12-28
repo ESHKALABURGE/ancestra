@@ -470,7 +470,6 @@ describe("Phone breakpoints, isolation, zero em dashes & #169 dock clearance (#1
       ".anc-b-target-grid > .anc-button",
       ".anc-cap-choice .anc-button",
       ".anc-cap-footer .anc-button",
-      ".anc-team-tabs__item .anc-button",
       ".anc-col-card__footer .anc-button",
       ".anc-col-name-form .anc-button",
     ];
@@ -667,10 +666,7 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
 
 describe("Screen 3: Collection / Team & Bestiary screen on mobile phone (390x844)", () => {
   test("styles full-width 2-column team tabs, compact 3-slot party pedestal, non-overlapping 4:3 lore cards & 1rem iOS-safe rename form", () => {
-    expect(rule(phoneCss, ".anc-team-shell")).toContain("overflow-x: clip");
     expect(rule(phoneCss, ".anc-col-shell")).toContain("overflow-x: clip");
-    expect(rule(phoneCss, ".anc-team-tabs")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-team-tabs")).toContain("width: 100%");
 
     // Active 3-slot party pedestal stays compact side-by-side at 390px and stacks below 360px
     expect(rule(phoneCss, ".anc-col-pedestal__slots")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
@@ -702,12 +698,10 @@ describe("Screen 3: Collection / Team & Bestiary screen on mobile phone (390x844
   test("renders TeamScreen & CollectionScreen inside AppShell with layered sprites, lore, origin skill cards, EX bars, and rename form", () => {
     const html = renderToStaticMarkup(
       <AppShell activeId="team" status={{ energy: 50, displayName: "Jasper" }}>
-        <TeamScreen startOn="roster" />
+        <TeamScreen startOn="collection" />
       </AppShell>,
     );
-    expect(html).toContain("anc-team-shell");
-    expect(html).toContain("anc-team-tabs");
-    expect(html).toContain("Roster &amp; Team");
+    expect(html).toContain("anc-team__tabs");
     expect(html).toContain("Breeding");
     expect(html).toContain("anc-col-shell");
     expect(html).toContain("anc-col-pedestal__slots");

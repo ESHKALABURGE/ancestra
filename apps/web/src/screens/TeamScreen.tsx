@@ -1,38 +1,31 @@
 import { useState } from "react";
-import { Button, PixelIcon } from "../ui-kit";
-import { useBattleScreenStyles } from "./battleScreenStyles";
 import { BreedingScreen } from "./BreedingScreen";
 import { CollectionScreen } from "./CollectionScreen";
+import { TeamPage } from "./TeamPage";
+import { TeamScreenStyles } from "./teamScreenStyles";
 
-/** The pages under Team in docs/design/screens.md: the roster and team first, then breeding. */
+/** The pages under Team in docs/design/screens.md: the three that fight, everything you own, and breeding. */
 export const TEAM_PAGES = [
-  { id: "roster", label: "Roster & Team" },
+  { id: "team", label: "Team" },
+  { id: "collection", label: "Collection" },
   { id: "breeding", label: "Breeding" },
 ] as const;
-export type TeamPage = (typeof TEAM_PAGES)[number]["id"];
+export type TeamPageId = (typeof TEAM_PAGES)[number]["id"];
 
-const TAB_ICONS: Record<TeamPage, "team" | "sparkle"> = {
-  roster: "team",
-  breeding: "sparkle",
-};
-
-/** The Team destination: Daylight Shrine carved-timber tab switch between Roster & Team and Breeding (#111, #117). */
-export function TeamScreen({ startOn = "roster" }: { startOn?: TeamPage }) {
-  useBattleScreenStyles();
-  const [page, setPage] = useState<TeamPage>(startOn);
+/** The Team destination: three pages behind one row of tabs (#111, #117). */
+export function TeamScreen({ startOn = "team" }: { startOn?: TeamPageId }) {
+  const [page, setPage] = useState<TeamPageId>(startOn);
   return (
-    <div className="anc-team-shell">
-      <div className="anc-team-tabs" role="navigation" aria-label="Team pages">
+    <div className="anc-team" data-page={page}>
+      <TeamScreenStyles />
+      <nav className="anc-tabs anc-team__tabs" aria-label="Team pages">
         {TEAM_PAGES.map(({ id, label }) => (
-          <span key={id} className="anc-team-tabs__item">
-            <PixelIcon name={TAB_ICONS[id]} scale={1} />
-            <Button variant={page === id ? "primary" : "secondary"} size="small" aria-pressed={page === id} onClick={() => setPage(id)}>
-              {label}
-            </Button>{" "}
-          </span>
+          <button key={id} type="button" aria-pressed={page === id} onClick={() => setPage(id)}>
+            {label}
+          </button>
         ))}
-      </div>
-      {page === "roster" ? <CollectionScreen /> : <BreedingScreen />}
+      </nav>
+      {page === "team" ? <TeamPage onCollection={() => setPage("collection")} /> : page === "collection" ? <CollectionScreen /> : <BreedingScreen />}
     </div>
   );
 }

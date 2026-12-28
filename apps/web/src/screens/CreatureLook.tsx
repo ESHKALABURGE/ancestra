@@ -1,0 +1,119 @@
+// A creature at any size, its face in a circle, and the few facts every page shows of it the same way.
+import type { FunctionReturnType } from "convex/server";
+import type { CSSProperties } from "react";
+import type { api } from "../../../../convex/_generated/api";
+import { ClassEmblemIcon, CreatureSprite, getClassMeta, isCreatureClassId, SkillMetricIcon, type SkillMetricKind } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
+import { resolveCollectionCreatureParts, type CollectionVisualPart } from "./battleScreenStyles";
+import { creatureName, type Called } from "./creatureName";
+
+export type OwnCreature = NonNullable<FunctionReturnType<typeof api.creatures.list>>[number];
+export type OwnPart = OwnCreature["parts"][number];
+
+/** What is needed to draw a creature: its class if that is known, and its parts. */
+export interface Drawn extends Called {
+  classId?: string | null;
+  parts: readonly CollectionVisualPart[];
+}
+
+export const classOf = (creature: Drawn): string => (creature.classId && isCreatureClassId(creature.classId) ? creature.classId : "wanderyn");
+/** The name to put above a creature: its own, or its class while it has none. The class is said next to it. */
+export const shortName = ({ name, className }: Called): string => name ?? className ?? "Creature";
+
+/** A standing creature. Its size comes from the page's own styles, as `--anc-fig` in pixels without a unit. */
+export function CreatureFigure({ creature, facing = "right", still, className }: { creature: Drawn; facing?: "right" | "left"; still?: boolean; className?: string }) {
+  const classId = classOf(creature);
+  return (
+    <div className={cx("anc-fig", className)}>
+      <CreatureSprite
+        classId={classId}
+        parts={resolveCollectionCreatureParts(classId, creature.parts)}
+        facing={facing}
+        scale={4}
+        animate={still ? "none" : "idle"}
+        showShadow={false}
+        label={creatureName(creature)}
+      />
+    </div>
+  );
+}
+
+/** Where the face is on the drawing of each class, as a share of its width and height. */
+const FACES: Record<string, readonly [number, number]> = {
+  emberoth: [0.6, 0.27],
+  zephyrn: [0.535, 0.33],
+  noctharn: [0.52, 0.2],
+  gravorn: [0.52, 0.28],
+  thalune: [0.52, 0.28],
+  briaroth: [0.52, 0.25],
+};
+
+/** A creature's face in a circle, or an empty place. Its size comes from the page, as `--anc-face`. */
+export function CreatureFace({ creature, mark, className }: { creature?: Drawn; mark?: string | number | null; className?: string }) {
+  if (!creature) return <span className={cx("anc-face anc-face--none", className)} aria-hidden="true" />;
+  const [x, y] = FACES[classOf(creature)] ?? [0.52, 0.27];
+  return (
+    <span className={cx("anc-face", className)} style={{ "--anc-face-x": x, "--anc-face-y": y } as CSSProperties}>
+      <CreatureFigure creature={creature} still className="anc-face__fig" />
+      {mark != null && <b>{mark}</b>}
+    </span>
+  );
+}
+
+const DOTS = [1, 2, 3, 4, 5] as const;
+/** Five dots, some of them lit. What they count is said for screen readers in `label`. */
+export function Dots({ lit, label }: { lit: number; label: string }) {
+  return (
+    <span className="anc-dots" role="img" aria-label={label}>
+      {DOTS.map((dot) => (
+        <i key={dot} data-lit={dot <= lit || undefined} />
+      ))}
+    </span>
+  );
+}
+
+/** A creature's class with its emblem, and how many of its five parts come from it. */
+export function ClassLine({ creature }: { creature: OwnCreature }) {
+  if (!creature.readable) return null;
+  return (
+    <span className="anc-classline">
+      {isCreatureClassId(creature.classId) && <ClassEmblemIcon classId={creature.classId} size={28} />}
+      <span>{creature.className}</span>
+      <Dots lit={creature.matchingParts} label={`${creature.matchingParts} of ${creature.parts.length} parts`} />
+    </span>
+  );
+}
+
+/** What a class is good at, in a few words, or null for a class this page does not know. */
+export const classWords = (classId: string): string | null => {
+  if (!isCreatureClassId(classId)) return null;
+  const { element, role } = getClassMeta(classId);
+  return `${element}. ${role}.`;
+};
+
+/** A stat with at most two decimals, so 10.35 stays 10.35 and 110 stays 110. */
+const tidy = (stat: number) => String(Math.round(stat * 100) / 100);
+
+/** The five stats in one row. Every number is the server's. */
+export function CreatureStats({ creature }: { creature: OwnCreature }) {
+  if (!creature.readable) return null;
+  const { health, attack, defense, speed, luck } = creature.stats;
+  const rows: readonly (readonly [SkillMetricKind, string, string])[] = [
+    ["heal", tidy(health), "Health"],
+    ["strike", tidy(attack), "Attack"],
+    ["shield", tidy(defense), "Defense"],
+    ["speedUp", tidy(speed), "Speed"],
+    ["empower", `${Math.round(luck * 100)}%`, "Luck"],
+  ];
+  return (
+    <dl className="anc-stats">
+      {rows.map(([icon, value, label]) => (
+        <div key={label}>
+          <SkillMetricIcon kind={icon} size={28} />
+          <dd data-long={value.length > 3 || undefined}>{value}</dd>
+          <dt>{label}</dt>
+        </div>
+      ))}
+    </dl>
+  );
+}
