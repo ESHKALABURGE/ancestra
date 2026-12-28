@@ -211,7 +211,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 
 **Where it is kept.**
 
-- In `content/encounters/` like every other encounter, as a **sealed file**: scrambled, so that it cannot be read by opening it.
+- In a **sealed file**: scrambled, so that it cannot be read by opening it. The boss of a season is sealed together with the rest of that season's world (`docs/design/season-seed.md` section 4).
 - The key is kept in the server's private settings and never in the repo. The server unseals the file when a fight starts.
 - The browser is never sent a skill the player has not discovered (`D-75`), so the boss cannot be read from what the screen receives either.
 - The escorts are sealed with the boss.
@@ -222,7 +222,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 
 - An automatic check confirms that the sealed boss fits the public limits and the content rules. It reports pass or fail and nothing else.
 - The person approving the pull request cannot read the file, and relies on that check.
-- A plain stand-in boss is used for building and testing, so nobody meets the real one early.
+- The practice world has a plain practice boss, so nobody meets the real one early. It is an open file in `content/encounters/` that everyone may read, and a sealed world never uses it.
 - If the real boss turns out to be broken once it has been fought, a new one is written the same way and replaces it.
 
 **Checked for abuse.**

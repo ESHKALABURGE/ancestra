@@ -11,6 +11,7 @@ import { WORLD } from "./world";
 
 // These tests are about a fight before and after its battle, so its creatures do not matter and there is no table.
 vi.mock("./encounterTables", () => ({ ENCOUNTER_TABLES: [] }));
+vi.mock("./bossEncounters", () => ({ BOSS_ENCOUNTERS: [] }));
 
 afterEach(() => {
   vi.restoreAllMocks();
