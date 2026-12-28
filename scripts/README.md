@@ -29,6 +29,41 @@ node scripts/pr-metal-detector.mjs --base-ref origin/develop
 node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/develop --allow-bootstrap --base-branch develop --head-branch feature/example --author-id 150170894
 ```
 
+## The daily copy of the live game
+
+Every day a job copies the whole live game out of Convex: every table, the accounts, and the stored pictures. It locks the copy and keeps it in a private repo of Kristian's, for the whole season. **No copy ever goes in this repo, locked or not.** It is public, and `npm run backup` refuses to save one here.
+
+**Turning it on, once.** Only Kristian does this, after the live site works (below).
+
+1. **Make a private repo** on GitHub, with a README so that it is not empty. Give nobody else access.
+2. **Make the backup key.** This puts it on the clipboard without showing it. Save it in your password manager at once: **without this key no copy can ever be opened.**
+   ```bash
+   npm run -s backup new-key | pbcopy
+   ```
+3. **Give it to the private repo.** There, open **Settings**, **Secrets and variables**, **Actions**, and add it as the secret `BACKUP_KEY`.
+4. **Make a key that may only copy.** In the Convex dashboard, on the **Production** deployment, open **Settings**, **Deploy keys** and generate one. Allow only viewing, creating and downloading backups. Add it to the private repo as the secret `CONVEX_DEPLOY_KEY`. It is not the key Cloudflare has.
+5. **Add the job.** Copy `scripts/backup-job.yml` into the private repo, as `.github/workflows/backup.yml`.
+6. **Try it.** In the private repo open **Actions**, choose the job and press **Run workflow**. A file ending in `.locked` appears in the folder `copies`.
+7. **Look again after three days.** Convex keeps two backups at a time on the free plan, and its guide does not say whether these copies count. If they do, the third day fails and GitHub sends an email.
+
+**Bringing a copy back.** Try it once on a database of your own before you ever need it.
+
+1. Download the copy from the private repo. Put the backup key on the clipboard, and open the copy:
+   ```bash
+   BACKUP_KEY="$(pbpaste)" npm run backup open ~/Downloads/<the copy>.locked ~/opened.zip
+   ```
+2. Put it in the database. **This replaces everything that is there.** As written it is your own test database. For the live one, first make a fresh copy with **Run workflow**, then add `--prod` here and in the next step.
+   ```bash
+   npx convex import --replace-all ~/opened.zip
+   ```
+3. Start the timers again. They are not in a copy, and without this a live match that was going on is stuck.
+   ```bash
+   npx convex run restore:startTimers
+   ```
+4. Delete the opened file and the downloaded one. The opened one holds everyone's accounts.
+
+**What a copy does not hold:** the code, and the private settings of the server, such as `BOSS_FILE_KEY`. Keep those in your password manager too.
+
 ## The live site and its own database
 
 `main` publishes the live site, with a live database of its own. `develop` and every other branch publish previews, which share one test database. `npm run build:site` keeps the two apart: only `main` may touch the live database, and it stops if the live key is missing.

@@ -1,6 +1,6 @@
 // @vitest-environment edge-runtime
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { PRESENCE_SETTINGS } from "./presenceSettings";
 import { closeGame, emptyGame, playerWithStarter } from "./test.setup";
@@ -150,4 +150,24 @@ test("only a signed-in player can signal, and only for themselves", async () => 
 
 test("a player counts as away only after at least two signals in a row are missing", () => {
   expect(PRESENCE_SETTINGS.awayAfterSeconds).toBeGreaterThan(2 * PRESENCE_SETTINGS.signalSeconds);
+});
+
+test("after a copy was brought back nobody looks online for ever, and a player who is there comes back by themself (#382)", async () => {
+  const t = emptyGame();
+  const tala = await away(t, "tala");
+  const luis = await away(t, "luis");
+  await signal(luis.person);
+  // The copy was made while Luis was online. The timer that would mark him away is not in it.
+  await t.run(async (ctx) => {
+    for (const job of await ctx.db.system.query("_scheduled_functions").collect()) await ctx.scheduler.cancel(job._id);
+  });
+  await pass(t, 10 * AWAY);
+  expect(await seenBy(tala.person)).toEqual(FREE);
+
+  expect(await t.mutation(internal.restore.startTimers, {})).toEqual({ matches: 0, markedAway: 1 });
+  expect(await seenBy(tala.person)).toEqual(OFFLINE);
+  await signal(luis.person);
+  expect(await seenBy(tala.person)).toEqual(FREE);
+  await pass(t, AWAY + SECOND);
+  expect(await seenBy(tala.person)).toEqual(OFFLINE);
 });

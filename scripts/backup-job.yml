@@ -1,0 +1,54 @@
+# The daily copy of the live game (#382). This file does nothing in this repo. Kristian copies it to a private repo, as
+# .github/workflows/backup.yml. The steps are in scripts/README.md, under "The daily copy of the live game".
+name: Copy the live game
+
+on:
+  schedule:
+    # Every day at 20:17 UTC: 4:17 in the morning in Manila.
+    - cron: "17 20 * * *"
+  # Adds a "Run workflow" button.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: backup
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # A copy must never land where everyone can read it.
+      - name: Stop if this repo is not private
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true"
+      - uses: actions/checkout@v4
+        with:
+          path: copies
+      - uses: actions/checkout@v4
+        with:
+          repository: ESHKALABURGE/ancestra
+          ref: main
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: npm ci
+        working-directory: game
+      - name: Make a copy and lock it
+        working-directory: game
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: npm run -s backup save ../copies/copies
+      - name: Keep it
+        working-directory: copies
+        run: |
+          git config user.name "Daily copy"
+          git config user.email "actions@users.noreply.github.com"
+          git add copies
+          git commit -m "Copy of $(date -u +%F)"
+          git push
