@@ -134,14 +134,15 @@ Each wild creature in an encounter table has one **style**. The style says what 
 
 ### 2.5 A new player's first day (settles #52)
 
-A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no special first-day rule**: no free creatures, no capture that is certain, and no tutorial.
+A new player starts with one creature (`D-30`) and no free energy (`D-09`). There is **no rule only for new players**: no free creatures, no capture that is certain, and no tutorial.
 
-The first day is made gentler the same way any map is made easier or harder, through the encounter tables of the starting maps:
+The first day is made gentler on the starting maps themselves:
 
 - **Better capture odds.** Each encounter table has a capture modifier, and the starting maps' tables raise the chance of a capture. The rule belongs to the capture design (#53).
 - **Fights one creature can win.** How many wild creatures a starting table sends, and how sharp they are, is set in the table like any other (sections 2.1 to 2.3) when the tables are written (#67).
+- **One wild creature at a time on the first map.** On the map where everyone starts, the middle map of region 1, a wild group is always one creature. The other eight maps of region 1 still send two in about 1 fight in 5. Decision: `docs/decisions/2026-12-28-one-wild-creature-on-the-first-map.md`.
 
-Both apply to every player on those maps, new or not. Nothing is saved per player.
+All three apply to every player on those maps, new or not. Nothing is saved per player.
 
 **Checked for abuse.**
 

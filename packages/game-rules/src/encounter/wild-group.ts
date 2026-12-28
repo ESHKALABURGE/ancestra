@@ -17,6 +17,7 @@
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { WILD_STYLES, type WildStyle } from "../battle/wild-picker";
 import { randomIndex, shuffled, type Random } from "../random";
+import { mapKey, START_MAP, type MapPlace } from "../worldMap";
 
 /** The most wild creatures in one group (D-17, D-45). */
 export const MOST_WILD_CREATURES = 3;
@@ -125,6 +126,15 @@ export interface WildCreature {
   genes: Creature["genes"];
   /** Its behaviour style, from its entry in the table (battle.md 2.3). */
   style: WildStyle;
+}
+
+/**
+ * The table a fight on this map is drawn from. On the map where everyone starts, a wild group is always one
+ * creature, because a new player has one creature too (battle.md 2.5). Every other map uses the table as it is written.
+ * It holds for every player who stands there, new or not, so nothing is saved per player.
+ */
+export function tableOnMap(table: EncounterTable, place: MapPlace): EncounterTable {
+  return mapKey(place) === mapKey(START_MAP) ? { ...table, groupSizes: [{ size: 1, weight: 1 }] } : table;
 }
 
 /**
