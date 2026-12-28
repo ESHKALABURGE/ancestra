@@ -354,12 +354,10 @@ export interface EntryCostToSay {
  */
 export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
   if (opensAgainAt !== undefined) {
-    return `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
+    return `You fought this boss today. You can again from ${opensAgainAt}.`;
   }
-  const cost = `Fighting this boss costs ${tidy(energy)} energy`;
-  return canPay
-    ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`
-    : `${cost}, and you do not have that much. You cannot fight it until you do.`;
+  const cost = `It costs ${tidy(energy)} energy`;
+  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much yet.`;
 }
 
 /** What marks the boss among the wild creatures of a boss fight. */

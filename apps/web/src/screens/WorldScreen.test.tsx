@@ -255,7 +255,7 @@ test("the screen asks the server for the player's open fight, and for nothing it
 test("a boss on offer says its price before anything starts, and the player can still walk on", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true } }, fight: null });
   const text = words();
-  expect(text).toContain("A boss and its escorts are here! Fight them, or walk on. Fighting this boss costs 7 energy, win or lose.");
+  expect(text).toContain("A boss and its escorts are here! It costs 7 energy, win or lose.");
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(fightButton()).not.toContain("disabled");
   expect(text).not.toContain("—");
@@ -263,13 +263,13 @@ test("a boss on offer says its price before anything starts, and the player can 
 
 test("a player who cannot pay for the boss is told so, and cannot press Fight", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: false } }, fight: null });
-  expect(words()).toContain("Fighting this boss costs 7 energy, and you do not have that much.");
+  expect(words()).toContain("It costs 7 energy. You do not have that much yet.");
   expect(fightButton()).toContain("disabled");
 });
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true, opensAgainAt: "03:00" } }, fight: null });
-  expect(words()).toContain("You can fight it again from 03:00, when your next day starts.");
+  expect(words()).toContain("You can again from 03:00.");
   expect(fightButton()).toContain("disabled");
 });
 

@@ -582,7 +582,7 @@ describe("Screen 3: Team, Collection and what opens over them on mobile phone (3
     expect(rule(teamScreenCss, ".anc-nameform input")).toContain("height: var(--anc-tap)");
     expect(rule(teamScreenCss, ".anc-nameform input")).toContain("font: 600 1rem");
     expect(rule(teamScreenCss, ".anc-teamsheet__info::after, .anc-coll__info::after")).toContain("inset: -5px");
-    expect(rule(teamPhone, ".anc-nameform label")).toContain("flex-basis: 100%");
+    expect(rule(teamScreenCss, ".anc-nameform label")).toContain("flex: 1");
   });
 
   test("renders TeamScreen inside AppShell with layered sprites, the team's places and the skills it has", () => {

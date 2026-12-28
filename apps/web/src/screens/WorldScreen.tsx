@@ -459,7 +459,7 @@ export function OverworldViewport({
                   </Button>
                 }
               >
-                Fight them, or walk on. {entryCostWords(here.bossOffer)}
+                {entryCostWords(here.bossOffer)}
               </Notice>
             )}
           </div>

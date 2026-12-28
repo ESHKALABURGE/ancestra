@@ -36,11 +36,6 @@ export function NameForm({ creature, sending, onName }: { creature: OwnCreature;
       <Button type="submit" disabled={sending || typed.trim() === (creature.name ?? "")} aria-label={`Save name of ${creatureName(creature)}`}>
         Save
       </Button>
-      {creature.name && (
-        <Button disabled={sending} aria-label={`Clear name of ${creatureName(creature)}`} onClick={() => onName("")}>
-          Clear
-        </Button>
-      )}
     </form>
   );
 }
