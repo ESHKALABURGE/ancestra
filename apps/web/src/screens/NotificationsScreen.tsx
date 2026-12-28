@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { NotificationsPane, type NotificationView } from "../ui-kit";
 
 export interface NotificationsScreenProps {
@@ -8,6 +9,8 @@ export interface NotificationsScreenProps {
   /** Opens what a notice is about: the feed or the challenge. */
   onSelect?: (item: NotificationView) => void;
   onMarkAllRead?: () => void;
+  /** What stands under the list. */
+  children?: ReactNode;
 }
 
 /** The notices as a page of its own: the same list as the one the bell opens over a page. */

@@ -29,6 +29,7 @@ import {
   type ServerSkillMetadata,
   type VfxDirection,
 } from "../ui-kit";
+import { noteFight } from "../errors/steps";
 import { cx } from "../ui-kit/cx";
 import { resolveBattleBackdrop, resolveBattleCreatureParts, resolveSkillVfxMeta, type BattleBackdrop } from "./battleScreenStyles";
 import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWords, runAwayWords, tidy } from "./battleWords";
@@ -431,6 +432,7 @@ export function BattleScreen({
   const outcomeAudio = isEnded ? resolveBattleOutcomeAudio(view.result) : null;
   const outcomeKey = outcomeAudio ? `${view.encounterId}:${outcomeAudio}` : null;
   const lastHand = useLastHand(view.encounterId);
+  useEffect(() => noteFight("Fight", view.encounterId), [view.encounterId]);
 
   useEffect(() => {
     if (activeTurnKey) playTurnStart(true);

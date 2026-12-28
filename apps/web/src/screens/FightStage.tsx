@@ -34,6 +34,7 @@ import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
 import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { ReportButton } from "./ReportButton";
 import { costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
@@ -697,6 +698,9 @@ export function FightLog({
             </ol>
           )}
         </div>
+        <footer>
+          <ReportButton />
+        </footer>
       </div>
     </div>
   );

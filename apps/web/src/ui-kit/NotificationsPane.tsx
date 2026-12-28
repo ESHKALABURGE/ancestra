@@ -152,6 +152,8 @@ export interface NotificationsPaneProps {
   /** Shows a close button (used by the drawer). */
   onClose?: () => void;
   title?: ReactNode;
+  /** What stands under the list. */
+  children?: ReactNode;
   className?: string;
 }
 
@@ -163,6 +165,7 @@ export function NotificationsPane({
   onMarkAllRead,
   onClose,
   title = "Notifications",
+  children,
   className,
 }: NotificationsPaneProps) {
   const titleId = useId();
@@ -201,6 +204,7 @@ export function NotificationsPane({
           ))}
         </ul>
       )}
+      {children && <footer className="anc-notifs__foot">{children}</footer>}
     </section>
   );
 }

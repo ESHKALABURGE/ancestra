@@ -130,7 +130,8 @@ export const fightScreenCss = `
 .anc-b-log .anc-iconbtn { position: relative; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--anc-grain), linear-gradient(var(--anc-color-parchment-light), #EAD3A0); background-blend-mode: multiply; box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 0 3.5px #A0713A, 0 5px 8px rgba(0, 0, 0, 0.4); }
 .anc-b-run { position: absolute; z-index: 31; right: 24px; top: 16px; }
 .anc-b-run .anc-button { height: 46px; padding: 0 22px; font-size: 1.12rem; }
-.anc-b-log__sheet { position: absolute; right: -204px; top: 62px; width: 400px; max-width: calc(100vw - 28px); padding: 16px 12px 16px 22px; }
+.anc-b-log__sheet { position: absolute; right: -204px; top: 62px; width: 400px; max-width: calc(100vw - 28px); max-height: calc(100dvh - 80px); padding: 16px 12px 16px 22px; overflow-y: auto; }
+.anc-b-log__sheet > footer { display: grid; gap: 10px; justify-items: center; margin-top: 12px; padding-right: 10px; }
 .anc-b-log__sheet > div { max-height: min(420px, 50vh); margin-top: 8px; padding-right: 10px; overflow-y: auto; overscroll-behavior: contain; font-size: 1rem; line-height: 1.4; }
 .anc-b-log__sheet ol { margin: 0; padding: 0; list-style: none; }
 .anc-b-log__sheet li { padding: 6px 0; }
