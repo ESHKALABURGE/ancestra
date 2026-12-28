@@ -169,6 +169,8 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
   const leave = useMutation(api.tournaments.leave);
   const start = useMutation(api.tournaments.start);
   const { tournamentId, you } = view;
+  // Only the player who opened it cannot leave it.
+  const openedIt = you.entered && !you.leave.allowed;
   return (
     <section className="anc-pv-cup" aria-label="Open for joining">
       <h2 className="anc-orn">{versus(view.size)} tournament</h2>
@@ -194,7 +196,8 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
         ) : (
           <Choice label="Join" variant="primary" may={you.join} sending={sending} onChoose={() => send(() => join({ tournamentId }))} />
         )}
-        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} />
+        {/* Whoever cannot start it does not have to read that each time they look. */}
+        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} quietly={openedIt ? undefined : "all"} />
       </div>
     </section>
   );
