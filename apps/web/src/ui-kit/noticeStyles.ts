@@ -93,7 +93,8 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   /* beside the drawer of notifications */
   .anc-frame:has(.anc-drawer) ~ .anc-challenge-alert { right: 504px; }
   /* under the round buttons of the map and the team */
-  .anc-frame:has(.anc-world-dock, .anc-stage__tree) ~ .anc-challenge-alert { top: 150px; }
+  .anc-frame:has(.anc-world-dock) ~ .anc-challenge-alert { top: 150px; }
+  .anc-frame:has(.anc-stage__tree) ~ .anc-challenge-alert { top: 204px; }
   /* under the buttons of a fight */
   .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { top: 140px; }
 }
