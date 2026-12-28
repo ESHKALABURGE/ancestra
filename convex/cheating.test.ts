@@ -76,6 +76,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
+  // Only on an entry of your own, and only a small JPEG (convex/photos.test.ts).
+  "photos.add": ["entryId", "photo"],
+  "photos.open": ["entryId"],
+  "photos.remove": ["entryId"],
   "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
   "players.joining": [],
   "players.me": [],
@@ -207,7 +211,10 @@ async function tickedAndObjectedTo(t: Game, tala: Contender, luis: Contender) {
   return { entryId, objectionId };
 }
 
-/** A busy game: Tala has an egg, an open tournament, a wild battle and a tick that Luis objected to, and Luis and Mira are in a match. */
+/** The smallest file the server takes for a photo. */
+const PHOTO = new Uint8Array([0xff, 0xd8, 0xff]).buffer;
+
+/** A busy game: Tala has an egg, an open tournament, a wild battle and a tick with a photo that Luis objected to, and Luis and Mira are in a match. */
 async function busyGame() {
   const t = emptyGame();
   const tala = await contender(t, "tala");
@@ -218,6 +225,7 @@ async function busyGame() {
   const encounterId = await intoABattle(t, tala);
   const { challengeId, matchId } = await intoAMatch(luis, mira);
   const { entryId, objectionId } = await tickedAndObjectedTo(t, tala, luis);
+  await tala.person.mutation(api.photos.add, { entryId, photo: PHOTO });
 
   /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
   const values: Record<string, unknown> = {
@@ -245,6 +253,7 @@ async function busyGame() {
     page: "world",
     part: "server",
     password: "a-password",
+    photo: PHOTO,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
     reason: "You were at home.",
@@ -280,6 +289,7 @@ async function busyGame() {
 interface Exported {
   isPublic?: boolean;
   isQuery?: boolean;
+  isAction?: boolean;
   /** Set on a web address of our own (convex/http.ts), which a browser can call as well. */
   isRouter?: boolean;
   exportArgs?: () => string;
@@ -290,12 +300,13 @@ const callable = Object.entries(files).flatMap(([path, file]) =>
     if (!found?.isPublic && !found?.isRouter) return [];
     const accepts = JSON.parse(found.exportArgs?.() ?? "{}") as { type?: string; value?: object };
     const args = accepts.type === "object" ? Object.keys(accepts.value!).sort() : ["anything at all"];
-    return [{ name: `${path.slice(2, -3)}.${name}`, isQuery: found.isQuery === true, args }];
+    return [{ name: `${path.slice(2, -3)}.${name}`, isQuery: found.isQuery === true, isAction: found.isAction === true, args }];
   }),
 );
 /** Calls a function by its name in the list, with any values at all, as a browser can. */
-const callAs = (who: Pick<Person, "query" | "mutation">, { name, isQuery }: { name: string; isQuery: boolean }, args: Record<string, unknown>) => {
+const callAs = (who: Pick<Person, "query" | "mutation" | "action">, { name, isQuery, isAction }: (typeof callable)[number], args: Record<string, unknown>) => {
   const path = name.replace(".", ":");
+  if (isAction) return who.action(makeFunctionReference<"action">(path), args);
   return isQuery ? who.query(makeFunctionReference<"query">(path), args) : who.mutation(makeFunctionReference<"mutation">(path), args);
 };
 /** The ones on the written list. One that is missing from it fails the test below, which says what to do, and no other. */
@@ -691,7 +702,8 @@ describe("acting while signed out", () => {
         // login with none (convex/invites.test.ts).
         if (one.name === "players.starterChoices" || (["players.create", "players.joining"].includes(one.name) && caller === noPlayer)) continue;
         const call = callAs(caller, one, argsFor(one.name));
-        if (one.isQuery) expect(await call, `${one.name}, ${who}`).toBeNull();
+        // Like a query, the only action just looks something up (convex/photos.ts).
+        if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
         else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
       }
     }

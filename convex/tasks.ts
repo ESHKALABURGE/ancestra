@@ -14,6 +14,7 @@ import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { findQuest, findTask, type PaidQuest, type PaidTask, QUESTS, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
+import { dropPhoto } from "./photos";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { regionList } from "./theWorld";
@@ -117,10 +118,11 @@ export const list = query({
  * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
  * objections, and nothing is removed: the player gets the difference in XP and no more energy.
  * A quest pays its XP once ever. It may be the same outing as a task, and does not count as a day for a weekly one.
+ * It answers with the entry, so that a screen can offer to add a photo to it straight away (convex/photos.ts).
  */
 export const tick = mutation({
   args: { taskId: v.string(), day: v.optional(v.string()) },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<Id<"activityLogs">> => {
     const player = await playerForChange(ctx);
     const task = findTask(args.taskId);
     const quest = findQuest(args.taskId);
@@ -143,12 +145,13 @@ export const tick = mutation({
     else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
     if (other) {
       await ctx.db.patch(other._id, { taskId, xp, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
-      return;
+      return other._id;
     }
     const period = periodOf(day, rhythm, ROLLOVER);
-    await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
+    const entryId = await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
     await ctx.db.patch(player._id, { energy: player.energy + energy });
     await recordEnergy(ctx, player, { earned: energy });
+    return entryId;
   },
 });
 
@@ -224,7 +227,10 @@ export const remove = mutation({
     const closure = await closureByRemoving(ctx, player, inAll);
 
     const removedAt = Date.now();
-    for (const { _id } of [log, ...lost]) await ctx.db.patch(_id, { removedAt });
+    for (const tick of [log, ...lost]) {
+      await ctx.db.patch(tick._id, { removedAt });
+      await dropPhoto(ctx, tick);
+    }
     const skill = await skillRow(ctx, player._id, log.lifeSkillId);
     if (!skill) throw new Error("There is no record of the XP this task gave.");
     await ctx.db.patch(skill._id, { xp: skill.xp - inAll.xp });

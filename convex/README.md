@@ -94,6 +94,13 @@ The boss of the practice world needs none of this: it is an open file, listed in
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
 
+## Photos on entries
+
+A player can put one photo on their own entry, as proof (`convex/photos.ts`). Every signed-in player can open it. A photo never gets a web address: the server sends the photo itself, and checks who asks each time. It is deleted when it is replaced or taken off, when its entry is removed, and after `PHOTO_KEPT_DAYS` (`packages/game-rules/src/photo.ts`).
+
+- **Whoever can open the Convex dashboard can see the photos,** and so can a player who saves one to their own phone.
+- **Photos are in the daily backup** (`scripts/README.md`), so a deleted photo stays in the locked copies made before that. They also count towards the size a copy may have, 95 MB: about 550 photos at 170 KB each.
+
 ## Errors players ran into
 
 When the game breaks for a player, the error page tells the server, which saves what failed (`convex/errors.ts`). The list is on the profile page, for the players named in a private setting only. Without the setting nobody sees it, but the errors are still saved.
