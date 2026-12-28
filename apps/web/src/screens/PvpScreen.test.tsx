@@ -134,7 +134,7 @@ test("the destination draws a finished match, or a forfeited draft, with a way b
   expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");
-  expect(pressable(page())).toEqual(["Back to the lobby"]);
+  expect(pressable(page())).toEqual(["Birch", "Back to the lobby"]);
 });
 
 test("the PvP screens import no game rules to work anything out: only types, and the plain attack's id to name it", () => {

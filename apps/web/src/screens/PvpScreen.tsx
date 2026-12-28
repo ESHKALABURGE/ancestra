@@ -77,11 +77,7 @@ export function PvpScreen() {
   if (at.step === "loading") return <Loading />;
   if (at.step === "draft") {
     const { closes } = at;
-    return (
-      <div className="anc-pvp-shell">
-        <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />
-      </div>
-    );
+    return <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
   }
   if (at.step === "match") {
     const { closes } = at;
