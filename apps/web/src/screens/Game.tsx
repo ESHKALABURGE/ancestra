@@ -10,6 +10,8 @@ import {
   DEFAULT_DESTINATION,
   PageFrame,
   PixelIcon,
+  playUiClick,
+  useGlobalAudioWiring,
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
@@ -81,6 +83,14 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
   const [starter, setStarter] = useState<Starter | null>(null);
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   useOnlineSignal(isAuthenticated && Boolean(me));
+  useGlobalAudioWiring();
+
+  const handleNavigate = (nextScreen: string) => {
+    if (nextScreen !== screen) {
+      playUiClick("tab");
+    }
+    setScreen(nextScreen);
+  };
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
@@ -103,10 +113,10 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
           </div>
         </div>
         <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => setScreen("feed")}>
+          <Button variant="primary" onClick={() => handleNavigate("feed")}>
             Open Adventure Chronicle
           </Button>
-          <Button variant="secondary" onClick={() => setScreen("tasks")}>
+          <Button variant="secondary" onClick={() => handleNavigate("tasks")}>
             Back to Quest Board
           </Button>
         </div>
@@ -115,7 +125,7 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
       <Card tone="stone" className="anc-core-notice-card">
         <p className="anc-core-notice-card__copy">This screen is not built yet.</p>
         <div className="anc-core-notice-card__actions">
-          <Button variant="primary" onClick={() => setScreen(DEFAULT_DESTINATION)}>
+          <Button variant="primary" onClick={() => handleNavigate(DEFAULT_DESTINATION)}>
             Return to Tasks
           </Button>
         </div>
@@ -125,7 +135,7 @@ export function Game({ initialScreen = DEFAULT_DESTINATION }: { initialScreen?: 
   return (
     <AppShell
       activeId={screen}
-      onNavigate={setScreen}
+      onNavigate={handleNavigate}
       fullBleed={screen === "world"}
       status={{ energy: me.energy, totalLevel: me.totalLevel, displayName: me.displayName }}
     >

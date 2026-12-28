@@ -46,3 +46,12 @@ export {
   playCapturePulse,
   type BattleOutcomeResult,
 } from "./battleAudio";
+
+export {
+  createDefaultSkillCardAudioHooks,
+  attachAudioGestureUnlock,
+  useGlobalAudioWiring,
+  resolveWorldAmbientScene,
+  resolveBattleOutcomeAudio,
+  resolvePvpOutcomeAudio,
+} from "./screenWiring";

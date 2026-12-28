@@ -1,6 +1,6 @@
 // Phone pass of the app frame (#169, screens.md §3): persistent dock, World as the raised
 // centre button, compact single-line header with Energy, Total Level ("Lv N"), sound toggle,
-// bell and avatar.
+// guide button, bell and avatar.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { APP_MENU, AppShell, FEATURED_DESTINATION, NavBar, StatusBar, breakpoints } from "./index";
@@ -112,7 +112,7 @@ describe("phone dock: World is the signature centre button", () => {
   });
 });
 
-describe("phone header: Energy, Total Level, sound toggle, bell and avatar on one line", () => {
+describe("phone header: Energy, Total Level, sound toggle, guide, bell and avatar on one line", () => {
   test("Energy carries a pixel icon so the number reads without its word", () => {
     const out = renderToStaticMarkup(<StatusBar energy={40} />);
     expect(out).toMatch(/anc-badge--energy"><svg class="anc-icon" width="12" height="12"/);
@@ -134,11 +134,17 @@ describe("phone header: Energy, Total Level, sound toggle, bell and avatar on on
     expect(kitCss).not.toMatch(/anc-status__label[^{]*\{[^}]*display: none/);
   });
 
-  test("the header strip stays on one compact line at 375px and long titles shorten with an ellipsis", () => {
+  test("the header strip stays on one compact line at 375px with the guide trigger and long titles shorten with an ellipsis", () => {
+    const out = renderToStaticMarkup(<StatusBar energy={40} resetInMs={3_600_000} totalLevel={12} />);
+    expect(out).toContain('class="anc-guide-btn anc-status__guide"');
     expect(rule(phone, ".anc-frame__header")).toContain("flex-wrap: nowrap");
     expect(rule(phone, ".anc-status")).toContain("flex-wrap: nowrap");
     expect(rule(phone, ".anc-frame__status")).toContain("flex: none");
+    expect(rule(phone, ".anc-status__energy")).toContain("flex-direction: column");
     expect(rule(phone, ".anc-status .anc-badge")).toContain("font-size: 0.72rem");
+    const guidePhone = rule(phone, ".anc-status .anc-status__guide");
+    expect(guidePhone).toContain("padding: 0");
+    expect(guidePhone).toContain("touch-action: manipulation");
     const title = rule(kitCss, ".anc-frame__title");
     expect(title).toContain("text-overflow: ellipsis");
     expect(title).toContain("min-width: 0");

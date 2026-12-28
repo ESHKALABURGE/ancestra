@@ -57,7 +57,7 @@ Whether a new player gets special treatment is the first-day decision (#52), and
 
 Only the boosts. Trying without a boost is free.
 
-There are three prices, one per boost, each higher than the last. The amounts are Jasper's, set in the economy file together with every other energy price (#37).
+There are three prices, one per boost, each higher than the last. The amounts are Justin's, set in the economy file together with every other energy price (#37).
 
 ## 8. Checked for abuse
 
@@ -85,5 +85,5 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 ## 10. What this needs from the others
 
 - **Jason:** the capture difficulty of each wild creature as one of a few named levels (#47).
-- **Jasper:** the three boost prices (#37), and how the capture step and the four words look.
+- **Jasper:** how the capture step and the four words look. The three boost prices (#37) are Justin's since 28 December.
 - **Kristian:** one small table. No capture data is saved per player, but each creature gets one try (section 1), so something has to remember that the try was used. One row is saved per wild creature tried, for that fight: the fight, the player, which creature it was, how many boosts were used, the energy they cost, whether it was caught, the new creature if it was, and when. The chance and the number rolled are never saved.

@@ -8,7 +8,7 @@
 
 ## Review workflow
 
-1. Pick a task from the Project board, assign yourself and move its card to In motion.
+1. Pick a task that is assigned to you on the Project board and move its card to In motion. To take someone else's, agree it with them first, then change its owner label and who is assigned.
 2. Create your task branch from the latest `develop`.
 3. Keep changes focused and include tests where applicable.
 4. Open a pull request into `develop`. Describe the change, checks and dependencies.

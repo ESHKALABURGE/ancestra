@@ -13,9 +13,18 @@ import {
   lookupSkillVisual,
   MysteryBattleCard,
   PixelIcon,
+  playBattleOutcome,
+  playCardSelect,
+  playCountdownTick,
+  playMysteryInspect,
+  playTargetLock,
+  playTurnStart,
+  playUiClick,
+  resolvePvpOutcomeAudio,
   SkillCard,
   SkillVfx,
   StatBar,
+  useAmbientScene,
   type CreatureAnimation,
   type RootClassId,
   type VfxDirection,
@@ -177,6 +186,7 @@ export function PvpMatch({
   initialInspectedId?: string | null;
 }) {
   usePvpScreenStyles();
+  useAmbientScene(view.status === "over" ? "none" : "pvp_colosseum");
   const startMatch = useMutation(api.matches.start);
   const playMove = useMutation(api.matches.move);
   const giveUp = useMutation(api.matches.forfeit);
@@ -190,7 +200,49 @@ export function PvpMatch({
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const prevEventCountRef = useRef(eventCount);
   const vfxSeqRef = useRef(0);
+  const prevTurnKeyRef = useRef<string | null>(null);
+  const lastCountdownKeyRef = useRef<string | null>(null);
+  const playedOutcomeRef = useRef<string | null>(null);
   const logScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const activeTurn = view.status === "going" ? view.turn : null;
+  const pvpTurnKey =
+    view.status === "going" && activeTurn
+      ? `${view.matchId}:${activeTurn.creatureId}:${activeTurn.endsAt}`
+      : null;
+  const countdownRemaining =
+    activeTurn && activeTurn.yours && !hasPassed(activeTurn.endsAt, now)
+      ? secondsLeft(activeTurn.endsAt, now)
+      : 0;
+  const countdownKey =
+    pvpTurnKey && countdownRemaining >= 1 && countdownRemaining <= 5
+      ? `${pvpTurnKey}:${countdownRemaining}`
+      : null;
+  const pvpOutcomeAudio = view.status === "over" ? resolvePvpOutcomeAudio(view.result?.youWon) : null;
+  const pvpOutcomeKey = view.status === "over" && pvpOutcomeAudio ? `${view.matchId}:${pvpOutcomeAudio}` : null;
+
+  useEffect(() => {
+    if (pvpTurnKey && activeTurn && prevTurnKeyRef.current !== pvpTurnKey) {
+      prevTurnKeyRef.current = pvpTurnKey;
+      playTurnStart(activeTurn.yours);
+    } else if (!pvpTurnKey) {
+      prevTurnKeyRef.current = null;
+    }
+  }, [pvpTurnKey, activeTurn]);
+
+  useEffect(() => {
+    if (countdownKey && lastCountdownKeyRef.current !== countdownKey) {
+      lastCountdownKeyRef.current = countdownKey;
+      playCountdownTick(countdownRemaining);
+    }
+  }, [countdownKey, countdownRemaining]);
+
+  useEffect(() => {
+    if (pvpOutcomeAudio && pvpOutcomeKey && playedOutcomeRef.current !== pvpOutcomeKey) {
+      playedOutcomeRef.current = pvpOutcomeKey;
+      playBattleOutcome(pvpOutcomeAudio);
+    }
+  }, [pvpOutcomeAudio, pvpOutcomeKey]);
 
   useEffect(() => {
     if (view.status === "notStarted") {
@@ -210,6 +262,9 @@ export function PvpMatch({
     const direction: VfxDirection = caster?.side === view.youAre ? "to-right" : "to-left";
     const cardMatch = caster?.skills.find((s) => !isHiddenCard(s) && s.skillId === newest.skillId);
     const skillName = visual?.name ?? (cardMatch && !isHiddenCard(cardMatch) ? cardMatch.name : undefined);
+    if (caster?.side !== view.youAre) {
+      playCardSelect(rootClassId, newest.ex);
+    }
     vfxSeqRef.current += 1;
     setVfx({
       rootClassId,
@@ -234,6 +289,7 @@ export function PvpMatch({
     if (!inspectedId && !logOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        playUiClick("back");
         setInspectedId(null);
         setLogOpen(false);
       }
@@ -283,7 +339,14 @@ export function PvpMatch({
             </div>
           </div>
           <p className="anc-pvp-actions">
-            <Button variant="primary" disabled={sending} onClick={() => send(() => startMatch())}>
+            <Button
+              variant="primary"
+              disabled={sending}
+              onClick={() => {
+                playUiClick("confirm");
+                send(() => startMatch());
+              }}
+            >
               Start the match
             </Button>
           </p>
@@ -305,6 +368,9 @@ export function PvpMatch({
   const inspectedCreature = inspectedId ? (creatureById.get(inspectedId) ?? null) : null;
 
   const play = (skillId: string, targetId?: string) => {
+    if (targetId !== undefined) {
+      playTargetLock();
+    }
     setWaiting(null);
     setInspectedId(null);
     send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
@@ -321,6 +387,16 @@ export function PvpMatch({
       if (sending) return;
       play(next.play.skillId, next.play.targetId);
     } else {
+      if (next.inspect !== null) {
+        const target = creatureById.get(next.inspect);
+        if (target && (target.side !== view.youAre || target.skills.some((card) => isHiddenCard(card)))) {
+          playMysteryInspect();
+        } else {
+          playUiClick("soft");
+        }
+      } else {
+        playUiClick("back");
+      }
       setInspectedId(next.inspect);
     }
   };
@@ -355,7 +431,10 @@ export function PvpMatch({
     <div
       className="anc-pm-inspector-backdrop"
       onClick={(event) => {
-        if (event.target === event.currentTarget) setInspectedId(null);
+        if (event.target === event.currentTarget) {
+          playUiClick("back");
+          setInspectedId(null);
+        }
       }}
     >
       <section
@@ -417,7 +496,10 @@ export function PvpMatch({
               size="small"
               variant="secondary"
               aria-label="Close skill inspector"
-              onClick={() => setInspectedId(null)}
+              onClick={() => {
+                playUiClick("back");
+                setInspectedId(null);
+              }}
               className="anc-pm-inspector__close"
             >
               <PixelIcon name="close" scale={1} />
@@ -705,7 +787,13 @@ export function PvpMatch({
             <p className="anc-pvp-note">{AFTER_MATCH}</p>
             {onLeave && (
               <p className="anc-pvp-actions">
-                <Button variant="primary" onClick={onLeave}>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    playUiClick("back");
+                    onLeave();
+                  }}
+                >
                   Back to the lobby
                 </Button>
               </p>
@@ -801,7 +889,10 @@ export function PvpMatch({
             aria-expanded={logOpen}
             aria-controls="anc-pvp-log-popover"
             data-pvp-log-toggle="true"
-            onClick={() => setLogOpen((open) => !open)}
+            onClick={() => {
+              playUiClick(logOpen ? "back" : "tab");
+              setLogOpen((open) => !open);
+            }}
           >
             <PixelIcon name="feed" scale={1} />
             <span>Log ({view.events.length})</span>
@@ -817,7 +908,10 @@ export function PvpMatch({
                 type="button"
                 className="anc-pm-log-popover__close"
                 aria-label="Close battle log"
-                onClick={() => setLogOpen(false)}
+                onClick={() => {
+                  playUiClick("back");
+                  setLogOpen(false);
+                }}
               >
                 <PixelIcon name="close" scale={1} />
               </button>
@@ -928,7 +1022,14 @@ export function PvpMatch({
                             </span>
                           );
                         })}
-                        <Button size="small" disabled={sending} onClick={() => setWaiting(null)}>
+                        <Button
+                          size="small"
+                          disabled={sending}
+                          onClick={() => {
+                            playUiClick("back");
+                            setWaiting(null);
+                          }}
+                        >
                           Choose another move
                         </Button>
                       </p>
@@ -937,7 +1038,7 @@ export function PvpMatch({
                     <>
                       <p className="anc-sr-only">Choose a move.</p>
                       <div className="anc-pm-card-hand" role="group" aria-label={`${names.creature(actor.id)} skill cards`}>
-                        {choices.map(({ skill, move, waitTurns }) => {
+                        {choices.map(({ skill, move, waitTurns }, idx) => {
                           const visual = lookupSkillVisual(skill.skillId);
                           const cardRootClassId =
                             visual?.classId ?? (isCreatureClassId(actor.classId) ? actor.classId : undefined);
@@ -977,6 +1078,7 @@ export function PvpMatch({
                                 badgeText={badgeText}
                                 disabled={sending || !move}
                                 interactive
+                                hoverIndex={idx}
                                 size="dock"
                                 onClick={() => move && press(move)}
                                 ariaLabel={`${skill.name}${skill.ex ? " EX" : ""}: ${cardDesc}`}

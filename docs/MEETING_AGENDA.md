@@ -34,8 +34,8 @@
   - **B:** Keep hand-editing `DECISIONS.md` and resolving numbered-row merge conflicts manually.
 - **Needs:** All four to agree (updates `CLAUDE.md` decision-logging workflow).
 
-### 7. Agree on the rules that feed the Season 1 seed *(after the play sessions, #507)*
+### 7. Agree on the rules that feed the Season 1 seed *(before the seed runs, #507)*
 - **The idea:** Just before launch an AI generates a secret world, so that none of us has seen the skills, maps, rare creatures or boss we will play with (`docs/design/season-seed.md`).
-- **What we settle in one sitting:** what is generated and what stays the same, how even the classes are, how strong skills and hidden combinations may be, and how hard the boss is. Justin's AI brings one page with what playing showed and a suggestion for each.
+- **What we settle in one sitting:** what is generated and what stays the same, how even the classes are, how strong skills and hidden combinations may be, and how hard the boss is. Justin's AI brings one page with what the computer-played fights and our own playing showed, and a suggestion for each.
 - **What it changes:** parts of `D-49`, `D-62`, `D-66` and `D-83`, for the live Season 1 world only. They stand until we agree.
 - **Needs:** All four to agree.
