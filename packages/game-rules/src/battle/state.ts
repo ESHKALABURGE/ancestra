@@ -162,7 +162,7 @@ export type TurnThatHitHook = (turn: TurnThatHit, rules: BattleRules, random: Ra
 
 export interface BattleRules {
   turnOrder: TurnOrderSettings;
-  /** The damage formula. A stand-in until card #28 is decided. */
+  /** The damage formula (creatures.md 6.2, #28). */
   damage: DamageFormula;
   /** Everything that makes a hit bigger or smaller, each as one small function. Later cards add to this list. */
   damageAdjustments: readonly DamageAdjustment[];

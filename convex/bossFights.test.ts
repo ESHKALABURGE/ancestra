@@ -246,7 +246,7 @@ test("a boss fight starts from its entry: the group is the one written out, what
     runAway: { offered: true, energy: WALKING.runAwayEnergy },
     entryCost: { energy: ENTRY_COST, canPay: true },
   });
-  // The stand-in that wins at once is refused: this fight has a real battle.
+  // Asking to win it without playing is refused.
   await expect(fight.person.mutation(api.fights.fight, {})).rejects.toThrow(MUST_BE_PLAYED);
 
   expect(await fight.start()).toEqual({ encounterId: fight.encounterId });

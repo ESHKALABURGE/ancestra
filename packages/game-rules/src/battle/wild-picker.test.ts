@@ -149,8 +149,23 @@ describe("sharpness (2.1, 2.2)", () => {
 
 describe("Hunter (2.3): attacks the enemy with the least Health left", () => {
   test("it goes for the enemy with the least Health left, with its strongest ready attack", () => {
-    // The Flurry is worth 3 hits of 18, which beats the Strike of 30.
+    // The Flurry is worth 54 in all, shared by its 3 hits, which beats the Strike of 30.
     expect(smart(scene([HEAL, STRIKE, FLURRY]), "hunter")).toEqual({ skillId: FLURRY, targetId: "p2" });
+  });
+
+  test("several small hits count for what they do together, not for each hit again (creatures.md 6.4)", () => {
+    const small = testSkill("small", { target: "oneEnemy", effects: [{ effect: "flurry", strength: 24, hits: 3 }] });
+    expect(smart(scene([small, STRIKE]), "hunter")).toMatchObject({ skillId: STRIKE });
+  });
+
+  test("burn and poison count with all they do over their turns, on their own or next to a hit", () => {
+    const poison = (strength: number) => ({ effect: "damageOverTime", kind: "poison", strength, turns: 4 }) as const;
+    const strong = testSkill("strong-poison", { target: "oneEnemy", effects: [poison(36)] });
+    const weak = testSkill("weak-poison", { target: "oneEnemy", effects: [poison(24)] });
+    const both = testSkill("hit-and-poison", { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }, poison(12)] });
+    expect(smart(scene([STRIKE, strong]), "hunter")).toEqual({ skillId: "strong-poison", targetId: "p2" });
+    expect(smart(scene([STRIKE, weak]), "hunter")).toEqual({ skillId: STRIKE, targetId: "p2" });
+    expect(smart(scene([STRIKE, both]), "hunter")).toEqual({ skillId: "hit-and-poison", targetId: "p2" });
   });
 
   test("the least Health left is counted as it stands now, not as each creature started", () => {

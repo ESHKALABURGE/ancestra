@@ -199,9 +199,7 @@ export interface TeamStanding {
  * with what they could still pick they reach the size. A pick is final, so a picked creature that is released
  * cannot be swapped for another.
  *
- * STAND-IN, not a decision. Section 2.5 does not say what happens when a player cannot finish their team.
- * Section 3.3 says it for a tournament match ("A player who cannot field a full team when a match starts,
- * for example after releasing creatures, forfeits that match"), and the same rule is used here for every match.
+ * A player who cannot bring a full team forfeits, in every kind of match (1.2).
  */
 export function canStillField(draft: Pick<DraftNow, "size" | "picks">, side: DraftSide, team: TeamStanding): boolean {
   return team.picksStillTheirs && picksOf(draft, side).length + team.leftToPick >= draft.size;
@@ -235,8 +233,7 @@ export function forfeitsNow(
  *
  * `wager` was taken from each player when the challenge was accepted, so twice that is held.
  * - One player forfeits: it is a loss. The other player wins and takes both wagers (1.2).
- * - Both forfeit at the same moment: each takes the other's wager, so each ends with what they put in.
- *   STAND-IN, not a decision: the design does not say what happens when both players forfeit a draft at once.
+ * - Both forfeit at the same moment: nobody wins, and each gets their own wager back (1.2).
  */
 export function forfeitPayout(wager: number, forfeitedBy: readonly DraftSide[]): Record<DraftSide, number> {
   if (!Number.isInteger(wager) || wager < 0) throw new Error("A wager is a whole number of energy, from 0 up.");
