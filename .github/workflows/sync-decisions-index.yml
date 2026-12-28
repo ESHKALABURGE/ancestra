@@ -1,0 +1,49 @@
+name: Sync DECISIONS.md Index
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "docs/decisions/**"
+      - "scripts/build-decisions-index.mjs"
+  workflow_dispatch:
+
+# Queue rebuilds strictly one at a time so rapid back-to-back merges never race.
+concurrency:
+  group: sync-decisions-index
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync-index:
+    name: Rebuild DECISIONS.md index from docs/decisions/
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: develop
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Rebuild DECISIONS.md index deterministically
+        run: node scripts/build-decisions-index.mjs
+
+      - name: Commit updated DECISIONS.md index when changed
+        run: |
+          if git diff --quiet DECISIONS.md; then
+            echo "DECISIONS.md index is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add DECISIONS.md
+          git commit -m "chore: refresh auto-generated DECISIONS.md index"
+          git push origin HEAD:develop

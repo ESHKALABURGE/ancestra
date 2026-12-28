@@ -20,6 +20,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # They are about one version. Justin's watcher puts them back once the new one is checked.
+      - name: Take the OK labels off when a new version is pushed
+        if: github.event.action == 'synchronize'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            for (const name of ["Sentinel OK", "Muad'Dib OK"]) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+              } catch (err) {
+                if (err.status !== 404) console.log(`Could not take off ${name}:`, err.message);
+              }
+            }
+
       - name: Checkout PR branch with full history
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -66,13 +82,24 @@ jobs:
           script: |
             const fs = require("fs");
             const pr = context.payload.pull_request;
-            const text = `${pr.title || ""}\n${pr.body || ""}`;
+            // Match ONLY explicitly settled cards (PR title #N + explicit Settles/Part of/Closes/Fixes/Resolves clauses)
+            // so casual body mentions like "Unlocks #54" or "Relies on #52" are never treated as linked cards.
             const nums = new Set();
-            const re = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
+            const titleRe = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
             let m;
-            while ((m = re.exec(text)) !== null) {
+            while ((m = titleRe.exec(pr.title || "")) !== null) {
               const n = Number(m[1]);
               if (Number.isInteger(n) && n > 0 && n !== pr.number) nums.add(n);
+            }
+            const clauseRe = /\b(?:settles?|part\s+of|closes?|fixes?|resolves?)\b\s*:?\s*((?:#\d+(?:\s*(?:,|&|\/|\band\b)\s*)?)+)/gi;
+            let clause;
+            while ((clause = clauseRe.exec(pr.body || "")) !== null) {
+              const numRe = /#(\d+)\b/g;
+              let nm;
+              while ((nm = numRe.exec(clause[1])) !== null) {
+                const n = Number(nm[1]);
+                if (Number.isInteger(n) && n > 0 && n !== pr.number) nums.add(n);
+              }
             }
             const { owner, repo } = context.repo;
             const resolved = [];
@@ -190,20 +217,6 @@ jobs:
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
-            }
-
-            // Auto-stamp the purple `needs-pitch` label whenever Team Pitch is required
-            if (tier.requiresTeamPitch) {
-              try {
-                await github.rest.issues.addLabels({
-                  owner,
-                  repo,
-                  issue_number,
-                  labels: ["needs-pitch"],
-                });
-              } catch (err) {
-                console.log("Could not auto-apply needs-pitch label:", err.message);
-              }
             }
 
       - name: Enforce Metal Detector Pass/Fail Gate

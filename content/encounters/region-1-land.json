@@ -1,0 +1,23 @@
+{
+  "id": "region-1-land",
+  "regionId": "region-1",
+  "sharpness": 0.2,
+  "captureModifier": 0.2,
+  "exValue": 5,
+  "exGenes": 0,
+  "skillTiers": [1],
+  "mixedPartChance": 0.1,
+  "groupSizes": [
+    { "size": 1, "weight": 4 },
+    { "size": 2, "weight": 1 }
+  ],
+  "creatures": [
+    { "classId": "briaroth", "style": "disruptor", "weight": 1 },
+    { "classId": "emberoth", "style": "hunter", "weight": 1 },
+    { "classId": "gravorn", "style": "guardian", "weight": 1 },
+    { "classId": "noctharn", "style": "hunter", "weight": 1 },
+    { "classId": "thalune", "style": "guardian", "weight": 1 },
+    { "classId": "zephyrn", "style": "hunter", "weight": 1 }
+  ],
+  "rareSkillIds": []
+}

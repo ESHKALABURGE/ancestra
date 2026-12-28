@@ -4,7 +4,7 @@
 
 ## 0. See What Is In Motion
 
-- **[The board](https://github.com/orgs/ESHKALABURGE/projects/1)**: every task as a card, in four columns: To do, In motion, Stuck, Shipped.
+- **[The board](https://github.com/orgs/ESHKALABURGE/projects/1)**: every task as a card, in five columns: To do, In motion, Stuck, Waiting for approval, Shipped.
 - **[The same tasks as a list](https://github.com/ESHKALABURGE/ancestra/issues)**, and **[progress per milestone](https://github.com/ESHKALABURGE/ancestra/milestones)**.
 
 ## 1. Jump to Your Own Brief (Your Folders & Open Questions)
@@ -12,8 +12,8 @@
 | Person | Area | Your Folders | Your Brief |
 | :--- | :--- | :--- | :--- |
 | **Kristian** (`@kristiankintanar`) | Engine, World & Infrastructure | `packages/contracts/`, `content/regions/`, `convex/`, `scripts/` | **[docs/briefs/kristian.md](docs/briefs/kristian.md)** |
-| **Jasper** (`@AcidTCell`) | Real World, Economy, UI & Art | `content/economy.json`, `content/skills/`, `content/quests/`, `apps/web/src/ui-kit/`, `apps/web/public/assets/` | **[docs/briefs/jasper.md](docs/briefs/jasper.md)** |
-| **Justin** (`@justincimafranca10`) | Battles, Systems, PvP & Tournament | `packages/game-rules/`, `content/encounters/`, plain screens in `apps/web/src/screens/` | **[docs/briefs/justin.md](docs/briefs/justin.md)** |
+| **Jasper** (`@AcidTCell`) | Look, UI & Art | `apps/web/src/ui-kit/`, `apps/web/public/assets/` | **[docs/briefs/jasper.md](docs/briefs/jasper.md)** |
+| **Justin** (`@justincimafranca10`) | Real Life, Economy, Battles, Systems, PvP & Tournament | `content/economy.json`, `content/skills/`, `content/quests/`, `packages/game-rules/`, `content/encounters/`, plain screens in `apps/web/src/screens/` | **[docs/briefs/justin.md](docs/briefs/justin.md)** |
 | **Jason** | Creatures & Skills | `content/classes/`, creature notes in `docs/design/` | **[docs/briefs/jason.md](docs/briefs/jason.md)** |
 
 ## 2. Group-Wide Decisions & Milestones

@@ -8,12 +8,12 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 ## 2. What V1 contains
 
-**Real world (Jasper)**
+**Real life (Justin)**
 - Five skills: Tennis, Golf, Running, Survival, Cooking. Each has several activities.
-- Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (with daily caps); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
-- Quests: one-time goals. Perks: Jasper's call.
+- Tick-box tasks in three rhythms (daily, weekly, monthly). Daily tasks award fixed XP and energy (there is no overall daily cap, `D-59`); weekly and monthly tasks and quests award larger XP and unlock progress only (zero energy, `D-52`).
+- Quests: 25 one-time real-life firsts, five for each skill, XP only. No perks in V1 (Justin, 28 December).
 - Levels 1 to 99 per skill. Total level unlocks breeding, regions and other mechanics.
-- Same-day logging. The day resets at 12 midnight Philippine time for everyone.
+- Same-day logging. Each player's day resets at their own reset time, chosen once at sign-up (`D-78`).
 
 **Honesty**
 - Shared feed of every tick. Objections with a reason, replies, withdrawal. Only the logger removes an entry.
@@ -24,8 +24,8 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 - The only currency. Resets daily. Spent on steps, capture gambles, breeding and PvP wagers. Wild battles themselves are free.
 
 **World (Kristian)**
-- 10 by 10 grid of regions, each 15 by 15 tiles. Five or six open. At least one locked behind total level plus a boss.
-- Tiles are empty or an encounter. Each step costs energy.
+- A universe of 9 by 9 maps, in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`). Some maps open at launch. At least one area locked behind total level plus a boss.
+- Seven tile types: some block the way, a safe path never starts an encounter, and any other tile a player can walk on can ([docs/design/world.md](design/world.md) section 6). Each step costs energy.
 
 **Creatures (Jason)**
 - Five to seven classes with stat bonuses. Speed is a stat.
@@ -54,18 +54,18 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 
 ## 3. Not in V1
 
-Shop, crafting, town, trading, story, boss raids, items, found eggs, creature levels, any automatic battling for players, any LLM in the game, Reading and Weightlifting, scheduled seasons, extra-time requests in PvP.
+Shop, crafting, town, trading, story, boss raids, items, found eggs, creature levels, any automatic battling for players, any LLM in the game, Reading and Weightlifting, scheduled seasons (Season 1 is only the name of the first real world), extra-time requests in PvP.
 
 ## 4. Roles
 
 | Person | Role | Owns |
 |---|---|---|
 | Kristian | Engine and world lead | accounts, saving, shared data, map engine, movement, world, stack, hosting. Approver. |
-| Jasper | Real world and look lead | skills, tasks, quests, XP and energy numbers, level curve, UI, art. Approver. |
-| Justin | Battles and systems lead | encounters, battle system (wild and PvP), live PvP, tournament, breeding, inheritance, EX, capture, wagers. Later: encounter tables and bosses. |
+| Jasper | Look and feel lead | every screen on laptop and phone, UI, art. Approver. |
+| Justin | Real life, battles and systems lead | real-life skills, tasks, quests, XP and energy numbers, energy costs, unlock levels, level curve, encounters, battle system (wild and PvP), live PvP, tournament, breeding, inheritance, EX, capture, wagers. Later: encounter tables and bosses. |
 | Jason | Creature lead | classes, stats, slots, skills, EX versions, capture difficulty, starter. |
 
-Justin now has the longest list: the battle system, live PvP and the tournament as well as breeding, EX and capture. These are built in milestone order, one at a time, and anyone can take a task in his area with his agreement. Kristian still approves shared data, with Jasper as second approver.
+Justin now has the longest list: the real-life side since 28 December (`docs/decisions/2026-12-28-real-life-side-moves-to-justin.md`), and the battle system, live PvP and the tournament as well as breeding, EX and capture. These are built in milestone order, one at a time, and anyone can take a task in his area with his agreement. Kristian still approves shared data, with Jasper as second approver.
 
 Jason is new to AI. His work is mostly design documents and data files, which is the gentlest way in: his AI helps him write and check content, and nothing he does can break the engine.
 
@@ -86,7 +86,7 @@ Free-tier limits verified 2026-12-26: Cloudflare Pages + Convex Free comfortably
 
 ## 6. Milestones
 
-No dates. Each milestone ends with something you can open and try. Content (skills, art) is its own track that runs alongside from the start, using placeholder shapes until the real art is ready.
+No deadlines (`D-02`). The only date is the target for the opening, in `docs/SEASON_1_READY.md`. Each milestone ends with something you can open and try. Content (skills, art) is its own track that runs alongside from the start, using placeholder shapes until the real art is ready.
 
 | # | Milestone | You can |
 |---|---|---|
@@ -98,7 +98,7 @@ No dates. Each milestone ends with something you can open and try. Content (skil
 | M5 | Honesty | Object, reply, withdraw, remove your own entry, see notifications and disputed percentage. |
 | M6 | Live PvP | Challenge a relative, wager energy, play a timed match, see the record. |
 | M7 | Tournament | Start a tournament by hand and play it through. |
-| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Play, tune, launch. |
+| M8 | Content complete and playtest | All skills, all art, all regions for launch, a boss. Tune, generate the seed, open, then small patches. |
 
 ## 7. Where tasks live (`D-58`)
 

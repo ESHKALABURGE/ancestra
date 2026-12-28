@@ -1,0 +1,428 @@
+import type { WithoutSystemFields } from "convex/server";
+import { ConvexError, v } from "convex/values";
+import { BODY_PARTS, creatureSchema, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import {
+  breedOffspring,
+  mutationChance,
+  STARTING_INHERITANCE_SETTINGS,
+  type Genes,
+  type Parent,
+} from "../packages/game-rules/src/breeding/inheritance.ts";
+import {
+  breedRefusal,
+  breedsLeft,
+  freeNests,
+  hatchHours,
+  mutationWord,
+  type BreedRefusal,
+  type MutationWord,
+} from "../packages/game-rules/src/breeding/limits.ts";
+import {
+  classAndPurity,
+  STARTING_CREATURE_STAT_SETTINGS,
+  WANDERYN_CLASS_ID,
+  type ClassAndPurity,
+} from "../packages/game-rules/src/creature/class-and-stats.ts";
+import { seededRandom } from "../packages/game-rules/src/random.ts";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST } from "./breedingSettings";
+import { classList, skillById, skillList } from "./theWorld";
+import { creatureLocks, levelToUse } from "./creatureLock";
+import { regionsOfParents } from "./creatureRegions";
+import { WANDERYN_NAME } from "./creatures";
+import { discover } from "./discovery";
+import { eggSchema } from "./eggShape";
+import { recordEnergy } from "./energy";
+import { asOfToday, findPlayer, playerForChange } from "./session";
+import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type LockedTime } from "./unlocks";
+
+// Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
+//
+// - The browser sends only which two creatures, or which egg. Everything else is decided here.
+// - The offspring's genes are rolled once, when breeding starts, and saved with the egg (3.3). Nothing after
+//   that rolls again, so waiting, retrying or closing the app cannot change what hatches.
+// - An egg has hatched once its time has passed. It stays in its nest until the player collects it (3.3):
+//   collecting is what makes the creature and frees the nest. No timer has to fire for an egg to hatch.
+// - Breeding opens at a total level, which a player can lose again (D-14). While it is locked no egg can be started
+//   and the eggs in the nests pause (D-68). The saved `hatchesAt` never changes: `timerOf` adds the time locked.
+// - A creature from a region whose level is lost cannot breed, and an egg whose child would be locked pauses too (#430).
+
+const HOUR = 60 * 60 * 1000;
+
+const NOT_YOURS = "You can only breed creatures you own.";
+const UNREADABLE = "One of these creatures has a skill the game does not know, so it cannot breed for now.";
+const NO_SUCH_EGG = "That egg is not in your nests. You may have collected it already.";
+const NOT_HATCHED = "This egg has not hatched yet.";
+
+/** Each reason from the breeding rules, as a sentence for the player. */
+function sentenceFor(refusal: BreedRefusal, energy: number): string {
+  switch (refusal) {
+    case "sameCreature":
+      return "Choose two different creatures.";
+    case "released":
+      return "A creature you have released cannot breed.";
+    case "noBreedsLeft":
+      return `A creature can breed ${BREEDING_SETTINGS.breedsPerCreature} times, and one of these has no breeds left.`;
+    case "noFreeNest":
+      return `All ${BREEDING_SETTINGS.nests} of your nests are full. Collect a hatched egg to free one.`;
+    case "cannotPay":
+      return `Breeding costs ${BREEDING_ENERGY_COST} energy and you have ${energy}.`;
+  }
+}
+
+/** A creature's class and purity, worked out from its genes (D-22). Null when a gene's skill is not in the class list. */
+export function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
+  if (BODY_PARTS.some((part) => skillById().get(genes[part].skillId)?.part !== part)) return null;
+  const found = classAndPurity(genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
+  const className =
+    found.classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === found.classId)?.name ?? found.classId);
+  return { ...found, className };
+}
+
+/** A creature as the inheritance rule reads a parent. Null when its class cannot be worked out. */
+function asParent(row: Doc<"creatures">): Parent | null {
+  const found = classOf(row.genes);
+  if (!found) return null;
+  const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, row.genes[part].skillId])) as Genes;
+  // The rule counts purity in matching parts, from 0 to 5 (1.2), not as a share.
+  return { genes, purity: found.matchingParts, breedCount: row.breedCount };
+}
+
+async function eggsOf(ctx: QueryCtx, playerId: Id<"players">) {
+  return ctx.db
+    .query("eggs")
+    .withIndex("by_owner", (q) => q.eq("ownerId", playerId))
+    .collect();
+}
+
+/** An egg's timer once the times it was paused are left out of it (3.4, D-68). An egg that hatched first stays hatched. */
+function timerOf(egg: Doc<"eggs">, locked: LockedTime[]): { hatchesAt: number; pausedWithLeft: number | null } {
+  let { hatchesAt } = egg;
+  for (const { from, until } of locked) {
+    const pausedAt = Math.max(from, egg._creationTime);
+    if (pausedAt >= hatchesAt) break;
+    if (until === null) return { hatchesAt, pausedWithLeft: hatchesAt - pausedAt };
+    hatchesAt += Math.max(0, until - pausedAt);
+  }
+  return { hatchesAt, pausedWithLeft: null };
+}
+
+/** The total level an egg needs to go on: the one for breeding, or for using the child, whichever is higher (world.md 3.6). */
+async function levelToHatch(ctx: QueryCtx, egg: Doc<"eggs">): Promise<number> {
+  const parents = await Promise.all(egg.parentIds.map((id) => ctx.db.get(id)));
+  return Math.max(UNLOCKS.breeding.level, ...parents.map((parent) => levelToUse(parent ?? {})));
+}
+
+const childLocked = (level: number) => `The creature inside comes from a region you lost. The egg goes on at total level ${level}.`;
+
+/**
+ * The nests whose egg would stop its timer if this player removed this entry, lowest first (world.md 3.6). An egg that
+ * is paused already, or has hatched and only has to be collected, is left out. Ask it before the entry is removed.
+ */
+export async function eggsStoppedByRemoving(ctx: QueryCtx, player: Doc<"players">, entry: Doc<"activityLogs">): Promise<number[]> {
+  const now = await totalLevelOf(ctx, player);
+  const after = await totalLevelOf(ctx, player, entry);
+  const nests: number[] = [];
+  for (const egg of await eggsOf(ctx, player._id)) {
+    const level = await levelToHatch(ctx, egg);
+    if (level > now || level <= after) continue;
+    if (Date.now() < timerOf(egg, await timesBelow(ctx, player, level)).hatchesAt) nests.push(egg.nest);
+  }
+  return nests.sort((a, b) => a - b);
+}
+
+/** What the server knows about a pair one player wants to breed. */
+interface PairRead {
+  /** Why they may not breed right now, in plain words. Null when they may. */
+  reason: string | null;
+  /** The two creatures as parents, when both are this player's own, different and readable. */
+  parents: [Parent, Parent] | null;
+  /** The nests this player has filled. */
+  eggs: Doc<"eggs">[];
+}
+
+/**
+ * Checks every limit on a pair (3.1, 3.3, 3.5, 3.6). The query and the mutation both go through here,
+ * so the screen is told exactly what the server would do.
+ */
+async function readPair(
+  ctx: QueryCtx,
+  player: Doc<"players">,
+  firstId: Id<"creatures">,
+  secondId: Id<"creatures">,
+): Promise<PairRead> {
+  const eggs = await eggsOf(ctx, player._id);
+  const first = await ctx.db.get(firstId);
+  const second = await ctx.db.get(secondId);
+  // A creature that does not exist and one that is someone else's get the same answer, so nobody can probe for ids.
+  if (!first || !second || first.ownerId !== player._id || second.ownerId !== player._id) {
+    return { reason: NOT_YOURS, parents: null, eggs };
+  }
+
+  const candidate = (row: Doc<"creatures">) => ({
+    id: row._id,
+    breedCount: row.breedCount,
+    released: row.releasedAt !== undefined,
+  });
+  const refusal = breedRefusal(
+    candidate(first),
+    candidate(second),
+    { eggsInNests: eggs.length, energy: player.energy, energyCost: BREEDING_ENERGY_COST },
+    BREEDING_SETTINGS,
+  );
+  const firstParent = asParent(first);
+  const secondParent = asParent(second);
+  const parents: PairRead["parents"] =
+    firstParent && secondParent && refusal !== "sameCreature" ? [firstParent, secondParent] : null;
+  const lockOf = await creatureLocks(ctx, player);
+  const locked = lockOf(first) ?? lockOf(second);
+  if (locked) return { reason: locked, parents, eggs };
+  if (refusal) return { reason: sentenceFor(refusal, player.energy), parents, eggs };
+  return { reason: parents ? null : UNREADABLE, parents, eggs };
+}
+
+/** How long this pair's egg takes, in hours, from the rarity of the parents' ten genes (3.4). */
+function hatchHoursFor([first, second]: [Parent, Parent]): number {
+  const levels = [first, second].flatMap((parent) => BODY_PARTS.map((part) => skillById().get(parent.genes[part])!.tier));
+  return hatchHours(levels, BREEDING_SETTINGS);
+}
+
+/** One parent of an egg. A parent released after breeding is still named here (3.6). */
+export interface EggParent {
+  id: Id<"creatures">;
+  /** True when the player has let it go since. It no longer shows in their collection. */
+  released: boolean;
+  /** The name the player gave it. Left out if they never did. */
+  name?: string;
+  /** The name of its class, or "Wanderyn". Null when it cannot be worked out. */
+  className: string | null;
+}
+
+/** One of a player's nests. */
+export interface Nest {
+  /** The nest's number, counted from 1. */
+  nest: number;
+  /** The egg in it, or null when the nest is free. What is inside an egg is never sent before it is collected. */
+  egg: {
+    id: Id<"eggs">;
+    /** The two parents, in the order the player chose them. */
+    parents: [EggParent, EggParent];
+    /**
+     * When it hatches, as a time in milliseconds. The screen counts down to this with its own clock.
+     * Whether an egg may be collected is still decided by the server, in `collect`.
+     */
+    hatchesAt: number;
+    /** While the egg is paused, how long it still needs once the player has the level again, in milliseconds. Null when it is not paused. */
+    pausedWithLeft: number | null;
+    /** Why it is paused, in plain words, with the total level it needs. Null when it is not. */
+    pausedReason: string | null;
+  } | null;
+}
+
+/** Everything the breeding screen shows before a pair is chosen. */
+export interface BreedingView {
+  /** Why breeding is locked for this player, naming the total level it needs. Null when it is open. */
+  locked: string | null;
+  /** Every nest in number order, free or not. */
+  nests: Nest[];
+  freeNests: number;
+  /** What one egg costs in energy (3.5). */
+  energyCost: number;
+  /** How many times one creature can breed in its life, for "3 of 5 left" (3.1). */
+  breedsPerCreature: number;
+  /** How many breeds each of the player's creatures has left. Released creatures are left out. */
+  creatures: { id: Id<"creatures">; breedsLeft: number }[];
+}
+
+/**
+ * The signed-in player's nests and how many breeds each of their creatures has left.
+ * Null when nobody is signed in or they have no player yet. Nobody can ask for another player's nests.
+ */
+export const nests = query({
+  args: {},
+  handler: async (ctx): Promise<BreedingView | null> => {
+    const player = await findPlayer(ctx);
+    if (!player) return null;
+    const eggs = await eggsOf(ctx, player._id);
+    const locked = await lockedReason(ctx, player, "breeding");
+    // Eggs that need the same level pause at the same times, so each level is looked up once.
+    const levels = new Map(await Promise.all(eggs.map(async (egg) => [egg._id, await levelToHatch(ctx, egg)] as const)));
+    const lockedTimes = new Map(
+      await Promise.all([...new Set(levels.values())].map(async (level) => [level, await timesBelow(ctx, player, level)] as const)),
+    );
+    const owned = await ctx.db
+      .query("creatures")
+      .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
+      .collect();
+
+    const parentOf = async (id: Id<"creatures">): Promise<EggParent> => {
+      const row = owned.find((creature) => creature._id === id) ?? (await ctx.db.get(id));
+      // A released creature's row is kept, so a parent is always found. If one ever were not, it is as good as released.
+      if (!row) return { id, released: true, className: null };
+      return { id, released: row.releasedAt !== undefined, name: row.name, className: classOf(row.genes)?.className ?? null };
+    };
+    // An egg always shows, even one in a nest numbered above the setting after the setting was lowered.
+    const numbers = new Set(eggs.map((egg) => egg.nest));
+    for (let nest = 1; nest <= BREEDING_SETTINGS.nests; nest += 1) numbers.add(nest);
+    const listed = [...numbers]
+      .sort((a, b) => a - b)
+      .map(async (nest): Promise<Nest> => {
+        const egg = eggs.find((candidate) => candidate.nest === nest);
+        if (!egg) return { nest, egg: null };
+        const [firstId, secondId] = egg.parentIds;
+        const level = levels.get(egg._id)!;
+        const timer = timerOf(egg, lockedTimes.get(level)!);
+        const pausedReason = timer.pausedWithLeft === null ? null : (locked ?? childLocked(level));
+        return { nest, egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timer, pausedReason } };
+      });
+
+    return {
+      locked,
+      nests: await Promise.all(listed),
+      freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
+      energyCost: BREEDING_ENERGY_COST,
+      breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
+      creatures: owned
+        .filter((row) => row.releasedAt === undefined)
+        .map((row) => ({ id: row._id, breedsLeft: breedsLeft(row.breedCount, BREEDING_SETTINGS) })),
+    };
+  },
+});
+
+/** What the breeding screen shows for one chosen pair, before the player pays. */
+export interface PairCheck {
+  mayBreed: boolean;
+  /** Why not, in plain words. Null when they may. */
+  reason: string | null;
+  /** What the egg costs in energy (3.5). */
+  energyCost: number;
+  /** How long the egg takes, in hours (3.4). Null unless both creatures are the player's own, different and readable. */
+  hatchHours: number | null;
+  /** The one word for the mutation chance (3.2). The number is never sent. Null when `hatchHours` is. */
+  mutationChance: MutationWord | null;
+}
+
+/**
+ * Whether the signed-in player may breed these two creatures right now, with the cost, the hatch time and
+ * the mutation word. Null when nobody is signed in or they have no player yet.
+ */
+export const pair = query({
+  args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
+  handler: async (ctx, { firstId, secondId }): Promise<PairCheck | null> => {
+    const saved = await findPlayer(ctx);
+    if (!saved) return null;
+    const read = await readPair(ctx, asOfToday(saved, Date.now()), firstId, secondId);
+    const { parents } = read;
+    const reason = (await lockedReason(ctx, saved, "breeding")) ?? read.reason;
+    return {
+      mayBreed: reason === null,
+      reason,
+      energyCost: BREEDING_ENERGY_COST,
+      hatchHours: parents && hatchHoursFor(parents),
+      mutationChance:
+        parents && mutationWord(mutationChance(parents[0], parents[1], STARTING_INHERITANCE_SETTINGS), BREEDING_SETTINGS),
+    };
+  },
+});
+
+/**
+ * Starts a breed: takes the energy, uses one breed from each parent and puts an egg in a free nest.
+ * The egg's genes are rolled here and never again (3.3).
+ */
+export const start = mutation({
+  args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
+  handler: async (ctx, { firstId, secondId }): Promise<{ eggId: Id<"eggs">; nest: number; hatchesAt: number }> => {
+    const player = await playerForChange(ctx);
+    await requireUnlock(ctx, player, "breeding");
+    const { reason, parents, eggs } = await readPair(ctx, player, firstId, secondId);
+    if (reason !== null) throw new ConvexError(reason);
+    // With no reason to refuse, both creatures were read as parents.
+    if (!parents) throw new Error("A pair that may breed must have two readable parents.");
+    const [first, second] = parents;
+
+    // The seed is made here and kept with the egg, so the roll can be checked later and is never made twice.
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    const offspring = breedOffspring(first, second, skillList(), STARTING_INHERITANCE_SETTINGS, seededRandom(seed));
+    let nest = 1;
+    while (eggs.some((egg) => egg.nest === nest)) nest += 1;
+    // Real hours from this moment, not from the daily reset (3.4).
+    const hatchesAt = Date.now() + Math.round(hatchHoursFor(parents) * HOUR);
+
+    const egg: WithoutSystemFields<Doc<"eggs">> = {
+      ownerId: player._id,
+      nest,
+      parentIds: [firstId, secondId],
+      genes: offspring.genes,
+      seed,
+      hatchesAt,
+    };
+    eggSchema.parse(egg);
+    const eggId = await ctx.db.insert("eggs", egg);
+
+    // Each egg uses one breed from each parent (3.1). The energy is paid now and not given back (3.5).
+    await ctx.db.patch(firstId, { breedCount: first.breedCount + 1 });
+    await ctx.db.patch(secondId, { breedCount: second.breedCount + 1 });
+    await ctx.db.patch(player._id, { energy: player.energy - BREEDING_ENERGY_COST });
+    await recordEnergy(ctx, player, { spent: BREEDING_ENERGY_COST });
+    return { eggId, nest, hatchesAt };
+  },
+});
+
+/** The creature a player has just collected, with its class and purity worked out (D-22). */
+export type Hatched =
+  | {
+      creatureId: Id<"creatures">;
+      readable: true;
+      /** The id of its class, or `WANDERYN_CLASS_ID`. */
+      classId: string;
+      /** The name of its class, or "Wanderyn". */
+      className: string;
+      /** How many of the five parts come from its class. 0 for a Wanderyn. */
+      matchingParts: number;
+      /** The share of the five parts that match, from 0 to 1. */
+      purity: number;
+    }
+  /** A skill was taken out of the game while the egg waited. The creature is still made and kept safe. */
+  | { creatureId: Id<"creatures">; readable: false };
+
+/**
+ * Collects a hatched egg: the creature joins the player's collection and the nest is free again (3.3).
+ * The egg is removed in the same step, so a second try finds nothing to collect and can never make a second creature.
+ */
+export const collect = mutation({
+  args: { eggId: v.id("eggs") },
+  handler: async (ctx, { eggId }): Promise<Hatched> => {
+    const player = await playerForChange(ctx);
+    const egg = await ctx.db.get(eggId);
+    // An egg that is gone and one that is someone else's get the same answer.
+    if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);
+    const now = Date.now();
+    const { hatchesAt, pausedWithLeft } = timerOf(egg, await timesBelow(ctx, player, await levelToHatch(ctx, egg)));
+    if (pausedWithLeft !== null || now < hatchesAt) throw new ConvexError(NOT_HATCHED);
+
+    // An offspring starts with no EX on any gene, whatever its parents had, and with its two parents recorded (1.3).
+    const genes = Object.fromEntries(
+      BODY_PARTS.map((part) => [part, { skillId: egg.genes[part], ex: false, exPoints: 0 }]),
+    ) as Creature["genes"];
+    const creature: WithoutSystemFields<Doc<"creatures">> = {
+      ownerId: player._id,
+      genes,
+      origin: "bred",
+      parentIds: egg.parentIds,
+      regionIds: regionsOfParents(await Promise.all(egg.parentIds.map((id) => ctx.db.get(id)))),
+      breedCount: 0,
+      createdAt: now,
+    };
+    creatureSchema.parse(creature);
+    const creatureId = await ctx.db.insert("creatures", creature);
+    await ctx.db.delete(eggId);
+    // Its parts count as discovered from now on, a mutated part included (docs/design/battle.md 5.1, D-75).
+    await discover(ctx, player);
+
+    const found = classOf(genes);
+    if (!found) return { creatureId, readable: false };
+    const { classId, className, matchingParts, purity } = found;
+    return { creatureId, readable: true, classId, className, matchingParts, purity };
+  },
+});

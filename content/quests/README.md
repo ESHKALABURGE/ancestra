@@ -1,5 +1,11 @@
 # Quests (`content/quests/`)
 
-**Owner:** Jasper (`@AcidTCell`)
+**Owner:** Justin (`@justincimafranca10`)
 
-One-time milestone quests (`D-37`). Per `D-52`, quests award larger XP and unlock progress only (zero daily energy).
+One file for each real-life skill, with its quests: real-life firsts that can be done once ever. The rules and the whole list are in `docs/design/economy.md` section 3.8.
+
+- A quest has an `id`, its `lifeSkillId`, a `label`, `whatCounts` (the least that is enough, in plain words for the player) and `opensAtLevel`.
+- What a quest pays is in `content/economy.json`, under `questRewards`, by the quest's `id`. It is XP only (`D-52`). Do not change an `id` once it is live, and never use the `id` of a task.
+- Each skill has at least one quest that is open from level 1, and a quest that opens later pays more.
+- Every quest has to work without a court or a course nearby, on a small budget, for somebody who lives alone, on night shifts and in a wheelchair.
+- `npm run validate:content` checks the shape, the ids and the rewards.

@@ -1,0 +1,517 @@
+{
+  "id": "zephyrn",
+  "name": "Zephyrn",
+  "theme": "Wind. Zephyrn ran from traveler to traveler every day with their messages, so nobody was ever alone. Their descendants still cannot sit still: they are very fast, with many quick hits.",
+  "bonus": {
+    "speed": 4
+  },
+  "skills": [
+    {
+      "id": "breath-plume",
+      "classId": "zephyrn",
+      "part": "crown",
+      "name": "Breath Plume",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Steals the wind from one enemy. That enemy is slower and this creature is faster for a few turns.",
+      "exDescription": "It keeps more of the wind, so it is even faster.",
+      "originStory": "After their first long run, Zephyrn had no breath left, so they borrowed some from the wind. They never gave it back.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 50, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 57, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 50, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 73, "turns": 3 }
+      ]
+    },
+    {
+      "id": "breeze-feathers",
+      "classId": "zephyrn",
+      "part": "crown",
+      "name": "Breeze Feathers",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Feathers read the wind and find an opening. One enemy takes more damage, and this creature deals more.",
+      "exDescription": "The opening is wider, so that enemy takes even more damage.",
+      "originStory": "Zephyrn wore feathers in their hair to feel which way the breeze was turning. It always turned toward the quickest way through.",
+      "effects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 72, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 43, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "empowerExpose", "kind": "expose", "strength": 90, "turns": 2 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 43, "turns": 2 }
+      ]
+    },
+    {
+      "id": "gust-crest",
+      "classId": "zephyrn",
+      "part": "crown",
+      "name": "Gust Crest",
+      "tier": 2,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A gust at its back makes one friend faster and lets it deal more damage.",
+      "exDescription": "The gust is stronger, so the boost to damage is bigger and lasts one more turn.",
+      "originStory": "Zephyrn ran behind a tired friend and pushed. The friend swore that there was a wind at their back, and there was.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 34, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 48, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 34, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 56, "turns": 3 }
+      ]
+    },
+    {
+      "id": "gale-horns",
+      "classId": "zephyrn",
+      "part": "crown",
+      "name": "Gale Horns",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "A strong headwind slows every enemy and blows the harmful effects off this creature.",
+      "exDescription": "The headwind is stronger and slows enemies more.",
+      "originStory": "Zephyrn put their head down and ran at the headwind until it split around them. Everyone chasing them got the worst of it.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 13, "turns": 3 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 16, "turns": 3 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "storm-crown",
+      "classId": "zephyrn",
+      "part": "crown",
+      "name": "Storm Crown",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Calls a storm behind the whole team, which blows away their harmful effects and makes them faster and stronger.",
+      "exDescription": "The storm blows harder, so the team is even faster.",
+      "originStory": "One day, every traveler had to hear the same news before dark. They say Zephyrn ran so fast that the first storm came along behind them.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "cleanse" }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 16, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 },
+        { "effect": "cleanse" }
+      ]
+    },
+    {
+      "id": "breath-gaze",
+      "classId": "zephyrn",
+      "part": "eyes",
+      "name": "Breath Gaze",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Quick puffs of air hit one enemy, and this creature deals more damage for a short time.",
+      "exDescription": "One more puff of air follows.",
+      "originStory": "With both hands full of messages, Zephyrn had to blow the hair out of their eyes as they ran. Flies learned to keep clear.",
+      "effects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 18, "hits": 4 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+      ]
+    },
+    {
+      "id": "breeze-eyes",
+      "classId": "zephyrn",
+      "part": "eyes",
+      "name": "Breeze Eyes",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Drifts away on the breeze. This creature is faster, and enemies cannot choose it for a turn.",
+      "exDescription": "The breeze is fresher, so this creature is even faster.",
+      "originStory": "Zephyrn would give you a message and be gone before you could thank them. People remembered the breeze, but never the face.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 41, "turns": 3 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 57, "turns": 3 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "gust-glare",
+      "classId": "zephyrn",
+      "part": "eyes",
+      "name": "Gust Glare",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Narrows its eyes against the wind. This creature is faster and deals more damage.",
+      "exDescription": "It focuses harder, for an even bigger boost to damage.",
+      "originStory": "Dust and rain flew in Zephyrn's face on every road. They learned to narrow their eyes and speed up.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 46, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 66, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 46, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 74, "turns": 2 }
+      ]
+    },
+    {
+      "id": "gale-stare",
+      "classId": "zephyrn",
+      "part": "eyes",
+      "name": "Gale Stare",
+      "tier": 2,
+      "rare": false,
+      "target": "allAllies",
+      "description": "Turns the wind behind the whole team, which is faster for a few turns.",
+      "exDescription": "The wind is stronger and blows for one more turn.",
+      "originStory": "Zephyrn could look at the clouds and tell when the wind was about to turn. When the others saw that look, they grabbed their bags and ran too.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 27, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 35, "turns": 4 }
+      ]
+    },
+    {
+      "id": "storm-gaze",
+      "classId": "zephyrn",
+      "part": "eyes",
+      "name": "Storm Gaze",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Looks out from the calm middle of a storm. The whole team is shielded, faster, and heals each turn.",
+      "exDescription": "The calm is deeper, so the team heals more.",
+      "originStory": "There is a quiet place in the middle of every storm, and Zephyrn was the first to find it. They brought the others in and waited there until the sky cleared.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
+        { "effect": "recovery", "strength": 19, "turns": 3 },
+        { "effect": "shield", "strength": 7, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 },
+        { "effect": "recovery", "strength": 27, "turns": 3 },
+        { "effect": "shield", "strength": 7, "turns": 2 }
+      ]
+    },
+    {
+      "id": "breath-fins",
+      "classId": "zephyrn",
+      "part": "arms",
+      "name": "Breath Fins",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Thin fins slice one enemy with quick hits. They cut much deeper if this creature is already faster than normal.",
+      "exDescription": "The fins move so fast that they land two more hits.",
+      "originStory": "Zephyrn ran with their arms held flat to slip through the air. The faster they went, the sharper the air became.",
+      "effects": [
+        { "effect": "flurry", "strength": 19, "hits": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 20, "hits": 5 }
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
+    },
+    {
+      "id": "breeze-blades",
+      "classId": "zephyrn",
+      "part": "arms",
+      "name": "Breeze Blades",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Light blades cut one enemy with quick hits, and this creature is faster for a few turns.",
+      "exDescription": "The blades catch more wind, so it is even faster.",
+      "originStory": "Tall grass grew over the path, and Zephyrn had no time to stop and clear it. They cut it as they ran, a stroke for every step.",
+      "effects": [
+        { "effect": "flurry", "strength": 22, "hits": 3 },
+        { "effect": "speed", "direction": "up", "strength": 18, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 22, "hits": 3 },
+        { "effect": "speed", "direction": "up", "strength": 34, "turns": 3 }
+      ]
+    },
+    {
+      "id": "gust-slicers",
+      "classId": "zephyrn",
+      "part": "arms",
+      "name": "Gust Slicers",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Quick slices of wind hit one enemy and leave it slower for a few turns.",
+      "exDescription": "The wind pushes back harder and slows it more.",
+      "originStory": "A thorn hedge stood across the shortest road. Zephyrn went through it like a gust, and the hedge was never in a hurry to grow back.",
+      "effects": [
+        { "effect": "flurry", "strength": 25, "hits": 3 },
+        { "effect": "speed", "direction": "down", "strength": 21, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 25, "hits": 3 },
+        { "effect": "speed", "direction": "down", "strength": 39, "turns": 3 }
+      ]
+    },
+    {
+      "id": "gale-scythes",
+      "classId": "zephyrn",
+      "part": "arms",
+      "name": "Gale Scythes",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Spinning winds hit every enemy with quick cuts, and this creature is faster for a few turns.",
+      "exDescription": "The winds spin once more for an extra hit on every enemy.",
+      "originStory": "Zephyrn had news so good that they spun through the wheat with their arms out wide. The whole field was cut by the time they reached the end.",
+      "effects": [
+        { "effect": "flurry", "strength": 14, "hits": 3 },
+        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 16, "hits": 4 },
+        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
+      ]
+    },
+    {
+      "id": "storm-talons",
+      "classId": "zephyrn",
+      "part": "arms",
+      "name": "Storm Talons",
+      "tier": 3,
+      "rare": true,
+      "target": "oneEnemy",
+      "description": "Lightning-quick talons tear at one enemy, which is slower and takes more damage for a short time.",
+      "exDescription": "One more talon strikes.",
+      "originStory": "A message once blew away over the cliffs, and Zephyrn jumped after it. They say they caught it in the middle of the lightning and never let go.",
+      "effects": [
+        { "effect": "flurry", "strength": 26, "hits": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 28, "hits": 4 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 25, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+      ]
+    },
+    {
+      "id": "breath-wisps",
+      "classId": "zephyrn",
+      "part": "mantle",
+      "name": "Breath Wisps",
+      "tier": 1,
+      "rare": false,
+      "target": "self",
+      "description": "Fades into wisps of cloud. This creature is shielded, and enemies cannot choose it for a turn.",
+      "exDescription": "The clouds are thicker, so the shield is bigger and lasts one more turn.",
+      "originStory": "On cold mornings, Zephyrn's breath hung in the air like a cloud. They were often gone before it faded, and people waved at the cloud.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "shield", "strength": 13, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "shield", "strength": 26, "turns": 3 }
+      ]
+    },
+    {
+      "id": "breeze-scarf",
+      "classId": "zephyrn",
+      "part": "mantle",
+      "name": "Breeze Scarf",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "Wraps one friend in a soft scarf of wind that shields it and makes it faster.",
+      "exDescription": "The scarf is thicker, so the shield is bigger.",
+      "originStory": "Zephyrn lent their scarf to a friend who had a long way to go. The friend was never cold, and got there early.",
+      "effects": [
+        { "effect": "shield", "strength": 17, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 32, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 14, "turns": 3 }
+      ]
+    },
+    {
+      "id": "gust-wings",
+      "classId": "zephyrn",
+      "part": "mantle",
+      "name": "Gust Wings",
+      "tier": 2,
+      "rare": false,
+      "target": "self",
+      "description": "Leaps out of sight on a gust, so enemies cannot choose this creature for a turn, then dives back in and deals more damage.",
+      "exDescription": "The dive is steeper, for an even bigger boost to damage.",
+      "originStory": "Zephyrn once jumped off a hill to save time. A gust held them up there for longer than they had planned, and they came down grinning.",
+      "effects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 50, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "invisible" },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 72, "turns": 2 }
+      ]
+    },
+    {
+      "id": "gale-cloak",
+      "classId": "zephyrn",
+      "part": "mantle",
+      "name": "Gale Cloak",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Spins a cloak of wind that shields this creature and buffets every enemy with quick hits.",
+      "exDescription": "The cloak spins thicker, so the shield is bigger.",
+      "originStory": "Zephyrn's cloak flapped so hard in the wind that nobody could walk beside them. The rain could not get near them either.",
+      "effects": [
+        { "effect": "flurry", "strength": 9, "hits": 3 },
+        { "effect": "shield", "strength": 29, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 9, "hits": 3 },
+        { "effect": "shield", "strength": 42, "turns": 2 }
+      ]
+    },
+    {
+      "id": "storm-wings",
+      "classId": "zephyrn",
+      "part": "mantle",
+      "name": "Storm Wings",
+      "tier": 3,
+      "rare": true,
+      "target": "allAllies",
+      "description": "Great wings cover the whole team, which is shielded, faster and deals more damage.",
+      "exDescription": "One more beat of the wings makes the team even faster.",
+      "originStory": "They say the wind grew fond of Zephyrn and gave them wings. They used them first to cover their friends, and only then to fly.",
+      "effects": [
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 12, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "shield", "strength": 13, "turns": 2 },
+        { "effect": "speed", "direction": "up", "strength": 18, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 12, "turns": 2 }
+      ]
+    },
+    {
+      "id": "breath-ribbon",
+      "classId": "zephyrn",
+      "part": "tail",
+      "name": "Breath Ribbon",
+      "tier": 1,
+      "rare": false,
+      "target": "oneAlly",
+      "description": "A ribbon of fresh air follows one friend, who is faster and heals each turn.",
+      "exDescription": "The air is fresher, so the friend heals more, for one more turn.",
+      "originStory": "Zephyrn tied a ribbon to a message for a sick friend, so it could be seen from far away. Just watching it dance did the friend good.",
+      "effects": [
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 },
+        { "effect": "recovery", "strength": 24, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 },
+        { "effect": "recovery", "strength": 45, "turns": 4 }
+      ]
+    },
+    {
+      "id": "breeze-streamer",
+      "classId": "zephyrn",
+      "part": "tail",
+      "name": "Breeze Streamer",
+      "tier": 1,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Tangles one enemy in a long streamer that slows it, then slips away, so enemies cannot choose this creature for a turn.",
+      "exDescription": "The tangle is tighter, so the enemy is even slower, for one more turn.",
+      "originStory": "Zephyrn marked the safe roads with long streamers. Anyone who tried to chase them got wrapped in one and lost sight of them.",
+      "effects": [
+        { "effect": "speed", "direction": "down", "strength": 43, "turns": 3 },
+        { "effect": "invisible" }
+      ],
+      "exEffects": [
+        { "effect": "speed", "direction": "down", "strength": 50, "turns": 4 },
+        { "effect": "invisible" }
+      ]
+    },
+    {
+      "id": "gust-tail",
+      "classId": "zephyrn",
+      "part": "tail",
+      "name": "Gust Tail",
+      "tier": 2,
+      "rare": false,
+      "target": "oneEnemy",
+      "description": "Whips one enemy with a sudden gust, and this creature is faster for a few turns. It hits much harder if this creature is already faster than normal.",
+      "exDescription": "The gust hits harder.",
+      "originStory": "When Zephyrn turned a corner at full speed, the air behind them cracked like a whip. The faster the turn, the louder the crack.",
+      "effects": [
+        { "effect": "strike", "strength": 18 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "strike", "strength": 20 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
+    },
+    {
+      "id": "gale-whirl",
+      "classId": "zephyrn",
+      "part": "tail",
+      "name": "Gale Whirl",
+      "tier": 2,
+      "rare": false,
+      "target": "allEnemies",
+      "description": "Spins through every enemy with quick hits and knocks them off balance, so they take more damage.",
+      "exDescription": "It spins once more for an extra hit on every enemy.",
+      "originStory": "There were so many messages one day that Zephyrn ran in circles to deliver them all. Everyone they passed was left wobbling.",
+      "effects": [
+        { "effect": "flurry", "strength": 12, "hits": 3 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+      ],
+      "exEffects": [
+        { "effect": "flurry", "strength": 16, "hits": 4 },
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+      ]
+    },
+    {
+      "id": "storm-spiral",
+      "classId": "zephyrn",
+      "part": "tail",
+      "name": "Storm Spiral",
+      "tier": 3,
+      "rare": true,
+      "target": "allEnemies",
+      "description": "Rides a spiral of wind that hits every enemy, and this creature is faster. It hits much harder if this creature was already faster than normal.",
+      "exDescription": "The spiral hits harder.",
+      "originStory": "They say Zephyrn ran around the mountain faster and faster, until the wind ran with them. It still circles the top, waiting for another race.",
+      "effects": [
+        { "effect": "sweep", "strength": 13 },
+        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
+      ],
+      "exEffects": [
+        { "effect": "sweep", "strength": 16 },
+        { "effect": "speed", "direction": "up", "strength": 22, "turns": 3 }
+      ],
+      "strongerIf": { "who": "self", "has": "speedUp", "makes": "hit", "byPercent": 50 }
+    }
+  ]
+}

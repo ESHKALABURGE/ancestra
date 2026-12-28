@@ -24,6 +24,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync, spawnSync } from "node:child_process";
+import {
+  DECISIONS_DIR_REL,
+  DECISION_FILENAME_RE,
+  validateDecisionFiles,
+} from "./build-decisions-index.mjs";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/;
@@ -363,6 +368,20 @@ export function checkJsonFiles(root, files) {
   };
 }
 
+function resolveComparisonBase(root, baseRef) {
+  try {
+    const mb = execSync(`git merge-base ${baseRef} HEAD`, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim();
+    if (mb) return mb;
+  } catch {
+    // Fall back to baseRef when shallow or detached history has no merge-base.
+  }
+  return baseRef;
+}
+
 export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
   const errors = [];
   const abs = path.join(root, "DECISIONS.md");
@@ -378,7 +397,8 @@ export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
   let baseContent = options.overrideBaseContent ?? null;
   if (baseContent === null) {
     try {
-      baseContent = execSync(`git show ${baseRef}:DECISIONS.md`, {
+      const cmpBase = resolveComparisonBase(root, baseRef);
+      baseContent = execSync(`git show ${cmpBase}:DECISIONS.md`, {
         cwd: root,
         encoding: "utf8",
         stdio: ["pipe", "pipe", "pipe"],
@@ -433,6 +453,51 @@ export function checkDecisionsAppendOnly(root, baseRef, options = {}) {
     details:
       errors.length === 0
         ? `All ${baseRows.size} historical decision rows intact (${currRows.size} total, zero duplicates).`
+        : errors.join(" | "),
+    errors,
+  };
+}
+
+export function checkDecisionFiles(root, baseRef, options = {}) {
+  const validation = validateDecisionFiles(root);
+  const errors = [...validation.errors];
+
+  let baseDecisionFiles = options.overrideBaseDecisionFiles ?? null;
+  if (baseDecisionFiles === null) {
+    try {
+      const cmpBase = resolveComparisonBase(root, baseRef);
+      const out = execSync(`git ls-tree -r --name-only ${cmpBase} -- ${DECISIONS_DIR_REL}`, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      baseDecisionFiles = out
+        .split("\n")
+        .map((s) => s.trim())
+        .filter((f) => f && DECISION_FILENAME_RE.test(path.posix.basename(f)));
+    } catch {
+      if (options.allowMissingBase) {
+        baseDecisionFiles = [];
+      } else {
+        baseDecisionFiles = [];
+      }
+    }
+  }
+
+  const currentSet = new Set(validation.files);
+  for (const oldFile of baseDecisionFiles) {
+    if (!currentSet.has(oldFile)) {
+      errors.push(`Historical decision file '${oldFile}' was deleted (add a new dated file with 'replaces:' instead).`);
+    }
+  }
+
+  return {
+    id: "decision-files-adr",
+    title: "One-File-Per-Decision (docs/decisions/) Integrity",
+    passed: errors.length === 0,
+    details:
+      errors.length === 0
+        ? `Validated ${validation.decisions.length} decision file(s) under ${DECISIONS_DIR_REL}/ (zero deleted history).`
         : errors.join(" | "),
     errors,
   };
@@ -552,13 +617,16 @@ export function runMetalDetector(options) {
     checkRepoHygiene(root, files, gitEntries),
     checkJsonFiles(root, files),
     checkDecisionsAppendOnly(root, options.baseRef, options),
+    checkDecisionFiles(root, options.baseRef, options),
     checkSingleSourceOfTruth(root, files, changedFiles),
     checkProjectScripts(root),
   ];
   return { passed: checks.every((c) => c.passed), checks };
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+const isMain =
+  process.argv[1] &&
+  fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(path.resolve(process.argv[1]));
 if (isMain) {
   const args = parseArgs(process.argv);
   const result = runMetalDetector(args);

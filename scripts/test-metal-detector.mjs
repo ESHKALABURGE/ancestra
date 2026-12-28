@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 /**
- * 22-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
+ * 27-Case Adversarial Regression Suite for Project Ancestra's Metal Detector & Risk-Tier Engine
  * Covers all Opus P0/P1 findings PLUS the Pure-Code-Only Team Pitch & Human-Judgment Gate (v3).
  * Run via: node scripts/test-metal-detector.mjs
  */
 
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { classifyPR, extractIssueNumbers } from "./pr-risk-tier.mjs";
+import { classifyPR, extractIssueNumbers, extractSettledIssueNumbers } from "./pr-risk-tier.mjs";
 import {
   checkBranchFlow,
+  checkDecisionFiles,
   checkDecisionsAppendOnly,
   checkJsonFiles,
   checkRepoHygiene,
   checkSecretsAndIsolation,
   checkSingleSourceOfTruth,
 } from "./pr-metal-detector.mjs";
+import { syncDecisionsIndex } from "./build-decisions-index.mjs";
 
 const policy = JSON.parse(fs.readFileSync(path.resolve("scripts/merge-policy.json"), "utf8"));
 const JASPER_ID = "150170894";
@@ -45,7 +48,7 @@ function test(name, fn) {
 console.log("Running Project Ancestra Metal Detector & Risk-Tier Adversarial Suite...");
 
 // --- Risk-Tier Tests ---
-test("1. Justin editing his own packages/game-rules/ linked to type: build -> GREEN_LANE", () => {
+test("1. Justin editing his own packages/game-rules/ linked to type: build -> GREEN_LANE (auto-merge ON per #145, kill-switchable)", () => {
   const res = classifyPR(policy, {
     baseBranch: "develop",
     headBranch: "feature/battle-damage",
@@ -56,7 +59,21 @@ test("1. Justin editing his own packages/game-rules/ linked to type: build -> GR
   });
   assert.equal(res.tier, "GREEN_LANE");
   assert.equal(res.requiresTeamPitch, false);
-  assert.equal(res.autoMergeAllowedNow, false);
+  assert.equal(res.autoMergeAllowedNow, true);
+
+  const disabled = classifyPR(
+    { ...policy, autoMergeGreenLane: false },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/battle-damage",
+      authorId: JUSTIN_ID,
+      authorLogin: "justincimafranca10",
+      changedFiles: ["packages/game-rules/battle.ts", "packages/game-rules/battle.test.ts"],
+      linkedIssues: BUILD_ISSUE,
+    }
+  );
+  assert.equal(disabled.tier, "GREEN_LANE");
+  assert.equal(disabled.autoMergeAllowedNow, false);
 });
 
 test("2. Jasper editing his pure-code UI kit linked to type: build -> GREEN_LANE (flips allowedNow when enabled)", () => {
@@ -430,6 +447,158 @@ test("23. Definition of Done Gate: type: build issue missing 'Done when' fails c
   assert.equal(hasDw.tier, "GREEN_LANE");
   assert.equal(hasDw.doneWhenChecks.length, 1);
   assert.match(hasDw.doneWhenChecks[0].doneWhen, /Button component/);
+});
+
+test("24. One-File-Per-Decision (docs/decisions/) validation, immutability, and lossless DECISIONS.md index sync", () => {
+  const adrTmp = fs.mkdtempSync(path.join(os.tmpdir(), "ancestra-adr-"));
+  try {
+    fs.mkdirSync(path.join(adrTmp, "docs/decisions"), { recursive: true });
+    const baseDecisions =
+      "# Decision log\n\n| # | Decision | Why |\n|---|---|---|\n| D-01 | Original rule | Original reason |\n";
+    fs.writeFileSync(path.join(adrTmp, "DECISIONS.md"), baseDecisions);
+    fs.writeFileSync(
+      path.join(adrTmp, "docs/decisions/2026-12-27-sample-rule.md"),
+      [
+        "---",
+        "date: 2026-12-27",
+        "owner: Jasper",
+        "status: accepted",
+        "title: Sample zero-conflict rule",
+        "summary: Keeps parallel pull requests conflict-free.",
+        "---",
+        "",
+        "## Decision",
+        "Use one file per decision.",
+        "",
+        "## Why",
+        "Eliminates merge conflicts.",
+        "",
+      ].join("\n")
+    );
+
+    const okCheck = checkDecisionFiles(adrTmp, "origin/develop", {
+      overrideBaseDecisionFiles: ["docs/decisions/2026-12-27-sample-rule.md"],
+    });
+    assert.equal(okCheck.passed, true, okCheck.details);
+
+    const syncRes = syncDecisionsIndex(adrTmp);
+    assert.equal(syncRes.passed, true, syncRes.errors.join("; "));
+    assert.equal(syncRes.changed, true);
+    const updatedMd = fs.readFileSync(path.join(adrTmp, "DECISIONS.md"), "utf8");
+    assert.match(updatedMd, /\| D-01 \| Original rule \| Original reason \|/);
+    assert.match(updatedMd, /2026-12-27-sample-rule\.md/);
+    assert.equal(
+      checkDecisionsAppendOnly(adrTmp, "origin/develop", { overrideBaseContent: baseDecisions }).passed,
+      true
+    );
+
+    // Deleting a historical ADR file must fail
+    const delCheck = checkDecisionFiles(adrTmp, "origin/develop", {
+      overrideBaseDecisionFiles: [
+        "docs/decisions/2026-12-27-sample-rule.md",
+        "docs/decisions/2026-12-26-deleted-history.md",
+      ],
+    });
+    assert.equal(delCheck.passed, false);
+
+    // Bad filename or missing ## Why must fail
+    fs.writeFileSync(path.join(adrTmp, "docs/decisions/bad-name.md"), "no frontmatter\n");
+    const badCheck = checkDecisionFiles(adrTmp, "origin/develop", { overrideBaseDecisionFiles: [] });
+    assert.equal(badCheck.passed, false);
+  } finally {
+    fs.rmSync(adrTmp, { recursive: true, force: true });
+  }
+});
+
+test("25. Team Pitch Gate: new file in docs/decisions/ -> RED_LANE + requiresTeamPitch", () => {
+  const res = classifyPR(
+    { ...policy, autoMergeGreenLane: true },
+    {
+      baseBranch: "develop",
+      headBranch: "feature/new-adr",
+      authorId: JASPER_ID,
+      changedFiles: ["docs/decisions/2026-12-27-sample-rule.md"],
+      linkedIssues: BUILD_ISSUE,
+    }
+  );
+  assert.equal(res.tier, "RED_LANE");
+  assert.equal(res.requiresTeamPitch, true);
+  assert.equal(res.autoMergeAllowedNow, false);
+});
+
+test("26. Explicit settled-issue link parser matches Settles/Part of/Closes/Fixes/Resolves + title #N and ignores casual mentions", () => {
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Decide how battles play out (#53)",
+      "Settles #53.\n\nThe first-day card (#52) relies on this; unlocks #54 and mentions #64.",
+      212
+    ),
+    [53]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Decide creature classes",
+      "Part of #17.\n\nRelated to #26 and #20; replaces placeholder in #182.",
+      182
+    ),
+    [17]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers(
+      "Lock energy & level curve",
+      "Part of #12 and #15. Unlocks #36.",
+      147
+    ),
+    [12, 15]
+  );
+  assert.deepEqual(
+    extractSettledIssueNumbers("Fix PR #212 cleanup", "Unlocks #54; see #99.", 212),
+    []
+  );
+  // Parity check: GitHub Actions workflow uses the exact same explicit link clause regex
+  const workflowText = fs.readFileSync(path.resolve(".github/workflows/pr-checks.yml"), "utf8");
+  assert.match(workflowText, /settles\?\|part\\s\+of\|closes\?\|fixes\?\|resolves\?/);
+});
+
+test("27. Stale-branch decision files check: newer file on develop does not false-fail, real deletion still blocked", () => {
+  const staleTmp = fs.mkdtempSync(path.join(os.tmpdir(), "ancestra-stale-adr-"));
+  const git = (cmd) => execSync(`git ${cmd}`, { cwd: staleTmp, stdio: "pipe" });
+  try {
+    git("init -b develop");
+    git('config user.email "test@example.com"');
+    git('config user.name "Test"');
+    fs.mkdirSync(path.join(staleTmp, "docs/decisions"), { recursive: true });
+    fs.writeFileSync(
+      path.join(staleTmp, "docs/decisions/2026-12-26-initial.md"),
+      "---\ndate: 2026-12-26\nowner: Jasper\nstatus: accepted\ntitle: Initial\nsummary: Initial rule.\n---\n\n## Decision\nKeep.\n\n## Why\nNeeded.\n"
+    );
+    git("add .");
+    git('commit -m "base"');
+    git("checkout -b feature/stale-code");
+    fs.writeFileSync(path.join(staleTmp, "code.ts"), "export const x = 1;\n");
+    git("add code.ts");
+    git('commit -m "feature work"');
+
+    // Meanwhile develop adds a newer decision file after the feature branched.
+    git("checkout develop");
+    fs.writeFileSync(
+      path.join(staleTmp, "docs/decisions/2026-12-27-newer.md"),
+      "---\ndate: 2026-12-27\nowner: Justin\nstatus: accepted\ntitle: Newer\nsummary: Added later.\n---\n\n## Decision\nNewer.\n\n## Why\nLater.\n"
+    );
+    git("add .");
+    git('commit -m "develop moved ahead"');
+    git("checkout feature/stale-code");
+
+    const okRes = checkDecisionFiles(staleTmp, "develop");
+    assert.equal(okRes.passed, true, `Stale branch should not false-fail: ${okRes.details}`);
+
+    // Now genuinely delete the historical file that existed at merge-base -> MUST FAIL.
+    fs.unlinkSync(path.join(staleTmp, "docs/decisions/2026-12-26-initial.md"));
+    const delRes = checkDecisionFiles(staleTmp, "develop");
+    assert.equal(delRes.passed, false, "Real historical deletion MUST still fail!");
+  } finally {
+    fs.rmSync(staleTmp, { recursive: true, force: true });
+  }
 });
 
 if (process.exitCode) {

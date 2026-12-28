@@ -1,0 +1,322 @@
+// @vitest-environment edge-runtime
+import { afterEach, expect, test, vi } from "vitest";
+import economy from "../content/economy.json";
+import { api } from "./_generated/api";
+import { findTask, QUESTS, TASKS } from "./lifeSkills";
+import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
+
+afterEach(() => vi.useRealTimers());
+const running = { taskId: "running-1km" };
+
+test("a tick adds the XP and energy the server says, and a second tick that day is refused", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await tala.mutation(api.tasks.tick, running);
+  await expect(tala.mutation(api.tasks.tick, running)).rejects.toThrow("already ticked");
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 90 });
+  const { lifeSkills, tasks } = (await tala.query(api.tasks.list, {}))!;
+  expect(lifeSkills.map((s) => s.xp)).toEqual([50, 0, 0, 0, 0]);
+  expect(tasks.filter((task) => task.done).map((task) => task.id)).toEqual(["running-1km"]);
+});
+
+test("two quick presses on the same task still count once", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await Promise.allSettled([tala.mutation(api.tasks.tick, running), tala.mutation(api.tasks.tick, running)]);
+  expect(await t.run((ctx) => ctx.db.query("activityLogs").collect())).toHaveLength(1);
+});
+
+test("there is no daily cap: every different activity pays (D-59)", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const { tasks } = (await tala.query(api.tasks.list, {}))!;
+  const first = new Map(tasks.filter((x) => x.rhythm === "daily" && !x.locked).map((task) => [`${task.lifeSkillId} ${task.activity}`, task.id]));
+  for (const taskId of first.values()) await tala.mutation(api.tasks.tick, { taskId });
+  const { leanPerSkillDailyTarget } = economy.energyScale;
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 5 * leanPerSkillDailyTarget });
+  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: 5 * leanPerSkillDailyTarget, energySpent: 0 }]);
+});
+
+test("yesterday, an unknown task and someone signed out are all refused", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00+08:00"), toFake: ["Date"] });
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await expect(tala.mutation(api.tasks.tick, { ...running, day: "2026-12-26" })).rejects.toThrow("on the day you did it");
+  await expect(tala.mutation(api.tasks.tick, { taskId: "free-xp" })).rejects.toThrow("does not exist");
+  await expect(t.mutation(api.tasks.tick, running)).rejects.toThrow("sign in");
+});
+
+/** Every entry, oldest first. */
+const entries = (t: ReturnType<typeof emptyGame>) => t.run((ctx) => ctx.db.query("activityLogs").collect());
+
+test("removing an entry takes back its XP and energy, and the task can be ticked again as a new entry", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await tala.mutation(api.tasks.tick, running);
+  await tala.mutation(api.tasks.tick, { taskId: "golf-few-holes" });
+  await tala.mutation(api.tasks.remove, { entryId: (await entries(t))[0]._id });
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 55 });
+  const { lifeSkills, tasks } = (await tala.query(api.tasks.list, {}))!;
+  expect(lifeSkills.find((skill) => skill.id === "running")!.xp).toBe(0);
+  expect(lifeSkills.find((skill) => skill.id === "golf")!.xp).toBe(80);
+  expect(tasks.find((task) => task.id === "running-1km")!.done).toBe(false);
+
+  await tala.mutation(api.tasks.tick, running);
+  expect((await entries(t)).map((entry) => entry.removedAt !== undefined)).toEqual([true, false, false]);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 55 + 90 });
+});
+
+test("only the player who ticked it can remove an entry, once, and however old it is", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00+08:00"), toFake: ["Date"] });
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const luis = await newPlayer(t, "luis");
+  await tala.mutation(api.tasks.tick, running);
+  const entryId = (await entries(t))[0]._id;
+  await expect(luis.mutation(api.tasks.remove, { entryId })).rejects.toThrow("Only the player who ticked");
+  await expect(t.mutation(api.tasks.remove, { entryId })).rejects.toThrow("sign in");
+  expect((await entries(t))[0].removedAt).toBeUndefined();
+
+  vi.setSystemTime(Date.parse("2027-02-20T12:00:00+08:00"));
+  await tala.mutation(api.tasks.remove, { entryId });
+  await expect(tala.mutation(api.tasks.remove, { entryId })).rejects.toThrow("already removed");
+  expect((await tala.query(api.tasks.list, {}))!.lifeSkills[0].xp).toBe(0);
+});
+
+const at = (time: string) => vi.setSystemTime(Date.parse(`${time}+08:00`));
+/** Someone who is signed in, on Thursday 24 December at noon, with short ways to ask and do what these tests are about. */
+async function onThursday() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  at("2026-12-24T12:00:00");
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const tick = (taskId: string) => tala.mutation(api.tasks.tick, { taskId });
+  const view = async (id: string) => (await tala.query(api.tasks.list, {}))!.tasks.find((task) => task.id === id)!;
+  const has = async () => {
+    const { energy } = (await tala.query(api.players.me, {}))!;
+    return { energy, running: (await tala.query(api.tasks.list, {}))!.lifeSkills.find((skill) => skill.id === "running")!.xp };
+  };
+  const remove = (entryId: Awaited<ReturnType<typeof entries>>[number]["_id"]) => tala.mutation(api.tasks.remove, { entryId });
+  return { t, tala, tick, view, has, remove };
+}
+const xpOf = (id: string) => findTask(id)!.xp;
+
+test("every task in content/skills/ is sent with what the economy file says it pays", async () => {
+  const { tala } = await onThursday();
+  const { tasks } = (await tala.query(api.tasks.list, {}))!;
+  expect(Object.fromEntries(tasks.map(({ id, xp, energy }) => [id, { xp, energy }]))).toEqual(economy.taskRewards);
+});
+
+test("a task opens at its level in that skill, and is sent with that level until then", async () => {
+  const { t, tick, view } = await onThursday();
+  expect(await view("running-5km")).toMatchObject({ locked: true, opensAtLevel: 10, whyNot: "This opens at Running level 10. You are at level 1." });
+  await expect(tick("running-5km")).rejects.toThrow("opens at Running level 10");
+  await setTotalLevel(t, "tala", 4 + 10); // level 10 in running, 1 in the others
+  expect(await view("running-5km")).toMatchObject({ locked: false });
+  expect((await view("running-5km")).whyNot).toBeUndefined();
+  await expect(tick("golf-18-holes")).rejects.toThrow("opens at Golf level 11");
+  await tick("running-5km");
+});
+
+test("a tick stays when removing another one lowers the level again", async () => {
+  const { t, tick, view, remove } = await onThursday();
+  await tick("running-stretch");
+  await tick("running-1km"); // 75 XP is level 2
+  await setTotalLevel(t, "tala", 4 + 3); // just level 3
+  await tick("running-2km");
+  await remove((await entries(t))[0]._id);
+  expect(await view("running-2km")).toMatchObject({ done: true });
+  await setTotalLevel(t, "tala", 4 + 1);
+  expect(await view("running-2km")).toMatchObject({ done: true, locked: true });
+});
+
+test("a bigger task takes the place of a smaller one that day: the difference in XP, no more energy, and one entry", async () => {
+  const { t, tala, tick, view, has, remove } = await onThursday();
+  const luis = await newPlayer(t, "luis");
+  await setTotalLevel(t, "tala", 4 + 10);
+  const before = await has();
+  await tick("running-1km");
+  const [{ _id: entryId }] = await entries(t);
+  await luis.mutation(api.objections.object, { entryId, reason: "You were at home." });
+  expect(await view("running-3km")).toMatchObject({ done: false, tickedInstead: "running-1km" });
+
+  at("2026-12-24T18:00:00");
+  for (const taskId of ["running-3km", "running-5km"]) await tick(taskId);
+  expect(await has()).toEqual({ energy: before.energy + 90, running: before.running + xpOf("running-5km") });
+  // The same entry, now about the bigger run, and the objection still stands.
+  const feed = (await luis.query(api.feed.latest, {}))!;
+  expect(feed).toMatchObject([{ id: entryId, task: "Ran 5 km", xp: xpOf("running-5km"), energy: 90, removed: false, changedAt: Date.now() }]);
+  expect(feed[0].objections).toHaveLength(1);
+  expect(await tala.query(api.disputed.mine, {})).toMatchObject({ disputed: 1, counted: 1 });
+
+  // The smaller ones are not done, and cannot be ticked any more.
+  const small = await view("running-1km");
+  expect(small).toMatchObject({ done: false, tickedInstead: "running-5km", whyNot: 'You already ticked "Ran 5 km" that day. Only the biggest one counts.' });
+  await expect(tick("running-1km")).rejects.toThrow("Only the biggest one counts");
+  await expect(tick("running-5km")).rejects.toThrow("already ticked");
+
+  await remove(entryId);
+  expect(await has()).toEqual(before);
+});
+
+test("different activities add up", async () => {
+  const { tick, has } = await onThursday();
+  await tick("running-1km");
+  await tick("running-stretch");
+  expect(await has()).toEqual({ energy: 115, running: xpOf("running-1km") + xpOf("running-stretch") });
+});
+
+/** Runs on this day and the two after it, which is what the weekly task of level 1 asks for. */
+async function threeDays({ tick }: Pick<Awaited<ReturnType<typeof onThursday>>, "tick">) {
+  await tick("running-1km");
+  await tick("running-stretch"); // the same day, so it adds no day
+  at("2026-12-25T12:00:00");
+  await tick("running-stretch");
+  at("2026-12-26T12:00:00");
+}
+
+test("a weekly task can be ticked once its days are there, and pays XP and no energy", async () => {
+  const game = await onThursday();
+  await threeDays(game);
+  await game.tick("golf-few-holes"); // another skill
+  expect(await game.view("running-week-3")).toMatchObject({ days: 3, daysDone: 2, whyNot: "This needs 3 days. You have 2 so far." });
+  await expect(game.tick("running-week-3")).rejects.toThrow("This needs 3 days. You have 2 so far.");
+  await game.tick("running-1km");
+  const before = await game.has();
+  await game.tick("running-week-3");
+  expect(await game.has()).toEqual({ energy: before.energy, running: before.running + xpOf("running-week-3") });
+  expect(await game.view("running-week-3")).toMatchObject({ done: true, daysDone: 3 });
+  await expect(game.tick("running-week-3")).rejects.toThrow("already ticked");
+  expect(await game.view("running-month-12")).toMatchObject({ done: false, daysDone: 3 });
+});
+
+test("a weekly task goes when removing a daily one leaves too few days, and the player is told first", async () => {
+  const game = await onThursday();
+  await threeDays(game);
+  await game.tick("running-1km");
+  await game.tick("running-week-3");
+  const [run, stretch] = await entries(game.t);
+  const effects = (entryId: typeof run._id) => game.tala.query(api.tasks.removalEffects, { entryId });
+
+  // Thursday still counts without the run, because of the stretch.
+  expect((await effects(run._id))!.alsoRemoves).toBeUndefined();
+  await game.remove(run._id);
+  expect(await game.view("running-week-3")).toMatchObject({ done: true });
+
+  expect((await effects(stretch._id))!.alsoRemoves).toEqual([{ task: "Running on 3 days this week", xp: xpOf("running-week-3") }]);
+  const before = await game.has();
+  await game.remove(stretch._id);
+  expect((await game.has()).running).toBe(before.running - xpOf("running-stretch") - xpOf("running-week-3"));
+  expect(await game.view("running-week-3")).toMatchObject({ done: false, daysDone: 2 });
+  expect((await entries(game.t)).filter((entry) => entry.removedAt === undefined).map((entry) => entry.taskId)).toEqual(["running-stretch", "running-1km"]);
+});
+
+test("removing a weekly entry gives back only its XP, and leaves the days alone", async () => {
+  const game = await onThursday();
+  await threeDays(game);
+  await game.tick("running-1km");
+  const before = await game.has();
+  await game.tick("running-week-3");
+  await game.remove((await entries(game.t)).at(-1)!._id);
+  expect(await game.has()).toEqual(before);
+  expect(await game.view("running-week-3")).toMatchObject({ done: false, daysDone: 3 });
+});
+
+test("a tick of a task that left the game stays in the log with its XP, and can still be removed", async () => {
+  const { t, tala, tick, has, remove } = await onThursday();
+  await tick("running-1km");
+  const [{ _id }] = await entries(t);
+  await t.run((ctx) => ctx.db.patch(_id, { taskId: "sample-running", energy: 90 }));
+  expect(TASKS.some((task) => task.id === "sample-running")).toBe(false);
+  expect(await tala.query(api.feed.latest, {})).toMatchObject([{ task: "A task that is no longer in the game", xp: 50 }]);
+  await tick("running-1km");
+  await remove(_id);
+  expect(await has()).toEqual({ energy: 90, running: 50 });
+});
+
+/** The quest in the list, by id. */
+const questOf = async (tala: Awaited<ReturnType<typeof onThursday>>["tala"], id: string) =>
+  (await tala.query(api.tasks.list, {}))!.quests!.find((quest) => quest.id === id)!;
+
+test("a quest pays its XP once ever and never energy, whatever day it is and however often it is sent", async () => {
+  const { t, tala, tick, has } = await onThursday();
+  const quest = "running-first-new-route";
+  expect(await questOf(tala, quest)).toMatchObject({ label: "First run on a new route", xp: 40, done: false, locked: false });
+  await Promise.allSettled([tick(quest), tick(quest)]);
+  expect(await has()).toEqual({ energy: 0, running: 40 });
+  expect(await questOf(tala, quest)).toMatchObject({ done: true, whyNot: "You already finished this quest. It can only be done once." });
+  for (const time of ["2026-12-25", "2026-12-28", "2027-01-01", "2027-06-01"]) {
+    at(`${time}T12:00:00`);
+    expect((await questOf(tala, quest)).done).toBe(true);
+    await expect(tick(quest)).rejects.toThrow("only be done once");
+  }
+  expect(await entries(t)).toMatchObject([{ taskId: quest, rhythm: "once", period: "once", xp: 40, energy: 0 }]);
+});
+
+test("the list sends every quest with what the economy file says it pays, and no energy", async () => {
+  const { tala } = await onThursday();
+  const quests = (await tala.query(api.tasks.list, {}))!.quests!;
+  expect(Object.fromEntries(quests.map(({ id, xp }) => [id, xp]))).toEqual(economy.questRewards);
+  expect(quests.some((quest) => "energy" in quest)).toBe(false);
+});
+
+test("a quest opens at its level in that skill", async () => {
+  const { t, tala, tick } = await onThursday();
+  const quest = "running-first-with-somebody";
+  expect(await questOf(tala, quest)).toMatchObject({ locked: true, whyNot: "This opens at Running level 8. You are at level 1." });
+  await expect(tick(quest)).rejects.toThrow("opens at Running level 8");
+  await setTotalLevel(t, "tala", 4 + 8);
+  await tick(quest);
+  expect(await questOf(tala, quest)).toMatchObject({ locked: false, done: true });
+});
+
+test("a quest can be the same outing as a task, and is not a day for a weekly one", async () => {
+  const { tala, tick, has } = await onThursday();
+  await tick("running-first-new-route");
+  await expect(tick("running-week-3")).rejects.toThrow("You have 0 so far");
+  await tick("running-1km");
+  expect(await has()).toEqual({ energy: 90, running: 40 + 50 });
+  expect((await questOf(tala, "running-first-new-route")).done).toBe(true);
+});
+
+test("a removed quest gives its XP back and opens again, and a task that is removed leaves it alone", async () => {
+  const { t, tala, tick, has, remove } = await onThursday();
+  await tick("running-first-new-route");
+  await tick("running-1km");
+  const [quest, run] = await entries(t);
+  await remove(run._id);
+  expect(await has()).toEqual({ energy: 0, running: 40 });
+  expect(await tala.query(api.tasks.removalEffects, { entryId: quest._id })).toEqual({ closes: null, locks: [], stopsEggs: [] });
+  at("2027-02-01T12:00:00");
+  await remove(quest._id);
+  expect(await has()).toEqual({ energy: 0, running: 0 });
+  expect((await questOf(tala, "running-first-new-route")).done).toBe(false);
+  await tick("running-first-new-route");
+  expect(await has()).toEqual({ energy: 0, running: 40 });
+});
+
+test("a weekly task opens again on Monday and a monthly one on the 1st (#89)", async () => {
+  const { t, tick, view } = await onThursday(); // 24 December
+  await t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").first())!;
+    for (let date = 10; date <= 23; date++) {
+      const day = `2026-12-${date}`;
+      const log = { taskId: "running-1km", lifeSkillId: "running", rhythm: "daily", day, period: day, xp: 50, energy: 90 } as const;
+      await ctx.db.insert("activityLogs", { ...log, playerId: player._id, loggedAt: Date.parse(day) });
+    }
+  });
+  await tick("running-week-3"); // Monday 21 to Wednesday 23
+  await tick("running-month-12");
+  at("2026-12-28T02:59:00"); // still Sunday: the day starts at 03:00
+  expect([(await view("running-week-3")).done, (await view("running-month-12")).done]).toEqual([true, true]);
+  at("2026-12-28T03:01:00");
+  expect([(await view("running-week-3")).done, (await view("running-month-12")).done]).toEqual([false, true]);
+  at("2027-01-01T02:59:00");
+  expect((await view("running-month-12")).done).toBe(true);
+  at("2027-01-01T03:01:00");
+  expect((await view("running-month-12")).done).toBe(false);
+});
+
+test("no quest has the id of a task", () => {
+  expect(QUESTS.filter((quest) => findTask(quest.id))).toEqual([]);
+});

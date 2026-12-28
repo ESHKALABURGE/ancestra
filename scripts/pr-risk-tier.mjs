@@ -33,16 +33,33 @@ export function extractDoneWhen(body) {
   return m ? m[1].trim() : "";
 }
 
-export function extractIssueNumbers(text) {
-  if (!text) return [];
+export const EXPLICIT_LINK_CLAUSE_RE =
+  /\b(?:settles?|part\s+of|closes?|fixes?|resolves?)\b\s*:?\s*((?:#\d+(?:\s*(?:,|&|\/|\band\b)\s*)?)+)/gi;
+
+export function extractSettledIssueNumbers(title, body, selfPrNum = 0) {
   const nums = new Set();
-  const re = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
+  const titleRe = /(?:^|[^A-Za-z0-9_/])#(\d+)\b/g;
   let m;
-  while ((m = re.exec(text)) !== null) {
+  while ((m = titleRe.exec(String(title || ""))) !== null) {
     const n = Number(m[1]);
-    if (Number.isInteger(n) && n > 0) nums.add(n);
+    if (Number.isInteger(n) && n > 0 && n !== selfPrNum) nums.add(n);
+  }
+  const clauseRe = new RegExp(EXPLICIT_LINK_CLAUSE_RE.source, "gi");
+  let clause;
+  while ((clause = clauseRe.exec(String(body || ""))) !== null) {
+    const numRe = /#(\d+)\b/g;
+    let nm;
+    while ((nm = numRe.exec(clause[1])) !== null) {
+      const n = Number(nm[1]);
+      if (Number.isInteger(n) && n > 0 && n !== selfPrNum) nums.add(n);
+    }
   }
   return [...nums].sort((a, b) => a - b);
+}
+
+export function extractIssueNumbers(text, selfPrNum = 0) {
+  if (!text) return [];
+  return extractSettledIssueNumbers("", text, selfPrNum);
 }
 
 export function parseArgs(argv) {
@@ -165,6 +182,7 @@ function isRedLaneFile(policy, file) {
 function isTeamPitchFile(policy, file) {
   const rules = policy.teamPitchPaths || [
     "DECISIONS.md",
+    "docs/decisions/",
     "docs/V1_PLAN.md",
     "docs/MEETING_AGENDA.md",
     "docs/design/",
