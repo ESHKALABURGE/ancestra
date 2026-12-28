@@ -81,6 +81,15 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
           rewards[other.id].xp >= xp,
       );
       if (better) problems.push(`economy.json: taskRewards.${task.id}: must pay more XP than "${better.id}", which opens earlier`);
+      const stronger = data.tasks.find(
+        (other) =>
+          other.rhythm === "daily" &&
+          sameBranch(other, task) &&
+          levelOf(other) < levelOf(task) &&
+          Object.hasOwn(rewards, other.id) &&
+          rewards[other.id].energy > energy,
+      );
+      if (stronger) problems.push(`economy.json: taskRewards.${task.id}: may not pay less energy than "${stronger.id}", which opens earlier`);
     }
   }
   return problems;

@@ -11,7 +11,7 @@
 - Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap; lean per-skill target = `115` Energy/skill, `6 × 115 = 690` max theoretical), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy = strong active benchmark day across multiple skills, NOT a hard earning cap), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
 - **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
@@ -21,14 +21,14 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 | Action / Setting | `content/economy.json` Key | Season 1 Value (`×5`) | Share of `500` Benchmark / Trade-off Rationale |
 | :--- | :--- | :---: | :--- |
-| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); resets to `0` daily, no welcome gift (`D-09`). Lean per-skill target `115` (`23%` of `500`) rewards doing multiple skills. |
+| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); resets to `0` daily, no welcome gift (`D-09`). What a day pays differs per skill and per task (section 3), and doing several skills pays the most. |
 | **Walk 1 tile** | `energyCosts.walkStep` | **`1` Energy** | `1` move = `1` Energy (`0` quiet steps → `10` Energy/fight on Open ground/Shallow water 10%, `5` Energy/fight in Wild growth 20%). |
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
 | **Capture boosts (up to 3, additive)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
-| **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), fitting inside a `345`-Energy 3-skill day (`3 x 115`). Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
+| **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
 | **Total-Level unlocks** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
 
@@ -36,7 +36,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, three skills earn about 200 energy on a day they play instead of 260, because an average week asks for three runs and not five. The prices are to be checked again once these tasks are agreed.
 
-- **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. That is less than 345, because nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
+- **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. Nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
 
 **Fights on a day somebody plays,** as an average over the season:
@@ -131,10 +131,10 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
 4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.9).
 5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
-6. **Harder tasks pay more XP and the same energy.** So nobody needs a hard day to be able to play. The equal energy is a **starting value**: Justin has not made up his mind on it. It is easy to change until the season starts, because every amount sits in one block of the economy file.
-7. **A full day pays 115 energy in every skill,** split over its activities. That is the amount the prices in section 1 are built on.
+6. **Harder tasks pay more XP, and as much energy or more.** A later step of a branch never pays less energy than an earlier one. The easy tasks pay enough that nobody needs a hard day to be able to play.
+7. **A full day does not pay the same in every skill.** It depends on what the tasks ask of you. Every amount sits in one block of the economy file.
 8. **Some branches count only on so many days a week,** for what the body or the wallet cannot do every day, such as one race or two matches. When the week is full the task says when it opens again. Changing the tick of a day into another task of the same branch uses no second day, and removing it, or changing it into another branch, gives the day back.
-9. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP and no more energy, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
+9. **A smaller tick that is replaced is not a removed tick.** The same entry changes to the bigger task. The player gets the difference in XP, and in energy if the bigger task pays more. Energy is never taken back by it, and no region ever closes (`D-68`). An objection to it stays. A smaller task cannot be ticked after a bigger one.
 
 ### 3.2 Running
 
@@ -226,7 +226,7 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned" is the time you chose yourself, whatever that is. "No phone before" means the last 30 minutes.
 - **Food:** what you ate over the day, whoever made it, but not the meal you tick under Cook that day (section 3.9). A proper meal is one that fills you, not a snack.
 - **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 12,000 steps,** so nobody has to overdo it.
-- Tick the tasks with "no" at the end of your day. Tick the plain one earlier if you want the energy first, because the energy is the same.
+- Tick the tasks with "no" at the end of your day. Tick the plain one earlier if you want the energy first. If the harder one pays more, you get the rest when you change it.
 
 ### 3.6 Cooking
 
@@ -387,7 +387,7 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | Who | How it works for them |
 | :--- | :--- |
 | Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
-| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays its full energy share. Treadmills and simulators count. Every quest of the two can be done without a real court or course too. |
+| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays energy as well. Treadmills and simulators count. Every quest of the two can be done without a real court or course too. |
 | Living alone | "For two **or two meals**". If you cook everything yourself, tick one meal under Cook and another one under Food. In the quests, somebody can come along on the phone, and you can bring a meal to them. |
 | Fasting, or eating once a day | One proper meal is enough, at any hour: before dawn, or after sunset. If you eat only one meal and cook it yourself, tick it in one of the two skills. Water after sunset counts for the day it falls in. |
 | Injured, ill or on a rest day | Practice at home counts, and one muscle group you can still train does too. There are no streaks. A missed day costs that day and nothing more. |
@@ -438,11 +438,11 @@ The computer played 900 seasons for each level below and 300 for each day someth
 ### 3.12 Checked for abuse
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
-- **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They do pay the full energy, which is the price of rule 6.
+- **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They pay enough energy to play, which is the price of rule 6.
 - **A little of everything:** only the small home tasks of five skills, every single day: the wall, putting, a meal for tomorrow, push-ups, pull-ups and Survival. It pays about 305 energy and opens region 3 around day 27. Three skills done seriously get there around day 50, so five easy habits every day are still quick, but nobody misses a day in this check. The first practice step of golf and tennis can be done at home in a few minutes, so it keeps the XP it has in the game today (45 and 35). Putting every day brings golf to level 41 after 90 days, below an average golfer's 46.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
-- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 

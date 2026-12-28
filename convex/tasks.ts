@@ -66,7 +66,7 @@ export type TaskView = PaidTask & {
   daysDone?: number;
   /** For a task with `perWeek`: on how many days of this week its branch counts already, today included. */
   usedThisWeek?: number;
-  /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP. */
+  /** The other task of this activity that is ticked today. A bigger one takes its place, for the difference in XP and energy. */
   tickedInstead?: string;
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
   whyNot?: string;
@@ -118,7 +118,7 @@ export const list = query({
 /**
  * Ticks a task or a quest. The browser only says which one; what it pays is decided here.
  * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
- * objections, and nothing is removed: the player gets the difference in XP and no more energy.
+ * objections, and nothing is removed: the player gets the difference in XP, and in energy if the bigger one pays more.
  * A quest pays its XP once ever. It may be the same outing as a task, and does not count as a day for a weekly one.
  */
 export const tick = mutation({
@@ -145,7 +145,11 @@ export const tick = mutation({
     if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + moreXp });
     else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
     if (other) {
-      await ctx.db.patch(other._id, { taskId, xp, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
+      // In another branch a bigger task may pay less energy. What the player has may be spent, so nothing is taken back.
+      const moreEnergy = Math.max(0, energy - other.energy);
+      await ctx.db.patch(player._id, { energy: player.energy + moreEnergy });
+      await recordEnergy(ctx, player, { earned: moreEnergy });
+      await ctx.db.patch(other._id, { taskId, xp, energy: other.energy + moreEnergy, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
       return;
     }
     const period = periodOf(day, rhythm, ROLLOVER);

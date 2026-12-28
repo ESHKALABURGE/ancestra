@@ -15,8 +15,10 @@ summary: Strength joins as the sixth real-life skill, and the tasks of the other
 - **Every skill has one goal for three months:** a first half marathon, a first best-of-three match, a first full round of golf with a score, a week with water, sleep, food and steps on 5 days, a dinner from scratch for your people, and a month with 12 workouts. The goal is the last quest of the skill. It opens at level 42, in week 10 or 11 of average weeks.
 - **Strength is the sixth skill,** with weights or your own body, at a gym or at home. A workout comes in three sizes and you tick one a day: full body pays most, then a push, pull or leg day, then one muscle group. Push-ups and pull-ups are separate. Nobody writes down kilos, sets or repetitions.
 - **Every step of an activity asks for more than the one before it.** New kinds of tasks are new activities. What was only different, and not harder, is gone: intervals, a new recipe, a dish from another country, two matches in a day. So are stretching, strength exercises in Running, cleaning the kitchen and "no sweets".
+- **Some things count only on so many days a week,** such as one race or two matches. A goal can also ask for something certain, such as 8 hours of sleep on 5 days.
+- **Energy may differ per step.** A harder step pays as much energy as an easier one of its branch, or more. This replaces "the same energy" and "115 in every skill".
 - **Rest never costs XP.** Running, tennis, golf and strength have weekly goals up to 5 days, not 6.
-- **Everyone's total level starts at 6,** and can reach 594. The levels that open breeding, rare creatures and region 3 stay at 40, 60 and 100. A full day still pays 115 energy in every skill.
+- **Everyone's total level starts at 6,** and can reach 594. The levels that open breeding, rare creatures and region 3 stay at 40, 60 and 100.
 - **Nobody loses anything.** An entry of a task that is gone keeps its XP and energy, and can still be removed.
 
 The tasks and the balance check are in `docs/design/economy.md` section 3.

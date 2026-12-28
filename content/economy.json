@@ -5,11 +5,9 @@
     "multiplier": 5,
     "dailyEnergyCap": null,
     "typicalActiveDayBenchmark": 500,
-    "leanPerSkillDailyTarget": 115,
-    "maxSixSkillDailyEnergy": 690,
     "morningResetEnergy": 0,
     "newAccountOneTimeWelcomeEnergy": 0,
-    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills."
+    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). What a day pays differs per skill and per task, so playing heavily requires multiple real-life skills."
   },
   "energyCosts": {
     "walkStep": 1,
@@ -32,7 +30,7 @@
     "attemptsPerDayBeforeFirstWin": null,
     "attemptsPerDayAfterFirstWin": 1,
     "targetGoodTeamWinRate": "1 in 3",
-    "notes": "Paid on entry win or lose (D-63, D-81); unlimited paid tries before first win and 1 attempt/day after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start (1,1/1,1) to Boss map (region-2 0,1/0,1, main entrance 7,7 to boss tile 7,5 = 2 steps): 3 pre-kill tries = 20 fast travel (4 maps x 5) + 225 entry (3 x 75) + 6 minimum approach steps (3 x 2 from main entrance 7,7) = 251 Energy (up to 265 if random loss wake-ups land on side entrances 7-9 steps away), fitting comfortably inside a 345-Energy 3-skill day (3 x 115). Post-kill 1/day visit = 20 fast travel + 2 approach steps + 75 entry = 97 Energy (~19% of 500 benchmark)."
+    "notes": "Paid on entry win or lose (D-63, D-81); unlimited paid tries before first win and 1 attempt/day after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start (1,1/1,1) to Boss map (region-2 0,1/0,1, main entrance 7,7 to boss tile 7,5 = 2 steps): 3 pre-kill tries = 20 fast travel (4 maps x 5) + 225 entry (3 x 75) + 6 minimum approach steps (3 x 2 from main entrance 7,7) = 251 Energy (up to 265 if random loss wake-ups land on side entrances 7-9 steps away), about half of the 500 benchmark. Post-kill 1/day visit = 20 fast travel + 2 approach steps + 75 entry = 97 Energy (~19% of 500 benchmark)."
   },
   "taskRewards": {
     "running-1km": { "xp": 105, "energy": 115 },

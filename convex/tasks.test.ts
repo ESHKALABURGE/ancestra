@@ -35,9 +35,10 @@ test("there is no daily cap: every different activity pays (D-59)", async () => 
   const { tasks } = (await tala.query(api.tasks.list, {}))!;
   const first = new Map(tasks.filter((x) => x.rhythm === "daily" && !x.locked).map((task) => [`${task.lifeSkillId} ${task.activity}`, task.id]));
   for (const taskId of first.values()) await tala.mutation(api.tasks.tick, { taskId });
-  const { leanPerSkillDailyTarget } = economy.energyScale;
-  expect(await tala.query(api.players.me, {})).toMatchObject({ energy: SKILLS * leanPerSkillDailyTarget });
-  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: SKILLS * leanPerSkillDailyTarget, energySpent: 0 }]);
+  const energy = [...first.values()].reduce((sum, taskId) => sum + findTask(taskId)!.energy, 0);
+  expect(first.size).toBeGreaterThan(SKILLS);
+  expect(await tala.query(api.players.me, {})).toMatchObject({ energy });
+  expect(await t.run((ctx) => ctx.db.query("playerDays").collect())).toMatchObject([{ energyEarned: energy, energySpent: 0 }]);
 });
 
 test("yesterday, an unknown task and someone signed out are all refused", async () => {
@@ -139,7 +140,7 @@ test("a tick stays when removing another one lowers the level again", async () =
   expect(await view("cooking-one-pan")).toMatchObject({ done: true, locked: true });
 });
 
-test("a bigger task takes the place of a smaller one that day: the difference in XP, no more energy, and one entry", async () => {
+test("a bigger task takes the place of a smaller one that day: the difference in XP and energy, and one entry", async () => {
   const { t, tala, tick, view, has, remove } = await onThursday();
   const luis = await newPlayer(t, "luis");
   await setTotalLevel(t, "tala", SKILLS - 1 + 14);
@@ -151,10 +152,10 @@ test("a bigger task takes the place of a smaller one that day: the difference in
 
   at("2026-12-24T18:00:00");
   for (const taskId of ["running-3km", "running-5km"]) await tick(taskId);
-  expect(await has()).toEqual({ energy: before.energy + energyOf("running-1km"), running: before.running + xpOf("running-5km") });
+  expect(await has()).toEqual({ energy: before.energy + energyOf("running-5km"), running: before.running + xpOf("running-5km") });
   // The same entry, now about the bigger run, and the objection still stands.
   const feed = (await luis.query(api.feed.latest, {}))!;
-  expect(feed).toMatchObject([{ id: entryId, task: "Ran 5 km", xp: xpOf("running-5km"), energy: energyOf("running-1km"), removed: false, changedAt: Date.now() }]);
+  expect(feed).toMatchObject([{ id: entryId, task: "Ran 5 km", xp: xpOf("running-5km"), energy: energyOf("running-5km"), removed: false, changedAt: Date.now() }]);
   expect(feed[0].objections).toHaveLength(1);
   expect(await tala.query(api.disputed.mine, {})).toMatchObject({ disputed: 1, counted: 1 });
 
@@ -172,7 +173,7 @@ test("different activities add up", async () => {
   const { tick, has } = await onThursday();
   await tick("cooking-simple");
   await tick("cooking-tomorrow");
-  expect(await has("cooking")).toEqual({ energy: 115, cooking: xpOf("cooking-simple") + xpOf("cooking-tomorrow") });
+  expect(await has("cooking")).toEqual({ energy: energyOf("cooking-simple") + energyOf("cooking-tomorrow"), cooking: xpOf("cooking-simple") + xpOf("cooking-tomorrow") });
 });
 
 /** Cooks on this day and the two after it, which is what the weekly task of level 1 asks for. */

@@ -78,6 +78,13 @@ describe("the rules for tasks", () => {
     expect(problems([task("a", { counts: ["a"] })])).toEqual(['skills/running.json: task "a": only a weekly or monthly task can have counts']);
   });
 
+  test("a later step of a branch may pay more energy and never less, and another branch may differ", () => {
+    const tasks = [task("a", { branch: "Distance" }), task("a2", { branch: "Distance", opensAtLevel: 5 }), task("race", { branch: "Race", opensAtLevel: 9 })];
+    const pay = (step: number) => ({ a: { xp: 10, energy: 60 }, a2: { xp: 20, energy: step }, race: { xp: 30, energy: 40 } });
+    for (const right of [60, 75]) expect(problems(tasks, pay(right))).toEqual([]);
+    expect(problems(tasks, pay(55))).toEqual(['economy.json: taskRewards.a2: may not pay less energy than "a", which opens earlier']);
+  });
+
   test("weekly and monthly tasks pay no energy, and a later one may pay less XP", () => {
     const d = { d: { xp: 1, energy: 1 } };
     const tasks = [task("d"), task("m1", { rhythm: "monthly", days: 12 }), task("m2", { rhythm: "monthly", days: 18, opensAtLevel: 18 })];
@@ -140,17 +147,5 @@ describe("the six real skills", () => {
       expect([split[step], muscle[step]].map((one) => one.opensAtLevel)).toEqual([task.opensAtLevel, task.opensAtLevel]);
       expect(xp(task) > xp(split[step]) && xp(split[step]) > xp(muscle[step]), task.id).toBe(true);
     });
-  });
-
-  test("a full day pays the same energy in every one, at level 1 and at level 99", () => {
-    const fullDay = (file: LifeSkillFile, level: number) => {
-      const best = new Map<string, number>();
-      for (const task of file.tasks) {
-        if (task.rhythm !== "daily" || (task.opensAtLevel ?? 1) > level) continue;
-        best.set(task.activity, Math.max(best.get(task.activity) ?? 0, economy.taskRewards[task.id].energy));
-      }
-      return [...best.values()].reduce((sum, energy) => sum + energy, 0);
-    };
-    for (const file of files) for (const level of [1, 99]) expect(fullDay(file, level), file.id).toBe(economy.energyScale.leanPerSkillDailyTarget);
   });
 });
