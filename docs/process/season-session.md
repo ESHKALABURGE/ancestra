@@ -56,7 +56,7 @@ Everything that stays the same is filled in: the classes, 150 empty places for s
 
 **Step 5. The wild creatures and the boss.** The boss fits the public limits in `docs/design/battle.md` section 3.5.
 
-**Step 6. Check everything but the fights.** Do this after each step above too. It takes a few seconds.
+**Step 6. Check everything but the fights.** Do this after each step above too. It takes a few seconds. Rules about something you have not written yet fail until then; `hidden-combinations` does so until step 8.
 
 ```bash
 npm run season read ~/season-secret
