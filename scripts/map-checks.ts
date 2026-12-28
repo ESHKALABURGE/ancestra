@@ -110,7 +110,7 @@ export function safePathProblems(regions: { path: string; data: Region }[]): str
   const world = regions.map(({ data }) => data);
   if (!findRegion(world, START_MAP.region)) return [];
   const pathOf = ({ region }: Position) => regions.find(({ data }) => sameCell(data.cell, region))!.path;
-  const rules = { world, isOpen: () => true, settings: { movesPerEnergy: 1, quietMovesAfterFight: 0, runAwayMoves: 1 } };
+  const rules = { world, isOpen: () => true, settings: { stepEnergy: 0, quietMovesAfterFight: 0, runAwayEnergy: 0 } };
 
   const key = (at: Position) => `${mapKey(at)}/${at.tile.x},${at.tile.y}`;
   const start: Position = { ...START_MAP, tile: findMap(world, START_MAP).entrance };
@@ -119,7 +119,7 @@ export function safePathProblems(regions: { path: string; data: Region }[]): str
   const problems = new Map<string, string>();
   for (const at of queue) {
     for (const direction of DIRECTIONS) {
-      const step = takeStep({ position: at, energy: 0, movesLeft: 1, quietMovesLeft: 0 }, direction, rules, () => 0);
+      const step = takeStep({ position: at, energy: 0, quietMovesLeft: 0 }, direction, rules, () => 0);
       if (!step.ok) continue;
       const next = step.walker.position;
       if (!sameCell(next.region, at.region)) {

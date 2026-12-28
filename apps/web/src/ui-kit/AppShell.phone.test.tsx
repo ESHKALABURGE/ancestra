@@ -1,5 +1,6 @@
 // Phone pass of the app frame (#169, screens.md §3): persistent dock, World as the raised
-// centre button, compact header with Energy, bell and avatar.
+// centre button, compact single-line header with Energy, Total Level ("Lv N"), sound toggle,
+// bell and avatar.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { APP_MENU, AppShell, FEATURED_DESTINATION, NavBar, StatusBar, breakpoints } from "./index";
@@ -41,6 +42,7 @@ describe("phone breakpoint", () => {
     const outside = kitCss.replace(phone, "");
     expect(outside).not.toContain("anc-nav__button--featured");
     expect(outside).not.toContain(".anc-status__level");
+    expect(kitCss).not.toMatch(/\.anc-status__level[^{]*\{[^}]*display:\s*none/);
   });
 });
 
@@ -56,9 +58,10 @@ describe("phone frame: header and dock stay on screen", () => {
     expect(rule(kitCss, ".anc-nav")).not.toContain("sticky");
   });
 
-  test("the last content row clears the raised World button; focus mode keeps the safe area", () => {
+  test("the last content row clears the raised World button; focus mode keeps the safe area and fullBleed stays edge-to-edge", () => {
     expect(rule(phone, ".anc-frame__main")).toContain("padding-bottom: calc(var(--anc-space-md) + var(--anc-tap) / 2)");
     expect(rule(phone, ".anc-frame--focus .anc-frame__main")).toContain("env(safe-area-inset-bottom");
+    expect(rule(phone, ".anc-frame--full-bleed .anc-frame__main")).toContain("padding: 0");
   });
 
   test("dock and header buttons react to taps at once, without the grey tap flash", () => {
@@ -109,17 +112,19 @@ describe("phone dock: World is the signature centre button", () => {
   });
 });
 
-describe("phone header: Energy, bell and avatar only", () => {
+describe("phone header: Energy, Total Level, sound toggle, bell and avatar on one line", () => {
   test("Energy carries a pixel icon so the number reads without its word", () => {
     const out = renderToStaticMarkup(<StatusBar energy={40} />);
     expect(out).toMatch(/anc-badge--energy"><svg class="anc-icon" width="12" height="12"/);
   });
 
-  test("Total Level is tagged so phone can drop it, and phone does", () => {
-    expect(renderToStaticMarkup(<StatusBar totalLevel={12} />)).toContain(
-      'class="anc-badge anc-badge--level anc-status__level"',
-    );
-    expect(rule(phone, ".anc-status__level")).toContain("display: none");
+  test("Total Level stays visible on phone in compact Lv form while keeping Total accessible", () => {
+    const out = renderToStaticMarkup(<StatusBar totalLevel={12} />);
+    expect(out).toContain('class="anc-badge anc-badge--level anc-status__level"');
+    expect(out).toContain('<span class="anc-status__label">Total </span>Lv');
+    expect(out).toContain('<span class="anc-status__num">12</span>');
+    expect(rule(phone, ".anc-status__level")).not.toContain("display: none");
+    expect(phone).not.toMatch(/\.anc-status__level[^{]*\{[^}]*display:\s*none/);
   });
 
   test("words hidden on phone stay readable to screen readers", () => {
@@ -129,9 +134,11 @@ describe("phone header: Energy, bell and avatar only", () => {
     expect(kitCss).not.toMatch(/anc-status__label[^{]*\{[^}]*display: none/);
   });
 
-  test("the header strip stays on one line and long titles shorten with an ellipsis", () => {
+  test("the header strip stays on one compact line at 375px and long titles shorten with an ellipsis", () => {
+    expect(rule(phone, ".anc-frame__header")).toContain("flex-wrap: nowrap");
     expect(rule(phone, ".anc-status")).toContain("flex-wrap: nowrap");
     expect(rule(phone, ".anc-frame__status")).toContain("flex: none");
+    expect(rule(phone, ".anc-status .anc-badge")).toContain("font-size: 0.72rem");
     const title = rule(kitCss, ".anc-frame__title");
     expect(title).toContain("text-overflow: ellipsis");
     expect(title).toContain("min-width: 0");

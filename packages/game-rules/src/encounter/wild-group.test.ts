@@ -226,6 +226,31 @@ describe("rare skills (D-28)", () => {
     expect(blueEyes({ ...settings, rareSkillChance: 0.1 })).toBeCloseTo(0.1, 1);
     expect(blueEyes({ ...settings, rareSkillChance: 1 })).toBe(1);
   });
+
+  test("with no chance of one, the same seed gives the same group with an ordinary skill of the same class and part instead", () => {
+    const all = { ...table, exGenes: 2, rareSkillIds: RARE_SKILL_IDS };
+    const withRares = manyGroups(all, often);
+    const without = manyGroups(all, { ...often, rareSkillChance: 0 });
+    let swapped = 0;
+    withRares.forEach((group, seed) => {
+      expect(without[seed]).toHaveLength(group.length);
+      group.forEach((creature, index) => {
+        const other = without[seed][index];
+        expect(other.style).toBe(creature.style);
+        for (const part of BODY_PARTS) {
+          const [was, is] = [creature, other].map((one) => skillById.get(one.genes[part].skillId)!);
+          expect(is.rare).toBe(false);
+          expect(other.genes[part].ex).toBe(creature.genes[part].ex);
+          if (!was.rare) expect(is.id).toBe(was.id);
+          else {
+            swapped += 1;
+            expect([is.classId, is.part]).toEqual([was.classId, was.part]);
+          }
+        }
+      });
+    });
+    expect(swapped).toBeGreaterThan(0);
+  });
 });
 
 describe("the same seed gives the same group (battle.md 2.2)", () => {
@@ -366,26 +391,19 @@ describe("a table that cannot be used is refused with a plain error", () => {
       ...creatureClass,
       skills: creatureClass.skills.filter((skill) => !(skill.classId === "placeholder-red" && skill.part === "tail")),
     }));
-    refuses({}, "lists the class placeholder-red, which has no skill it can use for the tail.", noRedTail);
+    refuses({}, "lists the class placeholder-red, which has no ordinary skill it can use for the tail.", noRedTail);
   });
 
-  test("a part whose only skill is rare needs the table to allow it", () => {
+  test("a part whose only skill is rare, even when the table allows it: a player below the level could not meet it", () => {
     const onlyRareGreenTail = classes.map((creatureClass) => ({
       ...creatureClass,
       skills: creatureClass.skills.filter(
         (skill) => !(skill.classId === "placeholder-green" && skill.part === "tail" && !skill.rare),
       ),
     }));
-    refuses({}, "which has no skill it can use for the tail.", onlyRareGreenTail);
-
-    // Once the table allows it, every green tail carries it, whatever the chance of a rare skill.
-    const allowed = { ...table, rareSkillIds: ["placeholder-green-tail-3"] };
-    const never: WildGroupSettings = { mixedPartChance: 0, rareSkillChance: 0 };
-    for (let seed = 0; seed < 200; seed += 1) {
-      for (const creature of makeWildGroup(allowed, onlyRareGreenTail, never, seededRandom(seed))) {
-        if (creature.style === "erratic") expect(creature.genes.tail.skillId).toBe("placeholder-green-tail-3");
-      }
-    }
+    refuses({}, "which has no ordinary skill it can use for the tail.", onlyRareGreenTail);
+    const allowed = { rareSkillIds: ["placeholder-green-tail-3"] };
+    refuses(allowed, "which has no ordinary skill it can use for the tail.", onlyRareGreenTail);
   });
 });
 

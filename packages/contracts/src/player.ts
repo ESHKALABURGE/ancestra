@@ -7,17 +7,24 @@ export const playerSchema = z.object({
   /** When this player's day ends, and where they live (D-78). Chosen once. */
   resetTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   timeZone: z.string().min(1),
-  /** The player's own day that `energy` and `movesLeft` belong to, as YYYY-MM-DD. */
+  /** The player's own day that `energy` belongs to, as YYYY-MM-DD. */
   day: z.iso.date(),
   /** Can be below zero: that is energy owed (D-68). A new day clears what is left but not what is owed. */
   energy: z.number(),
-  /** Moves already paid for, and moves left before a fight can start again. */
-  movesLeft: z.number().int().min(0),
+  /** Not used any more (#372). It marks a player saved before the energy scale changed (convex/energyScale.ts). */
+  movesLeft: z.number().optional(),
+  /** Moves left before a fight can start again. */
   quietMovesLeft: z.number().int().min(0),
   position: positionSchema,
   /** Maps already visited, for fast travel (D-69). Written as "regionX,regionY/mapX,mapY". */
   visitedMaps: z.array(z.string()),
   bossesBeaten: z.array(z.string()),
+  /**
+   * Regions closed to this player for a while, because they removed a task that locked the one they stood in, and the
+   * moment each opens again (docs/design/world.md section 3.4), in milliseconds by the server's clock. Missing means
+   * none. One whose time has passed is over.
+   */
+  closedRegions: z.array(z.object({ regionId: z.string().min(1), until: z.number() })).optional(),
   /** Battle skills this player has discovered; anything else shows as "?" (D-75). */
   discovered: z.array(z.object({ skillId: z.string(), ex: z.boolean() })),
   /** The creatures in the team, one to three once the player has any (D-45). */

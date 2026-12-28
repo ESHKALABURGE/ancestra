@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { TRAVEL_ENERGY_PER_MAP, WALKING } from "../../../convex/standIns.ts";
-import { regionSchema, TILE_TYPES, type Position, type TileSymbol } from "../../contracts/src/index.ts";
-import { mapsAway } from "./travel.ts";
+import { economySchema, regionSchema, TILE_TYPES, type Position, type TileSymbol } from "../../contracts/src/index.ts";
+import { closestOpenMap, mapsAway } from "./travel.ts";
 import { DIRECTIONS, takeStep, type Direction } from "./walking.ts";
-import { mapKey } from "./worldMap.ts";
+import { mapKey, START_MAP } from "./worldMap.ts";
 
+const prices = economySchema.parse(JSON.parse(readFileSync("content/economy.json", "utf8"))).energyCosts;
+const WALKING = { stepEnergy: prices.walkStep, runAwayEnergy: prices.runAway, quietMovesAfterFight: 0 };
 const world = ["region-1", "region-2", "locked-region"].map((id) =>
   regionSchema.parse(JSON.parse(readFileSync(`content/regions/${id}.json`, "utf8"))),
 );
@@ -22,7 +23,27 @@ test("distance is counted in maps, through the crossing, and never into a locked
   expect(mapsAway({ region: { x: 1, y: 1 }, map: { x: 0, y: 0 } }, world, isOpen).get("0,1/2,0")).toBe(2);
 });
 
-test("with the stand-in amounts, travelling is cheaper than walking from every tile to every map", () => {
+test("a player in a region that locks is sent straight over the border to the closest open map", () => {
+  const locked = world.find((region) => !isOpen(region))!;
+  // Region 3 is above region 2, and they join in the middle.
+  for (const { map } of locked.maps) {
+    const to = closestOpenMap({ region: locked.cell, map }, world, isOpen);
+    expect(mapKey(to)).toBe("0,1/1,0");
+  }
+  // Between two regions equally far away, the easier one.
+  const middle = { region: { x: 1, y: 1 }, map: { x: 1, y: 1 } };
+  const between = [
+    { ...locked, id: "easy", cell: { x: 2, y: 1 } },
+    { ...locked, id: "hard", cell: { x: 0, y: 1 } },
+    { ...locked, cell: middle.region },
+  ];
+  expect(closestOpenMap(middle, between, (region) => region.id !== locked.id).region).toEqual({ x: 2, y: 1 });
+  expect(closestOpenMap(middle, [between[1], between[0], between[2]], (region) => region.id !== locked.id).region).toEqual({ x: 0, y: 1 });
+  // Cut off from everything open: back to where everyone starts.
+  expect(closestOpenMap(middle, [between[2]], isOpen)).toEqual(START_MAP);
+});
+
+test("with the economy file's prices, travelling is cheaper than walking from every tile to every map", () => {
   // Moves needed to walk from any tile to `goal`, found by spreading out from it one step at a time.
   const movesTo = (goal: Position) => {
     const key = (p: Position) => `${mapKey(p)}/${p.tile.x},${p.tile.y}`;
@@ -30,7 +51,7 @@ test("with the stand-in amounts, travelling is cheaper than walking from every t
     const queue = [goal];
     for (const position of queue) {
       for (const direction of DIRECTIONS) {
-        const walker = { position, energy: 1, movesLeft: 1, quietMovesLeft: 1 };
+        const walker = { position, energy: 1, quietMovesLeft: 1 };
         const step = takeStep(walker, direction, { world, isOpen, settings: WALKING }, () => 1);
         if (!step.ok || moves.has(key(step.walker.position))) continue;
         moves.set(key(step.walker.position), moves.get(key(position))! + 1);
@@ -47,7 +68,7 @@ test("with the stand-in amounts, travelling is cheaper than walking from every t
         const distance = away.get(from.split("/").slice(0, 2).join("/"))!;
         if (distance === 0) continue;
         checked += 1;
-        if (distance * TRAVEL_ENERGY_PER_MAP * WALKING.movesPerEnergy >= moves) throw new Error(`Walking wins from ${from}`);
+        if (distance * prices.fastTravelPerMap >= moves * prices.walkStep) throw new Error(`Walking wins from ${from}`);
       }
     }
   }
@@ -65,7 +86,7 @@ test("on the real maps, a diagonal step only goes where two straight steps could
   };
   // The locked region counts as open here, so that its nine maps are checked too.
   const from = (position: Position, direction: Direction): Position | null => {
-    const step = takeStep({ position, energy: 1, movesLeft: 1, quietMovesLeft: 1 }, direction, { world, isOpen: () => true, settings: WALKING }, () => 1);
+    const step = takeStep({ position, energy: 1, quietMovesLeft: 1 }, direction, { world, isOpen: () => true, settings: WALKING }, () => 1);
     return step.ok ? step.walker.position : null;
   };
   let allowed = 0;

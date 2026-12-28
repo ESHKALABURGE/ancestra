@@ -15,19 +15,18 @@ export type Direction = keyof typeof STEP;
 export const DIRECTIONS = Object.keys(STEP) as Direction[];
 
 export interface WalkSettings {
-  /** How many moves one energy buys. They are paid for in batches (D-69). */
-  movesPerEnergy: number;
+  /** What one step costs, in energy (docs/design/world.md section 5.2). */
+  stepEnergy: number;
   /** Moves after a fight in which no new one can start. The game uses 0 (#365). */
   quietMovesAfterFight: number;
-  /** What running away costs, in moves. */
-  runAwayMoves: number;
+  /** What running away costs, in energy. */
+  runAwayEnergy: number;
 }
 
 /** The part of a player that walking changes. */
 export interface Walker {
   position: Position;
   energy: number;
-  movesLeft: number;
   quietMovesLeft: number;
 }
 
@@ -54,22 +53,10 @@ export function tilesBeside(from: Position, direction: Direction): Position[] {
   return [neighbour(from, x < 0 ? "left" : "right"), neighbour(from, y < 0 ? "up" : "down")].filter((at) => at !== null);
 }
 
-/** Pays for some moves, buying whole batches when the paid ones run out. Null if it cannot be paid. */
-export function payMoves<T extends Pick<Walker, "energy" | "movesLeft">>(
-  walker: T,
-  moves: number,
-  { movesPerEnergy }: Pick<WalkSettings, "movesPerEnergy">,
-): { walker: T; energySpent: number } | null {
-  const energySpent = Math.ceil(Math.max(0, moves - walker.movesLeft) / movesPerEnergy);
-  if (energySpent > 0 && walker.energy < energySpent) return null;
-  return {
-    walker: {
-      ...walker,
-      energy: walker.energy - energySpent,
-      movesLeft: walker.movesLeft + energySpent * movesPerEnergy - moves,
-    },
-    energySpent,
-  };
+/** Takes energy from a player. Null if they do not have that much. */
+function pay<T extends Pick<Walker, "energy">>(walker: T, energySpent: number): { walker: T; energySpent: number } | null {
+  if (walker.energy < energySpent) return null;
+  return { walker: { ...walker, energy: walker.energy - energySpent }, energySpent };
 }
 
 export type Refusal = "edge" | "not-made" | "no-crossing" | "locked" | "blocked" | "corner" | "no-energy";
@@ -125,7 +112,7 @@ export function takeStep<T extends Walker>(
   if (!position) return { ok: false, reason: "edge" };
   const reason = refusal(walker.position, position, direction, rules);
   if (reason) return { ok: false, reason };
-  const paid = payMoves(walker, 1, rules.settings);
+  const paid = pay(walker, rules.settings.stepEnergy);
   if (!paid) return { ok: false, reason: "no-energy" };
 
   const map = findMap(rules.world, position);
@@ -157,7 +144,7 @@ export function afterFight<T extends Walker>(
   { world, settings }: Omit<WorldRules, "isOpen">,
   roll: () => number = () => 0,
 ): AfterFight<T> {
-  const paid = result === "fled" ? payMoves(walker, settings.runAwayMoves, settings) : { walker, energySpent: 0 };
+  const paid = result === "fled" ? pay(walker, settings.runAwayEnergy) : { walker, energySpent: 0 };
   if (!paid) return null;
   const { position } = walker;
   const wakeUp = () => {

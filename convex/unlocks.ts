@@ -6,13 +6,17 @@ import { query, type QueryCtx } from "./_generated/server";
 import { findPlayer } from "./session";
 import { UNLOCKS, type UnlockId } from "./standIns";
 
+/** An entry a player may be about to remove. Given to the functions below, they answer as if it were already gone. */
+type Entry = Pick<Doc<"activityLogs">, "lifeSkillId" | "xp">;
+
 /** Worked out from XP every time and never saved, so losing XP locks things again by itself (D-14). */
-export async function totalLevelOf(ctx: QueryCtx, player: Doc<"players">): Promise<number> {
+export async function totalLevelOf(ctx: Pick<QueryCtx, "db">, player: Doc<"players">, without?: Entry): Promise<number> {
   const rows = await ctx.db
     .query("playerLifeSkills")
     .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))
     .collect();
-  return totalLevel(rows.map((row) => row.xp), LIFE_SKILL_IDS.length);
+  const xpOf = (row: Doc<"playerLifeSkills">) => row.xp - (row.lifeSkillId === without?.lifeSkillId ? without.xp : 0);
+  return totalLevel(rows.map(xpOf), LIFE_SKILL_IDS.length);
 }
 
 /** Whether a player has the level for an unlock now. For what simply does not happen yet, like meeting rare creatures. */
@@ -26,16 +30,27 @@ export async function requireUnlock(ctx: QueryCtx, player: Doc<"players">, id: U
   if (!(await hasUnlock(ctx, player, id))) throw new ConvexError(`${name} opens at total level ${level}.`);
 }
 
-const levelFor = (unlockId: string): number => {
+/** The total level behind an unlock a region file names. */
+export const levelFor = (unlockId: string): number => {
   if (!Object.hasOwn(UNLOCKS, unlockId)) throw new Error(`No unlock level is set for "${unlockId}"`);
   return UNLOCKS[unlockId as UnlockId].level;
 };
 
-/** Which regions this player may enter: the open ones, and gated ones once both the boss and the level are done (D-32). */
-export async function regionsOpenTo(ctx: QueryCtx, player: Doc<"players">) {
-  const level = await totalLevelOf(ctx, player);
-  return ({ access }: Region) =>
-    access.kind === "open" || (player.bossesBeaten.includes(access.bossRef) && level >= levelFor(access.unlockId));
+/** When a region this player closed to themself opens again (docs/design/world.md section 3.4). Null when it is not closed. */
+export const closedUntil = ({ id }: Region, player: Doc<"players">): number | null =>
+  player.closedRegions?.find(({ regionId, until }) => regionId === id && until > Date.now())?.until ?? null;
+
+/**
+ * Which regions this player may enter: the open ones, and gated ones once both the boss and the level are done (D-32),
+ * unless one is closed to them for a day.
+ */
+export async function regionsOpenTo(ctx: QueryCtx, player: Doc<"players">, without?: Entry) {
+  const level = await totalLevelOf(ctx, player, without);
+  return (region: Region) =>
+    region.access.kind === "open" ||
+    (player.bossesBeaten.includes(region.access.bossRef) &&
+      level >= levelFor(region.access.unlockId) &&
+      closedUntil(region, player) === null);
 }
 
 /** What a player still sees before a gated region. Null for one that was never locked. */
@@ -64,19 +79,18 @@ export async function lockedReason(ctx: QueryCtx, player: Doc<"players">, id: Un
   return (await totalLevelOf(ctx, player)) < level ? `${name} opens at total level ${level}.` : null;
 }
 
-/** A stretch of time an unlock was lost for. `until` is null while it is still lost. */
+/** A stretch of time a total level was lost for. `until` is null while it is still lost. */
 export interface LockedTime {
   from: number;
   until: number | null;
 }
 
 /**
- * Every time this player lost an unlock by removing a task, oldest first (D-68). Nothing extra is saved for this:
+ * Every time this player fell below a total level by removing a task, oldest first (D-68). Nothing extra is saved for this:
  * a tick keeps when it was made, when it was removed and the XP it gave, so the total level is replayed from those.
  * It relies on whatever removes a tick setting `removedAt` and taking its XP back in the same step.
  */
-export async function timesLocked(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<LockedTime[]> {
-  const { level } = UNLOCKS[id];
+export async function timesBelow(ctx: QueryCtx, player: Doc<"players">, level: number): Promise<LockedTime[]> {
   const rows = await ctx.db
     .query("playerLifeSkills")
     .withIndex("by_player_skill", (q) => q.eq("playerId", player._id))

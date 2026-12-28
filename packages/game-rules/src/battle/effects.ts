@@ -10,15 +10,18 @@ import type { EffectName } from "../skills";
 import { adjustedDamage, type DamageAdjustment } from "./damage";
 import { STRENGTH_MEANINGS } from "./settings";
 import {
+  DAMAGE_OVER_TIME_KINDS,
   effectOn,
   fighterOf,
   HARMFUL_EFFECTS,
   living,
   workingCopy,
+  type ActiveEffect,
   type Battle,
   type BattleEvent,
   type BattleRules,
   type BuiltInEffect,
+  type DamageOverTimeLabel,
   type DidNothingReason,
   type EffectKind,
   type Fighter,
@@ -42,11 +45,13 @@ export interface NewEffect {
   skillId: string | null;
 }
 
-/** The name on the menu (7.1) of each effect that can sit on a creature. */
-const MENU_NAMES: Record<EffectKind, EffectName> = {
+/** The name on the menu (7.1) of each effect that can sit on a creature. Burn and poison keep their own. */
+const MENU_NAMES: Record<EffectKind, EffectName | DamageOverTimeLabel> = {
   shield: "shield",
   recovery: "recovery",
   damageOverTime: "damageOverTime",
+  burn: "burn",
+  poison: "poison",
   stun: "stun",
   provoke: "provoke",
   speedUp: "speed",
@@ -94,7 +99,7 @@ export function newEffectFrom(
       // Worked out once, as it lands: the formula and every bonus, with no chance and no luck. The total is
       // shared equally between its turns (creatures.md 6.4).
       const { adjusted } = adjustedDamage({ attacker: by, target, battle, skillId: skillId ?? "", strength: effect.strength }, rules, random);
-      return { kind: "damageOverTime", size: pointsEachTurn(adjusted, effect.turns), turns: effect.turns, ...from };
+      return { kind: effect.kind ?? "damageOverTime", size: pointsEachTurn(adjusted, effect.turns), turns: effect.turns, ...from };
     }
     case "stun":
       return { kind: "stun", size: 0, turns: null, ...from };
@@ -132,7 +137,24 @@ export function canBeTargeted(fighter: Fighter): boolean {
   return !fighter.defeated && effectOn(fighter, "invisible") === undefined;
 }
 
-/** Puts an effect on a creature in a working battle. Returns true when it landed or refreshed the one already there. */
+/**
+ * The effect already on a creature that counts as the same as a new one of this kind, for the no-stacking
+ * rule (7.3). That is one of the same kind. Damage over time with no label also counts as the same as a burn
+ * or a poison, whichever of the two lands first, so a creature never carries more than two of them. If it
+ * lands on a creature that has both, it meets the stronger one.
+ */
+function sameEffectOn(fighter: Fighter, kind: EffectKind): ActiveEffect | undefined {
+  const same = effectOn(fighter, kind);
+  if (same || !DAMAGE_OVER_TIME_KINDS.includes(kind)) return same;
+  if (kind !== "damageOverTime") return effectOn(fighter, "damageOverTime");
+  const [burn, poison] = [effectOn(fighter, "burn"), effectOn(fighter, "poison")];
+  return burn && poison ? (poison.size > burn.size ? poison : burn) : (burn ?? poison);
+}
+
+/**
+ * Puts an effect on a creature in a working battle. Returns true when it landed or refreshed the one already there,
+ * and false when it did nothing, as when a stronger one is already there.
+ */
 export function landEffect(
   working: WorkingBattle,
   targetId: string,
@@ -151,6 +173,9 @@ export function landEffect(
     return false;
   };
   if (target.defeated) return nothing("targetDefeated");
+  // No stacking: a weaker one changes nothing, so a small poison can never keep a big one going (7.3, #361).
+  const existing = sameEffectOn(target, effect.kind);
+  if (existing && effect.size < existing.size) return nothing("strongerAlreadyThere");
 
   if (effect.kind === "stun") {
     // A stunned creature cannot be stunned again until it has taken a real turn.
@@ -172,15 +197,12 @@ export function landEffect(
 
   // The turn an effect lands in does not count towards its timer.
   const countsFromNextTurn = working.actorId === target.id;
-  const existing = effectOn(target, effect.kind);
   if (!existing) {
     target.effects.push({ ...effect, turnsLeft: effect.turns, countsFromNextTurn });
     events.push({ type: "effectApplied", ...from, targetId, effect: effect.kind, size: effect.size, turns: effect.turns });
   } else {
-    // No stacking: the stronger one stays and its timer restarts. With equal strength, the longer one is the stronger.
-    const newIsStronger =
-      effect.size > existing.size || (effect.size === existing.size && (effect.turns ?? 0) >= (existing.turns ?? 0));
-    const stays = newIsStronger ? effect : existing;
+    // A stronger one takes its place, and one just as strong restarts the timer, for whichever of the two is longer.
+    const stays = effect.size > existing.size || (effect.turns ?? 0) >= (existing.turns ?? 0) ? effect : existing;
     Object.assign(existing, { ...stays, turnsLeft: stays.turns, countsFromNextTurn });
     events.push({ type: "effectRefreshed", ...from, targetId, effect: stays.kind, size: stays.size, turns: stays.turns });
   }

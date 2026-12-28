@@ -1,6 +1,10 @@
+import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
+import { SoundToggleButton } from "./audio";
+
+const StatusSoundToggle = memo(SoundToggleButton);
 
 /** Shown wherever a number has not arrived yet. Never a made-up value. */
 export const MISSING_VALUE = "—";
@@ -70,10 +74,10 @@ export interface StatusBarProps {
 }
 
 /**
- * Top-right header strip (screens.md §3): Daily Energy with reset countdown, Total Level pill,
- * notifications bell, profile chip. It only shows numbers it is given; it never calculates them.
- * On phone it shrinks to Energy (icon, number, countdown), bell and avatar; Total Level lives on
- * Tasks and Profile there.
+ * Top-right header strip (screens.md §3, #169): Daily Energy with reset countdown, Total Level pill,
+ * compact sound toggle, notifications bell, and profile chip. It only shows numbers it is given;
+ * it never calculates them. On phone it compacts onto one line with Energy (icon, number, countdown),
+ * Total Level ("Lv N"), sound toggle, bell, and avatar.
  */
 export function StatusBar({
   energy,
@@ -102,8 +106,12 @@ export function StatusBar({
         </span>
       </span>
       <Badge tone="level" className="anc-status__level">
-        <span className="anc-status__label">Total Lv</span> <span className="anc-status__num">{formatCount(totalLevel)}</span>
+        <span className="anc-status__level-prefix">
+          <span className="anc-status__label">Total </span>Lv
+        </span>{" "}
+        <span className="anc-status__num">{formatCount(totalLevel)}</span>
       </Badge>
+      <StatusSoundToggle compact className="anc-status__sound" />
       <button
         type="button"
         className="anc-iconbtn"

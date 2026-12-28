@@ -1,66 +1,68 @@
-# Shared Starter UI Kit & Theme (`apps/web/src/ui-kit/`)
+# Shared Daylight Shrine UI Kit & VFX (`apps/web/src/ui-kit/`)
 
 **Owner:** Jasper (`@AcidTCell`)
 
-Shared screen pieces (page frame, cards, buttons, badges, stat bars, creature layer display, and color tokens) that Kristian, Justin, and Jason use to build plain working screens (`D-48`). Only Jasper changes visual styling here.
+Shared screen pieces (page frame, carved timber nav, parchment cards, tactile buttons, badges, stat bars, creature rig & avatar, 6-element battle VFX engine, mystery skill cards, region modifier banners, modals, form inputs, and color tokens) that all screens share (`D-48`). Only Jasper changes visual styling here.
 
-Look: Artsy #3 "Daylight Shrine & Stone" base skin (`D-82`), crisp pixel-art creatures (`D-83`). Specs: `docs/design/screens.md`, `docs/design/art-rig.md`.
+Look: Artsy #3 **"Daylight Shrine — Sunlit 16-Bit Pixel RPG"** (`D-82`), crisp pixel-art creatures (`D-83`). Specs: `docs/design/screens.md`, `docs/design/art-rig.md`.
 
 ## How to use it
 
 Import everything from the folder, never from single files:
 
 ```tsx
-import { ThemeStyles, AppShell, PageFrame, NavBar, Card, Button, Badge, StatBar, CreatureLayers } from "../ui-kit";
+import {
+  ThemeStyles,
+  AppShell,
+  PageFrame,
+  NavBar,
+  Card,
+  Button,
+  Badge,
+  ClassBadge,
+  StatBar,
+  CreatureLayers,
+  CreatureSprite,
+  CreatureAvatar,
+  SkillVfx,
+  MysterySkillCard,
+  RegionModifierBanner,
+  RpgModal,
+  RpgInput,
+  RpgSelect,
+  RpgTextarea,
+} from "../ui-kit";
 ```
 
-Mount `<ThemeStyles />` once at the top of the app. The whole signed-in app sits inside `AppShell` (see `App.tsx`):
-
-```tsx
-<AppShell
-  activeId={destination}              // "tasks" | "feed" | "world" | "team" | "pvp" | "notifications" | "profile"
-  onNavigate={setDestination}         // menu, bell and profile chip all call this with a destination id
-  status={{ energy, resetInMs, totalLevel, unreadCount, displayName }}  // from the server; any missing one shows "—"
->
-  {screenFor(destination)}
-</AppShell>
-```
-
-Wiring live data later means filling `status` from the server and swapping `screenFor`; the frame itself does not change. Pieces can also be used one by one:
-
-```tsx
-<PageFrame
-  title="Tasks"
-  status={<Badge tone="energy">Energy 40</Badge>}
-  nav={<NavBar activeId="tasks" onSelect={goTo} />}
->
-  <Card title="Running">
-    <StatBar label="Running XP" value={xp} max={nextLevelXp} tone="xp" />
-    <Button variant="primary" onClick={tick}>Tick</Button>
-  </Card>
-</PageFrame>
-```
+Mount `<ThemeStyles />` once at the top of the app. Native `input`, `select`, `textarea`, `fieldset`, and `legend` elements inside `.anc-frame`, `.anc-app`, or `.anc-page` automatically receive Daylight Shrine parchment styling.
 
 | Piece | What it is for |
 |---|---|
-| `AppShell` | The app frame: skip link, header with `StatusBar`, the menu with pixel icons (`APP_MENU`), main area. `focusMode` and `title` pass through. On phone the header and dock stay on screen and only the main area scrolls; World (`FEATURED_DESTINATION`) is the raised centre button. |
-| `StatusBar` | Header strip: Energy and reset countdown, Total Level, notifications bell with unread count (99+ cap), profile chip. Shows only what it is given. On phone: Energy, countdown, bell and avatar only. |
-| `PixelIcon` | 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `energy`, `bell`) drawn at 1×, 2× or 3×. Decorative: always pair with a text label. |
-| `PageFrame` | Every screen's outer frame: header, navigation, main area. `focusMode` hides the navigation (battle, PvP draft). |
-| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Bottom dock on phone, top bar on tablet, left sidebar on laptop. An item with `featured: true` becomes the raised centre button on phone. |
-| `Card` | A panel. Give it a `title` to make it a labelled section. Tones: `parchment`, `stone`, `highlight`. |
-| `Button` | Variants: `primary`, `secondary`, `danger`, `ghost`. At least 44×44px to tap. |
-| `Badge` | Small pill. Tones: `neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`. |
-| `StatBar` | XP, Energy, HP bars. Shows numbers you pass in; it never calculates game numbers. |
-| `SkillLevelsPanel` | Total Level plus each skill's level and XP bar (Home & Tasks, Profile). Pass the server's `{ totalLevel, skills }`, or `undefined` while it loads. |
-| `TotalLevelBadge` | Standalone Total Level pill for custom slots without `StatusBar` (`StatusBar` already renders the header Total Level pill). |
-| `SkillLevelRow` | One skill's name, level and XP bar. `xpForNextLevel: null` shows it as max level. |
-| `DEMO_SKILL_LEVELS` | Preview-only stand-in data for the levels pieces. Never in a live screen. |
-| `CreatureLayers` | Stacks a class body and part images at whole-pixel socket positions, zoomed 1× to 4×. `ex: true` adds the EX gleam (`D-26`). |
-| `tokens.ts` | Colours, spacing, fonts, breakpoints. The only place these values live. |
+| `AppShell` | Signed-in app frame: skip link, carved-timber header with `StatusBar`, 5-destination menu with pixel icons (`APP_MENU`), main area. `focusMode` hides navigation during battle/draft. On phone the header and dock stay on screen and only the main area scrolls; World (`FEATURED_DESTINATION`) is the raised centre button. |
+| `StatusBar` | Header HUD strip: Energy and reset countdown, Total Level, compact `SoundToggleButton`, notifications bell with unread count (`99+` cap), profile chip. On phone: compact single-line strip showing Energy, countdown, Total Level (`Lv`), sound toggle, bell, and avatar. |
+| `PixelIcon` | Crisp 12×12 pixel icons (`tasks`, `feed`, `world`, `team`, `pvp`, `energy`, `bell`, all 6 classes + `wanderyn`, 5 body parts, `mystery`, `sparkle`, `region`, `close`) at 1×, 2×, or 3×. |
+| `PageFrame` | Every screen's outer frame: header, navigation, main area. |
+| `NavBar` | The five destinations (`PRIMARY_DESTINATIONS`). Timber bottom dock on phone, top bar on tablet, left sidebar on laptop. An item with `featured: true` becomes the raised centre button on phone. |
+| `Card` | Parchment / stone / gilded highlight panel. Give it a `title` to make it a labelled section. |
+| `Button` | Chunky tactile 16-bit buttons (`primary`, `secondary`, `danger`, `ghost`). At least 44×44px tap target. |
+| `Badge` | Small pill (`neutral`, `energy`, `level`, `success`, `danger`, `info`, `locked`, `ex`). |
+| `ClassBadge` | Elemental pill badges for the First Six (`emberoth`, `gravorn`, `thalune`, `zephyrn`, `noctharn`, `briaroth`) + `wanderyn`, with matching 12×12 pixel emblems & WCAG AA lore colors. |
+| `StatBar` | Pixel-notched XP, Energy, HP progress bars. Display-only. |
+| `SkillLevelsPanel` | Total Level plus each real-life skill's level and XP bar (`TotalLevelBadge`, `SkillLevelRow`, `DEMO_SKILL_LEVELS`). |
+| `CreatureLayers` | Low-level compositor stacking layers at whole-pixel positions with `animate` (`"idle" \| "hit" \| "attack" \| "none"`), `facing`, and EX gleam + pixel sparkle overlay (`D-26`). |
+| `CreatureSprite` | High-level 96×96 layered creature sprite resolving `/assets/creatures/...` via `CREATURE_SOCKETS` (arms strictly over mantleFront) with a crisp 16-bit pixel SVG fallback while loading (`#39`, `#207`). |
+| `CreatureAvatar` | Compact framed shrine portrait badge wrapping `CreatureSprite` (`sm`, `md`, `lg`, `active`, `defeated`, `hasEx`). |
+| `SkillVfx` | Pure $0 HTML5 Canvas + CSS pixelated 6-element battle VFX engine tied strictly to the skill's `rootClassId`, with `rare` and `ex` prismatic intensity (`#207`). |
+| `SkillCard` / `MysteryBattleCard` | Collectible 16-bit Daylight Shrine skill card with full root-class elemental skins, top-right `ClassEmblemIcon` medallions, scannable `SkillMetricIcon` badge trays (`metrics` + `targetLabel`), Rare crest, EX golden double-border shimmer, pixel art window (`skillCardArtSrc`), 3D pointer-tracking micro-tilt, dynamic specular foil glint, pure-CSS sibling hand fan-spread, press-squish, audio hooks (`onCardHover`, `onCardPress`, `registerSkillCardAudioHooks`), `prefers-reduced-motion` accessibility, and mystic `?` mode (`#39`, `#467`, `#481`). |
+| `MysterySkillCard` | Iconic 16-bit dark-plum & gilded `"?"` card for undiscovered skills in Battle, PvP Draft, and Collection (`#196`, `D-75`). |
+| `RegionModifierBanner` | Ornate Daylight Shrine plaque announcing active region class modifiers (`#196`, `D-76`). |
+| `RpgModal` | Carved-timber & parchment accessible modal dialog (`role="dialog"`, Escape & backdrop dismissal). |
+| `RpgInput` / `RpgSelect` / `RpgTextarea` / `RpgField` | Recessed parchment form controls with labels, hints, and `role="alert"` error messaging. |
+| `audio/` (`SoundToggleButton`, `ancestraAudio`, `playCardHover`, `playCardSelect`, `useAmbientScene`, `playTurnStart`, `playTargetLock`, `playCountdownTick`, `playBattleOutcome`, `playCapturePulse`) | Zero-dependency procedural Web Audio synthesizer with warm lowpass + limiter bus, persistent `localStorage` mute/volume/ambient state, pentatonic card hover foley, 7 elemental class select signatures + EX shimmer, mystery `?` inspect chime, toggleable biome & PvP Colosseum ambient beds, and PvE/PvP turn/target/timer/outcome/capture cues (`#480`). |
+| `creatureRegistry.ts` | `CREATURE_Z_ORDER`, `CREATURE_SOCKETS`, `CLASS_META`, `PART_SLOT_META`, `buildCreatureLayers`, and asset path resolvers. |
+| `tokens.ts` | Colours, spacing, fonts (`Cinzel`, `Silkscreen`, `Nunito`), breakpoints, and CSS custom property generator. |
 
 ## Rules for screen builders
 
-- Do not add colours, fonts or layout styles in screens. Use these pieces as they are; Jasper styles each screen afterwards (`D-48`).
-- Need a piece that is not here? Open an issue labelled `owner: jasper` instead of making your own.
-- Screens only show state and send choices. No game maths inside screens or these pieces.
+- Import shared pieces from `../ui-kit` only.
+- Screens only show server state and send choices. No game maths inside screens or UI-kit pieces.

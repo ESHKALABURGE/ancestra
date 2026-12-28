@@ -4,12 +4,14 @@ import { describe, expect, test, vi } from "vitest";
 import {
   APP_MENU,
   AppShell,
+  AppShellView,
   HEADER_DESTINATIONS,
   MAIN_CONTENT_ID,
   MISSING_VALUE,
   PIXEL_GLYPHS,
   PIXEL_ICON_GRID,
   PRIMARY_DESTINATIONS,
+  PageFrame,
   PixelIcon,
   StatusBar,
   destinationLabel,
@@ -222,7 +224,7 @@ describe("AppShell", () => {
 
   test("menu, bell and chip all report through onNavigate", () => {
     const onNavigate = vi.fn();
-    const tree = AppShell({ activeId: "tasks", onNavigate });
+    const tree = AppShellView({ activeId: "tasks", onNavigate });
     const menuButtons = byClass(tree, "anc-nav__button");
     expect(menuButtons).toHaveLength(5);
     (menuButtons[3].props as { onClick: () => void }).onClick();
@@ -232,8 +234,50 @@ describe("AppShell", () => {
   });
 
   test("without onNavigate the header buttons get no click handler", () => {
-    const tree = AppShell({ activeId: "tasks" });
+    const tree = AppShellView({ activeId: "tasks" });
     expect((byClass(tree, "anc-chip")[0].props as { onClick?: unknown }).onClick).toBeUndefined();
+  });
+
+  test("fullBleed prop applies the full-bleed class on AppShell and PageFrame", () => {
+    const normal = html(<AppShell activeId="tasks">Body</AppShell>);
+    expect(normal).not.toContain("anc-frame--full-bleed");
+
+    const shellBleed = html(
+      <AppShell activeId="world" fullBleed>
+        Map
+      </AppShell>,
+    );
+    expect(shellBleed).toContain("anc-frame--full-bleed");
+    expect(shellBleed).toContain('data-full-bleed="true"');
+
+    const frameBleed = html(
+      <PageFrame title="World" fullBleed>
+        Map
+      </PageFrame>,
+    );
+    expect(frameBleed).toContain("anc-frame--full-bleed");
+  });
+
+  test("renders desktop sidebar toggle with aria-expanded and tooltip, and floating expand button when collapsed", () => {
+    const expanded = html(<AppShell activeId="tasks">Body</AppShell>);
+    expect(expanded).toContain('class="anc-sidebar-toggle"');
+    expect(expanded).toContain('aria-expanded="true"');
+    expect(expanded).toContain('title="Toggle sidebar (B)"');
+    expect(expanded).toContain("Hide menu");
+    expect(expanded).not.toContain('class="anc-sidebar-expand"');
+    expect(expanded).not.toContain("anc-frame--sidebar-collapsed");
+
+    const collapsed = html(
+      <AppShell activeId="world" defaultSidebarCollapsed>
+        Map
+      </AppShell>,
+    );
+    expect(collapsed).toContain("anc-frame--sidebar-collapsed");
+    expect(collapsed).toContain('data-sidebar-collapsed="true"');
+    expect(collapsed).toContain('class="anc-sidebar-expand"');
+    expect(collapsed).toContain('aria-expanded="false"');
+    expect(collapsed).toContain('aria-label="Show menu"');
+    expect(collapsed).toContain('title="Toggle sidebar (B)"');
   });
 });
 
@@ -241,6 +285,13 @@ describe("app frame styles", () => {
   test("laptop uses a left sidebar, phone a bottom dock", () => {
     expect(kitCss).toContain('grid-template-areas: "header header" "nav main"');
     expect(kitCss).toContain('grid-template-areas: "header" "main" "nav"');
+  });
+
+  test("supports collapsible desktop sidebar and full-bleed main rules", () => {
+    expect(kitCss).toContain(".anc-frame--sidebar-collapsed");
+    expect(kitCss).toContain(".anc-sidebar-toggle");
+    expect(kitCss).toContain(".anc-sidebar-expand");
+    expect(kitCss).toMatch(/\.anc-frame--full-bleed \.anc-frame__main \{[^}]*padding: 0/);
   });
 
   test("header buttons keep the 44px tap target and pixel icons stay crisp", () => {

@@ -66,6 +66,8 @@ const ON_A_CREATURE: [EffectKind, number, number | null, string][] = [
   ["shield", 20, 2, "Shield 20, 2 turns left"],
   ["recovery", 8, 3, "Recovery 8 each turn, 3 turns left"],
   ["damageOverTime", 6, 1, "Damage over time 6 each turn, 1 turn left"],
+  ["burn", 6, 1, "Burn 6 each turn, 1 turn left"],
+  ["poison", 3, 4, "Poison 3 each turn, 4 turns left"],
   ["stun", 0, null, "Stunned"],
   ["provoke", 0, 2, "Provoke, 2 turns left"],
   ["speedUp", 15, 3, "Speed up 15%, 3 turns left"],
@@ -206,6 +208,11 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Invisible did nothing: Your Alder 1 must be seen for a full turn of its own before it can hide again.",
   ],
   [
+    "a burn on a creature that already has a stronger one",
+    { type: "effectDidNothing", ...from, targetId: "wild-1", effect: "burn", reason: "strongerAlreadyThere" },
+    "Burn did nothing: Wild Cedar 1 already has a stronger one.",
+  ],
+  [
     "a Cleanse with nothing to remove",
     { type: "effectDidNothing", ...from, targetId: "mine-b", effect: "cleanse", reason: "nothingToRemove" },
     "Cleanse did nothing: Your Birch 2 has nothing harmful on it.",
@@ -247,6 +254,16 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Wild Cedar 1 took 6 damage over time. It has 60 Health left.",
   ],
   [
+    "burn",
+    { type: "damageOverTime", kind: "burn", ...from, targetId: "wild-1", amount: 6, absorbed: 0, healthLost: 6, healthLeft: 60, defeated: false },
+    "Wild Cedar 1 took 6 burn damage. It has 60 Health left.",
+  ],
+  [
+    "poison",
+    { type: "damageOverTime", kind: "poison", ...from, targetId: "wild-1", amount: 3, absorbed: 0, healthLost: 3, healthLeft: 57, defeated: false },
+    "Wild Cedar 1 took 3 poison damage. It has 57 Health left.",
+  ],
+  [
     "damage over time into a shield",
     { type: "damageOverTime", ...from, targetId: "wild-1", amount: 6, absorbed: 4, healthLost: 2, healthLeft: 64, defeated: false },
     "Wild Cedar 1 took 6 damage over time. Its shield absorbed 4, so it lost 2 Health. It has 64 Health left.",
@@ -286,6 +303,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     cannotBeStunnedYet: true,
     lastTargetable: true,
     mustBeSeenFirst: true,
+    strongerAlreadyThere: true,
     nothingToRemove: true,
     fullHealth: true,
     targetDefeated: true,
@@ -320,16 +338,8 @@ test("how a fight ended is told in plain words, with the daily reset named when 
   expect(resultWords(null, null)).toBe("The fight is over.");
 });
 
-test("running away says what it costs in moves, and the energy it takes when the paid moves have run out", () => {
-  expect(runAwayWords({ offered: true, moves: 2, energy: 0 })).toBe("Running away costs 2 of your paid moves.");
-  expect(runAwayWords({ offered: true, moves: 1, energy: 0 })).toBe("Running away costs 1 of your paid moves.");
-  expect(runAwayWords({ offered: true, moves: 2, energy: 1 })).toBe(
-    "Running away costs 2 moves. You have too few paid moves left, so it also takes 1 energy to buy more.",
-  );
-  expect(runAwayWords({ offered: true, moves: 1, energy: 1 })).toBe(
-    "Running away costs 1 move. You have too few paid moves left, so it also takes 1 energy to buy more.",
-  );
-  expect(runAwayWords({ offered: true, moves: 0, energy: 0 })).toBe("Running away costs nothing.");
+test("running away says what it costs", () => {
+  expect(runAwayWords({ offered: true, energy: 2 })).toBe("Running away costs 2 energy.");
 });
 
 test("a boss's entry cost is said in plain words, whether or not the player can pay it", () => {
@@ -340,13 +350,16 @@ test("a boss's entry cost is said in plain words, whether or not the player can 
     "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
+  // Once today's fight is used, when the next one opens matters and the cost does not.
+  for (const canPay of [true, false]) {
+    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
+      "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.",
+    );
+  }
 });
 
 test("when running away is not offered, the screen says why and that the player can fight on", () => {
-  expect(runAwayWords({ offered: false, moves: 2, energy: null })).toBe(
-    "You cannot run away: it costs 2 moves, and you have too few paid moves left and not enough energy to buy more. You can still fight on.",
-  );
-  expect(runAwayWords({ offered: false, moves: 1, energy: null })).toContain("it costs 1 move,");
+  expect(runAwayWords({ offered: false, energy: 2 })).toBe("You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.");
 });
 
 const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
@@ -355,6 +368,7 @@ test("a skill card the player may read says its part, its name, what it does and
   const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };
   expect(skillCardWords(lash, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy.");
   expect(skillCardWords({ ...lash, ex: true, part: "tail" }, PARTS)).toBe("Tail: Made-up Lash (EX). Strike, strength 30. Target: one enemy.");
+  expect(skillCardWords({ ...lash, description: "It rains." }, PARTS)).toBe("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
   // The plain attack is not a part, so it has none to name.
   expect(skillCardWords({ ...lash, name: "Plain attack", part: null }, PARTS)).toBe("Plain attack. Strike, strength 30. Target: one enemy.");
 });
@@ -375,4 +389,18 @@ test("a ? card names no skill, and an event that points at one still reads as a 
   expect(withHidden.skill("hidden:wild-1:crown")).toBeNull();
   const sentence = eventSentence({ type: "skillUsed", byId: "wild-1", skillId: "hidden:wild-1:crown", ex: false, targetId: "mine-a" }, withHidden);
   expect(sentence).toBe("Wild Cedar 1 used a skill on Your Alder 1.");
+});
+
+test("a creature with a name of its own is called by it, with its class, and two with the same name are still told apart", () => {
+  const mossy = (id: string, className: string) => ({ ...creature(id, "player", className), name: "Mossy" });
+  const team = [mossy("a", "Alder"), mossy("b", "Alder"), creature("c", "player", "Alder"), creature("wild-1", "wild", "Alder")];
+  expect(creatureNames(team)).toEqual({
+    a: "Your Mossy (Alder) 1",
+    b: "Your Mossy (Alder) 2",
+    c: "Your Alder 3",
+    "wild-1": "Wild Alder 1",
+  });
+  expect(eventSentence({ type: "turnLost", creatureId: "b", reason: "stun" }, battleNames(team))).toBe(
+    "Your Mossy (Alder) 2 is stunned and lost its turn.",
+  );
 });
