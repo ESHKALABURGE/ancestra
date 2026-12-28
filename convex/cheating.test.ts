@@ -96,6 +96,21 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],
+  // They work only where the private setting TEST_SERVER is "yes", so never on the live server (below, and
+  // convex/testTools.test.ts). There a player may give themself things on purpose, and nobody else.
+  "testTools.endDay": [],
+  "testTools.energy": [],
+  "testTools.fillTeam": [],
+  "testTools.makeCreature": ["classId", "parts"],
+  "testTools.makeEx": ["bodyPart", "creatureId"],
+  "testTools.markBoss": ["beaten", "boss"],
+  "testTools.mine": [],
+  "testTools.raiseSkill": ["levels", "lifeSkillId"],
+  "testTools.reachLevel": ["opens"],
+  "testTools.runOutMyTime": [],
+  "testTools.startOver": [],
+  "testTools.surpriseMe": ["rare"],
+  "testTools.visitBoss": ["boss"],
   "tournaments.check": [],
   "tournaments.concede": ["fixture", "tournamentId"],
   "tournaments.current": [],
@@ -122,7 +137,10 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 
 // The server's turn timers are the test's own, so none goes off during a test or is left running after it.
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
+// The test tools are switched on here, so that everything asked of a function below is asked of them too.
+beforeEach(() => void vi.stubEnv("TEST_SERVER", "yes"));
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -233,7 +251,10 @@ async function busyGame() {
 
   /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
   const values: Record<string, unknown> = {
+    beaten: true,
+    bodyPart: "crown",
     boosts: 0,
+    boss: 0,
     challengeId,
     classId: "emberoth",
     creatureId: tala.creatures[0],
@@ -249,17 +270,22 @@ async function busyGame() {
     fixture: 0,
     inviteCode: "a-code",
     kind: "TypeError",
+    levels: 1,
+    lifeSkillId: "running",
     map: { x: 1, y: 1 },
     name: "Mossy",
     matchId,
     newPassword: "a-password",
     objectionId,
+    opens: "breeding",
     page: "world",
     part: "server",
+    parts: {},
     password: "a-password",
     photo: PHOTO,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
+    rare: false,
     reason: "You were at home.",
     refreshToken: "a-token",
     region: { x: 1, y: 1 },
@@ -664,6 +690,51 @@ describe("a faked objection, or somebody else's entry", () => {
 // ---------------------------------------------------------------------------------------------------------------
 // Every function at once
 // ---------------------------------------------------------------------------------------------------------------
+
+describe("the test tools", () => {
+  const tools = listed.filter(({ name }) => name.startsWith("testTools."));
+
+  test("on a server that is not marked as the test server every one is refused, saves nothing and shows nothing", async () => {
+    const { t, tala, argsFor } = await busyGame();
+    expect(tools).toHaveLength(13);
+    for (const setting of [undefined, "", "no", "true", "YES", " yes"]) {
+      vi.stubEnv("TEST_SERVER", setting);
+      for (const one of tools) {
+        const call = () => callAs(tala.person, one, argsFor(one.name));
+        if (one.isQuery) expect(await call(), String(setting)).toBeNull();
+        else await expectRefused(t, call, "only works on the test server", `${one.name} with TEST_SERVER ${setting}`);
+      }
+    }
+  });
+
+  test("on the test server none of them changes anything of another player's", async () => {
+    const { t, tala, luis, mira, argsFor } = await busyGame();
+    /** Every row that names one of these two players, wherever it does. */
+    const theirs = async () =>
+      Object.fromEntries(
+        Object.entries(await everything(t)).map(([table, rows]) => [
+          table,
+          (rows as object[]).filter((row) => [luis.id, mira.id].some((id) => JSON.stringify(row, (_, value) => (value instanceof ArrayBuffer ? null : value)).includes(id))),
+        ]),
+      );
+    const before = await theirs();
+    // Luis's objection to Tala's tick goes with the tick when she starts over.
+    const [{ _id: aboutHers }] = (await everything(t)).objections;
+    for (const one of tools) {
+      if (one.isQuery || one.name === "testTools.startOver") continue;
+      // Some are refused, because she is in a fight.
+      await callAs(tala.person, one, argsFor(one.name)).catch(() => undefined);
+      expect(await theirs(), one.name).toEqual(before);
+    }
+    // Only her own creatures, whoever's id is sent.
+    await expectRefused(t, () => tala.person.mutation(api.testTools.makeEx, { creatureId: luis.creatures[0], bodyPart: "crown" }), "not one of your creatures");
+    await tala.person.mutation(api.tournaments.voteToCancel, { tournamentId: (await tala.person.query(api.tournaments.current, {}))!.tournamentId });
+    await tala.person.mutation(api.testTools.startOver, {});
+    const after = await theirs();
+    expect({ ...after, objections: before.objections }).toEqual(before);
+    expect((await everything(t)).objections.map(({ _id }) => _id)).not.toContain(aboutHers);
+  });
+});
 
 describe("acting as somebody else", () => {
   test("no function takes anything it did not ask for: not a player to act as, and not a result", async () => {

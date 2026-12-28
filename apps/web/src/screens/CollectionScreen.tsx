@@ -25,6 +25,7 @@ import { ManaCost } from "./MiniCard";
 import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useCreatureChoices } from "./teamChoice";
+import { MakeEx } from "./TestTools";
 
 const GRIDS = [
   { id: "creatures", label: "Creatures" },
@@ -225,7 +226,13 @@ export function CollectionScreen() {
     <>
       <CollectionView creatures={creatures} book={book} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onCard={setCard} />
       {card !== null && (
-        <SkillPage cards={cards} open={cards.findIndex(({ part }) => part.skillId === card)} onOpen={(index) => setCard(cards[index]?.part.skillId ?? null)} onClose={() => setCard(null)} />
+        <SkillPage
+          cards={cards}
+          open={cards.findIndex(({ part }) => part.skillId === card)}
+          onOpen={(index) => setCard(cards[index]?.part.skillId ?? null)}
+          onClose={() => setCard(null)}
+          tool={<MakeEx creatures={creature ? [creature] : creatures} skillId={card} />}
+        />
       )}
       {details && creature && (
         <CreatureDetails

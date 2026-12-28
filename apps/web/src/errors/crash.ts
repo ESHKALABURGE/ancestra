@@ -2,6 +2,7 @@
 // the error page.
 
 import type { ErrorToSave } from "./errorReport";
+import { noteStep } from "./steps";
 
 type Listener = (error: unknown) => void;
 let listener: Listener | null = null;
@@ -9,9 +10,17 @@ let page = "start";
 
 /** Remembers where the player is, so that an error can say so. A name of ours, never something a player typed. */
 export function notePage(name: string) {
+  if (name !== page && name !== "loading") noteStep(`page ${name}`);
   page = name;
 }
 export const currentPage = () => page;
+
+let player: string | undefined;
+/** The name everybody sees in the game, for the text a player copies. It is never saved with an error. */
+export function notePlayer(name: string | undefined) {
+  player = name;
+}
+export const currentPlayer = () => player;
 
 /** Shows the error page. For errors nobody expected: an answer like "Finish your fight first." is not one. */
 export function showCrash(error: unknown) {

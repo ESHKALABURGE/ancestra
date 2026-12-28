@@ -27,6 +27,7 @@ import {
   type ServerSkillMetadata,
   type VfxDirection,
 } from "../ui-kit";
+import { noteFight } from "../errors/steps";
 import { cx } from "../ui-kit/cx";
 import { afterFighterPress, afterMovePress } from "./BattleScreen";
 import { ConfirmButton } from "./ConfirmButton";
@@ -368,6 +369,7 @@ export function PvpMatch({
   // The match is over on the screen once its last move has been seen.
   const isEnded = view.status === "over" && !playing;
   const lastHand = useLastHand(matchId);
+  useEffect(() => (matchId === null ? undefined : noteFight("Match", matchId)), [matchId]);
 
   const activeTurn = view.status === "going" ? view.turn : null;
   const turnKey = activeTurn ? `${matchId}:${activeTurn.creatureId}:${activeTurn.endsAt}` : null;

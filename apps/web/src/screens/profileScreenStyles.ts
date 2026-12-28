@@ -34,6 +34,7 @@ export const profileScreenCss = `
 .anc-profile__owed { color: var(--anc-refused); font-weight: 700; }
 .anc-profile__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .anc-profile__tools > .anc-button { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
+.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { flex-basis: 100%; grid-column: 1 / -1; }
 .anc-look { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 18px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
 .anc-look > .anc-tabs { width: min(300px, 100%); }
 
@@ -64,6 +65,7 @@ export const profileScreenCss = `
   .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
   .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 12px; }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
+  .anc-profile__tools > .anc-button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
   .anc-look { grid-column: 1 / -1; font-size: 0.94rem; }
   .anc-look > .anc-tabs { flex: 1; }
   .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }

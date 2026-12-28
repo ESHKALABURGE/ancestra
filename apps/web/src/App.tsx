@@ -1,7 +1,9 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
+import { getFunctionName } from "convex/server";
 import { api } from "../../../convex/_generated/api";
 import { saveErrorsWith } from "./errors/crash";
+import { noteCall } from "./errors/steps";
 import { Game } from "./screens/Game";
 import { Card, PageFrame, ThemeStyles } from "./ui-kit";
 
@@ -28,10 +30,19 @@ const authApi = {
   signOut: api.auth.signOut,
   isAuthenticated: api.auth.isAuthenticated,
 };
+/** Lets a connection to the server remember the names of the last things the player asked for (errors/steps.ts). */
+export function noting(server: ConvexReactClient): ConvexReactClient {
+  const mutation = server.mutation.bind(server);
+  const action = server.action.bind(server);
+  server.mutation = (what, ...given) => noteCall(getFunctionName(what), mutation(what, ...given));
+  server.action = (what, ...given) => noteCall(getFunctionName(what), action(what, ...given));
+  return server;
+}
+
 let client: ConvexReactClient | undefined;
 function Connected({ url }: { url: string }) {
   if (!client) {
-    const server = (client = new ConvexReactClient(url));
+    const server = (client = noting(new ConvexReactClient(url)));
     saveErrorsWith((error) => server.mutation(api.errors.save, error));
   }
   return (

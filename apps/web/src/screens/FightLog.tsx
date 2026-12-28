@@ -7,6 +7,7 @@ import { PixelIcon, playUiClick, type CreatureSpritePart } from "../ui-kit";
 import { drawnTargets, turnsIn, type LogTurn } from "./fightTurns";
 import { FighterFace, type Fighter } from "./FightStage";
 import { PlayedCard, playedCard } from "./PlayedCard";
+import { ReportButton } from "./ReportButton";
 
 export interface FightLogProps {
   events: readonly BattleEvent[];
@@ -41,6 +42,9 @@ export function FightLog({ open, onOpen, ...log }: FightLogProps) {
       <div className="anc-pn anc-b-log__sheet" hidden={!open}>
         <h3 className="anc-orn">What happened</h3>
         {open && <Turns {...log} />}
+        <footer>
+          <ReportButton />
+        </footer>
       </div>
     </div>
   );

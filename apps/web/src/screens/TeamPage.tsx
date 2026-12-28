@@ -12,6 +12,7 @@ import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { useCreatureChoices } from "./teamChoice";
+import { MakeEx } from "./TestTools";
 
 export const EMPTY_TEAM = "Your team is empty. Choose a creature that can fight before you walk on.";
 export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
@@ -179,7 +180,15 @@ export function TeamPage({ onCollection }: { onCollection: () => void }) {
         onDetails={() => setOpen("details")}
         onCollection={onCollection}
       />
-      {open === "card" && <SkillPage cards={creature.parts.map((part) => cardOf(creature, part))} open={read} onOpen={setRead} onClose={() => setOpen(null)} />}
+      {open === "card" && (
+        <SkillPage
+          cards={creature.parts.map((part) => cardOf(creature, part))}
+          open={read}
+          onOpen={setRead}
+          onClose={() => setOpen(null)}
+          tool={<MakeEx creatures={[creature]} skillId={creature.parts[read]?.skillId} />}
+        />
+      )}
       {open === "details" && (
         <CreatureDetails
           creature={creature}

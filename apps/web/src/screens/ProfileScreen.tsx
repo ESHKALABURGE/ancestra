@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
 import {
@@ -15,9 +15,11 @@ import {
 } from "../ui-kit";
 import { LookSwitch } from "./LookSwitch";
 import { ProfileScreenStyles } from "./profileScreenStyles";
+import { ReportButton } from "./ReportButton";
 import { SavedErrors } from "./SavedErrors";
 import { SkillPicture } from "./SkillPicture";
 import { skillName } from "./skillNames";
+import { TestToolsButton } from "./TestTools";
 import { WhatsNewButton } from "./WhatsNew";
 
 /** One live skill row from `api.tasks.list`. */
@@ -112,10 +114,12 @@ export interface ProfileScreenViewProps {
   energy?: number;
   /** Only wired when `profile?.isOwn` is true. */
   onSignOut?: () => void;
+  /** One more button, on the test server only. */
+  testTools?: ReactNode;
 }
 
 /** One player's profile, and under it what only that player can do. */
-export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenViewProps) {
+export function ProfileScreenView({ profile, energy, onSignOut, testTools }: ProfileScreenViewProps) {
   return (
     <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
       {profile?.isOwn && (
@@ -132,6 +136,8 @@ export function ProfileScreenView({ profile, energy, onSignOut }: ProfileScreenV
                 Sign out
               </Button>
             )}
+            {testTools}
+            <ReportButton />
           </div>
         </>
       )}
@@ -219,7 +225,7 @@ export function ProfileScreen({
   return (
     <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} />
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} testTools={!viewingOther && <TestToolsButton />} />
       {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );

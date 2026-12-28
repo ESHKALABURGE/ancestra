@@ -51,6 +51,8 @@ export const economySchema = z
       pvpWagerCapPerMatch: price,
       pvpWagerCapPerDay: price,
     }),
+    /** What the energy button of the test tools gives. It works on the test server only (convex/testTools.ts). */
+    testTools: z.looseObject({ energyPerPress: price }),
     /** The total level that opens each thing (docs/decisions/2026-12-27-total-level-unlocks.md). */
     totalLevelUnlocks: z
       .looseObject({
