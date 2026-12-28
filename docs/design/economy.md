@@ -1,6 +1,6 @@
 # Real-World Economy & Progression Design (`docs/design/economy.md`)
 
-**Owner:** Jasper (`@AcidTCell`)
+**Owner:** Justin (`@justincimafranca10`), since 28 December. Jasper decided what is written here so far
 **Canonical source of numeric values for runtime:** `content/economy.json` (`D-47`, created in `#37`).
 
 ---

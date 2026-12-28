@@ -2,7 +2,7 @@
 
 **The line:** when everything below is true, the seed generator runs (`docs/design/season-seed.md`) and Season 1 can open.
 
-Every line has one owner and its cards. **New** means it has no card yet: the card is made once all four have agreed on this list. Whether a card is finished is on the board, not here (`D-58`).
+Every line has one owner and its cards. Work on #513, #514, #517, #518, #519 and #520 starts once all four have agreed on this list. Whether a card is finished is on the board, not here (`D-58`).
 
 ## Justin: real life, battles and the seed
 
@@ -11,10 +11,10 @@ Every line has one owner and its cards. **New** means it has no card yet: the ca
 | The five skills and the quests are in the game with their real tasks, XP and energy | #14, #16, #76, #77, #78, #79, #80, #81, #82, #83, #84, #89, #502 |
 | The agreed unlock levels and the disputed percentage work | #503, #504 |
 | Region 2 has a practice boss, and the boss limits are set | #505, #357 |
-| No trial values are left in battles and breeding. For example, every egg takes 24 hours today, and rare parents should make it longer | **New** |
+| No trial values are left in battles and breeding. For example, every egg takes 24 hours today, and rare parents should make it longer | #519 |
 | The numbers are tuned after we have played | #137, #138 |
-| Skills, maps and wild creatures can be sealed like the boss | **New** |
-| The generator and its automatic check work: it has made one throwaway world on the test site, rare art included, and an AI has played that world from sign-up to tournament with nothing left that blocks the launch | **New** |
+| Skills, maps and wild creatures can be sealed like the boss | #520 |
+| The generator and its automatic check work: it has made one throwaway world on the test site, rare art included, and an AI has played that world from sign-up to tournament with nothing left that blocks the launch | #518 |
 | All four have agreed on the rules that feed the generator | #507 |
 
 ## Jasper: everything a player sees
@@ -25,9 +25,9 @@ Every line has one owner and its cards. **New** means it has no card yet: the ca
 | Every screen is finished on a phone | #169, #170, #171, #172, #173, #174, #175, #176 |
 | The map tiles are drawn, and a skill's origin shows on its card | #294, #501 |
 | The error page is designed, for laptop and phone | #510 |
-| The screens draw the world the server sends, with nothing about it written into them | **New** |
-| The recipe for the rare art is written and tried | **New** |
-| A new player can read a short guide on how to play (agreed in the merge review of 27 December) | **New** |
+| The screens draw the world the server sends, with nothing about it written into them | #513 |
+| The recipe for the rare art is written, and Jasper has tried it on the practice world | #517 |
+| A new player can read a short guide on how to play (agreed in the merge review of 27 December) | #514 |
 
 ## Kristian: the live game
 
@@ -52,7 +52,7 @@ The theme song (#494), the test server updating itself (#506) and the laptop ste
 
 ## The card lock
 
-It starts once all four have agreed on this list and the new cards are made.
+It starts once all four have agreed on this list.
 
 - **A new card is made only if Season 1 cannot open without it:** the game breaks, progress is lost, someone can cheat, a secret leaks, or a line above cannot be finished. It says which of these it is.
 - **Everything else is backlog.** Anyone may add a backlog card at any time, with the `backlog` label, no owner and nobody assigned. This includes follow-ups that other rules ask for.

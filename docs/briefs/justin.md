@@ -22,7 +22,7 @@
 - Later, once Jason's creatures exist: encounter tables per region, and the public limits for the first boss. An AI writes the boss itself and seals it (`content/encounters/`, `docs/design/battle.md` section 3.5).
 
 ## Already decided
-D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll), D-25 (EX), D-27 (breeding), D-29 (full heal, no items), D-33 to D-36 (live PvP, timer, wagers, tournament), D-44, D-45, D-46 (roles), D-47 (costs go in Jasper's economy file), D-48 (plain screens), D-49 (systems adapt to Jason's skills), D-52 (daily-only energy), D-53 (Convex handles live updates + server timers), D-54 (you have final domain sign-off in your area), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
+D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll), D-25 (EX), D-27 (breeding), D-29 (full heal, no items), D-33 to D-36 (live PvP, timer, wagers, tournament), D-44, D-45, D-46 (roles), D-47 (one economy file, Justin's since 28 December), D-48 (plain screens), D-49 (systems adapt to Jason's skills), D-52 (daily-only energy), D-53 (Convex handles live updates + server timers), D-54 (you have final domain sign-off in your area), D-56 & D-57 (per-owner folders and Single Source of Truth docs).
 
 **The game loads Jason's real classes** from `content/classes/`, through `convex/classes.ts` (#109). The placeholder classes stay only in tests.
 
@@ -42,7 +42,7 @@ D-15 to D-19 (battle shape, no automation, wild groups, bosses, capture by roll)
 13. ~~**Class tie-break (with Jason):** What happens on a `2-2-1` or `1-1-1-1-1` gene split?~~ **Settled by Jason (`#25`, `docs/decisions/2026-12-27-when-a-creature-is-a-wanderyn.md`):** fewer than three matching parts makes a Wanderyn, which counts as 0 matching parts for breeding.
 14. ~~**Map-to-battle handshake (with Kristian):** Exact payload passed between the map and battle engine.~~ **Settled (`D-67`, `#32`):** Kristian wrote the hand-off in `docs/design/world.md` section 2 and Justin agreed. The battle side, including running away, is in `docs/design/battle.md` section 4.
 
-*Every energy cost (capture gambles, breeding, PvP wager caps) goes into Jasper's `content/economy.json` and must be less than one day's maximum energy (`D-10`, `D-47`).*
+*Every energy cost (capture gambles, breeding, PvP wager caps) goes into `content/economy.json`, which is Justin's since 28 December (`D-47`). There is no daily maximum (`D-59`), so set each cost against a typical active day of 500 energy.*
 
 *(Note: Optional group idea for an early Saved-Team PvP bridge before Live PvP lives in [docs/MEETING_AGENDA.md](../MEETING_AGENDA.md).)*
 

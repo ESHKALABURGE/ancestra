@@ -87,7 +87,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 **The rare art is the only art made in secret.** Every other piece is made in the open, and the game puts the pieces together.
 
-**A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The sealed session follows it without showing Jasper the result. The recipe is tried first with pictures that are thrown away.
+**A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The sealed session follows it without showing Jasper the result. The recipe is tried first on the practice world. Jasper looks at those pictures and improves the recipe until they are good. Only the pictures of Season 1 itself stay secret.
 
 **Screens that hold no copy of the world.** They have to draw what the server sends, rare pictures included. Today two things are written into them:
 
