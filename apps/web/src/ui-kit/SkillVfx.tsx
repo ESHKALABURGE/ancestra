@@ -67,7 +67,7 @@ export interface SkillVfxProps {
   rare?: boolean;
   /** EX gene skill: adds crisp golden cel sparkles and gilded callout flare. */
   ex?: boolean;
-  /** Optional callback fired once the burst animation finishes (~520ms). */
+  /** Optional callback fired once the burst animation finishes (~1000ms). */
   onComplete?: () => void;
   className?: string;
 }
@@ -161,7 +161,7 @@ export interface VfxParticle {
 
 export const VFX_CANVAS_WIDTH = 160;
 export const VFX_CANVAS_HEIGHT = 96;
-export const VFX_DURATION_MS = 520;
+export const VFX_DURATION_MS = 1000;
 
 const VFX_REDUCED_MOTION_MS = 260;
 const INK = "#1E172E";
@@ -1159,7 +1159,7 @@ function renderEffectGeometry(
 /**
  * Clean, smooth Cartoon Cel-Shaded 13-effect battle animation overlay (#537, #207).
  * Mount over a battle stage; toggle `active={true}` with the skill's `effectType` (and optional `effectKind`)
- * to play a crisp, fast (~520ms) anti-aliased impact animation.
+ * to play a crisp, readable (~1000ms) anti-aliased impact animation.
  */
 export function SkillVfx({
   rootClassId,
