@@ -283,7 +283,7 @@ describe("clean SSR rendering inside #169 mobile AppShell", () => {
       <AppShell
         activeId="world"
         fullBleed
-        status={{ energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Jasper" }}
+        status={{ energy: 40, resetInMs: 3_600_000, displayName: "Jasper" }}
       >
         <WorldScreen />
       </AppShell>,
@@ -315,7 +315,7 @@ describe("clean SSR rendering inside #169 mobile AppShell", () => {
   });
 
   test("renders Terrain Key drawer, World Overmap, and Zoomed Region Atlas cleanly inside AppShell", () => {
-    const status = { energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Jasper" };
+    const status = { energy: 40, resetInMs: 3_600_000, displayName: "Jasper" };
 
     const keyHtml = renderToStaticMarkup(
       <AppShell activeId="world" fullBleed status={status}>

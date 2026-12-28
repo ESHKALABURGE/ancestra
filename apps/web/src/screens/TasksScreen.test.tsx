@@ -1,0 +1,285 @@
+import { useQuery } from "convex/react";
+import { getFunctionName, type FunctionReference } from "convex/server";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { RoadBar } from "./RoadBar";
+import { placeholderPainting } from "./SkillPicture";
+import { skillName } from "./skillNames";
+import { SkillPane, TasksScreen, TasksView, type TasksViewProps } from "./TasksScreen";
+import { logPicks, pickKey, picksAfterPress, skillView, xpOf, type QuestItem, type TaskItem, type TaskListView } from "./tasksView";
+import { tasksScreenCss } from "./tasksScreenStyles";
+
+vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
+
+type Road = { total: number; unlocks: { id: string; name: string; level: number; reached: boolean }[] };
+const ROAD: Road = {
+  total: 13,
+  unlocks: [
+    { id: "far", name: "Underglow", level: 100, reached: false },
+    { id: "breeding", name: "Breeding", level: 40, reached: false },
+  ],
+};
+
+const serverSays = (state: { tasks?: TaskListView | null; road?: Road | null }) =>
+  vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">) => {
+    const name = getFunctionName(question);
+    if (name === "tasks:list") return state.tasks;
+    if (name === "unlocks:list") return state.road;
+    throw new Error(`Unexpected query in TasksScreen.test.tsx: ${name}`);
+  }) as typeof useQuery);
+
+const task = (id: string, more: Partial<TaskItem> = {}): TaskItem => ({
+  id,
+  lifeSkillId: "running",
+  activity: "Run",
+  label: `Label of ${id}`,
+  rhythm: "daily",
+  xp: 50,
+  energy: 90,
+  done: false,
+  ...more,
+});
+const quest = (id: string, more: Partial<QuestItem> = {}): QuestItem => ({
+  id,
+  lifeSkillId: "running",
+  label: `Label of ${id}`,
+  whatCounts: `What counts for ${id}`,
+  opensAtLevel: 1,
+  xp: 40,
+  done: false,
+  locked: false,
+  ...more,
+});
+
+const SKILL: TaskListView["lifeSkills"][number] = { id: "running", xp: 180, level: 7, xpIntoLevel: 30, xpForNextLevel: 120 };
+const LIST: TaskListView = {
+  lifeSkills: [SKILL, { id: "golf", xp: 9, level: 99, xpIntoLevel: 0, xpForNextLevel: null }],
+  tasks: [
+    task("run-1", { xp: 50 }),
+    task("run-3", { xp: 80 }),
+    task("run-5", { opensAtLevel: 14, locked: true, xp: 110 }),
+    task("stretch", { activity: "Body care", xp: 25, energy: 25 }),
+    task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 1, whyNot: "Not enough days yet.", xp: 125, energy: 0 }),
+    task("putt", { lifeSkillId: "golf", activity: "Practice" }),
+  ],
+  quests: [quest("route"), quest("race", { opensAtLevel: 30, locked: true }), quest("old", { done: true })],
+};
+
+const text = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+/** Every element, with the small components of the screen opened up so their buttons can be pressed. */
+function all(node: ReactNode, out: ReactElement<Record<string, never>>[] = []): ReactElement<Record<string, never>>[] {
+  if (Array.isArray(node)) for (const child of node) all(child as ReactNode, out);
+  else if (isValidElement<Record<string, never>>(node)) {
+    out.push(node);
+    const { type } = node;
+    if (typeof type === "function" && !["RoadBar", "Button"].includes(type.name)) all((type as (props: unknown) => ReactNode)(node.props), out);
+    else all(node.props.children as ReactNode, out);
+  }
+  return out;
+}
+const say = (node: ReactNode) => text(renderToStaticMarkup(<>{node}</>));
+const buttonOf = (tree: ReactNode, words: string) => {
+  const found = all(tree).find((one) => (one.type === "button" || (one.type as { name?: string }).name === "Button") && say(one).includes(words));
+  if (!found) throw new Error(`No button that says ${words}`);
+  return found.props as unknown as { onClick: () => void; disabled?: boolean; "aria-pressed"?: boolean };
+};
+
+const viewProps = (more: Partial<TasksViewProps> = {}): TasksViewProps => ({
+  list: LIST,
+  open: "running",
+  picks: [],
+  sending: false,
+  message: null,
+  onOpen: vi.fn(),
+  onPress: vi.fn(),
+  onLog: vi.fn(),
+  ...more,
+});
+
+beforeEach(() => {
+  serverSays({ tasks: LIST, road: ROAD });
+});
+
+describe("the Tasks screen", () => {
+  test("says that it is loading", () => {
+    serverSays({});
+    expect(text(renderToStaticMarkup(<TasksScreen />))).toContain("Loading…");
+  });
+
+  test("shows every skill the server sends with its level, five or six of them, known here or not", () => {
+    const six = ["running", "tennis", "golf", "survival", "cooking", "juggling"].map((id, i) => ({ ...SKILL, id, level: i + 1 })) as TaskListView["lifeSkills"];
+    serverSays({ tasks: { lifeSkills: six, tasks: [] }, road: ROAD });
+    const html = renderToStaticMarkup(<TasksScreen />);
+    for (const [i, name] of ["Running", "Tennis", "Golf", "Survival", "Cooking", "Juggling"].entries()) {
+      expect(html).toContain(`aria-label="${name}, level ${i + 1}"`);
+    }
+    expect(html).not.toContain("More to come");
+    serverSays({ tasks: { lifeSkills: six.slice(0, 5), tasks: [] }, road: ROAD });
+    expect(renderToStaticMarkup(<TasksScreen />)).toContain("More to come");
+  });
+
+  test("a skill without a painting shows its icon", () => {
+    expect(placeholderPainting("running")).toBeDefined();
+    expect(placeholderPainting("juggling")).toBeUndefined();
+    expect(skillName("juggling")).toBe("Juggling");
+  });
+
+  test("today tells what is ticked, and the energy out of the best task of every open activity", () => {
+    const tasks = LIST.tasks.map((one) => (one.id === "run-1" ? { ...one, done: true } : one));
+    serverSays({ tasks: { ...LIST, tasks }, road: ROAD });
+    const out = text(renderToStaticMarkup(<TasksScreen />));
+    expect(out).toContain("Running Label of run-1");
+    expect(out).toContain("90 / 115");
+    expect(out).toContain("Golf Nothing yet");
+  });
+
+  test("opening a skill calls back with its id, and pressing it again closes it", () => {
+    const props = viewProps();
+    const tiles = all(TasksView(props)).filter((one) => (one.props as { className?: string }).className === "anc-tile");
+    (tiles[1]!.props as unknown as { onClick: () => void }).onClick();
+    (tiles[0]!.props as unknown as { onClick: () => void }).onClick();
+    expect(props.onOpen).toHaveBeenNthCalledWith(1, "golf");
+    expect(props.onOpen).toHaveBeenNthCalledWith(2, null);
+  });
+});
+
+describe("one skill", () => {
+  const pane = (more: Partial<TasksViewProps> = {}) => TasksView(viewProps(more));
+
+  test("a task the level has not opened cannot be pressed, and says the level that opens it", () => {
+    const labels = all(pane()).filter((one) => one.type === "button").map(say).join("|");
+    expect(labels).toContain("Label of run-3");
+    expect(labels).not.toContain("Label of run-5");
+    expect(labels).not.toContain("Label of race");
+    expect(say(pane())).toContain("Level 14 opens “Label of run-5”");
+    expect(say(pane())).toContain("Label of race Level 30");
+  });
+
+  test("pressing a task only picks it: nothing is logged before the Log button", () => {
+    const props = viewProps();
+    buttonOf(TasksView(props), "Label of run-1").onClick();
+    expect(props.onPress).toHaveBeenCalledWith(LIST.tasks[0]);
+    expect(props.onLog).not.toHaveBeenCalled();
+    expect(buttonOf(TasksView(props), "Log").disabled).toBe(true);
+
+    const picked = viewProps({ picks: [LIST.tasks[0]!] });
+    expect(buttonOf(TasksView(picked), "Label of run-1")["aria-pressed"]).toBe(true);
+    const log = buttonOf(TasksView(picked), "Log");
+    expect(log.disabled).toBe(false);
+    log.onClick();
+    expect(picked.onLog).toHaveBeenCalledOnce();
+  });
+
+  test("the button cannot be pressed twice while it saves", () => {
+    expect(buttonOf(pane({ picks: [LIST.tasks[0]!], sending: true }), "Saving…").disabled).toBe(true);
+  });
+
+  test("what is done, and what no longer counts today, cannot be pressed and says why", () => {
+    const list: TaskListView = {
+      ...LIST,
+      tasks: [task("run-1", { whyNot: "Only the biggest one counts." }), task("run-3", { done: true, xp: 80 })],
+    };
+    const html = renderToStaticMarkup(<>{pane({ list })}</>);
+    expect(buttonOf(pane({ list }), "Label of run-1").disabled).toBe(true);
+    expect(buttonOf(pane({ list }), "Label of run-3").disabled).toBe(true);
+    expect(html).toContain('title="Only the biggest one counts."');
+    expect(text(html)).toContain("Label of run-3 , done");
+  });
+
+  test("a quest can be picked and says what counts; one that is done is gone", () => {
+    const props = viewProps();
+    buttonOf(TasksView(props), "Label of route").onClick();
+    expect(props.onPress).toHaveBeenCalledWith(LIST.quests![0]);
+    expect(say(pane())).not.toContain("What counts for route");
+    expect(say(pane({ picks: [LIST.quests![0]!] }))).toContain("What counts for route");
+    expect(say(pane())).not.toContain("Label of old");
+  });
+
+  test("a goal counts its days, and can be pressed once there are enough", () => {
+    expect(say(pane())).toContain("1/3 Label of week +125 XP");
+    const ready = task("week", { activity: "Weekly goal", rhythm: "weekly", days: 3, daysDone: 3 });
+    expect(buttonOf(pane({ list: { ...LIST, tasks: [ready] } }), "Label of week").disabled).toBe(false);
+  });
+
+  test("a skill at the highest level says so", () => {
+    expect(say(pane({ open: "golf" }))).toContain("Highest level");
+  });
+
+  test("SkillPane goes back to all skills", () => {
+    const onBack = vi.fn();
+    const tree = SkillPane({ view: skillView(LIST, SKILL), picks: [], sending: false, onPress: vi.fn(), onLog: vi.fn(), onBack });
+    const back = all(tree).find((one) => (one.props as { "aria-label"?: string })["aria-label"] === "All skills");
+    (back!.props as unknown as { onClick: () => void }).onClick();
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+});
+
+describe("picking", () => {
+  const [small, big, , stretch, week] = LIST.tasks as [TaskItem, TaskItem, TaskItem, TaskItem, TaskItem];
+
+  test("one task for each activity: another of the same activity takes its place, one of another activity joins", () => {
+    expect(picksAfterPress([small], big)).toEqual([big]);
+    expect(picksAfterPress([small], stretch)).toEqual([small, stretch]);
+    expect(picksAfterPress([small], small)).toEqual([]);
+  });
+
+  test("goals and quests stand on their own, also next to each other", () => {
+    expect(new Set([small, week, ...LIST.quests!].map(pickKey)).size).toBe(5);
+  });
+
+  test("a bigger task that takes the place of a logged one adds only the difference", () => {
+    const done = { ...small, done: true };
+    const change = { ...big, tickedInstead: small.id };
+    expect(xpOf([change], [done, change])).toBe(30);
+    expect(xpOf([change, stretch], [done, change])).toBe(55);
+    expect(buttonOf(TasksView(viewProps({ list: { ...LIST, tasks: [done, change] }, picks: [change] })), "Change")).toBeDefined();
+  });
+});
+
+describe("the road of the total level", () => {
+  test("leads with the server's total and shows the stops in order", () => {
+    const html = renderToStaticMarkup(<RoadBar />);
+    const out = text(html);
+    expect(out).toContain("Total level 13");
+    expect(out.indexOf("Breeding")).toBeLessThan(out.indexOf("Underglow"));
+    expect(html).toContain('style="left:40%"');
+    expect(out).toContain(", not open yet");
+  });
+
+  test("says when everything is open, and nothing while it loads", () => {
+    serverSays({ road: { total: 140, unlocks: ROAD.unlocks.map((one) => ({ ...one, reached: true })) } });
+    expect(text(renderToStaticMarkup(<RoadBar />))).toContain("All open");
+    serverSays({});
+    expect(renderToStaticMarkup(<RoadBar />)).toBe("");
+  });
+});
+
+describe("logging", () => {
+  const picks = [LIST.tasks[0]!, LIST.tasks[3]!, LIST.quests![0]!];
+
+  test("sends the ids of tasks and quests one after the other", async () => {
+    const tick = vi.fn().mockResolvedValue(null);
+    const onLogged = vi.fn();
+    await logPicks(picks, tick, onLogged);
+    expect(tick.mock.calls).toEqual([[{ taskId: "run-1" }], [{ taskId: "stretch" }], [{ taskId: "route" }]]);
+    expect(onLogged).toHaveBeenCalledTimes(3);
+  });
+
+  test("stops at one the server refuses, so that one and the rest stay picked", async () => {
+    const tick = vi.fn().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("no"));
+    const onLogged = vi.fn();
+    await expect(logPicks(picks, tick, onLogged)).rejects.toThrow("no");
+    expect(tick).toHaveBeenCalledTimes(2);
+    expect(onLogged.mock.calls).toEqual([[picks[0]]]);
+  });
+});
+
+test("on a phone every plate is a finger high, and no text uses an em dash", () => {
+  const phone = tasksScreenCss.split("@media (max-width: 767.98px)")[1]!;
+  expect(phone).toMatch(/\.anc-plate \{[^}]*height: 46px/);
+  expect(phone).toMatch(/\.anc-tray \{[^}]*grid-auto-rows: 72px/);
+  expect(tasksScreenCss).not.toContain("\u2014");
+  expect(text(renderToStaticMarkup(<TasksScreen initialSkill="running" />))).not.toContain("\u2014");
+});

@@ -538,7 +538,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {
-    const status = { energy: 50, resetInMs: 3_600_000, totalLevel: 24, displayName: "Jasper" };
+    const status = { energy: 50, resetInMs: 3_600_000, displayName: "Jasper" };
     const regionModifier = { regionName: "Cinderback", classId: "emberoth", damagePercent: 10 };
 
     const preHtml = renderToStaticMarkup(
@@ -625,7 +625,7 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
 
   test("renders won battle with CaptureStep, layered wild creatures, boost choices, confirm alert, and zero odds leak inside AppShell", () => {
     const html = renderToStaticMarkup(
-      <AppShell activeId="world" fullBleed status={{ energy: 50, totalLevel: 24, displayName: "Jasper" }}>
+      <AppShell activeId="world" fullBleed status={{ energy: 50, displayName: "Jasper" }}>
         <BattleScreen view={WON_BATTLE} onLeave={() => {}} />
       </AppShell>,
     );
@@ -701,7 +701,7 @@ describe("Screen 3: Collection / Team & Bestiary screen on mobile phone (390x844
 
   test("renders TeamScreen & CollectionScreen inside AppShell with layered sprites, lore, origin skill cards, EX bars, and rename form", () => {
     const html = renderToStaticMarkup(
-      <AppShell activeId="team" status={{ energy: 50, totalLevel: 24, displayName: "Jasper" }}>
+      <AppShell activeId="team" status={{ energy: 50, displayName: "Jasper" }}>
         <TeamScreen startOn="roster" />
       </AppShell>,
     );

@@ -404,7 +404,7 @@ describe("HowToPlayGuide interactive behavior", () => {
     const onGuideOpenChange = vi.fn();
     const { render, unmount } = mountAppShell({
       activeId: "tasks",
-      status: { energy: 45, totalLevel: 8, displayName: "Jasper" },
+      status: { energy: 45, displayName: "Jasper" },
       onGuideOpenChange,
       children: "Quest Board",
     });

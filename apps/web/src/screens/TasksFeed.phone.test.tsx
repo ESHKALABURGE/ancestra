@@ -218,67 +218,6 @@ describe("phone breakpoints for Tasks and Feed (#170)", () => {
     expect(phoneCss).not.toBe("");
     expect(compactPhoneCss).not.toBe("");
   });
-
-  test("preserves desktop 2-column laptop grid and bounded desktop viewport outside phone media queries", () => {
-    const outsidePhone = coreScreenCss.replace(phoneCss, "").replace(compactPhoneCss, "");
-    expect(outsidePhone).toContain("repeat(2, minmax(0, 1fr))");
-    expect(outsidePhone).toContain("height: calc(100dvh - 130px)");
-  });
-});
-
-describe("Tasks screen phone CSS rules (#170)", () => {
-  test("switches Quest Chronicle to single-scroll natural height with overflow-x guard and bottom dock clearance", () => {
-    const qb = rule(phoneCss, ".anc-qb");
-    expect(qb).toContain("height: auto");
-    expect(qb).toContain("min-height: 0");
-    expect(qb).toContain("max-width: 100%");
-    expect(qb).toContain("overflow-x: hidden");
-    expect(qb).toContain(tapToken);
-    expect(qb).toContain("env(safe-area-inset-bottom");
-
-    const pane = rule(phoneCss, ".anc-qb-pane");
-    expect(pane).toContain("overflow-y: visible");
-    expect(pane).toContain("overflow-x: hidden");
-    expect(pane).toContain("env(safe-area-inset-bottom");
-  });
-
-  test("enforces >= 44px tap targets and touch-action: manipulation on tabs, skill pills, Tick, and CTA buttons", () => {
-    expect(MIN_TAP_TARGET).toBe(44);
-    for (const selector of [
-      ".anc-qb-tab",
-      ".anc-qb-subtab",
-      ".anc-core-tick-btn, .anc-core-tick-btn.anc-button--small",
-      ".anc-qb-empty .anc-button, .anc-core-notice-card__actions .anc-button",
-    ]) {
-      const decl = rule(phoneCss, selector);
-      expect(decl, selector).toContain(`min-height: ${tapToken}`);
-      expect(decl, selector).toContain(`min-width: ${tapToken}`);
-      expect(decl, selector).toContain("touch-action: manipulation");
-      expect(decl, selector).toContain("-webkit-tap-highlight-color: transparent");
-    }
-
-    expect(rule(phoneCss, ".anc-qb-tabs")).toContain("overscroll-behavior-x: contain");
-    expect(rule(phoneCss, ".anc-qb-tabs")).toContain("scroll-snap-type: x proximity");
-    expect(rule(phoneCss, ".anc-qb-subtabs")).toContain("overscroll-behavior-x: contain");
-    expect(rule(phoneCss, ".anc-qb-subtabs")).toContain("scroll-snap-type: x proximity");
-  });
-
-  test("stacks task cards, header strip, skill strip, and unlocks ladder into clean single-column layout at <= 540px", () => {
-    expect(rule(phoneCss, ".anc-qb-grid")).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(rule(phoneCss, ".anc-qb-skill-strip")).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(rule(phoneCss, ".anc-core-ladder")).toContain("grid-template-columns: minmax(0, 1fr)");
-
-    const headerRow = rule(compactPhoneCss, ".anc-qb-header__row");
-    expect(headerRow).toContain("flex-direction: column");
-    expect(headerRow).toContain("align-items: stretch");
-
-    const card = rule(compactPhoneCss, ".anc-qb-card");
-    expect(card).toContain("flex-direction: column");
-    expect(card).toContain("align-items: stretch");
-
-    expect(rule(compactPhoneCss, ".anc-core-tick-btn, .anc-core-tick-btn.anc-button--small")).toContain("width: 100%");
-    expect(rule(compactPhoneCss, ".anc-core-unlocks__header")).toContain("flex-direction: column");
-  });
 });
 
 describe("Feed screen phone CSS rules (#170)", () => {
@@ -341,11 +280,11 @@ describe("Feed screen phone CSS rules (#170)", () => {
 });
 
 describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShell (#170)", () => {
-  test("renders TasksScreen across tabs inside AppShell with all phone CSS hooks and zero em dashes", () => {
+  test("renders TasksScreen inside AppShell with all phone CSS hooks and zero em dashes", () => {
     stubServer({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, unlocks: SAMPLE_UNLOCKS });
 
     const dailiesHtml = renderToStaticMarkup(
-      <AppShell activeId="tasks" status={{ energy: SAMPLE_ME.energy, totalLevel: SAMPLE_ME.totalLevel, displayName: SAMPLE_ME.displayName }}>
+      <AppShell activeId="tasks" status={{ energy: SAMPLE_ME.energy, displayName: SAMPLE_ME.displayName }}>
         <CoreScreenStyles />
         <TasksScreen />
       </AppShell>,
@@ -353,28 +292,17 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     expect(dailiesHtml).toContain("data-ancestra-core-screens");
     expect(dailiesHtml).toContain(`@media (max-width: ${CORE_PHONE_MAX_WIDTH})`);
     expect(dailiesHtml).toContain(`@media (max-width: ${CORE_COMPACT_PHONE_MAX_WIDTH})`);
-    expect(dailiesHtml).toContain('class="anc-qb"');
-    expect(dailiesHtml).toContain('class="anc-qb-tabs"');
-    expect(dailiesHtml).toContain('class="anc-qb-subtabs"');
-    expect(dailiesHtml).toContain('class="anc-qb-grid"');
-    expect(dailiesHtml).toContain("anc-core-tick-btn");
+    expect(dailiesHtml).toContain("data-tasks-screen");
     expect(dailiesHtml).toContain("Run 5km outdoors");
-    expect(dailiesHtml).toContain("Play 1 full set of tennis");
     expect(coreScreenCss).not.toContain(EM_DASH);
     expect(mainContent(dailiesHtml)).not.toContain(EM_DASH);
     expect(renderToStaticMarkup(<TasksScreen />)).not.toContain(EM_DASH);
 
-    const filteredHtml = renderToStaticMarkup(<TasksScreen initialTab="dailies" initialSkill="tennis" />);
-    expect(filteredHtml).toContain("anc-qb-skill-strip");
-    expect(filteredHtml).toContain("Play 1 full set of tennis");
-    expect(filteredHtml).not.toContain(EM_DASH);
+    expect(dailiesHtml).toContain("Underglow");
 
-    const skillsHtml = renderToStaticMarkup(<TasksScreen initialTab="skills" />);
-    expect(skillsHtml).toContain("anc-qb-skills-pane");
-    expect(skillsHtml).toContain("anc-core-unlocks");
-    expect(skillsHtml).toContain("anc-core-ladder");
-    expect(skillsHtml).toContain("Underglow");
-    expect(skillsHtml).not.toContain(EM_DASH);
+    const tennisHtml = renderToStaticMarkup(<TasksScreen initialSkill="tennis" />);
+    expect(tennisHtml).toContain("Play 1 full set of tennis");
+    expect(tennisHtml).not.toContain(EM_DASH);
   });
 
   test("renders FeedScreen inside AppShell with timeline cards, objections, replies, and open honesty controls cleanly", () => {
@@ -385,7 +313,7 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     });
 
     const feedHtml = renderToStaticMarkup(
-      <AppShell activeId="feed" status={{ energy: SAMPLE_ME.energy, totalLevel: SAMPLE_ME.totalLevel, displayName: SAMPLE_ME.displayName }}>
+      <AppShell activeId="feed" status={{ energy: SAMPLE_ME.energy, displayName: SAMPLE_ME.displayName }}>
         <CoreScreenStyles />
         <FeedScreen />
       </AppShell>,

@@ -969,7 +969,7 @@ describe("Live screen soundtrack wiring (#494)", () => {
       if (args === "skip") return undefined;
       const name = getFunctionName(question);
       if (name === "players:me") {
-        return authenticated ? { displayName: "Jasper", day: "2026-12-28", energy: 100, totalLevel: 20 } : undefined;
+        return authenticated ? { displayName: "Jasper", day: "2026-12-28", energy: 100 } : undefined;
       }
       if (name === "walk:here") return hereAnswer;
       return undefined;

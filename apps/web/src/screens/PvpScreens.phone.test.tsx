@@ -192,7 +192,7 @@ describe("Screen 1: PvP Lobby, Challenge Cards & Duelist Record on phone", () =>
 
   test("renders PvP Lobby with received/sent challenges, counter box, challenge form, and record inside AppShell", () => {
     const html = renderToStaticMarkup(
-      <AppShell activeId="pvp" status={{ energy: 40, totalLevel: 12, displayName: "Ada" }}>
+      <AppShell activeId="pvp" status={{ energy: 40, displayName: "Ada" }}>
         <div className="anc-pvp-shell">
           <PvpPages page="challenges" onPage={() => {}} now={NOW}>
             <PvpLobby
@@ -258,7 +258,7 @@ describe("Screen 2: PvP Team Draft / Ban-Pick Grid on phone", () => {
       locked: [lockedCreature],
     });
     const goingHtml = renderToStaticMarkup(
-      <AppShell activeId="pvp" status={{ energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Ada" }}>
+      <AppShell activeId="pvp" status={{ energy: 40, resetInMs: 3_600_000, displayName: "Ada" }}>
         <div className="anc-pvp-shell">
           <PvpDraft view={goingView} now={NOW} />
         </div>
@@ -374,7 +374,7 @@ describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log d
     });
 
     const activeHtml = renderToStaticMarkup(
-      <AppShell activeId="pvp" status={{ energy: 40, resetInMs: 3_600_000, totalLevel: 12, displayName: "Ada" }}>
+      <AppShell activeId="pvp" status={{ energy: 40, resetInMs: 3_600_000, displayName: "Ada" }}>
         <PvpMatch view={match3v3} now={NOW} />
       </AppShell>,
     );

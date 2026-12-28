@@ -1,4 +1,5 @@
 // Starter kit of screen pieces (#38, #39, #196, #207, D-48). Screens import from here only.
+export { Chevron } from "./Chevron";
 export { PLACE_IDS, softLookCss, type PlaceId } from "./softLook";
 export { ThemeStyles } from "./ThemeStyles";
 export { PageFrame, type PageFrameProps } from "./PageFrame";

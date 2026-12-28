@@ -41,8 +41,6 @@ describe("phone breakpoint", () => {
   test("phone-only rules never leak into the tablet or laptop layout", () => {
     const outside = kitCss.replace(phone, "");
     expect(outside).not.toContain("anc-nav__button--featured");
-    expect(outside).not.toContain(".anc-status__level");
-    expect(kitCss).not.toMatch(/\.anc-status__level[^{]*\{[^}]*display:\s*none/);
   });
 });
 
@@ -112,19 +110,14 @@ describe("phone dock: World is the signature centre button", () => {
   });
 });
 
-describe("phone header: Energy, Total Level, sound toggle, guide, bell and avatar on one line", () => {
+describe("phone header: Energy, bell and avatar on one line", () => {
   test("Energy carries a pixel icon so the number reads without its word", () => {
     const out = renderToStaticMarkup(<StatusBar energy={40} />);
     expect(out).toMatch(/anc-badge--energy"><svg class="anc-icon" width="12" height="12"/);
   });
 
-  test("Total Level stays visible on phone in compact Lv form while keeping Total accessible", () => {
-    const out = renderToStaticMarkup(<StatusBar totalLevel={12} />);
-    expect(out).toContain('class="anc-badge anc-badge--level anc-status__level"');
-    expect(out).toContain('<span class="anc-status__label">Total </span>Lv');
-    expect(out).toContain('<span class="anc-status__num">12</span>');
-    expect(rule(phone, ".anc-status__level")).not.toContain("display: none");
-    expect(phone).not.toMatch(/\.anc-status__level[^{]*\{[^}]*display:\s*none/);
+  test("the total level is not in the header: it leads the road on the Tasks screen (RoadBar)", () => {
+    expect(renderToStaticMarkup(<StatusBar energy={40} />)).not.toContain("anc-badge--level");
   });
 
   test("words hidden on phone stay readable to screen readers", () => {
@@ -135,7 +128,7 @@ describe("phone header: Energy, Total Level, sound toggle, guide, bell and avata
   });
 
   test("the header strip stays on one compact line at 375px with the guide trigger and long titles shorten with an ellipsis", () => {
-    const out = renderToStaticMarkup(<StatusBar energy={40} resetInMs={3_600_000} totalLevel={12} />);
+    const out = renderToStaticMarkup(<StatusBar energy={40} resetInMs={3_600_000} />);
     expect(out).toContain('class="anc-guide-btn anc-status__guide"');
     expect(rule(phone, ".anc-frame__header")).toContain("flex-wrap: nowrap");
     expect(rule(phone, ".anc-status")).toContain("flex-wrap: nowrap");

@@ -99,7 +99,7 @@ function useOptionalWalkHere(active: boolean) {
 
 export interface GameShellViewProps {
   screen: string;
-  me: { energy: number; resetInMs?: number; totalLevel: number; displayName: string };
+  me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
   /** Where the player is in the world, for the painting behind the page. */
@@ -163,7 +163,6 @@ export function GameShellView({
       status={{
         energy: me.energy,
         resetInMs: me.resetInMs,
-        totalLevel: me.totalLevel,
         displayName: me.displayName,
         unreadCount: unreadCount > 0 ? unreadCount : undefined,
       }}

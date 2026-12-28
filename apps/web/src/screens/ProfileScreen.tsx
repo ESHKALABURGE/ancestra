@@ -18,7 +18,7 @@ import {
 } from "../ui-kit";
 import { ProfileScreenStyles } from "./profileScreenStyles";
 import { SavedErrors } from "./SavedErrors";
-import { SKILL_NAMES } from "./TasksScreen";
+import { skillName } from "./skillNames";
 
 /** One live skill row from `api.tasks.list`. */
 export interface ServerLifeSkill {
@@ -106,7 +106,7 @@ export function buildProfileView({
       totalLevel: player.totalLevel,
       skills: lifeSkills.map((skill) => ({
         id: skill.id,
-        name: SKILL_NAMES[skill.id],
+        name: skillName(skill.id),
         level: skill.level,
         xpIntoLevel: skill.xpIntoLevel,
         xpForNextLevel: skill.xpForNextLevel,
@@ -219,7 +219,7 @@ function ProfilePassportBanner({
           <div className="anc-profile-crest__body">
             <span className="anc-profile-crest__label">Total Level</span>
             <span className="anc-profile-crest__value">{levelText}</span>
-            <span className="anc-profile-crest__hint">Combined mastery across five skills</span>
+            <span className="anc-profile-crest__hint">Combined mastery across all skills</span>
           </div>
         </div>
 

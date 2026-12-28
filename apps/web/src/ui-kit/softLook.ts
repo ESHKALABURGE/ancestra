@@ -256,6 +256,11 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 @media (prefers-reduced-motion: reduce) { .anc-meter > i, .anc-button { transition: none; } }
 
 .anc-phone-tools { display: none; }
+/* a round gold button with an arrow or a cross */
+.anc-round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 3px 5px rgba(0, 0, 0, 0.4); color: var(--anc-rim); cursor: pointer; }
+.anc-round:active { transform: scale(0.95); }
+.anc-round:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
+.anc-chevron { display: block; width: 50%; height: 50%; }
 .anc-quiet { color: var(--anc-quiet); }
 
 /* ---------- phone ---------- */

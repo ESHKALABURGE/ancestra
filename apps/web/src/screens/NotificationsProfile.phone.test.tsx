@@ -420,7 +420,6 @@ describe("clean SSR rendering inside mobile AppShell (#169 + #174)", () => {
         status={{
           energy: LONG_PROFILE_ME.energy,
           resetInMs: 4 * HOUR + 5 * MINUTE,
-          totalLevel: LONG_PROFILE_ME.totalLevel,
           displayName: LONG_PROFILE_ME.displayName,
           unreadCount: 2,
         }}
@@ -482,7 +481,6 @@ describe("clean SSR rendering inside mobile AppShell (#169 + #174)", () => {
         status={{
           energy: LONG_PROFILE_ME.energy,
           resetInMs: 4 * HOUR + 5 * MINUTE,
-          totalLevel: LONG_PROFILE_ME.totalLevel,
           displayName: LONG_PROFILE_ME.displayName,
           unreadCount: 1,
         }}

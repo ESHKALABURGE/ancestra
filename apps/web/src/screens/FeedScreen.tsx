@@ -5,10 +5,10 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, initialOf, PixelIcon } from "../ui-kit";
 import { AskText } from "./AskText";
 import { ConfirmButton } from "./ConfirmButton";
-import { CorePixelIcon, LIFE_SKILL_GUILD_META } from "./coreScreenStyles";
+import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
 import { durationWords } from "./hatchTime";
-import { SKILL_NAMES } from "./TasksScreen";
+import { skillGlyph, skillName } from "./skillNames";
 import { useSending } from "./useSending";
 import { when } from "./when";
 
@@ -117,7 +117,7 @@ export function FeedScreen() {
               <span>GUILD CHRONICLE &bull; TOWN NOTICEBOARD</span>
             </span>
             <h2 className="anc-core-chronicle__title">Adventure Chronicle</h2>
-            <p className="anc-core-chronicle__subtitle">What everyone did across the five real-life guilds</p>
+            <p className="anc-core-chronicle__subtitle">What everyone did in real life</p>
           </div>
           <div className="anc-core-chronicle__stats">
             <Badge tone="energy">
@@ -148,7 +148,7 @@ export function FeedScreen() {
           ) : (
             <ol className="anc-core-timeline">
               {feed.map((entry) => {
-                const guildMeta = LIFE_SKILL_GUILD_META[entry.lifeSkillId];
+                const glyph = skillGlyph(entry.lifeSkillId);
                 const toneIdx = crestToneIndex(entry.who);
                 const isoTime = Number.isFinite(entry.loggedAt) ? new Date(entry.loggedAt).toISOString() : undefined;
                 const canRemove = entry.mine && !entry.removed;
@@ -178,8 +178,8 @@ export function FeedScreen() {
                         <div className="anc-core-entry__deed">
                           <p className="anc-core-entry__task">{entry.task}</p>
                           <span className="anc-core-skill-pill">
-                            <CorePixelIcon name={guildMeta.glyph} scale={1} />
-                            <span>({SKILL_NAMES[entry.lifeSkillId]})</span>
+                            <CorePixelIcon name={glyph} scale={1} />
+                            <span>({skillName(entry.lifeSkillId)})</span>
                           </span>
                         </div>
                         {entry.removed ? (

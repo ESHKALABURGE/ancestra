@@ -1,0 +1,212 @@
+// The Tasks screen: tray, today or one skill, and the road. The look itself (wood, parchment, meter) is in ui-kit/softLook.ts.
+import { createElement } from "react";
+import { breakpoints } from "../ui-kit";
+import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
+
+export const tasksScreenCss = `
+.anc-tk { display: grid; gap: 32px; max-width: 1400px; margin: 0 auto; }
+.anc-tk > .anc-pn { min-width: 0; }
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-tk { height: 100%; min-height: 560px; grid-template-columns: 390px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 116px; }
+  .anc-road { grid-column: 1 / -1; }
+}
+
+/* the tray: equal tiles, two wide */
+.anc-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 22px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--anc-wood), linear-gradient(#5B3B25, #3A2415);
+  box-shadow: inset 0 0 0 2px var(--anc-rim-gold), inset 0 0 22px rgba(0, 0, 0, 0.67), 0 0 0 5px var(--anc-rim-wood), 0 0 0 7px var(--anc-rim-dark), 0 10px 18px rgba(0, 0, 0, 0.47);
+}
+.anc-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: var(--anc-hole);
+  color: #FBEBC4;
+  box-shadow: 0 0 0 1px #1B1226, 0 0 0 3px #C08A3A, 0 4px 6px rgba(0, 0, 0, 0.53);
+  cursor: pointer;
+  transition: transform 160ms var(--anc-soft-ease), box-shadow 160ms;
+}
+.anc-tile img, .anc-skillpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.anc-skillpic { display: grid; place-items: center; color: var(--anc-color-gold-bright); }
+.anc-skillpic svg { width: 50%; height: auto; }
+.anc-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(transparent 45%, rgba(18, 11, 7, 0.95) 86%); box-shadow: inset 0 0 0 1px rgba(255, 233, 160, 0.27); }
+.anc-tile > span:not(.anc-skillpic) { position: absolute; left: 12px; bottom: 9px; z-index: 2; font: 800 1.06rem/1.3 var(--anc-font-heading); text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+.anc-tile > b { position: absolute; right: 12px; bottom: 6px; z-index: 2; color: #FFE34D; font: 800 1.9rem/1 var(--anc-font-heading); text-shadow: 0 2px 0 #000, 0 0 8px rgba(0, 0, 0, 0.6); }
+.anc-tile[aria-pressed="true"] { box-shadow: 0 0 0 1px #1B1226, 0 0 0 4px #FFD35A, 0 0 20px #FFB93A; }
+.anc-tile:active { transform: scale(0.97); }
+.anc-tile:focus-visible, .anc-plate:focus-visible, .anc-tk-day:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
+.anc-tile--more { display: grid; place-items: center; cursor: default; background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(160, 113, 58, 0.33); }
+.anc-tile--more::after { display: none; }
+.anc-tile.anc-tile--more > span { position: static; width: min-content; color: #CBB086; font: 700 1rem/1.25 var(--anc-font-body); text-align: center; text-shadow: none; }
+
+/* a medal: the same painting, small */
+.anc-medal { position: relative; display: block; flex: none; width: 52px; height: 52px; padding: 3px; border-radius: 15px; background: var(--anc-gold); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 1.5px #2A180C; }
+.anc-medal__in { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; background: var(--anc-hole); }
+.anc-medal__in img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.anc-medal--off { background: linear-gradient(#A79A83, #5D5140); }
+.anc-medal--off .anc-medal__in { filter: grayscale(1) brightness(0.62) contrast(0.9); }
+.anc-medal__tick { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--anc-color-parchment-light); border-radius: 50%; background: #4E8F38; color: var(--anc-color-white); }
+
+/* today */
+.anc-tk-today { display: flex; flex-direction: column; padding: 16px 32px 14px; overflow-y: auto; }
+.anc-tk-day {
+  flex: 1 0 56px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 210px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: linear-gradient(90deg, transparent, var(--anc-line) 12% 88%, transparent) top / 100% 1px no-repeat;
+  text-align: left;
+  cursor: pointer;
+}
+.anc-tk-today .anc-orn + .anc-tk-day { background: none; }
+.anc-tk-day__name { min-width: 0; color: var(--anc-heading); font: 800 1.3rem/1.25 var(--anc-font-heading); }
+.anc-tk-day__name small { display: block; overflow: hidden; color: var(--anc-quiet); font: 600 1.06rem/1.3 var(--anc-font-body); text-overflow: ellipsis; white-space: nowrap; }
+.anc-tk-day__energy { display: grid; gap: 5px; font: 700 1.06rem/1.3 var(--anc-font-body); }
+.anc-tk-energy { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+.anc-tk-energy svg { color: #A8640F; }
+@media (hover: hover) { .anc-tk-day:hover .anc-tk-day__name { color: #8A4B08; } .anc-tile:not(.anc-tile--more):hover { transform: translateY(-2px); } }
+
+/* one skill */
+.anc-tk-skill { display: flex; flex-direction: column; min-height: 0; padding: 16px 34px 18px; }
+.anc-tk-skill__head { display: grid; grid-template-columns: 40px 62px minmax(0, 1fr) 240px; align-items: center; gap: 18px; }
+.anc-tk-skill__head .anc-medal { width: 62px; height: 62px; }
+.anc-tk-skill__head h2 { margin: 0; color: var(--anc-heading); font: 800 2rem/1.25 var(--anc-font-heading); }
+.anc-tk-skill__xp { display: grid; gap: 4px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.anc-tk-back { width: 40px; height: 40px; }
+.anc-tk-skill__list { flex: 1; min-height: 0; margin: 6px -14px 0; padding: 0 14px 18px; overflow-y: auto; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
+.anc-tk-skill__list section { display: grid; gap: 9px; }
+.anc-tk-skill__list .anc-orn { margin: 10px 0 0; font-size: 1.1rem; }
+
+/* a task is a plate you press; done is pressed in, green and ticked */
+.anc-plate {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 90px 62px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 50px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--anc-color-ink);
+  background: linear-gradient(#FFFAF0, #F0DCB0);
+  box-shadow: inset 0 2px 0 var(--anc-color-white), 0 0 0 1.5px #B98A4C, 0 4px 0 #B98A4C, 0 8px 10px rgba(74, 42, 18, 0.27);
+  font: 700 1.12rem/1.2 var(--anc-font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms var(--anc-soft-ease), box-shadow 120ms;
+}
+.anc-plate__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anc-plate__xp, .anc-plate__energy { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.anc-plate__tick { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#2A180C, #4A2E1A); box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.67), 0 0 0 2px var(--anc-rim-gold); }
+.anc-plate[aria-pressed="true"] { background: linear-gradient(#FFF3C4, #FFE08A); box-shadow: inset 0 2px 0 var(--anc-color-white), 0 0 0 3px #E0A02E, 0 5px 0 #A86F16, 0 9px 12px rgba(74, 42, 18, 0.33); }
+.anc-plate[aria-pressed="true"] .anc-plate__tick { background: radial-gradient(#FFE794, #E3A02C); color: var(--anc-rim); }
+.anc-plate:active:not(:disabled), .anc-plate--done { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(44, 74, 24, 0.4), 0 0 0 1.5px #5C9440, 0 1px 0 #5C9440; }
+.anc-plate--done { cursor: default; background: linear-gradient(#DCEBB8, #C8DD9C); color: #2F4720; }
+.anc-plate--done .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
+.anc-plate--shut { opacity: 0.5; cursor: default; }
+
+.anc-tk-goal { display: grid; grid-template-columns: 46px minmax(0, 1fr) 200px 90px; align-items: center; gap: 14px; min-height: 40px; padding: 0 6px; font-size: 1.12rem; font-weight: 700; }
+.anc-tk-goal > span:first-child { color: var(--anc-quiet); font-variant-numeric: tabular-nums; }
+.anc-tk-later { margin-top: 10px; color: var(--anc-quiet); font-weight: 700; }
+.anc-tk-later summary, .anc-tk-later li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 14px; min-height: 40px; padding: 0 6px; }
+.anc-tk-later summary { cursor: pointer; list-style: none; }
+.anc-tk-later summary::-webkit-details-marker { display: none; }
+.anc-tk-later summary::after { content: "All"; padding: 0 12px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--anc-line); line-height: 28px; }
+.anc-tk-later[open] summary::after { content: "Close"; }
+.anc-tk-later svg { justify-self: center; }
+.anc-tk-later ul { margin: 0; padding: 0; list-style: none; }
+.anc-tk-later .anc-plate__label { max-width: 100%; }
+.anc-tk-skill__foot { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 10px 6px 4px 0; }
+.anc-tk-skill__foot p { flex: 1; margin: 0; color: var(--anc-quiet); font-weight: 700; line-height: 1.35; }
+.anc-tk-log { min-width: 230px; height: 54px; font-size: 1.3rem; gap: 12px; }
+.anc-tk-log small { font: 800 1.06rem/1 var(--anc-font-body); }
+.anc-tk-message { position: fixed; z-index: 40; left: 50%; bottom: 96px; width: max-content; max-width: calc(100vw - 40px); margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }
+
+/* the road */
+.anc-road { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 34px; min-height: 116px; padding: 0 100px 0 40px; }
+.anc-road__total { display: flex; align-items: center; gap: 16px; margin: 0; color: var(--anc-heading); font: 800 1.25rem/1.3 var(--anc-font-heading); }
+.anc-road__total b { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(#4A2E1A, #1F130B); box-shadow: 0 0 0 3px var(--anc-rim-gold), 0 0 0 5px #2A180C; color: #FFE34D; font-size: 1.9rem; text-shadow: 0 2px 0 #000; }
+.anc-road__line { position: relative; top: -9px; }
+.anc-road__line ol { margin: 0; padding: 0; list-style: none; }
+.anc-road__line li { position: absolute; top: 50%; display: grid; justify-items: center; transform: translate(-50%, -26px); white-space: nowrap; font-weight: 700; }
+.anc-road__line li b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(#D8C7A2, #A58A5C); box-shadow: 0 0 0 2px #2A180C, 0 3px 5px rgba(0, 0, 0, 0.6); color: var(--anc-rim); font: 800 1.12rem/1 var(--anc-font-heading); }
+.anc-road__line li[data-reached] b { background: var(--anc-gold); }
+.anc-road__line li span:not(.anc-sr-only) { margin-top: 4px; font-size: 0.94rem; line-height: 1.2; }
+.anc-road__next { display: none; }
+
+@media (max-width: ${breakpoints.laptop - 0.02}px) {
+  .anc-tray { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 110px; }
+}
+@media (max-width: ${PHONE_MAX_WIDTH}) {
+  .anc-tk { gap: 24px; min-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .anc-frame__main:has(> .anc-tk) { padding-bottom: 30px; }
+  .anc-tray { gap: 14px; padding: 14px; grid-auto-rows: 72px; border-radius: 20px; }
+  .anc-tile { border-radius: 13px; }
+  .anc-tile > span:not(.anc-skillpic) { left: 8px; bottom: 5px; font-size: 0.82rem; }
+  .anc-tile > b { right: 8px; bottom: 5px; font-size: 1.4rem; }
+  .anc-tile.anc-tile--more > span { font-size: 0.88rem; }
+  /* with a skill open the tray is one row of pictures: the level stands in the skill itself */
+  .anc-tray--strip { display: flex; gap: 10px; padding: 12px 14px; }
+  .anc-tray--strip .anc-tile { flex: 1; min-height: 0; aspect-ratio: 1; max-height: 52px; }
+  .anc-tray--strip .anc-tile > span:not(.anc-skillpic), .anc-tray--strip .anc-tile > b, .anc-tray--strip .anc-tile--more, .anc-tray--strip .anc-tile::after { display: none; }
+  .anc-tray--strip .anc-tile:not([aria-pressed="true"]) { filter: saturate(0.55) brightness(0.72); }
+  .anc-medal { width: 34px; height: 34px; padding: 2px; border-radius: 10px; }
+  .anc-medal__in { border-radius: 8px; }
+  .anc-medal__tick { width: 17px; height: 17px; border-width: 1.5px; }
+  .anc-medal__tick svg { width: 9px; height: 9px; }
+  .anc-tk-today { padding: 10px 14px 6px; overflow: visible; }
+  .anc-tk-day { flex-basis: 38px; grid-template-columns: 34px minmax(0, 1fr) 92px; gap: 10px; min-height: 38px; }
+  .anc-tk-day__name { font-size: 1rem; line-height: 1.2; }
+  .anc-tk-day__name small { font-size: 0.88rem; line-height: 1.2; }
+  .anc-tk-day__energy { gap: 2px; font-size: 0.94rem; line-height: 1.2; }
+
+  .anc-tk--one .anc-road { display: none; }
+  .anc-tk--one { grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+  .anc-tk-skill { padding: 12px 14px; }
+  .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 124px; gap: 10px; }
+  .anc-tk-skill__head .anc-medal { display: none; }
+  .anc-tk-skill__head h2 { font-size: 1.35rem; }
+  .anc-tk-back { width: 36px; height: 36px; }
+  .anc-tk-skill__xp { font-size: 0.94rem; }
+  .anc-tk-skill__list { margin: 2px -8px 0; padding: 0 8px 14px; }
+  .anc-tk-skill__list section { gap: 8px; }
+  .anc-tk-skill__list .anc-orn { margin-top: 8px; font-size: 0.98rem; }
+  .anc-plate { grid-template-columns: 27px minmax(0, 1fr) auto 46px; gap: 8px; height: 46px; padding: 0 12px 0 10px; border-radius: 16px; font-size: 0.98rem; }
+  /* a long text gets a second line, the plate keeps its size */
+  .anc-plate .anc-plate__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .anc-plate__tick { width: 26px; height: 26px; }
+  .anc-tk-goal { grid-template-columns: 34px minmax(0, 1fr) 50px auto; gap: 8px; min-height: 34px; padding: 0 2px; font-size: 0.94rem; }
+  .anc-tk-later summary, .anc-tk-later li { grid-template-columns: 27px minmax(0, 1fr) auto; gap: 8px; min-height: 36px; padding: 0 2px; font-size: 0.94rem; }
+  .anc-tk-skill__foot { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 6px 10px; }
+  .anc-tk-skill__foot p { font-size: 0.94rem; }
+  .anc-tk-log { width: 100%; height: 46px; font-size: 1.2rem; }
+
+  .anc-road { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 46px; padding: 0 18px; }
+  .anc-road__total { gap: 6px; font: 700 0.98rem/1.2 var(--anc-font-body); color: inherit; white-space: nowrap; }
+  .anc-road__total b { display: inline; width: auto; height: auto; background: none; box-shadow: none; color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); text-shadow: none; }
+  .anc-road__line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .anc-road__next { display: grid; grid-template-columns: minmax(20px, 1fr) auto auto; align-items: center; gap: 8px; font-size: 0.98rem; font-weight: 700; white-space: nowrap; }
+  .anc-road__next b { color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); }
+}
+@media (prefers-reduced-motion: reduce) { .anc-tile, .anc-plate { transition: none; } }
+`;
+
+export function TasksScreenStyles() {
+  return createElement("style", { "data-tasks-screen": "", dangerouslySetInnerHTML: { __html: tasksScreenCss } });
+}

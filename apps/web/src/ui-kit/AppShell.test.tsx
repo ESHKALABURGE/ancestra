@@ -127,21 +127,19 @@ describe("status formatting", () => {
 
 describe("StatusBar", () => {
   test("shows negative owed energy in danger tone (D-68)", () => {
-    const out = html(<StatusBar energy={-3} totalLevel={12} />);
+    const out = html(<StatusBar energy={-3} />);
     expect(out).toContain("anc-badge--danger");
     expect(out).toContain(">Energy</span> <span class=\"anc-status__num\">-3</span>");
   });
 
-  test("shows energy, reset countdown, total level, bell and profile", () => {
+  test("shows energy, reset countdown, bell and profile", () => {
     const out = html(
-      <StatusBar energy={40} resetInMs={4 * HOUR + 5 * MINUTE} totalLevel={12} unreadCount={3} displayName="Kristian" />,
+      <StatusBar energy={40} resetInMs={4 * HOUR + 5 * MINUTE} unreadCount={3} displayName="Kristian" />,
     );
     expect(out).toContain('role="group" aria-label="Player status"');
     expect(out).toContain("anc-badge--energy");
     expect(out).toContain('<span class="anc-status__num">40</span>');
     expect(out).toContain('<span class="anc-status__num">4h 05m</span>');
-    expect(out).toContain("anc-badge--level");
-    expect(out).toContain('<span class="anc-status__num">12</span>');
     expect(out).toContain('aria-label="Notifications, 3 unread"');
     expect(out).toContain('<span class="anc-iconbtn__count" aria-hidden="true">3</span>');
     expect(out).toContain('aria-label="Profile, Kristian"');
@@ -151,7 +149,7 @@ describe("StatusBar", () => {
 
   test("with nothing passed, shows dashes and no unread badge", () => {
     const out = html(<StatusBar />);
-    expect(out.match(new RegExp(`anc-status__num">${MISSING_VALUE}<`, "g"))).toHaveLength(3);
+    expect(out.match(new RegExp(`anc-status__num">${MISSING_VALUE}<`, "g"))).toHaveLength(2);
     expect(out).toContain('aria-label="Notifications"');
     expect(out).not.toContain("anc-iconbtn__count");
     expect(out).toContain('aria-label="Profile"');
