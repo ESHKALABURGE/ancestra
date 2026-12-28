@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",
     "validate:content": "node scripts/validate-content.ts",
+    "release": "node scripts/release.ts",
     "boss": "node scripts/boss.ts",
     "backup": "node scripts/backup.ts",
     "decisions:check": "node scripts/build-decisions-index.mjs --check",

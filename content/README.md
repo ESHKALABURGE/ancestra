@@ -11,3 +11,4 @@ Each owner works ONLY inside their own drawer so four people and four AIs never 
 - `content/season/` — **Justin** (a whole sealed world for a season, which nobody can read; made with `npm run boss seal-world`, see `convex/README.md`)
 - `content/lore.json` — **Kristian** (the background of the island, to read; no screen shows it yet — `docs/design/world.md` 1.5)
 - `content/encounters/` — **Justin** (wild encounter tables & bosses, added once Jason's classes exist)
+- `content/patch-notes/` — **everyone** (what changed for players: one file per waiting note in `next/`, one file per released version; how it works is in `CONTRIBUTING.md`)
