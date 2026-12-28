@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CreatureSprite, PixelIcon, playMoment, Rarity } from "../../ui-kit";
+import { CreatureSprite, playMoment, Rarity } from "../../ui-kit";
 import { cx } from "../../ui-kit/cx";
 import { SkillMedal } from "../SkillPicture";
 import { CLASS_LIGHT, GOLD_LIGHT, type LightKind, type Tint } from "./light";
 import { MomentLight } from "./MomentLight";
+import { Crown, Egg, Shell } from "./MomentShapes";
 import { LASTS, momentOver, SIZES, stageIsUp, SUSPENSE, useShowing, type Moment, type Showing, type SkillShown, type Star } from "./moments";
 import { MomentStyles } from "./momentStyles";
 
@@ -83,11 +84,6 @@ const Words = ({ title, children }: { title: ReactNode; children?: ReactNode }) 
     {children && <span>{children}</span>}
   </div>
 );
-const Crown = () => (
-  <span className="anc-mo__crown">
-    <PixelIcon name="crown" scale={3} />
-  </span>
-);
 /** A skill's picture in its metal border. */
 const SkillArt = ({ skill, ex, className }: { skill: SkillShown; ex?: boolean; className?: string }) => (
   <span className={cx("anc-square", ex && "anc-square--ex", className)}>
@@ -133,6 +129,8 @@ function Level({ moment }: Scene<"level">) {
 
 /** After the first times a win is only a breath of light over the result. */
 function Win({ moment, lasts, still, short }: Scene<"win">) {
+  // Standing still it would only hide the result.
+  if (short && still) return null;
   return (
     <>
       <MomentLight kind="burst" tint={GOLD_LIGHT} lasts={lasts} still={still} high={short ? 0.3 : undefined} />
@@ -208,36 +206,7 @@ function Catch({ moment, short, still, lasts, taps, onOver }: Scene<"catch"> & {
 
 /** When the shell breaks, as a share of the whole. The styles of the egg count on it. */
 const BREAKS = 0.45;
-const SHELL = "M50 4C72 4 90 38 90 66C90 92 72 108 50 108C28 108 10 92 10 66C10 38 28 4 50 4Z";
-/** Where it breaks in two. */
-const EDGE = "L78 58L66 68L56 54L44 67L33 55L22 66L8 57";
-/** An egg of warm stone with the golden signs of the eggs in the nests. */
-function Shell({ half }: { half: "top" | "bottom" }) {
-  const id = `anc-mo-${half}`;
-  return (
-    <svg className={`anc-mo__shell anc-mo__shell--${half}`} viewBox="0 0 100 112" aria-hidden="true">
-      <defs>
-        <clipPath id={id}>
-          <path d={half === "top" ? `M0 0H100V60H92${EDGE}H0Z` : `M0 112H100V60H92${EDGE}H0Z`} />
-        </clipPath>
-        <radialGradient id={`${id}-skin`} cx="0.36" cy="0.28" r="0.85">
-          <stop offset="0" stopColor="var(--anc-color-parchment-light)" />
-          <stop offset="0.45" stopColor="var(--anc-color-parchment-deep)" />
-          <stop offset="0.8" stopColor="var(--anc-color-timber-light)" />
-          <stop offset="1" stopColor="var(--anc-color-timber-dark)" />
-        </radialGradient>
-      </defs>
-      <g clipPath={`url(#${id})`}>
-        <path d={SHELL} fill={`url(#${id}-skin)`} />
-        <g fill="none" stroke="var(--anc-color-sunlight-deep)" strokeWidth="2.4" strokeLinecap="round" opacity="0.8">
-          <path d="M14 78C30 88 70 88 86 78M20 40C36 47 64 47 80 40" />
-          <path d="M50 18L57 27L50 36L43 27ZM32 94L37 88M50 98V91M68 94L63 88" />
-        </g>
-      </g>
-    </svg>
-  );
-}
-const CRACKS = ["M92 60L78 58L66 68L56 54", "M56 54L44 67L33 55L22 66L8 57", "M56 54L60 38L52 28M44 67L48 82L40 92M66 68L74 82"];
+const CRACKS = ["M89 60L78 58L66 68L56 54", "M56 54L44 67L33 55L22 66L12 58", "M56 54L60 38L52 28M44 67L48 82L40 92M66 68L74 82"];
 
 function Hatch({ moment: { creature }, lasts, still }: Scene<"hatch">) {
   const open = useAfter(lasts * BREAKS) || still;
@@ -250,8 +219,9 @@ function Hatch({ moment: { creature }, lasts, still }: Scene<"hatch">) {
       <div className="anc-mo__nest">
         <Figure star={creature} still={still} />
         <div className="anc-mo__egg">
-          <Shell half="bottom" />
-          <Shell half="top" />
+          <Shell piece="bottom" />
+          <Shell piece="top" />
+          <Egg className="anc-mo__shell anc-mo__shell--whole" />
           <svg className="anc-mo__cracks" viewBox="0 0 100 112" aria-hidden="true">
             {CRACKS.map((crack) => (
               <path key={crack} d={crack} />
@@ -298,7 +268,21 @@ function Opens({ moment, lasts, still }: Scene<"opens">) {
   return (
     <>
       <MomentLight kind="burst" tint={GOLD_LIGHT} lasts={lasts} still={still} />
-      <div className={cx("anc-mo__gate", !moment.painting && "anc-mo__gate--sign")}>{moment.painting ? <img src={moment.painting} alt="" draggable={false} /> : <PixelIcon name={moment.id === "breeding" ? "team" : "sparkle"} scale={3} />}</div>
+      {moment.painting ? (
+        <div className="anc-mo__gate">
+          <img src={moment.painting} alt="" draggable={false} />
+        </div>
+      ) : (
+        <div className="anc-mo__sign">
+          {moment.id === "breeding" ? (
+            <Egg />
+          ) : (
+            <span className="anc-square">
+              ?<Rarity level={3} />
+            </span>
+          )}
+        </div>
+      )}
       <Words title={moment.name}>is open</Words>
     </>
   );

@@ -11,7 +11,7 @@ const css = `
 /* ---------- medium and big: over the page ---------- */
 .anc-mo--medium, .anc-mo--big { position: fixed; inset: 0; z-index: 80; display: grid; align-content: center; justify-items: center; gap: clamp(10px, 2.4vh, 26px); overflow: hidden; pointer-events: none; animation: anc-mo-layer var(--anc-lasts) linear both; }
 .anc-mo[data-covers] { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.anc-mo[data-covers]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, rgba(18, 11, 7, 0.72), rgba(18, 11, 7, 0.94) 75%); }
+.anc-mo[data-covers]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, rgba(18, 11, 7, 0.86), rgba(18, 11, 7, 0.96) 75%); }
 .anc-mo--medium > *, .anc-mo--big > * { position: relative; }
 .anc-mo--medium > .anc-mo__light, .anc-mo--big > .anc-mo__light { position: absolute; }
 /* a try lasts as long as the server needs, so it does not fade by the clock */
@@ -20,7 +20,7 @@ const css = `
 .anc-mo__words { display: grid; gap: 4px; justify-items: center; max-width: min(92vw, 720px); text-align: center; animation: anc-mo-words var(--anc-lasts) var(--anc-mo-out) both; }
 .anc-mo__words > strong { color: var(--anc-color-gold-bright); font: 800 clamp(2rem, 8.4vw, 3.6rem)/1.12 var(--anc-font-heading); text-shadow: 0 2px 0 var(--anc-rim-dark), 0 0 26px rgba(255, 194, 58, 0.6); overflow-wrap: anywhere; }
 .anc-mo__words > span { font: 700 clamp(1.05rem, 4.2vw, 1.4rem)/1.3 var(--anc-font-body); text-shadow: 0 1px 3px var(--anc-rim-dark); }
-.anc-mo__crown { color: var(--anc-color-gold-bright); filter: drop-shadow(0 3px 0 var(--anc-rim-dark)) drop-shadow(0 0 16px rgba(255, 194, 58, 0.8)); animation: anc-mo-crown var(--anc-lasts) var(--anc-mo-out) both; }
+.anc-mo__crown { width: clamp(84px, 13vh, 120px); overflow: visible; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 18px rgba(255, 194, 58, 0.7)); animation: anc-mo-crown var(--anc-lasts) var(--anc-mo-out) both; }
 
 .anc-mo__team { display: flex; justify-content: center; align-items: flex-end; }
 .anc-mo__team .anc-fig { --anc-fig: 220; margin: 0 -22px; }
@@ -44,6 +44,7 @@ const css = `
 .anc-mo__shell, .anc-mo__cracks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .anc-mo__shell--top { animation: anc-mo-shell-top var(--anc-lasts) ease-out both; }
 .anc-mo__shell--bottom { animation: anc-mo-shell-bottom var(--anc-lasts) ease-out both; }
+.anc-mo__shell--whole { animation: anc-mo-cracks var(--anc-lasts) step-end both; }
 .anc-mo__cracks { filter: drop-shadow(0 0 5px var(--anc-color-sunlight)); animation: anc-mo-cracks var(--anc-lasts) linear both; }
 .anc-mo__cracks path { fill: none; stroke: var(--anc-color-gold-bright); stroke-width: 1.8; stroke-linejoin: round; animation: anc-mo-crack-1 var(--anc-lasts) linear both; }
 .anc-mo__cracks path:nth-child(2) { animation-name: anc-mo-crack-2; }
@@ -57,6 +58,9 @@ const css = `
 .anc-mo__card .anc-square--ex { box-shadow: 0 0 0 6px var(--anc-color-gold-bright), 0 0 0 9px var(--anc-color-sunlight-deep), 0 0 60px var(--anc-color-sunlight); }
 .anc-mo__card .anc-square--ex::after { padding: 2px 18px; border-radius: 18px 0 30px 0; font-size: 1.9rem; }
 
+/* the picture itself stands still here: all of it is bright enough */
+.anc-mo__card .anc-square img { animation: none; }
+
 /* the boss: it stands in its embers and goes dark */
 .anc-mo__boss { display: grid; animation: anc-mo-boss var(--anc-lasts) ease-out both; }
 .anc-mo__boss .anc-fig { --anc-fig: 360; grid-area: 1 / 1; }
@@ -65,7 +69,10 @@ const css = `
 /* what opens: its painting in a gate of gold */
 .anc-mo__gate { width: min(80vw, 480px); aspect-ratio: 16 / 10; padding: 7px; border-radius: 50% 50% 22px 22px / 62% 62% 22px 22px; background: var(--anc-gold); box-shadow: 0 0 0 3px var(--anc-rim-dark), 0 0 70px rgba(255, 194, 58, 0.55); animation: anc-mo-gate var(--anc-lasts) var(--anc-mo-out) both; }
 .anc-mo__gate > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.anc-mo__gate--sign { display: grid; place-items: center; width: clamp(130px, 36vw, 170px); aspect-ratio: 1; border-radius: 50%; color: var(--anc-rim-dark); }
+.anc-mo__sign { width: clamp(150px, 26vh, 210px); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); animation: anc-mo-gate var(--anc-lasts) var(--anc-mo-out) both; }
+.anc-mo__sign > svg { display: block; width: 100%; }
+.anc-mo__sign > .anc-square { aspect-ratio: 1; height: auto; border-radius: 30px; background: radial-gradient(circle at 50% 35%, var(--anc-color-timber), var(--anc-rim-dark)); color: var(--anc-color-gold-bright); font: 800 6.4rem/1 var(--anc-font-heading); }
+.anc-mo[data-moment="champion"] .anc-mo__crown { width: clamp(170px, 30vh, 250px); }
 
 /* ---------- small: a sign at the top that lets everything through ---------- */
 .anc-mo--small { position: fixed; z-index: 85; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 9px 24px 9px 11px; border-radius: 22px; background: var(--anc-wood), linear-gradient(var(--anc-color-timber), var(--anc-color-timber-dark)); box-shadow: inset 0 1px 0 rgba(255, 226, 170, 0.3), 0 0 0 2px var(--anc-rim-dark), 0 0 0 4px var(--anc-rim-gold), 0 0 34px rgba(255, 194, 58, 0.55), 0 12px 22px rgba(0, 0, 0, 0.5); transform: translateX(-50%); pointer-events: none; animation: anc-mo-sign var(--anc-lasts) var(--anc-mo-out) both; }
