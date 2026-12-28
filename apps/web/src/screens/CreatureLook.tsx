@@ -102,18 +102,18 @@ export const classWords = (classId: string): string | null => {
   return `${element}. ${role}.`;
 };
 
-/** A stat with at most two decimals, so 10.35 stays 10.35 and 110 stays 110. */
-const tidy = (stat: number) => String(Math.round(stat * 100) / 100);
+/** A stat as a whole number, for showing only. */
+const whole = (stat: number) => String(Math.round(stat));
 
 /** The five stats in one row. Every number is the server's. */
 export function CreatureStats({ creature }: { creature: OwnCreature }) {
   if (!creature.readable) return null;
   const { health, attack, defense, speed, luck } = creature.stats;
   const rows: readonly (readonly [SkillMetricKind, string, string])[] = [
-    ["heal", tidy(health), "Health"],
-    ["strike", tidy(attack), "Attack"],
-    ["shield", tidy(defense), "Defense"],
-    ["speedUp", tidy(speed), "Speed"],
+    ["heal", whole(health), "Health"],
+    ["strike", whole(attack), "Attack"],
+    ["shield", whole(defense), "Defense"],
+    ["speedUp", whole(speed), "Speed"],
     ["empower", `${Math.round(luck * 100)}%`, "Luck"],
   ];
   return (

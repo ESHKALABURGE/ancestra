@@ -64,7 +64,7 @@ describe("the Team page", () => {
 
   test("the numbers are the server's own", () => {
     serverSays([called("Alder", 1)]);
-    expect(read(page())).toContain("110 Health 10 Attack 10.35 Defense 20 Speed 10% Luck");
+    expect(read(page())).toContain("110 Health 10 Attack 10 Defense 20 Speed 10% Luck");
     expect(page()).toContain('aria-label="4 of 5 parts"');
   });
 
