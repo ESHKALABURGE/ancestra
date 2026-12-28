@@ -105,7 +105,7 @@ export const fightScreenCss = `
 
 /* ---------- the hand ---------- */
 .anc-b-deck { position: relative; z-index: 25; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; padding: 0 24px 26px; }
-.anc-b-say { color: #F6E3BC; }
+.anc-b-say { color: #F6E3BC; overflow-wrap: anywhere; }
 .anc-b-say h2 { margin: 0; color: var(--anc-color-gold-bright); font: 800 1.12rem/1.3 var(--anc-font-heading); }
 .anc-b-say p { margin: 0; font-weight: 600; line-height: 1.3; }
 .anc-b-say:not(.anc-b-say--picked) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

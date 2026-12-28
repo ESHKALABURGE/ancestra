@@ -243,6 +243,7 @@ class MockHtmlAudio implements HtmlAudioLike {
 }
 
 class MockWindowTarget {
+  history = { state: null, pushState() {}, replaceState() {} };
   readonly listeners = new Map<string, Set<(event?: Event) => void>>();
   Audio?: typeof MockHtmlAudio;
 

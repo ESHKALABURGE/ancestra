@@ -91,7 +91,7 @@ function browser({ dialog = false, typed = "", live = "index-NEWNEWNE" } = {}) {
   const page = Object.assign(new EventTarget(), {
     visibilityState: "visible",
     querySelector: (what: string) => (what.startsWith("script") ? { src: "https://game.test/code/index-OLDOLDOL.js" } : dialog ? {} : null),
-    querySelectorAll: () => [{ value: typed, type: "text" }, { value: "50", type: "range" }],
+    querySelectorAll: () => [{ value: typed, type: "text" }, { value: "50", type: "range" }, { value: "0", type: "number" }],
   });
   const saved = new Map<string, string>();
   const reload = vi.fn();

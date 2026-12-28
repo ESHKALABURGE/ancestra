@@ -684,6 +684,17 @@ test("no fight is ever won without playing it: not one with nothing real to figh
   expect((await real.view()).status).toBe("going");
 });
 
+test("two tabs that play the same turn play it once: the second move does not count for the turn after it", async () => {
+  const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
+  await fight.person.mutation(api.battles.start, {});
+  const view = await fight.view();
+  const chosen = { skillId: "rest", seen: view!.status === "going" ? view!.eventCount : -1 };
+  await fight.person.mutation(api.battles.move, chosen);
+  const once = await fight.saved();
+  await expect(fight.person.mutation(api.battles.move, chosen)).rejects.toThrow("That turn is over already.");
+  expect(await fight.saved()).toEqual(once);
+});
+
 test("running away from a battle in progress leaves nothing to play", async () => {
   const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
   await fight.person.mutation(api.battles.start, {});

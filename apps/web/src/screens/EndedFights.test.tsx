@@ -52,6 +52,8 @@ test("a match says who won, how, and what happened to the wagers", () => {
   expect(won).toContain("You took both wagers, 10 energy from each player.");
   expect(words(match({ result: "loss" }))).toContain("Bea took both wagers, 10 energy from each player.");
   expect(words(match({ wager: 0 }, true))).toContain("Your tournament match against Bea is over");
+  // There is never a wager in a tournament, so nothing is said about one.
+  expect(words(match({ wager: 0 }, true))).not.toMatch(/wager|energy/i);
   const both = [{ playerId: BEA.playerId, reason: "missedPick" as const }, { playerId: "player-ada" as typeof BEA.playerId, reason: "missedPick" as const }];
   expect(words(match({ result: "loss", forfeitedBy: both }))).toContain("Each of you got your own 10 energy back.");
 });

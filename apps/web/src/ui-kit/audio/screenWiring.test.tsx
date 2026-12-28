@@ -30,6 +30,7 @@ import {
   offer,
 } from "../../screens/pvpTestKit";
 import { WorldScreen } from "../../screens/WorldScreen";
+import { TOO_SOON } from "../../screens/useSettled";
 import {
   SkillCard,
   SoundToggleButton,
@@ -392,6 +393,7 @@ class MockAudioContext {
 function createFakeWindow() {
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   return {
+    history: { state: null, pushState() {}, replaceState() {} },
     addEventListener(type: string, listener: (...args: unknown[]) => void) {
       let set = listeners.get(type);
       if (!set) {
@@ -1391,6 +1393,8 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
     // 5. Inspecting opponent fighter fires velvety mystery inspect chime
     const arena = findElement(matchTree, (el) => el.type === Arena)!.props as ArenaProps;
     expect(arena.creatures.find(({ id }) => id === "b1")?.side).toBe("wild");
+    // Not in the same moment as the turn before: that press would be the second half of a double tap.
+    vi.advanceTimersByTime(TOO_SOON);
     const beforeOppInspect = ctx.oscillators.length;
     arena.onFighter("b1");
     const oppInspectFreqs = ctx.oscillators

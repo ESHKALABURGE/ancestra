@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "../ui-kit";
+import { useSettled } from "./useSettled";
 
 /** What the button that calls it off says. */
 export const GO_BACK = "No, go back";
 
 /**
  * A button for something that cannot be undone (card #332). The first press only asks. It is done on the second
- * press, of the button that says exactly what will happen, and "No, go back" changes nothing.
+ * press, of the button that says exactly what will happen, and "No, go back" changes nothing. A double tap only asks.
  *
  * `question` is what is asked, and `yes` what the second button says. `onAsk` is told about the first press, for a
  * question that has to be looked up, and while `waiting` the second button cannot be pressed. `asking` starts it already asking, for
@@ -39,6 +40,7 @@ export function ConfirmButton({
   asking?: boolean;
 }) {
   const [asking, setAsking] = useState(startAsking);
+  const settled = useSettled(asking);
   if (!asking) {
     return (
       <Button
@@ -63,13 +65,14 @@ export function ConfirmButton({
           variant={variant}
           disabled={disabled || waiting}
           onClick={() => {
+            if (!settled()) return;
             setAsking(false);
             onConfirm();
           }}
         >
           {yes}
         </Button>{" "}
-        <Button disabled={disabled} onClick={() => setAsking(false)}>
+        <Button disabled={disabled} onClick={() => settled() && setAsking(false)}>
           {GO_BACK}
         </Button>
       </span>

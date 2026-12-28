@@ -33,6 +33,7 @@ import {
   fightRandom,
   MOVE_NOT_ALLOWED,
   moveRefusal,
+  mustBeThisTurn,
   movesOf,
   plainAttackCard,
   restOffer,
@@ -442,10 +443,10 @@ export async function beginDraftedMatch(ctx: MutationCtx, playerId: PlayerId, no
  * move does not.
  */
 export const move = mutation({
-  args: { skillId: v.string(), targetId: v.optional(v.string()) },
+  args: { skillId: v.string(), targetId: v.optional(v.string()), seen: v.optional(v.number()) },
   handler: async (
     ctx,
-    { skillId, targetId },
+    { skillId, targetId, seen: sawEvents },
   ): Promise<
     MatchStatus & {
       /** The number of the first event below, counting every event of the match from 0. */
@@ -470,6 +471,8 @@ export const move = mutation({
     }
     // Too late: this turn's time has run out. The server's timer skips it (convex/matchTimer.ts).
     if (match.turnBeganAt !== undefined && turnHasRunOut(match.turnBeganAt, now, MATCH_SETTINGS)) throw new ConvexError(TURN_RAN_OUT);
+    const before = eventsInMatch(match);
+    mustBeThisTurn(sawEvents, before);
 
     // The same checks, in the same words, as a move in a wild fight.
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -477,7 +480,6 @@ export const move = mutation({
     if (refusal) throw new ConvexError(refusal);
 
     const random = fightRandom(match.seed, match.randomDraws);
-    const before = eventsInMatch(match);
     let played: Played;
     try {
       const result = playMove(battle, chosen, MATCH_RULES, random.next);

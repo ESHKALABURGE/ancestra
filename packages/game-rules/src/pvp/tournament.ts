@@ -210,12 +210,25 @@ export const hasGroupStage = (entrants: number): boolean => entrants > FINALISTS
  * The matches of the group stage: each entrant plays every other entrant once (3.1). Four entrants play six
  * matches and three play three. Two play none: they go straight to the final.
  *
- * The order is only the order of a list: there is no deadline for a match (3.3), so they are played in any order.
+ * There is no deadline for a match (3.3), so they may be played in any order. The list is in rounds: nobody is in two
+ * matches of a round, so with four players two matches can be played at the same time and nobody has to wait.
  */
 export function groupPairings<Player extends string>(entrantIds: readonly Player[], settings: TournamentSettings): [Player, Player][] {
   checkEntrants(entrantIds, settings);
   if (!hasGroupStage(entrantIds.length)) return [];
-  return entrantIds.flatMap((one, index) => entrantIds.slice(index + 1).map((two): [Player, Player] => [one, two]));
+  let left = entrantIds.flatMap((one, index) => entrantIds.slice(index + 1).map((two): [Player, Player] => [one, two]));
+  const inRounds: [Player, Player][] = [];
+  while (left.length > 0) {
+    const busy = new Set<Player>();
+    const round = left.filter((pair) => {
+      if (pair.some((player) => busy.has(player))) return false;
+      pair.forEach((player) => busy.add(player));
+      return true;
+    });
+    inRounds.push(...round);
+    left = left.filter((pair) => !round.includes(pair));
+  }
+  return inRounds;
 }
 
 /** Where one match of a tournament stands. */
