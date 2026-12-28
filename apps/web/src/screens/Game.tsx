@@ -144,7 +144,6 @@ export function GameShellView({
     >
       <CoreScreenStyles />
       <EndedFights />
-      <ChallengeCall screen={screen} onView={() => onNavigate("pvp")} />
       {activeView}
       <NotificationsDrawer
         open={notificationsOpen}
@@ -250,19 +249,23 @@ export function Game({
   };
 
   return (
-    <GameShellView
-      screen={screen}
-      me={{ ...me, resetInMs }}
-      notifications={notifications}
-      notificationsOpen={notificationsOpen}
-      place={lastRegionZoneRef.current ?? undefined}
-      placeName={here?.regionLabel}
-      now={now}
-      onNavigate={handleNavigate}
-      onOpenNotifications={handleToggleNotifications}
-      onCloseNotifications={handleCloseNotifications}
-      onSelectNotification={handleSelectNotification}
-      onMarkAllRead={handleMarkAllRead}
-    />
+    <>
+      <GameShellView
+        screen={screen}
+        me={{ ...me, resetInMs }}
+        notifications={notifications}
+        notificationsOpen={notificationsOpen}
+        place={lastRegionZoneRef.current ?? undefined}
+        placeName={here?.regionLabel}
+        now={now}
+        onNavigate={handleNavigate}
+        onOpenNotifications={handleToggleNotifications}
+        onCloseNotifications={handleCloseNotifications}
+        onSelectNotification={handleSelectNotification}
+        onMarkAllRead={handleMarkAllRead}
+      />
+      {/* Next to the frame, so nothing that opens on a page covers it. */}
+      <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
+    </>
   );
 }

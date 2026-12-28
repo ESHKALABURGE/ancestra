@@ -1,11 +1,10 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
-import { Children, isValidElement, type ReactElement } from "react";
+import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, NotificationsDrawer, PIXEL_ICON_GRID } from "../ui-kit";
-import { ChallengeCall } from "./ChallengeCall";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
@@ -309,11 +308,11 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     } as unknown as ServerState["challenges"];
     serverSays({ me: SAMPLE_ME, challenges });
     expect(read(renderToStaticMarkup(<Game initialScreen="feed" />))).toContain("Kristian challenges you");
-    const shell = { me: SAMPLE_ME, notificationsOpen: false, onNavigate: vi.fn(), onOpenNotifications: vi.fn(), onCloseNotifications: vi.fn(), onSelectNotification: vi.fn(), onMarkAllRead: vi.fn() };
-    const calls = (Children.toArray(GameShellView({ screen: "feed", ...shell }).props.children) as ReactElement<{ screen: string; onView: () => void }>[]).filter(({ type }) => type === ChallengeCall);
-    expect(calls).toHaveLength(1);
-    calls[0].props.onView();
-    expect(shell.onNavigate).toHaveBeenCalledWith("pvp");
+    expect(read(renderToStaticMarkup(<Game initialScreen="home" />))).toContain("Kristian challenges you");
+    // One of them, next to the frame: what opens on a page, such as the guide, cannot cover it.
+    const html = renderToStaticMarkup(<Game initialScreen="feed" />);
+    expect(html.match(/<section class="anc-pn anc-challenge-alert"/g)).toHaveLength(1);
+    expect(html.indexOf("</main>")).toBeLessThan(html.indexOf('<section class="anc-pn anc-challenge-alert"'));
   });
 
   test("enables fullBleed on AppShell when viewing the World screen", () => {

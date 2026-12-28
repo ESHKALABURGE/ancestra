@@ -50,9 +50,12 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-notif__icon { width: 42px; height: 42px; }
 }
 
-/* Over whatever page is open, also over what lies open on it: above the menu on a phone, top right on a laptop. */
-.anc-challenge-alert { position: fixed; z-index: 65; left: 12px; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; padding: 10px 14px; animation: anc-drawer-up 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+/* Next to the frame, over whatever page is open and what lies open on it: above the menu on a phone, top right on a laptop. */
+.anc-challenge-alert { position: fixed; z-index: 90; left: 12px; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; padding: 10px 14px; animation: anc-drawer-up 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .anc-challenge-alert__icon { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 38% 26%, #7A5A3C, #2B190D 76%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 2px #C58F3B, 0 0 0 3.5px #3A2210; color: #FFE3A0; font: 800 1rem/1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
+.anc-challenge-alert__icon[data-hurry] { background: radial-gradient(circle at 38% 26%, #A9402C, #2B0B06 76%); color: var(--anc-color-white); }
+.anc-challenge-alert--small { left: auto; max-width: calc(100vw - 24px); padding: 6px 18px 6px 8px; border: 0; border-radius: 99px; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.anc-challenge-alert--small:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 6px; }
 .anc-challenge-alert__content { display: grid; flex: 1; gap: 1px; min-width: 0; }
 .anc-challenge-alert__headline { display: -webkit-box; overflow: hidden; color: var(--anc-heading); font: 800 1rem/1.2 var(--anc-font-heading); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .anc-challenge-alert__details { color: var(--anc-quiet); font-size: 0.92rem; font-weight: 600; line-height: 1.3; }
@@ -62,20 +65,25 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-challenge-alert__icon { width: 42px; height: 42px; font-size: 0.94rem; }
   .anc-challenge-alert__actions { gap: 8px; }
   /* Pages with their buttons at the bottom edge: it stands above them. In a fight that is where the turn is said. */
-  .anc-frame--full-bleed .anc-challenge-alert { bottom: calc(248px + env(safe-area-inset-bottom, 0px)); }
+  .anc-frame--full-bleed ~ .anc-challenge-alert { bottom: calc(248px + env(safe-area-inset-bottom, 0px)); }
   /* the map is as wide as the phone: it stands on the map's lower edge, above the arrows however tall the phone is */
-  .anc-frame:has(.anc-world-bar) .anc-challenge-alert { top: calc(min(100vw - 26px, 100dvh - 326px) + env(safe-area-inset-top, 0px)); bottom: auto; }
+  .anc-frame:has(.anc-world-bar) ~ .anc-challenge-alert { top: calc(min(100vw - 26px, 100dvh - 326px) + env(safe-area-inset-top, 0px)); bottom: auto; }
+  /* no arrows, so no walking: the lower edge of the map says why */
+  .anc-frame:has(.anc-world-bar):not(:has(.anc-world-pad-dock)) ~ .anc-challenge-alert { top: calc(62px + env(safe-area-inset-top, 0px)); }
   .anc-challenge-alert__details { overflow: hidden; font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
-  .anc-frame:has(.anc-tk-skill) .anc-challenge-alert { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
-  .anc-frame:has(.anc-b-shell--ended) .anc-challenge-alert { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  .anc-frame:has(.anc-tk-skill) ~ .anc-challenge-alert { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
+  .anc-frame:has(.anc-b-shell--ended) ~ .anc-challenge-alert { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
-  .anc-frame:has(.anc-b-shell--going) .anc-challenge-alert { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); }
+  .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (min-width: ${breakpoints.tablet}px) {
   .anc-challenge-alert { left: auto; right: 24px; bottom: auto; top: 84px; width: 440px; }
+  .anc-challenge-alert--small { width: auto; }
+  /* beside the drawer of notifications */
+  .anc-frame:has(.anc-drawer) ~ .anc-challenge-alert { right: 504px; }
   /* under the buttons of a fight */
-  .anc-frame:has(.anc-b-shell--going) .anc-challenge-alert { top: 140px; }
+  .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { top: 140px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-drawer, .anc-challenge-alert { animation: none; } }
 `;

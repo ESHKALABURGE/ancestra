@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Loading } from "../ui-kit";
+import { ChallengeCall } from "./ChallengeCall";
 import { closedEndings, watchedEndings } from "./keptIds";
 import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
@@ -58,12 +59,12 @@ export function pvpStep({ challenges, draft, match }: PvpAnswers, closed: readon
 }
 
 /** The PvP destination (#131). */
-export function PvpScreen() {
+export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   const challenges = useQuery(api.challenges.mine);
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
   const closed = closedEndings.useIds();
-  const [page, setPage] = useState<PvpPage>("challenges");
+  const [page, setPage] = useState<PvpPage>(startOn);
   const now = useClock();
 
   const at = pvpStep({ challenges, draft, match }, closed);
@@ -82,8 +83,12 @@ export function PvpScreen() {
     return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
   }
   return (
-    <PvpPages page={page} onPage={setPage} now={now}>
-      <PvpLobby challenges={at.challenges} now={now} />
-    </PvpPages>
+    <>
+      <PvpPages page={page} onPage={setPage} now={now}>
+        <PvpLobby challenges={at.challenges} now={now} />
+      </PvpPages>
+      {/* A draft or a match takes the whole page by itself. An offer is on the first tab only, so the others call. */}
+      <ChallengeCall quiet={page === "challenges"} onView={() => setPage("challenges")} />
+    </>
   );
 }

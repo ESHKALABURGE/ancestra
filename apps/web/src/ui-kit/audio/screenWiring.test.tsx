@@ -20,6 +20,7 @@ import {
   WAVE,
   asMove,
   challenges,
+  draftGoing,
   matchGoing,
   matchOnTheirTurn,
   matchOver,
@@ -613,6 +614,7 @@ function makeCaptureView(caught?: boolean): CaptureView {
   };
 }
 
+let mockDraft: FunctionReturnType<typeof api.draft.mine> = null;
 let mockChallenges: FunctionReturnType<typeof api.challenges.mine> = null;
 let mockWalkHere: Here | undefined;
 let mockCaptureView: CaptureView | null | undefined;
@@ -621,6 +623,7 @@ let mockMutationFn: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   mockChallenges = null;
+  mockDraft = null;
   resetHookRuntime();
   stopAmbientScene();
   registerSkillCardAudioHooks(null);
@@ -650,6 +653,8 @@ beforeEach(() => {
     if (name === "capture:waiting") return null;
     if (name === "capture:view") return mockCaptureView;
     if (name === "challenges:mine") return mockChallenges;
+    if (name === "draft:mine") return mockDraft;
+    if (name === "matches:view") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return undefined;
     return undefined;
@@ -1020,11 +1025,11 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     setAudioContext(MockAudioContext);
     const ctx = ancestraAudio.ensureContext() as unknown as MockAudioContext;
     const onView = vi.fn();
-    const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ screen, onView }), { screen: "tasks" });
+    const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ quiet: screen === "pvp", onView }), { screen: "tasks" });
     /** Shows a page, and says whether the call stands there and whether it was heard. */
     const show = (screen: string) => {
       const before = ctx.oscillators.length;
-      const alert = call.render({ screen }) as ReactElement<{ onView: () => void; onDismiss: () => void }> | null;
+      const alert = call.render({ screen }) as ReactElement<{ onGo: () => void; onDismiss: () => void }> | null;
       return { alert, heard: ctx.oscillators.length > before };
     };
 
@@ -1037,7 +1042,7 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const onHome = show("home");
     expect(onHome.heard).toBe(false);
 
-    onHome.alert!.props.onView();
+    onHome.alert!.props.onGo();
     expect(onView).toHaveBeenCalledOnce();
     onHome.alert!.props.onDismiss();
     expect(show("home")).toEqual({ alert: null, heard: false });
@@ -1046,6 +1051,16 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const again = show("home");
     expect(again.alert).not.toBeNull();
     expect(again.heard).toBe(true);
+
+    // Accepted: the pick that is theirs is heard once, also when they made the call small.
+    mockChallenges = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
+    mockDraft = draftGoing();
+    const pick = show("home");
+    expect(pick.heard).toBe(true);
+    pick.alert!.props.onDismiss();
+    const small = show("home");
+    expect(small.alert).not.toBeNull();
+    expect(small.heard).toBe(false);
     call.unmount();
   });
 

@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import {
+  CallAlert,
   ChallengeAlert,
   NOTIFICATION_KIND_META,
   NotificationItem,
@@ -14,6 +15,7 @@ import {
   formatWager,
   notificationHeadline,
   sortNotifications,
+  type CallAlertProps,
   type NotificationView,
 } from "./index";
 import { noticeCss } from "./noticeStyles";
@@ -209,8 +211,8 @@ describe("ChallengeAlert", () => {
   });
 
   test("is read out once: what is read out does not hold the time that is left", () => {
-    const readOut = (answerInMs: number) => /role="alert">([^<]*)</.exec(html(<ChallengeAlert who="Ilse" size={3} wager={25} headline="Ilse challenges you" answerInMs={answerInMs} />))?.[1];
-    expect(readOut(42_000)).toBe("Ilse challenges you. 3v3 · Wager 25 Energy.");
+    const readOut = (answerInMs: number) => /role="alert">([^<]*)</.exec(html(<ChallengeAlert who="Ilse" size={3} wager={25} answerInMs={answerInMs} />))?.[1];
+    expect(readOut(42_000)).toBe("Ilse challenged you to a 3v3. Wager 25 Energy.");
     expect(readOut(41_000)).toBe(readOut(42_000));
   });
 
@@ -228,7 +230,8 @@ describe("ChallengeAlert", () => {
   test("View and dismiss call their handlers", () => {
     const onView = vi.fn();
     const onDismiss = vi.fn();
-    const found = buttons(ChallengeAlert({ who: "Ilse", onView, onDismiss }));
+    const alert = ChallengeAlert({ who: "Ilse", onView, onDismiss });
+    const found = buttons(CallAlert(alert.props as CallAlertProps));
     found.find((b) => b.props["aria-label"] === "Dismiss challenge alert")?.props.onClick?.();
     found.find((b) => b.props["aria-label"] === undefined)?.props.onClick?.();
     expect(onDismiss).toHaveBeenCalledOnce();

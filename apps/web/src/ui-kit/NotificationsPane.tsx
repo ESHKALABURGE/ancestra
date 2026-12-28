@@ -244,8 +244,6 @@ export function NotificationsDrawer({ open, onClose, ...pane }: NotificationsDra
 export interface ChallengeAlertProps {
   /** Display name of the challenger. */
   who: string;
-  /** What to say instead of "… challenged you", for an offer that is not the first one. */
-  headline?: string;
   size?: number;
   wager?: number;
   /** Milliseconds until the offer lapses, from the server. Leave out to hide. */
@@ -257,42 +255,79 @@ export interface ChallengeAlertProps {
   className?: string;
 }
 
-/**
- * "You have been challenged" banner, pinned over whatever screen is open: above the dock on phone,
- * top right on laptop. Mount it at the app root so it shows anywhere.
- */
-export function ChallengeAlert({ who, size, headline, wager, answerInMs, onView, onDismiss, className }: ChallengeAlertProps) {
-  const said = headline ?? notificationHeadline({ kind: "challenge", who, size });
-  // A headline of its own does not name the size, so the line below it does.
-  const terms = [headline === undefined ? null : formatTeamSize(size), formatWager(wager)].filter(Boolean).join(" · ");
-  const answerBy = formatAnswerBy(answerInMs);
+/** "You have been challenged", as a `CallAlert`. */
+export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss, className }: ChallengeAlertProps) {
   return (
-    <section className={cx("anc-pn anc-challenge-alert", className)} aria-label="Challenge">
+    <CallAlert
+      headline={notificationHeadline({ kind: "challenge", who, size })}
+      details={formatWager(wager) ?? undefined}
+      leftMs={answerInMs}
+      go="View"
+      onGo={onView}
+      onDismiss={onDismiss}
+      dismissLabel="Dismiss challenge alert"
+      className={className}
+    />
+  );
+}
+
+export interface CallAlertProps {
+  headline: string;
+  details?: string;
+  /** Milliseconds until it is too late, worked out from the server's moment. Leave out when there is none. */
+  leftMs?: number;
+  /** What the button that leads there says. */
+  go: string;
+  onGo?: () => void;
+  onDismiss?: () => void;
+  dismissLabel?: string;
+  /** One small button with the headline and the time, for what must stay in sight. It is not read out by itself. */
+  small?: boolean;
+  className?: string;
+}
+
+/** The last seconds, in which the time turns red. */
+const HURRY_MS = 10_000;
+
+/**
+ * Something that waits for the player, pinned over whatever page is open: above the dock on phone, top right on laptop.
+ * `screens/ChallengeCall.tsx` mounts it once, next to the app frame, so nothing that opens on a page covers it.
+ */
+export function CallAlert({ headline, details, leftMs, go, onGo, onDismiss, dismissLabel = "Dismiss", small = false, className }: CallAlertProps) {
+  const answerBy = formatAnswerBy(leftMs);
+  const icon = (
+    <span className="anc-challenge-alert__icon" aria-hidden="true" data-hurry={(leftMs !== undefined && leftMs <= HURRY_MS) || undefined}>
+      {leftMs === undefined ? <PixelIcon name="pvp" scale={2} /> : formatShortTime(leftMs)}
+    </span>
+  );
+  if (small) {
+    return (
+      <button type="button" className={cx("anc-pn anc-challenge-alert anc-challenge-alert--small", className)} aria-label={[headline, details, go].filter(Boolean).join(". ")} onClick={onGo}>
+        {icon}
+        <strong className="anc-challenge-alert__headline">{headline}</strong>
+      </button>
+    );
+  }
+  return (
+    <section className={cx("anc-pn anc-challenge-alert", className)} aria-label="PvP">
       {/* Read out once. The time that is left changes every second, and a timer is not read out by itself. */}
       <span className="anc-sr-only" role="alert">
-        {[said, terms].filter(Boolean).join(". ")}.
+        {[headline, details].filter(Boolean).join(". ")}.
       </span>
-      {answerBy === null ? (
-        <span className="anc-challenge-alert__icon" aria-hidden="true">
-          <PixelIcon name="pvp" scale={2} />
-        </span>
-      ) : (
-        <span className="anc-challenge-alert__icon" role="timer" aria-label={answerBy}>
-          {formatShortTime(answerInMs!)}
-        </span>
-      )}
+      {answerBy !== null && <span className="anc-sr-only" role="timer" aria-label={answerBy} />}
+      {icon}
       <span className="anc-challenge-alert__content" aria-hidden="true">
-        <strong className="anc-challenge-alert__headline">{said}</strong>
-        {terms && <span className="anc-challenge-alert__details">{terms}</span>}
+        <strong className="anc-challenge-alert__headline">{headline}</strong>
+        {details && <span className="anc-challenge-alert__details">{details}</span>}
       </span>
       <span className="anc-challenge-alert__actions">
-        {onView && (
-          <Button size="small" variant="primary" onClick={onView}>
-            View
+        {onGo && (
+          <Button size="small" variant="primary" onClick={onGo}>
+            {go}
           </Button>
         )}
         {onDismiss && (
-          <button type="button" className="anc-round" aria-label="Dismiss challenge alert" onClick={onDismiss}>
+          <button type="button" className="anc-round" aria-label={dismissLabel} onClick={onDismiss}>
             <PixelIcon name="close" scale={1} />
           </button>
         )}
