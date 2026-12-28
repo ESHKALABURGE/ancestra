@@ -67,7 +67,15 @@ test("a player sees their creature with its class, purity, stats and five skills
   expect(creature.parts[2]).toEqual({
     part: "arms",
     skillId: "placeholder-blue-arms-1",
-    skill: { name: "Placeholder Blue Arms 1", description: "Made-up words of Placeholder Blue Arms 1.", effects: [{ effect: "strike", strength: 25 }] },
+    skill: {
+      name: "Placeholder Blue Arms 1",
+      description: "Made-up words of Placeholder Blue Arms 1.",
+      target: "oneEnemy",
+      effects: [{ effect: "strike", strength: 25 }],
+      classId: "placeholder-blue",
+      rare: false,
+      artAssetKey: "placeholder-blue-arms-1",
+    },
     ex: false,
     exPoints: 0,
     exPointsNeeded: 100,
