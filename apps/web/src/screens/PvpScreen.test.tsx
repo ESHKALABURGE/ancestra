@@ -49,13 +49,13 @@ const words = () => read(page());
 const NOTHING: PvpAnswers = { challenges: challenges(), draft: null, match: null };
 const ACCEPTED = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
 const FORFEITED = draftForfeited([{ playerId: BEA.playerId, reason: "left" }], ADA);
-const at = (answers: Partial<PvpAnswers>, closed: string | null = null) => pvpStep({ ...NOTHING, ...answers }, closed);
+const at = (answers: Partial<PvpAnswers>, ...closed: string[]) => pvpStep({ ...NOTHING, ...answers }, closed);
 
 test("until every answer has arrived, and for someone with no player, the step is loading", () => {
-  expect(pvpStep({ challenges: undefined, draft: null, match: null }, null)).toEqual({ step: "loading" });
-  expect(pvpStep({ challenges: challenges(), draft: undefined, match: null }, null)).toEqual({ step: "loading" });
-  expect(pvpStep({ challenges: challenges(), draft: null, match: undefined }, null)).toEqual({ step: "loading" });
-  expect(pvpStep({ challenges: null, draft: null, match: null }, null)).toEqual({ step: "loading" });
+  expect(pvpStep({ challenges: undefined, draft: null, match: null }, [])).toEqual({ step: "loading" });
+  expect(pvpStep({ challenges: challenges(), draft: undefined, match: null }, [])).toEqual({ step: "loading" });
+  expect(pvpStep({ challenges: challenges(), draft: null, match: undefined }, [])).toEqual({ step: "loading" });
+  expect(pvpStep({ challenges: null, draft: null, match: null }, [])).toEqual({ step: "loading" });
 });
 
 test("with no accepted challenge and nothing finished, the step is the lobby", () => {

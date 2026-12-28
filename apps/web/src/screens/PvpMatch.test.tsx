@@ -1,6 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { afterMovePress, moveAwaitingTarget, PvpMatch, type WaitingMove } from "./PvpMatch";
+import {
+  afterFighterPress,
+  afterMovePress,
+  moveAwaitingTarget,
+  PVP_ARENA_BACKDROP_SRC,
+  PvpMatch,
+  skillEffectsToMetrics,
+  targetShortLabel,
+  type WaitingMove,
+} from "./PvpMatch";
+import { pvpScreenCss } from "./pvpScreenStyles";
 import type { MatchView } from "./pvpWords";
 import {
   ADA,
@@ -28,8 +38,10 @@ import {
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
-const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) =>
-  renderToStaticMarkup(<PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} />);
+const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void, initialInspectedId?: string | null) =>
+  renderToStaticMarkup(
+    <PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} initialInspectedId={initialInspectedId} />,
+  );
 const words = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) => read(page(view, startWith, onLeave));
 const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
 
@@ -205,6 +217,19 @@ test("a result with no way back has no button at all", () => {
   expect(buttonsIn(page(matchOver()))).toEqual([]);
 });
 
+test("each move, and each skill of both sides that may be read, says what it does in its own words, and an EX one what EX adds", () => {
+  const drizzle = { ...LASH, description: "It rains." };
+  const pour = { ...HUSH, ex: true, description: "It pours.", exDescription: "It floods." };
+  const view = matchGoing({
+    creatures: [matchCreature("a1", "A", "Alder", { skills: [drizzle] }), matchCreature("b1", "B", "Birch", { skills: [pour] })],
+    turn: { ...matchGoing().turn!, moves: [asMove(drizzle, ["b1"]), PLAIN] },
+  });
+  const said = words(view);
+  expect(said).toContain("Made-up Lash Strike, strength 30. Target: one enemy. It rains. Plain attack");
+  expect(said).toContain("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains.");
+  expect(said).toContain("Eyes: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
+});
+
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
   const view = matchOnTheirTurn({
@@ -242,4 +267,203 @@ test("when you are player B your creatures are still yours and come first", () =
 test("once a turn's time has passed by this clock the screen says the server skips it", () => {
   const late = read(renderToStaticMarkup(<PvpMatch view={matchGoing()} now={NOW + 13 * SECOND} />));
   expect(late).toContain("This turn ends at 14:03:12. The time is up, so the server skips this turn.");
+});
+
+test("on your turn moves render collectible root-class SkillCards with emblems, art, EX shimmer, and visual metric icons", () => {
+  const sunfire: MatchSkill = {
+    skillId: "sunfire-halo",
+    name: "Sunfire Halo",
+    part: "crown",
+    ex: true,
+    target: "oneEnemy",
+    effects: [
+      { effect: "strike", strength: 28 },
+      { effect: "damageOverTime", kind: "burn", strength: 18, turns: 2 },
+    ],
+    waitTurns: 0,
+    description: "Scorches one foe with radiant fire.",
+  };
+  const scythes: MatchSkill = {
+    skillId: "eclipse-scythes",
+    name: "Eclipse Scythes",
+    part: "arms",
+    ex: false,
+    target: "allEnemies",
+    effects: [
+      { effect: "sweep", strength: 16 },
+      { effect: "damageOverTime", kind: "poison", strength: 24, turns: 3 },
+    ],
+    waitTurns: 0,
+  };
+  const halo: MatchSkill = {
+    skillId: "ocean-halo",
+    name: "Ocean Halo",
+    part: "mantle",
+    ex: false,
+    target: "allAllies",
+    effects: [
+      { effect: "cleanse" },
+      { effect: "shield", strength: 25, turns: 2 },
+    ],
+    waitTurns: 2,
+  };
+  const view = matchGoing({
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [sunfire, scythes, halo] }),
+      matchCreature("b1", "B", "Thalune", { classId: "thalune" }),
+    ],
+    turn: {
+      ...matchGoing().turn!,
+      moves: [asMove(sunfire, ["b1"]), asMove(scythes, null), PLAIN],
+    },
+  });
+  const html = page(view);
+
+  expect(html).toContain('data-skill-card="true"');
+  expect(html).toContain("anc-skill-card--dock");
+  expect(html).toContain("anc-skill-card--emberoth");
+  expect(html).toContain("anc-skill-card--noctharn");
+  expect(html).toContain("anc-skill-card--thalune");
+  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("anc-skill-card--ex");
+  expect(html).toContain("anc-skill-card--rare");
+  expect(html).toContain('data-class-emblem="emberoth"');
+  expect(html).toContain('data-class-emblem="noctharn"');
+  expect(html).toContain('data-class-emblem="thalune"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-scythes.png"');
+  expect(html).toContain('src="/assets/skill-cards/thalune/ocean-halo.png"');
+  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
+  expect(html).toContain('data-metric-icon="strike"');
+  expect(html).toContain('data-metric-icon="burn"');
+  expect(html).toContain('data-metric-icon="sweep"');
+  expect(html).toContain('data-metric-icon="poison"');
+  expect(html).toContain('data-metric-icon="cleanse"');
+  expect(html).toContain('data-metric-icon="shield"');
+  expect(html).toContain(">28<");
+  expect(html).toContain(">18<");
+  expect(html).toContain(">ALL<");
+  expect(html).toContain(">2T<");
+  expect(html).toContain(">3T<");
+  expect(html).toContain(">1 Enemy<");
+  expect(html).toContain(">All Enemies<");
+  expect(html).toContain(">All Allies<");
+  expect(html).toContain("Wait 2t");
+  expect(html).toContain("Scorches one foe with radiant fire.");
+  expect(html).not.toContain("\u2014");
+});
+
+test("PvP SkillCard metric conversion covers all battle effects and MysteryBattleCard renders for hidden enemy skills", () => {
+  expect(targetShortLabel("oneEnemy")).toBe("1 Enemy");
+  expect(targetShortLabel("allEnemies")).toBe("All Enemies");
+  expect(targetShortLabel("oneAlly")).toBe("1 Ally");
+  expect(targetShortLabel("allAllies")).toBe("All Allies");
+  expect(targetShortLabel("self")).toBe("Self");
+
+  expect(
+    skillEffectsToMetrics(
+      [
+        { effect: "strike", strength: 30 },
+        { effect: "sweep", strength: 18 },
+        { effect: "flurry", strength: 24, hits: 3 },
+        { effect: "heal", strength: 22 },
+        { effect: "shield", strength: 25, turns: 2 },
+        { effect: "recovery", strength: 18, turns: 3 },
+        { effect: "damageOverTime", kind: "burn", strength: 15, turns: 2 },
+        { effect: "damageOverTime", kind: "poison", strength: 20, turns: 3 },
+        { effect: "stun" },
+        { effect: "provoke", turns: 2 },
+        { effect: "speed", direction: "up", strength: 20, turns: 2 },
+        { effect: "speed", direction: "down", strength: 15, turns: 2 },
+        { effect: "invisible" },
+        { effect: "cleanse" },
+        { effect: "empowerExpose", kind: "empower", strength: 25, turns: 2 },
+        { effect: "empowerExpose", kind: "expose", strength: 20, turns: 2 },
+      ],
+      "emberoth",
+    ).map(({ kind, value, sub }) => ({ kind, value, sub })),
+  ).toEqual([
+    { kind: "strike", value: "30", sub: undefined },
+    { kind: "sweep", value: "18", sub: "ALL" },
+    { kind: "flurry", value: "24", sub: "3x" },
+    { kind: "heal", value: "+22", sub: undefined },
+    { kind: "shield", value: "25", sub: "2T" },
+    { kind: "recovery", value: "+18", sub: "3T" },
+    { kind: "burn", value: "15", sub: "2T" },
+    { kind: "poison", value: "20", sub: "3T" },
+    { kind: "stun", value: "STUN", sub: undefined },
+    { kind: "provoke", value: "TAUNT", sub: "2T" },
+    { kind: "speedUp", value: "+20%", sub: "2T" },
+    { kind: "speedDown", value: "-15%", sub: "2T" },
+    { kind: "invisible", value: "STEALTH", sub: undefined },
+    { kind: "cleanse", value: "CLEANSE", sub: undefined },
+    { kind: "empower", value: "+25%", sub: "2T" },
+    { kind: "expose", value: "-20%", sub: "2T" },
+  ]);
+
+  const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
+  const view = matchOnTheirTurn({
+    creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
+  });
+  // On the 3v3 arena itself, enemy fighters show compact skill-discovery pips without cluttering the floor.
+  const closedHtml = page(view);
+  expect(closedHtml).toContain("anc-pm-figure__pip--mystery");
+  expect(closedHtml).not.toContain('data-pvp-inspector="opponent"');
+
+  // Opening the opponent's floating Fighter Skill Inspector displays SkillCard + non-wrapping MysteryBattleCard ("Hidden").
+  const inspectedHtml = page(view, undefined, undefined, "b1");
+  expect(inspectedHtml).toContain('data-pvp-inspector="opponent"');
+  expect(inspectedHtml).toContain('data-inspected-id="b1"');
+  expect(inspectedHtml).toContain('data-inspect-skill="made-up-hush"');
+  expect(inspectedHtml).toContain('data-metric-icon="stun"');
+  expect(inspectedHtml).toContain("anc-skill-card--mystery");
+  expect(inspectedHtml).toContain('data-mystery="true"');
+  expect(inspectedHtml).toContain('data-part-slot="crown"');
+  expect(inspectedHtml).toContain(">?<");
+  expect(inspectedHtml).toContain('<span class="anc-skill-card__desc">Hidden</span>');
+  expect(inspectedHtml).not.toContain(">Undiscovered<");
+  expect(inspectedHtml).not.toContain("\u2014");
+});
+
+test("live PvP match uses full-bleed zero-scroll 3v3 arena, floating dock over terrain, Log drawer, and clickable fighter inspector/targeting", () => {
+  const view = matchGoing({
+    size: 3,
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth" }),
+      matchCreature("a2", "A", "Gravorn", { classId: "gravorn" }),
+      matchCreature("a3", "A", "Thalune", { classId: "thalune" }),
+      matchCreature("b1", "B", "Noctharn", { classId: "noctharn" }),
+      matchCreature("b2", "B", "Zephyrn", { classId: "zephyrn" }),
+      matchCreature("b3", "B", "Briaroth", { classId: "briaroth" }),
+    ],
+  });
+  const html = page(view);
+
+  expect(html).toContain('data-pvp-viewport="true"');
+  expect(html).toContain('data-pvp-stage="true"');
+  expect(html).toContain('data-pvp-arena="3v3-faceoff"');
+  expect(html).toContain(PVP_ARENA_BACKDROP_SRC);
+  expect(html).toContain('data-formation-side="yours"');
+  expect(html).toContain('data-formation-side="theirs"');
+  expect(html).toContain('data-team-size="3"');
+  expect(html).toContain("anc-pm-formation__slots--n3");
+  expect(html).toContain('data-pvp-floating-dock="true"');
+  expect(html).toContain('data-pvp-log-drawer="true"');
+  expect(html).toContain('data-pvp-log-toggle="true"');
+  expect(html).toContain("Log (0)");
+  expect(html).not.toContain("\u2014");
+
+  // Stylesheet guarantees floating cards over transparent terrain dock, translucent glass HUD, and single-line mystery caption.
+  expect(pvpScreenCss).toContain(".anc-pm-dock-wrap");
+  expect(pvpScreenCss).toContain("background: transparent;");
+  expect(pvpScreenCss).toContain("backdrop-filter: blur(6px);");
+  expect(pvpScreenCss).toContain(".anc-pm-inspector .anc-skill-card--mystery .anc-skill-card__desc");
+  expect(pvpScreenCss).toContain("white-space: nowrap;");
+
+  // Clicking a fighter either fires a waiting target move on legal targets or toggles its floating Skill Inspector.
+  const awaitingLash = moveAwaitingTarget(view.turn, { creatureId: "a1", skillId: LASH.skillId });
+  expect(afterFighterPress("b1", awaitingLash, null)).toEqual({ play: { skillId: LASH.skillId, targetId: "b1" } });
+  expect(afterFighterPress("a2", awaitingLash, null)).toEqual({ inspect: "a2" });
+  expect(afterFighterPress("b1", null, null)).toEqual({ inspect: "b1" });
+  expect(afterFighterPress("b1", null, "b1")).toEqual({ inspect: null });
 });

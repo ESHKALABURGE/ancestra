@@ -10,7 +10,7 @@ import {
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST as COST } from "./breedingSettings";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST as COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { UNLOCKS } from "./standIns";
 import { emptyGame, newPlayerWithNothing, setTotalLevel, signUp } from "./test.setup";
@@ -123,6 +123,7 @@ test("a full breed: pay, wait a day, collect a creature with both parents, no EX
     ],
     hatchesAt: started.hatchesAt,
     pausedWithLeft: null,
+    pausedReason: null,
   });
   expect(waiting.nests.slice(1).map((nest) => nest.egg)).toEqual([null, null, null, null]);
   expect(waiting.creatures).toEqual([
@@ -577,6 +578,17 @@ test("an egg whose skill left the game while it waited can still be collected", 
   expect(hatched).toEqual({ creatureId: hatched.creatureId, readable: false });
   expect((await creature(t, hatched.creatureId)).genes.tail.skillId).toBe("a-skill-taken-out-of-the-game");
   expect((await tala.query(api.breeding.nests, {}))!.freeNests).toBe(5);
+});
+
+test("an egg's parents are listed by the names they have now", async () => {
+  const t = emptyGame();
+  const { person: tala, red, blue, pair } = await breeder(t, "tala");
+  await tala.mutation(api.breeding.start, pair);
+  await tala.mutation(api.creatures.rename, { creatureId: red, name: "Mossy" });
+  expect((await tala.query(api.breeding.nests, {}))!.nests[0].egg!.parents).toEqual([
+    { id: red, released: false, name: "Mossy", className: "Placeholder Red" },
+    { id: blue, released: false, className: "Placeholder Blue" },
+  ]);
 });
 
 const LOCKED = `Breeding opens at total level ${UNLOCKS.breeding.level}.`;

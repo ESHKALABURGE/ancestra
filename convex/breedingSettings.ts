@@ -1,4 +1,5 @@
 import type { BreedingSettings } from "../packages/game-rules/src/breeding/limits.ts";
+import { ENERGY_COSTS } from "./economy";
 
 // Every breeding number the server uses, in one place. The rules that read them are in
 // packages/game-rules/src/breeding/limits.ts, and the design is docs/design/breeding-ex.md section 3.
@@ -27,12 +28,5 @@ export const BREEDING_SETTINGS: BreedingSettings = {
   mutationHighFrom: 0.09,
 };
 
-/**
- * STAND-IN for the economy file (card #37, Jasper), not a decision. What one egg costs in energy (3.5).
- *
- * The economy file, still in review, proposes 150 energy for an egg on a scale where a typical active day
- * earns 500. The server's task rewards (convex/standIns.ts) still pay on the older scale of 100 a day,
- * so this is the same share of a day on that scale: 30. When the economy file is merged, read the price
- * from it and delete this.
- */
-export const STAND_IN_BREEDING_ENERGY_COST = 30;
+/** What one egg costs in energy (3.5). The amount is Jasper's (content/economy.json). */
+export const BREEDING_ENERGY_COST = ENERGY_COSTS.breedingEgg;

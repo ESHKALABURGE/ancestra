@@ -48,3 +48,21 @@ export const activityLogSchema = z.object({
   removedAt: z.number().optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
+
+/**
+ * One player's objection to another player's tick (D-11, docs/design/honesty.md). It is open until it is withdrawn.
+ * The row is always kept. A tick removed while an objection was open still counts as disputed (D-12), and what
+ * makes it so is an objection here with no `withdrawnAt`.
+ */
+export const objectionSchema = z.object({
+  /** The tick it is about: the id of its row in the activity log. */
+  logId: z.string(),
+  objectorId: z.string(),
+  reason: z.string().min(1),
+  objectedAt: z.number(),
+  /** What the player who ticked it answered. One answer to each objection. */
+  reply: z.object({ text: z.string().min(1), repliedAt: z.number() }).optional(),
+  /** Set when the objector takes it back. */
+  withdrawnAt: z.number().optional(),
+});
+export type Objection = z.infer<typeof objectionSchema>;

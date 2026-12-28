@@ -139,14 +139,14 @@ describe("waiting times (Jason's table, #24)", () => {
     ["a common skill that attacks one enemy and does something else too", common("oneEnemy", "strike", "damageOverTime"), 1],
     ["any other common skill", placeholderSkill(HEAL), 1],
     ["an uncommon skill", placeholderSkill(STRIKE_AND_EXPOSE), 2],
-    ["a rare skill", placeholderSkill(FLURRY), 3],
+    ["a rare skill", placeholderSkill(FLURRY), 4],
     ["a skill with Stun", placeholderSkill(STUN), 5],
     ["a rare skill with Stun", { ...placeholderSkill(STUN), tier: 3, rare: true }, 5],
     ["a Cleanse on the whole team", common("allAllies", "cleanse"), 5],
     ["a Cleanse on one ally", placeholderSkill("placeholder-green-eyes-1"), 1],
     ["a skill with Invisible", placeholderSkill(INVISIBLE), 2],
     ["an uncommon skill with Invisible", placeholderSkill("placeholder-green-tail-2"), 2],
-    ["a rare skill with Invisible", { ...placeholderSkill(INVISIBLE), rare: true }, 3],
+    ["a rare skill with Invisible", { ...placeholderSkill(INVISIBLE), rare: true }, 4],
   ])("%s", (_name, skill, wait) => {
     expect(waitFor(skill, settings)).toBe(wait);
   });
@@ -192,14 +192,14 @@ describe("waiting times (Jason's table, #24)", () => {
 
   test("a wait counts the creature's own turns", () => {
     expect(readyOnEachTurnAfter(STRIKE_AND_EXPOSE, "foe", 4)).toEqual([false, false, true, true]);
-    expect(readyOnEachTurnAfter(FLURRY, "foe", 4)).toEqual([false, false, false, true]);
+    expect(readyOnEachTurnAfter(FLURRY, "foe", 5)).toEqual([false, false, false, false, true]);
     expect(readyOnEachTurnAfter(STUN, "foe", 6)).toEqual([false, false, false, false, false, true]);
   });
 
   test("the number of turns left is kept on the creature, for the screen", () => {
     const battle = play(duel([FLURRY, STRIKE]), FLURRY, "foe").battle;
-    expect(of(battle, "me").waits).toEqual({ [FLURRY]: 3 });
-    expect(of(restUntil(rest(battle).battle, "foe").battle, "me").waits).toEqual({ [FLURRY]: 2 });
+    expect(of(battle, "me").waits).toEqual({ [FLURRY]: 4 });
+    expect(of(restUntil(rest(battle).battle, "foe").battle, "me").waits).toEqual({ [FLURRY]: 3 });
   });
 
   test("a turn lost to Stun counts towards a wait", () => {

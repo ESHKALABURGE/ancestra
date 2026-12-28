@@ -20,9 +20,10 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
+import { UNLOCKS } from "./standIns";
 import { TEST_CLASSES, TEST_EX_EXTRA_STRENGTH } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
 import { WORLD } from "./world";
 
 // The real class list and the real list of encounter tables are both empty for now, so these tests use made-up ones.
@@ -94,12 +95,13 @@ interface FightSetUp {
 async function stepIntoAFight(t: Game, person: Person, name: string, setUp: FightSetUp = {}) {
   const { _id, teamIds } = await playerOf(t, name);
   // The map starts no fight for a player with no team, so one is lent for the step and taken back after it.
-  const lent = teamIds.length === 0 ? ["lent-for-the-step"] : teamIds;
+  const lent = teamIds.length === 0 ? [await give(t, name, genes("red"))] : teamIds;
   await t.run((ctx) => ctx.db.patch(_id, { teamIds: lent, energy: 20, quietMovesLeft: 0, position: { ...place, tile: { x: 1, y: 2 } } }));
   vi.spyOn(Math, "random").mockReturnValue(0);
   await person.mutation(api.walk.move, { direction: "right" });
   vi.restoreAllMocks();
   await t.run((ctx) => ctx.db.patch(_id, { teamIds }));
+  if (teamIds.length === 0) await t.run((ctx) => ctx.db.delete(lent[0] as Id<"creatures">));
   return t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
@@ -220,7 +222,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     encounterId: fight.encounterId,
     kind: "wild",
     canStart: true,
-    runAway: { offered: true, moves: 2, energy: 0 },
+    runAway: { offered: true, energy: 2 },
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
@@ -384,6 +386,36 @@ test("starting twice makes one battle and one wild group", async () => {
   const battles = await fight.battles();
   expect(battles).toHaveLength(1);
   expect(battles[0].wild).toEqual(first.wild);
+});
+
+test("a wild creature carries a rare skill only for a player with the level, read once when the battle starts", async () => {
+  const RARE = "placeholder-blue-eyes-3";
+  const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
+  const groupOf = (seed: number, rareSkillChance = STARTING_WILD_GROUP_SETTINGS.rareSkillChance) =>
+    makeWildGroup(table, TEST_CLASSES, { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance }, seededRandom(seed));
+  let seed = 1;
+  while (!groupOf(seed).some((creature) => creature.genes.eyes.skillId === RARE)) seed += 1;
+
+  const { level } = UNLOCKS["rare-creatures"];
+  const wildOf = async (fight: Awaited<ReturnType<typeof inAFight>>) =>
+    (await fight.saved()).wild.map((creature) => ({ genes: creature.genes, style: creature.style }));
+  for (const [before, after, expected] of [
+    [level - 1, level, groupOf(seed, 0)],
+    [level, level - 1, groupOf(seed)],
+  ] as const) {
+    const fight = await inAFight({ seed });
+    const reach = (total: number) => setTotalLevel(fight.t, fight.name, total);
+    await reach(before);
+    await fight.person.mutation(api.battles.start, {});
+    expect(await wildOf(fight)).toEqual(expected);
+
+    // XP gained or lost during the fight changes nothing in it.
+    await reach(after);
+    await fight.person.mutation(api.battles.start, {});
+    await fight.person.mutation(api.battles.move, attack(await fight.view()));
+    expect(await wildOf(fight)).toEqual(expected);
+  }
+  expect(JSON.stringify(groupOf(seed, 0))).not.toContain(RARE);
 });
 
 test("the same seed and the same choices give the same fight, and another seed gives another", async () => {
@@ -552,7 +584,7 @@ test("running away from a battle in progress leaves nothing to play", async () =
   await fight.person.mutation(api.fights.runAway, {});
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, movesLeft: 2 });
+  expect(await fight.player()).toMatchObject({ position: place, energy: 17 });
   expect(await fight.person.query(api.battles.view, {})).toBeNull();
   expect(await fight.view()).toMatchObject({ status: "over", result: "fled", endedBy: "played", turn: null, upcomingTurns: [] });
   const left = await fight.saved();
@@ -647,6 +679,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
   expect(first.skills.find((skill) => skill.part === "arms")).toEqual({
     skillId: "placeholder-blue-arms-1",
     name: "Placeholder Blue Arms 1",
+    description: "Made-up words of Placeholder Blue Arms 1.",
+    exDescription: "Made-up EX words of Placeholder Blue Arms 1.",
     part: "arms",
     ex: true,
     target: "oneEnemy",
@@ -672,6 +706,8 @@ test("the battle screen is told what a player may see: skills, EX versions, wait
     effects: [{ effect: "strike", strength: STARTING_BATTLE_RULES.settings.plainAttackStrength }],
     targets: ["wild-1"],
   });
+  // Each of its skills says what it does in its own words. The plain attack has none.
+  for (const move of moves.slice(0, -1)) expect(move.description).toBe(`Made-up words of ${move.name}.`);
   const targetsOf = (part: string) => moves.find((move) => move.part === part)!.targets;
   expect(targetsOf("arms")).toEqual(["wild-1"]);
   expect(targetsOf("eyes")).toEqual(fight.creatureIds);
@@ -746,4 +782,20 @@ test("nothing that would let a player predict the wild side is ever sent", async
   const neverUsed = wildSkillIds.filter((skillId) => !usedByWild.has(skillId));
   expect(neverUsed.length).toBeGreaterThan(0);
   for (const skillId of neverUsed) expect(text).not.toContain(skillId);
+});
+
+test("a battle shows the name each of the player's creatures has now, and saves none of them", async () => {
+  const { person, creatureIds, saved, view } = await inAFight({ team: ["red", "red"] });
+  await person.mutation(api.battles.start, {});
+  // The battle was saved before anything had a name, as every older one was.
+  const before = await view();
+  expect(before.creatures.every((creature) => creature.name === undefined)).toBe(true);
+  const row = await saved();
+
+  await person.mutation(api.creatures.rename, { creatureId: creatureIds[1], name: "Mossy" });
+  expect(await view()).toEqual({
+    ...before,
+    creatures: before.creatures.map((creature) => (creature.id === creatureIds[1] ? { ...creature, name: "Mossy" } : creature)),
+  });
+  expect(await saved()).toEqual(row);
 });

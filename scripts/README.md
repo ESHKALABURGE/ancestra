@@ -15,6 +15,7 @@ Run automatically by `.github/workflows/pr-checks.yml` (SHA-pinned Actions, 15m 
   7. Auto-runs `typecheck`, `test`, `validate:content`, and `validate:assets` once `package.json` lands
 - **`scripts/pr-risk-tier.mjs`** — Single canonical fail-closed classifier shared by GitHub Actions and the 24/7 PR Sentinel:
   - **Team Pitch, Pure-Code-Only & Definition-of-Done Gate (`v3`):** ANY PR editing `DECISIONS.md`, `docs/design/`, `docs/V1_PLAN.md`, `docs/MEETING_AGENDA.md`, `docs/briefs/`, `content/`, or `apps/web/public/assets/` — OR linked to any non-code / human-judgment GitHub issue (`type: decide`, `type: agree`, `type: group vote`, `type: playtest`, `type: create`, `stuck`, `needs-pitch`) — OR missing a verified pure-code `type: build` issue (`Part of #N`) with an explicit **`Done when`** acceptance criterion — is **ALWAYS 🔴 RED LANE (NEVER auto-merged)**. Only pure code (`type: build`) inside an owner's own code drawer with clear `Done when` criteria (verified semantically by Espree before auto-merge) can enter 🟢 Green Lane.
+  - **Labels on pull requests:** `Sentinel OK` (Definition of Done YES and no must fix), `Muad'Dib OK` (Justin's AI joined it with `develop` and the other ready ones, and every test passes) and `Fix needed` (a must fix, a clash or a failed check). Justin's watcher puts them on. A new version takes both OK labels off. They only inform: the lane never looks at them. `needs-pitch` is no longer added by itself, but still holds a pull request when someone adds it.
   - Uses `git diff --no-renames -z` + raw git mode inspection (catches 101+ files, renames out of Red Lane, symlinks/submodules)
   - Keys `ownerDrawers` by immutable numeric GitHub User ID
   - Blocks nested fuse boxes anywhere (`package.json`, lockfiles, `*.config.*`, `tsconfig*.json`, `.gitattributes`, `wrangler.*`, `_headers`, `_redirects`, `functions/**`)
@@ -27,3 +28,17 @@ node scripts/test-metal-detector.mjs
 node scripts/pr-metal-detector.mjs --base-ref origin/develop
 node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/develop --allow-bootstrap --base-branch develop --head-branch feature/example --author-id 150170894
 ```
+
+## The live site and its own database
+
+`main` publishes the live site, with a live database of its own. `develop` and every other branch publish previews, which share one test database. `npm run build:site` keeps the two apart: only `main` may touch the live database, and it stops if the live key is missing.
+
+**Turning it on, once.** Only Kristian does this. Leave step 3 until steps 1 and 2 are done, or the live site cannot be published.
+
+1. **Make the live key.** In the Convex dashboard open the project, switch to its **Production** deployment, open **Settings**, find **Deploy keys** and generate one. It starts with `prod:`. Treat it like a password: never paste it in a chat, a card or a file.
+2. **Give it to Cloudflare.** In the Pages project open **Settings**, then the variables, and add `CONVEX_DEPLOY_KEY` as a **secret** for **Production** only. Do not add it to Preview.
+3. **Change the build command** in the same Cloudflare settings from `npm run build` to `npm run build:site`. **Do this only just before the release in step 4.** The setting counts for every branch, so a branch that does not have `build:site` yet stops getting a preview until `develop` is merged into it.
+4. **Release.** Merge a pull request from `develop` into `main`. Cloudflare then updates the live database and publishes the site.
+5. **Check it.** All four sign up on the live address. Accounts from the previews do not exist there, because it is a different database.
+
+Settings kept in the test database are not copied either. Anything set there with `npx convex env set` has to be set again with `--prod` at the end.

@@ -5,6 +5,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card, colors, CreatureAvatar, CreatureSprite, PixelIcon } from "../ui-kit";
 import { resolveBreedingCreatureParts, useBreedingScreenStyles } from "./breedingScreenStyles";
 import { ORIGIN_NAMES } from "./CollectionScreen";
+import { creatureName } from "./creatureName";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords } from "./hatchTime";
 import { useAction } from "./useAction";
 
@@ -26,10 +27,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
-const UNNAMED = "Creature";
-const nameOf = (creature: Creature) => (creature.readable ? creature.className : UNNAMED);
-const parentName = (parent: Egg["parents"][number]) => `${parent.className ?? UNNAMED}${parent.released ? " (released)" : ""}`;
+const parentName = (parent: Egg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
 
 /**
  * The picks after a creature's button is pressed: without it if it was picked, with it last if there was room.
@@ -191,7 +189,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                     {egg ? (
                       <>
                         Egg from {parentName(egg.parents[0])} and {parentName(egg.parents[1])}.{" "}
-                        {egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}.{" "}
+                        {egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}. {egg.pausedReason}{" "}
                       </>
                     ) : (
                       "Empty."
@@ -226,7 +224,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                 scale={2}
                 animate="idle"
                 showShadow={false}
-                label={nameOf(parents[0])}
+                label={creatureName(parents[0])}
                 className="anc-brd-pedestal__sprite"
               />
             ) : (
@@ -248,7 +246,7 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                 scale={2}
                 animate="idle"
                 showShadow={false}
-                label={nameOf(parents[1])}
+                label={creatureName(parents[1])}
                 className="anc-brd-pedestal__sprite"
               />
             ) : (
@@ -263,10 +261,10 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           </p>
         )}
         {!view.locked && parents.length === 0 && <p className="anc-brd-pair__summary">Pick two creatures below to breed them.</p>}
-        {parents.length === 1 && <p className="anc-brd-pair__summary">First parent: {nameOf(parents[0])}. Pick one more below.</p>}
+        {parents.length === 1 && <p className="anc-brd-pair__summary">First parent: {creatureName(parents[0])}. Pick one more below.</p>}
         {parents.length === PARENTS && (
           <p className="anc-brd-pair__summary">
-            Parents: {nameOf(parents[0])} and {nameOf(parents[1])}.
+            Parents: {creatureName(parents[0])} and {creatureName(parents[1])}.
           </p>
         )}
 
@@ -331,10 +329,11 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                   size="md"
                   active={place > 0}
                   defeated={breeds === 0}
-                  label={nameOf(creature)}
+                  label={creatureName(creature)}
                 />
                 <p className="anc-brd-picker-card__body">
-                  <strong>{nameOf(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+                  <strong>{creatureName(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+                  {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
                   {creature.teamPosition !== null && <Badge>In your team, place {creature.teamPosition}</Badge>}{" "}
                   {creature.readable
                     ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts).`
@@ -351,11 +350,12 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                         : `0 of ${view.breedsPerCreature} breeds left, so it cannot be a parent again.`}
                     </>
                   )}{" "}
+                  {creature.locked}{" "}
                   {place > 0 && <Badge tone="info">Parent {place}</Badge>}{" "}
                   <Button
                     variant={place > 0 ? "secondary" : "primary"}
                     size="small"
-                    disabled={sending || view.locked !== null || (place === 0 && (full || breeds === 0))}
+                    disabled={sending || view.locked !== null || (place === 0 && (full || breeds === 0 || creature.locked !== null))}
                     onClick={() => setPicks(picksAfterPress(picked, creature.id))}
                   >
                     {place > 0 ? "Unpick" : "Pick as parent"}

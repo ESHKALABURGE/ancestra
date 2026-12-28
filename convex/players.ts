@@ -60,7 +60,6 @@ export const create = mutation({
       timeZone: args.timeZone,
       day,
       energy: 0,
-      movesLeft: 0,
       quietMovesLeft: 0,
       position: START,
       visitedMaps: [mapKey(START)],
