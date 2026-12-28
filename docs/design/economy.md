@@ -161,22 +161,27 @@ Decision: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md`. It rep
 
 | Activity | Opens at level | Task | XP | Energy |
 | :--- | :---: | :--- | :---: | :---: |
-| Water | 1 | Drank 6 glasses of water | 20 | 40 |
-| Water | 9 | Drank 8 glasses of water | 35 | 40 |
-| Water | 20 | Drank water, no sugary drinks today | 45 | 40 |
-| Sleep | 1 | Slept 6 hours, naps count | 20 | 40 |
-| Sleep | 5 | Slept 7 hours, naps count | 35 | 40 |
-| Sleep | 14 | Went to sleep when I planned to | 45 | 40 |
-| Sleep | 30 | No phone for 30 minutes before sleep | 65 | 40 |
-| Food | 1 | Ate a proper meal | 20 | 35 |
-| Food | 3 | Ate fruit or vegetables | 30 | 35 |
-| Food | 17 | A proper meal and no fast food today | 45 | 35 |
-| Food | 25 | A proper meal, no sweets or chips today | 55 | 35 |
-| Food | 38 | Ate vegetables in two meals | 70 | 35 |
+| Water | 1 | Drank 6 glasses of water | 15 | 30 |
+| Water | 9 | Drank 8 glasses of water | 25 | 30 |
+| Water | 20 | Drank water, no sugary drinks today | 35 | 30 |
+| Sleep | 1 | Slept 6 hours, naps count | 15 | 30 |
+| Sleep | 5 | Slept 7 hours, naps count | 25 | 30 |
+| Sleep | 14 | Went to sleep when I planned to | 35 | 30 |
+| Sleep | 30 | No phone for 30 minutes before sleep | 50 | 30 |
+| Food | 1 | Ate a proper meal | 15 | 25 |
+| Food | 3 | Ate fruit or vegetables | 22 | 25 |
+| Food | 17 | A proper meal and no fast food today | 32 | 25 |
+| Food | 25 | A proper meal, no sweets or chips today | 42 | 25 |
+| Food | 38 | Ate vegetables in two meals | 52 | 25 |
+| Steps | 1 | Walked 5,000 steps | 15 | 30 |
+| Steps | 7 | Walked 8,000 steps | 25 | 30 |
+| Steps | 22 | Walked 10,000 steps | 40 | 30 |
+| Steps | 45 | Walked 12,000 steps | 65 | 30 |
 
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the task.
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned to" is the time you chose yourself, whatever that is.
 - **Food:** what you ate over the day, whoever made it. A proper meal is one that fills you, not a snack.
+- **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 12,000 steps,** so nobody has to overdo it.
 - The tasks with "no" also need the meal or the water. **Eating or drinking nothing never pays.** Tick them at the end of your day. Tick the plain one earlier if you want the energy first, because the energy is the same.
 
 ### 3.6 Cooking
@@ -221,6 +226,7 @@ These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. *
 - **The serves inside a match are not serve training,** and putting during a round is not putting practice. Practice is its own session.
 - **Making food is Cooking. What you ate over the whole day is Survival.** Eating the dinner you cooked is not another Cooking task, and cooking it is not a Survival one. So the same fact is never ticked twice.
 - **Cooking for two meals and preparing tomorrow's meal** need two different dishes.
+- **Steps are walking.** Steps from a run, a match or a round you already ticked do not count for Survival too.
 - **Stretching and strength exercises belong to Running only,** also after tennis or golf.
 
 ### 3.9 It has to work for everyone
@@ -248,7 +254,7 @@ A golf round pays more than a glass of water, because people play it twice a wee
 | Running | 9 / 8 / 6 | 15 / 13 / 9 | 24 / 21 / 16 | 35 / 30 / 23 | 43 / 38 / 28 | 58 / 53 / 42 |
 | Tennis | 9 / 8 / 6 | 15 / 13 / 10 | 24 / 22 / 16 | 35 / 31 / 23 | 42 / 38 / 29 | 57 / 52 / 41 |
 | Golf | 9 / 7 / 6 | 15 / 13 / 10 | 24 / 21 / 16 | 34 / 30 / 22 | 41 / 38 / 28 | 55 / 51 / 41 |
-| Survival | 9 / 8 / 6 | 15 / 13 / 10 | 25 / 21 / 17 | 35 / 31 / 24 | 42 / 38 / 29 | 56 / 51 / 41 |
+| Survival | 9 / 8 / 6 | 15 / 13 / 9 | 25 / 21 / 17 | 35 / 31 / 24 | 42 / 38 / 29 | 56 / 52 / 41 |
 | Cooking | 9 / 7 / 6 | 15 / 13 / 10 | 25 / 21 / 17 | 35 / 30 / 23 | 42 / 37 / 29 | 56 / 51 / 41 |
 
 **Total level that opens something** (section 4):
@@ -256,9 +262,9 @@ A golf round pays more than a glass of water, because people play it twice a wee
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
 | 5 skills, full weeks | day 7 | day 12 | day 21 |
-| 4 skills at 80% | day 11 | day 17 | day 30 |
-| 3 skills at 80% | day 15 | day 25 | day 45 |
-| 3 skills at 60% | day 20 | day 31 | day 64 |
+| 4 skills at 80% | day 11 | day 18 | day 31 |
+| 3 skills at 80% | day 15 | day 26 | day 46 |
+| 3 skills at 60% | day 20 | day 32 | day 64 |
 
 - **Something new keeps opening.** At a full week, the longest wait in the first four weeks is 4 to 7 days, depending on the skill. In weeks 5 to 8 it is 7 to 13 days for four of the skills. In Running nothing opens between level 35 (about day 43) and level 50 (about day 70).
 - **These are the fastest speeds.** The check assumes everybody always does the biggest task that is open. From level 50 that means a half marathon or a tournament every time, which nobody does. So after about two months real players are slower than this table.
