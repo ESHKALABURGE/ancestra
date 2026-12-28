@@ -12,15 +12,24 @@ import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Direction } from "../packages/game-rules/src/walking.ts";
 import { api } from "./_generated/api";
 import { asBattleCreature, battleIn, eventsIn, rulesForFight } from "./battles";
+import { BOSS_ENCOUNTERS } from "./bossEncounters";
+import { bossEncounterFor } from "./bossFights";
 import { CLASSES } from "./classes";
 import { ENCOUNTER_TABLES } from "./encounterTables";
-import { UNLOCKS } from "./standIns";
+import { newKey, seal } from "./sealedFile.ts";
 import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
+import { openWorld } from "./theWorld";
+import { UNLOCKS } from "./unlocks";
+import { WORLD } from "./world";
 
 // The practice boss of region 2 (card #505, docs/design/battle.md section 3.5), with Jason's real classes and the
-// real maps. Everyone may know it. The real boss is sealed, is read by nobody, and takes its place before launch.
-vi.mock("./bossEncounters", async () => ({
-  BOSS_ENCOUNTERS: [(await import("../content/encounters/region-2-practice-boss.json")).default],
+// real maps. Nothing is made up here but the sealed world at the end. Everyone may know this boss. The real one is
+// sealed inside the Season 1 world, and is read by nobody.
+const sealed = vi.hoisted(() => ({ world: null as unknown }));
+vi.mock("./sealedWorldFile", () => ({
+  get SEALED_WORLD() {
+    return sealed.world;
+  },
 }));
 
 const boss = practiceBoss as BossEncounter;
@@ -32,9 +41,14 @@ const NO_WILD_FIGHT = 0.99;
 const { level: LEVEL } = UNLOCKS["locked-region"];
 
 beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(NO_WILD_FIGHT));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
-test("it answers to the name on the map, and fits the public limits a boss is written within", () => {
+test("the practice world has it as its boss: it answers to the name on the map, and fits the public limits", async () => {
+  expect(BOSS_ENCOUNTERS).toEqual([practiceBoss]);
+  expect(await bossEncounterFor({ kind: "boss", encounterRef: "region-2-boss" })).toEqual(practiceBoss);
   const onTheMap = region2.maps.flatMap((map) => ("boss" in map && map.boss ? [map.boss.bossRef] : []));
   expect(onTheMap).toEqual([boss.id]);
   expect(lockedRegion.access.bossRef).toBe(boss.id);
@@ -91,7 +105,8 @@ test("a team without rare skills can beat it, and usually does not when it only 
     }
     if (battle.winner === "player") wins += 1;
   }
-  // About 1 in 8 when it was written. A player who thinks ahead wins far more often: about 1 in 3 to 1 in 2.
+  // About 1 in 5 when it was written, and 1 in 8 once wild creatures count burn and poison (#519). A player who thinks
+  // ahead wins far more often.
   // The room is wide, so that tuning a skill does not break this, and a boss nobody or everybody beats does.
   expect(wins / FIGHTS).toBeGreaterThan(0.02);
   expect(wins / FIGHTS).toBeLessThan(0.4);
@@ -104,7 +119,8 @@ const STRONG_TEAM = [
   ["elderwood-antlers", "sprout-gaze", "bramble-grips", "elderwood-bark", "bramble-tail"],
 ].map((ids) => Object.fromEntries(BODY_PARTS.map((part, place) => [part, { skillId: ids[place], ex: true, exPoints: 0 }])) as Creature["genes"]);
 
-test("beating it on its tile, with the total level, opens the locked region", async () => {
+test("beating it on its tile, with total level 100, opens the locked region, and either one alone does not", async () => {
+  expect(LEVEL).toBe(100);
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const player = () => t.run(async (ctx) => (await ctx.db.query("players").first())!);
@@ -171,3 +187,38 @@ test("beating it on its tile, with the total level, opens the locked region", as
   await walk("up", 7);
   await expect(walk("up", 1)).rejects.toThrow(`That region is locked. It opens at total level ${LEVEL}.`);
 }, 60_000);
+
+test("a sealed world never uses it, even when its own boss has the same name and the practice boss would fit", async () => {
+  // The practice world's own classes, maps and wild creatures, sealed, with another boss. So the only thing that keeps
+  // the practice boss out is that it is not the sealed one.
+  const classes = CLASSES.map((creatureClass) => ({
+    ...creatureClass,
+    skills: creatureClass.skills.map((skill) =>
+      skill.rare
+        ? { ...skill, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
+        : { ...skill, artAssetKey: `picture-of-${skill.id}` },
+    ),
+  }));
+  expect(checkBossEncounter(practiceBoss, classes)).toMatchObject({ passes: true });
+  const [first, ...helpers] = boss.creatures;
+  const own = { ...boss, sharpness: 0.9, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
+  const key = newKey();
+  vi.stubEnv("BOSS_FILE_KEY", key);
+  vi.stubEnv("SEALED_WORLD", "on");
+  const bossOf = async (bossRef: string) => bossEncounterFor({ kind: "boss", encounterRef: bossRef });
+
+  sealed.world = await seal({ classes, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own] }, key);
+  await openWorld();
+  expect(await bossOf(boss.id)).toEqual(own);
+
+  // Nor does it step in for a name the sealed world does not have.
+  const renamed = JSON.parse(JSON.stringify(WORLD).replaceAll(boss.id, "another-boss"));
+  sealed.world = await seal({ classes, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }] }, key);
+  await openWorld();
+  expect(await bossOf("another-boss")).not.toBeNull();
+  expect(await bossOf(boss.id)).toBeNull();
+
+  // Switched off again, the practice world has it back.
+  vi.stubEnv("SEALED_WORLD", "off");
+  expect(await bossOf(boss.id)).toEqual(practiceBoss);
+});

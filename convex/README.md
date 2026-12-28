@@ -31,6 +31,8 @@ A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it b
    npx convex run bosses:check
    ```
 
+The boss of the practice world needs none of this: it is an open file, listed in `convex/bossEncounters.ts`. It comes before a sealed boss with the same name, so take it out of that list to try a sealed one there.
+
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
 
 ## Reaching a level on the test server
