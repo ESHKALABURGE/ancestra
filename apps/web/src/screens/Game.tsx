@@ -1,5 +1,5 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage, notePlayer } from "../errors/crash";
 import { noteTabs } from "../errors/steps";
@@ -25,7 +25,9 @@ import {
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
+import { FamilyRecords } from "./FamilyRecords";
 import { FeedScreen } from "./FeedScreen";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
@@ -35,6 +37,7 @@ import { NEWS, seenNews } from "./patchNotes";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
 import { ReportButton } from "./ReportButton";
+import { heardServerTimeOnce, useServerNow } from "./serverTime";
 import { SignInScreen } from "./SignInScreen";
 import { StarterScreen } from "./StarterScreen";
 import { TasksScreen } from "./TasksScreen";
@@ -46,11 +49,13 @@ import { WorldScreen } from "./WorldScreen";
 
 const SCREENS: Record<string, ReactNode> = {
   tasks: <TasksScreen />,
-  feed: <FeedScreen />,
   world: <WorldScreen />,
   team: <TeamScreen />,
   pvp: <PvpScreen />,
 };
+
+/** The family records are a page of their own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
+const RECORDS = "records";
 
 /** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
@@ -76,6 +81,8 @@ function useOptionalWalkHere(active: boolean) {
 
 export interface GameShellViewProps {
   screen: string;
+  /** The page before this one, for a page that leads back. */
+  cameFrom?: string;
   me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -97,6 +104,7 @@ export interface GameShellViewProps {
 /** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsScreen to live server notices. */
 export function GameShellView({
   screen,
+  cameFrom = "feed",
   me,
   notifications,
   notificationsOpen,
@@ -117,8 +125,12 @@ export function GameShellView({
     SCREENS[screen] ??
     (screen === HOME_DESTINATION ? (
       <HomeScreen onOpen={onNavigate} />
+    ) : screen === "feed" ? (
+      <FeedScreen onRecords={() => onNavigate(RECORDS)} />
+    ) : screen === RECORDS ? (
+      <FamilyRecords onBack={() => onNavigate(cameFrom)} />
     ) : screen === "profile" ? (
-      <ProfileScreen />
+      <ProfileScreen onRecords={() => onNavigate(RECORDS)} />
     ) : screen === "notifications" ? (
       <NotificationsScreen
         items={notifications}
@@ -139,11 +151,11 @@ export function GameShellView({
 
   return (
     <AppShell
-      activeId={screen}
+      activeId={screen === RECORDS ? "feed" : screen}
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === RECORDS ? "Records" : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
@@ -178,12 +190,18 @@ export function Game({
 }: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [screen, setScreen] = useState(initialScreen);
+  const [cameFrom, setCameFrom] = useState("feed");
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
+  // The first thing the server says about the time, before anything is drawn with it. Its signals keep it right.
+  useLayoutEffect(() => {
+    if (me?.now !== undefined) heardServerTimeOnce(me.now);
+  }, [me]);
+  const now = useServerNow();
+  useDayLight(me?.timeZone);
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
   const here = useOptionalWalkHere(inLiveGame);
@@ -204,13 +222,6 @@ export function Game({
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
   useEffect(noteTabs, []);
-
-  useEffect(() => {
-    if (!notificationsOpen && screen !== "notifications") return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [notificationsOpen, screen]);
 
   notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
   notePlayer(me?.displayName);
@@ -237,7 +248,6 @@ export function Game({
       if (!notificationsOpen) {
         playUiClick("tab");
       }
-      setNow(Date.now());
       setNotificationsOpen(true);
       return;
     }
@@ -245,12 +255,12 @@ export function Game({
       playUiClick("tab");
     }
     setNotificationsOpen(false);
+    if (nextScreen === RECORDS) setCameFrom(screen);
     setScreen(nextScreen);
   };
 
   const handleToggleNotifications = () => {
     playUiClick(notificationsOpen ? "back" : "tab");
-    setNow(Date.now());
     setNotificationsOpen((was) => !was);
   };
 
@@ -278,6 +288,7 @@ export function Game({
     <>
       <GameShellView
         screen={screen}
+        cameFrom={cameFrom}
         me={{ ...me, resetInMs }}
         notifications={notifications}
         notificationsOpen={notificationsOpen}

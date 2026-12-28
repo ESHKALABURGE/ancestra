@@ -36,7 +36,7 @@ import { joining } from "./invites";
 import { leaveLockedRegion } from "./lockedRegion";
 import { battleInMatch, matchInPlay } from "./matches";
 import { MATCH_SETTINGS } from "./matchSettings";
-import { dropPhoto } from "./photos";
+import { dropPhotos } from "./photos";
 import { findPlayer, moveToToday, playerForChange } from "./session";
 import { classList, regionList, skillById, startPosition } from "./theWorld";
 import { onTestServer } from "./testingHelp";
@@ -426,7 +426,7 @@ export const startOver = testTool({}, async (ctx, player) => {
   const playerId = player._id;
   const logs = await ctx.db.query("activityLogs").withIndex("by_player_day", (q) => q.eq("playerId", playerId)).collect();
   for (const log of logs) {
-    await dropPhoto(ctx, log);
+    await dropPhotos(ctx, log);
     // What others wrote about an entry goes with the entry.
     const about = await ctx.db.query("objections").withIndex("by_log", (q) => q.eq("logId", log._id)).collect();
     for (const { _id } of about) await ctx.db.delete(_id);

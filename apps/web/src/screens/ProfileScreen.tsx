@@ -116,10 +116,12 @@ export interface ProfileScreenViewProps {
   onSignOut?: () => void;
   /** One more button, on the test server only. */
   testTools?: ReactNode;
+  /** Opens the family records. */
+  onRecords?: () => void;
 }
 
 /** One player's profile, and under it what only that player can do. */
-export function ProfileScreenView({ profile, energy, onSignOut, testTools }: ProfileScreenViewProps) {
+export function ProfileScreenView({ profile, energy, onSignOut, testTools, onRecords }: ProfileScreenViewProps) {
   return (
     <ProfilePanel profile={profile} picture={(id) => <SkillPicture id={id} />}>
       {profile?.isOwn && (
@@ -130,6 +132,11 @@ export function ProfileScreenView({ profile, energy, onSignOut, testTools }: Pro
           <div className="anc-profile__tools">
             <LookSwitch />
             <PhoneTools />
+            {onRecords && (
+              <Button size="small" onClick={onRecords}>
+                Family records
+              </Button>
+            )}
             <WhatsNewButton />
             {onSignOut && (
               <Button size="small" onClick={onSignOut}>
@@ -171,6 +178,8 @@ export interface ProfileScreenProps {
   lifeSkills?: readonly ServerLifeSkill[];
   /** Override whether this is the signed-in player's own profile. Defaults to `!playerId`. Sign out only renders when true. */
   isOwn?: boolean;
+  /** Opens the family records. */
+  onRecords?: () => void;
 }
 
 /**
@@ -183,6 +192,7 @@ export function ProfileScreen({
   player: otherPlayer,
   lifeSkills: otherSkills,
   isOwn,
+  onRecords,
 }: ProfileScreenProps = {}) {
   const { signOut } = useAuthActions();
   const viewingOther = Boolean(playerId);
@@ -225,7 +235,7 @@ export function ProfileScreen({
   return (
     <div className="anc-profile-page">
       <ProfileScreenStyles />
-      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} testTools={!viewingOther && <TestToolsButton />} />
+      <ProfileScreenView profile={profile} energy={player?.energy} onSignOut={() => void signOut()} onRecords={onRecords} testTools={!viewingOther && <TestToolsButton />} />
       {profile && resolvedIsOwn && !viewingOther && <SavedErrors />}
     </div>
   );

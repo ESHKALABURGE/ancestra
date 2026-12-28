@@ -71,7 +71,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
   // Only reads the player's own creatures. Of a parent that is somebody else's, only that is said (convex/family.test.ts).
   "family.tree": ["creatureId"],
+  "familyRecords.all": [],
   "feed.latest": [],
+  "feed.page": ["lifeSkillId", "oldestFirst", "paginationOpts", "playerId", "withPhoto"],
+  "feed.people": [],
   // The address of a picture. Opening one by hand gives nothing the player may not see (convex/pictures.test.ts).
   "http.default": ["anything at all"],
   "fights.endedWithoutYou": [],
@@ -84,10 +87,10 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
-  // Only on an entry of your own, and only a small JPEG (convex/photos.test.ts).
-  "photos.add": ["entryId", "photo"],
-  "photos.open": ["entryId"],
-  "photos.remove": ["entryId"],
+  // Only on an entry of your own, only a small JPEG, and never more than two (convex/photos.test.ts).
+  "photos.add": ["entryId", "photo", "place"],
+  "photos.open": ["entryId", "place"],
+  "photos.remove": ["entryId", "place"],
   "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
   "players.joining": [],
   "players.me": [],
@@ -283,11 +286,14 @@ async function busyGame() {
     newPassword: "a-password",
     objectionId,
     opens: "breeding",
+    oldestFirst: false,
     page: "world",
+    paginationOpts: { numItems: 10, cursor: null },
     part: "server",
     parts: {},
     password: "a-password",
     photo: PHOTO,
+    place: 1,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
     rare: false,
@@ -311,6 +317,7 @@ async function busyGame() {
     username: "somebody",
     wager: 0,
     wildId: "wild-1",
+    withPhoto: false,
     words: "x is not a function",
   };
   const argsFor = (name: string) => Object.fromEntries(PUBLIC_FUNCTIONS[name].map((field) => [field, values[field]]));
@@ -785,7 +792,9 @@ describe("acting while signed out", () => {
         if (one.name === "players.starterChoices" || (["players.create", "players.joining"].includes(one.name) && caller === noPlayer)) continue;
         const call = callAs(caller, one, argsFor(one.name));
         // Like a query, the only action just looks something up (convex/photos.ts).
-        if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
+        // A page of a list is never null, so it is an empty one (convex/feed.ts).
+        if (one.name === "feed.page") expect(await call, `${one.name}, ${who}`).toMatchObject({ page: [], isDone: true });
+        else if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
         else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
       }
     }

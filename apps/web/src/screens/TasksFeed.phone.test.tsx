@@ -2,7 +2,7 @@
 // zero-horizontal-overflow containers, thumb-friendly >= 44px tap targets,
 // single-column card stacking on 375px-540px phone viewports, safe bottom clearance
 // above #169's fixed mobile bottom dock, and clean SSR rendering of TasksScreen & FeedScreen.
-import { useQuery } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -18,6 +18,7 @@ import { tasksScreenCss } from "./tasksScreenStyles";
 
 vi.mock("convex/react", () => ({
   useAction: vi.fn(),
+  usePaginatedQuery: vi.fn(),
   useQuery: vi.fn(),
   useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));
@@ -184,12 +185,13 @@ const SAMPLE_FEED: NonNullable<Feed> = [
 ];
 
 function stubServer(state: { me?: Me; tasks?: TaskList; feed?: Feed; unlocks?: Unlocks; removalEffects?: unknown }) {
+  vi.mocked(usePaginatedQuery).mockReturnValue({ results: state.feed ?? [], status: state.feed ? "Exhausted" : "LoadingFirstPage", isLoading: !state.feed, loadMore: vi.fn() } as never);
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
     if (name === "tasks:list") return state.tasks;
-    if (name === "feed:latest") return state.feed;
+    if (name === "feed:people") return [];
     if (name === "unlocks:list") return state.unlocks;
     if (name === "tasks:removalEffects") return state.removalEffects;
     throw new Error(`Unexpected query in TasksFeed.phone.test.tsx: ${name}`);
@@ -312,4 +314,9 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     expect(askTextHtml).toContain("No, go back");
     expect(askTextHtml).not.toContain(EM_DASH);
   });
+});
+
+test("after the first of two photos, what was logged keeps its room beside the button", () => {
+  const phone = mediaBlock(tasksScreenCss, `@media (max-width: ${PHONE_MAX_WIDTH})`);
+  expect(rule(phone, ".anc-photo-added:not(:last-child) > span")).toContain("width: 1px");
 });

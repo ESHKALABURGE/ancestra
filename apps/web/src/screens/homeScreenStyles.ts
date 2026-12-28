@@ -50,7 +50,7 @@ export const homeScreenCss = `
   .anc-home__team[data-size="2"] .anc-home__one[data-place="0"] { left: 66%; }
   .anc-home__team[data-size="2"] .anc-home__one[data-place="1"] { left: 32%; }
   /* the painting comes nearer, so the ground reaches up to the one behind */
-  .anc-frame:has(.anc-home) { background-size: auto, auto 160%; }
+  .anc-frame:has(.anc-home) { background-size: 100% 34%, auto, auto, auto 160%; }
   .anc-home__bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 40px 20px 34px; }
   .anc-home__today { justify-content: space-between; gap: 6px; }
   .anc-home__today .anc-medal { width: 50px; height: 50px; padding: 2px; }

@@ -61,7 +61,7 @@ export const eggWords = (egg: Egg, now: number) =>
   `Egg from ${parentName(egg.parents[0])} and ${parentName(egg.parents[1])}. ${egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}.${egg.pausedReason ? ` ${egg.pausedReason}` : ""}`;
 
 /** The pixel egg: speckled while it waits, golden and cracked once it has hatched. */
-function PixelEgg({ hatched = false }: { hatched?: boolean }) {
+export function PixelEgg({ hatched = false }: { hatched?: boolean }) {
   return (
     <svg className="anc-egg" viewBox={hatched ? "5 1 22 22" : "9 5 14 18"} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
       {!hatched && (

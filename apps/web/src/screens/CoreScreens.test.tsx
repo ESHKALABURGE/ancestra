@@ -1,4 +1,4 @@
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -16,6 +16,7 @@ import { TasksScreen } from "./TasksScreen";
 
 vi.mock("convex/react", () => ({
   useConvexAuth: vi.fn(),
+  usePaginatedQuery: vi.fn(),
   useQuery: vi.fn(),
   useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));
@@ -43,13 +44,15 @@ interface ServerState {
   challenges?: FunctionReturnType<typeof api.challenges.mine>;
 }
 
-const serverSays = (state: ServerState) =>
+const serverSays = (state: ServerState) => {
+  vi.mocked(usePaginatedQuery).mockReturnValue({ results: state.feed ?? [], status: state.feed ? "Exhausted" : "LoadingFirstPage", isLoading: !state.feed, loadMore: vi.fn() } as never);
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
+    if (name === "feed:people") return [];
     if (name === "unlocks:list") return state.unlocks;
     if (name === "creatures:list") return state.creatures;
     if (name === "walk:here") return state.here;
@@ -63,6 +66,7 @@ const serverSays = (state: ServerState) =>
     }
     throw new Error(`Unexpected query in CoreScreens.test.tsx: ${name}`);
   }) as typeof useQuery);
+};
 
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 

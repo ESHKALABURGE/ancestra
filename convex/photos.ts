@@ -5,7 +5,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
 import { findPlayer } from "./session";
 
-// One photo on an entry, as proof that it was done. Its owner adds it, and every signed-in player can look at it.
+// One or two photos on an entry, as proof that it was done, such as a selfie and the screen of a running app. Its owner
+// adds them, and every signed-in player can look at them. Each has a place of its own, the first or the second, so one
+// can be replaced or taken off while the other stays. The same rules hold for both.
 //
 // - A photo has no web address. An ordinary file link of Convex works for anyone who has it, and for ever, so none is
 //   ever made. The photo itself is sent to a signed-in player who asks for it (`open`).
@@ -22,12 +24,25 @@ function isJpeg(file: ArrayBuffer): boolean {
   return first === 0xff && second === 0xd8 && third === 0xff;
 }
 
-/** Deletes the photo of an entry, if it has one. The entry stays. */
-export async function dropPhoto(ctx: MutationCtx, { _id, photo }: Pick<Doc<"activityLogs">, "_id" | "photo">) {
+/** Which of the two photos of an entry is meant. There is no third place. A browser from before the second one names none. */
+const place = v.optional(v.union(v.literal(1), v.literal(2)));
+type Place = 1 | 2;
+const FIELD = { 1: "photo", 2: "secondPhoto" } as const;
+type WithPhotos = Pick<Doc<"activityLogs">, "_id" | "photo" | "secondPhoto">;
+
+/** Deletes one photo of an entry, if it is there. The entry and the other photo stay. */
+async function dropPhoto(ctx: MutationCtx, log: WithPhotos, which: Place) {
+  const photo = log[FIELD[which]];
   if (!photo) return;
   // A file that is somehow gone already must never stop a player from removing an entry.
   if (await ctx.db.system.get("_storage", photo.storageId)) await ctx.storage.delete(photo.storageId);
-  await ctx.db.patch(_id, { photo: undefined });
+  await ctx.db.patch(log._id, { [FIELD[which]]: undefined });
+}
+
+/** Deletes every photo of an entry. The entry stays. */
+export async function dropPhotos(ctx: MutationCtx, log: WithPhotos) {
+  await dropPhoto(ctx, log, 1);
+  await dropPhoto(ctx, log, 2);
 }
 
 /** The signed-in player's own entry, to change its photo, or a refusal. */
@@ -41,39 +56,39 @@ async function ownEntry(ctx: MutationCtx, entryId: Id<"activityLogs">): Promise<
   return log;
 }
 
-/** Puts a photo on the player's own entry. One that was there before is deleted. */
+/** Puts a photo on the player's own entry. One that was in the same place before is deleted. */
 export const add = mutation({
-  args: { entryId: v.id("activityLogs"), photo: v.bytes() },
-  handler: async (ctx, { entryId, photo }) => {
+  args: { entryId: v.id("activityLogs"), photo: v.bytes(), place },
+  handler: async (ctx, { entryId, photo, place = 1 }) => {
     const log = await ownEntry(ctx, entryId);
     if (photo.byteLength > PHOTO_MAX_BYTES) throw new ConvexError("That photo is too big.");
     if (!isJpeg(photo)) throw new ConvexError("That file is not a photo.");
-    await dropPhoto(ctx, log);
+    await dropPhoto(ctx, log, place);
     const storageId = await ctx.storage.store(new Blob([photo], { type: "image/jpeg" }));
-    await ctx.db.patch(entryId, { photo: { storageId, addedAt: Date.now() } });
+    await ctx.db.patch(entryId, { [FIELD[place]]: { storageId, addedAt: Date.now() } });
   },
 });
 
-/** Takes the photo off the player's own entry and deletes it. */
+/** Takes one photo off the player's own entry and deletes it. */
 export const remove = mutation({
-  args: { entryId: v.id("activityLogs") },
-  handler: async (ctx, { entryId }) => dropPhoto(ctx, await ownEntry(ctx, entryId)),
+  args: { entryId: v.id("activityLogs"), place },
+  handler: async (ctx, { entryId, place = 1 }) => dropPhoto(ctx, await ownEntry(ctx, entryId), place),
 });
 
 /** Which stored file is the photo of an entry, for a signed-in player. Null in every other case. */
 export const find = internalQuery({
-  args: { entryId: v.id("activityLogs") },
-  handler: async (ctx, { entryId }): Promise<Id<"_storage"> | null> => {
+  args: { entryId: v.id("activityLogs"), place },
+  handler: async (ctx, { entryId, place = 1 }): Promise<Id<"_storage"> | null> => {
     if (!(await findPlayer(ctx))) return null;
-    return (await ctx.db.get(entryId))?.photo?.storageId ?? null;
+    return (await ctx.db.get(entryId))?.[FIELD[place]]?.storageId ?? null;
   },
 });
 
-/** The photo of an entry, as a JPEG file, for any signed-in player. Null when there is none to see. */
+/** One photo of an entry, as a JPEG file, for any signed-in player. Null when there is none to see. */
 export const open = action({
-  args: { entryId: v.id("activityLogs") },
-  handler: async (ctx, { entryId }): Promise<ArrayBuffer | null> => {
-    const storageId = await ctx.runQuery(internal.photos.find, { entryId });
+  args: { entryId: v.id("activityLogs"), place },
+  handler: async (ctx, args): Promise<ArrayBuffer | null> => {
+    const storageId = await ctx.runQuery(internal.photos.find, args);
     const photo = storageId && (await ctx.storage.get(storageId));
     return photo ? photo.arrayBuffer() : null;
   },
@@ -83,11 +98,18 @@ export const open = action({
 export const deleteOld = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const old = await ctx.db
+    const last = Date.now() - PHOTO_KEPT_DAYS * DAY;
+    // Above 0, because an entry without a photo comes before every number.
+    const first = await ctx.db
       .query("activityLogs")
-      // Above 0, because an entry without a photo comes before every number.
-      .withIndex("by_photo", (q) => q.gt("photo.addedAt", 0).lte("photo.addedAt", Date.now() - PHOTO_KEPT_DAYS * DAY))
+      .withIndex("by_photo", (q) => q.gt("photo.addedAt", 0).lte("photo.addedAt", last))
       .take(DELETED_AT_ONCE);
-    for (const log of old) await dropPhoto(ctx, log);
+    for (const log of first) await dropPhoto(ctx, log, 1);
+    // Each photo has its own last day. Read after the first ones are gone, for an entry that loses both at once.
+    const second = await ctx.db
+      .query("activityLogs")
+      .withIndex("by_second_photo", (q) => q.gt("secondPhoto.addedAt", 0).lte("secondPhoto.addedAt", last))
+      .take(DELETED_AT_ONCE);
+    for (const log of second) await dropPhoto(ctx, log, 2);
   },
 });

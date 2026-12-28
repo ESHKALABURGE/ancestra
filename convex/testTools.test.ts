@@ -307,6 +307,7 @@ describe("starting over", () => {
     const { _id: old } = await playerCalled(t, "tala");
     const entryId = await tala.mutation(api.tasks.tick, { taskId: "running-1km" });
     await tala.mutation(api.photos.add, { entryId, photo: new Uint8Array([0xff, 0xd8, 0xff]).buffer });
+    await tala.mutation(api.photos.add, { entryId, photo: new Uint8Array([0xff, 0xd8, 0xff]).buffer, place: 2 });
     await ben.mutation(api.objections.object, { entryId, reason: "Really?" });
     await tala.mutation(tools.energy, {});
     await tala.mutation(tools.reachLevel, { opens: "breeding" });

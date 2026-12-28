@@ -10,17 +10,32 @@ import { newStarter } from "./starter";
 import { openWorld, starterClasses, startPosition } from "./theWorld";
 import { totalLevelOf } from "./unlocks";
 
+/** What the screens are told about the player who is asking. */
+export interface Me {
+  displayName: string;
+  day: string;
+  energy: number;
+  /** When their energy resets (#528). The screen only counts down to it. */
+  resetsAt: number;
+  totalLevel: number;
+  /**
+   * The server's time and the player's own time zone, for showing the time whatever the clock of the device says. Always
+   * sent, and optional only so that older screens still fit.
+   */
+  now?: number;
+  timeZone?: string;
+}
+
 /** The signed-in player, as the screens show them. */
 export const me = query({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<Me | null> => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const now = Date.now();
     const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
-    // When their energy resets (#528). The screen only counts down to it.
     const resetsAt = nextReset(now, timeZone, resetTime, day);
-    return { displayName, day, energy, resetsAt, totalLevel: await totalLevelOf(ctx, saved) };
+    return { displayName, day, energy, resetsAt, now, timeZone, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 

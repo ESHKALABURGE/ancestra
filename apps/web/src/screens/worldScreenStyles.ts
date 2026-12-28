@@ -1,3 +1,4 @@
+import { dayLightCss } from "./dayLightStyles";
 import { createElement } from "react";
 import { breakpoints } from "../ui-kit/tokens";
 
@@ -1792,6 +1793,6 @@ button.anc-region-tile--travel {
 export function WorldScreenStyles() {
   return createElement("style", {
     "data-ancestra-world-screen": "",
-    dangerouslySetInnerHTML: { __html: worldScreenCss },
+    dangerouslySetInnerHTML: { __html: worldScreenCss + dayLightCss },
   });
 }

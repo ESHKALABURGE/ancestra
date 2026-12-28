@@ -8,7 +8,7 @@ import { NEWS, newsFrom, releaseDate } from "./patchNotes";
 import { read } from "./pvpTestKit";
 import { WhatsNewOnce, WhatsNewSheet } from "./WhatsNew";
 
-vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: vi.fn() })), useConvexAuth: vi.fn() }));
+vi.mock("convex/react", () => ({ usePaginatedQuery: () => ({ results: [], status: "LoadingFirstPage", loadMore: vi.fn() }), useQuery: vi.fn(), useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: vi.fn() })), useConvexAuth: vi.fn() }));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signOut: vi.fn() }) }));
 const made = vi.hoisted(() => ({ onMade: undefined as ((starter: never) => void) | undefined }));
 vi.mock("./CreatePlayerScreen", () => ({

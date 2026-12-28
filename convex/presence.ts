@@ -47,10 +47,13 @@ export const isOnlineNow: OnlineCheck = async (ctx, playerId, now) => {
 const checkAwayAt = (ctx: MutationCtx, playerId: PlayerId, at: number) =>
   ctx.scheduler.runAt(at, internal.presence.checkAway, { playerId });
 
-/** The browser of the signed-in player says it has the game open and on screen. It sends nothing with it. */
+/**
+ * The browser of the signed-in player says it has the game open and on screen. It sends nothing with it, and is told what
+ * time it is, so that a device with a wrong clock still counts down right.
+ */
 export const signal = mutation({
   args: {},
-  handler: async (ctx): Promise<null> => {
+  handler: async (ctx): Promise<number> => {
     const player = await findPlayer(ctx);
     if (!player) throw new ConvexError("Please sign in again.");
     const playerId = player._id;
@@ -60,12 +63,12 @@ export const signal = mutation({
     else await ctx.db.insert("heartbeats", { playerId, seenAt });
 
     const presence = await presenceOf(ctx, playerId);
-    if (presence?.online) return null;
+    if (presence?.online) return seenAt;
     // They have just come online. This is the only place a timer is started, so a player never has two.
     if (presence) await ctx.db.patch(presence._id, { online: true });
     else await ctx.db.insert("presence", { playerId, online: true });
     await checkAwayAt(ctx, playerId, seenAt + AWAY_AFTER);
-    return null;
+    return seenAt;
   },
 });
 

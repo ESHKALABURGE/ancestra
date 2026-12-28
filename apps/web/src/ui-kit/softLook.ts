@@ -19,7 +19,29 @@ const places = PLACE_IDS.map(
   (id) => `.anc-frame[data-place="${id}"] { --anc-place: url("/assets/battle/bg-${id}.png"); }`,
 ).join("\n");
 
+/** A few small stars, for the sky of a painting. */
+const stars = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='xMidYMin slice' fill='%23FFF6DC'%3E${[
+  [60, 40, 1.6], [150, 118, 1.1], [232, 62, 2], [318, 150, 1], [402, 34, 1.3], [476, 96, 1.7], [566, 52, 1.1], [640, 134, 1.4], [716, 28, 1.9], [802, 84, 1.1], [884, 146, 1.6], [952, 44, 1.2], [1040, 104, 2], [1130, 58, 1.3],
+]
+  .map(([x, y, r]) => `%3Ccircle cx='${x}' cy='${y}' r='${r}' opacity='${r > 1.5 ? 0.95 : 0.65}'/%3E`)
+  .join("")}%3C/svg%3E")`;
+
+/**
+ * The time of day over a painting: `--anc-sky` is its light and `--anc-stars` its stars, always one layer each. By day
+ * there is neither. Which it is stands on <html> as `data-light` (screens/dayLight.ts). Under the ground no hour differs, and the
+ * PvP arena looks the same to both players.
+ */
+const NO_LIGHT = "linear-gradient(transparent, transparent)";
+const lightCss = `
+:root { --anc-sky: ${NO_LIGHT}; --anc-stars: ${NO_LIGHT}; }
+:root[data-light="morning"] { --anc-sky: linear-gradient(rgba(255, 176, 120, 0.34), rgba(255, 206, 150, 0.14) 60%, rgba(120, 150, 220, 0.12)); }
+:root[data-light="evening"] { --anc-sky: linear-gradient(rgba(255, 112, 40, 0.46), rgba(168, 62, 92, 0.36) 60%, rgba(70, 34, 84, 0.42)); }
+:root[data-light="night"] { --anc-sky: linear-gradient(rgba(8, 12, 48, 0.76), rgba(14, 20, 64, 0.56) 60%, rgba(10, 12, 44, 0.6)); --anc-stars: ${stars}; }
+:root[data-light="night"] .anc-frame[data-place="cinderback"], :root[data-light="night"] .anc-b-shell[data-backdrop-id="cinderback"] { --anc-sky: linear-gradient(rgba(22, 8, 40, 0.62), rgba(70, 16, 22, 0.3) 55%, rgba(150, 48, 10, 0.24)); --anc-stars: ${NO_LIGHT}; }
+.anc-frame[data-place="underglow"], .anc-b-shell[data-backdrop-id="underglow"], .anc-b-shell:not([data-backdrop-id]) { --anc-sky: ${NO_LIGHT}; --anc-stars: ${NO_LIGHT}; }`;
+
 export const softLookCss = `${looksCss}
+${lightCss}
 :root {
   --anc-grain: ${noise("320x320", ".45 .5", 3, 4, "0 0 0 0 .38 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .55 -.2")};
   --anc-wood: ${noise("600x200", ".006 .16", 4, 9, "0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 0 0 0 1.5 -.55")};
@@ -42,7 +64,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: var(--anc-veil), var(--anc-place) center bottom / cover no-repeat var(--anc-color-timber-dark);
+  background: var(--anc-stars) center top / 100% 34% no-repeat, var(--anc-sky), var(--anc-veil), var(--anc-place) center bottom / cover no-repeat var(--anc-color-timber-dark);
 }
 .anc-frame__main { min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-x: clip; }
 .anc-frame__header {

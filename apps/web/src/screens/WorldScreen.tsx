@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { MapLight } from "./MapLight";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import {
@@ -380,6 +381,7 @@ export function OverworldViewport({
                 landmarkSource={resolvedMapAtmosphere.landmarkSource}
               />
             )}
+            <MapLight biome={biome} tiles={here.tiles} entrances={[here.entrance, ...here.sideEntrances]} landmarks={resolvedMapAtmosphere?.atmosphere.landmarks ?? []} />
             {/* Over the landmarks, and not in a tile, so a step is seen as a step. On another map it is there at once. */}
             <span
               key={terrainSeed}
@@ -387,6 +389,7 @@ export function OverworldViewport({
               aria-hidden="true"
               style={{ width: `${100 / WORLD_SIZE.tiles}%`, height: `${100 / WORLD_SIZE.tiles}%`, transform: `translate(${tile.x * 100}%, ${tile.y * 100}%)` }}
             >
+              <span className="anc-walker__lamp" />
               <span className="anc-tile__player-shadow" />
               <span className="anc-tile__player-ring" />
               <PlayerToken className="anc-tile__player-sprite" />
