@@ -353,7 +353,7 @@ const HURTS: ReadonlySet<SoundEffect> = new Set(["strike", "sweep", "flurry", "b
 const BLOWS: ReadonlySet<SoundEffect> = new Set(["strike", "sweep", "flurry"]);
 
 /** EX: a few high notes of the class, one after the other, like light on gold. */
-function shimmer({ roll }: Own, high: readonly number[]): Clip {
+function shimmer({ roll }: Own, high: readonly number[], rare: boolean): Clip {
   const into = clip(0.95);
   [0, 2, 4, 5].forEach((note, n) => {
     const hz = high[note]! * (high[note]! < 700 ? 4 : high[note]! < 1400 ? 2 : 1);
@@ -361,7 +361,7 @@ function shimmer({ roll }: Own, high: readonly number[]): Clip {
     tone(into, { at: n * 0.055, dur: 0.24, gain: 0.05, rise: 0.02, fall: 4, hz: hz * 1.006 });
   });
   grains(into, roll, { at: 0.12, dur: 0.4, count: 6, gain: 0.06, hz: [2300, 4300], of: "spark", lean: 1 });
-  return finish(room(into, 0.3, 0.35), LEVELS.small * 1.15, LEVELS.most);
+  return finish(room(into, 0.3, 0.35), LEVELS.small * (rare ? 2 : 1.35), LEVELS.most);
 }
 
 /** Everything a skill sounds like. The same skill always gives the same three pieces. */
@@ -400,8 +400,9 @@ export function skillSound({ seed, classId, part, effects, rare = false, ex = fa
     finish(tail, blow ? LEVELS.tail : LEVELS.tail * 1.2, LEVELS.most);
   }
   if (ex) {
-    const light = shimmer(own, high);
-    const late = Math.round(SYNTH_RATE * (traces.length > 0 ? 0.12 : 0.03));
+    const light = shimmer(own, high, rare);
+    // Behind a rare skill it waits until the great sound is going away, or nobody would hear it.
+    const late = Math.round(SYNTH_RATE * (rare ? 0.3 : traces.length > 0 ? 0.12 : 0.03));
     if (tail.length < light.length + late) {
       const longer = clip((light.length + late) / SYNTH_RATE);
       longer.set(tail);
