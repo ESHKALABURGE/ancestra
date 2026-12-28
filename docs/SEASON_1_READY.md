@@ -73,7 +73,7 @@ The test server updating itself (#506) and the laptop steps (#74). They are on t
 
 ## The card lock
 
-The cards are locked to this list once all four have agreed on it. Work on the cards above does not have to wait for that. The rules for new cards, the backlog and owners are in `CLAUDE.md`, under "The cards add up to version 1".
+The cards are locked to this list once all four have agreed on it. Work on the cards above does not have to wait for that. **Every card on this list has the `v1` label on GitHub, and so has every pull request for one. Until Season 1 is open, a pull request without it is not merged.** The rules for new cards, the backlog and owners are in `CLAUDE.md`, under "The cards add up to version 1".
 
 ## What is frozen, and when
 
