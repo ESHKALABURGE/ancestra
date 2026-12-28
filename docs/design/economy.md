@@ -116,13 +116,13 @@ Decisions: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md` for ho
 | Skill | The goal | Opens at level | An average week |
 | :--- | :--- | :---: | :--- |
 | Running | First half marathon. Walking breaks are fine | 40 | 3 runs, one of them long |
-| Tennis | Win a singles tournament in the next class up | 30 | 2 trainings, 1 match, jump rope |
+| Tennis | Win a singles tournament in the next class up | 35 | 2 trainings, 1 match, jump rope |
 | Golf | 3 rounds under 90 in one month | 30 | 1 time at the range, 1 time putting, 1 round |
 | Survival | A week with all four: sleep, water, steps and healthy food | 20 | Most days |
 | Cooking | A week without takeout | 20 | 4 days of cooking |
 | Strength | 12 workouts in a month | 20 | 3 full body workouts, or 4 to 5 smaller ones |
 
-The goal is the last quest of each skill and is marked `goal` in its file (3.8). The three at level 20 open in week 4 of average weeks, so there is time to work on them. The two at level 30 open in week 6 (Tennis) and week 7 (Golf). The half marathon opens at level 40, in week 10, because the long runs have to come first. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
+The goal is the last quest of each skill and is marked `goal` in its file (3.8). The three at level 20 open in week 4 of average weeks, so there is time to work on them. Golf opens at level 30, in week 7. Tennis opens at level 35, in week 8, right after "Reached a singles final", and a win from earlier in the season counts too, because tournaments are rare. The half marathon opens at level 40, in week 10, because the long runs have to come first. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
 
 **Why the numbers look like this:**
 
@@ -185,7 +185,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Match | Singles | 10 | Won a singles match | 150 | 60 | 2 a week |
 | Match | Tournament | 15 | Played a singles match in a tournament | 180 | 75 | 1 a week |
 | Match | Tournament | 25 | Won a singles match in a tournament | 230 | 85 | 1 a week |
-| Match | Tournament | 35 | Reached a singles final | 290 | 95 | 1 a week |
+| Match | Tournament | 30 | Reached a singles final | 290 | 95 | 1 a week |
 
 - **A training session is mostly drills, not match play.** With a partner, a ball machine or a wall is all fine.
 - **An hour of training pays more than winning a normal match,** because everybody can train and not everybody can win.
@@ -327,7 +327,7 @@ The player ticks them like any other task. The server counts the days and refuse
 Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 30 real-life firsts, five for each skill. The last one of each skill is its goal for the season. It has the mark `goal` in the file and pays the most, 300 XP. It may open earlier than a quest that pays less. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
 
 1. **A quest can be done once ever.** It pays **XP only**, never energy (`D-52`).
-2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. The two exceptions are goals that count over a month: workouts of this season from before the goal of Strength opened count for its 12, and rounds under 90 from before the goal of Golf opened count for its 3. Where a quest says "never", such as a route you had never run, it does mean never.
+2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. There are three exceptions, all goals: a tournament win of this season from before the goal of Tennis opened counts, workouts of this season from before the goal of Strength opened count for its 12, and rounds under 90 from before the goal of Golf opened count for its 3. Where a quest says "never", such as a route you had never run, it does mean never.
 3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
 4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
 5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
@@ -348,11 +348,11 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 
 | Opens at level | Quest | What counts | XP |
 | :---: | :--- | :--- | :---: |
-| 1 | First practice in a new place | Any wall, park, yard or court where you had never practised. No court is needed. | 40 |
-| 10 | First match against somebody new | At least one person on the other side you had never played. | 60 |
+| 1 | First practice in a new place | Any park, yard or court where you had never practised. No court is needed. | 40 |
+| 10 | First match against somebody new | Somebody you had never played before. Singles only. | 60 |
 | 20 | First match on a new court | Any place where you had never played a match. It does not have to be a real court. | 80 |
-| 30 | First organised match | A club, a league, a tournament or a day somebody set up. The size does not matter. | 200 |
-| 30 | **Win a tournament in a higher class** (the goal) | Singles only. The class is the next one up for you. | 300 |
+| 30 | First organised match | A singles match in a club, a league or a tournament. | 200 |
+| 35 | **Win a tournament in a higher class** (the goal) | Singles only. The class is the next one up for you. A win from before this opened counts too. | 300 |
 
 **Golf**
 
@@ -430,7 +430,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Skill | 7 | 14 | 28 | 42 | 60 | 90 | The goal opens on day |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Running | 5 / 4 / 3 | 10 / 8 / 5 | 18 / 13 / 9 | 26 / 18 / 13 | 35 / 25 / 17 | 47 / 36 / 24 | 70 / after 90 / after 90 |
-| Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 24 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 45 / 39 / 32 | 42 / 54 / 79 |
+| Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 24 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 45 / 39 / 32 | 55 / 72 / after 90 |
 | Golf | 8 / 7 / 5 | 14 / 12 / 9 | 22 / 18 / 15 | 28 / 24 / 19 | 34 / 29 / 23 | 41 / 36 / 29 | 48 / 61 / after 90 |
 | Survival | 8 / 6 / 5 | 14 / 11 / 8 | 23 / 17 / 13 | 29 / 22 / 16 | 35 / 28 / 20 | 43 / 34 / 25 | 23 / 35 / 61 |
 | Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
@@ -453,7 +453,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
 - **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 53 in average weeks, but around day 77 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
-- **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. At 80%, the goals of Survival, Cooking and Strength open on day 28 to 35, Tennis on day 54 and Golf on day 61. That still leaves a month for them.
+- **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. At 80%, the goals of Survival, Cooking and Strength open on day 28 to 35, Golf on day 61 and Tennis on day 72. That leaves Golf a month. In Tennis an earlier win counts, so nobody has to wait for day 72.
 - **Running every day is no longer far ahead.** Always the longest distance that still counts is level 79 after 90 days, and an average runner has 47. Nobody runs like that, so no real player gets there.
 - **Small tasks count for a lot when they are done every single day.** The smallest tick of every activity, every day, brings a skill to level 35 to 59 in 90 days.
 - Quests are not in these numbers. **Beyond 90 days is not checked.**
