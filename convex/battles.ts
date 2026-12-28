@@ -44,9 +44,11 @@ import {
   eventsFor,
   knownTo,
   revealedByEvents,
+  numbersIn,
   shownSkillCard,
   skillCards,
   type Known,
+  type NumbersInBattle,
   type ShownSkillCard,
   type SkillCard,
 } from "./discovery";
@@ -541,6 +543,21 @@ export const restOffer = (actor: Pick<Fighter, "mana">, { settings: { mana } }: 
   gives: Math.max(0, Math.min(mana.rest, mana.full - actor.mana)),
 });
 
+/** One move of the creature whose turn it is: the card, and whom it may be aimed at. */
+export type MoveView = BattleSkillView & { targets: string[] | null };
+
+/** What the creature whose turn it is may play: each skill it can pay for, then the plain attack. A PvP match uses it too (convex/matches.ts). */
+export function movesOf(battle: Battle, rules: BattleRules, actor: Fighter, links: PictureLinks, numbers: NumbersInBattle): MoveView[] {
+  return legalMoves(battle, rules).map(({ skillId, targets }) => {
+    const own = actor.skills.find((skill) => skill.id === skillId);
+    const real = numbers(actor.id, skillId);
+    const skill: BattleSkillView = own
+      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links, real)
+      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, cost: 0, target: plainAttack(rules.settings).target, ...real };
+    return { ...skill, targets };
+  });
+}
+
 /** One creature as the battle screen shows it. */
 export interface BattleCreatureView {
   /** Its id inside the battle. For the player's creature this is the creature's own id. */
@@ -594,7 +611,7 @@ export type BattleView =
        * would gain by it, 0 when its bar is full.
        * While the fight is going it is always one of the player's creatures.
        */
-      turn: { creatureId: string; moves: (BattleSkillView & { targets: string[] | null })[]; rest: RestOffer } | null;
+      turn: { creatureId: string; moves: MoveView[]; rest: RestOffer } | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
@@ -621,11 +638,11 @@ export const classNameOf = (classId: string) =>
   classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
 
 /** One creature as this player may see it. `known` is everything the player has discovered, and `name` is its own name, if it has one. */
-function creatureView(fighter: Fighter, known: Known, name: string | undefined, links: PictureLinks): BattleCreatureView {
+function creatureView(fighter: Fighter, known: Known, name: string | undefined, links: PictureLinks, numbers: NumbersInBattle): BattleCreatureView {
   const own = fighter.side === PLAYER_SIDE;
   // A wild creature's skill is sent only if the player has discovered it. Any other is sent as a "?" card, so
   // neither it nor what it costs can be read out of the page.
-  const skills = skillCards(known, fighter, own, links);
+  const skills = skillCards(known, fighter, own, links, numbers);
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -690,23 +707,17 @@ export const view = query({
     const rules = rulesForFight(fight);
     const actor = going ? battle.fighters.find((fighter) => fighter.id === battle.actorId) : undefined;
     const from = Number.isInteger(sinceEvent) ? Math.min(Math.max(sinceEvent!, 0), events.length) : 0;
+    const numbers = numbersIn(battle, rules, known, PLAYER_SIDE);
     return {
       status: going ? "going" : "over",
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links)),
+      creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
         ? {
             creatureId: actor.id,
-            moves: legalMoves(battle, rules).map(({ skillId, targets }) => {
-              const own = actor.skills.find((skill) => skill.id === skillId);
-              const { target, effects } = plainAttack(rules.settings);
-              const skill: BattleSkillView = own
-                ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
-                : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, cost: 0, target, effects: [...effects] };
-              return { ...skill, targets };
-            }),
+            moves: movesOf(battle, rules, actor, links, numbers),
             rest: restOffer(actor, rules),
           }
         : null,

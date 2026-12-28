@@ -1,9 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import type { CreatureSkill } from "../packages/contracts/src/index.ts";
 import {
-  legalMoves,
-  plainAttack,
   playMove,
   startBattleWithEvents,
   STARTING_BATTLE_RULES,
@@ -35,17 +32,17 @@ import {
   fightRandom,
   MOVE_NOT_ALLOWED,
   moveRefusal,
+  movesOf,
   restOffer,
   withMana,
   type RestOffer,
-  PLAIN_ATTACK_NAME,
   PLAYER_SIDE,
   UPCOMING_TURNS_SENT,
-  type BattleSkillView,
+  type MoveView,
 } from "./battles";
 import { acceptedChallengeOf } from "./challenges";
 import { namesOf } from "./creatures";
-import { discover, eventsFor, knownTo, revealedByEvents, shownSkillCard, skillCards, type Known, type SkillCard } from "./discovery";
+import { discover, eventsFor, knownTo, numbersIn, revealedByEvents, skillCards, type Known, type NumbersInBattle, type SkillCard } from "./discovery";
 import { draftedMatchOf, settleHeldWagers, type DraftedMatch } from "./draft";
 import { MATCH_SETTINGS } from "./matchSettings";
 import { matchSchema, type MATCH_FORFEIT_REASONS } from "./matchShape";
@@ -598,7 +595,7 @@ export type MatchView =
         yours: boolean;
         beganAt: number;
         endsAt: number;
-        moves: (BattleSkillView & { targets: string[] | null })[] | null;
+        moves: MoveView[] | null;
         rest: RestOffer | null;
       } | null;
       /** How many seconds every turn has (1.1). A setting. */
@@ -637,7 +634,7 @@ async function shownPlayer(ctx: Reader, playerId: PlayerId): Promise<MatchPlayer
  * does not say what the skill costs. Never sent for any creature: its genes, stats, turn bar or EX points.
  * `known` is everything the viewer has discovered, and `name` is the creature's own name, if it has one.
  */
-function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks): MatchCreatureView {
+function creatureView(fighter: Fighter, yours: boolean, known: Known, name: string | undefined, links: PictureLinks, numbers: NumbersInBattle): MatchCreatureView {
   const classId = fighter.classId ?? WANDERYN_CLASS_ID;
   return {
     id: fighter.id,
@@ -652,20 +649,8 @@ function creatureView(fighter: Fighter, yours: boolean, known: Known, name: stri
     fullMana: MATCH_RULES.settings.mana.full,
     defeated: fighter.defeated,
     effects: fighter.effects.map(({ kind, size, turnsLeft }) => ({ kind, size, turnsLeft })),
-    skills: skillCards(known, fighter, yours, links),
+    skills: skillCards(known, fighter, yours, links, numbers),
   };
-}
-
-/** What the creature whose turn it is may play, as the wild battle screen is told it (`view` in convex/battles.ts). */
-function movesOf(battle: Battle, actor: Fighter, links: PictureLinks): (BattleSkillView & { targets: string[] | null })[] {
-  return legalMoves(battle, MATCH_RULES).map(({ skillId, targets }) => {
-    const own: CreatureSkill | undefined = actor.skills.find((skill) => skill.id === skillId);
-    const { target, effects } = plainAttack(MATCH_RULES.settings);
-    const skill = own
-      ? shownSkillCard(own, actor.exSkillIds?.includes(skillId) ?? false, links)
-      : { skillId, name: PLAIN_ATTACK_NAME, part: null, ex: false, cost: 0, target, effects: [...effects] };
-    return { ...skill, targets };
-  });
 }
 
 async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEvent: number | undefined): Promise<MatchView> {
@@ -687,6 +672,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
   const fighters = battle?.fighters ?? [];
   const links = await pictureLinks(viewer, fighters.flatMap((fighter) => fighter.skills), known, { kind: "match", id: match._id });
   const names = await namesOf(ctx, fighters.map((fighter) => fighter.id as Id<"creatures">));
+  const numbers = battle && numbersIn(battle, MATCH_RULES, known, youAre);
   return {
     status: match.result ? "over" : "going",
     matchId: match._id,
@@ -697,7 +683,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
     size: draft.size,
     wager: draft.wager,
     startedAt: match.startedAt,
-    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id), links)),
+    creatures: fighters.map((fighter) => creatureView(fighter, fighter.side === youAre, known, names.get(fighter.id), links, numbers!)),
     turn: going
       ? {
           creatureId: actor.id,
@@ -706,7 +692,7 @@ async function viewOf(ctx: Reader, match: Match, viewer: Doc<"players">, sinceEv
           beganAt: match.turnBeganAt!,
           endsAt: turnEndsAt(match.turnBeganAt!, MATCH_SETTINGS),
           // The legal moves and targets go only to the player whose turn it is.
-          moves: actor.side === youAre ? movesOf(battle, actor, links) : null,
+          moves: actor.side === youAre ? movesOf(battle, MATCH_RULES, actor, links, numbers!) : null,
           rest: actor.side === youAre ? restOffer(actor, MATCH_RULES) : null,
         }
       : null,

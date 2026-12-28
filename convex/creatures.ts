@@ -5,9 +5,11 @@ import {
   type BodyPart,
   type Creature,
   type CreatureSkill,
+  type SkillEffect,
 } from "../packages/contracts/src/index.ts";
 import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
 import {
+  attackBonusPercent,
   classAndStats,
   STARTING_CREATURE_STAT_SETTINGS,
   WANDERYN_CLASS_ID,
@@ -31,9 +33,11 @@ export interface CollectionPart {
   skillId: string;
   /**
    * The skill on this part, with what it does for this creature, how it looks and where it comes from.
+   * `basicEffects` has the skill's own numbers, for where it is shown as a skill and not as this creature's. Left out
+   * when they are the same.
    * Null when the class list has no such skill for this part.
    */
-  skill: SkillWithOrigin | null;
+  skill: (SkillWithOrigin & { basicEffects?: SkillEffect[] }) | null;
   ex: boolean;
   exPoints: number;
   /** The points a gene needs to become EX. */
@@ -68,6 +72,12 @@ export interface ReadableCreature extends Listed {
   stats: Stats;
   /** The share of the damage it deals that heals its team, from 0 to 1. Above 0 only for a Thalune. */
   teamHealingShare: number;
+  /**
+   * Why the damage on its cards is not what the same skill does elsewhere: how much its class raises its Attack, in
+   * percent (0 when it does not), and one number of its own skills as it is written and as this creature does it.
+   * `example` is null when every number is the same.
+   */
+  ownNumbers?: { attackBonus: number; example: { from: number; to: number } | null };
 }
 
 /**
@@ -89,30 +99,50 @@ function asListed(
   locked: string | null,
   links: PictureLinks,
 ): CollectionCreature {
+  const skillOf = (part: BodyPart) => {
+    const found = skills.get(row.genes[part].skillId);
+    return found?.part === part ? found : undefined;
+  };
+  const known = BODY_PARTS.every(skillOf) ? classAndStats(row.genes, classList(), STARTING_CREATURE_STAT_SETTINGS) : null;
   const parts = BODY_PARTS.map((part): CollectionPart => {
     const gene = row.genes[part];
-    const found = skills.get(gene.skillId);
-    const skill = found?.part === part ? found : undefined;
+    const skill = skillOf(part);
     return {
       part,
       skillId: gene.skillId,
-      skill: skill ? withOrigin(skill, skillDetails(skill, gene.ex, links)) : null,
+      skill: skill ? { ...withOrigin(skill, skillDetails(skill, gene.ex, links, known?.stats)), ...basicOf(skill, gene.ex, known?.stats) } : null,
       ex: gene.ex,
       exPoints: gene.exPoints,
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
   const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition };
-  if (parts.some((part) => part.skill === null)) return { ...listed, readable: false };
+  if (!known) return { ...listed, readable: false };
 
-  const { classId, matchingParts, purity, stats, teamHealingShare } = classAndStats(
-    row.genes,
-    classList(),
-    STARTING_CREATURE_STAT_SETTINGS,
-  );
+  const { classId, matchingParts, purity, stats, teamHealingShare } = known;
   const className =
     classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
-  return { ...listed, readable: true, classId, className, matchingParts, purity, stats, teamHealingShare };
+  const ownNumbers = { attackBonus: attackBonusPercent(known, STARTING_CREATURE_STAT_SETTINGS), example: firstOwnNumber(parts) };
+  return { ...listed, readable: true, classId, className, matchingParts, purity, stats, teamHealingShare, ownNumbers };
+}
+
+/** The skill's own numbers, when this creature does something else with it. */
+function basicOf(skill: CreatureSkill, ex: boolean, stats: Stats | undefined): { basicEffects?: SkillEffect[] } {
+  const basic = skillDetails(skill, ex).effects;
+  const own = skillDetails(skill, ex, undefined, stats).effects;
+  return own.some((effect, place) => strengthOf(effect) !== strengthOf(basic[place])) ? { basicEffects: basic } : {};
+}
+const strengthOf = (effect: SkillEffect | undefined) => (effect && "strength" in effect ? effect.strength : null);
+
+/** The first number on its cards that is this creature's own: what is written on the skill, and what it does with it. */
+function firstOwnNumber(parts: readonly CollectionPart[]): { from: number; to: number } | null {
+  for (const { skill } of parts) {
+    for (const [place, effect] of (skill?.effects ?? []).entries()) {
+      const [from, to] = [strengthOf(skill?.basicEffects?.[place]), strengthOf(effect)];
+      if (from !== null && to !== null && from !== to) return { from, to };
+    }
+  }
+  return null;
 }
 
 /**

@@ -27,6 +27,7 @@ import {
   skillCards,
   skillCardsFromGenes,
   type Discovered,
+  type ShownSkillCard,
 } from "./discovery";
 import schema from "./schema";
 import { DISCOVERY_TABLE_IDS, DISCOVERY_TEST_CLASSES, VEIL_CLASS } from "./test.discovery";
@@ -156,6 +157,10 @@ async function everythingABrowserCanAsk({ person, encounterId, creatureIds }: Fi
 const numbersOf = (skill: CreatureSkill, ex: boolean) =>
   (ex ? skill.exEffects : skill.effects).flatMap((effect) => ("strength" in effect ? [`"strength":${effect.strength}`] : []));
 
+/** What a creature of these made-up classes does with a skill: with an Attack of 100 that is its strength, in whole points. */
+const asDone = (effects: CreatureSkill["effects"]) =>
+  effects.map((effect) => ("strength" in effect && !["speed", "empowerExpose", "mana"].includes(effect.effect) ? { ...effect, strength: Math.round(effect.strength) } : effect));
+
 /** All that is sent about a skill the player has not discovered: the part, and how it looks. */
 const hiddenCard = (creatureId: string, { part, classId, rare }: CreatureSkill) => ({
   hidden: true,
@@ -228,8 +233,12 @@ function checkWhatWasSent(sent: unknown[], known: Set<string>, holders: Held[], 
       const { skill, ex, own } = held[index];
       if (own || known.has(keyOf({ skillId: skill.id, ex }))) {
         // The real card, whole: its name and what this version does.
-        expect(card).toEqual(shownSkillCard(skill, ex));
-        for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : []), ...numbersOf(skill, ex)]) expect(viewText).toContain(word);
+        // Everything on the card is the skill's, but for its numbers: those are what this creature does with it.
+        const { effects, changed, ...rest } = card as ShownSkillCard;
+        const { effects: written, ...expected } = shownSkillCard(skill, ex);
+        expect(rest).toEqual(expected);
+        expect(changed?.normal ?? effects).toEqual(asDone(written));
+        for (const word of [skill.id, skill.name, skill.description, ...(ex ? [skill.exDescription] : [])]) expect(viewText).toContain(word);
         if (!own) shownWild.push(keyOf({ skillId: skill.id, ex }));
       } else {
         // A "?" card: its body part and how that looks, a stand-in made of the creature and the part, and nothing else.

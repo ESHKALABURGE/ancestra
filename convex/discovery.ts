@@ -1,7 +1,10 @@
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill, type SkillEffect } from "../packages/contracts/src/index.ts";
+import { STARTING_BATTLE_RULES } from "../packages/game-rules/src/battle/battle.ts";
 import { costOf } from "../packages/game-rules/src/battle/moves.ts";
+import type { Stats } from "../packages/game-rules/src/battle/damage.ts";
+import { normalEffects, realNumbers, type NumberCause } from "../packages/game-rules/src/battle/real-numbers.ts";
 import { STARTING_BATTLE_SETTINGS } from "../packages/game-rules/src/battle/settings.ts";
-import { PLAIN_ATTACK_ID, type BattleEvent } from "../packages/game-rules/src/battle/state.ts";
+import { PLAIN_ATTACK_ID, type Battle, type BattleEvent, type BattleRules, type EffectKind } from "../packages/game-rules/src/battle/state.ts";
 import {
   isHidden,
   revealedByOwning,
@@ -79,6 +82,8 @@ export async function discover(
   return whatIsKnown(discovered, [], STARTING_DISCOVERY_SETTINGS);
 }
 
+const effectsOf = (skill: CreatureSkill, ex: boolean): SkillEffect[] => (ex ? skill.exEffects : skill.effects);
+
 /** What a skill does, in the plain words of its class file. A made-up test skill may have none. */
 export interface SkillWords {
   description?: string;
@@ -105,14 +110,19 @@ export interface SkillDetails extends SkillWords, Partial<SkillLook> {
   target?: CreatureSkill["target"];
   /** The mana it costs (docs/design/battle.md 7.2). The EX version costs the same. Optional here for the same reason. */
   cost?: number;
+  /** With the numbers of the creature that has it, when `skillDetails` was given its stats. */
   effects: SkillEffect[];
 }
-export const skillDetails = (skill: CreatureSkill, ex: boolean, links: PictureLinks = NO_LINKS) => ({
+/**
+ * `stats` are those of the creature that has the skill: the numbers are then what it really does with it, against an
+ * ordinary Defense (packages/game-rules/src/battle/real-numbers.ts). Without them they are the skill's own.
+ */
+export const skillDetails = (skill: CreatureSkill, ex: boolean, links: PictureLinks = NO_LINKS, stats?: Stats) => ({
   name: skill.name,
   ...skillWords(skill, ex),
   target: skill.target,
   cost: costOf(skill, STARTING_BATTLE_SETTINGS),
-  effects: ex ? skill.exEffects : skill.effects,
+  effects: stats ? normalEffects(stats, effectsOf(skill, ex), STARTING_BATTLE_RULES) : effectsOf(skill, ex),
   ...skillLook(skill, links),
 }) satisfies SkillDetails;
 
@@ -134,9 +144,23 @@ export interface ShownSkillCard extends SkillWords, Partial<SkillLook> {
   target: CreatureSkill["target"];
   /** The mana it costs, 0 for the plain attack. */
   cost: number;
-  /** What it does for this creature. */
+  /** What it does for this creature right now, before chance and luck and against an ordinary Defense. */
   effects: SkillEffect[];
+  /** Only while something on the creature changes those numbers: what they normally are, and why they are not. */
+  changed?: ChangedNumbers;
 }
+
+/** Why the numbers on a card are not the creature's normal ones. */
+export interface ChangedNumbers {
+  normal: SkillEffect[];
+  causes: ChangeCause[];
+}
+/** One thing that changes them, and by how many percent. `skill` is the name of the skill that put it there. */
+export type ChangeCause =
+  | { kind: "empower"; percent: number; skill?: string }
+  | { kind: "combo"; percent: number; has: EffectKind; skill?: string }
+  | { kind: "classEffect"; percent: number; effectId: string }
+  | { kind: "region"; percent: number };
 
 /**
  * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is and how that
@@ -157,15 +181,45 @@ export interface HiddenSkillCard {
 
 export type SkillCard = ShownSkillCard | HiddenSkillCard;
 
+/** The numbers of a card, in place of the ones written on the skill. */
+export type CardNumbers = Pick<ShownSkillCard, "effects" | "changed">;
+/** What a creature in a battle really does with one of its skills, or with the plain attack, as one viewer may be told it. */
+export type NumbersInBattle = (creatureId: string, skillId: string) => CardNumbers;
+
+/**
+ * The numbers for every card in one battle. A skill is named as a cause only to a viewer who may read it. One that was
+ * used is always discovered (5.3), so this is the last check, as in `eventsFor`.
+ */
+export const numbersIn =
+  (battle: Battle, rules: BattleRules, known: Known, viewerSide: string): NumbersInBattle =>
+  (creatureId, skillId) => {
+    const { effects, normal, causes } = realNumbers(battle, creatureId, skillId, rules);
+    if (causes.length === 0) return { effects };
+    const nameOf = (by: { byId: string; skillId: string | null }): { skill?: string } => {
+      const user = battle.fighters.find(({ id }) => id === by.byId);
+      const skill = user?.skills.find(({ id }) => id === by.skillId);
+      const ex = skill !== undefined && (user?.exSkillIds?.includes(skill.id) ?? false);
+      return skill && (user?.side === viewerSide || !isHidden({ skillId: skill.id, ex }, known)) ? { skill: skill.name } : {};
+    };
+    const shown = (cause: NumberCause): ChangeCause => {
+      const { percent } = cause;
+      if (cause.kind === "empower") return { kind: cause.kind, percent, ...nameOf(cause) };
+      if (cause.kind === "combo") return { kind: cause.kind, percent, has: cause.has, ...nameOf(cause) };
+      return cause.kind === "classEffect" ? { kind: cause.kind, percent, effectId: cause.effectId } : { kind: cause.kind, percent };
+    };
+    return { effects, changed: { normal, causes: causes.map(shown) } };
+  };
+
 /** The stand-in for the id of a skill the viewer has not discovered. `part` is null when the part cannot be read. */
 export const hiddenSkillKey = (creatureId: string, part: BodyPart | null) => `hidden:${creatureId}:${part ?? "unknown"}`;
 
-/** One skill as a card that can be read: the EX version's effects when it runs as EX. */
-export const shownSkillCard = (skill: CreatureSkill, ex: boolean, links?: PictureLinks): ShownSkillCard => ({
+/** One skill as a card that can be read: the EX version's effects when it runs as EX, with the creature's own numbers. */
+export const shownSkillCard = (skill: CreatureSkill, ex: boolean, links?: PictureLinks, numbers?: CardNumbers): ShownSkillCard => ({
   skillId: skill.id,
   part: skill.part,
   ex,
   ...skillDetails(skill, ex, links),
+  ...numbers,
 });
 
 /**
@@ -178,8 +232,9 @@ export function skillCard(
   skill: CreatureSkill,
   ex: boolean,
   links?: PictureLinks,
+  numbers?: () => CardNumbers,
 ): SkillCard {
-  if (on.own || !isHidden({ skillId: skill.id, ex }, known)) return shownSkillCard(skill, ex, links);
+  if (on.own || !isHidden({ skillId: skill.id, ex }, known)) return shownSkillCard(skill, ex, links, numbers?.());
   return { hidden: true, key: hiddenSkillKey(on.creatureId, skill.part), part: skill.part, partVisual: partLook(skill, links) };
 }
 
@@ -193,11 +248,12 @@ export interface CreatureInBattle {
 
 /**
  * The five skill cards of a creature in a battle, as one viewer may see them. `own` is true when the creature
- * is the viewer's own. `links` are the picture links made for this viewer (`pictureLinks` in convex/pictures.ts).
+ * is the viewer's own. `links` are the picture links made for this viewer (`pictureLinks` in convex/pictures.ts), and
+ * `numbers` what the creatures of this battle really do (`numbersIn`).
  */
-export function skillCards(known: Known, creature: CreatureInBattle, own: boolean, links?: PictureLinks): SkillCard[] {
+export function skillCards(known: Known, creature: CreatureInBattle, own: boolean, links?: PictureLinks, numbers?: NumbersInBattle): SkillCard[] {
   return creature.skills.map((skill) =>
-    skillCard(known, { creatureId: creature.id, own }, skill, creature.exSkillIds?.includes(skill.id) ?? false, links),
+    skillCard(known, { creatureId: creature.id, own }, skill, creature.exSkillIds?.includes(skill.id) ?? false, links, numbers && (() => numbers(creature.id, skill.id))),
   );
 }
 
