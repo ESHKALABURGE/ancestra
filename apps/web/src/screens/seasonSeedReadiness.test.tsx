@@ -20,7 +20,7 @@ import { cardOf } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { PvpMatch } from "./PvpMatch";
 import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpScreenStyles";
-import { resolveStarterParts, resolveStarterSkillCards, StarterScreen } from "./StarterScreen";
+import { resolveStarterParts, resolveStarterSkillCards, SkillWords, StarterScreen } from "./StarterScreen";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
@@ -308,8 +308,9 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-card.png"');
     expect(html).toContain('src="https://cdn.ancestra.test/s1/cloud-sovereign-part.png"');
     expect(html).toContain('src="/assets/skill-cards/zephyrn/breeze-eyes.png"');
-    expect(html).toContain("Woven above the highest ridge.");
     expect(html).not.toContain("\u2014");
+    // The story is read after a press on the card.
+    expect(renderToStaticMarkup(<SkillWords card={cards[0]} />)).toContain("Woven above the highest ridge.");
   });
 
   test("PvpMatch and pvpScreenStyles strictly honor Season 1 server skill metadata over static lookup", () => {

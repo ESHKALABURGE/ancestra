@@ -1,10 +1,8 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import {
-  Badge,
   Button,
-  ClassBadge,
+  ClassEmblemIcon,
   CreatureSprite,
-  getClassMeta,
   getDefaultPartForSlot,
   isCreatureClassId,
   isRootClassId,
@@ -12,10 +10,12 @@ import {
   lookupPracticeSkillByName,
   PageFrame,
   PART_SLOT_META,
-  PixelIcon,
+  Rarity,
+  rarityLevel,
   resolveSidedPartArtUrls,
   resolveSkillCardVisual,
   SkillCard,
+  SoundToggleButton,
   type CreatureClassId,
   type CreaturePartSlot,
   type CreatureSpritePart,
@@ -24,16 +24,9 @@ import {
 } from "../ui-kit";
 import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
+import { PART_NAMES } from "./CreatureDetails";
 import { OnboardingStyles } from "./onboardingStyles";
-import { StarterScreenStyles } from "./starterScreenStyles";
-
-const PART_NAMES: Record<Starter["skills"][number]["part"], string> = {
-  crown: "Crown",
-  eyes: "Eyes",
-  arms: "Arms",
-  mantle: "Mantle",
-  tail: "Tail",
-};
+import { MiniCard } from "./SkillBadge";
 
 type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
 
@@ -168,179 +161,95 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
   });
 }
 
-/** Shown once, right after a player is made: a zero-scroll ceremonial showcase of their first Ancestral. */
+/** One skill in words: what it does, and where it comes from when the server says so. */
+export function SkillWords({ card }: { card: ResolvedStarterSkillCard }) {
+  return (
+    <>
+      <b>{card.name}</b>
+      <p>{card.description}</p>
+      {card.originStory && (
+        <p className="anc-quiet" data-skill-origin="true">
+          {card.originStory}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Shown once, right after a player is made: their first creature, its story and its five skills. */
 export function StarterScreen({ starter, onContinue }: { starter: Starter; onContinue: () => void }) {
-  const [selectedPart, setSelectedPart] = useState<CreaturePartSlot | null>(null);
-
+  const [readPart, setReadPart] = useState<CreaturePartSlot | null>(null);
   const classId = resolveStarterClassId(starter.className);
-  const meta = getClassMeta(classId);
-  const lore = resolveStarterLore(classId);
-  const parts = resolveStarterParts(starter);
-  const skillCards = resolveStarterSkillCards(starter);
-  const strongMeta = meta.strongAgainst ? getClassMeta(meta.strongAgainst) : null;
-  const weakMeta = meta.weakAgainst ? getClassMeta(meta.weakAgainst) : null;
-  const spotlighted = selectedPart ? skillCards.find((card) => card.part === selectedPart) ?? null : null;
-
-  const themeStyle = {
-    "--anc-ob-starter-color": meta.color,
-    "--anc-ob-starter-soft": meta.softBg,
-  } as CSSProperties;
+  const cards = resolveStarterSkillCards(starter);
+  const read = cards.find(({ part }) => part === readPart);
 
   return (
-    <PageFrame
-      title="Ancestra"
-      focusMode
-      className="anc-ob-frame anc-ob-frame--starter"
-      status={
-        <span className="anc-ob-header-pill">
-          <PixelIcon name="sparkle" scale={1} />
-          Starter Awakening
-        </span>
-      }
-    >
+    <PageFrame title="Ancestra" focusMode fullBleed className="anc-ob-frame anc-ob-frame--starter" status={<SoundToggleButton compact />}>
       <OnboardingStyles />
-      <StarterScreenStyles />
-      <div
-        className="anc-sr-viewport anc-ob-starter"
-        data-starter-ceremony="zero-scroll"
-        data-starter-class={classId}
-        style={themeStyle}
-      >
-        {/* Top ~48%: Dramatic Daylight Shrine Summoning Stage */}
-        <section className="anc-ob-pedestal-frame" aria-label={`${starter.className} awakening ceremony`}>
-          <div className="anc-ob-pedestal-stage">
-            <div className="anc-ob-sunbeams" aria-hidden="true" />
-            <div className="anc-ob-aura-sparkles" aria-hidden="true">
-              <span className="anc-ob-mote anc-ob-mote--1" />
-              <span className="anc-ob-mote anc-ob-mote--2" />
-              <span className="anc-ob-mote anc-ob-mote--3" />
-              <span className="anc-ob-mote anc-ob-mote--4" />
-              <span className="anc-ob-mote anc-ob-mote--5" />
-              <span className="anc-ob-mote anc-ob-mote--6" />
+      <img className="anc-ob-painting" src="/assets/battle/bg-wakeshore.png" alt="" />
+      <div className="anc-ob-shade" aria-hidden="true" />
+      <div className="anc-ob-stage anc-sr-stage" data-starter-class={classId}>
+        <div className="anc-sr-meet">
+          <div className="anc-sr-hero">
+            <span className="anc-fig">
+              <span className="anc-ob-shadow" aria-hidden="true" />
+              <CreatureSprite classId={classId} parts={resolveStarterParts(starter)} scale={4} animate="idle" showShadow={false} label={`Your first creature: ${starter.className}`} />
+            </span>
+          </div>
+          <section className="anc-pn anc-sr-words" aria-label={`Your first creature: ${starter.className}`}>
+            <h2>
+              {isCreatureClassId(classId) && <ClassEmblemIcon classId={classId} size={36} />} {starter.className}
+            </h2>
+            <div className="anc-sr-says" aria-live="polite">
+              {read ? (
+                <SkillWords card={read} />
+              ) : (
+                <>
+                  <p>
+                    <strong>It is in your team already.</strong>
+                  </p>
+                  <p>{resolveStarterLore(classId)}</p>
+                </>
+              )}
             </div>
-
-            <div className="anc-sr-dais-col">
-              <div className="anc-sr-archway" aria-hidden="true" />
-              <div className="anc-ob-pedestal-sprite-wrap">
-                <CreatureSprite
-                  classId={classId}
-                  parts={parts}
-                  scale={3}
-                  animate="idle"
-                  className="anc-ob-pedestal-sprite"
-                  label={`${starter.className} starter creature`}
-                />
-                <div className="anc-ob-pedestal-plinth" aria-hidden="true">
-                  <div className="anc-ob-pedestal-top" />
-                  <div className="anc-ob-pedestal-base" />
-                </div>
-              </div>
-              <span
-                className={`anc-sr-spotlight-pill${spotlighted ? "" : " anc-sr-spotlight-pill--idle"}`}
-                aria-live="polite"
+            <Button variant="primary" onClick={onContinue}>
+              Start playing
+            </Button>
+          </section>
+        </div>
+        <ul className="anc-sr-hand" aria-label="Its five skills">
+          {cards.map((card) => (
+            <li key={card.part} data-skill-part={card.part}>
+              <button
+                type="button"
+                className="anc-slot"
+                aria-pressed={readPart === card.part}
+                aria-label={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}`}
+                onClick={() => setReadPart(readPart === card.part ? null : card.part)}
               >
-                <PixelIcon name={spotlighted ? PART_SLOT_META[spotlighted.part].icon : "sparkle"} scale={1} />
-                {spotlighted ? `${PART_NAMES[spotlighted.part]} · ${spotlighted.name}` : "5 Starting Genes Awakened"}
-              </span>
-            </div>
-
-            <div className="anc-sr-chronicle-col">
-              <div className="anc-sr-eyebrow-row">
-                <span className="anc-ob-ceremony-kicker">
-                  <PixelIcon name="sparkle" scale={1} />
-                  FIRST ANCESTRAL AWAKENED
+                <span className="anc-slot__card">
+                  <SkillCard
+                    skillId={card.skillId}
+                    name={card.name}
+                    description={card.description}
+                    rootClassId={card.rootClassId}
+                    partSlot={card.part}
+                    rarity={card.rarity}
+                    rare={card.rare}
+                    artAssetKey={card.artAssetKey}
+                    artUrl={card.artUrl}
+                    mode="lore"
+                    size="inspector"
+                    interactive={false}
+                  />
                 </span>
-                <span className="anc-sr-pills">
-                  <Badge tone="energy">Starter Companion</Badge>
-                  <Badge tone="success">In Your Team</Badge>
+                <span className="anc-slot__mini">
+                  <MiniCard art={card.artUrl ?? null} name={card.name} badge={null} level={rarityLevel(card.rarity, card.rare)} />
                 </span>
-              </div>
-
-              <div className="anc-sr-title-block">
-                <div className="anc-sr-title-row">
-                  <h2 className="anc-sr-class-title">{starter.className.toUpperCase()}</h2>
-                  <ClassBadge classId={classId} showElement size="md" />
-                  <Badge tone="neutral">{meta.role}</Badge>
-                </div>
-                <p className="anc-sr-first-caption">Your first creature: {starter.className}</p>
-              </div>
-
-              {/* Warm Parchment Official Lineage Lore Plaque */}
-              <div className="anc-sr-lore-plaque" data-starter-lore-plaque="true">
-                <div className="anc-sr-lore-head">
-                  <span className="anc-sr-lore-kicker">
-                    <PixelIcon name="region" scale={1} />
-                    Ancestral Lineage
-                  </span>
-                  {(strongMeta || weakMeta) && (
-                    <span className="anc-sr-matchups">
-                      {strongMeta && <span className="anc-sr-match-up">Strong vs {strongMeta.name}</span>}
-                      {weakMeta && <span className="anc-sr-match-down">Weak vs {weakMeta.name}</span>}
-                    </span>
-                  )}
-                </div>
-                <p className="anc-sr-lore-text">{lore}</p>
-              </div>
-
-              <div className="anc-sr-cta-row">
-                <Button variant="primary" onClick={onContinue} className="anc-ob-hero-cta">
-                  <PixelIcon name="sparkle" scale={1} />
-                  Start playing
-                </Button>
-                <p className="anc-sr-cta-hint">
-                  Tick tasks for Energy, explore the island, and battle wild creatures.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom ~46%: 5 Collectible Full-Text Lore SkillCards */}
-        <section className="anc-sr-deck-section" aria-label="Starting five skills">
-          <div className="anc-sr-deck-head">
-            <div className="anc-sr-deck-head-left">
-              <span className="anc-sr-deck-title">
-                <PixelIcon name="crown" scale={1} />
-                Starting Five Skills
-              </span>
-              <span className="anc-sr-deck-lead">It is in your team already. These are its five skills:</span>
-            </div>
-            <div className="anc-sr-deck-head-right">
-              <span className="anc-sr-deck-tip">Hover or tap any card to spotlight</span>
-              <Badge tone="neutral">5 / 5 Genes</Badge>
-            </div>
-          </div>
-
-          <span className="anc-sr-only" data-starter-skills-summary="true">
-            {skillCards.map((card) => `${PART_NAMES[card.part]}: ${card.name}`).join(". ")}.
-          </span>
-
-          <ul className="anc-ob-skill-hand" data-card-hand="true">
-            {skillCards.map((card) => (
-              <li key={card.part} className="anc-ob-skill-slot" data-skill-part={card.part}>
-                <SkillCard
-                  skillId={card.skillId}
-                  name={card.name}
-                  description={card.description}
-                  originStory={card.originStory}
-                  mode="lore"
-                  rootClassId={card.rootClassId}
-                  partSlot={card.part}
-                  rarity={card.rarity}
-                  rare={card.rare}
-                  artAssetKey={card.artAssetKey}
-                  artUrl={card.artUrl}
-                  size="inspector"
-                  interactive
-                  selected={selectedPart === card.part}
-                  onClick={() => setSelectedPart((current) => (current === card.part ? null : card.part))}
-                  ariaLabel={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}${card.originStory ? ` Origin: ${card.originStory}` : ""}`}
-                  className="anc-sr-lore-card"
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </PageFrame>
   );

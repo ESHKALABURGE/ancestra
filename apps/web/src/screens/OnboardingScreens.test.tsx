@@ -1,4 +1,5 @@
 import { useQuery } from "convex/react";
+import { getFunctionName } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
@@ -66,90 +67,56 @@ beforeEach(() => {
   vi.mocked(useQuery).mockReset();
 });
 
-describe("Onboarding Daylight Shrine styles (#387)", () => {
-  test("defines pixelated rendering, responsive shrine breakpoints, and reduced-motion rules", () => {
-    expect(onboardingCss).toContain("image-rendering: pixelated");
+describe("Styles of the pages before the game (#387)", () => {
+  test("keep each page on one screen of a phone, never wider than it, and stop moving when asked to", () => {
     expect(onboardingCss).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(onboardingCss).toContain(".anc-ob-portal");
-    expect(onboardingCss).toContain(".anc-ob-class-grid");
-    expect(onboardingCss).toContain(".anc-ob-pedestal-stage");
+    expect(onboardingCss).toContain(".anc-ob-stage { position: relative; display: grid; min-height: 100%; overflow: clip;");
+    const phone = onboardingCss.slice(onboardingCss.indexOf("@media (max-width: 767.98px)"));
+    expect(phone).toContain(".anc-ob-choices.anc-ob-choices { grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(phone).toContain(".anc-sr-hand { order: 1; grid-template-columns: repeat(5, minmax(0, 1fr))");
+    expect(phone).toContain("env(safe-area-inset-bottom");
+  });
+
+  test("the six and the starter fill the painting: no picture of a place is drawn twice", () => {
+    vi.mocked(useQuery).mockReturnValue(SIX_CLASSES);
+    for (const html of [
+      renderToStaticMarkup(<SignInScreen />),
+      renderToStaticMarkup(<CreatePlayerScreen onMade={() => {}} />),
+      renderToStaticMarkup(<StarterScreen starter={SAMPLE_STARTER} onContinue={() => {}} />),
+    ]) {
+      expect(html.match(/class="anc-ob-painting"/g)).toHaveLength(1);
+      expect(html).toContain('data-full-bleed="true"');
+      expect(html.match(/<button[^>]*class="[^"]*\banc-sound-toggle\b/g)).toHaveLength(1);
+    }
   });
 });
 
 describe("SignInScreen (#387)", () => {
-  test("renders Daylight Shrine hero portal, animated companion sprites, and accessible sign-in form", () => {
+  test("shows the island, the name of the game, the six moving classes, and one sheet to sign in with", () => {
     const html = renderToStaticMarkup(<SignInScreen />);
     const words = textOf(html);
 
-    // Hero shrine artwork & crest
     expect(html).toContain('src="/assets/ui/hero-shrine.png"');
     expect(html).toContain("data-ancestra-onboarding");
-    expect(words).toContain("ANCESTRA");
-    expect(words).toContain("Real-life habits awaken ancient creatures across one mystical island");
+    expect(words).toContain("Ancestra");
+    expect(words).toContain("What you do in real life wakes ancient creatures.");
 
-    // All 6 idle layered showcase CreatureSprites at integer scale 1
     expect(html.match(/anc-creature--anim-idle/g)).toHaveLength(6);
-    expect(html.match(/class="anc-creature-sprite"[^>]*data-scale="1"/g)).toHaveLength(6);
-    expect(html).toContain('data-class-id="emberoth"');
-    expect(html).toContain('data-class-id="gravorn"');
-    expect(html).toContain('data-class-id="thalune"');
-    expect(html).toContain('data-class-id="zephyrn"');
-    expect(html).toContain('data-class-id="noctharn"');
-    expect(html).toContain('data-class-id="briaroth"');
+    for (const name of ["Emberoth", "Gravorn", "Thalune", "Zephyrn", "Noctharn", "Briaroth"]) {
+      expect(html).toContain(`data-class-id="${name.toLowerCase()}"`);
+      expect(words).toContain(name);
+    }
 
-    // Segmented toggle, preserved form labels/IDs, alert region, and submit button
     expect(html).toContain('for="username"');
     expect(html).toContain('id="username"');
     expect(html).toContain('for="password"');
     expect(html).toContain('id="password"');
+    expect(html).toContain('autoComplete="current-password"');
     expect(html).toContain('role="alert"');
-    expect(words).toContain("Username");
-    expect(words).toContain("Password");
-    expect(words).toContain("Sign in");
-    expect(words).toContain("I am new here");
-  });
-
-  test("renders full-bleed island background without boxed hero monument, includes SoundToggleButton, horizon guardians, and zero em dashes (#493)", () => {
-    const html = renderToStaticMarkup(<SignInScreen />);
-    const words = textOf(html);
-
-    // Full-bleed viewport background & unboxed floating hero
-    expect(html).toContain('data-fullbleed-signin="true"');
-    expect(html).toContain('data-full-bleed="true"');
-    expect(html).toContain("anc-ob-backdrop");
-    expect(html).toContain("anc-ob-backdrop__img");
-    expect(html).toContain('alt="Sunlit 16-bit island shrine, coast, and volcano"');
-    expect(html).not.toContain("anc-ob-hero-monument");
-
-    // Floating translucent top bar with Daylight Shrine badge & SoundToggleButton
-    expect(words).toContain("Daylight Shrine");
-    expect(html).toContain("anc-sound-toggle");
-    expect(html).toContain('aria-pressed="true"');
-
-    // Cohesive frosted warm-parchment auth shrine portal
-    expect(html).toContain("anc-ob-auth-shrine");
-    expect(html).toContain("anc-ob-auth-card");
-
-    // Bottom horizon ribbon with all 6 First Six guardians
-    expect(html).toContain("anc-ob-horizon-ribbon");
-    expect(html.match(/class="anc-ob-horizon-guardian"/g)).toHaveLength(6);
-    for (const guardianName of ["Emberoth", "Gravorn", "Thalune", "Zephyrn", "Noctharn", "Briaroth"]) {
-      expect(words).toContain(guardianName);
-    }
-
-    // Core feature pills & zero em dashes
-    expect(words).toContain("SIX ANCIENT LINEAGES");
-    expect(words).toContain("Real tasks earn Energy");
-    expect(words).toContain("Explore a 9x9 island");
-    expect(words).toContain("3v3 battles &amp; breeding");
+    expect(html).toContain('aria-pressed="true">Sign in</button>');
+    expect(html).toContain('aria-pressed="false">I am new here</button>');
+    expect(html.match(/class="anc-pn /g)).toHaveLength(1);
     expect(words).not.toContain("\u2014");
-
-    // Full-bleed & frosted glass styles present in onboardingCss
-    expect(onboardingCss).toContain(".anc-ob-backdrop__img");
-    expect(onboardingCss).toContain("object-fit: cover");
-    expect(onboardingCss).toContain("rgba(253, 246, 227, 0.91)");
-    expect(onboardingCss).toContain("backdrop-filter: blur(12px)");
-    expect(onboardingCss).toContain(".anc-ob-ambient-mote");
   });
 });
 
@@ -165,21 +132,18 @@ describe("CreatePlayerScreen (#387)", () => {
     const html = renderToStaticMarkup(<CreatePlayerScreen onMade={() => {}} />);
     const words = textOf(html);
 
-    // Stage 1: identity & daily reset clock labels/IDs preserved
     expect(html).toContain('for="display-name"');
     expect(html).toContain('id="display-name"');
     expect(html).toContain('for="reset-time"');
     expect(html).toContain('id="reset-time"');
     expect(html).toContain('type="time"');
-    expect(words).toContain("Make your player");
-    expect(words).toContain("The name the others see");
-    expect(words).toContain("Your day resets at");
-    expect(words).toContain("You cannot change it later.");
+    expect(html).toContain('aria-label="Make your player"');
+    expect(words).toContain("Your name");
+    expect(words).toContain("Your day starts at");
     expect(words).toContain("You can only pick once.");
 
-    // Stage 2: all 6 classes render live scale-2 idle CreatureSprites, ClassBadges, radio inputs, and lore themes
+    // Each of the six can be picked with the keyboard, moves, and is described to who cannot see it
     expect(html.match(/type="radio"/g)).toHaveLength(6);
-    expect(html.match(/class="anc-creature-sprite"[^>]*data-scale="2"/g)).toHaveLength(6);
     expect(html.match(/anc-creature--anim-idle/g)).toHaveLength(6);
     for (const c of SIX_CLASSES) {
       expect(html).toContain(`data-class-choice="${c.id}"`);
@@ -191,6 +155,20 @@ describe("CreatePlayerScreen (#387)", () => {
     // Preserved alert & submit button
     expect(html).toContain('role="alert"');
     expect(words).toContain("Make my player");
+    // Nobody is asked "for good?" before something is picked
+    expect(words).not.toContain("for good?");
+    expect(html).not.toContain('role="dialog"');
+  });
+
+  test("asks for the invite code only when one is needed, and says so when nobody can join", () => {
+    const renderWith = (joining: string) => {
+      vi.mocked(useQuery).mockImplementation(((question: Parameters<typeof getFunctionName>[0]) =>
+        getFunctionName(question) === "players:joining" ? joining : SIX_CLASSES) as never);
+      return renderToStaticMarkup(<CreatePlayerScreen onMade={() => {}} />);
+    };
+    expect(renderWith("code")).toContain('id="invite-code"');
+    expect(renderWith("open")).not.toContain('id="invite-code"');
+    expect(textOf(renderWith("closed"))).toContain("New players cannot join right now.");
   });
 });
 
@@ -216,29 +194,21 @@ describe("StarterScreen (#387)", () => {
     expect(fallback).toEqual([{ skillId: "dew-drops", classId: "thalune", part: "crown" }]);
   });
 
-  test("renders ceremonial scale-3 shrine pedestal, ClassBadge, 5 ornate skill cards with PixelIcons, and Start playing button", () => {
+  test("shows the creature with its own parts, its class, its five skills and one button", () => {
     const html = renderToStaticMarkup(<StarterScreen starter={SAMPLE_STARTER} onContinue={() => {}} />);
     const words = textOf(html);
 
-    expect(words).toContain("Your first creature: Emberoth");
-    expect(words).toContain("It is in your team already. These are its five skills:");
-    expect(html).toContain('data-class-id="emberoth"');
-    expect(html).toContain('data-scale="3"');
+    expect(html).toContain('aria-label="Your first creature: Emberoth"');
+    expect(words).toContain("It is in your team already.");
+    expect(html).toContain('data-starter-class="emberoth"');
     expect(html).toContain("anc-creature--anim-idle");
-    expect(html).toContain("anc-ob-pedestal-stage");
-    expect(html).toContain("anc-ob-aura-sparkles");
-    expect(html).toContain("anc-class-badge--emberoth");
     expect(html).toContain("/assets/creatures/emberoth/crown/ember-circlet.png");
     expect(html).toContain("/assets/creatures/emberoth/arms/ember-claws.png");
 
-    // Five skill cards with body part names, skill names, descriptions, and pixel icons
     expect(html.match(/data-skill-part="/g)).toHaveLength(5);
-    for (const label of ["Crown:", "Eyes:", "Arms:", "Mantle:", "Tail:"]) {
-      expect(words).toContain(label);
-    }
-    for (const skill of SAMPLE_STARTER.skills) {
+    for (const [skill, label] of SAMPLE_STARTER.skills.map((skill, i) => [skill, ["Crown", "Eyes", "Arms", "Mantle", "Tail"][i]] as const)) {
+      expect(html).toContain(`aria-label="${label}: ${skill.name}. ${skill.description}"`);
       expect(words).toContain(skill.name);
-      expect(words).toContain(skill.description);
     }
     expect(words).toContain("Start playing");
   });
