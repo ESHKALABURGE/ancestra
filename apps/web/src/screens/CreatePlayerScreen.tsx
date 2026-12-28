@@ -265,7 +265,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
             </fieldset>
 
             <p role="alert" className="anc-ob-alert">
-              {message}
+              {message ?? (joining === "closed" ? "New players cannot join right now." : null)}
             </p>
 
             {/* Stage 3: Dramatic Carved Confirmation Banner or Submit Strip */}
