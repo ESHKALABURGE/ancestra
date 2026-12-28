@@ -34,7 +34,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 ### 1.2 What a day's energy buys (`#137`)
 
-Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, three skills earn about 200 energy on a day they play instead of 260, because an average week asks for three runs and not five. The prices are to be checked again once these tasks are agreed.
+Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole season of 90 days was played by the computer with the real tasks, the real prices, the real catch chances and the real breeding rules. **No price changed.** It was played with the five skills as they were before `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md`. With the tasks of section 3 now, a day somebody plays brings about 195 energy with three skills instead of 260, 145 with two instead of 175, 110 with one instead of 90, and 310 with all six. An average week asks for three runs and not five, so on many days only some of the skills are done. The prices are to be checked again once these tasks are agreed.
 
 - **500 energy is a yardstick for the prices, not an ordinary day.** On a day they play, somebody with three skills earns about 260. Nobody plays tennis or golf every day. Two skills give about 175, and one gives about 90.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
@@ -105,7 +105,7 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 | **90** | 2,450 | 77,365 | ~2.1 years | ~1.4 years |
 | **99** | — | **101,665** | **~2.8 years** | **~1.9 years** |
 
-*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 46 to 48 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
+*The two "days" columns and the times under "Pacing Philosophy" are plain sums at one flat speed, made before the tasks were written. With the tasks of section 3 a skill can go faster than that: level 41 to 48 after 90 days of average weeks. Section 3.11 has the checked numbers for the first 90 days. The curve itself has not changed.*
 
 ---
 
@@ -113,24 +113,31 @@ Every real-world skill levels independently from **Level 1 to Level 99** (`D-08`
 
 Decisions: `docs/decisions/2026-12-28-real-life-skills-work-like-osrs.md` for how a skill works, and `docs/decisions/2026-12-28-six-skills-and-three-month-goals.md` for the tasks below. **Each skill is built towards one goal for the first 3 months,** realistic for an average person:
 
-| Skill | The goal | An average week |
-| :--- | :--- | :--- |
-| Running | Try a half marathon. Walking breaks are fine | 3 runs |
-| Tennis | Play a real best-of-three match to the end | 1 practice, 2 times playing |
-| Golf | Finish 18 holes with every shot counted | 2 practices, 1 time playing |
-| Survival | Water, sleep, food and steps on 5 days of the week | 5 to 6 days |
-| Cooking | Cook dinner from scratch for your people | 4 dinners, food ready for 3 days |
-| Strength | 12 workouts in a month | 3 full body workouts, or 4 to 5 smaller ones |
+| Skill | The goal | Opens at level | An average week |
+| :--- | :--- | :---: | :--- |
+| Running | First half marathon. Walking breaks are fine | 40 | 3 runs, one of them long |
+| Tennis | Beat someone better than you | 20 | 2 trainings, 1 match, jump rope |
+| Golf | First time under 100 | 20 | 1 time at the range, 1 time putting, 1 round |
+| Survival | A week with all four: sleep, water, steps and healthy food | 20 | Most days |
+| Cooking | A week without takeout | 20 | 4 days of cooking |
+| Strength | 12 workouts in a month | 20 | 3 full body workouts, or 4 to 5 smaller ones |
 
-The goal is the last quest of each skill (3.8). It opens at level 42, in week 10 or 11 of average weeks. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
+The goal is the last quest of each skill and is marked `goal` in its file (3.8). The five at level 20 open in week 4 of average weeks, so there is time to work on them. The half marathon opens at level 40, in week 10, because the long runs have to come first. The tasks are in `content/skills/`, one file for each skill. The amounts are in `content/economy.json`, under `taskRewards`. Quests are in 3.8.
+
+**Why the numbers look like this:**
+
+- **Tasks and goals open at level 1, 5, 10, 15, 20 and so on.** That is easy to remember, and there is always a next one to look forward to.
+- **Harder steps pay more XP, and more energy too.** So the bigger step is worth it on the day itself, and not only for the level.
+- **Keeping it up pays the most.** The first weekly goal of a skill is 300 XP, more than almost any single task of the first weeks. In average weeks, the weekly and monthly goals bring 28% of all XP in Running and about half in Tennis, Survival and Cooking.
+- **What not everybody can do as often has a limit a week:** matches, rounds, races, long runs, hills and a lesson with a coach. Somebody with a club, a coach or more money cannot run away from the rest. Each kind of dish has a limit too, so cooking something different pays.
 
 ### 3.1 The rules, the same for every skill
 
 1. **Everyone starts at level 1.** Fitter players tick bigger tasks as they open, so they go faster.
-2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a tournament is only ever extra. No level depends on one.
-3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
-4. **Different activities add up.** A serve session and a singles match both count, if they are two separate things (3.9).
-5. **You did it or you did not.** No scores, no serves to count, nothing to measure beyond the one plain fact in the task.
+2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a race is only ever extra. No level depends on one.
+3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like an easy run, a long run and a race, or the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
+4. **Different activities add up.** Serve practice and a match both count, if they are two separate things (3.9).
+5. **You did it or you did not.** No serves to count, nothing to measure beyond the one plain fact in the task. A round of golf under 100 is such a fact, because everybody who plays keeps that score anyway.
 6. **Harder tasks pay more XP, and as much energy or more.** A later step of a branch never pays less energy than an earlier one. The easy tasks pay enough that nobody needs a hard day to be able to play.
 7. **A full day does not pay the same in every skill.** It depends on what the tasks ask of you. Every amount sits in one block of the economy file.
 8. **Some branches count only on so many days a week,** for what the body or the wallet cannot do every day, such as one race or two matches. When the week is full the task says when it opens again. Changing the tick of a day into another task of the same branch uses no second day, and removing it, or changing it into another branch, gives the day back.
@@ -156,7 +163,10 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Run | Race | 40 | Ran a race of 21 km or more | 910 | 150 | 1 a week |
 | Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 120 | 1 a week |
 
-- A distance can be one run or several on the same day. The half marathon (21 km) and the marathon (42 km) are in one go.
+- A distance can be one run or several on the same day. From 21 km on it is one go.
+- **A long run counts on 2 days a week, and a race and hills or intervals on 1.** Easy runs count every day.
+- **A race** is a run where somebody else set the time and the place. It pays about 20% more XP than the same distance alone.
+- Hills or intervals open at level 25, so nobody starts them too early.
 - A treadmill, run and walk in turns, and rolling in a wheelchair all count.
 - Stretching is not a task, and strength exercises belong to Strength.
 
@@ -174,9 +184,10 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Match |  | 5 | Won a set | 120 | 50 | 2 a week |
 | Match |  | 10 | Won a match | 150 | 60 | 2 a week |
 
-- Practice at home is at least 15 minutes: hitting against a wall, footwork, or swings without a ball. Rallying is at least 30 minutes with somebody. The 60 and 90 minutes can be any mix of serves, drills and rallies.
-- A match is at least one full set. "Best of three" counts however it ends, so winning in two sets is not worse than winning in three.
-- A club or league match is one that somebody organised, and so is a tournament. The size does not matter.
+- **A training session is mostly drills, not match play.** With a partner, a ball machine or a wall is all fine.
+- **An hour of training pays more than winning a match,** because everybody can train and not everybody can win.
+- A match is at least one full set. It counts on 2 days a week, and a lesson with a coach on 1. Serves and jump rope need no partner.
+- Breaks during jump rope are fine.
 
 ### 3.4 Golf
 
@@ -192,10 +203,10 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Round |  | 40 | Broke 90 | 575 | 105 | 2 a week |
 | Round |  | 50 | Broke 85 | 665 | 110 | 2 a week |
 
-- Putting or chipping is at least 15 minutes, on a carpet if need be. The driving range is at least one bucket. A few holes means three or more. A short course can have any number of holes.
-- The 30, 60 and 90 minutes of practice can be any mix, at home, at the range or on the course.
-- A simulator counts for every task, and so does riding in a cart.
-- "Away from my usual course" can be the same other course every time.
+- **Practice is the range or putting, that is all.** No minutes to count. Putting at home on a carpet is fine.
+- **A round is one line that gets better:** 9 holes, 18 holes, and then your score over 18 holes. "Broke 100" is 99 shots or fewer.
+- A round counts on 2 days a week.
+- A simulator counts for the range and for a round, and so does riding in a cart.
 
 ### 3.5 Survival
 
@@ -210,12 +221,12 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Steps | 10 | Walked 7,000 steps | 20 | 25 |
 | Steps | 20 | Walked 10,000 steps | 30 | 35 |
 
-- **Every step contains the one before it.** "7 hours, and to bed when I planned" is both.
+- **Four habits with almost no steps.** You can do them today, so the game rewards doing them again. Each habit has its own weekly goal (3.7).
+- **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up.
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the 8 glasses.
-- **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up. "When I planned" is the time you chose yourself, whatever that is. "No phone before" means the last 30 minutes.
-- **Food:** what you ate over the day, whoever made it, but not the meal you tick under Cook that day (section 3.9). A proper meal is one that fills you, not a snack.
-- **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 12,000 steps,** so nobody has to overdo it.
-- Tick the tasks with "no" at the end of your day. Tick the plain one earlier if you want the energy first. If the harder one pays more, you get the rest when you change it.
+- **A healthy meal** has vegetables or fruit in it. **A healthy day** means vegetables or fruit in two meals, no fast food and no soda. It is about what you ate, whoever made it.
+- **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 10,000 steps,** so nobody has to overdo it.
+- Tick the healthy day at the end of your day. Tick the one healthy meal earlier if you want the energy first. You get the rest when you change it.
 
 ### 3.6 Cooking
 
@@ -234,8 +245,9 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Cook ahead |  | 10 | Made food for three days | 45 | 25 | every day |
 
 - Cooking means making it yourself from ingredients, hot or cold. A rice cooker, microwave or camping stove is fine. Only warming up a ready meal is not cooking.
-- "From scratch" means no ready-made sauce or mix.
-- The "prepared" tasks are for other food than the meal you ticked under Cook. Leftovers are not a second task.
+- **Cook is how much of the day you cooked, Dish is variety, and Cook ahead is for later.** One meal at home can be ticked under Cook and under Dish.
+- **Each kind of dish counts once a week,** and you tick one a day. A dish with chicken and vegetables is one of the two, as you like.
+- The food under Cook ahead is other food than the meals you ticked under Cook. Leftovers are not a second task.
 
 ### 3.6b Strength
 
@@ -257,14 +269,14 @@ The goal is the last quest of each skill (3.8). It opens at level 42, in week 10
 | Push-ups |  | 20 | 50 push-ups in a day | 20 | 10 |
 | Push-ups |  | 30 | 100 push-ups in a day | 30 | 10 |
 
-- **A workout comes in three sizes, and you tick one a day.** Full body pays the most, then a push, pull or leg day, then one muscle group. Three full body workouts a week and four or five smaller ones bring you to the same level.
-- **Weights or your own body, at a gym or at home.** Nobody writes down kilos, sets or repetitions.
-- **"Better than last time"** is one exercise with one more repetition, a bit more weight or a cleaner try than the last time you did it. You are the judge.
-- **Push-ups and pull-ups are their own activities.** They can be spread over the day. On your knees, against a wall, seated, or as rows under a table all count. The ones inside a workout do not count again (3.9).
+- **A workout comes in three sizes, and you tick one a day.** All three are open on day 1. Full body pays the most, then a push, pull or leg day, then one muscle group. Three full body workouts a week and four smaller ones bring about the same XP.
+- **Weights or your own body, at a gym or at home.** Nobody writes down kilos, sets or repetitions. There is no task for doing better than last time, because nobody can check it. **A gym selfie is all the proof there is.**
+- **Pull-ups climb like the distances in running,** from hanging on the bar until you let go. Push-ups pay little.
+- **Push-ups and pull-ups are their own activities.** They can be spread over the day. On your knees, against a wall, seated, or as rows under a table all count. The ones inside a workout do not count again (3.9). They are not a day for the weekly goal, only a workout is.
 
 ### 3.7 Weekly and monthly tasks
 
-The same for every skill, except that **6 days this week is only for Survival and Cooking**. Running, tennis, golf and strength stop at 5, so rest never costs XP. They pay **XP only** (`D-52`). Any daily task of that skill makes the day count, so 10 push-ups or a meal prepared for tomorrow is enough, unless the goal says otherwise.
+They pay **XP only** (`D-52`). How many days they ask for follows what is realistic in that skill: 2 days of golf, 3 runs, 3 days of cooking. **The first weekly goal pays the most,** so the step from nothing to a habit is the best paid one of all. More days in a week add less. In Survival it is 100 XP for each of the four habits.
 
 | Skill | Opens at level | Goal | What counts | XP |
 | :--- | :---: | :--- | :--- | :---: |
@@ -298,15 +310,15 @@ The same for every skill, except that **6 days this week is only for Survival an
 | Strength | 1 | Work out on 12 days this month | Full body workout; Push, pull or leg workout; One muscle group, like arms | 400 |
 | Strength | 20 | Work out on 16 days this month | Full body workout; Push, pull or leg workout; One muscle group, like arms | 350 |
 
-These do add up: a week of 5 days pays the 3, 4 and 5 day tasks that are open. **None of them asks for seven days,** so there is always a rest day. **A week starts on Monday and a month on the 1st** (Justin, 28 December, `#89`), at each player's own reset time (`D-78`).
+These do add up: 5 days of cooking pay the goals of 3, 4 and 5 days that are open. **None of them asks for more than 5 days a week,** so rest never costs XP. **A week starts on Monday and a month on the 1st** (Justin, 28 December, `#89`), at each player's own reset time (`D-78`).
 
-**A goal can ask for something certain,** such as 8 hours of sleep on 5 days. Then only days with one of those tasks count, and every harder step of it counts too. Goals may ask for a different number of days in each skill.
+**Most goals count only certain tasks,** so that the smallest ones do not carry a week: not jump rope in Tennis, putting in Golf, dishes and cooking ahead in Cooking, or push-ups and pull-ups in Strength. Every harder step of a task that counts does count too.
 
 The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. Changing a day into a bigger task never takes away a goal that was ticked already. The server names those before the player confirms, so the screen can warn them.
 
 ### 3.8 Quests (`#16`, `#84`)
 
-Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 30 real-life firsts, five for each skill. The last one of each skill is its goal for the season. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
+Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md`. 30 real-life firsts, five for each skill. The last one of each skill is its goal for the season. It has the mark `goal` in the file and pays the most, 300 XP. It may open earlier than a quest that pays less. They are in `content/quests/`, and their XP is in `content/economy.json`, under `questRewards`.
 
 1. **A quest can be done once ever.** It pays **XP only**, never energy (`D-52`).
 2. **"First" means the first time after the season started and the quest opened.** What you did before that does not matter, so somebody who has run for years can do every one. Where a quest says "never", such as a route you had never run, it does mean never.
@@ -380,9 +392,9 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 
 ### 3.9 One thing is never ticked twice
 
-- **The serves inside a match are not serve training,** and putting during a round is not putting practice. Practice is its own session.
-- **One meal never counts in both Cooking and Survival.** The meal you tick under Cook is not also your meal, fruit or vegetables under Food. Anything else you ate that day is. The "no fast food" task looks at your whole day, and also needs other meals than the one you ticked under Cook.
-- **Cooking for two meals and preparing tomorrow's meal** need two different dishes.
+- **The serves inside a match are not serve practice,** and putting during a round is not putting practice. Practice is its own session.
+- **One good dinner can count in both Cooking and Survival.** Cooking is about who made it, and Survival is about what you ate. The same meal can also be the dish of the day under Dish.
+- **Food made ahead** is other food than the meals you ticked under Cook that day.
 - **Steps are walking.** Steps from a run, a match or a round you already ticked do not count for Survival too.
 - **Push-ups and pull-ups inside a workout** are part of the workout. Ticking them as well needs other ones.
 - **Strength exercises belong to Strength only,** also after a run, tennis or golf.
@@ -392,62 +404,77 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 | Who | How it works for them |
 | :--- | :--- |
 | Night shifts, small children, broken nights | Sleep is counted whenever it is, naps included. No task names an hour of the clock. |
-| No court, no course, bad weather | Tennis and Golf each have a home task from level 1 that pays energy as well. Treadmills and simulators count. Every quest of the two can be done without a real court or course too. |
-| Living alone | "For two **or two meals**". If you cook everything yourself, tick one meal under Cook and another one under Food. In the quests, somebody can come along on the phone, and you can bring a meal to them. |
-| Fasting, or eating once a day | One proper meal is enough, at any hour: before dawn, or after sunset. If you eat only one meal and cook it yourself, tick it in one of the two skills. Water after sunset counts for the day it falls in. |
-| Injured, ill or on a rest day | Practice at home counts, and one muscle group you can still train does too. There are no streaks. A missed day costs that day and nothing more. |
+| No court, no course, bad weather | Jump rope and putting can be done at home from level 1 and pay energy as well, but they are no day for the weekly goal. Treadmills and simulators count. The golf birdie and the goals of the two skills need a match, a course or a simulator. |
+| Living alone | Every meal you cook counts, also for one. In the quests, somebody can come along on the phone, and you can bring a meal to them. |
+| Fasting, or eating once a day | One healthy meal is enough for a tick, at any hour: before dawn, or after sunset. If you cook it yourself, it counts in both skills. Water after sunset counts for the day it falls in. |
+| Injured, ill or on a rest day | Survival and cooking go on, and one muscle group you can still train counts too. There are no streaks. A missed day costs that day and nothing more. |
 | Using a wheelchair | Rolling the distance counts as running it. |
 | Somebody else cooks | Food in Survival still counts. |
-| Food and health | Nothing is about weight or calories. Whatever you take for your health never breaks a "no" task. |
-| Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens at level 27, after about six weeks of three runs a week, sooner for somebody who runs more often. |
+| Food and health | Nothing is about weight or calories. Whatever you take for your health never breaks a healthy day. |
+| Already very fit | On day 1 a 10 km run is ticked as "Ran 1 km". The 10 km task opens at level 25, in week 6 of three runs a week, sooner for somebody who runs more often. |
 
 ### 3.11 The balance check
 
 A golf round pays more than a glass of water, because people play it once a week and drink every day. So the XP follows how often people really do each thing in the average week at the top of section 3. With that, all six skills climb at about the same speed.
 
-The computer played 900 seasons for each level below and 300 for each day something opens, with the real tasks and the real limits. The days of the week are drawn anew every week, and the season starts on any day in January. Weekly and monthly tasks are ticked as soon as there are enough days. "80%" means that one whole day in five is missed. The player sometimes does a smaller task than the biggest open one.
+The computer played 250 to 310 seasons for each number below, with the real tasks and the real limits. The days of the week are drawn anew every week, and the season starts on any day in January. Weekly and monthly goals are ticked as soon as there are enough days. "80%" means that one whole day in five is missed, and what was planned for it is not made up for later. The player sometimes does a smaller task than the biggest open one.
 
 **Level in one skill after this many days.** Each box says: average weeks / 80% of the days / 60% of the days.
 
 | Skill | 7 | 14 | 28 | 42 | 60 | 90 | The goal opens on day |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Running | 7 / 5 / 4 | 11 / 9 / 7 | 20 / 16 / 12 | 28 / 22 / 17 | 37 / 29 / 23 | 48 / 40 / 31 | 71 |
-| Tennis | 7 / 6 / 5 | 12 / 10 / 8 | 21 / 17 / 13 | 28 / 23 / 18 | 36 / 29 / 24 | 46 / 39 / 31 | 75 |
-| Golf | 8 / 6 / 5 | 14 / 11 / 8 | 22 / 18 / 14 | 29 / 24 / 19 | 36 / 30 / 24 | 46 / 39 / 32 | 76 |
-| Survival | 8 / 7 / 6 | 14 / 12 / 9 | 24 / 20 / 17 | 30 / 27 / 22 | 38 / 34 / 28 | 48 / 44 / 36 | 69 |
-| Cooking | 8 / 6 / 5 | 13 / 10 / 8 | 22 / 19 / 14 | 30 / 25 / 19 | 38 / 32 / 25 | 48 / 41 / 32 | 71 |
-| Strength | 7 / 6 / 4 | 11 / 9 / 7 | 20 / 17 / 13 | 28 / 23 / 18 | 36 / 31 / 23 | 46 / 40 / 31 | 77 |
+| Running | 6 / 5 / 4 | 12 / 9 / 6 | 20 / 15 / 11 | 27 / 20 / 14 | 37 / 27 / 19 | 48 / 37 / 27 | 67 / after 90 / after 90 |
+| Tennis | 8 / 6 / 4 | 14 / 11 / 8 | 23 / 19 / 15 | 30 / 25 / 20 | 36 / 31 / 25 | 44 / 39 / 31 | 22 / 28 / 40 |
+| Golf | 8 / 7 / 5 | 14 / 12 / 9 | 22 / 18 / 15 | 28 / 24 / 19 | 33 / 29 / 23 | 41 / 36 / 29 | 23 / 30 / 44 |
+| Survival | 8 / 6 / 5 | 14 / 11 / 8 | 23 / 17 / 13 | 29 / 22 / 16 | 35 / 28 / 20 | 43 / 34 / 25 | 23 / 35 / 61 |
+| Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
+| Strength | 8 / 7 / 6 | 14 / 11 / 9 | 22 / 18 / 14 | 28 / 23 / 18 | 35 / 28 / 22 | 43 / 35 / 28 | 23 / 33 / 48 |
 
 **The day something opens** (section 4). In brackets: somebody who always does the biggest open task. Two skills are Running and Survival, the third is Strength, and the fourth Cooking.
 
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
-| 6 skills, average weeks | 7 (7) | 11 (11) | 20 (19) |
-| 6 skills at 80% | 8 (8) | 14 (13) | 26 (24) |
-| 4 skills at 80% | 13 (13) | 21 (20) | 43 (39) |
-| 3 skills, average weeks | 14 (13) | 24 (22) | 50 (44) |
-| 3 skills at 80% | 18 (17) | 30 (28) | 62 (55) |
-| 3 skills at 60% | 23 (22) | 41 (37) | 88 (76) |
-| 2 skills, average weeks | 22 (19) | 40 (34) | 89 (72) |
-| 2 skills at 80% | 28 (24) | 50 (43) | after 90 (90) |
-| 1 skill, average weeks | 55 (43) | after 90 (76) | after 90 |
-| 1 skill at 80% | 74 (56) | after 90 | after 90 |
+| 6 skills, average weeks | 6 (6) | 9 (9) | 19 (17) |
+| 6 skills at 80% | 8 (8) | 13 (12) | 25 (23) |
+| 4 skills at 80% | 12 (11) | 21 (19) | 48 (42) |
+| 3 skills, average weeks | 13 (12) | 23 (22) | 51 (46) |
+| 3 skills at 80% | 17 (16) | 34 (30) | 76 (64) |
+| 3 skills at 60% | 27 (23) | 53 (45) | after 90 |
+| 2 skills, average weeks | 22 (20) | 41 (36) | after 90 (79) |
+| 2 skills at 80% | 32 (26) | 62 (50) | after 90 |
+| 1 skill, average weeks | 56 (45) | after 90 (81) | after 90 |
+| 1 skill at 80% | 81 (62) | after 90 | after 90 |
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
-- **Missing a day in five puts the goal just out of reach** in most skills: it opens after day 90. The big try is still there in season 2, and nothing else depends on it.
-- **Three skills reach region 3 later than before,** around day 50 to 62 instead of 43, because an average week is easier than the full weeks the old check assumed.
-- **Small tasks count for a lot.** Doing only the smallest task every time brings a skill to level 31 to 45 in 90 days, against 46 to 48.
-- **Running gains the most from going all out.** Always the longest open distance is level 61 after 90 days. Nobody runs a half marathon three times a week, so no real player gets there.
+- **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 51 in average weeks, but around day 76 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
+- **The half marathon is just out of reach for somebody who misses a day in five:** it opens after day 90. The other five goals open for everybody, on day 28 to 35 at 80%.
+- **Running every day is no longer far ahead.** Always the longest distance that still counts is level 79 after 90 days, and an average runner has 48. Nobody runs like that, so no real player gets there.
+- **Small tasks count for a lot when they are done every single day.** The smallest tick of every activity, every day, brings a skill to level 35 to 57 in 90 days.
 - Quests are not in these numbers. **Beyond 90 days is not checked.**
 
 ### 3.12 Checked for abuse
 
 - **Splitting:** one tick for each activity a day, so two short runs pay once.
-- **Almost no effort:** the smallest tasks pay the least XP and have a minimum. They pay enough energy to play, which is the price of rule 6.
-- **A little of everything:** only the small home tasks of five skills, every single day: the wall, putting, a meal for tomorrow, push-ups, pull-ups and Survival. It pays about 305 energy and opens region 3 around day 27. Three skills done seriously get there around day 50, so five easy habits every day are still quick, but nobody misses a day in this check. The first practice step of golf and tennis can be done at home in a few minutes, so it keeps the XP it has in the game today (45 and 35). Putting every day brings golf to level 41 after 90 days, below an average golfer's 46.
+- **Almost no effort:** the smallest tasks pay the least XP, and all but putting say how much is enough. They pay enough energy to play, which is the price of rule 6.
+- **A little of everything, at home:** 15 minutes of jump rope, putting, food for tomorrow, 10 push-ups, a dead hang and the four habits of Survival with 5,000 steps, every single day. It pays about 190 energy and opens region 3 around day 54, as fast as three skills in average weeks. More than a third of those levels come from Survival, which is real effort. Nobody misses a day in this check.
+- **One small tick every day,** after 90 days, next to an average player of that skill:
+
+| Every day only | Level | Average player | Energy a day |
+| :--- | :---: | :---: | :---: |
+| Ran 1 km | 47 | 48 | 90 |
+| Serve practice, 30 minutes | 51 | 44 | 50 |
+| Driving range or simulator | 56 | 41 | 60 |
+| Practiced putting | 30 | 41 | 25 |
+| Cooked a meal at home | 46 | 44 | 60 |
+| One muscle group | 44 | 43 | 45 |
+| Jump rope | 28 | 44 | 28 |
+| 10 push-ups and a dead hang | 16 | 43 | 15 |
+
+  The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.
+- **Two of these pay a lot for a few minutes, and are not settled:** 1 km, which takes 7 minutes and pays more energy than a full body workout (90 against 80), and putting, which can be a few putts on the carpet and pays as much XP as a cooked meal (65).
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
-- **Ticking a "no" task too early:** if you break it later that day, you remove the tick yourself, like any other.
-- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
+- **Ticking a healthy day too early:** if you break it later that day, you remove the tick yourself, like any other.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP (the goal of the skill is left out of this), more than one goal, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
@@ -463,22 +490,22 @@ Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the p
 | Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 6 skills, average weeks | What Opens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Launch Play** | **Total Level `6`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
-| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 13 | Day 18 | Day 23 | Day 7 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 21 | Day 30 | Day 41 | Day 11 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 43 | Day 62 | Day 88 | Day 20 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 12 | Day 17 | Day 27 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
+| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 21 | Day 34 | Day 53 | Day 9 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
+| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 48 | Day 76 | After day 90 | Day 19 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
 
-Four skills at 80%, and three skills with average weeks, are close to the group's timeline: breeding at the end of week 2, rare creatures in week 3 or 4, and region 3 in week 7 or 8. Three skills at 80% are later than it: region 3 in week 9.
+Four skills at 80%, and three skills with average weeks, are close to the group's timeline: breeding at the end of week 2, rare creatures in week 3 or 4, and region 3 in week 7 or 8. Three skills at 80% are later than it: region 3 in week 11.
 
 ### 4.3 Total level by day
 
 | Player | Day 1 | Day 7 | Day 14 | Day 21 | Day 42 | Day 60 | Day 90 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 skill at 80% | 7 | 10 | 14 | 18 | 27 | 35 | 45 |
-| 2 skills at 80% | 7 | 16 | 25 | 33 | 53 | 68 | 88 |
-| 3 skills at 60% | 7 | 17 | 27 | 36 | 60 | 77 | 102 |
-| 3 skills at 80% | 8 | 21 | 33 | 46 | 75 | 98 | 127 |
-| 4 skills at 80% | 8 | 26 | 42 | 60 | 99 | 128 | 167 |
-| 6 skills, average weeks | 11 | 44 | 75 | 103 | 171 | 220 | 283 |
+| 1 skill at 80% | 6 | 10 | 14 | 17 | 25 | 32 | 42 |
+| 2 skills at 80% | 7 | 15 | 23 | 30 | 46 | 58 | 75 |
+| 3 skills at 60% | 7 | 17 | 27 | 34 | 52 | 64 | 83 |
+| 3 skills at 80% | 8 | 21 | 35 | 45 | 69 | 86 | 111 |
+| 4 skills at 80% | 9 | 27 | 46 | 59 | 92 | 115 | 147 |
+| 6 skills, average weeks | 11 | 48 | 83 | 110 | 172 | 212 | 264 |
 
 *Averages of many tries, so a day more or less than the table above is normal.*
 

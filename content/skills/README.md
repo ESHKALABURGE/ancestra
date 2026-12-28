@@ -5,7 +5,7 @@
 One JSON file per real-world skill (`running.json`, `tennis.json`, `golf.json`, `survival.json`, `cooking.json`, `strength.json` — and later `reading.json`). All numeric XP and energy values reference or live inside the single economy file (`content/economy.json`, `D-47`).
 
 **How a file works** (the rules are in `docs/design/economy.md` section 3, the shape in `packages/contracts/src/realLife.ts`):
-- `opensAtLevel` is the level in that skill that opens the task. Every activity needs one task at level 1.
+- `opensAtLevel` is the level in that skill that opens the task: 1, 5, 10, 15 and so on. Every activity needs one task at level 1.
 - Daily tasks with the same `activity` share one tick a day, so spell it the same on all of them.
 - An activity can split into branches side by side, such as a full body workout and one muscle group. `branch` says which one a task is in. Each has its own steps, and they share the one tick a day.
 - `perWeek` says on how many days of a week a branch can count, such as 1 for a race. Every task of the branch says the same number.
