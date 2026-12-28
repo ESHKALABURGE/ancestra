@@ -13,9 +13,12 @@ import {
   lookupSkillVisual,
   MysteryBattleCard,
   PixelIcon,
+  resolveBattleEffectFromEvents,
+  resolvePrimaryBattleEffect,
   SkillCard,
   SkillVfx,
   StatBar,
+  type BattleEffectType,
   type CreatureAnimation,
   type RootClassId,
   type VfxDirection,
@@ -80,12 +83,38 @@ export interface WaitingMove {
 interface ActiveVfx {
   rootClassId: RootClassId;
   direction: VfxDirection;
+  effectType: BattleEffectType;
+  effectKind?: string;
   skillName?: string;
   rare: boolean;
   ex: boolean;
   attackerId?: string;
   targetId?: string;
   key: number;
+}
+
+/** Resolves the smooth cel-shaded battle effect for the newest cast in a PvP event batch (#537). */
+export function resolvePvpCastEffect(
+  freshEvents: readonly MatchBegun["events"][number][],
+  creatures: readonly MatchBegun["creatures"][number][],
+): { effectType: BattleEffectType; effectKind?: string } | null {
+  let newestIdx = -1;
+  for (let idx = freshEvents.length - 1; idx >= 0; idx -= 1) {
+    if (freshEvents[idx]?.type === "skillUsed") {
+      newestIdx = idx;
+      break;
+    }
+  }
+  if (newestIdx === -1) return null;
+  const newest = freshEvents[newestIdx];
+  if (!newest || newest.type !== "skillUsed") return null;
+  if (newest.skillId === "plain-attack") return { effectType: "strike" };
+  const caster = creatures.find((creature) => creature.id === newest.byId);
+  const cardMatch = caster?.skills.find((s) => !isHiddenCard(s) && s.skillId === newest.skillId);
+  if (cardMatch && !isHiddenCard(cardMatch) && cardMatch.effects.length > 0) {
+    return resolvePrimaryBattleEffect(cardMatch.effects);
+  }
+  return resolveBattleEffectFromEvents(freshEvents.slice(newestIdx + 1), newest.skillId);
 }
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
@@ -210,10 +239,13 @@ export function PvpMatch({
     const direction: VfxDirection = caster?.side === view.youAre ? "to-right" : "to-left";
     const cardMatch = caster?.skills.find((s) => !isHiddenCard(s) && s.skillId === newest.skillId);
     const skillName = visual?.name ?? (cardMatch && !isHiddenCard(cardMatch) ? cardMatch.name : undefined);
+    const resolvedEffect = resolvePvpCastEffect(freshEvents, view.creatures) ?? { effectType: "strike" as const };
     vfxSeqRef.current += 1;
     setVfx({
       rootClassId,
       direction,
+      effectType: resolvedEffect.effectType,
+      effectKind: resolvedEffect.effectKind,
       skillName,
       rare: visual?.rare ?? false,
       ex: newest.ex,
@@ -678,6 +710,8 @@ export function PvpMatch({
           rootClassId={vfx?.rootClassId ?? "emberoth"}
           active={vfx !== null}
           direction={vfx?.direction ?? "to-right"}
+          effectType={vfx?.effectType}
+          effectKind={vfx?.effectKind}
           skillName={vfx?.skillName}
           rare={vfx?.rare ?? false}
           ex={vfx?.ex ?? false}
