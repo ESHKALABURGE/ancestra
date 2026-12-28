@@ -34,6 +34,7 @@ import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
+import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
@@ -346,8 +347,9 @@ export function PvpMatch({
     first: initialActiveFx,
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
-  // The match is over on the screen once its last move has been seen.
-  const isEnded = view.status === "over" && !playing;
+  // The match is over on the screen once its last move and the last look have been seen.
+  const { looked, endNow } = useLastLook(matchId, view.status === "over" && !playing, shown);
+  const isEnded = view.status === "over" && looked;
   const lastHand = useLastHand(matchId);
 
   const activeTurn = view.status === "going" ? view.turn : null;
@@ -497,7 +499,7 @@ export function PvpMatch({
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
-    if (view.status === "over" && playing) return skip();
+    if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);

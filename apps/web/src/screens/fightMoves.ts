@@ -58,7 +58,7 @@ export function moveKind(fx: PlayedMove, creatures: readonly Mover[]): MoveKind 
 /** How hard a blow pushes. The stage shakes along with it. */
 const FORCE = { none: 0.8, light: 0.9, medium: 1.1, heavy: 1.3 };
 /** The winners wait until the last blow is over, and jump one after the other. */
-const CHEER = { after: 250, apart: 140 };
+const CHEER = { after: 100, apart: 110 };
 
 /** How a creature stands now. */
 export function stanceOf({ defeated, health, fullHealth, effects }: Mover): Stance {

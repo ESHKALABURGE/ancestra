@@ -72,7 +72,7 @@ export const fightScreenCss = `
 .anc-b-figure--targetable .anc-b-figure__ring { box-shadow: 0 0 0 3px #FF8F7A, 0 0 14px 4px rgba(225, 60, 40, 0.85), inset 0 0 14px rgba(225, 60, 40, 0.7); animation: anc-b-aim 700ms ease-in-out infinite alternate; }
 .anc-b-figure--targetable.anc-b-figure--player .anc-b-figure__ring { box-shadow: 0 0 0 3px #A6E48B, 0 0 14px 4px rgba(80, 170, 60, 0.85), inset 0 0 14px rgba(80, 170, 60, 0.7); }
 .anc-b-figure--safe .anc-b-figure__sprite-wrap { filter: brightness(0.6); }
-.anc-b-figure--defeated .anc-b-figure__sprite-wrap { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
+.anc-b-figure--defeated .anc-b-figure__sprite-wrap { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.5)) grayscale(1) brightness(0.55); opacity: 0.55; }
 .anc-b-figure--defeated .anc-b-hp, .anc-b-figure--defeated .anc-b-mana, .anc-b-figure--defeated .anc-b-effects { visibility: hidden; }
 @keyframes anc-b-aim { from { transform: scale(0.94); } to { transform: scale(1.05); } }
 @media (hover: hover) { .anc-b-figure:hover { z-index: 3; } .anc-b-figure__hit:hover .anc-b-figure__sprite-wrap { filter: drop-shadow(0 0 10px rgba(255, 225, 125, 0.95)); } }
