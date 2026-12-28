@@ -56,7 +56,7 @@ Every day a job copies the whole live game out of Convex: every table, the accou
    ```bash
    npx convex import --replace-all ~/opened.zip
    ```
-3. Start the timers again. They are not in a copy, and without this a live match that was going on is stuck.
+3. Start the timers again. They are not in a copy, and without this a live match that was going on is stuck. Running it twice does no harm.
    ```bash
    npx convex run restore:startTimers
    ```

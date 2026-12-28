@@ -1082,6 +1082,23 @@ describe("the turn timer (pvp.md section 1)", () => {
     expect(await t.mutation(internal.restore.startTimers, {})).toMatchObject({ matches: 0 });
   });
 
+  test("starting the timers of a brought back copy twice changes nothing: the turn still lasts its full time and ends once", async () => {
+    const t = emptyGame();
+    await started(t, { size: 1 });
+    await loseTimers(t);
+    await pass(t, 24 * 60 * 60 * SECOND);
+    await t.mutation(internal.restore.startTimers, {});
+    await pass(t, 10 * SECOND);
+    await t.mutation(internal.restore.startTimers, {});
+    const { battle } = await saved(t);
+    // The first timer goes off now, 10 seconds too early for the turn as it stands. It must not end it.
+    await pass(t, TURN - 5 * SECOND);
+    expect((await saved(t)).battle.turnsStarted).toBe(battle.turnsStarted);
+    // Now the turn is over. Both timers are for it, and it is skipped once.
+    await pass(t, 6 * SECOND);
+    expect((await saved(t)).battle.turnsStarted).toBe(battle.turnsStarted + 1);
+  });
+
   const endings: [string, (t: Game, game: InPlay) => Promise<unknown>][] = [
     ["one side is beaten", (_, game) => play(game)],
     ["a player gives up", (_, game) => game.luis.person.mutation(api.matches.forfeit, {})],
