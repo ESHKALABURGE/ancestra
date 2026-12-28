@@ -181,7 +181,12 @@ export function Game({
   const readIds = readNotifications.useIds();
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
-  const here = useOptionalWalkHere(inLiveGame);
+  // Asked together with who is playing, and not after that answer: on a slow connection each question after another
+  // takes a second. For somebody without a player the server answers with nothing.
+  const here = useOptionalWalkHere(isAuthenticated && !starter);
+  const startsAtHome = isAuthenticated && !starter && screen === HOME_DESTINATION;
+  useQuery(api.creatures.list, startsAtHome ? {} : "skip");
+  useQuery(api.tasks.list, startsAtHome ? {} : "skip");
   const lastRegionZoneRef = useRef<RegionMusicZoneId | null>(null);
 
   if (inLiveGame && here) {

@@ -368,9 +368,12 @@ export function resolveCreatureFallbackLayers(
   return { layers: resolved, hiddenLayerIds };
 }
 
+/** Pictures this page has shown before. The browser has them at hand, so a creature that comes back is there at once. */
+const everLoaded = new Set<string>();
+
 /**
  * High-level 96-unit logical layered Cartoon Cel-Shaded creature sprite component (#39, #523).
- * Resolves 512x512 body & 256x256 part PNGs from `CREATURE_SOCKETS` with graceful split-arm fallback and SVG placeholder while loading.
+ * Resolves 512x512 body & 256x256 part PNGs from `CREATURE_SOCKETS` with graceful split-arm fallback and SVG placeholder for a missing body.
  */
 export function CreatureSprite({
   classId,
@@ -392,7 +395,7 @@ export function CreatureSprite({
     [classId, parts, facing],
   );
 
-  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set(everLoaded));
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set());
 
   const { layers, hiddenLayerIds } = useMemo(() => {
@@ -410,6 +413,7 @@ export function CreatureSprite({
   const handleLoad = (id: string) => {
     const src = srcById.get(id);
     if (!src) return;
+    everLoaded.add(src);
     setLoadedSrcs((prev) => {
       if (prev.has(src)) return prev;
       const next = new Set(prev);
@@ -437,9 +441,15 @@ export function CreatureSprite({
   const bodySrc = srcById.get("body");
   const bodyReady = Boolean(bodySrc && loadedSrcs.has(bodySrc) && !failedSrcs.has(bodySrc));
 
+  // The creature appears as a whole: no part floats about before its body is there. The simple figure is only for a body
+  // whose picture is really missing.
+  const settled = layers.every(({ id, src }) => hiddenLayerIds.has(id) || loadedSrcs.has(src) || failedSrcs.has(src));
+  const pictures = !bodySrc || failedSrcs.has(bodySrc) ? "missing" : !bodyReady ? "coming" : settled ? "ready" : "partly";
+
   return (
     <div
       className={cx("anc-creature-sprite", className)}
+      data-pictures={pictures}
       style={{ width: box, height: box }}
       data-class-id={meta.id}
       data-facing={facing}

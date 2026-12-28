@@ -26,6 +26,7 @@
         .first i { width: 14px; height: 14px; border-radius: 50%; background: #f2b33d; animation: first 900ms ease-in-out infinite alternate; }
         .first i:nth-child(2) { animation-delay: 200ms; }
         .first i:nth-child(3) { animation-delay: 400ms; }
+        @media (max-width: 767.98px) { .first { grid-template-rows: 52px 1fr; font-size: 1.2rem; line-height: 52px; } .first b { padding: 0 12px; } }
         @keyframes first { from { transform: translateY(4px); opacity: 0.5; } to { transform: translateY(-4px); } }
         @media (prefers-reduced-motion: reduce) { .first i { animation: none; } }
       </style>
