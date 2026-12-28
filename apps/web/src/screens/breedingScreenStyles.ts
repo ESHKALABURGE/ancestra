@@ -19,9 +19,7 @@ export const breedingScreenCss = `
 .anc-breed__middle .anc-egg { width: 98px; height: 126px; margin-bottom: 8px; }
 .anc-breed__middle--waiting .anc-egg { filter: grayscale(1); opacity: 0.4; }
 .anc-breed__middle .anc-button { margin-top: 6px; }
-.anc-breed__born { gap: 8px; }
-.anc-breed__born .anc-treeicon { width: 20px; height: 20px; }
-.anc-breed__say, .anc-breed__born, .anc-breed__go { grid-column: 1 / -1; justify-self: center; }
+.anc-breed__say, .anc-breed__go { grid-column: 1 / -1; justify-self: center; }
 .anc-breed__say { min-height: 1.4em; margin: 0; font-size: 1.06rem; font-weight: 700; line-height: 1.4; }
 .anc-breed .anc-breed__go { width: min(100% - 8px, 380px); min-height: 64px; margin-bottom: 6px; font-size: 1.4rem; }
 .anc-breed__cost { font: 800 1em/1 var(--anc-font-body); }
@@ -45,6 +43,16 @@ export const breedingScreenCss = `
 /* for testing: the mark says that it is not part of the game */
 .anc-breed__rush { flex: none; gap: 8px; white-space: nowrap; }
 .anc-breed__rush small { padding: 1px 7px; border: 1px dashed currentColor; border-radius: 6px; font: 700 0.75rem/1.3 var(--anc-font-body); opacity: 0.85; }
+
+/* who came out of the egg */
+.anc-over__box.anc-hatched { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; max-width: 520px; padding: 24px 28px 26px; text-align: center; }
+.anc-hatched h2 { padding: 0 50px; }
+.anc-hatched > .anc-treebtn { position: absolute; left: 16px; top: 16px; }
+.anc-hatched > .anc-fig { --anc-fig: 230; }
+.anc-hatched__parts { display: flex; gap: 12px; margin: 0 0 6px; padding: 0; list-style: none; }
+.anc-hatched__parts .anc-square { width: 72px; height: 72px; cursor: default; }
+.anc-hatched .anc-nameform { width: 100%; text-align: left; }
+.anc-hatched > .anc-button { min-width: 200px; }
 
 /* Too narrow for both next to each other: the pair first, then the creatures and the nests below it. */
 @container anc-team (max-width: 1091px) {
@@ -85,6 +93,15 @@ export const breedingScreenCss = `
   .anc-nest .anc-egg { width: 17px; height: 21px; }
   .anc-nest--ready .anc-egg { width: 26px; height: 26px; }
   .anc-breed__egg { min-height: 0; margin-top: 4px; font-size: 0.88rem; line-height: 1.25; }
+}
+@media (max-width: 767px) {
+  .anc-over__box.anc-hatched { gap: 10px; padding: 20px 16px 18px; }
+  .anc-hatched > .anc-fig { --anc-fig: 170; }
+  .anc-hatched .anc-nameform { flex-wrap: nowrap; }
+  .anc-hatched .anc-nameform label { flex-basis: 0; }
+  .anc-hatched .anc-nameform .anc-button { flex: none; }
+  .anc-hatched__parts { gap: 8px; }
+  .anc-hatched__parts .anc-square { --anc-gem-size: 9px; width: min(56px, 15vw); height: min(56px, 15vw); border-radius: 14px; }
 }
 @container anc-team (max-width: 345px) {
   .anc-parent { --anc-fig: 96; }

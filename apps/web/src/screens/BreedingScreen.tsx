@@ -9,9 +9,10 @@ import { ACROSS, fill } from "./collectionView";
 import { CreatureFace, CreatureFigure, Dots, shortName, type OwnCreature } from "./CreatureLook";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
+import { HatchedCreature } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
 import { EggPreview } from "./EggPreview";
-import { TreeButton, TreeIcon } from "./TreeButton";
+import { TreeButton } from "./TreeButton";
 import { useAction } from "./useAction";
 import { useClock } from "./useSending";
 
@@ -150,8 +151,6 @@ export function BreedingScreen({
   const [refused, setRefused] = useState<string | null>(null);
   /** The nest whose egg is being read. */
   const [open, setOpen] = useState(startOpen);
-  /** The creature that has just hatched, until something else is pressed. */
-  const [hatched, setHatched] = useState<CreatureId | null>(null);
   const [chances, setChances] = useState(false);
   // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
   const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
@@ -162,13 +161,14 @@ export function BreedingScreen({
   const rushEgg = useMutation(api.breeding.rushHatch);
   const { message, run } = useAction();
   const [sending, setSending] = useState(false);
+  /** Who just came out of an egg. */
+  const [hatchedId, setHatchedId] = useState<CreatureId | null>(null);
   const now = useClock(CLOCK_STEP);
   if (!view || !creatures) return <Loading />;
 
   const send = (action: () => Promise<string>) => {
     setSending(true);
     setRefused(null);
-    setHatched(null);
     void run(async () => {
       try {
         return await action();
@@ -189,7 +189,7 @@ export function BreedingScreen({
   const collect = (egg: Egg) =>
     send(async () => {
       const born = await collectEgg({ eggId: egg.id });
-      setHatched(born.creatureId);
+      setHatchedId(born.creatureId);
       return hatchedWords(born);
     });
 
@@ -207,7 +207,6 @@ export function BreedingScreen({
   const press = (creature: OwnCreature) => {
     const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
     setRefused(reason);
-    setHatched(null);
     if (reason === null) setPicks(picksAfterPress(picked, creature.id));
   };
   const [first, second] = picked.map((id) => creatures.find((creature) => creature.id === id));
@@ -228,6 +227,7 @@ export function BreedingScreen({
   const waiting = view.rushHatch ? view.nests.find(({ egg }) => egg && egg.pausedWithLeft === null && !hasHatched(egg.hatchesAt, now))?.nest : undefined;
   const reading = open ?? waiting;
   const openEgg = view.nests.find(({ nest }) => nest === reading)?.egg;
+  const hatched = creatures.find(({ id }) => id === hatchedId);
 
   return (
     <>
@@ -249,11 +249,6 @@ export function BreedingScreen({
           <p className="anc-breed__say" role="status">
             {view.locked ? message : (refused ?? message ?? next)}
           </p>
-          {hatched !== null && message !== null && (
-            <Button size="small" className="anc-breed__born" onClick={() => onFamily(hatched)}>
-              <TreeIcon /> Family tree
-            </Button>
-          )}
           <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={start}>
             {view.locked ? (
               <>
@@ -323,6 +318,7 @@ export function BreedingScreen({
           </div>
         </section>
       </div>
+      {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
       {chances && first && second && <EggPreview first={first} second={second} onClose={() => setChances(false)} />}
     </>
   );

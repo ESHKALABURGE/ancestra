@@ -30,6 +30,8 @@ import { EndedFights } from "./EndedFights";
 import { FamilyRecords } from "./FamilyRecords";
 import { FeedScreen } from "./FeedScreen";
 import { HomeScreen } from "./HomeScreen";
+import { MomentStage } from "./moments/MomentStage";
+import { Champion, Openings } from "./moments/Openings";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -303,6 +305,9 @@ export function Game({
         onMarkAllRead={handleMarkAllRead}
       />
       {/* Next to the frame, so nothing that opens on a page covers it. */}
+      <Openings key={me.displayName} player={me.displayName} />
+      {screen === "pvp" && <Champion player={me.displayName} />}
+      <MomentStage />
       <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
     </>
   );

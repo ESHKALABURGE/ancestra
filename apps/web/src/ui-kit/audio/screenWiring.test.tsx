@@ -315,6 +315,7 @@ class MockBuffer {
 
 class MockBufferSourceNode extends MockNode {
   buffer: MockBuffer | null = null;
+  readonly playbackRate = new MockAudioParam(1);
   loop = false;
   startedAt: number | null = null;
   stoppedAt: number | null = null;
@@ -646,7 +647,8 @@ beforeEach(() => {
   mockWalkHere = makeHere("Wakeshore", { x: 1, y: 1 });
   mockCaptureView = makeCaptureView();
   mockMoveFn = vi.fn().mockResolvedValue(undefined);
-  mockMutationFn = vi.fn().mockResolvedValue(undefined);
+  // The answer to a try to catch a creature. Nothing else here reads one.
+  mockMutationFn = vi.fn().mockResolvedValue({ caught: true });
 
   vi.mocked(useConvexAuth).mockReturnValue({
     isLoading: false,
@@ -1155,18 +1157,20 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(lockFreqs).toContain(659);
     expect(lockFreqs).toContain(988);
 
-    // 5. Wild skillUsed event plays wild elemental cast foley on the to-left cast beat
+    // 5. A wild creature's move is heard, wind-up and hit, in the render that puts it on the stage
     const afterWildTurn = makeBattleGoing({
       turn: null, // so that no turn cue is among what is heard
       eventCount: 1,
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
-    const oscBeforeWildFx = ctx.oscillators.length;
+    const soundsBeforeWildFx = ctx.bufferSources.length;
     battle.render({ view: afterWildTurn }); // First it is announced, without a sound
-    expect(ctx.oscillators.length).toBe(oscBeforeWildFx);
+    expect(ctx.bufferSources.length).toBe(soundsBeforeWildFx);
     vi.advanceTimersByTime(FIGHT_PACE.announce);
-    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage, with its sound
-    expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage, with its sounds
+    const cast = ctx.bufferSources.slice(soundsBeforeWildFx).map(({ startedAt }) => startedAt!);
+    expect(cast.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...cast)).toBeLessThan(Math.max(...cast));
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
     const oscBeforeWin = ctx.oscillators.length;

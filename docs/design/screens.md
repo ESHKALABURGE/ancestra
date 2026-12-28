@@ -65,3 +65,13 @@ From there players move through **5 primary destinations** (plus top-right quick
 | **9. Live PvP Lobby & Draft** | Justin -> Jasper (`#131`/`#175`) | List of online/all 3 friends; **Challenge modal** (team size 1v1–3v3 + **Energy wager haggling** counter-offer flow until both accept); live **Draft screen** with 30-second turn timer (`D-72`/`D-73`); launches straight into Battle screen once draft locks. | Primary nav **PvP** (default sub-tab: *Challenges*). |
 | **10. Tournament** | Justin -> Jasper (`#134`/`#176`) | 4-player bracket / round-robin standings, next scheduled match button, past match results, and trophy/winner banner. | Primary nav **PvP** -> *Tournament* sub-tab. |
 | **11. Profile** | Jasper (`#123`, `#124`/`#174`) | Player display name, Total Level, all 6 skill levels & XP progress, **cosmetic Disputed %** (`D-12`), lifetime win/capture stats, personal daily reset time (read-only after signup), the **Look** switch (dark or cream, for this device), a button to the **Family records**, and Sign Out button. | Top-bar **Profile chip/avatar** (accessible from every screen). |
+
+### Moments Over the Screens
+
+A win, a catch, a creature that gets away, an egg that hatches, a level, something that opens, a skill that turns EX, a new skill, a boss beaten for the first time, a match and a tournament each get a moment (`apps/web/src/screens/moments/`).
+
+- **Small** (a discovery, a level): a sign at the top for a second or so. It takes no taps.
+- **Medium** (a win, a try to catch, a match) and **big** (hatching, EX, a boss, what opens, the tournament): over the whole screen. A tap ends it.
+- They come one at a time. During a fight only small ones are shown, the others wait for its end.
+- Each kind is long the first three times in a browser, then short. An ordinary win is then only light over the result.
+- Everything a moment is about is on the page behind it too. Somebody who wants no motion sees one still picture.
