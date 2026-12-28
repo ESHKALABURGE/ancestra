@@ -119,7 +119,7 @@ How we keep all 7 class bodies and 150+ modular creature parts looking like one 
 ## 4. EX Shine and Movement (`D-26`)
 
 - **EX Gene Visual Effect (Zero Extra Drawn Assets):** Per `D-26`, EX versions of skills are rendered **programmatically in the browser** on the specific EX part layer (golden silhouette drop-shadow gleam + sparkle overlay at `z = 50`) so every EX gene is visibly distinct without multiplying drawing work by 2×.
-- **The paper puppet:** a creature moves by moving its painted pieces, like a paper puppet. No extra picture is drawn and no picture is changed. This goes further than the first plan ([`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md): one small bob and a shake). Decision: [`docs/decisions/2026-12-29-creatures-move-like-paper-puppets.md`](../decisions/2026-12-29-creatures-move-like-paper-puppets.md). One word in `movement.ts` takes it back, and the test tools can show both (Profile, Test tools, "How creatures move"). The code is in `apps/web/src/ui-kit/puppet/`.
+- **The paper puppet:** a creature moves by moving its painted pieces, like a paper puppet. No extra picture is drawn and no picture is changed. This goes further than the first plan ([`docs/decisions/2026-12-27-simple-battle-animation.md`](../decisions/2026-12-27-simple-battle-animation.md): one small bob and a shake). Decision: [`docs/decisions/2026-12-29-creatures-move-like-paper-puppets.md`](../decisions/2026-12-29-creatures-move-like-paper-puppets.md). One word in `movement.ts` takes it back. The code is in `apps/web/src/ui-kit/puppet/`.
 
   | File | What is in it |
   | --- | --- |

@@ -2,14 +2,11 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { BODY_PARTS, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { Badge, Button, formatEnergy } from "../ui-kit";
 import { ConfirmButton } from "./ConfirmButton";
-import { PART_NAMES } from "./CreatureDetails";
 import type { OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { Over } from "./Over";
-import { movement, tryMovement } from "../ui-kit/puppet/movement";
 import { skillName } from "./skillNames";
 import { TestToolsStyles } from "./testToolsStyles";
 import { useSending } from "./useSending";
@@ -49,11 +46,6 @@ export interface TestToolsViewProps {
     energy: () => void;
     reachLevel: (opens: string) => void;
     raiseSkill: (lifeSkillId: string, levels: number) => void;
-    makeCreature: (classId: string | undefined, parts: Partial<Record<BodyPart, string>>) => void;
-    surprise: (rare: boolean) => void;
-    fillTeam: () => void;
-    visitBoss: (boss: number) => void;
-    markBoss: (boss: number, beaten: boolean) => void;
     endDay: () => void;
     runOutMyTime: () => void;
     startOver: () => void;
@@ -61,25 +53,6 @@ export interface TestToolsViewProps {
 }
 
 const STEPS = [1, 5, 10];
-
-/** Shows creatures the other way, on this device only: to compare the two. */
-function MovementChoice() {
-  const [kind, setKind] = useState(movement.kind);
-  const choose = (next: typeof kind) => {
-    tryMovement(next);
-    setKind(next);
-  };
-  return (
-    <div className="anc-tt__row">
-      <Button size="small" aria-pressed={kind === "whole"} variant={kind === "whole" ? "primary" : "secondary"} onClick={() => choose("whole")}>
-        In one piece
-      </Button>
-      <Button size="small" aria-pressed={kind === "limbs"} variant={kind === "limbs" ? "primary" : "secondary"} onClick={() => choose("limbs")}>
-        Arms and tail too
-      </Button>
-    </div>
-  );
-}
 
 /** A few tools under a heading. What a tool did is said under the ones it belongs to, where the player is looking. */
 function Section({ title, pressedIn, onPress, message, children }: { title: string; pressedIn: string | null; onPress: (title: string) => void; message: string | null; children: ReactNode }) {
@@ -96,8 +69,6 @@ function Section({ title, pressedIn, onPress, message, children }: { title: stri
 
 export function TestToolsView({ tools, me, sending, message, does }: TestToolsViewProps) {
   const [skill, setSkill] = useState<string>(tools.lifeSkills[0]?.id ?? "");
-  const [classId, setClassId] = useState("");
-  const [parts, setParts] = useState<Partial<Record<BodyPart, string>>>({});
   const [pressedIn, setPressedIn] = useState<string | null>(null);
   const button = { size: "small", disabled: sending } as const;
   const told = { pressedIn, onPress: setPressedIn, message };
@@ -140,79 +111,6 @@ export function TestToolsView({ tools, me, sending, message, does }: TestToolsVi
         </div>
       </Section>
 
-      <Section title="A new creature" {...told}>
-        <div className="anc-tt__parts">
-          <label>
-            <span>Class</span>
-            <select value={classId} onChange={(event) => setClassId(event.target.value)}>
-              <option value="">Any</option>
-              {tools.classes.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {BODY_PARTS.map((part) => (
-            <label key={part}>
-              <span>{PART_NAMES[part]}</span>
-              <select value={parts[part] ?? ""} onChange={(event) => setParts({ ...parts, [part]: event.target.value || undefined })}>
-                <option value="">Any</option>
-                {tools.classes.map(({ id, name }) => {
-                  const known = tools.skills.filter((one) => one.part === part && one.className === name);
-                  return (
-                    known.length > 0 && (
-                      <optgroup key={id} label={name}>
-                        {known.map((one) => (
-                          <option key={one.skillId} value={one.skillId}>
-                            {one.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )
-                  );
-                })}
-              </select>
-            </label>
-          ))}
-        </div>
-        <div className="anc-tt__row">
-          <Button {...button} variant="primary" onClick={() => does.makeCreature(classId || undefined, parts)}>
-            Make it
-          </Button>
-          <Button {...button} onClick={() => does.surprise(false)}>
-            Surprise me
-          </Button>
-          <Button {...button} onClick={() => does.surprise(true)}>
-            Surprise me with a rare one
-          </Button>
-          <Button {...button} onClick={does.fillTeam}>
-            Fill my team
-          </Button>
-        </div>
-        <p className="anc-quiet">You choose from skills you have met. A surprise, also in your team, can bring new ones.</p>
-      </Section>
-
-      <Section title="How creatures move" {...told}>
-        <MovementChoice />
-      </Section>
-
-      {tools.bosses.length > 0 && (
-        <Section title="Boss" {...told}>
-          {tools.bosses.map(({ region, beaten }, boss) => (
-            <div key={boss} className="anc-tt__row">
-              {tools.bosses.length > 1 && <b>{region}</b>}
-              <Button {...button} onClick={() => does.visitBoss(boss)}>
-                Stand next to it
-              </Button>
-              <Button {...button} onClick={() => does.markBoss(boss, !beaten)}>
-                {beaten ? "Mark not beaten" : "Mark beaten"}
-              </Button>
-            </div>
-          ))}
-        </Section>
-      )}
-
       <Section title="Time" {...told}>
         <div className="anc-tt__row">
           <Button {...button} onClick={does.endDay}>
@@ -222,7 +120,7 @@ export function TestToolsView({ tools, me, sending, message, does }: TestToolsVi
             Let my {tools.clock === "draft" ? "pick" : "turn"} run out
           </Button>
         </div>
-        <p className="anc-quiet">For a match alone: open the site in a private window, make a second player there, and fill both teams.</p>
+        <p className="anc-quiet">For a match alone: open the site in a private window, and make a second player there.</p>
       </Section>
 
       <Section title="Start over" {...told}>
@@ -247,11 +145,6 @@ function TestToolsSheet({ tools, onClose }: { tools: Tools; onClose: () => void 
   const energy = useMutation(api.testTools.energy);
   const reachLevel = useMutation(api.testTools.reachLevel);
   const raiseSkill = useMutation(api.testTools.raiseSkill);
-  const makeCreature = useMutation(api.testTools.makeCreature);
-  const surpriseMe = useMutation(api.testTools.surpriseMe);
-  const fillTeam = useMutation(api.testTools.fillTeam);
-  const visitBoss = useMutation(api.testTools.visitBoss);
-  const markBoss = useMutation(api.testTools.markBoss);
   const endDay = useMutation(api.testTools.endDay);
   const runOutMyTime = useMutation(api.testTools.runOutMyTime);
   const startOver = useMutation(api.testTools.startOver);
@@ -268,11 +161,6 @@ function TestToolsSheet({ tools, onClose }: { tools: Tools; onClose: () => void 
           energy: () => send(() => energy({}), `${tools.energy} energy added.`),
           reachLevel: (opens) => send(() => reachLevel({ opens }), "You are at that level."),
           raiseSkill: (lifeSkillId, levels) => send(() => raiseSkill({ lifeSkillId, levels }), `${skillName(lifeSkillId)} went up.`),
-          makeCreature: (classId, parts) => send(() => makeCreature({ classId, parts }), "Made. It is in your Collection."),
-          surprise: (rare) => send(() => surpriseMe({ rare }), "Something is in your Collection."),
-          fillTeam: () => send(() => fillTeam({}), "Your team is full."),
-          visitBoss: (boss) => send(() => visitBoss({ boss }), "You stand next to the boss. Open World."),
-          markBoss: (boss, beaten) => send(() => markBoss({ boss, beaten }), beaten ? "The boss counts as beaten." : "The boss counts as not beaten."),
           endDay: () => send(() => endDay({}), "Your new day has begun."),
           runOutMyTime: () => send(() => runOutMyTime({}), "Your time ran out."),
           // From the first page on, as somebody who opens the game for the first time.

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { VFX_PLAYBACK_PACE } from "../vfx/BattleVfxCanvas";
 import { AAA_COMMON_VFX, AAA_RARE_VFX, PLAIN_ATTACK_VFX } from "../vfx/aaaVfxCatalog";
 import { VFX_DURATION_RANGE } from "../vfx/aaaVfxTypes";
@@ -8,7 +8,7 @@ import { buildCreatureLayers, CREATURE_CLASS_IDS, CREATURE_PART_SLOTS, type Crea
 import { ThemeStyles } from "../ThemeStyles";
 import { BODY_JOINTS, NATURES, type Joint } from "./bodyJoints";
 import { limbsOf, pinsOf, type Bone } from "./bones";
-import { movement, tryMovement } from "./movement";
+import { movement } from "./movement";
 import { idlesOf } from "./idle";
 import { behindMask, keyframesOf, playOf, STANCES, standing, transformOf, within, type Act, type MoveKind, type Pose } from "./moves";
 
@@ -238,23 +238,7 @@ describe("acting", () => {
 });
 
 describe("the other way: a creature moves in one piece", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  test("the limbs move unless a device chose otherwise, also when storage is blocked", async () => {
-    expect(rule).toBe("limbs");
-    const saved = new Map<string, string>();
-    vi.stubGlobal("localStorage", { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value) });
-    tryMovement("whole");
-    expect([movement.kind, ...saved.values()]).toEqual(["whole", "whole"]);
-    vi.resetModules();
-    expect((await import("./movement")).movement.kind).toBe("whole");
-    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } });
-    vi.resetModules();
-    const fresh = await import("./movement");
-    expect(fresh.movement.kind).toBe("limbs");
-    fresh.tryMovement("whole");
-    expect(fresh.movement.kind).toBe("whole");
-  });
+  test("the limbs move, unless that one word is changed", () => expect(rule).toBe("limbs"));
 
   test("it has the small bob, and still strikes, is hit and falls", () => {
     movement.kind = "whole";

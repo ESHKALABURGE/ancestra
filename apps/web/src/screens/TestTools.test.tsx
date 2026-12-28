@@ -14,16 +14,10 @@ const tools: Tools = {
     { id: "rare", name: "Rare creatures", level: 60, reached: false },
   ],
   lifeSkills: [{ id: "running", level: 14 }],
-  classes: [
-    { id: "a", name: "Alder" },
-    { id: "b", name: "Birch" },
-  ],
-  skills: [{ skillId: "a-crown", name: "Leaf Crown", part: "crown", className: "Alder" }],
-  bosses: [{ region: "The Shore", beaten: false }],
   needsCode: false,
   clock: null,
 } as Tools;
-const does = Object.fromEntries(["energy", "reachLevel", "raiseSkill", "makeCreature", "surprise", "fillTeam", "visitBoss", "markBoss", "endDay", "runOutMyTime", "startOver"].map((name) => [name, vi.fn()])) as never;
+const does = Object.fromEntries(["energy", "reachLevel", "raiseSkill", "endDay", "runOutMyTime", "startOver"].map((name) => [name, vi.fn()])) as never;
 const view = (change: Partial<Tools> = {}) => renderToStaticMarkup(<TestToolsView tools={{ ...tools, ...change }} me={{ energy: 60, totalLevel: 47 }} sending={false} message={null} does={does} />);
 /** The button with these words, as it is written on the page. */
 const button = (html: string, words: string) => html.match(/<button.*?<\/button>/gs)!.find((one) => read(one).includes(words))!;
@@ -60,25 +54,14 @@ test("they are marked as test, and what is open already cannot be pressed", () =
   expect(button(html, "Rare creatures, level 60")).not.toContain("disabled");
 });
 
-test("a part can be chosen only from what the server named", () => {
-  const html = view();
-  expect(html.match(/<option value="a-crown">/g)).toHaveLength(1);
-  // A class without a met skill for that part is not mentioned there either.
-  expect(html).toContain('<optgroup label="Alder">');
-  expect(html).not.toContain('<optgroup label="Birch">');
-});
-
 test("the clock can run out only while it runs, and says whether it is a turn or a pick", () => {
   expect(button(view(), "run out")).toContain("disabled");
   expect(button(view({ clock: "match" }), "Let my turn run out")).not.toContain("disabled");
   expect(button(view({ clock: "draft" }), "Let my pick run out")).not.toContain("disabled");
 });
 
-test("a beaten boss can be marked not beaten, several are told apart, and without one there is nothing to press", () => {
-  expect(read(view())).toContain("Mark beaten");
-  const two = read(view({ bosses: [{ region: "The Shore", beaten: true }, { region: "The Peak", beaten: false }] }));
-  for (const words of ["The Shore", "Mark not beaten", "The Peak", "Mark beaten"]) expect(two).toContain(words);
-  expect(view({ bosses: [] })).not.toContain("Boss");
+test("nothing there gives a creature, leads to a boss or changes how creatures move", () => {
+  expect(view().match(/<h3[^>]*>[^<]*/g)!.map((one) => one.replace(/<[^>]*>/, ""))).toEqual(["Energy and levels", "Time", "Start over"]);
 });
 
 test("starting over asks first", () => {
