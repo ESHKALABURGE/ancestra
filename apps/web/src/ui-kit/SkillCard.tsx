@@ -16,6 +16,7 @@ import { lookupSkillVisual, skillCardArtSrc } from "./skillLookup";
 
 export type PartSlot = CreaturePartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
+export type SkillCardMode = "battle" | "lore";
 
 /** Maximum 3D micro-tilt angle (in degrees) on interactive pointer hover (#481). */
 export const SKILL_CARD_MAX_TILT_DEG = 4.5;
@@ -64,6 +65,18 @@ export interface SkillCardProps {
   skillId?: string;
   name?: string;
   description?: string;
+  /**
+   * Optional short ancestral origin story (1-2 sentences, #501).
+   * Shown ONLY on large lore cards (`mode="lore"` or `showOrigin`) when discovered.
+   * Never rendered in battle (`mode="battle"`), on compact/metric cards, or on "?" cards.
+   */
+  originStory?: string;
+  /** Presentation mode: `"battle"` (default, no origins) or `"lore"` (Team & Starter Reveal). */
+  mode?: SkillCardMode;
+  /** Explicit opt-in/out for showing `originStory` outside battle. Ignored when `mode="battle"` or undiscovered. */
+  showOrigin?: boolean;
+  /** Whether the viewer has discovered this skill (D-75). `false` forces mystic "?" mode with zero leaks. */
+  discovered?: boolean;
   metrics?: readonly SkillCardMetric[];
   targetLabel?: string;
   rootClassId?: RootClassId | CreatureClassId;
@@ -219,6 +232,10 @@ export function SkillCard({
   skillId,
   name,
   description,
+  originStory,
+  mode,
+  showOrigin,
+  discovered,
   metrics,
   targetLabel,
   rootClassId,
@@ -242,12 +259,13 @@ export function SkillCard({
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const pointerInsideRef = useRef(false);
 
-  const visual = !mystery && skillId ? lookupSkillVisual(skillId) : undefined;
+  const isMystery = Boolean(mystery || discovered === false);
+  const visual = !isMystery && skillId ? lookupSkillVisual(skillId) : undefined;
   const resolvedPartSlot = partSlot ?? visual?.part;
   const partMeta = resolvedPartSlot ? PART_SLOT_META[resolvedPartSlot] : undefined;
   const isEx = Boolean(ex);
 
-  if (mystery) {
+  if (isMystery) {
     const mysteryHeader = partMeta ? partMeta.label : "Unknown";
     const mysteryLabel =
       ariaLabel ??
@@ -314,6 +332,14 @@ export function SkillCard({
   const badgeTone = resolveBadgeTone(badgeText);
   const isInteractive = interactive !== undefined ? interactive : Boolean(onClick);
   const hasMetrics = Boolean(metrics && metrics.length > 0);
+  const resolvedMode: SkillCardMode = mode ?? (showOrigin ? "lore" : "battle");
+  const trimmedOrigin = originStory?.trim() || "";
+  const canShowOrigin =
+    Boolean(trimmedOrigin) &&
+    resolvedMode === "lore" &&
+    showOrigin !== false &&
+    size !== "compact" &&
+    !hasMetrics;
   const fallbackDesc = isPlain
     ? "Basic strike"
     : partMeta
@@ -326,6 +352,8 @@ export function SkillCard({
     "anc-skill-card",
     `anc-skill-card--${resolvedClassId}`,
     `anc-skill-card--${size}`,
+    resolvedMode === "lore" && "anc-skill-card--lore",
+    canShowOrigin && "anc-skill-card--has-origin",
     isRare && "anc-skill-card--rare",
     isEx && "anc-skill-card--ex",
     isPlain && "anc-skill-card--plain",
@@ -454,6 +482,16 @@ export function SkillCard({
             )}
           </span>
         )}
+
+        {canShowOrigin && (
+          <span className="anc-skill-card__origin" data-skill-origin="true">
+            <span className="anc-skill-card__origin-label">
+              <PixelIcon name="sparkle" scale={1} className="anc-skill-card__origin-icon" />
+              <span>Origin</span>
+            </span>
+            <span className="anc-skill-card__origin-text">{trimmedOrigin}</span>
+          </span>
+        )}
       </span>
     </>
   );
@@ -464,6 +502,8 @@ export function SkillCard({
     "data-class-id": resolvedClassId,
     "data-part-slot": resolvedPartSlot,
     "data-size": size,
+    "data-card-mode": resolvedMode,
+    "data-has-origin": canShowOrigin ? "true" : undefined,
     "data-rare": isRare ? "true" : undefined,
     "data-ex": isEx ? "true" : undefined,
     "data-selected": selected ? "true" : undefined,

@@ -22,6 +22,7 @@ import {
   resolveCollectionCreatureParts,
   useBattleScreenStyles,
 } from "./battleScreenStyles";
+import { CLASS_STORIES, lookupClassStory, resolveSkillOriginStory } from "./classLore";
 import { creatureName } from "./creatureName";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { useSending } from "./useSending";
@@ -44,28 +45,12 @@ export const ORIGIN_NAMES: Record<CollectionCreature["origin"], string> = {
   bred: "Bred",
 };
 
-/** Official canon class lineage lore from content/classes/*.json plus Wanderyn. */
-export const CLASS_LORE: Readonly<Record<CreatureClassId, string>> = {
-  emberoth:
-    "Fire lineage. Descended from the traveler who kept a fire burning so nobody froze. Hits hard and burns its enemies.",
-  gravorn:
-    "Stone lineage. Descended from the traveler who stacked stones into shelter. Protects friends by drawing attacks to itself.",
-  thalune:
-    "Water lineage. Descended from the traveler who carried water to others. Keeps its team standing with steady healing.",
-  zephyrn:
-    "Wind lineage. Descended from the traveler who ran messages between the others. Strikes fast with quick flurries.",
-  noctharn:
-    "Night lineage. Descended from the traveler who kept watch in the dark. Hides in shadow, poisons, and lands lucky hits.",
-  briaroth:
-    "Seed lineage. Descended from the traveler who planted seeds. Traps enemies by slowing them or costing them a turn.",
-  wanderyn:
-    "Adaptable lineage. A wanderer shaped by every road it walks, drawing strength from mixed ancestral traits.",
-};
+/** Official canon class stories from content/classes/*.json plus Wanderyn (docs/design/creatures.md 1.6). */
+export const CLASS_LORE: Readonly<Record<CreatureClassId, string>> = CLASS_STORIES;
 
-/** Resolves the canon class lore blurb for a creature's class id, or null for unknown/test classes. */
+/** Resolves the canon class story for a creature's class id, or null for unknown/test classes. */
 export function lookupClassLore(classId: string): string | null {
-  const key = classId.trim().toLowerCase();
-  return isCreatureClassId(key) ? CLASS_LORE[key] : null;
+  return lookupClassStory(classId);
 }
 
 const PURITY_SLOTS = [1, 2, 3, 4, 5] as const;
@@ -89,17 +74,20 @@ function PartRow({ part, creatureClassId }: { part: CollectionPart; creatureClas
     : "This skill is missing from the game right now.";
   const extraWords = part.skill ? descriptionPhrase(part.skill) : "";
   const fullCardDescription = extraWords ? `${effectText}. ${extraWords}` : effectText;
+  const originStory = part.skill ? resolveSkillOriginStory(part.skill, part.skillId) : undefined;
 
   return (
     <div
       className={cx("anc-col-part", visual && `anc-col-part--${visual.classId}`, part.ex && "anc-col-part--ex")}
       data-collection-part={part.part}
     >
-      {/* Collectible 16-bit SkillCard with full readable plain-English text (no icons-only metrics outside battle) */}
+      {/* Collectible 16-bit SkillCard with full readable plain-English text and dedicated Origin plaque (#501) */}
       <SkillCard
         skillId={part.skill ? part.skillId : undefined}
         name={part.skill ? part.skill.name : "Unknown skill"}
         description={fullCardDescription}
+        originStory={originStory}
+        mode="lore"
         rootClassId={cardRootClassId}
         partSlot={part.part}
         rare={visual?.rare}
@@ -200,9 +188,13 @@ export function CreatureCard({ creature, children }: { creature: CollectionCreat
           )}
 
           {classLore && (
-            <p className="anc-col-lore" data-class-lore={colorKey}>
-              {classLore}
-            </p>
+            <div className={cx("anc-col-lore", `anc-col-lore--${colorKey}`)} data-class-lore={colorKey}>
+              <span className="anc-col-lore__kicker">
+                <PixelIcon name="region" scale={1} />
+                <span>Ancestral Story</span>
+              </span>
+              <p className="anc-col-lore__text">{classLore}</p>
+            </div>
           )}
 
           {creature.locked && <p className="anc-col-card__locked">{creature.locked}</p>}

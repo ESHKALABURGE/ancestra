@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import briarothClass from "../../../../content/classes/briaroth.json";
@@ -7,6 +8,7 @@ import noctharnClass from "../../../../content/classes/noctharn.json";
 import thaluneClass from "../../../../content/classes/thalune.json";
 import zephyrnClass from "../../../../content/classes/zephyrn.json";
 import { PART_SLOT_META } from "../ui-kit";
+import { WANDERYN_CLASS_STORY } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
 import {
   CLASS_LINEAGE_LORE,
@@ -18,7 +20,14 @@ import {
 import { starterScreenCss } from "./starterScreenStyles";
 
 const textOf = (html: string) =>
-  html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  html
+    .replace(/<!-- -->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, " ");
+
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
 
 const CLASS_FILES = [briarothClass, emberothClass, gravornClass, noctharnClass, thaluneClass, zephyrnClass] as const;
 
@@ -238,5 +247,63 @@ describe("Ceremonial StarterScreen showcase (#487)", () => {
       expect(words).not.toContain("\u2014");
       expect(html.match(/data-skill-card="true"/g)).toHaveLength(5);
     }
+  });
+
+  test("renders each starting skill's origin story apart from its mechanical description, readable at phone size, and matches Wanderyn creatures.md 1.6 (#501)", () => {
+    const creaturesDoc = readFileSync(new URL("../../../../docs/design/creatures.md", import.meta.url), "utf8");
+    expect(creaturesDoc).toContain(`"${WANDERYN_CLASS_STORY}"`);
+    expect(resolveStarterLore("wanderyn")).toBe(WANDERYN_CLASS_STORY);
+
+    const originByName = new Map<string, string>(
+      CLASS_FILES.flatMap((classFile) => classFile.skills.map((skill) => [skill.name, skill.originStory] as const)),
+    );
+
+    for (const starter of ALL_STARTER_SAMPLES) {
+      const html = renderToStaticMarkup(<StarterScreen starter={starter} onContinue={() => {}} />);
+      const words = textOf(html);
+
+      expect(html.match(/data-card-mode="lore"/g)).toHaveLength(5);
+      expect(html.match(/data-skill-origin="true"/g)).toHaveLength(5);
+
+      for (const skill of starter.skills) {
+        const expectedDesc = skill.description ?? "";
+        const expectedOrigin = originByName.get(skill.name)!;
+        expect(expectedDesc).toBeTruthy();
+        expect(expectedOrigin).toBeTruthy();
+        expect(words).toContain(expectedDesc);
+        expect(words).toContain(expectedOrigin);
+        const escapedDesc = escapeHtml(expectedDesc);
+        const escapedOrigin = escapeHtml(expectedOrigin);
+        expect(html).toContain(`<span class="anc-skill-card__origin-text">${escapedOrigin}</span>`);
+        // Effect appears strictly inside .anc-skill-card__body before the separate .anc-skill-card__origin block
+        expect(html.indexOf(escapedDesc)).toBeLessThan(html.indexOf(escapedOrigin));
+      }
+      expect(words).not.toContain("\u2014");
+    }
+
+    // Server-sent originStory wins over local #500 stand-in, and unknown skills never fabricate an origin
+    const serverOrigin = "Server override story for Dew Drops.";
+    const customStarter: Starter = {
+      className: "Thalune",
+      skills: [
+        {
+          part: "crown",
+          name: "Dew Drops",
+          description: "Cold drops find gaps.",
+          ...({ originStory: serverOrigin } as object),
+        } as Starter["skills"][number],
+        { part: "eyes", name: "Made-Up Eyes", description: "Custom test move." },
+        { part: "arms", name: "Dew Ribbons", description: descriptionOf("dew-ribbons") },
+        { part: "mantle", name: "Dew Veil", description: descriptionOf("dew-veil") },
+        { part: "tail", name: "Dew Trail", description: descriptionOf("dew-trail") },
+      ],
+    };
+    const resolved = resolveStarterSkillCards(customStarter);
+    expect(resolved[0].originStory).toBe(serverOrigin);
+    expect(resolved[1].originStory).toBeUndefined();
+    expect(resolved[2].originStory).toBe(originByName.get("Dew Ribbons"));
+
+    // Mobile snap-scroll slot width gives ample phone readability (~296px on 390px screens)
+    expect(starterScreenCss).toContain("flex: 0 0 min(296px, 84vw);");
   });
 });
