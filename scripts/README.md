@@ -29,19 +29,6 @@ node scripts/pr-metal-detector.mjs --base-ref origin/develop
 node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/develop --allow-bootstrap --base-branch develop --head-branch feature/example --author-id 150170894
 ```
 
-## The test server updates itself
-
-After every merge into `develop`, `.github/workflows/update-test-server.yml` puts the new server code on the test server. The screens of the test site already update by themselves on Cloudflare. When it fails, the merge gets a red cross on GitHub, and the run says in plain words that the test server was not updated and why. To try again, open the run and choose **Re-run**: it always takes the newest `develop`.
-
-It never touches the live server: `scripts/update-test-server.mjs` stops unless the key is for a test server **and** has the name of ours.
-
-**Turning it on, once.** Only Kristian does this.
-
-1. **Make the place for the key.** In this repo on GitHub open **Settings**, **Environments**, and make one called `test-server`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `develop`. That way no other branch can read the key.
-2. **Make the test key.** In the Convex dashboard open the project and switch to the deployment that the test site uses. Under **Settings**, **Deploy keys**, generate one that may only do `deployment:deploy`. It starts with `dev:`. Treat it like a password: never paste it in a chat, a card or a file.
-3. **Give it to GitHub.** In the `test-server` environment add it as a **secret** called `CONVEX_TEST_DEPLOY_KEY`.
-4. **Say which server it is.** In the same environment add a **variable** called `TEST_SERVER_NAME` with the name of that deployment, such as `some-animal-123`. The name is not secret.
-
 ## The live site and its own database
 
 `main` publishes the live site, with a live database of its own. `develop` and every other branch publish previews, which share one test database. `npm run build:site` keeps the two apart: only `main` may touch the live database, and it stops if the live key is missing.
@@ -55,3 +42,16 @@ It never touches the live server: `scripts/update-test-server.mjs` stops unless 
 5. **Check it.** All four sign up on the live address. Accounts from the previews do not exist there, because it is a different database.
 
 Settings kept in the test database are not copied either. Anything set there with `npx convex env set` has to be set again with `--prod` at the end.
+
+## The test server updates itself
+
+After every merge into `develop`, `.github/workflows/update-test-server.yml` puts the new server code on the test server. The screens of the test site already update by themselves on Cloudflare. When it fails, the merge gets a red cross on GitHub, and the run says in plain words that the test server was not updated and why. To try again, open the run and choose **Re-run**: it always takes the newest `develop`.
+
+It never touches the live server: `scripts/update-test-server.mjs` stops unless the key is for a test server **and** has the name of ours.
+
+**Turning it on, once.** Only Kristian does this.
+
+1. **Make the place for the key.** In this repo on GitHub open **Settings**, **Environments**, and make one called `test-server`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `develop`. That way no other branch can read the key.
+2. **Make the test key.** In the Convex dashboard open the project and switch to the deployment that the test site uses. Under **Settings**, **Deploy keys**, generate one that may only do `deployment:deploy`. It starts with `dev:`. Treat it like a password: never paste it in a chat, a card or a file.
+3. **Give it to GitHub.** In the `test-server` environment add it as a **secret** called `CONVEX_TEST_DEPLOY_KEY`.
+4. **Say which server it is.** In the same environment add a **variable** called `TEST_SERVER_NAME` with the name of that deployment, such as `some-animal-123`. The name is not secret.
