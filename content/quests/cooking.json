@@ -3,8 +3,8 @@
   "quests": [
     { "id": "cooking-first-family-recipe", "lifeSkillId": "cooking", "label": "First family recipe", "whatCounts": "A dish somebody in your family or a friend taught you or told you about.", "opensAtLevel": 1 },
     { "id": "cooking-first-baked", "lifeSkillId": "cooking", "label": "First thing baked", "whatCounts": "Bread, cake, a pie or anything like it. A pan, a rice cooker or a steamer will do.", "opensAtLevel": 10 },
-    { "id": "cooking-first-for-somebody", "lifeSkillId": "cooking", "label": "First meal cooked for somebody else", "whatCounts": "They eat it with you, or you bring it to them. Family you live with counts.", "opensAtLevel": 18 },
-    { "id": "cooking-first-whole-day", "lifeSkillId": "cooking", "label": "First whole day of home cooking", "whatCounts": "Everything you ate that day you made yourself. One meal is enough if you are fasting. Leftovers you cooked count.", "opensAtLevel": 33 },
-    { "id": "cooking-first-three-countries", "lifeSkillId": "cooking", "label": "First meal from three countries", "whatCounts": "One meal with a dish from each of three countries. Small dishes count.", "opensAtLevel": 42 }
+    { "id": "cooking-first-for-somebody", "lifeSkillId": "cooking", "label": "First meal cooked for somebody else", "whatCounts": "They eat it with you, or you bring it to them. Family you live with counts.", "opensAtLevel": 20 },
+    { "id": "cooking-first-three-countries", "lifeSkillId": "cooking", "label": "First meal from three countries", "whatCounts": "One meal with a dish from each of three countries. Small dishes count.", "opensAtLevel": 30 },
+    { "id": "cooking-goal-no-takeout", "lifeSkillId": "cooking", "label": "First week without takeout", "whatCounts": "Seven days in a row without takeout or delivery. Eating out with people is fine.", "opensAtLevel": 20, "goal": true }
   ]
 }

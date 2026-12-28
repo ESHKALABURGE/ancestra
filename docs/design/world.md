@@ -303,7 +303,7 @@ Eight on-screen arrows around the player: up, down, left, right and the four cor
 
 **Every step costs 1 energy, and running away from a fight costs 2** (section 2). There is no separate count of paid moves.
 
-- This is on Jasper's larger energy scale, where a typical active day is 500 energy. A day still buys as many steps as before: the old scale was 100 a day, with 5 moves for each energy.
+- This is on Jasper's larger energy scale, where prices are set against 500 energy. A typical day brings less, about 195 to 425 (`docs/design/economy.md` section 1.2). The same energy still buys as many steps as before: the old scale was 100 a day, with 5 moves for each energy.
 - Every reward and price in the game changed to that scale at the same moment (#372). If only some of them had, a day's energy would be worth five times too much or too little.
 - Energy a player already had, or owed, was multiplied by five, and every move already paid for was given back as 1 energy.
 
@@ -331,7 +331,7 @@ Decided by Kristian on 27 December. What a step costs is in section 5.2.
 
 **What this gives, worked out from the chance, not from play.** It counts open ground only; section 6.4 has the numbers for wild growth.
 
-| On a typical active day of 500 energy (`D-59`) | Result |
+| With 500 energy, more than a typical day brings (`D-59`) | Result |
 |---|---|
 | Moves available | 500 |
 | Fights, if all of it goes on walking | About 50 |

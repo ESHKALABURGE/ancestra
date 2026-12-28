@@ -1,0 +1,26 @@
+{
+  "id": "strength",
+  "name": "Strength",
+  "tasks": [
+    { "id": "strength-full", "lifeSkillId": "strength", "activity": "Workout", "branch": "Full body", "label": "Full body workout", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "strength-split", "lifeSkillId": "strength", "activity": "Workout", "branch": "Split", "label": "Push, pull or leg workout", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "strength-muscle", "lifeSkillId": "strength", "activity": "Workout", "branch": "One muscle group", "label": "One muscle group, like arms", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "strength-hang", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "Dead hang until I let go, 3 times", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "strength-pull-ups-1", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "1 pull-up in a day", "rhythm": "daily", "opensAtLevel": 5 },
+    { "id": "strength-pull-ups-3", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "3 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 10 },
+    { "id": "strength-pull-ups-5", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "5 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 15 },
+    { "id": "strength-pull-ups-10", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "10 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 20 },
+    { "id": "strength-pull-ups-15", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "15 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 30 },
+    { "id": "strength-pull-ups-25", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "25 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 40 },
+    { "id": "strength-pull-ups-50", "lifeSkillId": "strength", "activity": "Pull-ups", "label": "50 pull-ups in a day", "rhythm": "daily", "opensAtLevel": 60 },
+    { "id": "strength-push-ups-10", "lifeSkillId": "strength", "activity": "Push-ups", "label": "10 push-ups in a day", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "strength-push-ups-25", "lifeSkillId": "strength", "activity": "Push-ups", "label": "25 push-ups in a day", "rhythm": "daily", "opensAtLevel": 10 },
+    { "id": "strength-push-ups-50", "lifeSkillId": "strength", "activity": "Push-ups", "label": "50 push-ups in a day", "rhythm": "daily", "opensAtLevel": 20 },
+    { "id": "strength-push-ups-100", "lifeSkillId": "strength", "activity": "Push-ups", "label": "100 push-ups in a day", "rhythm": "daily", "opensAtLevel": 30 },
+    { "id": "strength-week-3", "lifeSkillId": "strength", "activity": "Weekly goal", "label": "Work out on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3, "counts": ["strength-full", "strength-split", "strength-muscle"] },
+    { "id": "strength-week-4", "lifeSkillId": "strength", "activity": "Weekly goal", "label": "Work out on 4 days this week", "rhythm": "weekly", "opensAtLevel": 10, "days": 4, "counts": ["strength-full", "strength-split", "strength-muscle"] },
+    { "id": "strength-week-5", "lifeSkillId": "strength", "activity": "Weekly goal", "label": "Work out on 5 days this week", "rhythm": "weekly", "opensAtLevel": 20, "days": 5, "counts": ["strength-full", "strength-split", "strength-muscle"] },
+    { "id": "strength-month-12", "lifeSkillId": "strength", "activity": "Monthly goal", "label": "Work out on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12, "counts": ["strength-full", "strength-split", "strength-muscle"] },
+    { "id": "strength-month-16", "lifeSkillId": "strength", "activity": "Monthly goal", "label": "Work out on 16 days this month", "rhythm": "monthly", "opensAtLevel": 20, "days": 16, "counts": ["strength-full", "strength-split", "strength-muscle"] }
+  ]
+}

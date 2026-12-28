@@ -80,6 +80,21 @@ export const CORE_PIXEL_GLYPHS = {
     "..##....##..",
     "............",
   ],
+  // Dumbbell for Strength
+  strength: [
+    "............",
+    "............",
+    "..##....##..",
+    ".###....###.",
+    ".###....###.",
+    "############",
+    "############",
+    ".###....###.",
+    ".###....###.",
+    "..##....##..",
+    "............",
+    "............",
+  ],
   // Bold wax-seal checkmark
   check: [
     "............",
@@ -232,6 +247,13 @@ export const LIFE_SKILL_GUILD_META: Readonly<Record<LifeSkillId, LifeSkillGuildM
     glyph: "cooking",
     accentVar: "var(--anc-color-class-wanderyn)",
     softVar: "var(--anc-color-class-wanderyn-soft)",
+  },
+  strength: {
+    id: "strength",
+    guildLabel: "Iron Hall Guild",
+    glyph: "strength",
+    accentVar: "var(--anc-color-class-noctharn)",
+    softVar: "var(--anc-color-class-noctharn-soft)",
   },
 };
 

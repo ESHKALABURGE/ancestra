@@ -3,17 +3,10 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
 
 export type TaskListView = NonNullable<FunctionReturnType<typeof api.tasks.list>>;
-/** A task as the server sends it. The last three are for the six skills to come, and are left out until the server knows them. */
-export type TaskItem = TaskListView["tasks"][number] & {
-  /** One of the ways side by side in an activity: "Easy run", "Race". The activity still counts once a day. */
-  branch?: string;
-  /** On how many days of a week the branch can count. */
-  perWeek?: number;
-  /** On how many days of this week it counts already. */
-  usedThisWeek?: number;
-};
-/** A quest as the server sends it. `goal` marks the one goal of the skill, and is left out until the server knows it. */
-export type QuestItem = NonNullable<TaskListView["quests"]>[number] & { goal?: boolean };
+/** A task as the server sends it. */
+export type TaskItem = TaskListView["tasks"][number];
+/** A quest as the server sends it. `goal` marks the one goal of the skill. */
+export type QuestItem = NonNullable<TaskListView["quests"]>[number];
 export type SkillItem = TaskListView["lifeSkills"][number];
 
 /** Anything of a skill that can be logged: a task of today, a weekly or monthly goal, or a quest. */

@@ -55,7 +55,7 @@ describe("player", () => {
 });
 
 describe("tasks and ticks", () => {
-  test("a task belongs to one of the five life skills and has a rhythm", () => {
+  test("a task belongs to one of the six life skills and has a rhythm", () => {
     const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
     expect(ok(taskSchema, task)).toBe(true);
     expect(ok(taskSchema, { ...task, lifeSkillId: "chess" })).toBe(false);
@@ -66,6 +66,11 @@ describe("tasks and ticks", () => {
     expect(taskSchema.parse(task).opensAtLevel).toBeUndefined();
     expect(taskSchema.parse({ ...task, opensAtLevel: 99 }).opensAtLevel).toBe(99);
     for (const wrong of [0, 100, 1.5, "10"]) expect(ok(taskSchema, { ...task, opensAtLevel: wrong })).toBe(false);
+  });
+  test("a branch counts on 1 to 6 days a week, and may leave it out", () => {
+    const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", branch: "Race", label: "Jog", rhythm: "daily" };
+    for (const right of [undefined, 1, 6]) expect(ok(taskSchema, { ...task, perWeek: right })).toBe(true);
+    for (const wrong of [0, 7, 1.5]) expect(ok(taskSchema, { ...task, perWeek: wrong })).toBe(false);
   });
   test("a tick keeps what it paid, and stays on record when removed", () => {
     const log = {
