@@ -8,6 +8,7 @@ import { fightFindings, fightJobs, share } from "./fightRules";
 import { FIGHTS, LIMITS } from "./limits";
 import { CIRCLE, measurer, type Tally } from "./measure";
 import { RULES, type RuleName } from "./rules";
+import { suggestCombinations } from "./suggest";
 import { makeCandidate, PRACTICE } from "./test.candidate";
 
 // The check of a new season's world (#518). Every rule is shown one world that breaks it, and has to notice.
@@ -176,3 +177,18 @@ test("the practice boss is as hard as a boss should be (docs/design/battle.md se
   expect(wins).toBeGreaterThanOrEqual(LIMITS.bossWins[0]);
   expect(wins).toBeLessThanOrEqual(LIMITS.bossWins[1]);
 }, 60_000);
+
+test("a suggestion starts with the skill that hits harder, and the others make it true", async () => {
+  // Made-up results: everything wins 70, so what is suggested depends only on what is tried.
+  const seventy: Play = async (_candidate, jobs) => Object.fromEntries(jobs.map((job) => [`combination ${"which" in job ? job.which : 0}`, [700, 1_000]]));
+  const payoff = skill("emberoth", "arms", 1);
+  payoff.strongerIf = { who: "target", has: "burn", makes: "hit", byPercent: 40 };
+  for (const one of allSkills(world)) if (one !== payoff) delete one.strongerIf;
+  const suggested = await suggestCombinations(world, seventy);
+  expect(suggested.map(({ combination }) => combination[0][0])).toEqual([payoff.id]);
+  expect(suggested[0].winsInAHundred).toBe(70);
+  const helpers = suggested[0].combination.flat().filter((id) => id !== payoff.id);
+  const burns = allSkills(world).filter(({ effects }) => effects.some((effect) => effect.effect === "damageOverTime" && effect.kind === "burn")).map(({ id }) => id);
+  expect(helpers.length).toBeGreaterThan(0);
+  for (const id of helpers) expect(burns).toContain(id);
+});

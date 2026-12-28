@@ -41,6 +41,7 @@ node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/deve
 | `season/skillRules.ts`, `mapRules.ts`, `wildRules.ts` | The rules that only need reading |
 | `season/measure.ts`, `fights.ts`, `fightRules.ts` | The fights the computer plays, and the rules they decide |
 | `season/tune.ts` | Changes the strengths until the fights come out right |
+| `season/suggest.ts` | Looks for strong combinations |
 | `season/cores.ts`, `worker.ts` | Share the fights over the processor's cores, and leave three of them free |
 
 The fights always start from the same numbers, so the same world always gets the same answer.

@@ -88,7 +88,7 @@ test("an empty world has every place laid out, and never one of today's rare pic
 });
 
 test("a secret folder inside this repository is refused, for every command that writes or reads one", () => {
-  for (const command of ["start", "read", "check", "tune"]) {
+  for (const command of ["start", "read", "check", "tune", "suggest"]) {
     expect(season(command, "scripts/season-secret").said).toContain("outside this repository");
   }
   expect(existsSync("scripts/season-secret")).toBe(false);

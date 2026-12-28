@@ -9,7 +9,7 @@ import { seal, unseal } from "../convex/sealedFile.ts";
 import type { Candidate } from "./season/candidate";
 import { withCores } from "./season/cores.ts";
 import { FIGHTS } from "./season/limits.ts";
-import { RULES, type Finding } from "./season/rules.ts";
+import { RULES, type Finding, type RuleName } from "./season/rules.ts";
 import { validatePngFile } from "./validate-creature-art.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -26,6 +26,7 @@ const HELP = [
   "npm run season start <secret folder>                       lays out an empty world",
   "npm run season read <secret folder>                        checks every rule that needs no fights, in a few seconds",
   "npm run season tune <secret folder>                        repairs how strong the skills are, in a few minutes",
+  "npm run season suggest <secret folder>                     looks for strong combinations, in under a minute",
   "npm run season check <secret folder>                       checks every rule, in about a minute",
   "npm run season seal <secret folder> content/season/<name>  checks once more, and seals the world and the list of pictures",
   "npm run season open content/season/<name> <secret folder>  opens a sealed world again, to change something in it",
@@ -39,10 +40,10 @@ const keyFrom = (name: string): string => {
   return key;
 };
 
-async function check(folder: string, withFights: boolean): Promise<boolean> {
+async function check(folder: string, withFights: boolean, notYet?: RuleName): Promise<boolean> {
   const { brokenRules, checkSeason, readingFindings } = await load<typeof import("./season/check")>("scripts/season/check.ts");
   const world = readFolder(root, folder, practice);
-  let findings: Finding[] = readingFindings(world, practice);
+  let findings: Finding[] = readingFindings(world, practice).filter(({ rule }) => rule !== notYet);
   let numbers = {};
   if (withFights && findings.length === 0) {
     const checked = await withCores((play) => checkSeason(world, practice, play, FIGHTS));
@@ -51,7 +52,8 @@ async function check(folder: string, withFights: boolean): Promise<boolean> {
   }
   saveNotes(folder, { toRepair: findings, numbers });
   const broken = brokenRules(findings);
-  console.log(broken.length === 0 ? "pass" : ["fail", ...broken.map((rule) => `- ${rule}`)].join("\n"));
+  // A world with something still left out has not passed, so then nothing is said.
+  if (broken.length > 0 || !notYet) console.log(broken.length === 0 ? "pass" : ["fail", ...broken.map((rule) => `- ${rule}`)].join("\n"));
   return broken.length === 0;
 }
 
@@ -123,8 +125,18 @@ async function run(): Promise<boolean> {
     return true;
   }
   if (command === "read" || command === "check") return check(first, command === "check");
+  // The combinations depend on how strong the skills are, so these two run before they are chosen.
+  if (command === "tune" || command === "suggest") {
+    if (!(await check(first, false, "hidden-combinations"))) return false;
+  }
+  if (command === "suggest") {
+    const { suggestCombinations } = await load<typeof import("./season/suggest")>("scripts/season/suggest.ts");
+    const world = readFolder(root, first, practice);
+    saveNotes(first, { suggestions: await withCores((play) => suggestCombinations(world, play)) });
+    console.log("The suggestions are in notes.json.");
+    return true;
+  }
   if (command === "tune") {
-    if (!(await check(first, false))) return false;
     const { tune } = await load<typeof import("./season/tune")>("scripts/season/tune.ts");
     const world = readFolder(root, first, practice);
     const tuned = await withCores((play) => tune(world, play, (done, of) => console.log(`${done} of ${of} rounds`)));

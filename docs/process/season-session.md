@@ -54,7 +54,7 @@ Everything that stays the same is filled in: the classes, 150 empty places for s
 
 **Step 4. The maps.** Draw each region as one piece of land of 45 by 45 tiles, and then cut it into nine. That way the edges match. Then add the safe path, the boss and the landmarks. The kinds of landmarks, and the ground each stands on today, are in `apps/web/src/screens/worldLandmarks/`.
 
-**Step 5. The wild creatures, the boss and the combinations.** The hidden combinations use skills that are already there. Good ones need two or three creatures that help each other.
+**Step 5. The wild creatures and the boss.** The boss fits the public limits in `docs/design/battle.md` section 3.5.
 
 **Step 6. Check everything but the fights.** Do this after each step above too. It takes a few seconds.
 
@@ -62,13 +62,21 @@ Everything that stays the same is filled in: the classes, 150 empty places for s
 npm run season read ~/season-secret
 ```
 
-**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes about ten minutes.
+**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes seven to ten minutes.
 
 ```bash
 npm run season tune ~/season-secret
 ```
 
-**Step 8. Check everything.** This takes about a minute.
+**Step 8. The combinations.** They use skills that are already there, and depend on how strong those are, so they come after the tuning. This looks for good ones and writes them in `notes.json`:
+
+```bash
+npm run season suggest ~/season-secret
+```
+
+Pick from them or make your own, and put them in `combinations.json`. Prefer two or three creatures that help each other. If you tune again later, look again.
+
+**Step 9. Check everything.** This takes about a minute.
 
 ```bash
 npm run season check ~/season-secret
@@ -76,21 +84,21 @@ npm run season check ~/season-secret
 
 Repair what fails (section 4) and check again, until it says "pass".
 
-**Step 9. Seal it.** This checks once more, and then saves two sealed files. Neither can be read without its key.
+**Step 10. Seal it.** This checks once more, and then saves two sealed files. Neither can be read without its key.
 
 ```bash
 BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season seal ~/season-secret content/season/season-1
 ```
 
-**Step 10. Let the server open it.** A failure names only the step.
+**Step 11. Let the server open it.** A failure names only the step.
 
 ```bash
 SEASON_FILE=content/season/season-1.sealed.json BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npx vitest run convex/seasonWorld.test.ts
 ```
 
-**Step 11. Hand it over.** Put the sealed world in `convex/sealedWorldFile.ts`, as `convex/README.md` says. Open a pull request with the two sealed files, that change, and the word "pass". Say nothing else about the world in it.
+**Step 12. Hand it over.** Put the sealed world in `convex/sealedWorldFile.ts`, as `convex/README.md` says. Open a pull request with the two sealed files, that change, and the word "pass". Say nothing else about the world in it.
 
-**Step 12. Delete the secret folder,** once step 10 has passed and the pull request is merged. From then on the world can only be read with the key.
+**Step 13. Delete the secret folder,** once step 11 has passed and the pull request is merged. From then on the world can only be read with the key.
 
 ## 4. When a rule fails
 
@@ -104,7 +112,7 @@ Open `notes.json` in the secret folder. `toRepair` says what is wrong and where.
 | `ex-strength` | Make the one extension of that skill smaller |
 | `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
 | `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
-| `boss-winnable` | First the boss's sharpness, then its skills |
+| `boss-winnable` | First the boss's sharpness, then its skills, always inside the public limits |
 | `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
 | `strongest-team` | Look at the skills the strongest teams share, and weaken the one that carries them |
 | `fights-a-day` | Trade open ground for wild growth, or the other way round |
@@ -113,7 +121,7 @@ The computer plays the same fights every time, so the same world always gets the
 
 ## 5. The picture session
 
-It runs on Jasper's computer after step 9, and follows [the recipe](../design/rare-art-recipe.md). It never gets the key of the world. The rules of section 1 count for it too.
+It runs on Jasper's computer after step 10, and follows [the recipe](../design/rare-art-recipe.md). It never gets the key of the world. The rules of section 1 count for it too.
 
 1. Open the list. It holds the name, class, body part and description of each rare skill, and the names its files must have.
    ```bash
