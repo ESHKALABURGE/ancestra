@@ -1,0 +1,48 @@
+name: Update the test server
+
+# After every merge into develop, the server of the test site gets the new server code (#506). The screens already
+# update by themselves on Cloudflare. How to set it up: scripts/README.md, "The test server updates itself".
+# It must never run for a pull request: those could change this file, and it uses a key.
+on:
+  push:
+    branches: [develop]
+
+# One at a time. An update that is going is never stopped halfway.
+concurrency:
+  group: update-test-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Put the new server code on the test server
+    # A copy of this repo on someone else's account has no test server.
+    if: github.repository == 'ESHKALABURGE/ancestra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The key lives in this environment, which only develop may use.
+    environment: test-server
+    steps:
+      # Always the newest develop, so running an old update again can never bring back old server code.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: develop
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "26"
+      - run: npm ci
+      # The only step that gets the key.
+      - name: Update the test server
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_TEST_DEPLOY_KEY }}
+          TEST_SERVER_NAME: ${{ vars.TEST_SERVER_NAME }}
+        run: node scripts/update-test-server.mjs
+      - name: Say that it did not work
+        if: failure()
+        run: |
+          MESSAGE="The test server was NOT updated. The test site may now ask for things its server does not have yet. The step with the red cross says why."
+          echo "::error title=The test server was not updated::$MESSAGE"
+          echo "### ❌ $MESSAGE" >> "$GITHUB_STEP_SUMMARY"
