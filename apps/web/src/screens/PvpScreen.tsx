@@ -7,10 +7,11 @@ import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages, type PvpPage } from "./PvpPages";
+import { usePvpScreenStyles } from "./pvpScreenStyles";
 import type { Challenges, DraftView, MatchView } from "./pvpWords";
 import { useClock } from "./useSending";
 
-// The PvP destination (card #130, screens 9 and 6 in docs/design/screens.md, docs/design/pvp.md sections 1 and 2).
+// The PvP destination (cards #130, #131, screens 9 and 6 in docs/design/screens.md, docs/design/pvp.md sections 1 and 2).
 //
 // It is one place that shows whichever step the player is at: the lobby, the draft, or the match. Which one is
 // decided only from the server's answers, so opening the app in the middle of a draft or a match shows it where
@@ -57,8 +58,9 @@ export function pvpStep({ challenges, draft, match }: PvpAnswers, closed: readon
   return lobby;
 }
 
-/** The PvP destination. Plain on purpose: the real screens are Jasper's to style (#131). */
+/** The PvP Colosseum destination styled in the Daylight Shrine 16-bit RPG theme (#131). */
 export function PvpScreen() {
+  usePvpScreenStyles();
   const challenges = useQuery(api.challenges.mine);
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
@@ -72,18 +74,24 @@ export function PvpScreen() {
   useLayoutEffect(() => {
     if (shown) watchedEndings.add(shown);
   }, [shown]);
-  if (at.step === "loading") return <Card>Loading…</Card>;
+  if (at.step === "loading") return <Card className="anc-pvp-loading">Loading…</Card>;
   if (at.step === "draft") {
     const { closes } = at;
-    return <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
+    return (
+      <div className="anc-pvp-shell">
+        <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />
+      </div>
+    );
   }
   if (at.step === "match") {
     const { closes } = at;
     return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
   }
   return (
-    <PvpPages page={page} onPage={setPage} now={now}>
-      <PvpLobby challenges={at.challenges} now={now} />
-    </PvpPages>
+    <div className="anc-pvp-shell">
+      <PvpPages page={page} onPage={setPage} now={now}>
+        <PvpLobby challenges={at.challenges} now={now} />
+      </PvpPages>
+    </div>
   );
 }
