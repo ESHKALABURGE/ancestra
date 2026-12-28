@@ -32,8 +32,8 @@ import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
-import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
-import { badgeTrend, costWords, fullWords, shortWords, skillBadge } from "./skillFacts";
+import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -58,8 +58,7 @@ export function fightCardOf(skill: SkillToShow, creatureClass: string) {
     name: look.name ?? skill.name,
     classId: plain ? "wanderyn" : look.classId,
     level: plain ? null : rarityLevel(look.rarity, look.rare),
-    badge: skillBadge(skill),
-    trend: badgeTrend(skill),
+    facts: skillFacts(skill),
     /** What on the creature changes its numbers for now. */
     causes: (skill.changed?.causes ?? []).map((cause) => ({ words: causeWords(cause), less: cause.percent < 0 })),
     short: shortWords(skill),
@@ -82,7 +81,7 @@ const Causes = ({ causes }: { causes: FightCard["causes"] }) => (
 );
 
 /** The big card, the small one a phone shows, and the words that open when it is pointed at. */
-function CardFaces({ card, fresh }: { card: FightCard; fresh?: boolean }) {
+function CardFaces({ card, fresh }: { card: FightCard; fresh?: ReadonlySet<number> }) {
   const { skill, look } = card;
   return (
     <>
@@ -90,6 +89,7 @@ function CardFaces({ card, fresh }: { card: FightCard; fresh?: boolean }) {
         <SkillCard
           skillId={skill.skillId}
           name={card.name}
+          facts={<SkillFacts facts={card.facts} fresh={fresh} />}
           description={card.short}
           rootClassId={card.classId}
           partSlot={skill.part ?? undefined}
@@ -101,11 +101,10 @@ function CardFaces({ card, fresh }: { card: FightCard; fresh?: boolean }) {
           interactive={false}
           size="inspector"
         />
-        <SkillBadge badge={card.badge} trend={card.trend} fresh={fresh} />
         <ManaCost cost={skill.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={look.artUrl ?? null} name={card.name} badge={card.badge} cost={skill.cost} level={card.level} ex={skill.ex} trend={card.trend} fresh={fresh} />
+        <MiniCard art={look.artUrl ?? null} name={card.name} facts={card.facts} fresh={fresh} cost={skill.cost} level={card.level} ex={skill.ex} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
@@ -423,23 +422,31 @@ export function handOf(actor: Pick<Fighter, "skills">, moves: readonly MoveToSho
   ];
 }
 
-const NOTHING_NEW: ReadonlySet<string> = new Set();
-/** The cards whose number is not what it was when this creature's cards were last seen. They pulse once. */
-function useFreshNumbers(creatureId: string, cards: readonly { card: FightCard }[]): ReadonlySet<string> {
+type FreshNumbers = ReadonlyMap<string, ReadonlySet<number>>;
+const NOTHING_NEW: FreshNumbers = new Map();
+/** The numbers, by skill and place, that are not what they were when this creature's cards were last seen. They pulse once. */
+function useFreshNumbers(creatureId: string, cards: readonly { card: FightCard }[]): FreshNumbers {
   const seen = useRef(new Map<string, string>());
   const last = useRef("");
-  const [fresh, setFresh] = useState<ReadonlySet<string>>(NOTHING_NEW);
-  const said = JSON.stringify([creatureId, ...cards.map(({ card }) => [card.skill.skillId, `${card.badge?.number}${card.trend}`])]);
+  const [fresh, setFresh] = useState<FreshNumbers>(NOTHING_NEW);
+  const said = JSON.stringify([creatureId, cards.map(({ card }) => [card.skill.skillId, card.facts.map(({ number, trend }) => `${number}${trend}`)])]);
   useEffect(() => {
     if (last.current === said) return;
     last.current = said;
-    const [id, ...numbers] = JSON.parse(said) as [string, ...[string, string][]];
-    const changed = numbers.filter(([skillId, number]) => (seen.current.get(`${id} ${skillId}`) ?? number) !== number);
-    for (const [skillId, number] of numbers) seen.current.set(`${id} ${skillId}`, number);
-    setFresh(changed.length > 0 ? new Set(changed.map(([skillId]) => skillId)) : NOTHING_NEW);
+    const [id, skills] = JSON.parse(said) as [string, [string, string[]][]];
+    const changed = new Map<string, Set<number>>();
+    for (const [skillId, numbers] of skills) {
+      numbers.forEach((number, place) => {
+        const key = `${id} ${skillId} ${place}`;
+        if ((seen.current.get(key) ?? number) !== number) changed.set(skillId, (changed.get(skillId) ?? new Set()).add(place));
+        seen.current.set(key, number);
+      });
+    }
+    setFresh(changed.size > 0 ? changed : NOTHING_NEW);
   }, [said]);
   return fresh;
 }
+
 const restWords = (gives: number) => (gives > 0 ? `Rest. Gives ${gives} more mana.` : "Rest. Its mana is full already.");
 
 /** What to do next with the move that was picked. */
@@ -541,7 +548,7 @@ export function Hand({
               data-dock-skill={skill.skillId}
               onClick={() => move && onPress(move)}
             >
-              <CardFaces card={card} fresh={fresh.has(skill.skillId)} />
+              <CardFaces card={card} fresh={fresh.get(skill.skillId)} />
             </button>
           );
         })}
@@ -606,7 +613,7 @@ export function Inspector({
                     <MysteryBattleCard partSlot={card.part ?? undefined} badgeText="Hidden" size="inspector" />
                   </span>
                   <span className="anc-slot__mini">
-                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} cost={null} level={null} />
+                    <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} cost={null} level={null} />
                   </span>
                   <span className="anc-tip">
                     <b>{card.part ? `${PART_NAMES[card.part]}: ?` : "?"}</b>

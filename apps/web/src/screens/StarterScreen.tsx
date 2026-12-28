@@ -26,8 +26,8 @@ import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
 import { PART_NAMES } from "./CreatureDetails";
 import { OnboardingStyles } from "./onboardingStyles";
-import { ManaCost, MiniCard } from "./SkillBadge";
-import { costWords } from "./skillFacts";
+import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { costWords, fullWords, skillFacts, type SkillFact } from "./skillFacts";
 
 type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
 
@@ -38,6 +38,10 @@ export interface ResolvedStarterSkillCard {
   part: CreaturePartSlot;
   name: string;
   description: string;
+  /** What it does, as small pictures with numbers. */
+  facts: readonly SkillFact[];
+  /** The same in words, or nothing when the server did not say. */
+  full: string;
   originStory?: string;
   /** The mana it costs, when the server says it. */
   cost?: number;
@@ -153,6 +157,8 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
       part: skill.part,
       name: skill.name,
       description: resolveStarterSkillDescription(skill),
+      facts: skillFacts({ effects: skill.effects ?? [] }),
+      full: fullWords({ target: skill.target, effects: skill.effects ?? [] }),
       originStory,
       cost: skill.cost,
       skillId: visual.skillId,
@@ -228,13 +234,14 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                 type="button"
                 className="anc-slot"
                 aria-pressed={readPart === card.part}
-                aria-label={`${PART_NAMES[card.part]}: ${card.name}. ${card.description}${card.cost === undefined ? "" : ` ${costWords(card.cost)}`}`}
+                aria-label={`${PART_NAMES[card.part]}: ${card.name}. ${card.full && `${card.full} `}${card.description}${card.cost === undefined ? "" : ` ${costWords(card.cost)}`}`}
                 onClick={() => setReadPart(readPart === card.part ? null : card.part)}
               >
                 <span className="anc-slot__card">
                   <SkillCard
                     skillId={card.skillId}
                     name={card.name}
+                    facts={<SkillFacts facts={card.facts} />}
                     description={card.description}
                     rootClassId={card.rootClassId}
                     partSlot={card.part}
@@ -249,7 +256,7 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                   <ManaCost cost={card.cost} />
                 </span>
                 <span className="anc-slot__mini">
-                  <MiniCard art={card.artUrl ?? null} name={card.name} badge={null} cost={card.cost} level={rarityLevel(card.rarity, card.rare)} />
+                  <MiniCard art={card.artUrl ?? null} name={card.name} facts={card.facts} cost={card.cost} level={rarityLevel(card.rarity, card.rare)} />
                 </span>
               </button>
             </li>

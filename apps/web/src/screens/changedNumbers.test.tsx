@@ -5,7 +5,7 @@ import { causeWords, eventSentence } from "./battleWords";
 import { handOf, Hand, type FightSkill, type MoveToShow } from "./FightStage";
 import { heardButtons } from "./fightTestKit";
 import { LASH, PLAIN } from "./pvpTestKit";
-import { badgeTrend } from "./skillFacts";
+import { skillFacts } from "./skillFacts";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
@@ -32,24 +32,23 @@ const label = (html: string) => heardButtons(html)[0].label;
 test("the creature's normal number is plain: no color, no arrow and no reason", () => {
   const html = hand(NORMAL);
   expect(html).toContain(">14</b>");
-  expect(html).not.toMatch(/anc-shape--(up|down|fresh)|anc-shape__rim|anc-cause|▲|▼/);
+  expect(html).not.toMatch(/anc-fact--(up|down|fresh)|anc-cause|▲|▼/);
   expect(label(html)).toContain("strength 14.");
 });
 
-test("a number that is higher for now has a colored rim and an arrow, and says why where it is pointed at and to a screen reader", () => {
+test("a number that is higher for now has a color and an arrow, and says why where it is pointed at and to a screen reader", () => {
   const html = hand(STRONGER);
   // On the big card and on the small one of a phone.
-  expect(html.match(/anc-shape--up/g)).toHaveLength(2);
-  expect(html.match(/anc-shape__rim/g)).toHaveLength(2);
-  expect(html.match(/anc-shape__trend">▲/g)).toHaveLength(2);
+  expect(html.match(/anc-fact--up/g)).toHaveLength(2);
+  expect(html.match(/<b>17<\/b><i>▲<\/i>/g)).toHaveLength(2);
   expect(html).toContain("Empower +20%, from Warm Up.");
   expect(label(html)).toContain("Empower +20%, from Warm Up.");
 });
 
 test("a lower one has the other arrow", () => {
   const html = hand(WEAKER);
-  expect(html.match(/anc-shape__trend">▼/g)).toHaveLength(2);
-  expect(html).not.toContain("anc-shape--up");
+  expect(html.match(/<b>12<\/b><i>▼<\/i>/g)).toHaveLength(2);
+  expect(html).not.toContain("anc-fact--up");
   expect(label(html)).toContain("This region -10%.");
 });
 
@@ -66,21 +65,37 @@ test("every cause has words, without a skill that is not known", () => {
   expect(causeWords({ kind: "region", percent: 10 })).toBe("This region +10%");
 });
 
-test("only the number on the badge gets the arrow: a change of the second effect is in the words", () => {
+test("each number has an arrow of its own: what does not change stays plain", () => {
   const shield = { effect: "shield" as const, strength: 15, turns: 2 };
-  expect(badgeTrend({ effects: [shield, ...strike(20)], changed: { normal: [shield, ...strike(10)] } })).toBeNull();
-  expect(badgeTrend({ effects: strike(14) })).toBeNull();
+  const trends = (skill: Parameters<typeof skillFacts>[0]) => skillFacts(skill).map(({ trend }) => trend);
+  expect(trends({ effects: [shield, ...strike(20)], changed: { normal: [shield, ...strike(10)] } })).toEqual([null, "up"]);
+  expect(trends({ effects: strike(14) })).toEqual([null]);
 });
 
-test("the digits keep their color on a changed number, so they are read on every badge", () => {
-  expect(creatureLookCss).not.toMatch(/\.anc-shape--(up|down)[^{]*> b/);
+/** How far two colors are apart for the eye, as WCAG counts it: 4.5 is enough for small text. */
+function contrast(one: string, two: string) {
+  const light = (color: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [high, low] = [light(one), light(two)].sort((a, b) => b - a);
+  return (high + 0.05) / (low + 0.05);
+}
+
+test("both colors read clearly on the dark cards and on the light one of the plain attack", () => {
+  const color = (selector: string) => creatureLookCss.split("\n").find((line) => line.startsWith(selector))!.match(/color: (#\w{6})/)![1];
+  for (const way of ["up", "down"]) {
+    // The dark ground of a small card, and the parchment of the light one.
+    expect(contrast(color(`.anc-fact--${way} >`), "#3A1410")).toBeGreaterThan(4.5);
+    expect(contrast(color(`.anc-skill-card--plain .anc-fact--${way} >`), "#F0DDB0")).toBeGreaterThan(4.5);
+  }
 });
 
 test("the pulse plays once, and not at all with reduced motion", () => {
-  expect(creatureLookCss).toMatch(/\.anc-shape--fresh \{ animation: anc-shape-fresh 420ms ease-out; \}/);
-  expect(creatureLookCss.slice(creatureLookCss.lastIndexOf("prefers-reduced-motion"))).toContain(".anc-shape--fresh { animation: none; }");
+  expect(creatureLookCss).toMatch(/\.anc-fact--fresh \{ animation: anc-fact-fresh 420ms ease-out; \}/);
+  expect(creatureLookCss.slice(creatureLookCss.lastIndexOf("prefers-reduced-motion"))).toContain(".anc-fact--fresh { animation: none; }");
   // A card that is seen for the first time has not changed.
-  expect(hand(STRONGER)).not.toContain("anc-shape--fresh");
+  expect(hand(STRONGER)).not.toContain("anc-fact--fresh");
 });
 
 test("in the list of what happened a hit and a burn stay two numbers", () => {

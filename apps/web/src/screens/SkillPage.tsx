@@ -1,7 +1,7 @@
 import { Rarity, rarityName } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { Over } from "./Over";
-import { ManaCost, MiniCard, SkillBadge } from "./SkillBadge";
+import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import type { CardFacts } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 
@@ -28,7 +28,6 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
     <Over label={card.name} className="anc-skillpage" onClose={onClose}>
       <div className="anc-skillpage__art">
         {card.art ? <img src={card.art} alt="" /> : <span className="anc-mini__none">?</span>}
-        <SkillBadge badge={card.badge} />
         <ManaCost cost={card.cost} />
         <Rarity level={card.level} />
       </div>
@@ -36,12 +35,13 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         <h2>
           {card.name} {card.level !== null && <small>{rarityName(card.level)}</small>}
         </h2>
+        <SkillFacts facts={card.facts} />
         <p>
           {card.full}
           {card.cost !== null && <span className="anc-sr-only"> {costWords(card.cost)}</span>}
         </p>
         {card.own && <p className="anc-quiet">{card.own}</p>}
-        {card.badge && <ExMeter card={card} />}
+        {card.part.skill && <ExMeter card={card} />}
         {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
         {card.story && <p className="anc-quiet anc-skillpage__story">{card.story}</p>}
       </div>
@@ -49,7 +49,7 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         <div className="anc-skillpage__row">
           {cards.map((one, index) => (
             <button key={one.part.part} type="button" className={cx("anc-minibtn", index === open && "anc-minibtn--on")} aria-pressed={index === open} onClick={() => onOpen(index)}>
-              <MiniCard art={one.art} name={one.name} badge={one.badge} cost={one.cost} level={one.level} />
+              <MiniCard art={one.art} name={one.name} facts={one.facts} cost={one.cost} level={one.level} />
             </button>
           ))}
         </div>

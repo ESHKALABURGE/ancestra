@@ -19,9 +19,9 @@ export const teamScreenCss = `
 .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { display: grid; width: 100%; height: 330px; aspect-ratio: auto; object-fit: cover; border-radius: 20px; box-shadow: 0 0 0 2px #1B1226; }
 .anc-skillpage__art { --anc-gem-size: 17px; height: fit-content; border-radius: 20px; }
 .anc-skillpage h2 small { margin-left: 6px; color: var(--anc-quiet); font: 700 1.06rem/1 var(--anc-font-body); text-transform: capitalize; }
-.anc-skillpage__art .anc-shape { --anc-shape: 92px; left: -22px; top: -24px; }
 .anc-skillpage__words { display: flex; flex-direction: column; gap: 12px; font-size: 1.12rem; line-height: 1.4; }
-.anc-skillpage__words > h2 + p { font-size: 1.25rem; font-weight: 700; }
+.anc-skillpage__words > .anc-facts { font-size: 1.4rem; }
+.anc-skillpage__words > .anc-facts + p { font-size: 1.25rem; font-weight: 700; }
 .anc-skillpage__story { margin-top: auto; }
 .anc-ex { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .anc-skillpage__row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 118px); justify-content: center; gap: 22px; padding-top: 6px; }
@@ -151,14 +151,14 @@ export const teamScreenCss = `
   .anc-skillpage__row { order: -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 6px 46px 0 4px; }
   .anc-skillpage__row .anc-mini { padding: 3px; }
   .anc-skillpage__row .anc-mini img { height: auto; aspect-ratio: 1; }
-  .anc-skillpage__row .anc-mini__name { display: none; }
-  .anc-skillpage__row .anc-mini .anc-shape { --anc-shape: 28px; }
+  /* Here they only are pictures to press: the one that is open says it all. */
+  .anc-skillpage__row :is(.anc-mini__name, .anc-facts) { display: none; }
   .anc-skillpage__row .anc-mini .anc-mana { --anc-mana: 22px; }
   .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { height: 176px; }
   .anc-skillpage h2 small { font-size: 0.94rem; }
-  .anc-skillpage__art .anc-shape { --anc-shape: 70px; left: -10px; top: -14px; }
   .anc-skillpage__words { gap: 6px; font-size: 1rem; }
-  .anc-skillpage__words > h2 + p { font-size: 1.06rem; }
+  .anc-skillpage__words > .anc-facts { font-size: 1.2rem; }
+  .anc-skillpage__words > .anc-facts + p { font-size: 1.06rem; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip, .anc-square { transition: none; } }
 `;

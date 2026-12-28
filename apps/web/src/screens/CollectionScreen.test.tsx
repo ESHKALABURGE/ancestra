@@ -130,6 +130,6 @@ test("a skill on its own has its own number, and the same skill among a creature
   const [first] = both;
   const strike = (strength: number) => [{ effect: "strike" as const, strength }];
   const strong = { ...first, parts: first.parts.map((part) => ({ ...part, skill: part.skill && { ...part.skill, effects: strike(14), basicEffects: strike(10) } })) } as typeof first;
-  expect(ownSkills([strong]).every(({ card }) => card.badge?.number === "10")).toBe(true);
-  expect(cardOf(strong, strong.parts[0]).badge?.number).toBe("14");
+  expect(ownSkills([strong]).every(({ card }) => card.facts[0].number === "10")).toBe(true);
+  expect(cardOf(strong, strong.parts[0]).facts[0].number).toBe("14");
 });

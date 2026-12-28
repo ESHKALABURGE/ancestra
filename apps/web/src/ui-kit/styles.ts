@@ -2462,7 +2462,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #471B12 0%, #33130D 100%);
   color: #FFF7EB;
 }
-.anc-skill-card--emberoth .anc-skill-card__desc { color: #FFF4E2; }
+.anc-skill-card--emberoth :is(.anc-skill-card__desc, .anc-facts) { color: #FFF4E2; }
 .anc-skill-card--emberoth .anc-skill-card__origin {
   border-color: #8F441B;
   border-left-color: #F2A73B;
@@ -2506,7 +2506,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #3C342D 0%, #2B2520 100%);
   color: #FFF9EE;
 }
-.anc-skill-card--gravorn .anc-skill-card__desc { color: #F7F0E1; }
+.anc-skill-card--gravorn :is(.anc-skill-card__desc, .anc-facts) { color: #F7F0E1; }
 .anc-skill-card--gravorn .anc-skill-card__origin {
   border-color: #6B573D;
   border-left-color: #C9A469;
@@ -2550,7 +2550,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #163B52 0%, #102B3D 100%);
   color: #F4FDFF;
 }
-.anc-skill-card--thalune .anc-skill-card__desc { color: #ECFBFF; }
+.anc-skill-card--thalune :is(.anc-skill-card__desc, .anc-facts) { color: #ECFBFF; }
 .anc-skill-card--thalune .anc-skill-card__origin {
   border-color: #25627D;
   border-left-color: #6EDDF0;
@@ -2594,7 +2594,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #18423A 0%, #11302A 100%);
   color: #F4FFFA;
 }
-.anc-skill-card--zephyrn .anc-skill-card__desc { color: #EEFFF7; }
+.anc-skill-card--zephyrn :is(.anc-skill-card__desc, .anc-facts) { color: #EEFFF7; }
 .anc-skill-card--zephyrn .anc-skill-card__origin {
   border-color: #2A6458;
   border-left-color: #86EBD2;
@@ -2638,7 +2638,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #281B42 0%, #1D1330 100%);
   color: #FBF6FF;
 }
-.anc-skill-card--noctharn .anc-skill-card__desc { color: #F5ECFF; }
+.anc-skill-card--noctharn :is(.anc-skill-card__desc, .anc-facts) { color: #F5ECFF; }
 .anc-skill-card--noctharn .anc-skill-card__origin {
   border-color: #4C2F7D;
   border-left-color: #B487FF;
@@ -2682,7 +2682,7 @@ button.anc-skill-card {
   background: linear-gradient(180deg, #1E4223 0%, #153019 100%);
   color: #FAFFEF;
 }
-.anc-skill-card--briaroth .anc-skill-card__desc { color: #F3FCE2; }
+.anc-skill-card--briaroth :is(.anc-skill-card__desc, .anc-facts) { color: #F3FCE2; }
 .anc-skill-card--briaroth .anc-skill-card__origin {
   border-color: #36632F;
   border-left-color: #B6DF63;

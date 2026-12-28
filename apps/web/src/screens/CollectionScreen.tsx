@@ -20,7 +20,7 @@ import { CreatureDetails } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { SkillPage } from "./SkillPage";
-import { ManaCost } from "./SkillBadge";
+import { ManaCost } from "./MiniCard";
 import { cardLabel, cardOf } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useCreatureChoices } from "./teamChoice";

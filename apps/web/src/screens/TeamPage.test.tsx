@@ -8,7 +8,7 @@ import { CLASS_STORIES, lookupClassStory, WANDERYN_CLASS_STORY } from "./classLo
 import { CreatureDetails, TEAM_FULL, type CreatureDetailsProps } from "./CreatureDetails";
 import type { OwnCreature } from "./CreatureLook";
 import { cardOf } from "./skillCardOf";
-import { fullWords, shortWords, skillBadge } from "./skillFacts";
+import { fullWords, MOST_FACTS, shortWords, skillFacts } from "./skillFacts";
 import { SkillPage } from "./SkillPage";
 import { teamAfterPress, teamIn } from "./teamChoice";
 import { ALL_LOCKED, EMPTY_TEAM, pressOpens, TeamPage } from "./TeamPage";
@@ -122,7 +122,7 @@ describe("one card", () => {
 
   test("says every number, the skill's own words, how far it is to EX and where it comes from", () => {
     const text = read(open({ description: "It pours.", originStory: "It rained once." }, { exPoints: 35 }));
-    expect(text).toContain("Pour Hits 1 enemy for 30. It pours. EX 35 / 100 It rained once.");
+    expect(text).toContain("Pour 30 Hits 1 enemy for 30. It pours. EX 35 / 100 It rained once.");
   });
 
   test("an EX one says what EX adds", () => {
@@ -163,7 +163,7 @@ describe("what a skill does, in words", () => {
     );
   });
 
-  test("every skill of the six classes has words and a badge", () => {
+  test("every skill of the six classes has words and its facts", () => {
     for (const id of ["briaroth", "emberoth", "gravorn", "noctharn", "thalune", "zephyrn"]) {
       const file = JSON.parse(readFileSync(new URL(`../../../../content/classes/${id}.json`, import.meta.url), "utf8")) as {
         skills: { name: string; target: "oneEnemy"; effects: SkillEffect[]; exEffects: SkillEffect[] }[];
@@ -171,7 +171,14 @@ describe("what a skill does, in words", () => {
       for (const skill of file.skills) {
         for (const effects of [skill.effects, skill.exEffects]) {
           const say = { target: skill.target, effects };
-          expect(skillBadge(say), skill.name).not.toBeNull();
+          const facts = skillFacts(say);
+          expect(facts, skill.name).toHaveLength(Math.min(effects.length, MOST_FACTS));
+          // What it does first stands first, and everything with a number shows it.
+          facts.forEach(({ number, trend }, place) => {
+            const effect = effects[place];
+            expect(number, skill.name).toEqual("strength" in effect ? expect.stringContaining(String(effect.strength)) : null);
+            expect(trend).toBeNull();
+          });
           for (const words of [shortWords(say), fullWords(say)]) {
             expect(words, skill.name).toMatch(/^[A-Z].*\.$/);
             expect(words, skill.name).not.toMatch(/undefined|null|\u2014/);
