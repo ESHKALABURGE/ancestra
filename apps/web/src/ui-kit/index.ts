@@ -147,6 +147,26 @@ export {
 } from "./ErrorPage";
 export { RpgModal, type RpgModalProps, type RpgModalSize } from "./RpgModal";
 export {
+  NotificationsPane,
+  NotificationsDrawer,
+  NotificationItem,
+  ChallengeAlert,
+  NOTIFICATION_KIND_META,
+  countUnread,
+  formatAgo,
+  formatAnswerBy,
+  formatTeamSize,
+  formatWager,
+  notificationHeadline,
+  sortNotifications,
+  type ChallengeAlertProps,
+  type NotificationItemProps,
+  type NotificationKind,
+  type NotificationView,
+  type NotificationsDrawerProps,
+  type NotificationsPaneProps,
+} from "./NotificationsPane";
+export {
   HowToPlayGuide,
   GuideTriggerIcon,
   GUIDE_TABS,

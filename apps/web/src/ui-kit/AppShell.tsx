@@ -90,6 +90,10 @@ export interface AppShellProps {
   activeId: string;
   /** Called with a destination id from the menu, bell or profile chip. The app decides how to switch screens. */
   onNavigate?: (id: string) => void;
+  /** Optional override for the header bell (e.g. toggling NotificationsDrawer over the current screen). */
+  onOpenNotifications?: () => void;
+  /** Marks the header bell as open while a notifications drawer sits over the current screen. */
+  notificationsOpen?: boolean;
   status?: AppStatus;
   /** Overrides the screen name in the header (defaults to the destination's label). */
   title?: ReactNode;
@@ -115,6 +119,8 @@ export interface AppShellProps {
 export interface AppShellViewProps {
   activeId: string;
   onNavigate?: (id: string) => void;
+  onOpenNotifications?: () => void;
+  notificationsOpen?: boolean;
   status?: AppStatus;
   title?: ReactNode;
   focusMode?: boolean;
@@ -131,6 +137,8 @@ export interface AppShellViewProps {
 export function AppShellView({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
@@ -152,10 +160,10 @@ export function AppShellView({
         status={
           <StatusBar
             {...status}
-            activeId={activeId}
+            activeId={notificationsOpen ? "notifications" : activeId}
             guideOpen={guideOpen}
             onOpenGuide={onOpenGuide}
-            onOpenNotifications={onNavigate ? () => onNavigate("notifications") : undefined}
+            onOpenNotifications={onOpenNotifications ?? (onNavigate ? () => onNavigate("notifications") : undefined)}
             onOpenProfile={onNavigate ? () => onNavigate("profile") : undefined}
           />
         }
@@ -181,6 +189,8 @@ export function AppShellView({
 export function AppShell({
   activeId,
   onNavigate,
+  onOpenNotifications,
+  notificationsOpen = false,
   status,
   title,
   focusMode = false,
@@ -232,6 +242,8 @@ export function AppShell({
     <AppShellView
       activeId={activeId}
       onNavigate={onNavigate}
+      onOpenNotifications={onOpenNotifications}
+      notificationsOpen={notificationsOpen}
       status={status}
       title={title}
       focusMode={focusMode}
