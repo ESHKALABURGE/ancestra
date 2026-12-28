@@ -37,12 +37,12 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
 |---|---|
 | `SEALED_WORLD` | `on` runs the sealed world. `off`, or nothing, runs the practice world. Anything else stops the server, so a typing mistake never starts the wrong world |
 | `BOSS_FILE_KEY` | Opens every sealed file. Picture links are made with it too |
-| `SITE_ADDRESS` | Only for the practice world: the address of the site, such as `https://example.com`, where the pictures of its body parts are. Without it, an undiscovered part is drawn as an ordinary part of its class |
+| `SITE_ADDRESS` | Only for the practice world: the address of the site, such as `https://example.com`, where the pictures of its body parts are. It needs `BOSS_FILE_KEY` as well. Without both, an undiscovered part is drawn as an ordinary part of its class |
 
 1. **Write the readable file** outside this folder: `{ "classes": [], "regions": [], "encounterTables": [], "bosses": [] }`. Each list holds what the practice world has in a file of its own. Every boss has the `bossRef` of its map as its `id`. Two things are new on a skill (`packages/contracts/src/creatures.ts`):
    - an ordinary skill has `artAssetKey`, the practice picture it uses. It may not be the skill's own id;
    - a rare skill has `rarePictures`, a name for each of its pictures: `card`, `part`, and for arms also `left` and `right`. The names say nothing about the skill, such as `p017`.
-2. **Seal it.** The tool checks it first. If something is wrong it says only which part, such as "regions".
+2. **Seal it** with the key of the server it is for ("Sealed boss files", below). For the live one, write `BOSS_FILE_KEY --prod` inside the brackets here, and add `--prod` to every command in steps 4 and 5. The tool checks the file first. If something is wrong it says only which part, such as "regions".
    ```bash
    BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal-world ~/season.json content/season/season-1.sealed.json
    ```
@@ -65,15 +65,22 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
 
 A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it by opening it. Only the server can open it, with a key kept in the Convex deployment's private settings.
 
-1. **Make the key once, for the whole project.** This never shows it on screen. Do not repeat it later: a new key cannot open bosses sealed with the old one.
-   ```bash
-   npm run -s boss new-key | npx convex env set BOSS_FILE_KEY
-   ```
-   Then store that same key on every other deployment, so that each of them can open the same boss. For the live one:
-   ```bash
-   npx convex env get BOSS_FILE_KEY | npx convex env set BOSS_FILE_KEY --prod
-   ```
-2. **Seal a boss.** Keep the readable file outside this folder; the tool refuses it otherwise.
+1. **Make the key of a server, once.** Do not repeat it later: a new key cannot open files sealed with the old one. None of this shows a key on screen.
+   - **A test server or your own laptop:**
+     ```bash
+     npm run -s boss new-key | npx convex env set BOSS_FILE_KEY
+     ```
+   - **The live server has a key of its own, never a copy of a test server's** (`docs/SEASON_1_READY.md`). Put a new one on the clipboard, and save it in your password manager at once: without it nothing sealed for the live game can ever be opened again.
+     ```bash
+     npm run -s boss new-key | pbcopy
+     ```
+     Then give that same one to the live server, and copy something else afterwards:
+     ```bash
+     pbpaste | npx convex env set BOSS_FILE_KEY --prod
+     ```
+
+   A sealed file opens only on a server that has the key it was sealed with.
+2. **Seal a boss.** Keep the readable file outside this folder; the tool refuses it otherwise. To seal it for the live server, write `BOSS_FILE_KEY --prod` inside the brackets.
    ```bash
    BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal ~/boss.json content/encounters/region-2-boss.sealed.json
    ```
