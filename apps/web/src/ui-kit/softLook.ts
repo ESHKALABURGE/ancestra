@@ -32,6 +32,7 @@ export const softLookCss = `
   --anc-quiet: #6A5238;
   --anc-parchment-paint: radial-gradient(130% 130% at 50% 40%, var(--anc-color-parchment-light) 55%, #EBD5A3);
   --anc-hole: radial-gradient(circle at 50% 35%, #6D4A2F, #2D1B10);
+  --anc-gem-size: 11px;
   --anc-soft-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 ${places}
@@ -262,6 +263,15 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
 .anc-round:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
 .anc-chevron { display: block; width: 50%; height: 50%; }
 .anc-quiet { color: var(--anc-quiet); }
+
+/* ---------- rarity: a metal border, and one more gem for each level ---------- */
+.anc-rarity { --anc-metal: #8A6A48; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--anc-metal); pointer-events: none; }
+.anc-rarity[data-level="1"] { --anc-metal: #B5773B; --anc-gem: #E2A05C; --anc-gem-dark: #7A4618; }
+.anc-rarity[data-level="2"] { --anc-metal: #CBD3DE; --anc-gem: #EEF3FA; --anc-gem-dark: #7C899B; box-shadow: inset 0 0 0 3px var(--anc-metal), inset 0 0 0 4px rgba(30, 23, 46, 0.45); }
+.anc-rarity[data-level="3"], .anc-rarity[data-level="4"] { --anc-metal: #FFD35A; --anc-gem: #FFE88F; --anc-gem-dark: #C47A12; box-shadow: inset 0 0 0 3px var(--anc-metal), inset 0 0 0 4px rgba(30, 23, 46, 0.45), 0 0 14px 2px rgba(255, 194, 58, 0.75); }
+.anc-rarity[data-level="4"] { box-shadow: inset 0 0 0 4px var(--anc-metal), inset 0 0 0 5px rgba(30, 23, 46, 0.45), 0 0 20px 5px rgba(255, 194, 58, 0.9); }
+.anc-rarity > span { position: absolute; left: 50%; bottom: calc(var(--anc-gem-size) * -0.35); display: flex; gap: calc(var(--anc-gem-size) * 0.42); transform: translateX(-50%); }
+.anc-rarity i { width: var(--anc-gem-size); height: var(--anc-gem-size); transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, #FFF 8%, var(--anc-gem) 32% 52%, var(--anc-gem-dark)); box-shadow: 0 0 0 1.5px #1E172E; }
 
 /* ---------- phone ---------- */
 @media (max-width: ${PHONE_MAX_WIDTH}) {

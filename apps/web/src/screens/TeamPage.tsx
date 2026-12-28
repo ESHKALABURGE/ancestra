@@ -2,14 +2,14 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.ts";
-import { Button, Chevron, SkillCard } from "../ui-kit";
+import { Button, Chevron, rarityName, SkillCard } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
 import { ClassLine, CreatureFace, CreatureFigure, CreatureStats, classWords, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { MiniCard, SkillBadge } from "./SkillBadge";
-import { cardOf, type CardFacts } from "./skillCardOf";
+import { cardLabel, cardOf, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { useCreatureChoices } from "./teamChoice";
 
@@ -23,7 +23,7 @@ const onPhone = () => typeof window !== "undefined" && window.matchMedia(`(max-w
 function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onPress: () => void }) {
   const { part, exPoints, exPointsNeeded, ex } = card.part;
   return (
-    <button type="button" className={cx("anc-slot", read && "anc-slot--read")} aria-label={`${PART_NAMES[part]}: ${card.name}${ex ? ", EX" : ""}. ${card.full}`} onClick={onPress}>
+    <button type="button" className={cx("anc-slot", read && "anc-slot--read")} aria-label={`${PART_NAMES[part]}: ${cardLabel(card, ex)}. ${card.full}`} onClick={onPress}>
       <span className="anc-slot__card">
         <SkillCard
           skillId={card.part.skill ? card.part.skillId : undefined}
@@ -31,6 +31,7 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
           description={card.short}
           rootClassId={card.classId as never}
           partSlot={part}
+          rarity={card.level === null ? undefined : rarityName(card.level)!}
           rare={card.rare}
           artUrl={card.art ?? undefined}
           ex={ex}
@@ -40,7 +41,7 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
         <SkillBadge badge={card.badge} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={card.art} name={card.name} badge={card.badge} />
+        <MiniCard art={card.art} name={card.name} badge={card.badge} level={card.level} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>

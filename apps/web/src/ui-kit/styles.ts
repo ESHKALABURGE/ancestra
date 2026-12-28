@@ -2965,37 +2965,6 @@ button.anc-skill-card {
   color: ${ink};
 }
 
-/* Rare top star-gem crest */
-.anc-skill-card--rare {
-  box-shadow:
-    inset 0 2px 0 var(--anc-color-gold-bright),
-    inset 0 -3px 0 rgba(30, 23, 46, 0.45),
-    0 4px 0 ${ink};
-}
-.anc-skill-card__rare-crest {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 16px;
-  border: 2px solid ${ink};
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--anc-color-white) 0%, var(--anc-color-gold-bright) 48%, var(--anc-color-sunlight) 100%);
-  color: ${ink};
-  box-shadow: 0 2px 0 ${ink}, 0 0 8px rgba(255, 225, 125, 0.72);
-  pointer-events: none;
-  animation: anc-skill-card-rare-glint 2.4s steps(4) infinite;
-}
-.anc-skill-card__rare-icon {
-  width: 10px;
-  height: 10px;
-}
-
 /* EX radiant golden double-border + diagonal shimmer layered OVER root-class card skins */
 .anc-skill-card--ex {
   border-color: var(--anc-color-ex-gleam);
@@ -3341,10 +3310,6 @@ button.anc-skill-card {
   0% { transform: translateX(-115%); }
   100% { transform: translateX(115%); }
 }
-@keyframes anc-skill-card-rare-glint {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.22); }
-}
 
 /* ==========================================================================
    Notifications Pane, Drawer & Challenge Alert (#122, D-13)
@@ -3513,8 +3478,7 @@ ${vfxChoreographyCss}
   .anc-vfx__piece,
   .anc-mystery-card__shimmer,
   .anc-skill-card__ex-shimmer,
-  .anc-skill-card__mystery-shimmer,
-  .anc-skill-card__rare-crest {
+  .anc-skill-card__mystery-shimmer {
     animation: none;
   }
   .anc-b-figure--casting .anc-b-figure__sprite-wrap,

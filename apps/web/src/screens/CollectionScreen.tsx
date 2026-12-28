@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { ClassEmblemIcon, getClassMeta, ROOT_CLASS_IDS } from "../ui-kit";
+import { ClassEmblemIcon, getClassMeta, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import {
   ACROSS,
@@ -20,7 +20,7 @@ import { CreatureDetails } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { SkillPage } from "./SkillPage";
-import { cardOf } from "./skillCardOf";
+import { cardLabel, cardOf } from "./skillCardOf";
 import { useCreatureChoices } from "./teamChoice";
 
 const GRIDS = [
@@ -117,11 +117,12 @@ export function CollectionView({ creatures, shown, onShown, onDetails, onCard }:
                 key={one.id}
                 type="button"
                 className={cx("anc-square", one.ex && "anc-square--ex")}
-                aria-label={`${one.card.name}${one.ex ? ", EX" : ""}`}
+                aria-label={cardLabel(one.card, one.ex)}
                 aria-pressed={lit(one)}
                 onClick={() => onShown(pressSkill(shown, one.id))}
               >
-                {one.card.art ? <img src={one.card.art} alt="" /> : <span>{one.card.name}</span>}
+                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <Rarity level={one.card.level} />
               </button>
             ) : (
               <span key={place} className="anc-square anc-square--none" aria-hidden="true" />

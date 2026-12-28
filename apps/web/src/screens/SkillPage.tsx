@@ -1,3 +1,4 @@
+import { Rarity, rarityName } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { Over } from "./Over";
 import { MiniCard, SkillBadge } from "./SkillBadge";
@@ -27,9 +28,12 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
       <div className="anc-skillpage__art">
         {card.art ? <img src={card.art} alt="" /> : <span className="anc-mini__none">?</span>}
         <SkillBadge badge={card.badge} />
+        <Rarity level={card.level} />
       </div>
       <div className="anc-skillpage__words">
-        <h2>{card.name}</h2>
+        <h2>
+          {card.name} {card.level !== null && <small>{rarityName(card.level)}</small>}
+        </h2>
         <p>{card.full}</p>
         {card.own && <p className="anc-quiet">{card.own}</p>}
         {card.badge && <ExMeter card={card} />}
@@ -40,7 +44,7 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         <div className="anc-skillpage__row">
           {cards.map((one, index) => (
             <button key={one.part.part} type="button" className={cx("anc-minibtn", index === open && "anc-minibtn--on")} aria-pressed={index === open} onClick={() => onOpen(index)}>
-              <MiniCard art={one.art} name={one.name} badge={one.badge} />
+              <MiniCard art={one.art} name={one.name} badge={one.badge} level={one.level} />
             </button>
           ))}
         </div>

@@ -143,7 +143,7 @@ describe("the page on a phone", () => {
     expect(rule(phone, ".anc-breed .anc-five")).toContain("--anc-face: 58");
     expect(5 * 58 + 2 * 18).toBeLessThanOrEqual(375);
     // Two figures and the egg between them.
-    expect(2 * 116 + 84 + 2 * 18).toBeLessThanOrEqual(375);
+    expect(2 * 106 + 84 + 2 * 18).toBeLessThanOrEqual(375);
     expect(rule(small, ".anc-breed .anc-five, .anc-breed .anc-breed__nests")).toContain("--anc-face: 50");
     expect(5 * 50 + 2 * 18).toBeLessThanOrEqual(320);
   });

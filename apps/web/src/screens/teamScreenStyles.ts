@@ -30,13 +30,13 @@ export const teamScreenCss = `
 .anc-shape > b[data-long] { font-size: 27cqw; }
 .anc-shape--burn > b, .anc-shape--poison > b { padding-top: 18cqw; }
 .anc-shape--heal > b { padding-bottom: 8cqw; }
-.anc-mini { position: relative; display: block; width: 100%; padding: 5px; border-radius: 14px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-color-ink), inset 0 0 0 2px #C9702A; color: #FFF4E2; }
+.anc-mini { --anc-gem-size: 9px; position: relative; display: block; width: 100%; padding: 5px; border-radius: 14px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-color-ink); color: #FFF4E2; }
 .anc-mini img, .anc-mini__none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .anc-mini__none { display: grid; place-items: center; background: var(--anc-hole); color: var(--anc-line); font: 800 1.5rem/1 var(--anc-font-heading); }
 .anc-mini__name { display: grid; place-items: center; height: 34px; font: 800 0.82rem/1.1 var(--anc-font-body); text-align: center; overflow-wrap: anywhere; }
 .anc-mini .anc-shape { --anc-shape: 42px; left: -9px; top: -11px; }
 .anc-minibtn, .anc-slot, .anc-facebtn, .anc-strip { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
-.anc-minibtn--on .anc-mini, .anc-slot--read .anc-mini { box-shadow: inset 0 0 0 2px #FFE17D, 0 0 0 3px var(--anc-color-sunlight); }
+.anc-minibtn--on .anc-mini, .anc-slot--read .anc-mini { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 14px #FFAB2E; }
 .anc-minibtn:focus-visible, .anc-slot:focus-visible, .anc-facebtn:focus-visible, .anc-strip:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; border-radius: 18px; }
 .anc-facebtn:focus-visible { border-radius: 50%; }
 
@@ -60,7 +60,9 @@ export const teamScreenCss = `
 
 .anc-skillpage { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 26px 40px; max-width: 1010px; padding: 34px 40px 28px; }
 .anc-skillpage__art { position: relative; }
-.anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { display: grid; width: 100%; height: 330px; aspect-ratio: auto; object-fit: cover; border-radius: 20px; box-shadow: 0 0 0 2px #1B1226, 0 0 0 5px var(--anc-rim-gold); }
+.anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { display: grid; width: 100%; height: 330px; aspect-ratio: auto; object-fit: cover; border-radius: 20px; box-shadow: 0 0 0 2px #1B1226; }
+.anc-skillpage__art { --anc-gem-size: 17px; height: fit-content; border-radius: 20px; }
+.anc-skillpage h2 small { margin-left: 6px; color: var(--anc-quiet); font: 700 1.06rem/1 var(--anc-font-body); text-transform: capitalize; }
 .anc-skillpage__art .anc-shape { --anc-shape: 92px; left: -22px; top: -24px; }
 .anc-skillpage__words { display: flex; flex-direction: column; gap: 12px; font-size: 1.12rem; line-height: 1.4; }
 .anc-skillpage__words > h2 + p { font-size: 1.25rem; font-weight: 700; }
@@ -88,12 +90,13 @@ export const teamScreenCss = `
 .anc-five { display: grid; grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px); gap: 10px; }
 .anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.75; }
 .anc-facebtn--locked .anc-face__fig { filter: grayscale(1); opacity: 0.55; }
-.anc-square { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 18px; background: #3A1410; box-shadow: inset 0 0 0 2px var(--anc-line); color: #FFF4E2; font: 700 0.82rem/1.15 var(--anc-font-body); cursor: pointer; transition: opacity 150ms; }
+.anc-square { --anc-gem-size: 12px; position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 18px; background: #3A1410; color: #FFF4E2; font: 700 0.82rem/1.15 var(--anc-font-body); cursor: pointer; transition: opacity 150ms; }
+.anc-square__art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 .anc-square img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .anc-square--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.6; cursor: default; }
 .anc-square--ex { box-shadow: 0 0 0 3px #FFE17D, 0 0 16px #FFC23A; }
 .anc-square--ex img { animation: anc-ex-breathe 1.8s ease-in-out infinite alternate; }
-.anc-square--ex::after { content: "EX"; position: absolute; right: 0; bottom: 0; padding: 0 8px; border-radius: 10px 0 0 0; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
+.anc-square--ex::after { content: "EX"; position: absolute; z-index: 4; right: 0; top: 0; padding: 0 8px; border-radius: 0 18px 0 10px; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
 @keyframes anc-ex-breathe { from { transform: scale(1); filter: brightness(1); } to { transform: scale(1.14); filter: brightness(1.4); } }
 .anc-square[aria-pressed="true"], .anc-coll .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
 .anc-coll[data-by="creature"] .anc-square:not([aria-pressed="true"]) { opacity: 0.3; filter: saturate(0.5); }
@@ -129,7 +132,8 @@ export const teamScreenCss = `
   .anc-coll h2 { font-size: 1.2rem; }
   .anc-coll > section > header { height: 38px; }
   .anc-five { gap: 8px 0; }
-  .anc-square { border-radius: 14px; }
+  .anc-square { --anc-gem-size: 8px; border-radius: 14px; }
+  .anc-square--ex::after { padding: 0 5px; border-radius: 0 14px 0 8px; font-size: 0.75rem; }
   .anc-coll__classes button { width: 48px; height: 48px; }
   .anc-coll__classes svg { width: 26px; height: 26px; }
   .anc-coll__classes b { right: -4px; top: -4px; min-width: 22px; font-size: 0.88rem; line-height: 22px; }
@@ -157,7 +161,7 @@ export const teamScreenCss = `
 /* The round "i" looks small, but a finger has the full 44px. */
 .anc-teamsheet__info::after, .anc-coll__info::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .anc-slots { display: flex; justify-content: space-between; padding: 0 28px 0 38px; }
-.anc-slot { position: relative; width: 192px; height: 262px; transition: transform 160ms var(--anc-soft-ease); }
+.anc-slot { --anc-gem-size: 14px; position: relative; width: 192px; height: 262px; transition: transform 160ms var(--anc-soft-ease); }
 .anc-slot__card { position: absolute; inset: 0; pointer-events: none; }
 .anc-slot__card .anc-shape { --anc-shape: 66px; }
 .anc-slot__mini, .anc-strip { display: none; }
@@ -229,9 +233,10 @@ export const teamScreenCss = `
   .anc-skillpage__row .anc-mini img { height: auto; aspect-ratio: 1; }
   .anc-skillpage__row .anc-mini__name { display: none; }
   .anc-skillpage__row .anc-mini .anc-shape { --anc-shape: 30px; }
-  .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { height: 200px; }
+  .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { height: 176px; }
+  .anc-skillpage h2 small { font-size: 0.94rem; }
   .anc-skillpage__art .anc-shape { --anc-shape: 70px; left: -10px; top: -14px; }
-  .anc-skillpage__words { gap: 8px; font-size: 1rem; }
+  .anc-skillpage__words { gap: 6px; font-size: 1rem; }
   .anc-skillpage__words > h2 + p { font-size: 1.06rem; }
   .anc-over__close { right: 10px; top: 10px; }
 }

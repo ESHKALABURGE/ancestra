@@ -1,5 +1,5 @@
 // One skill on one creature, ready to show: its painting, its badge and its words.
-import { resolveSkillCardVisual, type ServerSkillMetadata } from "../ui-kit";
+import { rarityLevel, rarityName, resolveSkillCardVisual, type ServerSkillMetadata } from "../ui-kit";
 import { classOf, type OwnCreature, type OwnPart } from "./CreatureLook";
 import { resolveSkillOriginStory } from "./classLore";
 import { fullWords, shortWords, skillBadge, type SkillBadge } from "./skillFacts";
@@ -14,6 +14,8 @@ export interface CardFacts {
   art: string | null;
   classId: string;
   rare: boolean;
+  /** 1 common, 2 uncommon, 3 rare. Null while the server has only said that it is not rare. */
+  level: number | null;
   short: string;
   full: string;
   /** What the skill says in its own words. A condition, like "if it is burning", is only in here. */
@@ -28,7 +30,7 @@ export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
   const look = resolveSkillCardVisual(server, classOf(creature));
   const classId = look.classId ?? classOf(creature);
   if (!skill) {
-    return { part, name: "Unknown skill", badge: null, art: null, classId, rare: false, short: MISSING_SKILL, full: MISSING_SKILL };
+    return { part, name: "Unknown skill", badge: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
   }
   return {
     part,
@@ -37,6 +39,7 @@ export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
     art: look.artUrl ?? null,
     classId,
     rare: look.rare,
+    level: rarityLevel(look.rarity, look.rare),
     short: shortWords(skill),
     full: fullWords(skill),
     own: skill.description,
@@ -44,3 +47,6 @@ export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
     story: resolveSkillOriginStory(skill),
   };
 }
+
+/** A card's name for a label, with what its border and its corner show: "Sunfire Halo, rare, EX". */
+export const cardLabel = ({ name, level }: Pick<CardFacts, "name" | "level">, ex: boolean) => [name, rarityName(level), ex ? "EX" : null].filter(Boolean).join(", ");

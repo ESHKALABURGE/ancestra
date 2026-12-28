@@ -49,7 +49,7 @@ export const breedingScreenCss = `
 @container anc-team (max-width: 767px) {
   .anc-breed { gap: 8px; margin-top: 12px; padding: 16px 18px 24px; }
   .anc-breed__pair { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 4px 0; }
-  .anc-parent { --anc-fig: 116; gap: 0; font-size: 0.94rem; }
+  .anc-parent { --anc-fig: 106; gap: 0; font-size: 0.94rem; }
   .anc-parent > b { font-size: 1rem; }
   .anc-parent__hole { width: 112px; height: 112px; font-size: 2rem; }
   .anc-parent__bred { gap: 5px; }

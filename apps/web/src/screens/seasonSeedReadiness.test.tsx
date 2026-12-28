@@ -208,7 +208,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     const collection = renderToStaticMarkup(
       <CollectionView creatures={[creature]} shown={{ ...firstShown([creature]), classId: "thalune" }} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />,
     );
-    expect(collection).toContain('aria-label="Starlit Bough"');
+    expect(collection).toContain('aria-label="Starlit Bough, rare"');
     expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-card.png"');
     expect(collection).toContain('src="https://cdn.ancestra.test/s1/starlit-bough-part.png"');
 

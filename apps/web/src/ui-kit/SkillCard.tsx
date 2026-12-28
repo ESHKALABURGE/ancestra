@@ -12,6 +12,7 @@ import {
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
+import { Rarity, rarityLevel, rarityName } from "./Rarity";
 import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type SkillRarity } from "./skillLookup";
 
 export type PartSlot = CreaturePartSlot;
@@ -355,6 +356,7 @@ export function SkillCard({
   const resolvedClassId = resolveClassId(rootClassId, resolvedVisual?.rootClassId);
   const classMeta = CLASS_META[resolvedClassId];
   const isRare = resolvedVisual?.rare ?? false;
+  const level = rarityLevel(resolvedVisual?.rarity, isRare);
   const isPlain = skillId === "plain-attack";
   const displayName = resolvedVisual?.name || (isPlain ? "Plain Attack" : "Skill");
   const artSrc =
@@ -402,12 +404,10 @@ export function SkillCard({
 
   const cardInner = (
     <>
-      {isRare && (
+      {level !== null && (
         <>
-          <span className="anc-skill-card__rare-crest" title="Rare skill" aria-hidden="true">
-            <PixelIcon name="sparkle" scale={1} className="anc-skill-card__rare-icon" />
-          </span>
-          <span className="anc-sr-only">Rare</span>
+          <Rarity level={level} />
+          <span className="anc-sr-only">{level === 3 ? "Rare" : rarityName(level)}</span>
         </>
       )}
 

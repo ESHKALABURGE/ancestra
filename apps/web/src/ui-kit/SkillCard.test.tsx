@@ -282,14 +282,14 @@ describe("SkillCard", () => {
     expect(out).toContain("anc-skill-card--ex");
     expect(out).toContain('data-rare="true"');
     expect(out).toContain('data-ex="true"');
-    expect(out).toContain("anc-skill-card__rare-crest");
+    expect(out).toContain('class="anc-rarity" data-level="3"');
     expect(out).toContain("anc-skill-card__ex-shimmer");
     expect(out).toContain("anc-skill-card__ex-pill");
     expect(out).toContain(">EX<");
 
     const notRare = html(<SkillCard skillId="ocean-halo" name="Ocean Halo" rare={false} />);
     expect(notRare).not.toContain("anc-skill-card--rare");
-    expect(notRare).not.toContain("anc-skill-card__rare-crest");
+    expect(notRare).not.toContain("anc-rarity");
   });
 
   test("renders plain-attack with common art img and crossed-blades pixel emblem fallback", () => {

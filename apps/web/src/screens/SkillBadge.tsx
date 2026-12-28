@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { SkillMetricIcon } from "../ui-kit";
+import { Rarity, SkillMetricIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import type { BadgeShape, SkillBadge as Badge } from "./skillFacts";
 
@@ -43,12 +43,13 @@ export function SkillBadge({ badge }: { badge: Badge | null }) {
   );
 }
 
-/** A small card: the painting, the badge and the name. */
-export function MiniCard({ art, name, badge }: { art: string | null; name: string; badge: Badge | null }): ReactNode {
+/** A small card: the painting, the badge, how rare it is and the name. */
+export function MiniCard({ art, name, badge, level }: { art: string | null; name: string; badge: Badge | null; level: number | null }): ReactNode {
   return (
     <span className="anc-mini">
       {art ? <img src={art} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
       <SkillBadge badge={badge} />
+      <Rarity level={level} />
       <span className="anc-mini__name">{name}</span>
     </span>
   );
