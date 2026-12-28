@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, CreatureAvatar, PixelIcon, type CreatureSpritePart } from "../ui-kit";
+import { Badge, Button, CreatureAvatar, PixelIcon, playCapturePulse, playUiClick, type CreatureSpritePart } from "../ui-kit";
 import { resolveDefaultClassParts, useBattleScreenStyles } from "./battleScreenStyles";
 import {
   attemptWords,
@@ -65,6 +66,28 @@ export function CaptureStep({
   const me = useQuery(api.players.me);
   const attempt = useMutation(api.capture.attempt);
   const leaveRest = useMutation(api.capture.leaveRest);
+  const resolvedAttemptsRef = useRef<Map<string, boolean> | null>(null);
+
+  useEffect(() => {
+    if (!view) return;
+    if (resolvedAttemptsRef.current === null) {
+      const initial = new Map<string, boolean>();
+      for (const creature of view.creatures) {
+        if (creature.attempt) {
+          initial.set(creature.id, creature.attempt.caught);
+        }
+      }
+      resolvedAttemptsRef.current = initial;
+      return;
+    }
+    for (const creature of view.creatures) {
+      if (creature.attempt && !resolvedAttemptsRef.current.has(creature.id)) {
+        resolvedAttemptsRef.current.set(creature.id, creature.attempt.caught);
+        playCapturePulse(creature.attempt.caught);
+      }
+    }
+  }, [view]);
+
   if (!view) return <BackToTheMap sending={sending} onLeave={onLeave} />;
 
   const energy = me?.energy ?? null;
@@ -73,7 +96,10 @@ export function CaptureStep({
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const undecided = view.creatures.filter(canTry);
   const open = undecided.length > 0;
-  const tryIt = (wildId: string, boosts: number) => send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
+  const tryIt = (wildId: string, boosts: number) => {
+    playCapturePulse();
+    send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
+  };
 
   return (
     <div className="anc-cap-shrine">
@@ -233,7 +259,14 @@ export function CaptureStep({
 export function BackToTheMap({ sending, onLeave }: { sending: boolean; onLeave: () => void }) {
   return (
     <p className="anc-cap-footer">
-      <Button variant="primary" disabled={sending} onClick={onLeave}>
+      <Button
+        variant="primary"
+        disabled={sending}
+        onClick={() => {
+          playUiClick("back");
+          onLeave();
+        }}
+      >
         Back to the map
       </Button>
     </p>
