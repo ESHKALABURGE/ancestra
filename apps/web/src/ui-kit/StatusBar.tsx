@@ -101,7 +101,7 @@ export function StatusBar({
   const energyOwed = energy !== undefined && Number.isFinite(energy) && Math.trunc(energy) < 0;
   return (
     <div className={cx("anc-status", className)} role="group" aria-label="Player status">
-      <span className="anc-status__energy">
+      <span className={cx("anc-status__energy", energyOwed && "anc-status__energy--owed")}>
         <Badge tone={energyOwed ? "danger" : "energy"}>
           <PixelIcon name="energy" scale={1} />
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>

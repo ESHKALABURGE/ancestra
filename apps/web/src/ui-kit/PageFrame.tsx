@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import type { PlaceId } from "./softLook";
 
 export interface PageFrameProps {
   /** Screen name shown in the header. */
@@ -16,6 +17,8 @@ export interface PageFrameProps {
   sidebarCollapsed?: boolean;
   /** Optional handler to collapse or expand the desktop left sidebar rail. */
   onToggleSidebar?: () => void;
+  /** Where the player is in the world: its painting shows behind the page. */
+  place?: PlaceId;
   children?: ReactNode;
   className?: string;
   /** Id for the main area, so a "Skip to content" link can jump to it. */
@@ -31,6 +34,7 @@ export function PageFrame({
   fullBleed = false,
   sidebarCollapsed = false,
   onToggleSidebar,
+  place,
   children,
   className,
   mainId,
@@ -47,6 +51,7 @@ export function PageFrame({
         showNav && sidebarCollapsed && "anc-frame--sidebar-collapsed",
         className,
       )}
+      data-place={place}
       data-full-bleed={fullBleed ? "true" : undefined}
       data-sidebar-collapsed={showNav ? (sidebarCollapsed ? "true" : "false") : undefined}
     >

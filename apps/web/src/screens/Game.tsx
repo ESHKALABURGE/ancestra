@@ -18,6 +18,7 @@ import {
   useGlobalAudioWiring,
   useZoneMusic,
   type NotificationView,
+  type PlaceId,
   type RegionMusicZoneId,
 } from "../ui-kit";
 import { CoreScreenStyles } from "./coreScreenStyles";
@@ -101,6 +102,8 @@ export interface GameShellViewProps {
   me: { energy: number; resetInMs?: number; totalLevel: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
+  /** Where the player is in the world, for the painting behind the page. */
+  place?: PlaceId;
   /** Optional current timestamp in milliseconds for relative notification ages. */
   now?: number;
   onNavigate: (id: string) => void;
@@ -116,6 +119,7 @@ export function GameShellView({
   me,
   notifications,
   notificationsOpen,
+  place,
   now,
   onNavigate,
   onOpenNotifications,
@@ -155,6 +159,7 @@ export function GameShellView({
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
       fullBleed={screen === "world"}
+      place={place}
       status={{
         energy: me.energy,
         resetInMs: me.resetInMs,
@@ -277,6 +282,7 @@ export function Game({
       me={{ ...me, resetInMs }}
       notifications={notifications}
       notificationsOpen={notificationsOpen}
+      place={lastRegionZoneRef.current ?? undefined}
       now={now}
       onNavigate={handleNavigate}
       onOpenNotifications={handleToggleNotifications}

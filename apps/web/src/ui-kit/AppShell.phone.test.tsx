@@ -1,6 +1,6 @@
 // Phone pass of the app frame (#169, screens.md §3): persistent dock, World as the raised
-// centre button, compact single-line header with Energy, Total Level ("Lv N"), sound toggle,
-// guide button, bell and avatar.
+// centre button, compact single-line header with Energy, Total Level ("Lv N"), bell and avatar.
+// Sound and the guide move from the header to the Profile page on a phone (softLook.test.tsx).
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { APP_MENU, AppShell, FEATURED_DESTINATION, NavBar, StatusBar, breakpoints } from "./index";

@@ -1,5 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
+import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { LifeSkillId } from "../../../../packages/contracts/src/index.ts";
 import {
@@ -8,8 +9,10 @@ import {
   Card,
   formatCount,
   formatEnergy,
+  HowToPlayGuide,
   PixelIcon,
   ProfilePanel,
+  SoundToggleButton,
   type DisputedView,
   type ProfileView,
 } from "../ui-kit";
@@ -127,6 +130,20 @@ export interface ProfileScreenViewProps {
 /** Presentational wrapper around `ProfilePanel` for live screens and tests. */
 export function ProfileScreenView({ profile, onSignOut }: ProfileScreenViewProps) {
   return <ProfilePanel profile={profile} onSignOut={profile?.isOwn ? onSignOut : undefined} />;
+}
+
+/** Sound and the guide on a phone, where the top bar has no room for what is rarely needed. Wider screens keep them there. */
+export function PhoneTools() {
+  const [guideOpen, setGuideOpen] = useState(false);
+  return (
+    <div className="anc-phone-tools">
+      <SoundToggleButton />
+      <Button size="small" aria-haspopup="dialog" aria-expanded={guideOpen} onClick={() => setGuideOpen(true)}>
+        How to play
+      </Button>
+      {guideOpen && <HowToPlayGuide open onClose={() => setGuideOpen(false)} />}
+    </div>
+  );
 }
 
 interface ProfilePassportBannerProps {
@@ -372,6 +389,7 @@ export function ProfileScreen({
         disputed={profile.disputed}
         onBack={onBack}
       />
+      {resolvedIsOwn && <PhoneTools />}
       <ProfileScreenView profile={profile} />
       {resolvedIsOwn && (
         <Card tone="stone" className="anc-profile-gatehouse" title="Your account">
