@@ -1,7 +1,7 @@
 import file from "../content/economy.json";
 import { economySchema } from "../packages/contracts/src/index.ts";
 
-// The amounts are Jasper's and live only in content/economy.json (D-47).
+// The amounts live only in content/economy.json (D-47).
 // A file that breaks a rule stops the server from starting, so a wrong number never reaches a player.
 const economy = economySchema.parse(file);
 

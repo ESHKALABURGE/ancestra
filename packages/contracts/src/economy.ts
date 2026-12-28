@@ -3,7 +3,7 @@ import { z } from "zod";
 const price = z.number().int().positive();
 
 /**
- * content/economy.json: every XP and energy amount in the game (D-47). The amounts are Jasper's.
+ * content/economy.json: every XP and energy amount in the game (D-47).
  * Only the part the server reads is checked here. The rest of the file is let through as it is.
  */
 export const economySchema = z
