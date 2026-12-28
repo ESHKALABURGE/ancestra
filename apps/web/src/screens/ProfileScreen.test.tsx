@@ -89,6 +89,7 @@ const LIVE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 140,
+  resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
 
