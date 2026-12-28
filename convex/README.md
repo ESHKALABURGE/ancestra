@@ -122,7 +122,7 @@ When the game breaks for a player, the error page tells the server, which saves 
 
 So that a few people can try everything in minutes: energy, levels, creatures of your choice, EX, the boss, the end of the day and starting over. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
 
-**Until Season 1 they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
+**In Season 0, the days before Season 1, they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
 
 - **To switch them off on one server at once,** without new code. For the live server add `--prod`:
   ```bash
