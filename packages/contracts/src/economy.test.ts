@@ -17,6 +17,19 @@ test("a price of a whole day or more is refused, and so is one that is not a who
   for (const wrong of [0, -1, 1.5, undefined]) expect(problems(withCosts({ breedingEgg: wrong }))).toHaveLength(1);
 });
 
+test("a total level that opens something is one a player still has to reach, and can", () => {
+  const withUnlocks = (change: object) => ({ ...real, totalLevelUnlocks: { ...real.totalLevelUnlocks, ...change } });
+  const { startingTotalLevel: start, maxTotalLevel: max } = real.totalLevelUnlocks;
+  const refused = `must be above ${start}, where every player starts, and no more than ${max}`;
+  for (const name of ["breeding", "rareWildsOutsideStartRegion", "firstLockedRegion"]) {
+    for (const wrong of [start, max + 1]) expect(problems(withUnlocks({ [name]: wrong }))).toEqual([`totalLevelUnlocks.${name}: ${refused}`]);
+    expect(problems(withUnlocks({ [name]: max }))).toEqual([]);
+    expect(problems(withUnlocks({ [name]: undefined }))).toHaveLength(1);
+  }
+  // The locked region always asks for the boss as well.
+  expect(problems(withUnlocks({ firstLockedRegionRequiresBossWin: false }))).toHaveLength(1);
+});
+
 test("each capture boost has to cost more than the one before it", () => {
   expect(problems(withCosts({ captureBoosts: [15, 15, 55] }))).toEqual(["energyCosts.captureBoosts: each boost must cost more than the one before it"]);
 });

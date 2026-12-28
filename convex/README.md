@@ -32,3 +32,18 @@ A boss is saved scrambled, as `<name>.sealed.json`, so that nobody can read it b
    ```
 
 From then on the boss's tile offers the fight, and the server opens the file whenever it needs the boss. If the file does not open, or the boss inside does not fit the public limits, the tile does nothing.
+
+## Reaching a level on the test server
+
+Breeding, rare creatures and the locked region open at the total levels in `content/economy.json`, which take weeks of tasks. To try them sooner, somebody with access to the Convex project can give a player the XP. It is a command, not a button: a browser cannot call it.
+
+1. **Mark the test server, once.** Never do this on the live one (no `--prod`): without it, the command refuses to run.
+   ```bash
+   npx convex env set TEST_SERVER yes
+   ```
+2. **Raise a player to a total level**, by the name they have in the game:
+   ```bash
+   npx convex run testServer:raiseLevel '{"displayName": "Tala", "totalLevel": 40}'
+   ```
+
+It gives just enough XP, to the lowest skills first, and never lowers a level. To try losing a level, tick a task first, run the command, then remove the task. The locked region also needs a win over the region 2 boss, which this does not give.
