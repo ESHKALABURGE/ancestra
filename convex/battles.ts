@@ -28,6 +28,7 @@ import {
 import {
   makeWildGroup,
   STARTING_WILD_GROUP_SETTINGS,
+  tableOnMap,
   type EncounterTable,
   type WildCreature,
 } from "../packages/game-rules/src/encounter/wild-group.ts";
@@ -431,7 +432,7 @@ export async function startBattleOf(ctx: MutationCtx, player: Doc<"players">, fi
   const settings = (await hasUnlock(ctx, player, "rare-creatures"))
     ? STARTING_WILD_GROUP_SETTINGS
     : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
-  const group = makeWildGroup(table, classList(), settings, random.next);
+  const group = makeWildGroup(tableOnMap(table, fight.position), classList(), settings, random.next);
   await beginBattle(ctx, player, fight, { team, group, sharpness: table.sharpness, random });
   return { encounterId: fight._id };
 }

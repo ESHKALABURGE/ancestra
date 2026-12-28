@@ -4,11 +4,13 @@ import { classAndPurity, STARTING_CREATURE_STAT_SETTINGS, WANDERYN_CLASS_ID } fr
 import { PLACEHOLDER_CLASSES } from "../placeholders/placeholder-classes";
 import { PLACEHOLDER_ENCOUNTER_TABLE } from "../placeholders/placeholder-encounter-table";
 import { seededRandom } from "../random";
+import { START_MAP } from "../worldMap";
 import {
   checkEncounterTable,
   makeWildGroup,
   MOST_WILD_CREATURES,
   STARTING_WILD_GROUP_SETTINGS as settings,
+  tableOnMap,
   WILD_STYLES,
   type EncounterTable,
   type WildCreature,
@@ -447,5 +449,18 @@ describe("the placeholder table works end to end", () => {
     const fromPlaceholder = makeWildGroup(table, classes, settings, seededRandom(7));
     const fromShared = makeWildGroup(table, sharedClasses, settings, seededRandom(7));
     expect(fromShared).toEqual(fromPlaceholder);
+  });
+});
+
+describe("the first map", () => {
+  test("a group there is always one creature, and nothing else about the table changes", () => {
+    const first = tableOnMap(table, START_MAP);
+    expect(manyGroups(first).every((group) => group.length === 1)).toBe(true);
+    expect({ ...first, groupSizes: table.groupSizes }).toEqual(table);
+  });
+
+  test("every other map uses the table as it is, also the same map of another region", () => {
+    expect(tableOnMap(table, { ...START_MAP, map: { x: 0, y: 1 } })).toBe(table);
+    expect(tableOnMap(table, { ...START_MAP, region: { x: 2, y: 1 } })).toBe(table);
   });
 });

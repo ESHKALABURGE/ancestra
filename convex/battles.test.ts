@@ -16,7 +16,7 @@ import { pickWildMove, WILD_STYLES } from "../packages/game-rules/src/battle/wil
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
-import { findMap } from "../packages/game-rules/src/worldMap.ts";
+import { findMap, START_MAP } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { battleIn, UPCOMING_TURNS_SENT, type BattleView } from "./battles";
@@ -88,6 +88,8 @@ interface FightSetUp {
   table?: string;
   seed?: number;
   region?: { x: number; y: number };
+  /** The map in that region. Left out, it is one next to the first map, where a group can be more than one creature. */
+  map?: { x: number; y: number };
   name?: string;
 }
 
@@ -109,7 +111,7 @@ async function stepIntoAFight(t: Game, person: Person, name: string, setUp: Figh
       teamIds,
       encounterRef: setUp.table ?? fight.encounterRef,
       seed: setUp.seed ?? fight.seed,
-      position: { ...fight.position, region: setUp.region ?? fight.position.region },
+      position: { ...fight.position, region: setUp.region ?? fight.position.region, map: setUp.map ?? { x: 0, y: 1 } },
     });
     return fight._id;
   });
@@ -416,6 +418,17 @@ test("a wild creature carries a rare skill only for a player with the level, rea
     expect(await wildOf(fight)).toEqual(expected);
   }
   expect(JSON.stringify(groupOf(seed, 0))).not.toContain(RARE);
+});
+
+test("on the first map a wild group is always one creature, and one map further it is what the table says", async () => {
+  const wildOn = async (map: { x: number; y: number }) => {
+    const fight = await inAFight({ map, table: TEST_TABLE_IDS.threeHunters });
+    await fight.person.mutation(api.battles.start, {});
+    const [battle] = await fight.t.run((ctx) => ctx.db.query("battles").collect());
+    return battle.wild.length;
+  };
+  expect(await wildOn(START_MAP.map)).toBe(1);
+  expect(await wildOn({ x: 0, y: 1 })).toBe(3);
 });
 
 test("the same seed and the same choices give the same fight, and another seed gives another", async () => {

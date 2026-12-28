@@ -114,7 +114,8 @@ async function inAFight(setUp: FightSetUp = {}, t: Game = emptyGame()) {
   const encounterId = await t.run(async (ctx) => {
     const fights = await ctx.db.query("encounters").collect();
     const fight = fights.find((one) => one.playerId === _id && !one.outcome)!;
-    await ctx.db.patch(fight._id, { encounterRef: setUp.table ?? DISCOVERY_TABLE_IDS.plain, seed: setUp.seed ?? 7 });
+    // One map next to the first one, where a group can be more than one creature (battle.md 2.5).
+    await ctx.db.patch(fight._id, { position: { ...fight.position, map: { x: 0, y: 1 } }, encounterRef: setUp.table ?? DISCOVERY_TABLE_IDS.plain, seed: setUp.seed ?? 7 });
     return fight._id;
   });
   const player = () => playerOf(t, name);
