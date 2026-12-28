@@ -414,7 +414,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(html).toContain('src="https://cdn.ancestra.test/s1/pvp-nova-part.png"');
     // Active PvP fights render mode="battle" cards and never show origin stories (#501, #538).
     expect(html).not.toContain("A rare Season 1 Colosseum technique.");
-    expect(html).toContain("anc-pm-figure__pip--briaroth");
     expect(html).not.toContain("\u2014");
   });
 
@@ -581,7 +580,6 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(pvpHtml).toContain(`src="${hiddenRareCrownPartUrl}"`);
     expect(pvpHtml).toContain(`src="${hiddenRareTailPartUrl}"`);
     expect(pvpHtml.match(/data-mystery="true"/g)).toHaveLength(2);
-    expect(pvpHtml.match(/anc-pm-figure__pip--mystery/g)).toHaveLength(2);
     expect(pvpHtml).toContain("Crown: ?");
     expect(pvpHtml).toContain("Arms: ?");
     expect(pvpHtml).not.toContain("s1-pvp-secret-arms");

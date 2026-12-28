@@ -1285,16 +1285,10 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
     expect(oppTurnOscs.some((o) => o.frequency.calls.some((c) => c.value === 740))).toBe(false);
 
     // 5. Inspecting opponent fighter fires velvety mystery inspect chime
-    const oppHitBtn = findElement(
-      matchTree,
-      (el) =>
-        el.type === "button" &&
-        typeof (el.props as { "aria-label"?: string })["aria-label"] === "string" &&
-        (el.props as { "aria-label": string })["aria-label"].includes("Inspect Bea's Birch"),
-    );
-    expect(oppHitBtn).toBeDefined();
+    const arena = findElement(matchTree, (el) => el.type === Arena)!.props as ArenaProps;
+    expect(arena.creatures.find(({ id }) => id === "b1")?.side).toBe("wild");
     const beforeOppInspect = ctx.oscillators.length;
-    (oppHitBtn!.props as { onClick: () => void }).onClick();
+    arena.onFighter("b1");
     const oppInspectFreqs = ctx.oscillators
       .slice(beforeOppInspect)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));

@@ -113,6 +113,20 @@ export const fightScreenCss = `
 .anc-b-log__sheet li { padding: 6px 0; }
 .anc-b-log__sheet li + li { box-shadow: inset 0 1.5px 0 var(--anc-line); }
 
+/* ---------- against another player: the clock, giving up ---------- */
+.anc-b-met__crown--pvp { background: radial-gradient(circle at 40% 28%, #3F6B78, #14262E 72%); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 0 0 4px #D9A13F, 0 0 0 7px var(--anc-rim-dark), 0 0 30px rgba(120, 200, 220, 0.6); }
+.anc-b-clock { position: absolute; z-index: 24; left: 50%; top: 92px; display: grid; place-items: center; width: 78px; height: 78px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 40% 28%, #5B4632, #1D120A 72%) padding-box, conic-gradient(#3A281A calc(100% - var(--anc-left)), #FFD35A 0) border-box; border: 7px solid transparent; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 0 0 3px var(--anc-rim-dark), 0 6px 12px rgba(0, 0, 0, 0.5); color: #FFE9B0; pointer-events: none; }
+.anc-b-clock b { font: 800 1.7rem/1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
+.anc-b-clock[data-urgent] { background: radial-gradient(circle at 40% 28%, #7D2A1C, #2B0B06 72%) padding-box, conic-gradient(#3A281A calc(100% - var(--anc-left)), #FF7A55 0) border-box; color: var(--anc-color-white); }
+.anc-b-missed { position: absolute; z-index: 24; left: 50%; top: 180px; margin: 0; padding: 4px 16px; transform: translateX(-50%); border-radius: 18px; background: rgba(28, 16, 9, 0.82); color: #FFCF9E; font-size: 0.94rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.anc-b-deck--waiting .anc-b-hand .anc-slot__card, .anc-b-deck--waiting .anc-b-hand .anc-mini { filter: brightness(0.55) saturate(0.7); }
+.anc-b-deck--waiting .anc-b-say { position: absolute; bottom: 100%; width: auto; height: auto; margin-bottom: 14px; padding: 8px 26px; overflow: visible; clip-path: none; border-radius: 99px; background: rgba(28, 16, 9, 0.86); box-shadow: 0 0 0 2px var(--anc-rim-gold); }
+.anc-b-shell--going .anc-b-run:has(.anc-ask) { z-index: 40; }
+.anc-b-shell--going .anc-b-run .anc-ask { position: absolute; right: 0; top: 0; width: 440px; padding: 20px; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark), 0 16px 30px rgba(0, 0, 0, 0.6); }
+.anc-b-met .anc-b-run .anc-ask { grid-column: 1 / -1; background: var(--anc-grain), var(--anc-color-parchment-light); background-blend-mode: multiply; box-shadow: 0 0 0 4px var(--anc-rim), 0 0 0 6px var(--anc-rim-dark); }
+.anc-b-met .anc-b-run .anc-ask .anc-button { height: auto; min-height: 50px; font-size: 1.06rem; }
+.anc-b-met__choices:has(.anc-ask) { grid-template-columns: 520px; justify-items: center; }
+
 /* ---------- a closer look at one creature ---------- */
 .anc-b-look { max-width: 1120px; padding: 26px 36px 32px; }
 .anc-b-look header { --anc-face: 84; display: flex; align-items: center; gap: 20px; }
@@ -271,6 +285,13 @@ export const fightScreenCss = `
   .anc-b-hand .anc-slot:nth-child(3n + 1) .anc-shape { left: -5px; }
   .anc-b-wait { top: 40%; width: 58px; height: 58px; font-size: 0.75rem; }
   .anc-b-wait > b { font-size: 1.25rem; }
+
+  .anc-b-clock { top: calc(72px + env(safe-area-inset-top, 0px)); width: 58px; height: 58px; border-width: 5px; }
+  .anc-b-clock b { font-size: 1.25rem; }
+  .anc-b-missed { top: calc(133px + env(safe-area-inset-top, 0px)); padding: 1px 10px; font-size: 0.8rem; }
+  .anc-b-deck--waiting .anc-b-say { position: static; height: 62px; }
+  .anc-b-shell--going .anc-b-run .anc-ask { position: fixed; left: 12px; right: 12px; top: calc(66px + env(safe-area-inset-top, 0px)); width: auto; }
+  .anc-b-met__choices:has(.anc-ask) { grid-template-columns: minmax(0, 1fr); }
 
   .anc-b-look { padding: 16px 16px 18px; }
   .anc-b-look header { --anc-face: 58; gap: 14px; padding-right: 50px; }

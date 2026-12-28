@@ -25,7 +25,7 @@ import {
 import { cx } from "../ui-kit/cx";
 import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
-import { battleNames, BOSS_WORD, effectOnCreature, effectsOnCreature, eventSentence, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
+import { BOSS_WORD, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
@@ -162,7 +162,7 @@ function HealthBar({ name, health, fullHealth }: { name: string; health: number;
 const skillsInWords = (creature: Fighter) =>
   creature.skills
     .map((card) => {
-      if (!isHidden(card)) return skillCardWords(card, PART_NAMES);
+      if (!isHidden(card)) return `${skillCardWords(card, PART_NAMES)}${card.waitTurns ? ` Waiting, ${turnsLeft(card.waitTurns)} left.` : ""}`;
       return card.part === null ? "?" : skillCardWords({ hidden: true, part: card.part }, PART_NAMES);
     })
     .join(" ");
@@ -282,7 +282,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     </span>
                     {boss && <PixelIcon name="crown" scale={2} className="anc-b-plate__crown" />}{" "}
                     <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} /> <Effects effects={creature.effects} />{" "}
-                    {side === "wild" && creature.skills.length > 0 && <span className="anc-sr-only">{skillsInWords(creature)}</span>}
+                    {(side === "wild" || creature.id !== turnId) && creature.skills.length > 0 && <span className="anc-sr-only">{skillsInWords(creature)}</span>}
                   </div>
                   <button
                     type="button"
@@ -384,6 +384,7 @@ export function Hand({
   picked,
   disabled,
   onPress,
+  waitingFor,
 }: {
   actor: Pick<Fighter, "id" | "classId" | "name" | "className">;
   actorName: string;
@@ -392,11 +393,17 @@ export function Hand({
   picked: string | null;
   disabled: boolean;
   onPress: (move: MoveToShow) => void;
+  /** Somebody else is choosing. The cards then belong to the creature that comes next, to plan with. */
+  waitingFor?: string;
 }) {
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
   return (
-    <section className="anc-b-deck" aria-label={`${actorName}'s turn`} data-command-dock={actor.id}>
+    <section
+      className={cx("anc-b-deck", waitingFor !== undefined && "anc-b-deck--waiting")}
+      aria-label={waitingFor === undefined ? `${actorName}'s turn` : `Waiting for ${waitingFor}`}
+      data-command-dock={actor.id}
+    >
       {reading ? (
         <div className="anc-b-say anc-b-say--picked" role="status">
           <h2>{reading.card.name}</h2>{" "}
@@ -409,7 +416,8 @@ export function Hand({
         </div>
       ) : (
         <div className="anc-b-say">
-          <h2>{shortName(actor)}&apos;s turn</h2> <p>Choose a move.</p>
+          <h2>{waitingFor === undefined ? `${shortName(actor)}'s turn` : `Waiting for ${waitingFor}`}</h2>{" "}
+          <p>{waitingFor === undefined ? "Choose a move." : `${shortName(actor)} is your next one.`}</p>
         </div>
       )}
       <div className="anc-b-hand anc-b-card-hand" role="group" aria-label="Moves" data-picked={reading ? true : undefined}>
@@ -424,7 +432,7 @@ export function Hand({
               aria-pressed={skill.skillId === picked}
               aria-label={[
                 `${skill.name}${rarityName(card.level) ? `, ${rarityName(card.level)}` : ""}${skill.ex ? ", EX" : ""}.`,
-                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.${waitingWords(choice)}`,
+                `${skillPhrase(skill.effects)}. Target: ${TARGET_WORDS[skill.target]}.${waitingFor === undefined || waitTurns > 0 ? waitingWords(choice) : ""}`,
                 card.own,
               ]
                 .filter(Boolean)
@@ -433,7 +441,7 @@ export function Hand({
               onClick={() => move && onPress(move)}
             >
               <CardFaces card={card}>
-                {!move && (
+                {!move && (waitingFor === undefined || waitTurns > 0) && (
                   <span className="anc-b-wait" aria-hidden="true">
                     {waitTurns > 0 ? (
                       <>
@@ -495,7 +503,7 @@ export function Inspector({
               isHidden(card) ? (
                 <li key={card.part ?? index} className="anc-slot">
                   <span className="anc-slot__card">
-                    <MysteryBattleCard partSlot={card.part ?? undefined} size="inspector" />
+                    <MysteryBattleCard partSlot={card.part ?? undefined} badgeText="Hidden" size="inspector" />
                   </span>
                   <span className="anc-slot__mini">
                     <MiniCard art={null} name={card.part ? PART_NAMES[card.part] : "?"} badge={null} level={null} />
@@ -527,22 +535,24 @@ export function Inspector({
 /* ---------- what happened ---------- */
 
 export function FightLog({
-  events,
+  lines,
   from,
-  names,
+  nothing = "Nothing yet.",
   open,
   onOpen,
 }: {
-  events: readonly BattleEvent[];
+  /** What happened, a sentence each. */
+  lines: readonly string[];
   from: number;
-  names: ReturnType<typeof battleNames>;
+  /** What it says when nothing did. */
+  nothing?: string;
   open: boolean;
   onOpen: (open: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (open && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [open, events.length]);
+  }, [open, lines.length]);
   return (
     <div className="anc-b-log" data-log-drawer="true" data-log-open={open}>
       <button
@@ -561,12 +571,12 @@ export function FightLog({
       <div className="anc-pn anc-b-log__sheet" hidden={!open}>
         <h3 className="anc-orn">What happened</h3>
         <div ref={list}>
-          {events.length === 0 ? (
-            <p>Nothing yet.</p>
+          {lines.length === 0 ? (
+            <p>{nothing}</p>
           ) : (
             <ol start={from + 1}>
-              {events.map((event, place) => (
-                <li key={from + place}>{eventSentence(event, names)}</li>
+              {lines.map((line, place) => (
+                <li key={from + place}>{line}</li>
               ))}
             </ol>
           )}

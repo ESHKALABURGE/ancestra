@@ -31,7 +31,7 @@ import {
 } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveBattleBackdrop, resolveBattleCreatureParts, resolveSkillVfxMeta, type BattleBackdrop } from "./battleScreenStyles";
-import { battleNames, entryCostWords, exAwardSentence, resultWords, runAwayWords, tidy } from "./battleWords";
+import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWords, runAwayWords, tidy } from "./battleWords";
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
@@ -621,7 +621,7 @@ export function BattleScreen({
         <Hand actor={actor} actorName={names.creature(actor.id)} choices={handOf(actor, turn.moves)} picked={picked} disabled={sending} onPress={press} />
       )}
       {runAwayChoice}
-      <FightLog events={view.events} from={view.eventsFrom} names={names} open={logOpen} onOpen={setLogOpen} />
+      <FightLog lines={view.events.map((event) => eventSentence(event, names))} from={view.eventsFrom} open={logOpen} onOpen={setLogOpen} />
       {inspected && (
         <Inspector
           creature={inspected}

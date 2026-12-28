@@ -1261,18 +1261,17 @@ html, body {
 .anc-creature__sparkle::after {
   content: "";
   position: absolute;
-  width: 4px;
-  height: 4px;
-  background: var(--anc-color-ex-gleam);
-  box-shadow:
-    4px 0 0 var(--anc-color-white),
-    -4px 0 0 var(--anc-color-white),
-    0 4px 0 var(--anc-color-white),
-    0 -4px 0 var(--anc-color-white);
-  animation: anc-ex-sparkle-pop 1.1s steps(4) infinite;
+  width: 15%;
+  aspect-ratio: 1;
+  /* A soft glint of light, not a drawn plus: the creatures are painted. */
+  background:
+    radial-gradient(closest-side, rgba(255, 246, 214, 0.95), rgba(255, 211, 90, 0.4) 34%, transparent 62%),
+    radial-gradient(50% 5% at 50% 50%, rgba(255, 246, 214, 0.9), transparent),
+    radial-gradient(5% 50% at 50% 50%, rgba(255, 246, 214, 0.9), transparent);
+  animation: anc-ex-sparkle-pop 2.6s ease-in-out infinite;
 }
 .anc-creature__sparkle::before { top: 22%; left: 26%; }
-.anc-creature__sparkle::after { top: 44%; right: 22%; animation-delay: 0.55s; }
+.anc-creature__sparkle::after { top: 44%; right: 22%; animation-delay: 1.3s; }
 
 .anc-creature-sprite {
   position: relative;
@@ -1351,10 +1350,8 @@ html, body {
   }
 }
 @keyframes anc-ex-sparkle-pop {
-  0% { transform: scale(0.5); opacity: 0; }
-  35% { transform: scale(1); opacity: 1; }
-  75% { transform: scale(1); opacity: 0.85; }
-  100% { transform: scale(0.5); opacity: 0; }
+  0%, 60%, 100% { transform: scale(0.4); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
 }
 
 .anc-creature-avatar {

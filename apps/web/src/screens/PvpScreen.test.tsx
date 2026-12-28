@@ -129,7 +129,7 @@ test("the destination draws the match once the draft is complete", () => {
 
 test("the destination draws a finished match, or a forfeited draft, with a way back to the lobby", () => {
   serverSays({ ...NOTHING, match: matchOver() });
-  expect(words()).toContain("Your match against Bea is over");
+  expect(page()).toContain('aria-label="Your match against Bea is over"');
   expect(pressable(page())).toEqual(["Back to the lobby"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");

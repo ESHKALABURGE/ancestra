@@ -9,6 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { fightScreenCss } from "./fightScreenStyles";
+import { heard, heardButtons } from "./fightTestKit";
 import { AppShell, MIN_TAP_TARGET, breakpoints } from "../ui-kit";
 import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
@@ -108,10 +110,8 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
     expect(shortPhoneCss).not.toBe("");
   });
 
-  test("preserves desktop floating transparent card dock and zero em dashes or game-rule imports", () => {
+  test("has zero em dashes and no game-rule imports", () => {
     expect(pvpScreenCss).not.toContain("\u2014");
-    expect(pvpScreenCss).toContain("background: transparent;");
-    expect(pvpScreenCss).toContain("backdrop-filter: blur(6px);");
 
     const dir = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(dir, "pvpScreenStyles.ts"), "utf8");
@@ -129,18 +129,6 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
     expect(shell).toContain("env(safe-area-inset-bottom");
 
     expect(rule(phoneCss, ".anc-pvp-shell .anc-pvp-shell")).toContain("padding-bottom: 0");
-
-    const dockWrap = rule(phoneCss, ".anc-pm-dock-wrap");
-    expect(dockWrap).toContain("var(--anc-tap) / 2");
-    expect(dockWrap).toContain("env(safe-area-inset-bottom");
-
-    const focusDock = rule(phoneCss, ".anc-frame--focus .anc-pm-dock-wrap");
-    expect(focusDock).toContain("env(safe-area-inset-bottom");
-    expect(focusDock).not.toContain("var(--anc-tap) / 2");
-
-    expect(rule(phoneCss, ".anc-pm-shell--not-started")).toContain("var(--anc-tap) / 2");
-    expect(rule(phoneCss, ".anc-frame__main:has(.anc-pm-shell--ended)")).toContain("var(--anc-tap) / 2");
-    expect(rule(phoneCss, ".anc-pm-inspector-backdrop")).toContain("var(--anc-tap) / 2");
   });
 
   test("enforces >= 44px tap targets and touch-action: manipulation on every PvP action control", () => {
@@ -152,16 +140,6 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
       ".anc-pvp-form .anc-pvp-actions .anc-button",
       ".anc-pvp-forfeit-row .anc-button",
       ".anc-pvp-draft-creature__head .anc-button",
-      ".anc-pm-ready-card .anc-pvp-actions .anc-button",
-      ".anc-pm-shell--ended .anc-pvp-actions .anc-button",
-      ".anc-pm-log-trigger",
-      ".anc-pm-log-popover__close",
-      ".anc-pm-figure__hit",
-      ".anc-pm-inspector__close",
-      ".anc-pm-forfeit .anc-button",
-      ".anc-pm-dock-skill-card",
-      ".anc-pm-target-chip .anc-button",
-      ".anc-pm-target-grid > .anc-button",
     ];
     for (const selector of tapSelectors) {
       const body = rule(phoneCss, selector);
@@ -292,61 +270,13 @@ describe("Screen 2: PvP Team Draft / Ban-Pick Grid on phone", () => {
 });
 
 describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log drawer on phone", () => {
-  test("fits 1v1, 2v2, and 3v3 cel-shaded fighters side-by-side without clipping or desktop translate drift", () => {
-    expect(rule(phoneCss, ".anc-pm-arena")).toContain("overflow-x: hidden");
-    expect(rule(phoneCss, ".anc-pm-arena__field")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-pm-formation__label")).toContain("position: static");
-
-    const slots = rule(
-      phoneCss,
-      ".anc-pm-formation__slots,\n  .anc-pm-formation__slots--n1,\n  .anc-pm-formation__slots--n2,\n  .anc-pm-formation__slots--n3",
-    );
-    expect(slots).toContain("display: flex");
-    expect(slots).toContain("flex-direction: column");
-
-    const figureReset = rule(phoneCss, ".anc-pm-formation__slots .anc-pm-figure");
-    expect(figureReset).toContain("transform: none");
-    expect(figureReset).toContain("max-width: 100%");
-
-    // Adaptive cel-shaded fighter sizing per team size + smooth rendering + fluid atan2 scaling.
-    expect(rule(phoneCss, ".anc-pm-formation__slots--n1 .anc-pm-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-pm-formation__slots--n2 .anc-pm-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-pm-formation__slots--n3 .anc-pm-figure__sprite-wrap")).toContain("--anc-fighter-size:");
-    expect(rule(phoneCss, ".anc-pm-figure__sprite")).toContain("image-rendering: auto");
-    expect(phoneCss).toContain("transform: scale(tan(atan2(var(--anc-fighter-size), 96px)))");
-
-    // Single-line truncated fighter nameplates keep 3v3 vertical budget tight.
-    expect(rule(phoneCss, ".anc-pm-figure__head strong")).toContain("text-overflow: ellipsis");
-
-    // Ultra-short phone safety valve prevents unreachable arena clipping.
-    expect(rule(shortPhoneCss, ".anc-pm-arena")).toContain("overflow-y: auto");
-  });
-
-  test("configures swipeable card hand with peek width, 2-column target picker, stacked forfeit confirm, and bounded log drawer", () => {
-    const hand = rule(phoneCss, ".anc-pm-card-hand");
-    expect(hand).toContain("display: flex");
-    expect(hand).toContain("overflow-x: auto");
-    expect(hand).toContain("scroll-snap-type: x proximity");
-    expect(hand).toContain("touch-action: manipulation");
-
-    const slot = rule(phoneCss, ".anc-pm-card-slot");
-    expect(slot).toContain("flex: 0 0 clamp(104px, 28.5vw, 132px)");
-    expect(slot).toContain("scroll-snap-align: start");
-
-    const targetGrid = rule(phoneCss, ".anc-pm-target-grid");
-    expect(targetGrid).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
-    expect(rule(phoneCss, ".anc-pm-target-grid > .anc-button:last-child:nth-child(odd)")).toContain("grid-column: 1 / -1");
-
-    // Confirming "Give up" stacks forfeit confirmation below the HUD so the turn timer is never crushed at 375px.
-    const forfeitConfirm = rule(phoneCss, '.anc-pm-dock:has(.anc-pm-forfeit [role="alert"])');
-    expect(forfeitConfirm).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(forfeitConfirm).toContain('"forfeit"');
-
-    // Battle log drawer stays within mobile viewport with touch-friendly scroll and 44px controls.
-    const logPopover = rule(phoneCss, ".anc-pm-log-popover");
-    expect(logPopover).toContain("calc(100vw - 12px)");
-    expect(rule(phoneCss, ".anc-pm-log-scroll")).toContain("overscroll-behavior: contain");
-    expect(rule(phoneCss, ".anc-pm-inspector__grid")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  test("the clock, giving up and the cards of the next creature have their place on a phone", () => {
+    // The stage, the six cards and their sizes are the ones of every fight: BattleCaptureCollection.phone.test.tsx.
+    const phone = mediaBlock(fightScreenCss, PHONE_QUERY);
+    expect(rule(phone, ".anc-b-clock")).toContain("env(safe-area-inset-top");
+    expect(rule(phone, ".anc-b-missed")).toContain("env(safe-area-inset-top");
+    expect(rule(phone, ".anc-b-shell--going .anc-b-run .anc-ask")).toContain("left: 12px; right: 12px;");
+    expect(rule(phone, ".anc-b-deck--waiting .anc-b-say")).toContain("position: static");
   });
 
   test("renders 3v3 active turn, target picker, opponent waiting turn, skill inspector, ready card, and ended match cleanly", () => {
@@ -378,40 +308,35 @@ describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log d
         <PvpMatch view={match3v3} now={NOW} />
       </AppShell>,
     );
-    expect(activeHtml).toContain("anc-pm-formation__slots--n3");
-    expect(activeHtml).toContain("anc-pm-card-hand");
-    expect(activeHtml).toContain("anc-pm-dock-skill-card");
-    expect(activeHtml).toContain("anc-pm-clock-track");
-    expect(activeHtml).toContain("anc-pm-log-trigger");
-    expect(activeHtml).toContain("Log (1)");
+    expect(activeHtml.replace(/<style[\s\S]*?<\/style>/g, "").match(/data-team-size="3"/g)).toHaveLength(2);
+    expect(activeHtml).toContain('data-command-dock="a1"');
+    expect(activeHtml).toContain("anc-b-clock");
+    expect(heardButtons(activeHtml).map(({ label }) => label)).toEqual(expect.arrayContaining(["What happened", "Give up"]));
     expect(renderToStaticMarkup(<PvpMatch view={match3v3} now={NOW} />)).not.toContain("\u2014");
 
     const targetingHtml = renderToStaticMarkup(
       <PvpMatch view={match3v3} now={NOW} startWith={{ creatureId: "a1", skillId: LASH.skillId }} />,
     );
-    expect(targetingHtml).toContain('data-pvp-target-panel="true"');
-    expect(targetingHtml).toContain("anc-pm-target-grid");
-    expect(targetingHtml).toContain("Choose another move");
+    expect(heardButtons(targetingHtml).filter(({ label }) => label.startsWith("Target "))).toHaveLength(3);
+    expect(heard(targetingHtml)).toContain("Choose an enemy.");
     expect(targetingHtml).not.toContain("\u2014");
 
     const inspectorHtml = renderToStaticMarkup(<PvpMatch view={match3v3} now={NOW} initialInspectedId="b1" />);
-    expect(inspectorHtml).toContain('data-pvp-inspector="opponent"');
-    expect(inspectorHtml).toContain("anc-pm-inspector__grid");
+    expect(inspectorHtml).toContain('data-inspector="enemy"');
     expect(inspectorHtml).toContain("anc-skill-card--mystery");
     expect(inspectorHtml).not.toContain("\u2014");
 
     const waitingHtml = renderToStaticMarkup(<PvpMatch view={matchOnTheirTurn()} now={NOW} />);
-    expect(waitingHtml).toContain('data-pvp-waiting-banner="true"');
+    expect(heard(waitingHtml)).toContain("Waiting for Bea");
     expect(waitingHtml).not.toContain("\u2014");
 
     const readyHtml = renderToStaticMarkup(<PvpMatch view={MATCH_NOT_STARTED} now={NOW} />);
-    expect(readyHtml).toContain("anc-pm-ready-card");
+    expect(readyHtml).toContain("anc-b-shell--met");
     expect(readyHtml).toContain("Start the match");
     expect(readyHtml).not.toContain("\u2014");
 
     const endedHtml = renderToStaticMarkup(<PvpMatch view={matchOver()} now={NOW} onLeave={() => {}} />);
-    expect(endedHtml).toContain('data-pvp-ended="true"');
-    expect(endedHtml).toContain("anc-pm-ended-stage");
+    expect(endedHtml).toContain('data-result="win"');
     expect(endedHtml).toContain("Back to the lobby");
     expect(endedHtml).not.toContain("\u2014");
   });
