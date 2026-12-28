@@ -1,4 +1,6 @@
-import { TILE_TYPES, tileAt, WORLD_SIZE, type Cell, type Region, type WorldMap } from "../packages/contracts/src/index.ts";
+import { TILE_TYPES, tileAt, WORLD_SIZE, type Cell, type Position, type Region, type WorldMap } from "../packages/contracts/src/index.ts";
+import { DIRECTIONS, takeStep } from "../packages/game-rules/src/walking.ts";
+import { findMap, findRegion, mapKey, sameCell, START_MAP } from "../packages/game-rules/src/worldMap.ts";
 
 /** The rules every map obeys (docs/design/world.md section 6.3), told in plain words. */
 
@@ -34,7 +36,7 @@ export function drawingProblems(data: unknown): string[] {
   });
 }
 
-/** Rules 2 and 3: you can stand on the entrance and the boss's tile, and walk from the entrance to everywhere else. */
+/** Rules 2 and 3: you can stand on every entrance and the boss's tile, and walk from the main entrance to everywhere else. */
 export function mapProblems(map: WorldMap): string[] {
   const problems: string[] = [];
   const mustStand = (what: string, cell: Cell) => {
@@ -42,6 +44,7 @@ export function mapProblems(map: WorldMap): string[] {
     if (!walk) problems.push(`${mapName(map)}: ${what} is on ${tileName(cell)}, which is ${label.toLowerCase()} and cannot be walked on`);
   };
   mustStand("the entrance", map.entrance);
+  for (const cell of map.sideEntrances) mustStand("a side entrance", cell);
   if (map.boss) mustStand("the boss", map.boss.tile);
   if (!canWalk(map, map.entrance)) return problems;
 
@@ -97,4 +100,37 @@ export function crossingProblems(regions: { path: string; data: Region }[]): str
       );
     }),
   );
+}
+
+/**
+ * Rule 5: nobody can walk from the start to another region without a single step that could start a fight. It takes
+ * real steps with the dice always at 0, so every step that can start a fight does, and only follows the others.
+ */
+export function safePathProblems(regions: { path: string; data: Region }[]): string[] {
+  const world = regions.map(({ data }) => data);
+  if (!findRegion(world, START_MAP.region)) return [];
+  const pathOf = ({ region }: Position) => regions.find(({ data }) => sameCell(data.cell, region))!.path;
+  const rules = { world, isOpen: () => true, settings: { stepEnergy: 0, quietMovesAfterFight: 0, runAwayEnergy: 0 } };
+
+  const key = (at: Position) => `${mapKey(at)}/${at.tile.x},${at.tile.y}`;
+  const start: Position = { ...START_MAP, tile: findMap(world, START_MAP).entrance };
+  const reached = new Set([key(start)]);
+  const queue = [start];
+  const problems = new Map<string, string>();
+  for (const at of queue) {
+    for (const direction of DIRECTIONS) {
+      const step = takeStep({ position: at, energy: 0, quietMovesLeft: 0 }, direction, rules, () => 0);
+      if (!step.ok) continue;
+      const next = step.walker.position;
+      if (!sameCell(next.region, at.region)) {
+        const to = pathOf(next);
+        const place = `map ${at.map.x},${at.map.y}: ${tileName(at.tile)}`;
+        if (!problems.has(to)) problems.set(to, `${pathOf(at)}: ${place} leads into ${to}, and can be reached from the start with no risk of a fight`);
+      } else if (step.encounterRef === null && !reached.has(key(next))) {
+        reached.add(key(next));
+        queue.push(next);
+      }
+    }
+  }
+  return [...problems.values()];
 }

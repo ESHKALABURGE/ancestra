@@ -7,10 +7,11 @@ import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { BattleView } from "./battles";
-import { STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
+import { BREEDING_ENERGY_COST } from "./breedingSettings";
 import { TEST_CLASSES } from "./test.classes";
 import { TEST_ENCOUNTER_TABLES, TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
+import { UNLOCKS } from "./standIns";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel } from "./test.setup";
 
 // EX progress on the server (card #59, docs/design/breeding-ex.md section 2). The rule itself has its own tests in
 // packages/game-rules/src/ex/. These play real fights on the server and look at what is saved and what is sent.
@@ -436,11 +437,12 @@ test("a bred creature and a captured creature start with no EX and can earn it",
   const t = emptyGame();
   const person = await newPlayer(t, "tala");
   const { _id: playerId } = await playerOf(t, "tala");
+  await setTotalLevel(t, "tala", UNLOCKS.breeding.level);
 
   // Two parents with EX genes breed for real. The offspring starts with none (breeding-ex.md 1.3).
   const parent = await give(t, "tala", nearlyAllEx("red", { tail: 40 }));
   const otherParent = await give(t, "tala", nearlyAllEx("blue", {}));
-  await t.run((ctx) => ctx.db.patch(playerId, { energy: STAND_IN_BREEDING_ENERGY_COST }));
+  await t.run((ctx) => ctx.db.patch(playerId, { energy: BREEDING_ENERGY_COST }));
   const egg = await person.mutation(api.breeding.start, { firstId: parent, secondId: otherParent });
   vi.setSystemTime(egg.hatchesAt + 60 * 1000);
   const { creatureId: bred } = await person.mutation(api.breeding.collect, { eggId: egg.eggId });

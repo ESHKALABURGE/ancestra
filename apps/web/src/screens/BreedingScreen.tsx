@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Badge, Button, Card } from "../ui-kit";
 import { ORIGIN_NAMES } from "./CollectionScreen";
-import { durationWords, hasHatched, hatchWords, HOUR_MS } from "./hatchTime";
+import { creatureName } from "./creatureName";
+import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords } from "./hatchTime";
 import { useAction } from "./useAction";
 
 type View = NonNullable<FunctionReturnType<typeof api.breeding.nests>>;
@@ -23,10 +24,7 @@ export const NEEDS_TWO = "You need two creatures to breed.";
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** What a creature is called on this page: its class, or "Creature" while its class cannot be worked out. */
-const UNNAMED = "Creature";
-const nameOf = (creature: Creature) => (creature.readable ? creature.className : UNNAMED);
-const parentName = (parent: Egg["parents"][number]) => `${parent.className ?? UNNAMED}${parent.released ? " (released)" : ""}`;
+const parentName = (parent: Egg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
 
 /**
  * The picks after a creature's button is pressed: without it if it was picked, with it last if there was room.
@@ -65,8 +63,8 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
   const creatures = useQuery(api.creatures.list);
   const me = useQuery(api.players.me);
   const [picks, setPicks] = useState(startWith);
-  // A creature that has left the collection since it was picked is no longer a pick.
-  const picked = picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
+  // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
+  const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
   const [firstId, secondId] = picked;
   const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
   const startBreeding = useMutation(api.breeding.start);
@@ -108,8 +106,9 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
             <strong>Nest {nest}:</strong>{" "}
             {egg ? (
               <>
-                Egg from {parentName(egg.parents[0])} and {parentName(egg.parents[1])}. {hatchWords(egg.hatchesAt, now)}.{" "}
-                {hasHatched(egg.hatchesAt, now) && (
+                Egg from {parentName(egg.parents[0])} and {parentName(egg.parents[1])}.{" "}
+                {egg.pausedWithLeft === null ? hatchWords(egg.hatchesAt, now) : pausedWords(egg.pausedWithLeft)}. {egg.pausedReason}{" "}
+                {egg.pausedWithLeft === null && hasHatched(egg.hatchesAt, now) && (
                   <Button variant="primary" size="small" disabled={sending} aria-label={`Collect the egg in nest ${nest}`} onClick={() => collect(egg)}>
                     Collect
                   </Button>
@@ -122,11 +121,16 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
         ))}
       </Card>
       <Card title="Your pair">
-        {parents.length === 0 && <p>Pick two creatures below to breed them.</p>}
-        {parents.length === 1 && <p>First parent: {nameOf(parents[0])}. Pick one more below.</p>}
+        {view.locked && (
+          <p>
+            {view.locked} Your total level is {me.totalLevel}.
+          </p>
+        )}
+        {!view.locked && parents.length === 0 && <p>Pick two creatures below to breed them.</p>}
+        {parents.length === 1 && <p>First parent: {creatureName(parents[0])}. Pick one more below.</p>}
         {parents.length === PARENTS && (
           <p>
-            Parents: {nameOf(parents[0])} and {nameOf(parents[1])}.
+            Parents: {creatureName(parents[0])} and {creatureName(parents[1])}.
           </p>
         )}
         <p>
@@ -156,7 +160,8 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
           const breeds = view.creatures.find((counted) => counted.id === creature.id)?.breedsLeft;
           return (
             <p key={creature.id}>
-              <strong>{nameOf(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+              <strong>{creatureName(creature)}</strong> <Badge>{ORIGIN_NAMES[creature.origin]}</Badge>{" "}
+              {creature.locked && <Badge tone="locked">Locked</Badge>}{" "}
               {creature.teamPosition !== null && <Badge>In your team, place {creature.teamPosition}</Badge>}{" "}
               {creature.readable
                 ? `Purity ${percent(creature.purity)} (${creature.matchingParts} of ${creature.parts.length} parts).`
@@ -165,11 +170,12 @@ export function BreedingScreen({ startWith = [] }: { startWith?: CreatureId[] })
                 (breeds > 0
                   ? `${breeds} of ${view.breedsPerCreature} breeds left.`
                   : `0 of ${view.breedsPerCreature} breeds left, so it cannot be a parent again.`)}{" "}
+              {creature.locked}{" "}
               {place > 0 && <Badge tone="info">Parent {place}</Badge>}{" "}
               <Button
                 variant={place > 0 ? "secondary" : "primary"}
                 size="small"
-                disabled={sending || (place === 0 && (full || breeds === 0))}
+                disabled={sending || view.locked !== null || (place === 0 && (full || breeds === 0 || creature.locked !== null))}
                 onClick={() => setPicks(picksAfterPress(picked, creature.id))}
               >
                 {place > 0 ? "Unpick" : "Pick as parent"}

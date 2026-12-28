@@ -25,11 +25,15 @@ export default defineSchema({
     timeZone: v.string(),
     day: v.string(),
     energy: v.number(),
-    movesLeft: v.number(),
+    // Not used any more (#372). It marks a player saved before the change of energy scale, and
+    // `energyScale:switchOver` takes it away. Remove this line once that has run on every database.
+    movesLeft: v.optional(v.number()),
     quietMovesLeft: v.number(),
     position,
     visitedMaps: v.array(v.string()),
     bossesBeaten: v.array(v.string()),
+    // Regions closed to this player for a while, and when each opens again (#335). Left out until the first one.
+    closedRegions: v.optional(v.array(v.object({ regionId: v.string(), until: v.number() }))),
     discovered: v.array(v.object({ skillId: v.string(), ex: v.boolean() })),
     teamIds: v.array(v.string()),
     createdAt: v.number(),
@@ -46,9 +50,13 @@ export default defineSchema({
   // A creature's class, purity and stats are worked out from its genes and never saved.
   creatures: defineTable({
     ownerId: v.id("players"),
+    // The name its owner gave it. Left out until they give one.
+    name: v.optional(v.string()),
     genes: v.object({ crown: gene, eyes: gene, arms: gene, mantle: gene, tail: gene }),
     origin: v.union(v.literal("starter"), v.literal("captured"), v.literal("bred")),
     parentIds: v.array(v.id("creatures")),
+    // The regions it comes from (#429). Left out only until `creatureRegions:fillIn` has run on an older creature.
+    regionIds: v.optional(v.array(v.string())),
     breedCount: v.number(),
     createdAt: v.number(),
     releasedAt: v.optional(v.number()),
@@ -73,6 +81,16 @@ export default defineSchema({
     loggedAt: v.number(),
     removedAt: v.optional(v.number()),
   }).index("by_player_task_period", ["playerId", "taskId", "period"]),
+
+  // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
+  objections: defineTable({
+    logId: v.id("activityLogs"),
+    objectorId: v.id("players"),
+    reason: v.string(),
+    objectedAt: v.number(),
+    reply: v.optional(v.object({ text: v.string(), repliedAt: v.number() })),
+    withdrawnAt: v.optional(v.number()),
+  }).index("by_log", ["logId"]),
 
   // One egg in one of a player's nests (docs/design/breeding-ex.md section 3.3). The row is removed when the
   // player collects the creature that hatched from it. Its shape is the stand-in in convex/eggShape.ts.
@@ -128,6 +146,11 @@ export default defineSchema({
   })
     .index("by_encounter", ["encounterId"])
     .index("by_player", ["playerId"]),
+
+  // Who is online (card #376). `presence` changes only when a player comes or goes. `heartbeats` changes at every
+  // signal from a browser, so no screen may read it. Their shapes are the stand-ins in convex/presenceShape.ts.
+  presence: defineTable({ playerId: v.id("players"), online: v.boolean() }).index("by_player", ["playerId"]),
+  heartbeats: defineTable({ playerId: v.id("players"), seenAt: v.number() }).index("by_player", ["playerId"]),
 
   // One challenge between two players (docs/design/pvp.md section 2). A declined, withdrawn or lapsed one is
   // removed. An accepted one stays for the draft and the match. Its shape is the stand-in in convex/challengeShape.ts.

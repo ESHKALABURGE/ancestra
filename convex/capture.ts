@@ -24,9 +24,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { battleIn, battleOf, encounterTableFor, fightRandom, PLAYER_SIDE } from "./battles";
 import { bossEncounterFor } from "./bossFights";
-import { energyForBoosts, STAND_IN_BOOST_ENERGY_COSTS } from "./captureSettings";
+import { energyForBoosts, BOOST_ENERGY_COSTS } from "./captureSettings";
 import { savedCaptureAttemptSchema } from "./captureShape";
 import { CLASSES } from "./classes";
+import { regionsOfFight } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
 import { discover } from "./discovery";
 import { recordEnergy } from "./energy";
@@ -131,7 +132,7 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
   if (fight.outcome.result !== "win") return { offers: false, reason: NOT_WON };
   const saved = await battleOf(ctx, fight._id);
   // The capture modifier is on the encounter the fight was fought from: its table, or its boss entry (2).
-  const source = bossEncounterFor(fight) ?? encounterTableFor(fight);
+  const source = (await bossEncounterFor(fight)) ?? encounterTableFor(fight);
   // No battle: the stand-in won it. No table or boss entry: the modifier it was fought under can no longer be read.
   if (!saved || !source || battleIn(saved).winner !== PLAYER_SIDE) return { offers: false, reason: NOTHING_TO_CAPTURE };
   // A boss can never be captured (D-18). The saved battle of a boss fight says which wild creature it is. If it
@@ -300,7 +301,7 @@ export const view = query({
       encounterId: fight._id,
       leftBehind: step.leftBehind,
       leftByYou,
-      boostPrices: [...STAND_IN_BOOST_ENERGY_COSTS],
+      boostPrices: [...BOOST_ENERGY_COSTS],
       creatures: step.creatures.map((creature): CaptureCreatureView => {
         const tried = step.attempts.find((attempt) => attempt.wildId === creature.id);
         const choices: CaptureChoice[] = [];
@@ -385,6 +386,7 @@ export const attempt = mutation({
         genes,
         origin: "captured",
         parentIds: [],
+        regionIds: regionsOfFight(fight),
         breedCount: 0,
         createdAt: now,
       };

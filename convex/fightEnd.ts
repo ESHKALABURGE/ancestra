@@ -3,8 +3,10 @@ import type { EncounterResult } from "../packages/contracts/src/index.ts";
 import { afterFight } from "../packages/game-rules/src/walking.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { dropLockedFromTeam } from "./creatureLock";
 import { recordEnergy } from "./energy";
-import { WALKING } from "./standIns";
+import { leaveLockedRegion } from "./lockedRegion";
+import { WALKING } from "./walkSettings";
 import { WORLD } from "./world";
 
 /** The fight this player still has to finish, if any. */
@@ -26,12 +28,15 @@ export async function finishFight(
   endedBy: "played" | "reset",
 ) {
   if (fight.outcome || fight.playerId !== player._id) throw new Error("This fight cannot be finished.");
-  const after = afterFight(player, result, { world: WORLD, settings: WALKING });
+  const after = afterFight(player, result, { world: WORLD, settings: WALKING }, Math.random);
   if (!after) throw new ConvexError("You do not have enough energy to run away.");
-  const { position, energy, movesLeft, quietMovesLeft } = after.walker;
+  const { position, energy, quietMovesLeft } = after.walker;
   const beatBoss = fight.kind === "boss" && result === "win" && !player.bossesBeaten.includes(fight.encounterRef);
   const bossesBeaten = beatBoss ? [...player.bossesBeaten, fight.encounterRef] : player.bossesBeaten;
-  await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, bossesBeaten });
+  await ctx.db.patch(player._id, { position, energy, quietMovesLeft, bossesBeaten });
   await recordEnergy(ctx, player, { spent: after.energySpent });
   await ctx.db.patch(fight._id, { outcome: { result, endedBy, endedAt: Date.now() } });
+  // A region that locked during the fight lets the player finish it first, with the same team.
+  await leaveLockedRegion(ctx, player._id);
+  await dropLockedFromTeam(ctx, player._id);
 }

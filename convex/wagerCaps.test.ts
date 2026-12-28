@@ -8,6 +8,10 @@ import { DRAFT_SETTINGS } from "./draftSettings";
 import type { MatchView } from "./matches";
 import { emptyGame, newPlayerWithNothing as newPlayer } from "./test.setup";
 import { wageredTodayBy } from "./wagerCaps";
+import { rewardFor, TASKS } from "./standIns";
+
+/** What the one task everybody ticks pays. */
+const ONE_TASK = rewardFor(TASKS[0]).energy;
 
 // Card #128: the winner receives the wager, the per-match and per-day caps hold, and winnings disappear at
 // the daily reset like all energy. The design is docs/design/pvp.md sections 2.2, 2.4, 2.6 and 2.7.
@@ -72,7 +76,7 @@ const genes = (colour: "red" | "blue" | "green") =>
   Object.fromEntries(BODY_PARTS.map((part) => [part, { skillId: `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }])) as Genes;
 
 /**
- * A new player with three creatures, who has ticked one real task (20 energy, written down as earned) and then
+ * A new player with three creatures, who has ticked one real task (its energy written down as earned) and then
  * been given 100 energy. Their day resets at 03:00 in Manila unless you say otherwise.
  */
 async function contender(t: Game, name: string, colour: "red" | "blue" | "green", resetTime = "03:00"): Promise<Player> {
@@ -120,8 +124,8 @@ async function daysOf(t: Game, who: Player) {
     .map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
-// Everyone earned 20 from one task and was then given 100 energy.
-const UNTOUCHED = { energy: 100, earned: 20, spent: 0 };
+// Everyone earned the energy of one task and was then given 100 energy.
+const UNTOUCHED = { energy: 100, earned: ONE_TASK, spent: 0 };
 
 const send = (from: Player, to: Player, wager: number, size = 1) =>
   from.person.mutation(api.challenges.send, { playerId: to.id, size, wager });
@@ -184,7 +188,7 @@ test("a played match: the winner receives both wagers, and the loser's is gone",
   const { tala, luis, mira } = await threePlayers(t);
   await agree(tala, luis, 30);
   // Held from both at acceptance, and written down as spent (2.4).
-  const held = { energy: 70, earned: 20, spent: 30 };
+  const held = { energy: 70, earned: ONE_TASK, spent: 30 };
   expect(await energyBook(t)).toEqual({ tala: held, luis: held, mira: UNTOUCHED });
 
   await draftAndStart(tala, luis);
@@ -194,7 +198,7 @@ test("a played match: the winner receives both wagers, and the loser's is gone",
 
   // The winner has their own 30 back and the loser's 30, written down as earned. The loser gets nothing back.
   const book = await energyBook(t);
-  expect(book[winner.name]).toEqual({ energy: 130, earned: 80, spent: 30 });
+  expect(book[winner.name]).toEqual({ energy: 130, earned: ONE_TASK + 60, spent: 30 });
   expect(book[loser.name]).toEqual(held);
   expect(book.mira).toEqual(UNTOUCHED);
   // No energy was made or lost: the three still hold 300 between them.
@@ -207,7 +211,7 @@ test("a forfeit, in the draft or in the match: the player who did not forfeit re
   const t = emptyGame();
   const { tala, luis } = await threePlayers(t);
   await losesTo(tala, luis, 30);
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: 20, spent: 30 }, luis: { energy: 130, earned: 80, spent: 30 } });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 30 }, luis: { energy: 130, earned: ONE_TASK + 60, spent: 30 } });
   expect(await allChallenges(t)).toEqual([]);
 
   // Giving up a match that has started.
@@ -216,7 +220,7 @@ test("a forfeit, in the draft or in the match: the player who did not forfeit re
   await agree(second.tala, second.luis, 30);
   await draftAndStart(second.tala, second.luis);
   await second.luis.person.mutation(api.matches.forfeit, {});
-  expect(await energyBook(u)).toMatchObject({ tala: { energy: 130, earned: 80, spent: 30 }, luis: { energy: 70, earned: 20, spent: 30 } });
+  expect(await energyBook(u)).toMatchObject({ tala: { energy: 130, earned: ONE_TASK + 60, spent: 30 }, luis: { energy: 70, earned: ONE_TASK, spent: 30 } });
   expect(await allChallenges(u)).toEqual([]);
 });
 
@@ -230,7 +234,7 @@ test("both forfeiting at the same moment: nobody wins, and each gets their own w
   vi.setSystemTime(NOON + DRAFT_SETTINGS.pickSeconds * SECOND + SECOND);
   expect(await luis.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [expect.any(String), expect.any(String)] });
 
-  const back = { energy: 100, earned: 50, spent: 30 };
+  const back = { energy: 100, earned: ONE_TASK + 30, spent: 30 };
   expect(await energyBook(t)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(t)).toEqual([]);
 });
@@ -278,7 +282,7 @@ test("a wager above the per-match cap is refused when it is sent, countered and 
   // At the cap is fine, on every step.
   await counter(luis, challengeId, 25);
   await accept(tala, challengeId, 25);
-  expect((await energyBook(t)).tala).toEqual({ energy: 75, earned: 20, spent: 25 });
+  expect((await energyBook(t)).tala).toEqual({ energy: 75, earned: ONE_TASK, spent: 25 });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -612,7 +616,7 @@ test("winnings are gone after the winner's own next reset, like all their energy
   expect(await savedPlayer(t, tala)).toMatchObject({ energy: 0, day: "2026-12-28" });
   expect(await savedPlayer(t, luis)).toMatchObject({ energy: 0, day: "2026-12-28" });
   // What was earned and spent stays written down against the day it happened, and nothing is added to the new day.
-  expect(await daysOf(t, tala)).toEqual([{ day: "2026-12-27", energyEarned: 80, energySpent: 30 }]);
+  expect(await daysOf(t, tala)).toEqual([{ day: "2026-12-27", energyEarned: ONE_TASK + 60, energySpent: 30 }]);
   // Gone means gone: the winnings cannot be wagered again.
   await expect(send(tala, luis, 1)).rejects.toThrow("You cannot wager 1 energy. You have 0.");
 });
@@ -631,7 +635,7 @@ test("a winner whose day ended before the payout gets the winnings in their new 
   await tala.person.mutation(api.draft.leave, {});
   expect(await savedPlayer(t, luis)).toMatchObject({ energy: 60, day: "2026-12-27" });
   expect(await daysOf(t, luis)).toEqual([
-    { day: "2026-12-26", energyEarned: 20, energySpent: 30 },
+    { day: "2026-12-26", energyEarned: ONE_TASK, energySpent: 30 },
     { day: "2026-12-27", energyEarned: 60, energySpent: 0 },
   ]);
 

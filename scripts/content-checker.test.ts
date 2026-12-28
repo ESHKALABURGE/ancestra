@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { checkContent } from "./content-checker.ts";
+import { withSideEntrances } from "./test.entrances.ts";
 
 const tiles = Array(15).fill(".".repeat(15));
 const maps = Array.from({ length: 9 }, (_, i) => ({ map: { x: i % 3, y: Math.floor(i / 3) }, entrance: { x: 7, y: 7 }, tiles }));
@@ -9,7 +11,7 @@ const region = (id: string, x: number, more: object = {}) => ({
 });
 const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
 const skill = (id: string, tasks: object[]) => ({ path: `skills/${id}.json`, text: JSON.stringify({ id, name: id, tasks }) });
-const problems = (...files: { path: string; text: string }[]) => checkContent(files).problems;
+const problems = (...files: { path: string; text: string }[]) => checkContent(withSideEntrances(files)).problems;
 
 test("good files pass", () => {
   expect(problems(region("a", 0), region("b", 1), skill("running", [task]))).toEqual([]);
@@ -42,7 +44,14 @@ test("a gated region must name a boss that stands on some map", () => {
 });
 
 test("a file whose shape is not agreed yet is listed, not failed", () => {
-  expect(checkContent([{ path: "economy.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["economy.json"] });
+  expect(checkContent([{ path: "something-new.json", text: "{}" }])).toEqual({ problems: [], unchecked: ["something-new.json"] });
+});
+
+test("the economy file is checked, and a problem names the price", () => {
+  const text = readFileSync("content/economy.json", "utf8");
+  expect(checkContent([{ path: "economy.json", text }])).toEqual({ problems: [], unchecked: [] });
+  const { problems } = checkContent([{ path: "economy.json", text: text.replace('"breedingEgg": 50', '"breedingEgg": 5000') }]);
+  expect(problems).toEqual([expect.stringMatching(/^economy\.json: energyCosts\.breedingEgg: must be less than one day's energy/)]);
 });
 
 test("a class needs a common skill for every part, or no starter could be drawn from it", () => {

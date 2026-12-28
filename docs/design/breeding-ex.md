@@ -170,12 +170,13 @@ Before breeding, the player sees **one word** for the mutation chance: **Low, Me
 
 ### 3.5 What it costs
 
-Breeding costs energy, paid when breeding starts and not given back. The amount, and whether it is the same for every egg, is Jasper's, set in the economy file together with every other energy price (#37).
+Breeding costs energy, paid when breeding starts and not given back. The amount, and whether it is the same for every egg, is Justin's, set in the economy file together with every other energy price (#37).
 
 ### 3.6 Releasing creatures
 
 - A player can release a creature for good. Nothing is given back.
 - A player cannot release their last creature, or one that is in a fight or a draft.
+- A player cannot release their last creature that can never lock, such as the starter ([world.md](world.md) section 3.6).
 - Releasing a parent does not affect an egg already in a nest.
 
 ### 3.7 Checked for abuse
@@ -200,5 +201,5 @@ Breeding costs energy, paid when breeding starts and not given back. The amount,
 ### 3.9 What this needs from the others
 
 - **Jason:** the rarity level of each gene (#136), for the hatch timer.
-- **Jasper:** the breeding price (#37), and how the nests, the breeds left and the mutation word look.
+- **Jasper:** how the nests, the breeds left and the mutation word look. The breeding price (#37) is Justin's since 28 December.
 - **Kristian:** new saved data: a breed count on each creature, and each player's nests. It goes through the shared data shapes (#33).

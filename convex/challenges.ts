@@ -27,10 +27,12 @@ import { leftOfDailyCap } from "../packages/game-rules/src/pvp/wagerCaps.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { canBeRead } from "./battles";
-import { CHALLENGE_SETTINGS, STAND_IN_EVERYONE_IS_ONLINE } from "./challengeSettings";
+import { CHALLENGE_SETTINGS } from "./challengeSettings";
 import { challengeSchema } from "./challengeShape";
+import { creatureLocks } from "./creatureLock";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
+import { isOnlineNow, isShownOnline, type OnlineCheck } from "./presence";
 import { asOfToday, findPlayer, moveToToday, playerForChange } from "./session";
 import { wageredTodayBy, wagerLimitsOf, type WagerLimits } from "./wagerCaps";
 
@@ -159,23 +161,28 @@ async function liveChallengeOf(ctx: Reader, playerId: Id<"players">, now: number
   return live.find((challenge) => challenge.state === "accepted") ?? live[0] ?? null;
 }
 
-/** A player as the challenge rules read them (2.1, 2.2). `player` must already be as they are today. */
-async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number): Promise<Contender> {
+/**
+ * A player as the challenge rules read them (2.1, 2.2). `player` must already be as they are today.
+ * `isOnline` is `isOnlineNow` for a change, and `isShownOnline` for a screen (convex/presence.ts).
+ */
+async function contenderOf(ctx: QueryCtx, player: Doc<"players">, now: number, isOnline: OnlineCheck): Promise<Contender> {
   const live = await liveChallengeOf(ctx, player._id, now);
   const owned = await ctx.db
     .query("creatures")
     .withIndex("by_owner", (q) => q.eq("ownerId", player._id))
     .collect();
+  const lockOf = await creatureLocks(ctx, player);
   return {
     id: player._id,
-    online: STAND_IN_EVERYONE_IS_ONLINE,
+    online: await isOnline(ctx, player._id, now),
     // A wild fight today. A live match is covered by `inMatch`, because every match starts from an accepted challenge.
     inFight: (await openFight(ctx, player._id)) !== null,
     inMatch: live?.state === "accepted",
     inChallenge: live?.state === "open",
-    // Only creatures that can fight count (2.2): theirs, not released, and readable by the game (`canBeRead`).
+    // Only creatures that can fight count (2.2): theirs, not released, not locked, and readable by the game (`canBeRead`).
     // A creature with a skill the class list does not have cannot be drafted, so it must not count here either.
-    creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes)).length,
+    creatures: owned.filter((creature) => creature.releasedAt === undefined && canBeRead(creature.genes) && lockOf(creature) === null)
+      .length,
     energy: player.energy,
     // Counted now, from what is saved, in the player's own day (2.2, D-78). See convex/wagerCaps.ts.
     leftOfDailyCap: leftOfDailyCap(await wageredTodayBy(ctx, player, now), CHALLENGE_SETTINGS),
@@ -227,13 +234,13 @@ export const challengeable = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const now = Date.now();
-    const you = await contenderOf(ctx, asOfToday(saved, now), now);
+    const you = await contenderOf(ctx, asOfToday(saved, now), now, isShownOnline);
     const yourChallenge = await liveChallengeOf(ctx, saved._id, now);
     const others = (await ctx.db.query("players").collect()).filter((player) => player._id !== saved._id);
 
     const players = await Promise.all(
       others.map(async (other): Promise<ChallengeablePlayer> => {
-        const they = await contenderOf(ctx, asOfToday(other, now), now);
+        const they = await contenderOf(ctx, asOfToday(other, now), now, isShownOnline);
         const sizes = sizesOnOffer(you, they, CHALLENGE_SETTINGS);
         const smallest = Math.min(...CHALLENGE_SETTINGS.sizes);
         // With nobody busy, the only thing left to stop a challenge is that no size can be offered at all.
@@ -378,8 +385,8 @@ export const send = mutation({
     const they = saved._id === you._id ? you : await moveToToday(ctx, saved);
 
     const offer: Offer = { size, wager };
-    const yours = await contenderOf(ctx, you, now);
-    const refusal = challengeRefusal(yours, await contenderOf(ctx, they, now), offer, CHALLENGE_SETTINGS);
+    const yours = await contenderOf(ctx, you, now, isOnlineNow);
+    const refusal = challengeRefusal(yours, await contenderOf(ctx, they, now, isOnlineNow), offer, CHALLENGE_SETTINGS);
     if (refusal) throw new ConvexError(sentenceFor(refusal, { you: yours, name: they.displayName, offer }));
 
     // A lapsed challenge leaves no record (2.3). Nothing removed it when its time ran out, so it is removed here.
@@ -419,13 +426,13 @@ export const accept = mutation({
     const challenge = await challengeForChange(ctx, you, challengeId);
     const they = await otherPlayerForChange(ctx, challenge, you);
     const offer: Offer = { size: challenge.size, wager: challenge.wager };
-    const yours = await contenderOf(ctx, you, now);
+    const yours = await contenderOf(ctx, you, now, isOnlineNow);
     const facts: Facts = { you: yours, name: they.displayName, offer };
 
     const refusal = acceptRefusal(challenge, you._id, wager, now);
     if (refusal) throw new ConvexError(sentenceFor(refusal, facts));
     // Up to a minute has passed since the offer was made, so everything about the two players is checked again.
-    const notReady = readyRefusal(yours, await contenderOf(ctx, they, now), offer, CHALLENGE_SETTINGS);
+    const notReady = readyRefusal(yours, await contenderOf(ctx, they, now, isOnlineNow), offer, CHALLENGE_SETTINGS);
     if (notReady) throw new ConvexError(sentenceFor(notReady, facts));
 
     const { challengerId, challengedId, size } = challenge;
@@ -469,9 +476,9 @@ export const counter = mutation({
     const now = Date.now();
     const challenge = await challengeForChange(ctx, you, challengeId);
     const they = await otherPlayerForChange(ctx, challenge, you);
-    const yours = await contenderOf(ctx, you, now);
+    const yours = await contenderOf(ctx, you, now, isOnlineNow);
 
-    const refusal = counterRefusal(challenge, yours, await contenderOf(ctx, they, now), wager, now, CHALLENGE_SETTINGS);
+    const refusal = counterRefusal(challenge, yours, await contenderOf(ctx, they, now, isOnlineNow), wager, now, CHALLENGE_SETTINGS);
     if (refusal) {
       throw new ConvexError(sentenceFor(refusal, { you: yours, name: they.displayName, offer: { size: challenge.size, wager } }));
     }
@@ -517,7 +524,7 @@ async function sentenceAbout(
 ): Promise<string> {
   const they = await otherPlayerForChange(ctx, challenge, you);
   const { size, wager } = challenge;
-  return sentenceFor(refusal, { you: await contenderOf(ctx, you, Date.now()), name: they.displayName, offer: { size, wager } });
+  return sentenceFor(refusal, { you: await contenderOf(ctx, you, Date.now(), isOnlineNow), name: they.displayName, offer: { size, wager } });
 }
 
 /** An accepted challenge: the two players, the size, the agreed wager and when it was accepted. */
@@ -548,11 +555,18 @@ export async function acceptedChallengeOf(ctx: Reader, playerId: Id<"players">):
  * Both players must be free in the same way, and are told so in the same words, as for any challenge (2.1).
  * `refusal` is why `you` may not start a match with `they` right now, or null; `accept` refuses with it too.
  * The size is not checked: a player who cannot field a full team forfeits in the draft (3.3).
- * Both players must already be as they are today.
+ * Both players must already be as they are today. `isOnline` is as for `contenderOf`.
  */
-export async function matchWithoutWager(ctx: QueryCtx, you: Doc<"players">, they: Doc<"players">, size: number, now: number) {
-  const yours = await contenderOf(ctx, you, now);
-  const stopped = whoRefusal(yours, await contenderOf(ctx, they, now));
+export async function matchWithoutWager(
+  ctx: QueryCtx,
+  you: Doc<"players">,
+  they: Doc<"players">,
+  size: number,
+  now: number,
+  isOnline: OnlineCheck,
+) {
+  const yours = await contenderOf(ctx, you, now, isOnline);
+  const stopped = whoRefusal(yours, await contenderOf(ctx, they, now, isOnline));
   const refusal = stopped && sentenceFor(stopped, { you: yours, name: they.displayName, offer: { size, wager: 0 } });
   const accept = async ({ db }: Pick<MutationCtx, "db">): Promise<Id<"challenges">> => {
     if (refusal) throw new ConvexError(refusal);

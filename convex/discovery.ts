@@ -76,8 +76,21 @@ export async function discover(
   return whatIsKnown(discovered, [], STARTING_DISCOVERY_SETTINGS);
 }
 
+/** What a skill does, in the plain words of its class file. A made-up test skill may have none. */
+export interface SkillWords {
+  description?: string;
+  /** What the EX version adds. Sent only when the skill runs as EX, because that version is discovered separately. */
+  exDescription?: string;
+}
+
+/** The words that may be sent wherever the skill's name is sent. */
+export const skillWords = ({ description, exDescription }: CreatureSkill, ex: boolean): SkillWords => ({
+  description,
+  ...(ex ? { exDescription } : {}),
+});
+
 /** A skill card the viewer may read. This is the whole of what a browser is told about a skill. */
-export interface ShownSkillCard {
+export interface ShownSkillCard extends SkillWords {
   /** Never set on a card that is shown. It is here so the two kinds of card can be told apart. */
   hidden?: false;
   skillId: string;
@@ -93,8 +106,8 @@ export interface ShownSkillCard {
 
 /**
  * A "?" card: a skill the viewer has not discovered (5.2). It says which body part of the creature it is, and
- * nothing about the skill: no id, no name, no version, no target, no effects and no waiting time. A skill's id
- * is made of readable words, so it would give the name away, and is never sent.
+ * nothing about the skill: no id, no name, no words, no version, no target, no effects and no waiting time. A
+ * skill's id is made of readable words, so it would give the name away, and is never sent.
  */
 export interface HiddenSkillCard {
   hidden: true;
@@ -115,6 +128,7 @@ export const hiddenSkillKey = (creatureId: string, part: BodyPart | null) => `hi
 export const shownSkillCard = (skill: CreatureSkill, ex: boolean): ShownSkillCard => ({
   skillId: skill.id,
   name: skill.name,
+  ...skillWords(skill, ex),
   part: skill.part,
   ex,
   target: skill.target,

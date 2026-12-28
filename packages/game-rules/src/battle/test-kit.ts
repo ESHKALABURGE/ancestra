@@ -59,7 +59,7 @@ export function placeholderSkill(id: string): CreatureSkill {
 /** A made-up skill for one test. Its EX version is the same unless the test gives one. */
 export function testSkill(
   id: string,
-  details: Pick<CreatureSkill, "target" | "effects"> & Partial<Pick<CreatureSkill, "tier" | "rare" | "exEffects">>,
+  details: Pick<CreatureSkill, "target" | "effects"> & Partial<Pick<CreatureSkill, "tier" | "rare" | "exEffects" | "strongerIf">>,
 ): CreatureSkill {
   return {
     id,
@@ -71,6 +71,7 @@ export function testSkill(
     target: details.target,
     effects: details.effects,
     exEffects: details.exEffects ?? details.effects,
+    ...(details.strongerIf && { strongerIf: details.strongerIf }),
   };
 }
 

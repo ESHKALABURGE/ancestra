@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 1,
+  "description": "Single source of truth for Ancestra XP curve, Season 1 Total-Level unlocks and all Energy costs (D-47, #37). Uses 5x whole-number Energy scale calibrated to Round #359's 2-3 month Season 1 (zero quiet steps, rarer catches, fair egg-vs-fights trade-off).",
+  "energyScale": {
+    "multiplier": 5,
+    "dailyEnergyCap": null,
+    "typicalActiveDayBenchmark": 500,
+    "leanPerSkillDailyTarget": 115,
+    "maxFiveSkillDailyEnergy": 575,
+    "morningResetEnergy": 0,
+    "newAccountOneTimeWelcomeEnergy": 0,
+    "notes": "No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). One skill maxed = 115 Energy (23% of 500 benchmark), so playing heavily requires multiple real-life skills. IMPORTANT: Kristian's server task rewards (convex/standIns.ts) and step cost (1 move = 1 Energy) must switch to this 5x scale simultaneously when PR #255 merges."
+  },
+  "energyCosts": {
+    "walkStep": 1,
+    "runAway": 2,
+    "wildBattle": 0,
+    "fastTravelPerMap": 5,
+    "fastTravelMin": 5,
+    "captureBoosts": [
+      15,
+      30,
+      55
+    ],
+    "breedingEgg": 50,
+    "bossAttempt": 75,
+    "pvpWagerCapPerMatch": 100,
+    "pvpWagerCapPerDay": 250,
+    "notes": "Single source of truth for movement and action prices: walkStep = 1 Energy/step, runAway = 2 Energy (2x step cost, D-67), wildBattle = 0 (D-44). With zero quiet steps (settled in Kristian's #365 / PR #383), a 500-Energy benchmark day yields ~50 fights on Open ground/Shallow water (10%, 10 Energy/fight), ~100 fights in Wild growth (20%, 5 Energy/fight), or ~67 mixed fights (~7.5 Energy/fight). Fast travel (5 Energy/map via 8-direction mapsAway() from Start 1,1/1,1): Start to Region 2 Boss map (0,1/0,1, 4 maps) = 20 Energy; Start to Region 3 (locked-region 0,0/*, 3-5 maps) = 15-25 Energy (15 to entrance map 1,2; 20 to mid maps; 25 to far row)."
+  },
+  "bossCadence": {
+    "attemptsPerDayBeforeFirstWin": null,
+    "attemptsPerDayAfterFirstWin": 1,
+    "targetGoodTeamWinRate": "1 in 3",
+    "notes": "Paid on entry win or lose (D-63, D-81); unlimited paid tries before first win and 1 attempt/day after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start (1,1/1,1) to Boss map (region-2 0,1/0,1, main entrance 7,7 to boss tile 7,5 = 2 steps): 3 pre-kill tries = 20 fast travel (4 maps x 5) + 225 entry (3 x 75) + 6 minimum approach steps (3 x 2 from main entrance 7,7) = 251 Energy (up to 265 if random loss wake-ups land on side entrances 7-9 steps away), fitting comfortably inside a 345-Energy 3-skill day (3 x 115). Post-kill 1/day visit = 20 fast travel + 2 approach steps + 75 entry = 97 Energy (~19% of 500 benchmark)."
+  },
+  "totalLevelUnlocks": {
+    "standInNote": "Synced with Jasper's Round #359 Season 1 calibration in #36 (PR #253); tunable in one place once #36 merges.",
+    "startingTotalLevel": 5,
+    "maxTotalLevel": 495,
+    "region2OpenFromDay1": true,
+    "breeding": 40,
+    "rareWildsOutsideStartRegion": 60,
+    "firstLockedRegion": 100,
+    "firstLockedRegionRequiresBossWin": true
+  },
+  "levelCurve": {
+    "minLevel": 1,
+    "maxLevel": 99,
+    "phase1Formula": "roundToNearest5(45 + 7 * (L - 1) + 0.25 * (L - 1)^2) for 1 <= L <= 19",
+    "phase2Formula": "roundToNearest10(250 + 12 * (L - 19) + 0.14 * (L - 19)^2 + 0.0018 * (L - 19)^3) for 20 <= L <= 98",
+    "levels": [
+      {
+        "level": 1,
+        "xpToNext": 45,
+        "cumulativeXp": 0
+      },
+      {
+        "level": 2,
+        "xpToNext": 50,
+        "cumulativeXp": 45
+      },
+      {
+        "level": 3,
+        "xpToNext": 60,
+        "cumulativeXp": 95
+      },
+      {
+        "level": 4,
+        "xpToNext": 70,
+        "cumulativeXp": 155
+      },
+      {
+        "level": 5,
+        "xpToNext": 75,
+        "cumulativeXp": 225
+      },
+      {
+        "level": 6,
+        "xpToNext": 85,
+        "cumulativeXp": 300
+      },
+      {
+        "level": 7,
+        "xpToNext": 95,
+        "cumulativeXp": 385
+      },
+      {
+        "level": 8,
+        "xpToNext": 105,
+        "cumulativeXp": 480
+      },
+      {
+        "level": 9,
+        "xpToNext": 115,
+        "cumulativeXp": 585
+      },
+      {
+        "level": 10,
+        "xpToNext": 130,
+        "cumulativeXp": 700
+      },
+      {
+        "level": 11,
+        "xpToNext": 140,
+        "cumulativeXp": 830
+      },
+      {
+        "level": 12,
+        "xpToNext": 150,
+        "cumulativeXp": 970
+      },
+      {
+        "level": 13,
+        "xpToNext": 165,
+        "cumulativeXp": 1120
+      },
+      {
+        "level": 14,
+        "xpToNext": 180,
+        "cumulativeXp": 1285
+      },
+      {
+        "level": 15,
+        "xpToNext": 190,
+        "cumulativeXp": 1465
+      },
+      {
+        "level": 16,
+        "xpToNext": 205,
+        "cumulativeXp": 1655
+      },
+      {
+        "level": 17,
+        "xpToNext": 220,
+        "cumulativeXp": 1860
+      },
+      {
+        "level": 18,
+        "xpToNext": 235,
+        "cumulativeXp": 2080
+      },
+      {
+        "level": 19,
+        "xpToNext": 250,
+        "cumulativeXp": 2315
+      },
+      {
+        "level": 20,
+        "xpToNext": 260,
+        "cumulativeXp": 2565
+      },
+      {
+        "level": 21,
+        "xpToNext": 270,
+        "cumulativeXp": 2825
+      },
+      {
+        "level": 22,
+        "xpToNext": 290,
+        "cumulativeXp": 3095
+      },
+      {
+        "level": 23,
+        "xpToNext": 300,
+        "cumulativeXp": 3385
+      },
+      {
+        "level": 24,
+        "xpToNext": 310,
+        "cumulativeXp": 3685
+      },
+      {
+        "level": 25,
+        "xpToNext": 330,
+        "cumulativeXp": 3995
+      },
+      {
+        "level": 26,
+        "xpToNext": 340,
+        "cumulativeXp": 4325
+      },
+      {
+        "level": 27,
+        "xpToNext": 360,
+        "cumulativeXp": 4665
+      },
+      {
+        "level": 28,
+        "xpToNext": 370,
+        "cumulativeXp": 5025
+      },
+      {
+        "level": 29,
+        "xpToNext": 390,
+        "cumulativeXp": 5395
+      },
+      {
+        "level": 30,
+        "xpToNext": 400,
+        "cumulativeXp": 5785
+      },
+      {
+        "level": 31,
+        "xpToNext": 420,
+        "cumulativeXp": 6185
+      },
+      {
+        "level": 32,
+        "xpToNext": 430,
+        "cumulativeXp": 6605
+      },
+      {
+        "level": 33,
+        "xpToNext": 450,
+        "cumulativeXp": 7035
+      },
+      {
+        "level": 34,
+        "xpToNext": 470,
+        "cumulativeXp": 7485
+      },
+      {
+        "level": 35,
+        "xpToNext": 490,
+        "cumulativeXp": 7955
+      },
+      {
+        "level": 36,
+        "xpToNext": 500,
+        "cumulativeXp": 8445
+      },
+      {
+        "level": 37,
+        "xpToNext": 520,
+        "cumulativeXp": 8945
+      },
+      {
+        "level": 38,
+        "xpToNext": 540,
+        "cumulativeXp": 9465
+      },
+      {
+        "level": 39,
+        "xpToNext": 560,
+        "cumulativeXp": 10005
+      },
+      {
+        "level": 40,
+        "xpToNext": 580,
+        "cumulativeXp": 10565
+      },
+      {
+        "level": 41,
+        "xpToNext": 600,
+        "cumulativeXp": 11145
+      },
+      {
+        "level": 42,
+        "xpToNext": 620,
+        "cumulativeXp": 11745
+      },
+      {
+        "level": 43,
+        "xpToNext": 640,
+        "cumulativeXp": 12365
+      },
+      {
+        "level": 44,
+        "xpToNext": 670,
+        "cumulativeXp": 13005
+      },
+      {
+        "level": 45,
+        "xpToNext": 690,
+        "cumulativeXp": 13675
+      },
+      {
+        "level": 46,
+        "xpToNext": 710,
+        "cumulativeXp": 14365
+      },
+      {
+        "level": 47,
+        "xpToNext": 740,
+        "cumulativeXp": 15075
+      },
+      {
+        "level": 48,
+        "xpToNext": 760,
+        "cumulativeXp": 15815
+      },
+      {
+        "level": 49,
+        "xpToNext": 780,
+        "cumulativeXp": 16575
+      },
+      {
+        "level": 50,
+        "xpToNext": 810,
+        "cumulativeXp": 17355
+      },
+      {
+        "level": 51,
+        "xpToNext": 840,
+        "cumulativeXp": 18165
+      },
+      {
+        "level": 52,
+        "xpToNext": 860,
+        "cumulativeXp": 19005
+      },
+      {
+        "level": 53,
+        "xpToNext": 890,
+        "cumulativeXp": 19865
+      },
+      {
+        "level": 54,
+        "xpToNext": 920,
+        "cumulativeXp": 20755
+      },
+      {
+        "level": 55,
+        "xpToNext": 950,
+        "cumulativeXp": 21675
+      },
+      {
+        "level": 56,
+        "xpToNext": 980,
+        "cumulativeXp": 22625
+      },
+      {
+        "level": 57,
+        "xpToNext": 1010,
+        "cumulativeXp": 23605
+      },
+      {
+        "level": 58,
+        "xpToNext": 1040,
+        "cumulativeXp": 24615
+      },
+      {
+        "level": 59,
+        "xpToNext": 1070,
+        "cumulativeXp": 25655
+      },
+      {
+        "level": 60,
+        "xpToNext": 1100,
+        "cumulativeXp": 26725
+      },
+      {
+        "level": 61,
+        "xpToNext": 1130,
+        "cumulativeXp": 27825
+      },
+      {
+        "level": 62,
+        "xpToNext": 1170,
+        "cumulativeXp": 28955
+      },
+      {
+        "level": 63,
+        "xpToNext": 1200,
+        "cumulativeXp": 30125
+      },
+      {
+        "level": 64,
+        "xpToNext": 1240,
+        "cumulativeXp": 31325
+      },
+      {
+        "level": 65,
+        "xpToNext": 1270,
+        "cumulativeXp": 32565
+      },
+      {
+        "level": 66,
+        "xpToNext": 1310,
+        "cumulativeXp": 33835
+      },
+      {
+        "level": 67,
+        "xpToNext": 1350,
+        "cumulativeXp": 35145
+      },
+      {
+        "level": 68,
+        "xpToNext": 1390,
+        "cumulativeXp": 36495
+      },
+      {
+        "level": 69,
+        "xpToNext": 1430,
+        "cumulativeXp": 37885
+      },
+      {
+        "level": 70,
+        "xpToNext": 1460,
+        "cumulativeXp": 39315
+      },
+      {
+        "level": 71,
+        "xpToNext": 1510,
+        "cumulativeXp": 40775
+      },
+      {
+        "level": 72,
+        "xpToNext": 1550,
+        "cumulativeXp": 42285
+      },
+      {
+        "level": 73,
+        "xpToNext": 1590,
+        "cumulativeXp": 43835
+      },
+      {
+        "level": 74,
+        "xpToNext": 1630,
+        "cumulativeXp": 45425
+      },
+      {
+        "level": 75,
+        "xpToNext": 1680,
+        "cumulativeXp": 47055
+      },
+      {
+        "level": 76,
+        "xpToNext": 1720,
+        "cumulativeXp": 48735
+      },
+      {
+        "level": 77,
+        "xpToNext": 1770,
+        "cumulativeXp": 50455
+      },
+      {
+        "level": 78,
+        "xpToNext": 1820,
+        "cumulativeXp": 52225
+      },
+      {
+        "level": 79,
+        "xpToNext": 1860,
+        "cumulativeXp": 54045
+      },
+      {
+        "level": 80,
+        "xpToNext": 1910,
+        "cumulativeXp": 55905
+      },
+      {
+        "level": 81,
+        "xpToNext": 1960,
+        "cumulativeXp": 57815
+      },
+      {
+        "level": 82,
+        "xpToNext": 2010,
+        "cumulativeXp": 59775
+      },
+      {
+        "level": 83,
+        "xpToNext": 2060,
+        "cumulativeXp": 61785
+      },
+      {
+        "level": 84,
+        "xpToNext": 2120,
+        "cumulativeXp": 63845
+      },
+      {
+        "level": 85,
+        "xpToNext": 2170,
+        "cumulativeXp": 65965
+      },
+      {
+        "level": 86,
+        "xpToNext": 2220,
+        "cumulativeXp": 68135
+      },
+      {
+        "level": 87,
+        "xpToNext": 2280,
+        "cumulativeXp": 70355
+      },
+      {
+        "level": 88,
+        "xpToNext": 2340,
+        "cumulativeXp": 72635
+      },
+      {
+        "level": 89,
+        "xpToNext": 2390,
+        "cumulativeXp": 74975
+      },
+      {
+        "level": 90,
+        "xpToNext": 2450,
+        "cumulativeXp": 77365
+      },
+      {
+        "level": 91,
+        "xpToNext": 2510,
+        "cumulativeXp": 79815
+      },
+      {
+        "level": 92,
+        "xpToNext": 2570,
+        "cumulativeXp": 82325
+      },
+      {
+        "level": 93,
+        "xpToNext": 2630,
+        "cumulativeXp": 84895
+      },
+      {
+        "level": 94,
+        "xpToNext": 2700,
+        "cumulativeXp": 87525
+      },
+      {
+        "level": 95,
+        "xpToNext": 2760,
+        "cumulativeXp": 90225
+      },
+      {
+        "level": 96,
+        "xpToNext": 2830,
+        "cumulativeXp": 92985
+      },
+      {
+        "level": 97,
+        "xpToNext": 2890,
+        "cumulativeXp": 95815
+      },
+      {
+        "level": 98,
+        "xpToNext": 2960,
+        "cumulativeXp": 98705
+      },
+      {
+        "level": 99,
+        "xpToNext": null,
+        "cumulativeXp": 101665
+      }
+    ]
+  }
+}

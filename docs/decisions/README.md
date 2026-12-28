@@ -8,7 +8,7 @@
    *(Example: `docs/decisions/2026-12-28-running-skill-tasks.md` — lowercase letters, numbers, and hyphens only.)*
 2. **Fill in the short top block** (`date`, `owner`, `status`, `title`, `summary`, optional `issues` and `replaces`) plus **two short sections** (`## Decision` and `## Why`).
 3. **Do NOT edit `DECISIONS.md` in your pull request!**
-   - Open your pull request normally (it will automatically enter Team Pitch review and get the purple `needs-pitch` label).
+   - Open your pull request normally (it will automatically enter Team Pitch review).
    - The second your pull request merges into `develop`, GitHub Actions automatically refreshes the index at the bottom of [`DECISIONS.md`](../../DECISIONS.md) so all four AIs see your decision right away!
 
 ## Rules

@@ -6,7 +6,7 @@ import { TEST_CLASSES } from "./test.classes";
 // FOR TESTS ONLY. NOT REAL GAME CONTENT.
 //
 // One more made-up class for the tests of undiscovered skills (convex/discovery.test.ts), and the made-up
-// encounter tables that send it. Every skill of this class has an id, a name and numbers that appear nowhere
+// encounter tables that send it. Every skill of this class has an id, a name, words and numbers that appear nowhere
 // else, in its plain version and in its EX version, so a test can search everything a browser was sent for
 // them. Nothing here was designed, and none of it says anything about Jason's classes.
 //
@@ -19,12 +19,16 @@ import { TEST_CLASSES } from "./test.classes";
 
 export const VEIL_CLASS_ID = "test-veil";
 
-type Details = Pick<CreatureSkill, "target" | "effects" | "exEffects">;
+type Details = Pick<CreatureSkill, "target" | "effects" | "exEffects" | "strongerIf">;
+/** Counts the skills below, so each has words of its own that do not repeat its name. */
+let made = 0;
 const veilSkill = (part: BodyPart, id: string, name: string, details: Details): CreatureSkill => ({
   id,
   classId: VEIL_CLASS_ID,
   part,
   name,
+  description: `Veiled words number ${(made += 1)}.`,
+  exDescription: `Veiled EX words number ${made}.`,
   tier: 1,
   rare: false,
   ...details,
@@ -56,6 +60,8 @@ const VEIL_SKILLS: CreatureSkill[] = [
     target: "oneEnemy",
     effects: [{ effect: "strike", strength: 31.25 }],
     exEffects: [{ effect: "strike", strength: 32.75 }],
+    // A combo, so the tests can check that no browser is sent it.
+    strongerIf: { who: "target", has: "provoke", makes: "hit", byPercent: 37 },
   }),
   veilSkill("arms", "briar-clasp", "Briar Clasp", {
     target: "oneEnemy",

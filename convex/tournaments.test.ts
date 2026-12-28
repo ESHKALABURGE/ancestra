@@ -16,6 +16,10 @@ import { asIfStillWaiting } from "./test.waitingMatch";
 import type { FixtureView, PastTournament, TournamentView } from "./tournaments";
 import { TOURNAMENT_SETTINGS } from "./tournamentSettings";
 import { tournamentSchema } from "./tournamentShape";
+import { rewardFor, TASKS } from "./standIns";
+
+/** What the one task everybody ticks pays. */
+const ONE_TASK = rewardFor(TASKS[0]).energy;
 
 // These tests use the made-up classes, so a change to one of Jason's real ones never breaks them.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
@@ -65,7 +69,7 @@ const release = (t: Game, creatureId: Id<"creatures">) => t.run((ctx) => ctx.db.
 
 /**
  * A new player with creatures of one made-up class, three unless you say otherwise, who has ticked one real
- * task (20 energy, written down as earned) and then been given 50 energy. `creatures` are theirs, oldest first.
+ * task (its energy written down as earned) and then been given 50 energy. `creatures` are theirs, oldest first.
  */
 async function contender(t: Game, name: string, colour: Colour, count = 3) {
   const person = await newPlayer(t, name);
@@ -1097,7 +1101,7 @@ test("a tournament match has no wager: it holds no energy, moves no energy, uses
     creatures: await t.run((ctx) => ctx.db.query("creatures").collect()),
     players: await t.run((ctx) => ctx.db.query("players").collect()),
   };
-  const UNTOUCHED = { energy: 50, earned: 20, spent: 0 };
+  const UNTOUCHED = { energy: 50, earned: ONE_TASK, spent: 0 };
   expect(before.energy).toEqual({ tala: UNTOUCHED, luis: UNTOUCHED, mira: UNTOUCHED, noel: UNTOUCHED });
   await running([tala, luis, mira], 2);
 
@@ -1139,7 +1143,8 @@ test("a tournament match has no wager: it holds no energy, moves no energy, uses
   }
   expect((await tala.person.query(api.challenges.challengeable, {}))!.players.find((row) => row.displayName === "luis")).toMatchObject({
     canChallenge: true,
-    highestWager: CHALLENGE_SETTINGS.perMatchCap,
+    // All of the 50 energy they each have, because the most for one match is more than that.
+    highestWager: Math.min(50, CHALLENGE_SETTINGS.perMatchCap!),
   });
 
   // No EX and no capture: no creature changed, nobody gained one, no player changed, and there was no wild fight.
@@ -1180,7 +1185,7 @@ test("ordinary challenges stay possible while a tournament runs, and a player wh
   await expect(sayReady(tala, mira)).rejects.toThrow("mira is in another challenge right now.");
   await expect(sayReady(noel, luis)).rejects.toThrow("You already have a challenge open. A player can have one at a time.");
   await noel.person.mutation(api.challenges.accept, { challengeId, wager: 10 });
-  expect((await energyBook(t)).mira).toEqual({ energy: 40, earned: 20, spent: 10 });
+  expect((await energyBook(t)).mira).toEqual({ energy: 40, earned: ONE_TASK, spent: 10 });
 
   // Now they have a match to play. Neither can start a tournament match, and nobody can start one with them.
   expect((await fixtureBetween(tala, mira)).start).toEqual(refused("mira is in a match right now."));
@@ -1207,7 +1212,7 @@ test("ordinary challenges stay possible while a tournament runs, and a player wh
 
   // The ordinary match is not one of the tournament's: when it ends the standings do not move.
   await mira.person.mutation(api.draft.leave, {});
-  expect((await energyBook(t)).noel).toEqual({ energy: 60, earned: 40, spent: 10 });
+  expect((await energyBook(t)).noel).toEqual({ energy: 60, earned: ONE_TASK + 20, spent: 10 });
   const standing = await current(ines);
   expect(standing.standings.every((row) => row.played === 0 && row.points === 0)).toBe(true);
   expect(standing.fixtures.filter((each) => each.status !== "notStarted").map((each) => each.players.map((player) => player.displayName))).toEqual([["tala", "luis"]]);

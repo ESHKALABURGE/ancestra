@@ -176,14 +176,22 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
 
 - The boss stands on a fixed tile. Which map that tile is on belongs to Kristian's world files and the map-to-battle hand-off (#32).
 - Since the merge meeting on 27 December a **region** means a themed block of 3 by 3 maps (`D-77`). Which map holds a boss, and what its first win opens, is being redrawn by Kristian (#157). The rules in this section do not change.
-- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin proposes the amount, Jasper sets it in `content/economy.json`, and it must be less than one day's energy (`D-10`).
+- **Every attempt costs energy on entry, win or lose, including the first.** This is an exception to `D-44`, which makes ordinary wild battles free beyond the steps to reach them. The group confirmed this exception at the merge meeting (`D-81`). Justin sets the amount in `content/economy.json`, and it must be less than one day's energy (`D-10`).
 - **The first win opens the locked region**, together with the total level it needs (`D-32`).
-- After that the boss stays on its tile and can be fought again at the same cost. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
+- **Until a player has beaten the boss, they can try it as often as they can pay.**
+- **Once they have beaten it, they get one fight against it a day**, at the same cost. The group settled this at the merge meeting on 27 December.
+  - The day is the player's own, and turns over at their reset time (`D-78`).
+  - Every fight they enter counts, win, lose or run away. Turning back before pressing Fight is not entering, so it does not count.
+  - The day of the first win counts as that day's fight, so the next one is the following day.
+  - A player who has had the day's fight is told when the next one opens, and is refused before any energy is taken.
+  - How many fights a day is one setting, `DAILY_FIGHTS_WITH_A_BEATEN_BOSS` in `convex/bossSettings.ts`.
+- The boss stays on its tile after it is beaten. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
 
 ### 3.4 Checked for abuse
 
-- **Farming the boss all day.** Limited by the entry cost and the daily energy reset. No bonus EX, so the boss is not the best place to farm EX.
+- **Farming the boss all day.** Closed by the one fight a day once it is beaten. No bonus EX, so the boss is not the best place to farm EX.
 - **Free retries.** Closed by charging on entry and not on a win.
+- **Running away to keep the day's fight.** Closed: a fight that was entered counts, however it ends.
 - **Capturing the boss itself.** Not possible; only escorts are rolled for.
 - **Overpowered boss skills leaking to players.** The boss cannot be captured or bred, so its own genes never enter a player's collection. Escort genes are balanced as normal player skills.
 
@@ -343,7 +351,7 @@ Every skill is built from a short menu of effects that the battle rules know how
 | Survival | **Heal** | Restores an ally's health at once. |
 | Survival | **Shield** | Absorbs damage for a few turns. |
 | Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
-| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns (poison, burn and the like). |
+| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns. A skill may say that it is **burn** or **poison** (section 7.3). |
 | Control | **Stun** | The target loses its next turn. |
 | Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
 | Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
@@ -357,19 +365,28 @@ How long "a few turns" is, and how strong each effect is, are Jason's numbers.
 
 A skill has:
 
-- **One or two effects** from the menu.
+- **One or two effects** from the menu. A **rare** skill may have up to four (#373), and waits longer for it.
 - **Who it targets:** one enemy, all enemies, one ally, all allies, or itself.
 - **How strong it is**, and how long it lasts where that applies.
+- **On some skills, a combo:** one part of the skill is stronger when something is already true. It says four things:
+  - **Whose effects to look at:** the creature using the skill, or its target.
+  - **Which effect must already be there:** burning, poisoned, shielded, healing each turn, faster, slower, hidden and so on.
+  - **What gets stronger:** the skill's hits, its healing, or its shield. Nothing else on the skill changes.
+  - **By how much,** in percent.
+
+  The EX version has the same combo.
 
 **Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
 
 ### 7.3 Rules the battle system applies
 
-- **The same effect does not stack.** If an effect lands on a creature that already has it, the stronger one stays and its timer restarts. Different effects sit side by side.
+- **The same effect does not stack.** If an effect lands on a creature that already has it, a stronger one takes its place, and one just as strong restarts the timer. **A weaker one changes nothing,** not even the timer, and the battle says so. Different effects sit side by side. (`docs/decisions/2026-12-28-a-weak-effect-does-not-restart-a-stronger-one.md`)
+- **Burn and poison are two different effects.** A creature can carry one burn and one poison at most, each with its own strength and timer. A second burn meets only the burn, and a second poison only the poison. Cleanse removes both.
+- **Damage over time with no label counts as the same effect as either.** Whichever lands first, the stronger one stays with its own name, and a weaker one changes nothing. On a creature that has both a burn and a poison, it meets the stronger of the two and leaves the other alone. So a creature never carries more than two.
 - **Durations are counted in the affected creature's own turns.**
 - **A turn has a start and an end.** At the start of a creature's turn, in this order:
   1. Sudden death damage, once it has started (section 7.4).
-  2. Damage over time.
+  2. Damage over time. A burn and a poison each hurt it, in the order they landed.
   3. Recovery. A creature defeated by step 1 or 2 is out, so it is not healed.
   4. A stunned creature loses its turn here.
   5. Otherwise the creature chooses its move.
@@ -382,6 +399,14 @@ A skill has:
   2. A creature must be targetable for one full turn of its own before it can be invisible again. This holds whatever the waits are, because an ally could otherwise keep hiding it.
   3. It only stops the creature being chosen. Sweep still hits it and damage over time still hurts it.
   4. Invisible and Provoke cancel each other. A creature cannot have both: when one lands on a creature, it removes the other.
+  5. A skill that hides the whole team leaves the creature using it in sight. The rest of that skill still reaches everyone.
+- **Combos** (section 7.2):
+  1. A combo is judged on the battle as it was **before the skill was used**. A skill that burns and hits never sets off its own combo.
+  2. It is judged for each creature the effect lands on. A skill on every enemy hits harder only on the ones that are already burning.
+  3. When a skill on one enemy heals or shields its user, "the target" is still the enemy that was chosen.
+  4. Any source counts: a friend's skill, a class's own effect, or something the creature started the battle with.
+  5. On a hit, the combo is added up with the other changes (section 7.8). It never makes damage over time on the same skill stronger.
+  6. A wild creature that compares its attacks counts a combo that would work on that enemy.
 - **No version 1 effect moves a turn bar directly.** The speed rules allow it (section 1.4), but nothing on this menu uses it, so it need not be built for version 1.
 
 ### 7.4 Sudden death
@@ -420,12 +445,13 @@ Critical hits are not an effect. If Jason's stats include a crit chance, it is h
 
 ### 7.8 How changes to a hit's damage combine
 
-Four things can make a hit bigger or smaller today:
+Five things can make a hit bigger or smaller today:
 
 - **Empower** on the creature that attacks.
 - **Expose** on the creature that is hit.
 - **The class circle**, when one creature's class is strong against the other's. Which class beats which, and by how much, is Jason's decision: `docs/decisions/2026-12-27-class-circle.md`.
 - **A class's own effect**, when it is the kind that gives more damage (section 7.9).
+- **The skill's own combo**, when it makes hits stronger (section 7.3).
 
 One hit is worked out in this order:
 
@@ -439,7 +465,7 @@ One hit is worked out in this order:
 
 **Adding is Jason's rule too** (#28). It is one setting, so changing to multiplying would touch no other rule.
 
-**Damage over time** goes through the first two steps once, as it lands, and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
+**Damage over time** goes through the first two steps once, as it lands (without the skill's combo), and its total is shared equally between its turns. **Flurry** shares its strength equally between its hits. Heal, Shield and Recovery are points of Health. All of this is built to Jason's open pull requests 271 and 323 (#348).
 
 ### 7.9 When class effects and Thalune's healing happen in a battle (#269)
 

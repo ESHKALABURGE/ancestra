@@ -16,15 +16,28 @@ test("all four players see every tick, newest first", async () => {
   }
 });
 
-test("a removed tick is not shown, and only players can look", async () => {
+test("a removed tick stays in the feed for everyone, marked as removed", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
+  const luis = await newPlayer(t, "luis");
   await tala.mutation(api.tasks.tick, { taskId: "sample-golf" });
-  await t.run(async (ctx) => {
-    const log = await ctx.db.query("activityLogs").first();
-    await ctx.db.patch(log!._id, { removedAt: Date.now() });
-  });
-  expect(await tala.query(api.feed.latest, {})).toEqual([]);
+  await luis.mutation(api.tasks.tick, { taskId: "sample-golf" });
+  const [, first] = (await tala.query(api.feed.latest, {}))!;
+  await tala.mutation(api.tasks.remove, { entryId: first.id });
+  const seen = async (person: typeof tala) =>
+    (await person.query(api.feed.latest, {}))!.map(({ who, mine, removed }) => ({ who, mine, removed }));
+  expect(await seen(tala)).toEqual([
+    { who: "luis", mine: false, removed: false },
+    { who: "tala", mine: true, removed: true },
+  ]);
+  expect(await seen(luis)).toEqual([
+    { who: "luis", mine: true, removed: false },
+    { who: "tala", mine: false, removed: true },
+  ]);
+});
+
+test("only players can look", async () => {
+  const t = emptyGame();
   expect(await t.query(api.feed.latest, {})).toBeNull();
   expect(await (await signUp(t, "stranger")).query(api.feed.latest, {})).toBeNull();
 });

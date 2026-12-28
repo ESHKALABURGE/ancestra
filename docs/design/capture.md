@@ -23,7 +23,7 @@ Already fixed by the group: after a win, each wild creature that can be captured
 - The server draws a number; the capture succeeds if the number is under the chance.
 - Boss escorts use the same table of base chances as any other wild creature (`D-63`).
 
-Illustration only, since the levels are Jason's: easy 60%, normal 40%, hard 25%, very hard 10%.
+Starting numbers, to be tuned after playing (#138): easy 35%, normal 25%, hard 17%, very hard 10%. So an ordinary creature is caught about 1 time in 3 and one with two rare parts about 1 time in 6 (`docs/decisions/2026-12-28-catching-is-rarer.md`). On the starting maps, where the modifier is plus 20, an ordinary creature is caught a little over half the time.
 
 ## 3. The energy gamble
 
@@ -33,7 +33,7 @@ Illustration only, since the levels are Jason's: easy 60%, normal 40%, hard 25%,
 - The energy is spent whether or not the capture succeeds. That is the gamble. So the screen asks "are you sure" before a boosted try. A plain try is free and is not asked about.
 - Boosts are bought for one creature at a time. In a group of three the player decides where the energy goes.
 
-Illustration only: with a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 25% to 41%, then 53%, then 62%.
+With a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 17% to 35%, then 49%, then 59%.
 
 ## 4. What the player is shown
 
@@ -57,7 +57,7 @@ Whether a new player gets special treatment is the first-day decision (#52), and
 
 Only the boosts. Trying without a boost is free.
 
-There are three prices, one per boost, each higher than the last. The amounts are Jasper's, set in the economy file together with every other energy price (#37).
+There are three prices, one per boost, each higher than the last. The amounts are Justin's, set in the economy file together with every other energy price (#37).
 
 ## 8. Checked for abuse
 
@@ -85,5 +85,5 @@ There are three prices, one per boost, each higher than the last. The amounts ar
 ## 10. What this needs from the others
 
 - **Jason:** the capture difficulty of each wild creature as one of a few named levels (#47).
-- **Jasper:** the three boost prices (#37), and how the capture step and the four words look.
+- **Jasper:** how the capture step and the four words look. The three boost prices (#37) are Justin's since 28 December.
 - **Kristian:** one small table. No capture data is saved per player, but each creature gets one try (section 1), so something has to remember that the try was used. One row is saved per wild creature tried, for that fight: the fight, the player, which creature it was, how many boosts were used, the energy they cost, whether it was caught, the new creature if it was, and when. The chance and the number rolled are never saved.

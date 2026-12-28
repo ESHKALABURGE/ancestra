@@ -18,7 +18,7 @@ import {
 } from "./state";
 
 /** What the battle rules need from a skill. The plain attack has this much and nothing else. */
-export type BattleSkill = Pick<CreatureSkill, "id" | "target" | "effects">;
+export type BattleSkill = Pick<CreatureSkill, "id" | "target" | "effects" | "strongerIf">;
 
 /**
  * The plain attack (#24): a small attack on one enemy that every creature has and that is always
@@ -45,7 +45,9 @@ export function skillInForce(fighter: Fighter, skillId: string, rules: BattleRul
   if (skillId === PLAIN_ATTACK_ID) return plainAttack(rules.settings);
   const skill = fighter.skills.find((candidate) => candidate.id === skillId);
   if (!skill) throw new Error(`Creature ${fighter.id} does not have the skill ${skillId}.`);
-  return { id: skill.id, target: skill.target, effects: isEx(fighter, skillId) ? skill.exEffects : skill.effects };
+  const { id, target, strongerIf } = skill;
+  const effects = isEx(fighter, skillId) ? skill.exEffects : skill.effects;
+  return { id, target, effects, ...(strongerIf && { strongerIf }) };
 }
 
 export type Rarity = "common" | "uncommon" | "rare";

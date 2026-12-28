@@ -1,11 +1,8 @@
-# Brief: Jasper, real world, economy, UI and art (`@AcidTCell`)
+# Brief: Jasper, look, UI and art (`@AcidTCell`)
 
 > **Single Source of Truth (`D-57`)** for Jasper's folders and open questions. Jasper's tasks live on the board (`D-58`).
 
 ## Your folders
-- `content/economy.json` (ALL XP, energy amounts, energy costs, level curve & unlock levels — `D-47`)
-- `content/skills/` (one JSON file per real-life skill)
-- `content/quests/` (one-time milestone quests)
 - `apps/web/src/ui-kit/` (shared starter UI pieces & theme — `D-48`)
 - `apps/web/public/assets/` (creature art layers & visual assets)
 
@@ -13,29 +10,22 @@
 > `I am Jasper. Pull latest develop, read CLAUDE.md, DECISIONS.md, docs/V1_PLAN.md, docs/MEETING_AGENDA.md, and docs/briefs/jasper.md. Walk me through my next unblocked task one question at a time.`
 
 ## Finished looks like
-- Five skills (Tennis, Golf, Running, Survival, Cooking), each with several activities, as data files under `content/skills/`.
-- Tick-box tasks for each skill in three rhythms: daily tasks award fixed XP and energy (with no daily energy cap, `D-59`); weekly tasks, monthly tasks and quests award larger XP and unlock progress only (`D-52`).
-- Quests as one-time goals under `content/quests/`.
-- A level curve from 1 to 99 and a table of what each total level unlocks.
-- The single economy file (`content/economy.json`, `D-47`): every XP and energy amount, every energy cost, every unlock level.
 - A shared starter kit of screen pieces (`apps/web/src/ui-kit/`, `D-48`) that Kristian, Justin and Jason build plain screens from.
 - Every screen styled in dedicated styling passes: tasks, feed and notifications, world map, region, battle, collection, breeding, PvP, profile.
 - A creature art pipeline (`apps/web/public/assets/`): one fixed canvas size, a base body per class, five part layers that stack cleanly on every class, and a shiny/animated EX effect (`D-26`). Every launch skill's part drawn.
 
 ## Already decided
-D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, reopening proposal tracked in `docs/MEETING_AGENDA.md`), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (you set wager caps), D-37 (tasks and quests; perks are your call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-54 (Code Merge Approver + domain lead), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`), D-56, D-57 & D-58 (per-owner folders, Single Source of Truth docs, tasks on GitHub Issues), D-59 (`MAX_DAILY_ENERGY = 100`), D-60 (two-phase MMORPG Lv 1–99 curve in `docs/design/economy.md`).
+D-03, D-04 (skills, and a skill needs several activities), D-05 (tick-box, no LLM), D-06 (same-day logging, reopening proposal tracked in `docs/MEETING_AGENDA.md`), D-08 to D-10 (XP, energy, daily reset, nothing costs more than a day's energy), D-23, D-24, D-26 (layered art, full content at launch, EX is a shiny effect), D-35 (you set wager caps), D-37 (tasks and quests; perks are your call), D-43, D-47, D-48, D-52 (daily tasks give XP + energy; weekly/monthly/quests give XP only), D-54 (Code Merge Approver + domain lead), D-55 (Antigravity natively reads `AGENTS.md` -> `CLAUDE.md`), D-56, D-57 & D-58 (per-owner folders, Single Source of Truth docs, tasks on GitHub Issues), D-59 (no daily energy cap; `500`-Energy typical-day benchmark at `5×` scale per `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`), D-60 (two-phase MMORPG Lv 1–99 curve in `docs/design/economy.md`).
 
 ## Ask them
-1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`):** **No daily energy cap** (uncapped daily earning; `100` Energy used only as a typical active day pricing benchmark for Kristian & Justin in `docs/design/economy.md`).
-2. **Activities per skill:** For each of the 5 skills (Tennis, Golf, Running, Survival, Cooking), what are the activities under it? At least two each.
-   - Keep **Survival eating** vs. **Cooking** strictly separate so one meal never double-counts.
-   - Include zero-equipment at-home micro-tasks for **Golf** and **Tennis** (e.g., putting drills, wall rallies) so players aren't blocked on days without course/court access.
-3. **Tasks per rhythm:** For each activity, what are the tick-box tasks (daily, weekly, monthly)?
-4. **XP and energy numbers:** How much XP (and daily energy for daily tasks) does each task give?
+1. ~~**Daily energy maximum (`MAX_DAILY_ENERGY`):** What is the most energy a player can earn in a day?~~ **Settled (`D-59`, `#12`, rescaled `5×` in `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`):** **No daily energy cap** (uncapped daily earning; `500` Energy at `5×` scale — equals `100` at `1×` — used only as a typical active-day pricing benchmark in `docs/design/economy.md`).
+2. *Moved.* The question about activities per skill now lives in `docs/briefs/justin.md`, question 17. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
+3. *Moved.* The question about tasks per rhythm now lives in `docs/briefs/justin.md`, question 18. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
+4. *Moved.* The question about XP and energy numbers now lives in `docs/briefs/justin.md`, question 16. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
 5. ~~**Level curve pacing (Levels 1–99):** How fast should levelling feel?~~ **Settled (`D-60`, `#15`):** Two-phase MMORPG curve — fast early climb Lv 1–20 (`2,565` XP), progressive prestige climb Lv 21–99 (`101,665` XP) in `docs/design/economy.md`.
-6. **Total-level unlock table:** What does total level unlock, and at what levels? (Breeding and locked regions at least — align with Kristian and Justin.)
-7. **Quests & Perks:** What are the one-time quests, and are perks in V1 or left for later?
-8. **PvP wager caps (`D-35`):** Once Justin proposes wager caps, set the final per-match and per-day caps in `content/economy.json`.
+6. ~~**Total-level unlock table:** What does total level unlock, and at what levels? (Breeding and locked regions at least, aligned with Kristian and Justin.)~~ **Settled (`docs/decisions/2026-12-27-total-level-unlocks.md`, `#36`):** Calibrated for Round `#359`'s 2-3 month Season 1: Day 1 starter, Regions 1 & 2 (zero gate), battles/captures/PvP/wagers/tournaments open; Breeding at Total Level `40` (Weeks 1-2), Rare Wilds (locked even inside Region 2) at Total Level `60` (Weeks 2-3), Region 3 + Ultra-Rare skills at Total Level `100` + Region 2 Boss win (~1.5 months) (`docs/design/economy.md` §4).
+7. *Moved.* The question about quests and perks now lives in `docs/briefs/justin.md`, question 15. Justin owns it (real-life side, 2026-12-28 handover). Nothing to answer here.
+8. ~~**PvP wager caps (`D-35`):** Once Justin proposes wager caps, set the final per-match and per-day caps in `content/economy.json`.~~ **Settled (`docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`, `#37`):** Set alongside all other Season 1 Energy prices in `content/economy.json` (`100` / match, `250` / day at `5×` scale).
 9. ~~**Art direction & unified "Mr. Potato Head" creature layout (P1 — coordinate with Jason before real art starts):** What visual style, canvas size (`512x512` recommended), layer order, and shared 5-slot attachment template will all classes share so cross-bred parts stack cleanly without redrawing parts per class?~~ **Style & rig method settled (`D-83`, `#27`, `docs/design/art-rig.md`):** Classic 16-bit retro pixel art + distinct central body per class with integer pixel-grid sockets (`#26` locks exact canvas size, layer order & 5 socket placements with Jason once `#20` settles).
 10. ~~**Art production pipeline:** Which tool makes the art, and how do we lock one consistent style across all parts + render EX shiny/breathing effects programmatically in the browser?~~ **Settled (`D-83`, `#27`, `docs/design/art-rig.md`):** Concept roughs -> Aseprite/LibreSprite pixel-grid cleanup with shared Ancestra Master Palette + PNG CI validator + browser-driven EX glow & 2–4 frame battle idle animation.
 

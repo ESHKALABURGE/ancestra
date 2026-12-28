@@ -80,6 +80,32 @@ Each class is strong against one class and weak against one other. Together the 
 - **It changes damage only**, and it is the same in wild fights and against other players.
 - **15% and 13% are starting numbers**, to be tuned after playing (#138). How they join the rest of the damage sum is part of the damage formula (#28).
 
+### 1.6 The story behind each class and each skill (#488)
+
+Each class file in `content/classes/` holds a short story of the ancestor in `theme`, and one origin for each of its 25 skills in `originStory`. An origin is one or two short sentences about a small moment in the ancestor's life. It is flavor only: `description` says what the skill does, and the origin never has to be read to play.
+
+**Each family of skills is a stage of the habit**, from its first day to its greatest:
+
+| Class | First day | | | | Legend (rare) |
+|---|---|---|---|---|---|
+| Emberoth | Spark | Ember | Flame | Furnace | Sun |
+| Gravorn | Pebble | Slate | Boulder | Cliff | Mountain |
+| Thalune | Dew | Stream | River | Tide | Ocean |
+| Zephyrn | Breath | Breeze | Gust | Gale | Storm |
+| Noctharn | Dusk | Shadow | Midnight | Venom | Eclipse |
+| Briaroth | Seed | Sprout | Vine | Bramble | Elderwood |
+
+**Rare skills lean towards legend.** Many of them tell how the habit brought part of the world to life, such as the first sunrise or the first sea, and those often begin with "They say", because nobody is sure.
+
+Rules for writing one:
+
+- Small and daily, never an epic battle. No other named people, no quests and no numbers.
+- It fits the skill: a skill that helps a friend comes from a moment of helping a friend.
+- The travelers are "they", because nobody knows more about them than their habit.
+- It is not taken from the folklore of any real place (`D-42`).
+
+The Wanderyn has no skills of its own, so it has no origins, only a class story: "Mixed. The seventh traveler helped all of the First Six and did something different every day, so nobody ever thought to count them. Their descendants still belong everywhere: they can do a little of everything and master none of it."
+
 ## 2. The five body parts (`docs/decisions/2026-12-27-five-body-parts.md`, settles #20)
 
 Every creature has the same five body parts, whatever its class. Each part is one gene and one skill (`D-23`).
@@ -212,7 +238,7 @@ Every skill has an EX version (`D-25`). It is **the same skill with one extensio
 - **Never a new skill.** An EX skill still does everything the normal one does, for the same purpose.
 - **Slightly stronger.** An extension is a bonus, not a replacement for a rarer skill.
 - **Examples of an extension:** a burn that lasts one more turn, a bigger shield, or a small second effect on a skill that has only one.
-- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
+- **It still fits the menu of effects** in `docs/design/battle.md` section 7: one or two effects, or up to four on a rare skill. An idea that needs more than the menu can do becomes an issue for Justin (`D-49`).
 
 How EX is earned is in `docs/design/breeding-ex.md` section 2.
 
@@ -225,7 +251,9 @@ A creature can use all five of its skills in a battle. After it uses one, that s
 | Common, and only attacks one enemy | None |
 | Any other common skill | 1 turn |
 | Uncommon | 2 turns |
-| Rare | 3 turns |
+| Rare | 4 turns |
+
+Rare was 3 turns until rare skills could have up to four effects (`docs/decisions/2026-12-28-rare-skills-and-combos.md`).
 
 Three effects wait longer, whatever the skill's rarity:
 
@@ -233,7 +261,7 @@ Three effects wait longer, whatever the skill's rarity:
 |---|---|
 | Stun | 5 turns |
 | Cleanse on the whole team | 5 turns |
-| Invisible | 2 turns, or 3 on a rare skill |
+| Invisible | 2 turns, or 4 on a rare skill |
 
 - **The longest wait counts** when more than one line fits.
 - **A wait counts the creature's own turns.** With a wait of 1, the skill is unavailable on the creature's next turn and ready on the one after. A turn lost to Stun counts.

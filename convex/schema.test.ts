@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
-import type { ActivityLog, Creature, Encounter, Player, PlayerDay } from "../packages/contracts/src/index.ts";
+import type { ActivityLog, Creature, Encounter, Objection, Player, PlayerDay } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
 import type { SavedCaptureAttempt } from "./captureShape";
@@ -8,6 +8,7 @@ import type { Challenge } from "./challengeShape";
 import type { Draft } from "./draftShape";
 import type { Egg } from "./eggShape";
 import type { Match } from "./matchShape";
+import type { Heartbeat, Presence } from "./presenceShape";
 import type { Tournament } from "./tournamentShape";
 
 type Saved<T extends TableNames> = WithoutSystemFields<Doc<T>>;
@@ -23,12 +24,16 @@ const inStep: {
   players: Matches<Omit<Saved<"players">, "userId">, Player>;
   playerDays: Matches<Saved<"playerDays">, PlayerDay>;
   activityLogs: Matches<Saved<"activityLogs">, ActivityLog>;
+  objections: Matches<Saved<"objections">, Objection>;
   // The database cannot say "no parents or two", so the parents are compared one id at a time.
   creatures: Matches<Omit<Saved<"creatures">, "parentIds">, Omit<Creature, "parentIds">>;
   creatureParents: Matches<{ id: Saved<"creatures">["parentIds"][number] }, { id: Creature["parentIds"][number] }>;
   // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
+  // The agreed shapes have nothing on who is online yet, so both tables are compared with convex/presenceShape.ts.
+  presence: Matches<Saved<"presence">, Presence>;
+  heartbeats: Matches<Saved<"heartbeats">, Heartbeat>;
   // The agreed shapes have no challenge yet, so the table is compared with its stand-in in convex/challengeShape.ts.
   challenges: Matches<Saved<"challenges">, Challenge>;
   // The agreed shapes have no draft yet, so the table is compared with its stand-in in convex/draftShape.ts.
@@ -46,10 +51,13 @@ const inStep: {
   players: true,
   playerDays: true,
   activityLogs: true,
+  objections: true,
   creatures: true,
   creatureParents: true,
   eggs: true,
   eggParents: true,
+  presence: true,
+  heartbeats: true,
   challenges: true,
   drafts: true,
   matches: true,

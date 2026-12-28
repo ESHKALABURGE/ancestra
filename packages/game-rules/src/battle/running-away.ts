@@ -11,13 +11,8 @@ import { afterFight, type Walker, type WorldRules } from "../walking.ts";
 export interface RunAwayOffer {
   /** True when the player can pay the running cost. When false the choice is not offered, and the server refuses it. */
   offered: boolean;
-  /** What running away costs, in moves. They come out of the player's paid moves first (world.md 5.2). */
-  moves: number;
-  /**
-   * The energy that would be taken to buy the moves the player has not already paid for. 0 when their paid
-   * moves cover it. Null when it is not offered.
-   */
-  energy: number | null;
+  /** What running away costs, in energy, whether or not they can pay it (world.md 5.2). */
+  energy: number;
 }
 
 /**
@@ -25,6 +20,5 @@ export interface RunAwayOffer {
  * Not offered when that rule says they cannot pay.
  */
 export function runAwayOffer(walker: Walker, rules: Omit<WorldRules, "isOpen">): RunAwayOffer {
-  const after = afterFight(walker, "fled", rules);
-  return { offered: after !== null, moves: rules.settings.runAwayMoves, energy: after?.energySpent ?? null };
+  return { offered: afterFight(walker, "fled", rules) !== null, energy: rules.settings.runAwayEnergy };
 }

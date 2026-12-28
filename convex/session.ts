@@ -22,12 +22,12 @@ export async function requireUserId(ctx: QueryCtx) {
 }
 
 /**
- * The player as they are today: a new day clears energy and paid moves, but not energy owed (D-68).
+ * The player as they are today: a new day clears energy, but not energy owed (D-68).
  * The day only ever moves forward, so a corrected reset time can never repeat one.
  */
 export function asOfToday(player: Doc<"players">, now: number): Doc<"players"> {
   const day = gameDay(now, player.timeZone, player.resetTime);
-  return day <= player.day ? player : { ...player, day, energy: Math.min(0, player.energy), movesLeft: 0 };
+  return day <= player.day ? player : { ...player, day, energy: Math.min(0, player.energy) };
 }
 
 /** Saves the end of a player's day, if it has ended. The timer in crons.ts does this too. */
