@@ -51,3 +51,15 @@ export async function fetchAhead(pages: readonly Pick<Page<never>, "load">[]): P
     await next.load();
   }
 }
+
+/** Fetches pictures that will be needed soon, one after the other, so they never hold up one that is needed now. */
+export async function picturesAhead(addresses: readonly string[]): Promise<void> {
+  for (const address of addresses) {
+    await picturesDone();
+    await new Promise<void>((resolve) => {
+      const image = new Image();
+      image.onload = image.onerror = () => resolve();
+      image.src = address;
+    });
+  }
+}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage } from "../errors/crash";
 import { newVersionMayOpen, updateOnTheWay } from "../loading/newVersion";
-import { fetchAhead, page } from "../loading/page";
+import { fetchAhead, page, picturesAhead } from "../loading/page";
 import {
   AppShell,
   Button,
@@ -15,7 +15,9 @@ import {
   Loading,
   NotificationsDrawer,
   PageFrame,
+  picture,
   playUiClick,
+  resolveSkillCardVisual,
   resolveMusicZoneForRegion,
   useGlobalAudioWiring,
   useZoneMusic,
@@ -26,12 +28,14 @@ import {
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import type { Starter } from "./CreatePlayerScreen";
+import type { OwnCreature } from "./CreatureLook";
 import { EndedFights } from "./EndedFights";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
+import { teamIn } from "./teamChoice";
 import { useOnlineSignal } from "./useOnlineSignal";
 import { useTimeLeft } from "./useTimeLeft";
 import { WhatsNewOnce } from "./WhatsNew";
@@ -66,6 +70,19 @@ export function ShrineLoadingScreen() {
     </PageFrame>
   );
 }
+
+/** Where the browser finds the painting of every card these creatures have, and of the plain attack. */
+const cardPictures = (creatures: readonly OwnCreature[]) =>
+  [
+    ...new Set([
+      ...creatures.flatMap(({ parts }) =>
+        parts.flatMap(({ skillId, part, skill }) => (skill ? [resolveSkillCardVisual({ ...skill, skillId, part, name: skill.name }, skill.classId ?? "").artUrl] : [])),
+      ),
+      resolveSkillCardVisual({ skillId: "plain-attack" }, "").artUrl,
+    ]),
+  ]
+    .filter((address) => typeof address === "string")
+    .map(picture);
 
 /** Reads the player's current world location safely so non-world tabs keep the active region soundtrack. */
 function useOptionalWalkHere(active: boolean) {
@@ -185,7 +202,7 @@ export function Game({
   // takes a second. For somebody without a player the server answers with nothing.
   const here = useOptionalWalkHere(isAuthenticated && !starter);
   const startsAtHome = isAuthenticated && !starter && screen === HOME_DESTINATION;
-  useQuery(api.creatures.list, startsAtHome ? {} : "skip");
+  const creatures = useQuery(api.creatures.list, startsAtHome ? {} : "skip");
   useQuery(api.tasks.list, startsAtHome ? {} : "skip");
   const lastRegionZoneRef = useRef<RegionMusicZoneId | null>(null);
 
@@ -214,6 +231,11 @@ export function Game({
   useEffect(() => {
     if (inLiveGame) void fetchAhead(NEXT_PAGES);
   }, [inLiveGame]);
+  // And the cards of the team last: the first fight and the Team page show them all at once.
+  const cards = inLiveGame && creatures ? cardPictures(teamIn(creatures)).join(" ") : "";
+  useEffect(() => {
+    if (cards) void fetchAhead(NEXT_PAGES).then(() => picturesAhead(cards.split(" ")));
+  }, [cards]);
   const isNew = me === null;
   useEffect(() => {
     if (!isLoading && !isAuthenticated) void fetchAhead([CreatePlayerScreen]);
