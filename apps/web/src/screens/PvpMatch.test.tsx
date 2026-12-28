@@ -7,9 +7,11 @@ import {
   moveAwaitingTarget,
   PVP_ARENA_BACKDROP_SRC,
   PvpMatch,
+  parsePvpCastBeats,
   resolvePvpCastEffect,
   skillEffectsToMetrics,
   targetShortLabel,
+  type PvpCastBeat,
   type WaitingMove,
 } from "./PvpMatch";
 import { pvpScreenCss } from "./pvpScreenStyles";
@@ -40,9 +42,22 @@ import {
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
-const page = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void, initialInspectedId?: string | null) =>
+const page = (
+  view: MatchView,
+  startWith?: WaitingMove,
+  onLeave?: () => void,
+  initialInspectedId?: string | null,
+  initialActiveFx?: PvpCastBeat | null,
+) =>
   renderToStaticMarkup(
-    <PvpMatch view={view} now={NOW} startWith={startWith} onLeave={onLeave} initialInspectedId={initialInspectedId} />,
+    <PvpMatch
+      view={view}
+      now={NOW}
+      startWith={startWith}
+      onLeave={onLeave}
+      initialInspectedId={initialInspectedId}
+      initialActiveFx={initialActiveFx}
+    />,
   );
 const words = (view: MatchView, startWith?: WaitingMove, onLeave?: () => void) => read(page(view, startWith, onLeave));
 const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
@@ -559,4 +574,84 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
   expect(html).not.toContain(sunfireHalo.originStory);
   expect(html).not.toContain(sparkTuft.originStory);
   expect(html).not.toContain("\u2014");
+});
+
+test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX, and floating damage/heal/shield popups from server events (#565)", () => {
+  const flameWhip: MatchSkill = {
+    ...LASH,
+    skillId: "flame-whip",
+    name: "Flame Whip",
+    part: "arms",
+    target: "allEnemies",
+    effects: [{ effect: "sweep", strength: 20 }],
+  };
+  const dewVeil: MatchSkill = {
+    ...SHELL,
+    skillId: "dew-veil",
+    name: "Dew Veil",
+    part: "mantle",
+    target: "oneAlly",
+    effects: [{ effect: "shield", strength: 25, turns: 2 }],
+  };
+  const view = matchGoing({
+    creatures: [
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [flameWhip] }),
+      matchCreature("a2", "A", "Thalune", { classId: "thalune", skills: [dewVeil] }),
+      matchCreature("b1", "B", "Gravorn", { classId: "gravorn" }),
+    ],
+  });
+
+  let seq = 0;
+  const beats = parsePvpCastBeats(
+    [
+      { type: "skillUsed", byId: "a1", skillId: "flame-whip", ex: false, targetId: "b1" },
+      {
+        type: "damage",
+        byId: "a1",
+        skillId: "flame-whip",
+        targetId: "b1",
+        amount: 42,
+        lucky: false,
+        absorbed: 0,
+        healthLost: 42,
+        healthLeft: 68,
+        defeated: false,
+      },
+      { type: "skillUsed", byId: "a2", skillId: "dew-veil", ex: false, targetId: "a1" },
+      { type: "effectApplied", byId: "a2", skillId: "dew-veil", targetId: "a1", effect: "shield", size: 25, turns: 2 },
+      { type: "heal", byId: "a2", skillId: "dew-veil", targetId: "a1", amount: 18, healthLeft: 110 },
+    ],
+    view.creatures,
+    "A",
+    () => {
+      seq += 1;
+      return seq;
+    },
+  );
+
+  expect(beats).toHaveLength(2);
+  expect(beats[0]?.popups["b1"]).toEqual([{ text: "-42", tone: "damage" }]);
+  expect(beats[1]?.popups["a1"]).toEqual([
+    { text: "SHIELD", tone: "shield" },
+    { text: "+18", tone: "heal" },
+  ]);
+
+  const attackHtml = page(view, undefined, undefined, null, beats[0]);
+  expect(attackHtml).toContain("anc-pm-figure--casting");
+  expect(attackHtml).toContain("anc-pm-figure--hit-impact");
+  expect(attackHtml).toContain(`anc-pm-arena--shake-${beats[0]!.shake}`);
+  expect(attackHtml).toContain(`--anc-hit-delay:${beats[0]!.impactMs}ms`);
+  expect(attackHtml).toContain("anc-float-pop anc-float-pop--damage");
+  expect(attackHtml).toContain(">-42<");
+  expect(attackHtml).toContain('<canvas class="anc-vfx-canvas"');
+  expect(attackHtml).toContain('data-vfx-recipe="flame-whip"');
+
+  const supportHtml = page(view, undefined, undefined, null, beats[1]);
+  expect(supportHtml).toContain("anc-pm-figure--casting");
+  expect(supportHtml).toContain("anc-pm-figure--buff-impact");
+  expect(supportHtml).toContain("anc-float-pop anc-float-pop--shield");
+  expect(supportHtml).toContain(">SHIELD<");
+  expect(supportHtml).toContain("anc-float-pop anc-float-pop--heal");
+  expect(supportHtml).toContain(">+18<");
+  expect(supportHtml).toContain('data-vfx-recipe="dew-veil"');
 });

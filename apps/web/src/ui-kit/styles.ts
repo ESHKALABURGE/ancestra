@@ -15,6 +15,197 @@ export const PHONE_MAX_WIDTH = `${breakpoints.tablet - 0.02}px`;
 /** Visually hidden but still read by screen readers. */
 const srOnly = "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;";
 
+/** Full-arena AAA battle VFX choreography, fighter lunge/recoil, screen shake, and floating RPG combat numbers (#565). */
+export const vfxChoreographyCss = `
+.anc-vfx {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+}
+.anc-vfx-canvas {
+  display: block;
+  image-rendering: auto;
+}
+.anc-b-arena__vfx,
+.anc-pm-arena__vfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  overflow: visible;
+}
+
+/* Attacker forward lunge toward opposing side (1.65x cinematic pace) */
+.anc-b-figure--casting.anc-b-figure--player .anc-b-figure__sprite-wrap,
+.anc-pm-figure--casting.anc-pm-figure--yours .anc-pm-figure__sprite-wrap {
+  animation: anc-cast-lunge-right 1480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anc-b-figure--casting.anc-b-figure--wild .anc-b-figure__sprite-wrap,
+.anc-pm-figure--casting.anc-pm-figure--theirs .anc-pm-figure__sprite-wrap {
+  animation: anc-cast-lunge-left 1480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Target hit-stop flash + recoil knockback */
+.anc-b-figure--hit-impact.anc-b-figure--wild .anc-b-figure__sprite-wrap,
+.anc-pm-figure--hit-impact.anc-pm-figure--theirs .anc-pm-figure__sprite-wrap {
+  animation: anc-hit-recoil-right 920ms cubic-bezier(0.18, 0.9, 0.3, 1) var(--anc-hit-delay, 260ms) both;
+}
+.anc-b-figure--hit-impact.anc-b-figure--player .anc-b-figure__sprite-wrap,
+.anc-pm-figure--hit-impact.anc-pm-figure--yours .anc-pm-figure__sprite-wrap {
+  animation: anc-hit-recoil-left 920ms cubic-bezier(0.18, 0.9, 0.3, 1) var(--anc-hit-delay, 260ms) both;
+}
+
+/* Ally heal / buff gentle lift glow */
+.anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
+.anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap {
+  animation: anc-buff-lift 1150ms cubic-bezier(0.22, 1, 0.36, 1) var(--anc-hit-delay, 180ms) both;
+}
+
+/* Subtle arena impact shake */
+.anc-b-arena--shake-light,
+.anc-pm-arena--shake-light {
+  animation: anc-arena-shake-light 320ms ease-out var(--anc-hit-delay, 260ms) 1;
+}
+.anc-b-arena--shake-medium,
+.anc-pm-arena--shake-medium {
+  animation: anc-arena-shake-med 420ms ease-out var(--anc-hit-delay, 260ms) 1;
+}
+.anc-b-arena--shake-heavy,
+.anc-pm-arena--shake-heavy {
+  animation: anc-arena-shake-heavy 520ms ease-out var(--anc-hit-delay, 280ms) 1;
+}
+
+/* Floating RPG combat numbers anchored above struck/healed fighter */
+.anc-float-pop {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  z-index: 30;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 2.5px solid #1E172E;
+  border-radius: 8px;
+  font-family: var(--anc-font-heading, "Nunito", sans-serif);
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #1E172E, 0 6px 14px rgba(18, 12, 28, 0.48);
+  animation: anc-float-pop 1450ms cubic-bezier(0.18, 0.94, 0.32, 1) var(--anc-hit-delay, 260ms) both;
+}
+.anc-float-pop--damage {
+  background: linear-gradient(180deg, #FF7852 0%, #D93829 100%);
+  color: #FFFDF7;
+  text-shadow: 0 2px 0 #1E172E;
+}
+.anc-float-pop--heal {
+  background: linear-gradient(180deg, #6CE88B 0%, #2E9E4F 100%);
+  color: #FFFDF7;
+  text-shadow: 0 2px 0 #1E172E;
+}
+.anc-float-pop--shield {
+  background: linear-gradient(180deg, #74D8FF 0%, #2778B8 100%);
+  color: #FFFDF7;
+  text-shadow: 0 2px 0 #1E172E;
+}
+.anc-float-pop--status {
+  background: linear-gradient(180deg, #FFE680 0%, #E09C28 100%);
+  color: #1E172E;
+  font-size: 0.82rem;
+}
+
+@keyframes anc-cast-lunge-right {
+  0% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
+  16% { transform: translate(-12px, 3px) scale(0.96, 1.04); filter: drop-shadow(0 0 12px rgba(255, 226, 125, 0.85)); }
+  36% { transform: translate(34px, -10px) scale(1.08, 0.96); filter: drop-shadow(0 0 18px rgba(255, 232, 150, 0.95)); }
+  64% { transform: translate(18px, -3px) scale(1.02); }
+  100% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
+}
+@keyframes anc-cast-lunge-left {
+  0% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
+  16% { transform: translate(12px, 3px) scale(0.96, 1.04); filter: drop-shadow(0 0 12px rgba(255, 226, 125, 0.85)); }
+  36% { transform: translate(-34px, -10px) scale(1.08, 0.96); filter: drop-shadow(0 0 18px rgba(255, 232, 150, 0.95)); }
+  64% { transform: translate(-18px, -3px) scale(1.02); }
+  100% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 5px 4px rgba(18, 12, 28, 0.42)); }
+}
+@keyframes anc-hit-recoil-right {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  14% { transform: translate(18px, -6px) scale(0.92, 1.08); filter: brightness(2.4) saturate(0.2); }
+  32% { transform: translate(-8px, 2px) scale(1.04, 0.96); filter: brightness(1.4) drop-shadow(0 0 10px rgba(255, 92, 58, 0.8)); }
+  54% { transform: translate(8px, -2px) scale(0.98); filter: brightness(1.1); }
+  76% { transform: translate(-3px, 0) scale(1); filter: brightness(1); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+@keyframes anc-hit-recoil-left {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+  14% { transform: translate(-18px, -6px) scale(0.92, 1.08); filter: brightness(2.4) saturate(0.2); }
+  32% { transform: translate(8px, 2px) scale(1.04, 0.96); filter: brightness(1.4) drop-shadow(0 0 10px rgba(255, 92, 58, 0.8)); }
+  54% { transform: translate(-8px, -2px) scale(0.98); filter: brightness(1.1); }
+  76% { transform: translate(3px, 0) scale(1); filter: brightness(1); }
+  100% { transform: translate(0, 0) scale(1); filter: brightness(1); }
+}
+@keyframes anc-buff-lift {
+  0% { transform: translateY(0) scale(1); filter: brightness(1); }
+  32% { transform: translateY(-10px) scale(1.06); filter: brightness(1.35) drop-shadow(0 0 16px rgba(120, 240, 175, 0.9)); }
+  70% { transform: translateY(-4px) scale(1.02); filter: brightness(1.12); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes anc-arena-shake-light {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 2px); }
+  55% { transform: translate(3px, -2px); }
+  80% { transform: translate(-1px, 1px); }
+}
+@keyframes anc-arena-shake-med {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  45% { transform: translate(6px, -4px); }
+  70% { transform: translate(-4px, 2px); }
+  88% { transform: translate(2px, -1px); }
+}
+@keyframes anc-arena-shake-heavy {
+  0%, 100% { transform: translate(0, 0); }
+  16% { transform: translate(-10px, 5px); }
+  34% { transform: translate(10px, -6px); }
+  54% { transform: translate(-7px, 4px); }
+  74% { transform: translate(5px, -3px); }
+  90% { transform: translate(-2px, 1px); }
+}
+@keyframes anc-float-pop {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.55); }
+  18% { opacity: 1; transform: translate(-50%, -12px) scale(1.18); }
+  36% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  76% { opacity: 1; transform: translate(-50%, -32px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -48px) scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anc-b-figure--casting .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--casting .anc-pm-figure__sprite-wrap,
+  .anc-b-figure--hit-impact .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--hit-impact .anc-pm-figure__sprite-wrap,
+  .anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap,
+  .anc-b-arena--shake-light,
+  .anc-b-arena--shake-medium,
+  .anc-b-arena--shake-heavy,
+  .anc-pm-arena--shake-light,
+  .anc-pm-arena--shake-medium,
+  .anc-pm-arena--shake-heavy,
+  .anc-float-pop {
+    animation: none !important;
+  }
+}
+`;
+
 export const kitCss = `
 :root {
 ${rootVars}
@@ -3304,6 +3495,7 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
 /* ==========================================================================
    Reduced Motion Accessibility
    ========================================================================== */
+${vfxChoreographyCss}
 @media (prefers-reduced-motion: reduce) {
   .anc-creature__layer--ex {
     animation: none;
@@ -3324,6 +3516,21 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-skill-card__mystery-shimmer,
   .anc-skill-card__rare-crest {
     animation: none;
+  }
+  .anc-b-figure--casting .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--casting .anc-pm-figure__sprite-wrap,
+  .anc-b-figure--hit-impact .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--hit-impact .anc-pm-figure__sprite-wrap,
+  .anc-b-figure--buff-impact .anc-b-figure__sprite-wrap,
+  .anc-pm-figure--buff-impact .anc-pm-figure__sprite-wrap,
+  .anc-b-arena--shake-light,
+  .anc-b-arena--shake-medium,
+  .anc-b-arena--shake-heavy,
+  .anc-pm-arena--shake-light,
+  .anc-pm-arena--shake-medium,
+  .anc-pm-arena--shake-heavy,
+  .anc-float-pop {
+    animation: none !important;
   }
   .anc-button,
   .anc-sound-toggle,

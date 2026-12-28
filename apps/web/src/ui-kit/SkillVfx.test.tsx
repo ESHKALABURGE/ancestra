@@ -1,22 +1,26 @@
-import type { ReactElement } from "react";
+import { Children, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   BATTLE_EFFECT_TYPES,
+  BattleVfxCanvas,
   ELEMENT_VFX_CONFIG,
   ROOT_CLASS_IDS,
   SkillVfx,
   VFX_CANVAS_HEIGHT,
   VFX_CANVAS_WIDTH,
   VFX_DURATION_MS,
+  VFX_PLAYBACK_PACE,
   createVfxParticles,
+  resolveAaaSkillVfx,
   resolveBattleEffectFromEvents,
   resolveBattleEffectFromKind,
   resolvePrimaryBattleEffect,
   type BattleEffectType,
+  type BattleVfxCanvasProps,
   type SkillVfxProps,
 } from "./index";
-import { kitCss } from "./styles";
+import { kitCss, vfxChoreographyCss } from "./styles";
 
 const hookRuntime = vi.hoisted(() => ({
   active: false,
@@ -53,7 +57,24 @@ function mountSkillVfx(props: SkillVfxProps) {
   hookRuntime.cleanups = [];
 
   try {
-    SkillVfx(props);
+    const outer = SkillVfx(props) as ReactElement<{ children?: unknown }>;
+    let canvasProps: BattleVfxCanvasProps | null = null;
+    Children.forEach(outer.props.children as ReactElement, (child) => {
+      if (isValidElement(child) && child.type === BattleVfxCanvas) {
+        canvasProps = child.props as BattleVfxCanvasProps;
+      }
+    });
+
+    if (canvasProps) {
+      const canvasCursorStart = hookRuntime.cursor;
+      BattleVfxCanvas(canvasProps);
+      // Supply a minimal canvas stub to the first ref (canvasRef) so BattleVfxCanvas schedules its completion timer.
+      const firstRef = hookRuntime.slots[canvasCursorStart] as { current: unknown } | undefined;
+      if (firstRef && firstRef.current === null) {
+        firstRef.current = { getContext: () => null };
+      }
+    }
+
     for (const effect of hookRuntime.pendingEffects.splice(0)) {
       const cleanup = effect();
       if (typeof cleanup === "function") hookRuntime.cleanups.push(cleanup);
@@ -95,6 +116,7 @@ describe("SkillVfx config & backward-compatible particle engine", () => {
     expect(VFX_CANVAS_WIDTH).toBe(160);
     expect(VFX_CANVAS_HEIGHT).toBe(96);
     expect(VFX_DURATION_MS).toBe(1000);
+    expect(VFX_PLAYBACK_PACE).toBe(1.65);
   });
 
   test("createVfxParticles respects direction, boosts density for rare, and adds star particles for EX", () => {
@@ -156,23 +178,29 @@ describe("resolvePrimaryBattleEffect & event inference helpers", () => {
     expect(resolveBattleEffectFromKind(null)).toEqual({ effectType: "strike" });
 
     expect(
-      resolveBattleEffectFromEvents([
-        { type: "damage", targetId: "e1", skillId: "s1" },
-        { type: "damage", targetId: "e1", skillId: "s1" },
-        { type: "damage", targetId: "e1", skillId: "s1" },
-      ], "s1"),
+      resolveBattleEffectFromEvents(
+        [
+          { type: "damage", targetId: "e1", skillId: "s1" },
+          { type: "damage", targetId: "e1", skillId: "s1" },
+          { type: "damage", targetId: "e1", skillId: "s1" },
+        ],
+        "s1",
+      ),
     ).toEqual({ effectType: "flurry" });
 
     expect(
-      resolveBattleEffectFromEvents([
-        { type: "damage", targetId: "e1", skillId: "s2" },
-        { type: "damage", targetId: "e2", skillId: "s2" },
-      ], "s2"),
+      resolveBattleEffectFromEvents(
+        [
+          { type: "damage", targetId: "e1", skillId: "s2" },
+          { type: "damage", targetId: "e2", skillId: "s2" },
+        ],
+        "s2",
+      ),
     ).toEqual({ effectType: "sweep" });
 
-    expect(
-      resolveBattleEffectFromEvents([{ type: "heal", targetId: "a1", skillId: "s3" }], "s3"),
-    ).toEqual({ effectType: "heal" });
+    expect(resolveBattleEffectFromEvents([{ type: "heal", targetId: "a1", skillId: "s3" }], "s3")).toEqual({
+      effectType: "heal",
+    });
 
     expect(
       resolveBattleEffectFromEvents([{ type: "effectRemoved", reason: "cleansed", targetId: "a1", skillId: "s4" }], "s4"),
@@ -186,130 +214,118 @@ describe("resolvePrimaryBattleEffect & event inference helpers", () => {
   });
 });
 
-describe("SkillVfx component", () => {
-  test("stays backward-compatible when effectType is omitted, defaulting to smooth strike SVG for all 6 classes", () => {
-    for (const rootClassId of ROOT_CLASS_IDS) {
-      const out = html(<SkillVfx rootClassId={rootClassId} active skillName="Test Skill" />);
-      expect(out).toContain(`data-vfx-class="${rootClassId}"`);
-      expect(out).toContain(`data-vfx-motif="${ELEMENT_VFX_CONFIG[rootClassId].motif}"`);
-      expect(out).toContain(`anc-vfx--${rootClassId}`);
-      expect(out).toContain('data-effect-type="strike"');
-      expect(out).toContain('data-effect-shape="strike"');
-      expect(out).toContain("<svg");
-      expect(out).toContain('shape-rendering="geometricPrecision"');
-      expect(out).toContain('stroke="#1E172E"');
-      expect(out).not.toContain("<canvas");
-      expect(out).toContain('role="status"');
-      expect(out).toContain("Test Skill");
-      expect(out).not.toContain("\u2014");
-    }
-  });
+describe("SkillVfx AAA canvas component (#565)", () => {
+  test("renders <canvas class=\"anc-vfx-canvas\"> cleanly for bespoke common skills, rare body-part slots, plain-attack, and class fallbacks", () => {
+    const bespoke = html(
+      <SkillVfx
+        rootClassId="emberoth"
+        active
+        skillId="flame-whip"
+        partSlot="arms"
+        effectType="sweep"
+        skillName="Flame Whip"
+      />,
+    );
+    expect(bespoke).toContain('<canvas class="anc-vfx-canvas"');
+    expect(bespoke).toContain('data-vfx-recipe="flame-whip"');
+    expect(bespoke).toContain('data-vfx-archetype="whip-lash"');
+    expect(bespoke).toContain('data-vfx-class="emberoth"');
+    expect(bespoke).toContain('role="status"');
+    expect(bespoke).toContain("Flame Whip");
+    expect(bespoke).not.toContain("\u2014");
 
-  test("renders distinct clean cartoon cel-shaded SVG impact geometry for all 13 effect types and sub-kinds", () => {
-    const cases: ReadonlyArray<{ effectType: BattleEffectType; effectKind?: string; expectedShape: string }> = [
-      { effectType: "strike", expectedShape: "strike" },
-      { effectType: "sweep", expectedShape: "sweep" },
-      { effectType: "flurry", expectedShape: "flurry" },
-      { effectType: "heal", expectedShape: "heal" },
-      { effectType: "shield", expectedShape: "shield" },
-      { effectType: "recovery", expectedShape: "recovery" },
-      { effectType: "dot", effectKind: "burn", expectedShape: "burn" },
-      { effectType: "dot", effectKind: "poison", expectedShape: "poison" },
-      { effectType: "dot", expectedShape: "dot" },
-      { effectType: "stun", expectedShape: "stun" },
-      { effectType: "provoke", expectedShape: "provoke" },
-      { effectType: "speed", effectKind: "speedUp", expectedShape: "speedUp" },
-      { effectType: "speed", effectKind: "speedDown", expectedShape: "speedDown" },
-      { effectType: "invisible", expectedShape: "invisible" },
-      { effectType: "cleanse", expectedShape: "cleanse" },
-      { effectType: "empowerExpose", effectKind: "empower", expectedShape: "empower" },
-      { effectType: "empowerExpose", effectKind: "expose", expectedShape: "expose" },
-    ];
-
-    const seenSvgs = new Set<string>();
-    for (const c of cases) {
-      const out = html(
-        <SkillVfx
-          rootClassId="emberoth"
-          active
-          effectType={c.effectType}
-          effectKind={c.effectKind}
-          skillName="Effect Test"
-        />,
-      );
-      expect(out).toContain(`data-effect-type="${c.effectType}"`);
-      expect(out).toContain(`data-effect-shape="${c.expectedShape}"`);
-      expect(out).toContain('stroke="#1E172E"');
-      expect(out).not.toContain("<canvas");
-
-      const svgMatch = out.match(/<svg[\s\S]*<\/svg>/);
-      expect(svgMatch, `missing svg for ${c.effectType}/${c.effectKind ?? ""}`).not.toBeNull();
-      seenSvgs.add(svgMatch![0]);
-    }
-    // Every single one of the 17 effect + sub-kind variants renders distinct SVG impact artwork.
-    expect(seenSvgs.size).toBe(cases.length);
-  });
-
-  test("renders EX and rare modifiers with directional mirroring cleanly", () => {
-    const out = html(
+    // Rare slot resolves strictly via rootClassId + partSlot + rare (zero rare skillId needed).
+    const rareCast = html(
       <SkillVfx
         rootClassId="noctharn"
         active
         direction="to-left"
-        effectType="sweep"
-        skillName="Venom Crescent"
+        partSlot="arms"
+        effectType="flurry"
+        skillName="Rare Cast"
         rare
         ex
       />,
     );
-    expect(out).toContain("anc-vfx--to-left");
-    expect(out).toContain("anc-vfx--rare");
-    expect(out).toContain("anc-vfx--ex");
-    expect(out).toContain('data-vfx-rare="true"');
-    expect(out).toContain('data-vfx-ex="true"');
-    expect(out).toContain('data-vfx-rare-ring="true"');
-    expect(out).toContain('data-vfx-ex-sparkles="true"');
-    expect(out).toContain('transform="translate(240 0) scale(-1 1)"');
-    expect(out).toContain('<span class="anc-vfx__banner-ex">EX</span>');
+    expect(rareCast).toContain('<canvas class="anc-vfx-canvas"');
+    expect(rareCast).toContain('data-vfx-recipe="rare:noctharn:arms"');
+    expect(rareCast).toContain("anc-vfx--to-left");
+    expect(rareCast).toContain("anc-vfx--rare");
+    expect(rareCast).toContain("anc-vfx--ex");
+    expect(rareCast).toContain('data-vfx-rare="true"');
+    expect(rareCast).toContain('data-vfx-ex="true"');
+    expect(rareCast).toContain('<span class="anc-vfx__banner-ex">EX</span>');
+
+    const plain = html(
+      <SkillVfx rootClassId="gravorn" active skillId="plain-attack" effectType="strike" skillName="Plain attack" />,
+    );
+    expect(plain).toContain('<canvas class="anc-vfx-canvas"');
+    expect(plain).toContain('data-vfx-recipe="plain-attack"');
+
+    // Backward-compatible fallback for all 6 root classes and all 13 effect types without a skillId.
+    for (const rootClassId of ROOT_CLASS_IDS) {
+      const out = html(<SkillVfx rootClassId={rootClassId} active skillName="Test Skill" />);
+      expect(out).toContain('<canvas class="anc-vfx-canvas"');
+      expect(out).toContain(`data-vfx-class="${rootClassId}"`);
+      expect(out).toContain('data-effect-type="strike"');
+    }
+
+    const effects: ReadonlyArray<{ effectType: BattleEffectType; effectKind?: string }> = [
+      { effectType: "strike" },
+      { effectType: "sweep" },
+      { effectType: "flurry" },
+      { effectType: "heal" },
+      { effectType: "shield" },
+      { effectType: "recovery" },
+      { effectType: "dot", effectKind: "burn" },
+      { effectType: "dot", effectKind: "poison" },
+      { effectType: "stun" },
+      { effectType: "provoke" },
+      { effectType: "speed", effectKind: "speedUp" },
+      { effectType: "speed", effectKind: "speedDown" },
+      { effectType: "invisible" },
+      { effectType: "cleanse" },
+      { effectType: "empowerExpose", effectKind: "empower" },
+      { effectType: "empowerExpose", effectKind: "expose" },
+    ];
+    for (const entry of effects) {
+      const out = html(
+        <SkillVfx rootClassId="thalune" active effectType={entry.effectType} effectKind={entry.effectKind} />,
+      );
+      expect(out).toContain('<canvas class="anc-vfx-canvas"');
+      expect(out).toContain(`data-effect-type="${entry.effectType}"`);
+    }
   });
 
-  test("hides burst, SVG, and skill banner when inactive", () => {
-    const out = html(<SkillVfx rootClassId="emberoth" active={false} effectType="heal" skillName="Sunfire Halo" />);
+  test("hides canvas and skill banner when inactive", () => {
+    const out = html(<SkillVfx rootClassId="emberoth" active={false} skillId="flame-whip" skillName="Flame Whip" />);
     expect(out).toContain('data-vfx-active="false"');
-    expect(out).toContain('data-effect-type="heal"');
-    expect(out).not.toContain("anc-vfx__burst");
-    expect(out).not.toContain("<svg");
-    expect(out).not.toContain("Sunfire Halo");
+    expect(out).not.toContain("<canvas");
+    expect(out).not.toContain("Flame Whip");
   });
 
-  test("kitCss uses smooth anti-aliased rendering for .anc-vfx with 1s-paced animation timings and no pixelated canvas rule", () => {
-    expect(kitCss).toContain(".anc-vfx__svg");
-    expect(kitCss).toMatch(/\.anc-vfx\s*\{[^}]*image-rendering:\s*auto/);
-    expect(kitCss).not.toContain(".anc-vfx__canvas");
-    expect(kitCss).toContain("animation-delay: 95ms;");
-    expect(kitCss).toContain("animation-delay: 190ms;");
-    expect(kitCss).toContain("anc-vfx-slash 900ms");
-    expect(kitCss).toContain("anc-vfx-pop 860ms");
-    expect(kitCss).toContain("anc-vfx-sweep 920ms");
-    expect(kitCss).toContain("anc-vfx-flurry 620ms");
-    expect(kitCss).toContain("animation-delay: 150ms;");
-    expect(kitCss).toContain("animation-delay: 300ms;");
-    expect(kitCss).toContain("anc-vfx-rise 920ms");
-    expect(kitCss).toContain("anc-vfx-ring 920ms");
-    expect(kitCss).toContain("anc-vfx-shield 920ms");
-    expect(kitCss).toContain("anc-vfx-pulse 900ms");
-    expect(kitCss).toContain("anc-vfx-orbit 900ms");
-    expect(kitCss).toContain("anc-vfx-dash 880ms");
-    expect(kitCss).toContain("anc-vfx-drop 880ms");
-    expect(kitCss).toContain("anc-vfx-veil 900ms");
-    expect(kitCss).toContain("anc-vfx-bloom 920ms");
-    expect(kitCss).toContain("anc-vfx-expose 900ms");
-    expect(kitCss).toContain("anc-vfx-sparkle 920ms");
-    expect(kitCss).toContain("anc-vfx-flash 880ms");
-    expect(kitCss).toContain("anc-vfx-banner-pop 960ms");
+  test("kitCss includes full-arena VFX overlay, fighter lunge/recoil/shake choreography, floating popups, and reduced-motion guards", () => {
+    expect(kitCss).toContain(vfxChoreographyCss.trim());
+    expect(kitCss).toContain(".anc-vfx-canvas");
+    expect(kitCss).toContain(".anc-b-arena__vfx");
+    expect(kitCss).toContain(".anc-pm-arena__vfx");
+    expect(kitCss).toContain(".anc-b-figure--casting");
+    expect(kitCss).toContain(".anc-pm-figure--casting");
+    expect(kitCss).toContain(".anc-b-figure--hit-impact");
+    expect(kitCss).toContain(".anc-pm-figure--hit-impact");
+    expect(kitCss).toContain(".anc-b-figure--buff-impact");
+    expect(kitCss).toContain(".anc-pm-figure--buff-impact");
+    expect(kitCss).toContain(".anc-b-arena--shake-heavy");
+    expect(kitCss).toContain(".anc-pm-arena--shake-heavy");
+    expect(kitCss).toContain(".anc-float-pop--damage");
+    expect(kitCss).toContain(".anc-float-pop--heal");
+    expect(kitCss).toContain(".anc-float-pop--shield");
+    expect(kitCss).toContain(".anc-float-pop--status");
+    expect(kitCss).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.anc-float-pop/);
+    expect(vfxChoreographyCss).not.toContain("\u2014");
   });
 
-  test("onComplete does not fire at 520ms and fires cleanly at 1000ms (with reduced-motion fallback and unmount cleanup)", () => {
+  test("onComplete fires after paced recipe duration (durationMs * VFX_PLAYBACK_PACE), cancels on unmount, and completes at 260ms under reduced motion", () => {
     vi.useFakeTimers();
     const prevWindow = (globalThis as { window?: unknown }).window;
     const setFakeWindow = (reducedMotion: boolean) => {
@@ -322,36 +338,38 @@ describe("SkillVfx component", () => {
 
     try {
       setFakeWindow(false);
+      const recipe = resolveAaaSkillVfx({ skillId: "flame-whip" });
+      const expectedMs = Math.round(recipe.durationMs * VFX_PLAYBACK_PACE);
+
       const onComplete = vi.fn();
       const mounted = mountSkillVfx({
         rootClassId: "emberoth",
         active: true,
-        effectType: "strike",
+        skillId: "flame-whip",
+        effectType: "sweep",
         skillName: "Flame Whip",
         onComplete,
       });
 
-      vi.advanceTimersByTime(520);
-      expect(onComplete).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(479);
+      vi.advanceTimersByTime(expectedMs - 1);
       expect(onComplete).not.toHaveBeenCalled();
 
       vi.advanceTimersByTime(1);
       expect(onComplete).toHaveBeenCalledTimes(1);
       mounted.unmount();
 
-      // Unmounting before 1000ms cancels the pending timer cleanly.
+      // Unmounting before completion cancels the pending timer cleanly.
       const cancelled = vi.fn();
       const shortLived = mountSkillVfx({
         rootClassId: "thalune",
         active: true,
+        skillId: "tide-crushers",
         effectType: "sweep",
         onComplete: cancelled,
       });
-      vi.advanceTimersByTime(520);
+      vi.advanceTimersByTime(500);
       shortLived.unmount();
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(5000);
       expect(cancelled).not.toHaveBeenCalled();
 
       // Reduced motion still completes rapidly at 260ms.
@@ -360,7 +378,8 @@ describe("SkillVfx component", () => {
       const reducedMount = mountSkillVfx({
         rootClassId: "zephyrn",
         active: true,
-        effectType: "heal",
+        skillId: "gale-scythes",
+        effectType: "sweep",
         onComplete: onReduced,
       });
       vi.advanceTimersByTime(259);
