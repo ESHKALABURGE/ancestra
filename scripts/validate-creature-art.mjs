@@ -19,7 +19,9 @@
  * Options:
  *   --type <sprite|body|part|card>   Validation profile (default: sprite -> 512x512 or 256x256)
  *   --kind <sprite|body|part|card>   Alias for --type
- *   --chroma <auto|green|magenta|none> Chroma-leak detection mode for sprites (default: auto)
+ *   --chroma <green|magenta|none>    Required explicit chroma-leak mode for sprites ("auto" disallowed)
+ *   --class <class-id>               Class shorthand mapping deterministically to --chroma:
+ *                                    emberoth|gravorn|thalune -> green; noctharn|zephyrn|briaroth -> magenta
  *   --size <WxH[,WxH...]>            Override exact allowed dimensions (e.g. --size 256x256)
  *   --max-kb <number>                Override max file size in KB (default: 600 sprite, 200 card)
  *   --json                           Emit machine-readable JSON diagnostics
@@ -33,6 +35,21 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+/**
+ * Canonical per-class studio chroma-key backdrop mapping (docs/design/rare-art-recipe.md §1.4).
+ *   - Vivid green (#00FF00): Emberoth, Gravorn, Thalune
+ *   - Vivid magenta (#FF00FF): Noctharn (protects #88E58F jade glow), Zephyrn (protects cyan-greens),
+ *     Briaroth (protects foliage greens)
+ */
+export const CLASS_CHROMA_KEY = Object.freeze({
+  emberoth: "green",
+  gravorn: "green",
+  thalune: "green",
+  zephyrn: "magenta",
+  noctharn: "magenta",
+  briaroth: "magenta",
+});
 
 export const DEFAULT_THRESHOLDS = Object.freeze({
   spriteSizes: Object.freeze([
@@ -50,8 +67,10 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
   minOpaqueFill: 0.06, // >= 6% silhouette fill
   maxOpaqueFill: 0.86, // <= 86% silhouette fill
   chromaAlphaMin: 200, // opaque pixels checked for residual chroma key
-  chromaChannelMin: 180, // vivid green g >= 180 or vivid magenta r,b >= 180
-  chromaDominanceMin: 85, // g - max(r,b) >= 85 or min(r,b) - g >= 85
+  chromaPrimaryMin: 180, // strict studio chroma: green G >= 180 or magenta R,B >= 180
+  chromaOtherMax: 70, // strict studio chroma: green R,B <= 70 or magenta G <= 70
+  chromaDespillMin: 20, // 1-2px edge despill threshold adjacent to cleared chroma
+  chromaDespillBalanceMax: 45, // magenta fringe |R - B| <= 45 (protects purples/pinks)
   maxChromaLeakRatio: 0.0025, // <= 0.25% of opaque pixels may match raw chroma key
   inkAlphaMin: 128,
   inkLuminanceMax: 100, // detects #1E172E dark-plum ink and dark cel outline pixels
@@ -61,7 +80,208 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
 });
 
 const VALID_TYPES = new Set(["sprite", "body", "part", "card"]);
-const VALID_CHROMA_MODES = new Set(["auto", "green", "magenta", "none"]);
+const VALID_CHROMA_MODES = new Set(["green", "magenta", "none"]);
+
+/**
+ * Strict vivid chroma-green studio backdrop rule (#00FF00).
+ * Single source of truth shared by §4.4 extraction and `chroma-leak` validation.
+ * Never collides with Thalune aqua/turquoise (#318FB5, #5FD3DF, #7ED8E4), Emberoth, or Gravorn.
+ */
+export function isChromaGreenPixel(r, g, b) {
+  return (
+    g >= DEFAULT_THRESHOLDS.chromaPrimaryMin &&
+    r <= DEFAULT_THRESHOLDS.chromaOtherMax &&
+    b <= DEFAULT_THRESHOLDS.chromaOtherMax
+  );
+}
+
+/**
+ * Strict vivid chroma-magenta studio backdrop rule (#FF00FF).
+ * Single source of truth shared by §4.4 extraction and `chroma-leak` validation.
+ * Never collides with Noctharn jade (#88E58F), Noctharn purples/lavenders
+ * (#5D3E8F, #7D4CC4, #9E7BD6, #B95BEF, #C49BFF, #E9D9FF) or pinks, Zephyrn cyan-greens, or Briaroth greens.
+ */
+export function isChromaMagentaPixel(r, g, b) {
+  return (
+    r >= DEFAULT_THRESHOLDS.chromaPrimaryMin &&
+    b >= DEFAULT_THRESHOLDS.chromaPrimaryMin &&
+    g <= DEFAULT_THRESHOLDS.chromaOtherMax
+  );
+}
+
+/**
+ * Unified deterministic chroma-key pixel predicate shared by §4.4 extraction and `chroma-leak` checks.
+ */
+export function isChromaKeyPixel(r, g, b, chroma) {
+  if (chroma === "green") return isChromaGreenPixel(r, g, b);
+  if (chroma === "magenta") return isChromaMagentaPixel(r, g, b);
+  if (chroma === "none") return false;
+  throw new Error(
+    `Invalid chroma mode "${chroma}" (expected explicit "green", "magenta", or "none"; "auto" is disallowed)`,
+  );
+}
+
+/**
+ * Resolves and strictly enforces the chroma-key validation mode.
+ *   - For `card`: defaults to `"none"` (cards are full-bleed paintings without chroma backdrops).
+ *   - For `sprite`, `body`, `part`: REQUIRES an explicit `chroma` ("green", "magenta", or "none")
+ *     or `classId` (deterministically mapped via CLASS_CHROMA_KEY). Omitted values and `"auto"` fail closed.
+ */
+export function resolveChromaMode(type, chroma = null, classId = null) {
+  const normClass =
+    classId !== undefined && classId !== null && String(classId).trim() !== ""
+      ? String(classId).trim().toLowerCase()
+      : null;
+
+  if (normClass !== null && !Object.prototype.hasOwnProperty.call(CLASS_CHROMA_KEY, normClass)) {
+    throw new Error(
+      `Unknown class "${classId}" (expected one of: ${Object.keys(CLASS_CHROMA_KEY).join(", ")})`,
+    );
+  }
+
+  const normChroma =
+    chroma !== undefined && chroma !== null && String(chroma).trim() !== ""
+      ? String(chroma).trim().toLowerCase()
+      : null;
+
+  if (normChroma === "auto") {
+    throw new Error(
+      'Chroma mode "auto" is disallowed; pass explicit --chroma green|magenta|none or --class <class-id>',
+    );
+  }
+  if (normChroma !== null && !VALID_CHROMA_MODES.has(normChroma)) {
+    throw new Error(`Unknown chroma mode "${chroma}" (expected green, magenta, or none)`);
+  }
+
+  if (type === "card") {
+    if (normChroma !== null && normChroma !== "none") {
+      throw new Error(`Chroma mode "${normChroma}" does not apply to --type card (use none or omit --chroma)`);
+    }
+    return "none";
+  }
+
+  if (normChroma !== null) {
+    if (normClass !== null && normChroma !== "none" && CLASS_CHROMA_KEY[normClass] !== normChroma) {
+      throw new Error(
+        `Chroma mode "${normChroma}" conflicts with class "${normClass}" (expected "${CLASS_CHROMA_KEY[normClass]}")`,
+      );
+    }
+    return normChroma;
+  }
+
+  if (normClass !== null) {
+    return CLASS_CHROMA_KEY[normClass];
+  }
+
+  throw new Error(
+    'Missing required chroma mode for sprite validation: pass explicit --chroma green|magenta|none or --class <class-id> ("auto" guessing is disallowed)',
+  );
+}
+
+/**
+ * Deterministic §4.4 global chroma-key extraction + 1-2px anti-aliased edge despill & #1E172E ink cleanup.
+ * Shares `isChromaKeyPixel` directly with `validatePngBuffer` so extraction and QA thresholds cannot drift.
+ */
+export function extractChromaKeyRgba(rgba, width, height, chroma) {
+  if (chroma !== "green" && chroma !== "magenta") {
+    throw new Error(`extractChromaKeyRgba requires explicit chroma "green" or "magenta", got "${chroma}"`);
+  }
+  const out = new Uint8Array(rgba);
+  const totalPixels = width * height;
+  const cleared = new Uint8Array(totalPixels);
+  let clearedPixels = 0;
+
+  // Step 1: Global chroma-key pass (clears outer canvas AND enclosed hollow ring/halo interiors).
+  for (let p = 0; p < totalPixels; p++) {
+    const idx = p * 4;
+    if (out[idx + 3] > 0 && isChromaKeyPixel(out[idx], out[idx + 1], out[idx + 2], chroma)) {
+      out[idx] = 0;
+      out[idx + 1] = 0;
+      out[idx + 2] = 0;
+      out[idx + 3] = 0;
+      cleared[p] = 1;
+      clearedPixels++;
+    }
+  }
+
+  // Step 2: 1-2px anti-aliased fringe despill & #1E172E ink cleanup strictly adjacent to cleared chroma.
+  let despilledPixels = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      if (cleared[p]) continue;
+      const idx = p * 4;
+      const a = out[idx + 3];
+      if (a === 0) continue;
+
+      let nearCleared = false;
+      for (let dy = -2; dy <= 2 && !nearCleared; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= height) continue;
+        const rowOff = ny * width;
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= width) continue;
+          if (cleared[rowOff + nx]) {
+            nearCleared = true;
+            break;
+          }
+        }
+      }
+      if (!nearCleared) continue;
+
+      const r = out[idx];
+      const g = out[idx + 1];
+      const b = out[idx + 2];
+
+      if (chroma === "green") {
+        const maxRB = Math.max(r, b);
+        const spill = g - maxRB;
+        if (spill > DEFAULT_THRESHOLDS.chromaDespillMin) {
+          despilledPixels++;
+          if (maxRB <= 65 && spill >= 60) {
+            // Anti-aliased blend between #00FF00 background and #1E172E dark-plum ink
+            const alphaScale = Math.max(0, 1 - spill / 170);
+            out[idx] = 30;
+            out[idx + 1] = 23;
+            out[idx + 2] = 46;
+            out[idx + 3] = Math.round(a * alphaScale);
+          } else {
+            out[idx + 1] = maxRB;
+            if (spill >= 80) {
+              out[idx + 3] = Math.round(a * Math.max(0.15, 1 - spill / 220));
+            }
+          }
+        }
+      } else {
+        const minRB = Math.min(r, b);
+        const spill = minRB - g;
+        if (
+          spill > DEFAULT_THRESHOLDS.chromaDespillMin &&
+          Math.abs(r - b) <= DEFAULT_THRESHOLDS.chromaDespillBalanceMax
+        ) {
+          despilledPixels++;
+          if (g <= 65 && spill >= 60) {
+            // Anti-aliased blend between #FF00FF background and #1E172E dark-plum ink
+            const alphaScale = Math.max(0, 1 - spill / 170);
+            out[idx] = 30;
+            out[idx + 1] = 23;
+            out[idx + 2] = 46;
+            out[idx + 3] = Math.round(a * alphaScale);
+          } else {
+            out[idx] = Math.max(0, r - spill);
+            out[idx + 2] = Math.max(0, b - spill);
+            if (spill >= 80) {
+              out[idx + 3] = Math.round(a * Math.max(0.15, 1 - spill / 220));
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { rgba: out, clearedPixels, despilledPixels };
+}
 
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -333,10 +553,7 @@ export function validatePngBuffer(input, options = {}) {
   if (!VALID_TYPES.has(type)) {
     throw new Error(`Unknown validation type "${type}" (expected sprite, body, part, or card)`);
   }
-  const chroma = options.chroma ?? "auto";
-  if (!VALID_CHROMA_MODES.has(chroma)) {
-    throw new Error(`Unknown chroma mode "${chroma}" (expected auto, green, magenta, or none)`);
-  }
+  const chroma = resolveChromaMode(type, options.chroma ?? null, options.classId ?? null);
 
   const label = options.label ?? "<buffer>";
   const allowedSizes = options.allowedSizes ?? defaultSizesForType(type);
@@ -414,8 +631,7 @@ export function validatePngBuffer(input, options = {}) {
   let opaqueFillCount = 0;
   let transparentHoles = 0;
   let chromaOpaqueCount = 0;
-  let chromaGreenCount = 0;
-  let chromaMagentaCount = 0;
+  let chromaLeakPixels = 0;
   let inkForegroundCount = 0;
   let darkInkPixels = 0;
   let lumaSum = 0;
@@ -446,15 +662,8 @@ export function validatePngBuffer(input, options = {}) {
 
       if (a >= DEFAULT_THRESHOLDS.chromaAlphaMin) {
         chromaOpaqueCount++;
-        if (g >= DEFAULT_THRESHOLDS.chromaChannelMin && g - Math.max(r, b) >= DEFAULT_THRESHOLDS.chromaDominanceMin) {
-          chromaGreenCount++;
-        }
-        if (
-          r >= DEFAULT_THRESHOLDS.chromaChannelMin &&
-          b >= DEFAULT_THRESHOLDS.chromaChannelMin &&
-          Math.min(r, b) - g >= DEFAULT_THRESHOLDS.chromaDominanceMin
-        ) {
-          chromaMagentaCount++;
+        if (chroma !== "none" && isChromaKeyPixel(r, g, b, chroma)) {
+          chromaLeakPixels++;
         }
       }
 
@@ -473,14 +682,6 @@ export function validatePngBuffer(input, options = {}) {
 
   const borderTransparency = borderTotal > 0 ? borderTransparent / borderTotal : 0;
   const opaqueFill = totalPixels > 0 ? opaqueFillCount / totalPixels : 0;
-  const chromaLeakPixels =
-    chroma === "green"
-      ? chromaGreenCount
-      : chroma === "magenta"
-        ? chromaMagentaCount
-        : chroma === "auto"
-          ? chromaGreenCount + chromaMagentaCount
-          : 0;
   const chromaLeakRatio = chromaOpaqueCount > 0 ? chromaLeakPixels / chromaOpaqueCount : 0;
   const darkInkRatio = inkForegroundCount > 0 ? darkInkPixels / inkForegroundCount : 0;
   const lumaMean = totalPixels > 0 ? lumaSum / totalPixels : 0;
@@ -649,7 +850,8 @@ export function parseArgs(argv) {
     targets: [],
     type: "sprite",
     kind: "sprite",
-    chroma: "auto",
+    chroma: null,
+    classId: null,
     allowedSizes: null,
     maxBytes: null,
     json: false,
@@ -674,10 +876,23 @@ export function parseArgs(argv) {
       args.kind = val;
     } else if (token === "--chroma" && argv[i + 1]) {
       const val = argv[++i].trim().toLowerCase();
+      if (val === "auto") {
+        throw new Error(
+          'Invalid --chroma "auto": automatic guessing is disallowed; pass explicit --chroma green|magenta|none or --class <class-id>',
+        );
+      }
       if (!VALID_CHROMA_MODES.has(val)) {
-        throw new Error(`Invalid --chroma "${val}" (expected auto, green, magenta, or none)`);
+        throw new Error(`Invalid --chroma "${val}" (expected green, magenta, or none)`);
       }
       args.chroma = val;
+    } else if (token === "--class" && argv[i + 1]) {
+      const val = argv[++i].trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(CLASS_CHROMA_KEY, val)) {
+        throw new Error(
+          `Invalid --class "${val}" (expected one of: ${Object.keys(CLASS_CHROMA_KEY).join(", ")})`,
+        );
+      }
+      args.classId = val;
     } else if (token === "--size" && argv[i + 1]) {
       args.allowedSizes = parseSizeList(argv[++i]);
     } else if (token === "--max-kb" && argv[i + 1]) {
@@ -708,14 +923,15 @@ function printUsage() {
       "Usage: node scripts/validate-creature-art.mjs <file-or-dir...> [options]",
       "",
       "Options:",
-      "  --type <sprite|body|part|card>     Profile (sprite: 512x512/256x256, card: 280x210)",
-      "  --kind <sprite|body|part|card>     Alias for --type",
-      "  --chroma <auto|green|magenta|none> Chroma-leak check for sprites (default: auto)",
-      "  --size <WxH[,WxH...]>              Override allowed dimensions (e.g. 256x256)",
-      "  --max-kb <number>                  Override max PNG size in KB (default: 600 sprite, 200 card)",
-      "  --json                             Emit JSON diagnostics",
-      "  --sealed                           Blind zero-leak output: PASS or FAIL (<checks>)",
-      "  -h, --help                         Show this help",
+      "  --type <sprite|body|part|card>   Profile (sprite: 512x512/256x256, card: 280x210)",
+      "  --kind <sprite|body|part|card>   Alias for --type",
+      "  --chroma <green|magenta|none>    Required explicit chroma mode for sprites (no auto)",
+      "  --class <class-id>               Class shorthand (emberoth/gravorn/thalune=green; noctharn/zephyrn/briaroth=magenta)",
+      "  --size <WxH[,WxH...]>            Override allowed dimensions (e.g. 256x256)",
+      "  --max-kb <number>                Override max PNG size in KB (default: 600 sprite, 200 card)",
+      "  --json                           Emit JSON diagnostics",
+      "  --sealed                         Blind zero-leak output: PASS or FAIL (<checks>)",
+      "  -h, --help                       Show this help",
     ].join("\n"),
   );
 }
@@ -741,9 +957,12 @@ if (isMain) {
       process.exit(1);
     }
 
+    const resolvedChroma = resolveChromaMode(args.type, args.chroma, args.classId);
+
     const report = validateTargets(args.targets, {
       type: args.type,
-      chroma: args.chroma,
+      chroma: resolvedChroma,
+      classId: args.classId ?? undefined,
       allowedSizes: args.allowedSizes ?? undefined,
       maxBytes: args.maxBytes ?? undefined,
     });

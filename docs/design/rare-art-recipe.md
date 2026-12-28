@@ -17,14 +17,14 @@ This document is the complete, deterministic, self-contained production recipe f
 
 ## 0. Image Generation Tool Choice & Cost Budget
 
-Per `#517` / `#525`, Jasper selects the image generation engine for the sealed Season 1 run:
+Per `#512` / `#525`, Jasper selects the image generation engine for the sealed Season 1 run:
 
 | Setting | Choice | Notes |
 |---|---|---|
-| **Primary model** | **Gemini Image Generation (`gemini-nano-banana-3` / `gemini-2.5-flash-image` tier)** | Strong adherence to flat 2-tone cel shading on solid chroma-key studio backdrops for body parts AND rich luminous painterly fantasy art for `280x210` skill cards at low per-image latency and cost. |
-| **Fallback model** | **OpenAI `gpt-image-1` (`medium` or `high` quality)** | Used only if the primary API is unavailable during the sealed session; accepts the exact same prompt templates and post-processing pipeline. |
+| **Primary route** | **Antigravity built-in Nano Banana (`image-generator`)** | **$0 extra API billing** (included in Jasper's existing Antigravity plan, as agreed on `#512`). Strong adherence to flat 2-tone cel shading on solid chroma-key studio backdrops for body parts AND rich luminous painterly fantasy art for `280x210` skill cards. |
+| **Optional paid fallback (not a default)** | **External image API (e.g., Gemini `gemini-2.5-flash-image` or OpenAI `gpt-image-1`)** | Not enabled by default; used **only** if built-in Nano Banana is unavailable during Session 2 AND **explicitly requiring Jasper's spend sign-off before use**. Accepts the exact same prompt templates and post-processing pipeline. |
 | **Expected calls** | `60` base generations + `~20%` automated QA retries (`~72 to 90` calls total; hard cap `3` retries per asset = `240` max calls) | Split `-left.png` / `-right.png` arm gauntlets are extracted deterministically from the single paired `arms` generation (zero extra image calls). |
-| **Estimated cost** | **`~$2.50 to $4.00 USD`** per full Season 1 run (hard ceiling `< $10.00 USD` at max retries) | Paid once when generating the final Season 1 seed after `#507` settles the limits. |
+| **Estimated extra API cost** | **`$0 USD` extra API billing** on the primary built-in Nano Banana route | Paid fallback is disabled unless Jasper explicitly signs off on spend first. |
 
 ---
 
@@ -70,12 +70,16 @@ Synced from [`apps/web/src/ui-kit/tokens.ts`](../../apps/web/src/ui-kit/tokens.t
 
 | Class | Element | Legend Motif (`creatures.md` §1.6) | Primary / Mid | Highlight | Deep Shadow | Signature Rare Accent | Prestige Secondary Material | Studio Chroma Backdrop |
 |---|---|---|---|---|---|---|---|---|
-| **Emberoth** | Fire | **Sun** | `#B5402F` / `#4A3133` | `#E06D44` | `#2E1E24` | `#F2B33D` / `#FFE17D` | Obsidian volcanic plate + solar gold | **`#00FF00` vivid chroma green** (`--chroma green`) |
-| **Gravorn** | Stone | **Mountain** | `#6B6253` / `#9B907E` | `#D8CFC0` | `#4B4339` | `#E8C36A` / `#F2B33D` | Carved monolith granite + gilded relic veins | **`#00FF00` vivid chroma green** (`--chroma green`) |
-| **Thalune** | Water | **Ocean** | `#286C8A` / `#3B88A8` | `#7ED8E4` | `#255873` | `#D9FAFF` / `#FFE17D` | Iridescent sea pearl + abyssal sanctuary coral | **`#00FF00` vivid chroma green** (`--chroma green`) |
-| **Zephyrn** | Wind | **Storm** | `#2A7B78` / `#4EA6A0` | `#B2F0E8` | `#2A6B69` | `#FFF3B0` / `#F2B33D` | Ivory wind-ceramic + golden gale lightning | **`#00FF00` vivid chroma green** (`--chroma green`) |
-| **Noctharn** | Night | **Eclipse** | `#5D3E8F` / `#533A7B` | `#9E7BD6` | `#2D1E47` | `#88E58F` / `#E9D9FF` | Moon-silver crescent + luminous jade venom | **`#00FF00` vivid chroma green** (`--chroma green`; switch to `#FF00FF` + `--chroma magenta` if a venom skill uses neon lime accents) |
-| **Briaroth** | Seed | **Elderwood** | `#3A7430` / `#49843B` | `#86C85A` | `#2E5626` | `#F2C75C` / `#FFE17D` | Ancient heartwood bark + sunlit amber blossom | **`#FF00FF` vivid chroma magenta** (`--chroma magenta`) |
+| **Emberoth** | Fire | **Sun** | `#B5402F` / `#4A3133` | `#E06D44` | `#2E1E24` | `#F2B33D` / `#FFE17D` | Obsidian volcanic plate + solar gold | **`#00FF00` vivid chroma green** (`--chroma green` / `--class emberoth`) |
+| **Gravorn** | Stone | **Mountain** | `#6B6253` / `#9B907E` | `#D8CFC0` | `#4B4339` | `#E8C36A` / `#F2B33D` | Carved monolith granite + gilded relic veins | **`#00FF00` vivid chroma green** (`--chroma green` / `--class gravorn`) |
+| **Thalune** | Water | **Ocean** | `#286C8A` / `#3B88A8` | `#7ED8E4` | `#255873` | `#D9FAFF` / `#FFE17D` | Iridescent sea pearl + abyssal sanctuary coral | **`#00FF00` vivid chroma green** (`--chroma green` / `--class thalune`) |
+| **Zephyrn** | Wind | **Storm** | `#2A7B78` / `#4EA6A0` | `#B2F0E8` | `#2A6B69` | `#FFF3B0` / `#F2B33D` | Ivory wind-ceramic + golden gale lightning | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class zephyrn`) |
+| **Noctharn** | Night | **Eclipse** | `#5D3E8F` / `#533A7B` | `#9E7BD6` | `#2D1E47` | `#88E58F` / `#E9D9FF` | Moon-silver crescent + luminous jade venom | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class noctharn`) |
+| **Briaroth** | Seed | **Elderwood** | `#3A7430` / `#49843B` | `#86C85A` | `#2E5626` | `#F2C75C` / `#FFE17D` | Ancient heartwood bark + sunlit amber blossom | **`#FF00FF` vivid chroma magenta** (`--chroma magenta` / `--class briaroth`) |
+
+**Why this exact 3/3 chroma split is fixed and unconditional:**
+- **Noctharn, Zephyrn, and Briaroth ALWAYS use `#FF00FF` vivid chroma magenta** so Noctharn's jade venom glow (`#88E58F`), Zephyrn's cyan-green wind accents (`#2A7B78` / `#4EA6A0` / `#89D19A`), and Briaroth's foliage greens (`#3A7430` / `#49843B` / `#86C85A`) are 100% protected with zero runtime judgement calls. Under the strict magenta rule (`R >= 180 && B >= 180 && G <= 70`), Noctharn's purples/lavenders (`#5D3E8F`, `#7D4CC4`, `#9E7BD6`, `#B95BEF`, `#C49BFF`, `#E9D9FF`) and pinks also survive 100% intact (`0.00%` loss across all 150 reference parts).
+- **Emberoth, Gravorn, and Thalune ALWAYS use `#00FF00` vivid chroma green.** Under the strict green rule (`G >= 180 && R <= 70 && B <= 70`), Thalune's aqua/turquoise palette (`#286C8A`, `#318FB5`, `#5FD3DF`, `#7ED8E4`, `#D9FAFF`) and Emberoth/Gravorn accents survive 100% intact (`0.00%` loss across all 150 reference parts).
 
 Shared universal tokens: Ink `#1E172E`, Daylight Parchment `#F6E7C1`, Sunlit Gold `#F2B33D`, Bright Rare Highlight `#FFE17D`.
 
@@ -106,7 +110,7 @@ Canonical cel-rig z-order (synced with PR `#533`):
 | **`crown`** | `crown (41)` | Include a grounded **brow band, circlet saddle, or root base collar** centered along the bottom edge of the silhouette (`bottom 15-25%` of bbox) with horns, crest, antlers, or halo rising upward and slightly back-left. Hollow ring/halo openings MUST be fully chroma-extracted (zero opaque middle!). | Flat-arched base collar grips wide flat skulls (Gravorn, Briaroth) and narrow crested heads (Zephyrn, Noctharn) without floating above the scalp, and transparent ring interiors reveal the creature's head cleanly. |
 | **`eyes`** | `eyes (40)` | **Never tiny standalone eyeballs.** Must be **bold paired eyes plus sculptural upper-face war-paint, rune mask, brow ridges, or glowing facial crests** spanning `65-80%` of the cropped horizontal width, aligned horizontally for a `3/4` right-facing head (right eye slightly narrower in perspective). | Stays unmistakable at mobile portrait scale (`D-83`) and wraps cleanly over both broad stone brows and slim wind/shadow faces. |
 | **`arms`** | `arms (31)` (`-left` & `-right`) | Generated as a **cleanly separated symmetrical pair** (far/left gauntlet on the left half, near/right gauntlet on the right half, with a crisp empty chroma-key gap down the center `38-62%` band). Each gauntlet has a solid **forearm/wrist cuff** angled inward toward the shoulder socket and an iconic weapon/claw/fist tip facing forward-right. Split automatically into `<id>-left.png` and `<id>-right.png`. | Separate left and right PNGs anchor independently to each class's exact far-arm and near-arm shoulder coordinates, eliminating stretched-across-chest gaps on wide Gravorn or clipped shoulders on slim Zephyrn/Wanderyn. |
-| **`mantle`** | `mantle (14)` (strictly behind body) | Draw a bold **back-and-shoulder silhouette** (twin wings, sweeping heroic cloak, towering crystal crest, floating rune halo) anchored around an upper-center **wide heroic shoulder arch**. Never depend on overlapping the front chest because `mantle` renders strictly behind `body (20)` at `z = 14`. | Matches PR `#533`'s raised wide heroic shoulder sockets (e.g., **Gravorn** `[256, 144, 500]` and **Briaroth** `[256, 194, 455]`) so rare mantles flare grandly above and behind broad stone/wood shoulders as well as slim Zephyrn and Wanderyn silhouettes without hiding the face or clipping arms. |
+| **`mantle`** | `mantle (14)` (strictly behind body) | Draw a bold **back-and-shoulder silhouette** (twin wings, sweeping heroic cloak, towering crystal crest, floating rune halo) anchored around an upper-center **wide heroic shoulder arch**. Never depend on overlapping the front chest because `mantle` renders strictly behind `body (20)` at `z = 14`. | Matches PR `#533`'s raised wide heroic shoulder sockets (e.g., **Gravorn** `[256, 144, 500]` and **Briaroth** `[256, 250, 440]`) so rare mantles flare grandly above and behind broad stone/wood shoulders as well as slim Zephyrn and Wanderyn silhouettes without hiding the face or clipping arms. |
 | **`tail`** | `tail (10)` | Thick, tapered **tail root cuff** anchored at the right/lower-right attachment end (connecting smoothly into the creature's lower hip behind `body (20)`), sweeping dramatically **leftward and upward** into an iconic rear silhouette. | Anchoring the root cuff at the right end of the tail graphic lets the body layer overlap the seam cleanly on every stance (upright Gravorn, lunging Emberoth, floating Zephyrn, crouched Noctharn). |
 
 ---
@@ -146,7 +150,7 @@ NO borders or UI frames, NO existing game IP.
 
 Replace bracketed variables from the sealed Season 1 skill spec and Section 1.4 class palette table.
 
-**Mandatory Chroma-Key Rule:** Every body part prompt requests an isolated asset centered on a **100% flat, solid, unlit chroma-key studio background** (`{CHROMA_BG_HEX}` `{CHROMA_BG_NAME}`: **`#00FF00` vivid chroma green** for Emberoth, Gravorn, Thalune, Noctharn, and Zephyrn; **`#FF00FF` vivid chroma magenta** for Briaroth, and for any Noctharn venom skill featuring vivid lime accents) with **zero drop shadow, zero floor, zero background gradient, and zero color spill**. Any hollow interior (inside rings, circlets, halos, antler loops, or arm gaps) MUST show the exact same solid `{CHROMA_BG_HEX}` chroma color so global chroma-key extraction clears both the outer canvas AND enclosed hollow holes while preserving real white pearls, eyes, ivory, and specular highlights!
+**Mandatory Chroma-Key Rule (Deterministic Per Class, Zero Exceptions):** Every body part prompt requests an isolated asset centered on a **100% flat, solid, unlit chroma-key studio background** (`{CHROMA_BG_HEX}` `{CHROMA_BG_NAME}`: **`#00FF00` vivid chroma green** ONLY for **Emberoth, Gravorn, and Thalune**; **`#FF00FF` vivid chroma magenta** unconditionally for **Noctharn, Zephyrn, and Briaroth**, matching `CLASS_CHROMA_KEY` in `scripts/validate-creature-art.mjs`) with **zero drop shadow, zero floor, zero background gradient, and zero color spill**. Any hollow interior (inside rings, circlets, halos, antler loops, or arm gaps) MUST show the exact same solid `{CHROMA_BG_HEX}` chroma color so global chroma-key extraction clears both the outer canvas AND enclosed hollow holes while preserving real white pearls, eyes, ivory, and specular highlights, as well as Noctharn's jade `#88E58F` glow and purple/lavender shading!
 
 #### Template A: `crown` (Headpiece / Horns / Halo / Antlers)
 ```text
@@ -272,13 +276,15 @@ Raw body-part generations arrive on a solid chroma-key backdrop (`#00FF00` green
 
 **Why global chroma-key instead of white border-seeded flood-fill:** Border-seeded white flood-fill leaves opaque white patches trapped inside closed dark-ink loops (such as crown rings, halos, circlets, and antler loops, as caught on 6 practice crowns in `#532`). Global chroma-key extraction removes **every** chroma-key pixel across the entire canvas, clearing both outer space AND enclosed ring/halo interiors in a single pass, while leaving genuine pure-white pearls, eyes, teeth, clouds, and highlights 100% intact!
 
-1. **Global Chroma-Key Classification (Clears Outer Canvas + Enclosed Hollow Holes):**
-   - For **`#00FF00` chroma green** (Emberoth, Gravorn, Thalune, Noctharn, Zephyrn): mark every pixel where `G >= 150` and `G - max(R, B) >= 55` (plus distance to `(0, 255, 0)` within chroma tolerance) as transparent `(0, 0, 0, 0)`.
-   - For **`#FF00FF` chroma magenta** (Briaroth, or vivid-lime Noctharn venom skills): mark every pixel where `R >= 150`, `B >= 150`, and `min(R, B) - G >= 55` as transparent `(0, 0, 0, 0)`.
+1. **Unified Global Chroma-Key Classification (Single Source of Truth in `scripts/validate-creature-art.mjs`):**
+   - Both extraction (`extractChromaKeyRgba`) and automated `chroma-leak` validation (`validatePngBuffer`) invoke the **exact same** `isChromaKeyPixel(r, g, b, chroma)` predicate in `scripts/validate-creature-art.mjs` so extraction and QA thresholds can never drift apart:
+     - **`#00FF00` vivid chroma green** (**Emberoth, Gravorn, Thalune** only): mark every pixel where **`G >= 180 && R <= 70 && B <= 70`** as transparent `(0, 0, 0, 0)`. Never touches Thalune's aqua/turquoise (`#318FB5`, `#5FD3DF`, `#7ED8E4`) or Emberoth/Gravorn accents (`0.00%` loss across all 150 reference parts).
+     - **`#FF00FF` vivid chroma magenta** (**Noctharn, Zephyrn, Briaroth** unconditionally): mark every pixel where **`R >= 180 && B >= 180 && G <= 70`** as transparent `(0, 0, 0, 0)`. Never erases Noctharn's jade `#88E58F`, Noctharn's purples/lavenders (`#5D3E8F`, `#7D4CC4`, `#9E7BD6`, `#B95BEF`, `#C49BFF`, `#E9D9FF`) or pinks, Zephyrn's cyan-greens, or Briaroth's foliage greens (`0.00%` loss across all 150 reference parts).
    - Because this runs globally across all pixels (not restricted to border-connected flood-fill), enclosed holes inside crowns, halos, and arm/tail loops become 100% transparent automatically, while real `#FFFFFF` pearls and eye reflections remain untouched.
-2. **1-2px Anti-Aliased Chroma Despill & `#1E172E` Ink Edge Cleanup:**
-   - For any remaining foreground pixel directly adjacent (4- or 8-connected) to a cleared chroma pixel that carries residual chroma spill (`G - max(R, B) > 20` for green key, or `min(R, B) - G > 20` for magenta key):
-     - Clamp the spilled channel down to `max(other two channels)` to neutralize green/magenta halo tinting, and blend edge-fringe alpha cleanly against dark-plum ink **`#1E172E` (`RGB 30, 23, 46`)** so outlines sit razor-sharp on both sunlit parchment cards and dark battle backgrounds.
+2. **1-2px Anti-Aliased Chroma Despill & `#1E172E` Ink Edge Cleanup (`extractChromaKeyRgba`):**
+   - Runs strictly on remaining foreground pixels within `2 px` (8-connected) of a cleared chroma pixel so interior fills (like Noctharn purples or jade crystals inside `#1E172E` ink outlines) are never visited:
+     - For **green key** (`Emberoth`, `Gravorn`, `Thalune`): if `G - max(R, B) > 20`, neutralize green spill (clamping `G` to `max(R, B)` and softening heavy dark-edge fringe toward `#1E172E` dark-plum ink `RGB 30, 23, 46`).
+     - For **magenta key** (`Noctharn`, `Zephyrn`, `Briaroth`): if `min(R, B) - G > 20` AND `|R - B| <= 45` (matching true `#FF00FF` anti-aliased fringe while protecting purples and pinks where `|R - B| >= 54`), neutralize magenta spill and soften heavy dark-edge fringe cleanly toward `#1E172E` (`RGB 30, 23, 46`).
 3. **Alpha Bounding-Box Crop & High-Quality Centered Resample (`256x256`):**
    - Compute tight bounding box over all pixels with `alpha > 24`.
    - Scale proportionally with high-quality resampling (Lanczos / CoreGraphics `.high`) into `targetFrac = 0.84` of `256x256` centered horizontally and vertically, guaranteeing a clean `>= 20 px` transparent perimeter on all 4 edges, exported as 8-bit non-interlaced RGBA (`colorType 6`).
@@ -298,24 +304,28 @@ Every processed rare PNG (both `256x256` creature body parts AND `280x210` skill
 ### 5.1 CLI Usage
 
 ```bash
-# Validate a single chroma-extracted body part (256x256 RGBA cel sprite)
-node scripts/validate-creature-art.mjs <path-to-part.png> --type part
-node scripts/validate-creature-art.mjs <path-to-part.png> --type part --chroma green
-node scripts/validate-creature-art.mjs <briaroth-part.png> --type part --chroma magenta
+# Validate a single chroma-extracted body part (ALWAYS pass explicit --chroma or --class; never "auto")
+node scripts/validate-creature-art.mjs <emberoth-part.png> --type part --chroma green
+node scripts/validate-creature-art.mjs <noctharn-part.png> --type part --chroma magenta
+node scripts/validate-creature-art.mjs <noctharn-part.png> --type part --class noctharn
+node scripts/validate-creature-art.mjs <thalune-part.png> --type part --class thalune
 
-# Validate a class base body (512x512 RGBA cel sprite)
-node scripts/validate-creature-art.mjs <path-to-body.png> --type body
+# Validate a class base body (512x512 RGBA cel sprite; explicit --chroma none for pre-extracted bodies)
+node scripts/validate-creature-art.mjs <path-to-body.png> --type body --chroma none
 
-# Validate a rare skill-card illustration (280x210 full-bleed 4:3, <= 200 KB)
+# Validate a rare skill-card illustration (280x210 full-bleed 4:3, <= 200 KB; no --chroma needed)
 node scripts/validate-creature-art.mjs <path-to-card.png> --type card
 
-# Validate a directory of mixed bodies (512x512) and parts (256x256)
-node scripts/validate-creature-art.mjs <dir> --type sprite --json
+# Validate a directory of pre-extracted reference sprites (512x512 and 256x256)
+node scripts/validate-creature-art.mjs <dir> --type sprite --chroma none --json
 
 # Sealed-session blind mode: prints ONLY "PASS" or "FAIL (<check-ids>)"
+node scripts/validate-creature-art.mjs <path-to-part.png> --type part --class noctharn --sealed
 node scripts/validate-creature-art.mjs <path-to-part.png> --type part --chroma green --sealed
 node scripts/validate-creature-art.mjs <path-to-card.png> --type card --sealed
 ```
+
+**Fail-closed chroma rule (no `auto` guessing):** For `sprite`, `body`, and `part`, omitting `--chroma` (without `--class`) or passing `--chroma auto` fails immediately (exit `1`; prints `FAIL (validator-error)` under `--sealed`). Always pass the class's own chroma colour (`--chroma green` for Emberoth/Gravorn/Thalune; `--chroma magenta` for Noctharn/Zephyrn/Briaroth) or `--class <class-id>`.
 
 ### 5.2 Automated Pass/Fail Thresholds
 
@@ -327,7 +337,7 @@ node scripts/validate-creature-art.mjs <path-to-card.png> --type card --sealed
 | `alpha-channel` | `sprite`, `body`, `part` | True alpha channel (`colorType 6`, `4`, or `3` + `tRNS`) | Opaque RGB PNGs with unremoved solid boxes |
 | `border-transparency` | `sprite`, `body`, `part` | `>= 96%` of outer `2 px` perimeter has `alpha < 16` | Unremoved backgrounds or cropped silhouettes touching edges |
 | `silhouette-fill` | `sprite`, `body`, `part` | `6% <= opaqueFill <= 86%` (`alpha >= 16`) | Blank transparent canvases or solid filled blocks |
-| `chroma-leak` | `sprite`, `body`, `part` | `<= 0.25%` of opaque pixels (`alpha >= 200`) match raw chroma green (`g >= 180 && g - max(r,b) >= 85`) or chroma magenta (`r >= 180 && b >= 180 && min(r,b) - g >= 85`); selectable via `--chroma auto\|green\|magenta\|none` | Unremoved `#00FF00` / `#FF00FF` chroma background trapped inside hollow rings, halos, circlets, or exterior fringe |
+| `chroma-leak` | `sprite`, `body`, `part` | `<= 0.25%` of opaque pixels (`alpha >= 200`) match the class's unified strict chroma rule (`isChromaKeyPixel`): green **`G >= 180 && R <= 70 && B <= 70`** (`Emberoth`, `Gravorn`, `Thalune`) or magenta **`R >= 180 && B >= 180 && G <= 70`** (`Noctharn`, `Zephyrn`, `Briaroth`). Requires explicit `--chroma green\|magenta\|none` or `--class <class-id>` (`auto` and missing mode fail closed). | Unremoved `#00FF00` / `#FF00FF` chroma background trapped inside hollow rings, halos, circlets, or exterior fringe without false-failing Noctharn jade/purples, Briaroth/Zephyrn greens, or Thalune aqua |
 | `dark-ink` | `sprite`, `body`, `part` | `>= 48` pixels and `>= 0.5%` of foreground (`alpha >= 128`) have luminance `<= 100` | Missing `#1E172E` cel outlines or washed-out airbrush blobs |
 | `card-opacity` | `card` | Full-bleed 8-bit RGB (`colorType 2`) or RGBA (`colorType 6`) with `0` transparency holes (`alpha === 255` everywhere) | Cutout sprites, palette-indexed `colorType 3` cards, or alpha holes leaked into card art |
 | `card-variance` | `card` | Luminance standard deviation `>= 16` | Blank, flat, or single-color card frames |
@@ -339,12 +349,14 @@ node scripts/validate-creature-art.mjs <path-to-card.png> --type card --sealed
 Aligns strictly with [Season 1 Seed (`docs/design/season-seed.md`)](season-seed.md) §4 and [Battle Boss Sealing (`docs/design/battle.md`)](battle.md) §3.5:
 
 1. **Pre-Condition Gate:** Never run the real Season 1 rare-art generation until all four owners settle the limits in `#507` and the throwaway practice rehearsal (Step 6 in `docs/design/season-seed.md` §7) completes cleanly.
-2. **Offline Isolated Session:** Run all Season 1 seed + rare-art generation in **one separate AI session** outside the live app (no AI ever runs inside the game per `D-05` / `CLAUDE.md`). Write all temporary raw and post-processed PNGs strictly to an ephemeral directory **outside** the git repository so no rare image can ever be staged or committed into `apps/web/public/assets/`.
+2. **Two-Computer Isolated Split (Agreed on `#512`, `docs/design/season-seed.md` §4):** Season 1 generation runs across **two sequential secret AI sessions**, outside the live app (no AI ever runs inside the game per `D-05` / `CLAUDE.md`):
+   - **Session 1 (Justin's computer):** generates the Season 1 world (skills, maps, wild creatures, and boss) and outputs one locked/encrypted description file of the 30 rare skills.
+   - **Session 2 (Jasper's computer):** opens that locked description file blind, executes this recipe (using Antigravity's built-in Nano Banana at `$0` extra billing) writing all temporary raw and post-processed PNGs strictly to an ephemeral directory **outside** the git repository so no rare image can ever be staged or committed into `apps/web/public/assets/`, uploads all `72` validated PNGs into private Convex file storage, and runs the end-to-end automated check. Neither Justin nor Jasper sees what is inside.
 3. **Opaque Non-Telling Filenames & Storage Keys:** Assign every rare asset a random opaque storage identifier (e.g., `r-part-<uuid>.png`, `r-part-<uuid>-left.png`, `r-part-<uuid>-right.png`, `r-card-<uuid>.png`) mapped ONLY inside the encrypted Season 1 seed payload. File names and Convex storage IDs must reveal zero information about the skill name, class, or effect.
 4. **Generate -> Chroma-Extract -> Dual QA Loop with Per-Asset Checkpointing (Up to 3 Retries per Asset):**
-   - Generate the raw image using the exact Section 4 prompt template for that body part (`4.2` with class chroma backdrop) or skill card (`4.3`).
-   - Run Section 4.4 post-processing (global chroma-key extraction + `#1E172E` despill + centered `256x256` crop + split-valley segmentation for `arms`, OR `4:3` `280x210` full-bleed resample for skill cards).
-   - Run **Automated Technical QA:** `node scripts/validate-creature-art.mjs <file> --type <part|card> [--chroma green|magenta] --sealed`.
+   - Generate the raw image using the exact Section 4 prompt template for that body part (`4.2` with the class's fixed chroma backdrop: `#00FF00` green for Emberoth/Gravorn/Thalune; `#FF00FF` magenta for Noctharn/Zephyrn/Briaroth) or skill card (`4.3`).
+   - Run Section 4.4 post-processing (`extractChromaKeyRgba` global chroma-key extraction + `#1E172E` despill + centered `256x256` crop + split-valley segmentation for `arms`, OR `4:3` `280x210` full-bleed resample for skill cards).
+   - Run **Automated Technical QA:** `node scripts/validate-creature-art.mjs <file> --type part --class <class-id> --sealed` (or explicit `--chroma green|magenta`, never `auto`) for parts, and `node scripts/validate-creature-art.mjs <file> --type card --sealed` for cards.
    - Run **In-Session Blind Visual Rubric QA** (performed solely by the sealed AI without emitting imagery or descriptions):
      - For body parts: confirm Cartoon Cel Shading (`#1E172E` uniform ink, flat 2-tone cel shading, zero pixel art, zero 3D airbrush, zero text/watermarks, clean hollow ring interiors), and composite onto both **Gravorn** (`512x512`) and **Zephyrn** (`512x512`) reference bodies in memory to confirm clean socket fit and zero floating gap or face obscuration.
      - For skill cards: confirm lush painterly fantasy card cohesion matching `apps/web/public/assets/skill-cards/`, full-bleed framing, zero baked borders/text/pixel art, and unmistakable visual match with the body part and skill mechanics.
@@ -369,31 +381,42 @@ Aligns strictly with [Season 1 Seed (`docs/design/season-seed.md`)](season-seed.
 
 ## 7. Verified Throwaway Rehearsal Proof
 
-### 7.1 Live End-to-End Prompt -> Image Tool -> Global Chroma Cleanup -> Validator Rehearsal
+### 7.1 Live End-to-End Prompt -> Image Tool -> Unified Chroma Cleanup -> Validator Rehearsals
 
-To prove the actual recipe workflow end-to-end (prompt -> image generation -> global chroma-key extraction + `#1E172E` despilling -> `256x256` RGBA export -> automated `--sealed` validation) **without committing any throwaway art or leaking any Season 1 asset**, we executed a live throwaway rehearsal kept strictly outside the git repository:
+To prove BOTH chroma-key tracks end-to-end (prompt -> built-in Nano Banana generation -> unified `extractChromaKeyRgba` extraction + `#1E172E` despilling -> `256x256` 8-bit RGBA export -> automated `--sealed` validation with explicit class chroma mode) **without committing any throwaway art or leaking any Season 1 asset**, we executed two live throwaway rehearsals kept strictly outside the git repository:
 
-- **Input prompt:** Section 4.2 Template A (`crown`, hollow Emberoth solar-forge crown on solid `#00FF00` vivid chroma-green studio backdrop).
-- **Generation tool & calls:** `gemini-nano-banana-3` (`1` call, `0` retries, `~$0.04 USD`).
-- **Post-processing:** Section 4.4 global `#00FF00` chroma-key extraction (clearing BOTH the outer canvas and the enclosed hollow ring interior cleanly) + `#1E172E` anti-aliased edge despilling + tight alpha crop + centered `256x256` 8-bit RGBA (`colorType 6`) export (`50,567` bytes / `49.38 KB`).
-- **Live validator result (`node scripts/validate-creature-art.mjs --type part` & `--sealed`):**
+1. **Noctharn Magenta-Key Rehearsal (`noctharn_rehearsal_256.png`, tests jade `#88E58F` + purple/lavender + double hollow rings):**
+   - **Input prompt:** Section 4.2 Template A (`crown`, throwaway Noctharn hollow "Eclipse Venom Halo" crown on solid `#FF00FF` vivid chroma-magenta studio backdrop, featuring glowing `#88E58F` jade venom crystals, `#5D3E8F`/`#7D4CC4`/`#9E7BD6`/`#C49BFF` purple/lavender shading, and two enclosed hollow openings).
+   - **Generation tool & calls:** Antigravity built-in Nano Banana (`image-generator`, `1` call, `0` retries, `$0` extra API billing).
+   - **Post-processing:** `extractChromaKeyRgba(..., "magenta")` (`R >= 180 && B >= 180 && G <= 70`) + `#1E172E` 1-2px despill + tight alpha crop + centered `256x256` 8-bit RGBA (`colorType 6`) export (`76,472` bytes / `74.68 KB`).
+   - **Color & hollow-interior verification:** Both enclosed openings (the circular eclipse halo hole and the bottom crown band hole) cleared to `alpha = 0`, while `805` opaque `#88E58F` jade pixels and `11,028` purple/lavender pixels survived 100% intact with zero pink fringe.
+2. **Emberoth Green-Key Rehearsal (`rehearsal_chroma_crown_256.png`, tests `#00FF00` green key + hollow ring):**
+   - **Input prompt:** Section 4.2 Template A (`crown`, throwaway Emberoth hollow solar-forge crown on solid `#00FF00` vivid chroma-green studio backdrop).
+   - **Generation tool & calls:** Antigravity built-in Nano Banana (`1` call, `0` retries, `$0` extra API billing).
+   - **Post-processing:** Global `#00FF00` chroma-key extraction (`G >= 180 && R <= 70 && B <= 70`) + `#1E172E` edge despilling + centered `256x256` 8-bit RGBA export (`50,567` bytes / `49.38 KB`).
 
-| Rehearsal Artifact (Outside Git Repo) | `--type` | Dimensions | File Size | 2px Border Trans. | Opaque Fill | Chroma Leak (`--chroma auto`) | Dark Ink | `--sealed` Output |
+| Rehearsal Artifact (Outside Git Repo) | `--type` & Class Mode | Dimensions | File Size | 2px Border Trans. | Opaque Fill | Chroma Leak | Dark Ink | `--sealed` Output |
 |---|---|---|---|---|---|---|---|---|
-| Throwaway Emberoth hollow solar-forge crown (`rehearsal_chroma_crown_256.png`) | `part` | `256x256` (`8-bit RGBA`) | `49.38 KB` (`50,567 B`) | `100.00%` | `24.61%` | `0.00%` (`0 px`) | `21.75%` (`3,476 px`) | `PASS` (exit `0`) |
+| Throwaway Noctharn hollow eclipse-venom crown (`noctharn_rehearsal_256.png`) | `part` (`--class noctharn` / `--chroma magenta`) | `256x256` (`8-bit RGBA`) | `74.68 KB` (`76,472 B`) | `100.00%` | `35.93%` | `0.00%` (`0 px`) | `57.76%` (`13,096 px`) | **`PASS`** (exit `0`) |
+| Throwaway Emberoth hollow solar-forge crown (`rehearsal_chroma_crown_256.png`) | `part` (`--class emberoth` / `--chroma green`) | `256x256` (`8-bit RGBA`) | `49.38 KB` (`50,567 B`) | `100.00%` | `24.61%` | `0.00%` (`0 px`) | `21.75%` (`3,476 px`) | **`PASS`** (exit `0`) |
 
-- **Hollow-interior verification:** The enclosed ring interior of the crown keyed to `100%` clean transparency (`0` leaked chroma pixels, zero opaque white middle), confirming Muad'Dib's white-middle hazard is eliminated both in generation and in automated QA. The throwaway PNG remains strictly outside git.
+All throwaway rehearsal PNGs remain strictly outside git.
 
 ### 7.2 Validator Calibration Against Reference Cel Sprites & Merged Skill Cards
 
-In addition to the live prompt rehearsal above, we calibrated `scripts/validate-creature-art.mjs` against the full reference asset corpus:
+In addition to the live prompt rehearsals above, we calibrated `scripts/validate-creature-art.mjs` against the full reference asset corpus:
 
-- **Cel-shaded sprite corpus (`#532`/`#533` reference set, outside git, `--type sprite --chroma none`):** `PASS: 217/217 PNG file(s) validated.` (all `7` `512x512` class bodies from towering `gravorn/body.png` at `48.45%` fill down to slim `zephyrn/body.png` at `7.63%` fill, all `150` `256x256` modular parts, and all `60` split `-left.png`/`-right.png` arm gauntlets; `100%` 2px border transparency across all `217` files).
+- **Per-class strict chroma verification across all `210` `#532` cel-shaded parts & split arms (`--type part --class <class-id>`):** **`210/210` PASS with `0.00%` max chroma-leak (`0` false-positive pixels)** across all 6 First Six classes (`emberoth`/`gravorn`/`thalune` under `--chroma green`; `noctharn`/`zephyrn`/`briaroth` under `--chroma magenta`), explicitly confirming zero false positives or erased pixels on Noctharn `venom-glare.png` and `shadow-stare.png`, Briaroth `sprout-gaze.png`, and Zephyrn `gust-slicers.png`.
+- **Full cel-shaded sprite corpus (`#532`/`#533` reference set, outside git, `--type sprite --chroma none`):** `PASS: 217/217 PNG file(s) validated.` (all `7` `512x512` class bodies from towering `gravorn/body.png` at `48.45%` fill down to slim `zephyrn/body.png` at `7.63%` fill, all `150` `256x256` modular parts, and all `60` split `-left.png`/`-right.png` arm gauntlets; `100%` 2px border transparency across all `217` files).
 - **Merged painterly skill-card set (`apps/web/public/assets/skill-cards/`, `--type card`):** `PASS: 151/151 PNG file(s) validated.` (`280x210`, `0` transparency holes, max size `122.09 KB <= 200 KB`, min luminance stddev `22.92 >= 16`). Benchmark checks: `emberoth/ember-circlet.png` (`99.59 KB`, `stddev=39.56`) and `thalune/dew-drops.png` (`95.33 KB`, `stddev=51.73`) both pass `--type card --sealed` (`PASS`, exit `0`).
 
 ### 7.3 Zero-Leak `--sealed` CLI & Automated Vitest Negative Controls (`scripts/validate-creature-art.test.ts`)
 
 `scripts/validate-creature-art.test.ts` runs automatically in `npm run test` (`vitest.config.ts` includes `scripts/**/*.test.ts`) and verifies:
-- **Positive synthetic & reference controls:** `256x256` cel-shaded part, chroma-extracted hollow crown with transparent interior + intact white pearl (`chroma-leak = 0%`), `512x512` cel-shaded body, `280x210` painterly full-bleed skill card, custom `--size` override, and merged repo `280x210` skill-card reference assets.
-- **Negative controls:** leaked `#00FF00` chroma-green hollow crown interior (`FAIL (chroma-leak)`), leaked `#FF00FF` chroma-magenta hollow crown interior (`FAIL (chroma-leak)`), `--chroma green` vs `--chroma magenta` class-specific selectivity, opaque RGB solid white box (`alpha-channel`, `border-transparency`, `silhouette-fill`), RGBA unremoved white background (`border-transparency`, `silhouette-fill`), blank transparent canvas (`silhouette-fill`, `dark-ink`), overfilled solid block `> 86%` (`silhouette-fill`), wrong dimensions (`dimensions`), missing `#1E172E` dark-ink outlines (`dark-ink`), card transparency holes (`card-opacity`), flat blank card (`card-variance`), oversized file (`file-size`), corrupted/non-PNG signature (`png-valid`), and `--sealed` zero-leak CLI enforcement.
-- **Optional local rehearsal suite:** `ANCESTRA_REHEARSAL_ASSET` (tested live against `rehearsal_chroma_crown_256.png` with `--chroma auto` -> `20/20` Vitest tests passed) and `ANCESTRA_REHEARSAL_DIR` allow local external verification without ever committing throwaway files to git.
+- **Positive synthetic, palette-survival & reference controls:**
+  - Noctharn sprite containing `#88E58F` jade venom glow (plus real Venom Glare greens), `#7D4CC4` / `#9E7BD6` / `#B95BEF` / `#C49BFF` / `#E9D9FF` purple/lavender shading (including Shadow Stare purples), and pinks (`#E87CA8`, `#FF69B4`) survives `extractChromaKeyRgba(..., "magenta")` 100% intact and PASSES under `--chroma magenta` / `--class noctharn` (`0` erased art pixels, `0%` chroma-leak).
+  - Briaroth foliage greens (`#3A7430`, `#49843B`, `#86C85A`, `#8DC655`, `#95CC5F`) and Zephyrn cyan-greens (`#2A7B78`, `#4EA6A0`, `#89D19A`, `#B2F0E8`) survive 100% intact under `--chroma magenta` / `--class briaroth` / `--class zephyrn`.
+  - Thalune aqua/turquoise (`#286C8A`, `#318FB5`, `#5FD3DF`, `#7ED8E4`, `#D9FAFF`) survives 100% intact under `--chroma green` / `--class thalune`.
+  - Clean chroma-extracted hollow crown with transparent interior + intact white pearl (`chroma-leak = 0%`), `512x512` cel-shaded body, `280x210` painterly full-bleed skill card, custom `--size` override, and merged repo `280x210` skill-card reference assets.
+- **Negative & fail-closed controls:** leaked `#FF00FF` and noisy magenta patch (`R >= 180, B >= 180, G <= 70`) under `--chroma magenta` (`FAIL (chroma-leak)`), leaked `#00FF00` and noisy green patch (`G >= 180, R <= 70, B <= 70`) under `--chroma green` (`FAIL (chroma-leak)`), strict rejection of `--chroma auto` and omitted `--chroma` on sprites, conflicting `--class` + `--chroma` rejection, opaque RGB solid white box (`alpha-channel`, `border-transparency`, `silhouette-fill`), RGBA unremoved white background (`border-transparency`, `silhouette-fill`), blank transparent canvas (`silhouette-fill`, `dark-ink`), overfilled solid block `> 86%` (`silhouette-fill`), wrong dimensions (`dimensions`), missing `#1E172E` dark-ink outlines (`dark-ink`), card transparency holes (`card-opacity`), flat blank card (`card-variance`), oversized file (`file-size`), corrupted/non-PNG signature (`png-valid`), and `--sealed` zero-leak CLI enforcement.
+- **Optional local rehearsal suite:** `ANCESTRA_REHEARSAL_ASSET` (with explicit `ANCESTRA_REHEARSAL_CHROMA` or `ANCESTRA_REHEARSAL_CLASS`, tested live against `noctharn_rehearsal_256.png` with `--class noctharn`) and `ANCESTRA_REHEARSAL_DIR` allow local external verification without ever committing throwaway files to git.

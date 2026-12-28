@@ -1,6 +1,8 @@
 export type ValidationType = "sprite" | "body" | "part" | "card";
 export type ValidationKind = ValidationType;
-export type ChromaMode = "auto" | "green" | "magenta" | "none";
+export type ChromaMode = "green" | "magenta" | "none";
+export type ChromaKeyColor = "green" | "magenta";
+export type RootClassId = "emberoth" | "gravorn" | "thalune" | "zephyrn" | "noctharn" | "briaroth";
 
 export interface AllowedSize {
   readonly width: number;
@@ -53,6 +55,7 @@ export interface ValidateOptions {
   type?: ValidationType;
   kind?: ValidationType;
   chroma?: ChromaMode;
+  classId?: RootClassId | string;
   allowedSizes?: readonly AllowedSize[];
   maxBytes?: number;
   label?: string;
@@ -67,6 +70,14 @@ export interface DecodedPng {
   rgba: Uint8Array;
 }
 
+export interface ExtractedChromaRgba {
+  rgba: Uint8Array;
+  clearedPixels: number;
+  despilledPixels: number;
+}
+
+export const CLASS_CHROMA_KEY: Readonly<Record<RootClassId, ChromaKeyColor>>;
+
 export const DEFAULT_THRESHOLDS: {
   readonly spriteSizes: readonly AllowedSize[];
   readonly bodySize: AllowedSize;
@@ -80,8 +91,10 @@ export const DEFAULT_THRESHOLDS: {
   readonly minOpaqueFill: number;
   readonly maxOpaqueFill: number;
   readonly chromaAlphaMin: number;
-  readonly chromaChannelMin: number;
-  readonly chromaDominanceMin: number;
+  readonly chromaPrimaryMin: number;
+  readonly chromaOtherMax: number;
+  readonly chromaDespillMin: number;
+  readonly chromaDespillBalanceMax: number;
   readonly maxChromaLeakRatio: number;
   readonly inkAlphaMin: number;
   readonly inkLuminanceMax: number;
@@ -90,6 +103,20 @@ export const DEFAULT_THRESHOLDS: {
   readonly cardMinLumaStdDev: number;
 };
 
+export function isChromaGreenPixel(r: number, g: number, b: number): boolean;
+export function isChromaMagentaPixel(r: number, g: number, b: number): boolean;
+export function isChromaKeyPixel(r: number, g: number, b: number, chroma: string): boolean;
+export function resolveChromaMode(
+  type: ValidationType,
+  chroma?: string | null,
+  classId?: string | null,
+): ChromaMode;
+export function extractChromaKeyRgba(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+  chroma: ChromaKeyColor,
+): ExtractedChromaRgba;
 export function crc32(buf: Uint8Array): number;
 export function parseSizeList(spec: string): AllowedSize[];
 export function decodePngBuffer(input: Uint8Array | Buffer): DecodedPng;
@@ -100,7 +127,8 @@ export function parseArgs(argv: readonly string[]): {
   targets: string[];
   type: ValidationType;
   kind: ValidationType;
-  chroma: ChromaMode;
+  chroma: ChromaMode | null;
+  classId: RootClassId | null;
   allowedSizes: AllowedSize[] | null;
   maxBytes: number | null;
   json: boolean;
