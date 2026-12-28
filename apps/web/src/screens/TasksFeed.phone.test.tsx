@@ -315,3 +315,8 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
     expect(askTextHtml).not.toContain(EM_DASH);
   });
 });
+
+test("after the first of two photos, what was logged keeps its room beside the button", () => {
+  const phone = mediaBlock(tasksScreenCss, `@media (max-width: ${PHONE_MAX_WIDTH})`);
+  expect(rule(phone, ".anc-photo-added:not(:last-child) > span")).toContain("width: 1px");
+});

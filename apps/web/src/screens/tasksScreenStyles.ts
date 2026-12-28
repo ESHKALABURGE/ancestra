@@ -236,6 +236,9 @@ export const tasksScreenCss = `
   .anc-tk-skill__foot p, .anc-tk-logged { font-size: 0.94rem; }
   .anc-tk-logged li { grid-template-columns: 26px minmax(0, 1fr) auto; justify-content: stretch; gap: 4px 10px; }
   .anc-tk-logged .anc-button { padding: 0 12px; }
+  /* Beside "Add another" the green camera says it, and the words are only read out: what was logged needs the room. */
+  .anc-photo-acts { gap: 10px; }
+  .anc-photo-added:not(:last-child) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-tk-skill__foot:has(> .anc-tk-logged) { gap: 13px; }
   /* several at once: only the camera, so each stays on one line */
   .anc-tk-logged--many { gap: 11px; }
