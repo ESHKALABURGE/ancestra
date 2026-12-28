@@ -35,7 +35,9 @@ import { battleNames, entryCostWords, eventSentence, exAwardSentence, resultWord
 import { BackToTheMap, CaptureStep } from "./CaptureStep";
 import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
-import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
+import { FightLog } from "./FightLog";
+import { FightOpening, metWords, TurnCall, useFightOpening, WildsMet } from "./FightMoments";
+import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { cannotPoint } from "./onPhone";
@@ -320,8 +322,15 @@ export function afterFighterPress(
  * player goes back to the map. `show` puts a fight on the screen by its id: a boss fight can be over in the same
  * step that starts it, and would otherwise never be shown.
  */
-export function useFightToShow(): { view: FightView | null; leave: () => void; show: (encounterId: FightView["encounterId"]) => void } {
+export function useFightToShow(): {
+  view: FightView | null;
+  leave: () => void;
+  show: (encounterId: FightView["encounterId"]) => void;
+  /** The fight on the screen is one that was put there with `show`: it has only just begun. */
+  justBegun: boolean;
+} {
   const [encounterId, setEncounterId] = useState<FightView["encounterId"] | null>(null);
+  const [begun, setBegun] = useState<FightView["encounterId"] | null>(null);
   const shown = useQuery(api.battles.view, encounterId ? { encounterId } : "skip");
   const open = useQuery(api.battles.view, shown ? "skip" : {});
   // A won fight whose creatures have not been tried or left yet. The player cannot walk on until they decide, so
@@ -331,7 +340,12 @@ export function useFightToShow(): { view: FightView | null; leave: () => void; s
   useEffect(() => {
     if (openId) setEncounterId(openId);
   }, [openId]);
-  return { view: fightToShow(shown ?? open), leave: () => setEncounterId(null), show: setEncounterId };
+  const view = fightToShow(shown ?? open);
+  const show = (id: FightView["encounterId"]) => {
+    setBegun(id);
+    setEncounterId(id);
+  };
+  return { view, leave: () => setEncounterId(null), show, justBegun: view !== null && view.encounterId === begun };
 }
 
 /** What a fight costs or gives in energy, as a button shows it. A screen reader hears the sentence next to it instead. */
@@ -375,22 +389,27 @@ const RESULT_WORD = { win: "Victory", loss: "Defeat", fled: "You got away" } as 
 /**
  * The fight, on the painting of the place it happens in. `view` is the server's answer, `onLeave` goes back to the
  * map once the fight is over. `startWith` opens with a move waiting for its target, `initialInspectedId` with one
- * creature open, and `regionModifier` shows the bonus the region gives.
+ * creature open, `initialLogOpen` with the log open, and `regionModifier` shows the bonus the region gives. `justBegun` is for a fight that was started
+ * before this screen came up, a boss: it opens like one that is started here.
  */
 export function BattleScreen({
   view,
   onLeave,
   startWith = null,
   initialInspectedId = null,
+  initialLogOpen = false,
   regionModifier = null,
   initialActiveFx = null,
+  justBegun = false,
 }: {
   view: FightView;
   onLeave: () => void;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
+  initialLogOpen?: boolean;
   regionModifier?: BattleRegionModifier | null;
   initialActiveFx?: CastBeat | null;
+  justBegun?: boolean;
 }) {
   const startBattle = useMutation(api.battles.start);
   const playMove = useMutation(api.battles.move);
@@ -406,7 +425,7 @@ export function BattleScreen({
   /** The move that is pointed at: its part of the mana lights up. */
   const [pointedAt, setPointedAt] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
-  const [logOpen, setLogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(initialLogOpen);
   const endedId = view.status === "over" && view.endedBy === "reset" ? view.encounterId : null;
   // The player is looking at how it ended, so it is not told again (EndedFights.tsx).
   useLayoutEffect(() => {
@@ -416,7 +435,11 @@ export function BattleScreen({
   const playedOutcomeRef = useRef<string | null>(null);
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const activeTurnKey = view.status === "going" && view.turn ? `${view.encounterId}:${view.turn.creatureId}:${view.eventCount}` : null;
-  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  // A fight opens when the player has just started it, and not when they come back to it.
+  const startedHere = useRef(false);
+  if (view.status === "notStarted") startedHere.current = true;
+  const { opening, skip: skipOpening } = useFightOpening(view.status === "notStarted" ? null : view.encounterId, startedHere.current || justBegun);
+  const { fx, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: view.encounterId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -424,6 +447,8 @@ export function BattleScreen({
     turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parseEventCastBeats(fresh, view.creatures, namesIn(view), nextKey)),
     first: initialActiveFx,
+    opening,
+    announces: (id) => view.status !== "notStarted" && view.creatures.some((creature) => creature.id === id && creature.side === "wild"),
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
   // The fight is over on the screen once its last move has been seen, and with it come the words, the sound and the catching.
@@ -433,8 +458,9 @@ export function BattleScreen({
   const lastHand = useLastHand(view.encounterId);
 
   useEffect(() => {
-    if (activeTurnKey) playTurnStart(true);
-  }, [activeTurnKey]);
+    // Their turn is there once they have seen what came before it.
+    if (activeTurnKey && !playing) playTurnStart(true);
+  }, [activeTurnKey, playing]);
   useEffect(() => {
     if (outcomeAudio && outcomeKey && playedOutcomeRef.current !== outcomeKey) {
       playedOutcomeRef.current = outcomeKey;
@@ -524,7 +550,8 @@ export function BattleScreen({
               <PixelIcon name="crown" scale={3} />
             </span>
           )}
-          <h1>{boss ? "A boss!" : view.alone ? "Wild creature!" : "Wild creatures!"}</h1>
+          {!boss && view.wild && <WildsMet wild={view.wild} />}
+          <h1>{boss ? "A boss!" : metWords(view.wild)}</h1>
           {view.entryCost && <p className="anc-b-met__cost">{entryCostWords(view.entryCost)}</p>}
           <div className="anc-b-met__choices">
             <Button
@@ -589,8 +616,11 @@ export function BattleScreen({
     setInspectedId(next.inspect);
   };
 
+  const order = view.status === "over" ? [] : [...ahead, ...view.upcomingTurns];
+  const first = opening ? view.creatures.find(({ id }) => id === (ahead[0] ?? view.upcomingTurns[0])) : undefined;
+
   return (
-    <div {...shell} className={cx("anc-b-shell", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind}>
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && (
@@ -620,16 +650,25 @@ export function BattleScreen({
         </div>
       )}
       {!isEnded && modifier}
-      <TurnOrder order={view.upcomingTurns} creatures={view.creatures} partsById={partsById} nameOf={names.creature} />
+      {first && (
+        <FightOpening
+          order={[...ahead, ...view.upcomingTurns]}
+          creatures={view.creatures}
+          partsById={partsById}
+          words={`${first.id === view.bossId ? "The boss" : first.side === "wild" ? `Wild ${first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
+          onSkip={skipOpening}
+        />
+      )}
+      <TurnOrder order={order} creatures={view.creatures} partsById={partsById} nameOf={names.creature} />
       <Arena
         creatures={shown}
         partsById={partsById}
         nameOf={names.creature}
         theirTitle="Wild creatures"
-        turnId={isEnded ? null : turn?.creatureId}
+        turnId={isEnded ? null : (move?.byId ?? turn?.creatureId)}
         bossId={view.bossId}
         aiming={awaiting}
-        spends={manaLookedAt(turn?.moves, picked, pointedAt)}
+        spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
         inspectedId={inspectedId}
@@ -640,6 +679,7 @@ export function BattleScreen({
         onFxDone={done}
         arenaRef={arenaRef}
       />
+      {!opening && <TurnCall move={move} creatures={view.creatures} partsById={partsById} nameOf={names.creature} />}
       {/* When the fight is over the cards of the last turn stay where they are, so the stage does not move. */}
       {hand && (
         <Hand
@@ -649,6 +689,7 @@ export function BattleScreen({
           picked={picked}
           disabled={sending || !turn}
           over={!turn}
+          soon={playing || move !== null}
           onPress={press}
           onLook={setPointedAt}
           rest={turn?.rest}
@@ -656,7 +697,15 @@ export function BattleScreen({
         />
       )}
       {runAwayChoice}
-      <FightLog lines={view.events.map((event) => eventSentence(event, names))} from={view.eventsFrom} open={logOpen} onOpen={setLogOpen} />
+      <FightLog
+        events={view.events}
+        creatures={view.creatures}
+        partsById={partsById}
+        nameOf={names.creature}
+        sentence={(event) => eventSentence(event, names)}
+        open={logOpen}
+        onOpen={setLogOpen}
+      />
       {inspected && (
         <Inspector
           creature={inspected}

@@ -32,7 +32,9 @@ import { afterFighterPress, afterMovePress } from "./BattleScreen";
 import { ConfirmButton } from "./ConfirmButton";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
-import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { FightLog } from "./FightLog";
+import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
+import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
@@ -286,11 +288,22 @@ export function moveAwaitingTarget(turn: MatchBegun["turn"], waiting: WaitingMov
   return move && move.targets !== null ? { ...move, targets: move.targets } : null;
 }
 
+/** How late a player may come to a match, in milliseconds after its first turn began, and still see it open. */
+const STILL_OPENING = 1500;
+
+/**
+ * Whether a match has only just begun. The server lets the clock of the first turn start when the opening is over, so
+ * a player who comes later goes straight to the fight, and nobody's time is spent on a sign.
+ */
+const hasJustBegun = (view: MatchView, now: number): boolean =>
+  view.status === "going" && view.turn !== null && now < view.turn.beganAt + STILL_OPENING && !view.events.some(({ type }) => type === "skillUsed" || type === "rested" || type === "turnLost");
+
 const otherSide = (side: Side): Side => (side === "A" ? "B" : "A");
 
 /** How long the turn still lasts: a ring that empties, red for the last ten seconds. */
 function TurnClock({ turn, turnSeconds, now }: { turn: Turn; turnSeconds: number; now: number }) {
-  const left = secondsLeft(turn.endsAt, now);
+  // The first turn is shown before its clock starts. It then stands at the full time.
+  const left = Math.min(turnSeconds, secondsLeft(turn.endsAt, now));
   return (
     <div
       className="anc-b-clock"
@@ -305,7 +318,8 @@ function TurnClock({ turn, turnSeconds, now }: { turn: Turn; turnSeconds: number
 
 /**
  * The match. `view` is the server's answer, `now` is the browser's clock, `onLeave` goes back to the lobby once the
- * match is over, `startWith` opens with a move waiting for its target, and `initialInspectedId` with one creature open.
+ * match is over, `startWith` opens with a move waiting for its target, `initialInspectedId` with one creature open,
+ * and `initialLogOpen` with the log open.
  */
 export function PvpMatch({
   view,
@@ -313,6 +327,7 @@ export function PvpMatch({
   onLeave,
   startWith = null,
   initialInspectedId = null,
+  initialLogOpen = false,
   initialActiveFx = null,
 }: {
   view: MatchView;
@@ -320,6 +335,7 @@ export function PvpMatch({
   onLeave?: () => void;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
+  initialLogOpen?: boolean;
   initialActiveFx?: PvpCastBeat | null;
 }) {
   useAmbientScene(view.status === "over" ? "none" : "pvp_colosseum");
@@ -332,11 +348,12 @@ export function PvpMatch({
   /** The move that is pointed at: its part of the mana lights up. */
   const [pointedAt, setPointedAt] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
-  const [logOpen, setLogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(initialLogOpen);
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
-  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { opening, skip: skipOpening } = useFightOpening(matchId, hasJustBegun(view, now));
+  const { fx, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -344,6 +361,8 @@ export function PvpMatch({
     turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(fresh, view.creatures, view.youAre, nextKey)),
     first: initialActiveFx,
+    opening,
+    announces: (id) => view.status !== "notStarted" && view.creatures.some((creature) => creature.id === id && creature.side !== view.youAre),
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
   // The match is over on the screen once its last move has been seen.
@@ -511,8 +530,11 @@ export function PvpMatch({
   const inARow = view.timedOutTurnsInARow;
   const missed = inARow && timedOutWords(inARow, view.youAre, view.timedOutTurnsToForfeit, name);
 
+  const order = [...ahead, ...view.upcomingTurns];
+  const first = opening ? creatures.find(({ id }) => id === order[0]) : undefined;
+
   return (
-    <div {...shell} className={cx("anc-b-shell", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && result && (
@@ -544,7 +566,16 @@ export function PvpMatch({
           </section>
         </div>
       )}
-      <TurnOrder order={isEnded ? [] : view.upcomingTurns} creatures={creatures} partsById={partsById} nameOf={names.creature} />
+      {first && (
+        <FightOpening
+          order={order}
+          creatures={creatures}
+          partsById={partsById}
+          words={`${first.side === "wild" ? `${name}'s ${first.name ?? first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
+          onSkip={skipOpening}
+        />
+      )}
+      <TurnOrder order={going ? order : []} creatures={creatures} partsById={partsById} nameOf={names.creature} />
       {turn && (
         <>
           <TurnClock turn={turn} turnSeconds={view.turnSeconds} now={now} />
@@ -572,9 +603,9 @@ export function PvpMatch({
         partsById={partsById}
         nameOf={names.creature}
         theirTitle={`${name}'s team`}
-        turnId={isEnded ? null : turn?.creatureId}
+        turnId={isEnded ? null : (move?.byId ?? turn?.creatureId)}
         aiming={awaiting}
-        spends={manaLookedAt(turn?.moves, picked, pointedAt)}
+        spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
         inspectedId={inspectedId}
@@ -585,6 +616,7 @@ export function PvpMatch({
         onFxDone={done}
         arenaRef={arenaRef}
       />
+      {!opening && <TurnCall move={move} creatures={creatures} partsById={partsById} nameOf={names.creature} />}
       {hand && (
         <Hand
           actor={hand.actor}
@@ -594,6 +626,7 @@ export function PvpMatch({
           disabled={sending || !yourMoves}
           waitingFor={yourMoves || !going ? undefined : name}
           over={!going}
+          soon={playing || move !== null}
           onPress={press}
           onLook={setPointedAt}
           rest={going ? turn?.rest : null}
@@ -602,8 +635,11 @@ export function PvpMatch({
       )}
       {!isEnded && giveUpChoice}
       <FightLog
-        lines={view.events.map((event) => eventSentence(event, names))}
-        from={view.eventsFrom}
+        events={view.events}
+        creatures={creatures}
+        partsById={partsById}
+        nameOf={names.creature}
+        sentence={(event) => eventSentence(event, names)}
         nothing={isEnded ? "No turn was played." : undefined}
         open={logOpen}
         onOpen={setLogOpen}

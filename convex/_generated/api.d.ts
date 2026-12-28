@@ -86,6 +86,7 @@ import type * as users from "../users.js";
 import type * as wagerCaps from "../wagerCaps.js";
 import type * as walk from "../walk.js";
 import type * as walkSettings from "../walkSettings.js";
+import type * as wildGroup from "../wildGroup.js";
 import type * as world from "../world.js";
 
 import type {
@@ -173,6 +174,7 @@ declare const fullApi: ApiFromModules<{
   wagerCaps: typeof wagerCaps;
   walk: typeof walk;
   walkSettings: typeof walkSettings;
+  wildGroup: typeof wildGroup;
   world: typeof world;
 }>;
 

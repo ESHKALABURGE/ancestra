@@ -11,6 +11,7 @@ A PvP match uses the same battle rules as a wild fight (`docs/design/battle.md`)
 ### 1.1 The turn timer
 
 - Each creature's turn has **30 seconds**. The timer starts when that turn begins. It is one setting.
+- **The first turn's timer starts 1.9 seconds later,** when both players have seen who goes first (`docs/design/battle.md` section 1.5). Nobody loses time to that sign, and a player who skips it may move at once.
 - If it runs out, that creature's turn is skipped (`D-34`). A skipped turn counts as a turn taken for the turn-order guardrail (`docs/design/battle.md` section 1.2). The creature gains its normal 2 mana, but not the 2 more that Rest gives.
 
 ### 1.2 Forfeiting

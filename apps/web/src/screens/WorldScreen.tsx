@@ -146,8 +146,8 @@ export function WorldScreen({
   serverLandmarks,
   serverAtmosphere,
 }: WorldScreenProps = {}) {
-  const { view, leave, show } = useFightToShow();
-  if (view) return <BattleScreen view={view} onLeave={leave} />;
+  const { view, leave, show, justBegun } = useFightToShow();
+  if (view) return <BattleScreen view={view} onLeave={leave} justBegun={justBegun} />;
   return (
     <MapCard
       onBossFight={show}

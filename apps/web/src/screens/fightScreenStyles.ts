@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { breakpoints } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
+import { fightMomentsCss } from "./fightMomentsStyles";
 
 export const fightScreenCss = `
 .anc-frame:has(.anc-b-shell) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
@@ -399,7 +400,7 @@ export const fightScreenCss = `
   .anc-b-deck { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }
-`;
+${fightMomentsCss}`;
 
 export function FightScreenStyles() {
   return createElement("style", { "data-fight-screen": "", dangerouslySetInnerHTML: { __html: fightScreenCss } });
