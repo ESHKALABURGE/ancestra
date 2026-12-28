@@ -35,6 +35,7 @@ const serverSays = (answers: PvpAnswers) =>
     if (name === "matches:view") return answers.match;
     if (name === "challenges:challengeable") return { offerSeconds: 60, wagerLimits: LIMITS, players: [] };
     if (name === "record:mine") return record();
+    if (name === "players:me") return { displayName: "Willow" };
     if (name.startsWith("tournaments:") || name === "record:ofPlayer") return undefined;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);

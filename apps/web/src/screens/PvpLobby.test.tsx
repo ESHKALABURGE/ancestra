@@ -23,6 +23,7 @@ const serverSays = (answers: Answers) =>
     if (args === "skip") return undefined;
     if (name === "challenges:challengeable") return answers.challengeable;
     if (name === "record:mine") return answers.mine;
+    if (name === "players:me") return { displayName: "Willow" };
     if (name === "record:ofPlayer") return answers.ofPlayer;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);

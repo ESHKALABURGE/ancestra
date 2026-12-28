@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
-import { Bolt, Crest, Pills, Ring, WagerField } from "./PvpBits";
+import { Bolt, Crest, Pills, Ring, WagerField, YourCrest } from "./PvpBits";
 import {
   acceptCostWords,
   canTry,
@@ -85,7 +85,7 @@ function Offer({
       </h2>
       <div className="anc-pv-duel" aria-hidden="true">
         <span className="anc-pv-duel__side">
-          <Crest name="You" big />
+          <YourCrest big />
           You
         </span>
         <span className="anc-pv-duel__terms">

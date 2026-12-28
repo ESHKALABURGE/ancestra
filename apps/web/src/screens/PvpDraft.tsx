@@ -9,7 +9,7 @@ import { shortName } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { FighterFace, fightCardOf } from "./FightStage";
 import { draftPartWords, isHiddenCard } from "./matchWords";
-import { Bolt, Crest, Ring } from "./PvpBits";
+import { Bolt, Crest, Ring, YourCrest } from "./PvpBits";
 import { PvpHallStyles } from "./pvpHallStyles";
 import { partsForDraftCreature } from "./pvpLooks";
 import {
@@ -170,7 +170,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
         <h2 className="anc-orn">Draft against {name}</h2>
         <div className="anc-pv-duel" aria-hidden="true">
           <span className="anc-pv-duel__side">
-            <Crest name="You" big />
+            <YourCrest big />
             You
           </span>
           <span className="anc-pv-duel__terms">
@@ -214,7 +214,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
   const side = (picks: readonly DraftCreature[], title: string, empty: string, foe: boolean) => (
     <section className={cx("anc-pv-side", foe && "anc-pv-side--foe")} aria-label={title}>
       <h3>
-        <Crest name={foe ? name : "You"} foe={foe} />
+        {foe ? <Crest name={name} foe /> : <YourCrest />}
         <span aria-hidden="true">{foe ? name : "You"}</span>
         <span className="anc-sr-only">{title}</span>
       </h3>
