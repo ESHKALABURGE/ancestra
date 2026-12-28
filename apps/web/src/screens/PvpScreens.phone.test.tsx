@@ -13,13 +13,12 @@ import { fightScreenCss } from "./fightScreenStyles";
 import { heard, heardButtons } from "./fightTestKit";
 import { AppShell, MIN_TAP_TARGET, breakpoints } from "../ui-kit";
 import { softLookCss } from "../ui-kit/softLook";
-import { kitCss } from "../ui-kit/styles";
+import { kitCss, PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages } from "./PvpPages";
 import { pvpHallCss } from "./pvpHallStyles";
-import { PVP_PHONE_MAX_WIDTH, pvpScreenCss } from "./pvpScreenStyles";
 import type { Challengeable } from "./pvpWords";
 import {
   ADA,
@@ -56,8 +55,7 @@ import {
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
-const PHONE_QUERY = `@media (max-width: ${PVP_PHONE_MAX_WIDTH})`;
-const SHORT_PHONE_QUERY = `@media (max-width: ${PVP_PHONE_MAX_WIDTH}) and (max-height: 620px)`;
+const PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH})`;
 
 /** Extracts the body of the first `@media` block whose header starts with `query` and `{`. */
 function mediaBlock(css: string, query: string): string {
@@ -80,8 +78,7 @@ function rule(css: string, selector: string): string {
   return new RegExp(`(?:^|[}\\n])\\s*${escaped} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
 }
 
-const phoneCss = mediaBlock(pvpScreenCss, PHONE_QUERY);
-const shortPhoneCss = mediaBlock(pvpScreenCss, SHORT_PHONE_QUERY);
+const phoneCss = mediaBlock(pvpHallCss, PHONE_QUERY);
 
 const CHALLENGEABLE_TWO: Challengeable = {
   offerSeconds: 60,
@@ -105,22 +102,23 @@ beforeEach(() => {
 
 describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)", () => {
   test("covers all 375px-430px phone viewports and stops cleanly below the tablet breakpoint", () => {
-    const max = Number.parseFloat(PVP_PHONE_MAX_WIDTH);
+    const max = Number.parseFloat(PHONE_MAX_WIDTH);
     expect(max).toBeGreaterThanOrEqual(430);
     expect(max).toBeLessThan(breakpoints.tablet);
     expect(MIN_TAP_TARGET).toBe(44);
     expect(phoneCss).not.toBe("");
-    expect(shortPhoneCss).not.toBe("");
   });
 
   test("has zero em dashes and no game-rule imports", () => {
-    expect(pvpScreenCss).not.toContain("\u2014");
+    expect(pvpHallCss).not.toContain("\u2014");
 
     const dir = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(join(dir, "pvpScreenStyles.ts"), "utf8");
-    expect(source).not.toContain("packages/");
-    expect(source).not.toContain("content/");
-    expect(source).not.toContain("\u2014");
+    for (const file of ["pvpHallStyles.ts", "pvpLooks.ts"]) {
+      const source = readFileSync(join(dir, file), "utf8");
+      expect(source).not.toContain("packages/");
+      expect(source).not.toContain("content/");
+      expect(source).not.toContain("\u2014");
+    }
   });
 
   test("the sheet is as wide as the phone and never wider, with room in it for the raised World button", () => {

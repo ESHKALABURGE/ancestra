@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Badge, Button, Card, PixelIcon } from "../ui-kit";
+import { Button, PixelIcon } from "../ui-kit";
+import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
-import { useTournamentScreenStyles } from "./tournamentScreenStyles";
-import { sureWords, versus, type ChallengeablePlayer } from "./pvpWords";
+import { Crest, Pills } from "./PvpBits";
+import { hasPassed, sureWords, timeOfDay, versus, type ChallengeablePlayer } from "./pvpWords";
 import {
   cancelWords,
   concedeWarning,
@@ -34,7 +35,7 @@ import {
 } from "./tournamentWords";
 import { useSending } from "./useSending";
 
-// Grand Season Championship Shrine (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10).
+// The tournament (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10), on the PvP sheet.
 //
 // Everything on it is the server's: the matches, who won them, the standings and their order, how each tie was
 // settled, the champion, and what the player may do and why not. The browser sends only a size, which
@@ -56,26 +57,7 @@ export function checkDue(view: Pick<Tournament, "tournamentId" | "needsCheck" | 
 
 type Sending = Pick<ReturnType<typeof useSending>, "sending" | "send">;
 
-/** Crisp 16-bit sunlit golden trophy emblem for the Championship Plaque (pure visual SVG, zero text). */
-function PixelTrophyEmblem() {
-  return (
-    <span className="anc-pvp-trophy" aria-hidden="true">
-      <svg width="40" height="40" viewBox="0 0 16 16" shapeRendering="crispEdges" focusable="false">
-        <rect x="4" y="2" width="8" height="6" fill="#F2B33D" />
-        <rect x="5" y="2" width="6" height="2" fill="#FFE17D" />
-        <rect x="2" y="3" width="2" height="3" fill="#C98A1B" />
-        <rect x="12" y="3" width="2" height="3" fill="#C98A1B" />
-        <rect x="5" y="8" width="6" height="2" fill="#C98A1B" />
-        <rect x="7" y="10" width="2" height="2" fill="#F2B33D" />
-        <rect x="4" y="12" width="8" height="2" fill="#A36A12" />
-        <rect x="3" y="14" width="10" height="1" fill="#1E172E" />
-        <rect x="7" y="4" width="2" height="2" fill="#FFFFFF" />
-      </svg>
-    </span>
-  );
-}
-
-/** A button the server allows or does not. Beside it: its reason when there is one, or else `note`. */
+/** A button the server allows, with `note` beside it. When it does not, there is only the reason why. */
 function Choice({
   label,
   may,
@@ -83,6 +65,7 @@ function Choice({
   onChoose,
   variant,
   note,
+  quietly,
   sure,
 }: {
   label: string;
@@ -91,12 +74,16 @@ function Choice({
   onChoose: () => void;
   variant?: "primary" | "danger";
   note?: string;
+  /** What is only read out: the note, or the reason too. */
+  quietly?: "note" | "all";
   /** For a choice that cannot be undone: what is asked first, and what going ahead says. */
   sure?: { question: string; yes: string };
 }) {
-  const disabled = sending || !may.allowed;
+  if (!may.allowed) return may.reason ? <p className={quietly === "all" ? "anc-sr-only" : "anc-pv-small"}>{may.reason}</p> : null;
+  const disabled = sending;
+  const beside = may.reason ?? note;
   return (
-    <p className="anc-pvp-choice-row">
+    <div className="anc-pv-choice">
       {sure ? (
         <ConfirmButton variant={variant} label={label} {...sure} disabled={disabled} onConfirm={onChoose} />
       ) : (
@@ -104,135 +91,136 @@ function Choice({
           {label}
         </Button>
       )}{" "}
-      <span>{may.reason ?? note}</span>
-    </p>
+      {beside && <span className={quietly && !may.reason ? "anc-sr-only" : undefined}>{beside}</span>}
+    </div>
   );
 }
 
-function rankCellClass(position: number): string {
-  if (position === 1) return "anc-pvp-rank-cell anc-pvp-rank-1";
-  if (position === 2) return "anc-pvp-rank-cell anc-pvp-rank-2";
-  if (position === 3) return "anc-pvp-rank-cell anc-pvp-rank-3";
-  return "anc-pvp-rank-cell";
-}
+/** More about something, behind one line. */
+const More = ({ title, children }: { title: string; children: ReactNode }) => (
+  <details className="anc-pv-more">
+    <summary>{title}</summary>
+    {children}
+  </details>
+);
+
+/** The creatures knocked out and lost are only read out: the difference between them says it. */
+const QUIET_CELLS: readonly number[] = [6, 7];
+/** On a phone only the place, the name, the wins, the losses and the points stand in the table. */
+const WIDE_CELLS: readonly number[] = [2, 8];
+/** Some headings are long, so the eye gets a short one. */
+const SHORT_HEADINGS: Record<string, string> = { Position: "#", Player: "", "Knockout difference": "+/-" };
 
 function Standings({ rows, note, ties }: { rows: readonly StandingRow[]; note: string; ties: readonly string[] }) {
   return (
     <>
-      <div className="anc-pvp-table-wrap">
-        <table className="anc-pvp-table">
-          <thead>
-            <tr>
-              {STANDING_HEADINGS.map((heading) => (
-                <th key={heading} scope="col">
-                  {heading}
-                </th>
+      <table className="anc-pv-table">
+        <thead>
+          <tr>
+            {STANDING_HEADINGS.map((heading, index) => (
+              <th key={heading} scope="col" aria-label={heading} data-wide={WIDE_CELLS.includes(index) || undefined} className={QUIET_CELLS.includes(index) ? "anc-sr-only" : undefined}>
+                {SHORT_HEADINGS[heading] ?? heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.playerId}>
+              {standingCells(row).map((cell, index) => (
+                <td key={STANDING_HEADINGS[index]} data-wide={WIDE_CELLS.includes(index) || undefined} className={QUIET_CELLS.includes(index) ? "anc-sr-only" : undefined}>
+                  {cell}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.playerId}>
-                {standingCells(row).map((cell, index) => {
-                  const cellClass =
-                    index === 0
-                      ? rankCellClass(row.position)
-                      : index === 1
-                        ? "anc-pvp-player-cell"
-                        : index === 5
-                          ? "anc-pvp-points-cell"
-                          : undefined;
-                  return (
-                    <td key={STANDING_HEADINGS[index]} className={cellClass}>
-                      {cell}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="anc-pvp-table-notes">
-        <p>{note}</p>
-        {ties.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
+          ))}
+        </tbody>
+      </table>
+      {ties.map((line) => (
+        <p key={line} className="anc-pv-small">
+          {line}
+        </p>
+      ))}
+      <p className="anc-sr-only">{note}</p>
     </>
   );
 }
 
-/** The form to open a tournament, or the server's reason why the player cannot. */
+/** Opening a tournament, or the server's reason why the player cannot. */
 function OpenOne({ opening, sending, send }: Sending & { opening: Opening | null | undefined }) {
   const open = useMutation(api.tournaments.open);
   const [chosen, setChosen] = useState<number>();
   const size = opening?.sizes.find((offered) => offered === chosen) ?? opening?.sizes[0];
+  if (!opening) return null;
+  if (!opening.open.allowed) return <p className="anc-pv-small">You cannot open a tournament right now. {opening.open.reason}</p>;
+  if (size === undefined) return null;
   return (
-    <Card title="Open a tournament" tone={opening?.open.allowed ? "highlight" : "parchment"}>
-      {!opening && <p>Loading…</p>}
-      {opening && !opening.open.allowed && <p className="anc-pvp-muted">You cannot open a tournament right now. {opening.open.reason}</p>}
-      {opening?.open.allowed && size !== undefined && (
-        <div className="anc-pvp-form">
-          <p className="anc-pvp-field">
-            <label htmlFor="tournament-size">Match size</label>{" "}
-            <span className="anc-pvp-field__row">
-              <select id="tournament-size" value={size} onChange={(event) => setChosen(Number(event.target.value))}>
-                {opening.sizes.map((offered) => (
-                  <option key={offered} value={offered}>
-                    {versus(offered)}
-                  </option>
-                ))}
-              </select>{" "}
-              <span className="anc-pvp-note">{OPENING_WORDS}</span>
-            </span>
-          </p>
-          <p className="anc-pvp-actions">
-            <Button variant="primary" disabled={sending} onClick={() => send(() => open({ size }))}>
-              Open tournament
-            </Button>{" "}
-            <span className="anc-pvp-note">
-              It can have {opening.fewestEntrants} to {opening.mostEntrants} players.
-            </span>
-          </p>
-        </div>
-      )}
-    </Card>
+    <section className="anc-pv-open" aria-label="Open a tournament">
+      <Pills label="Creatures each" options={opening.sizes} chosen={size} say={versus} onChoose={setChosen} />
+      <Button variant="primary" disabled={sending} onClick={() => send(() => open({ size }))}>
+        Open tournament
+      </Button>
+      <p className="anc-pv-small">
+        It can have {opening.fewestEntrants} to {opening.mostEntrants} players.
+      </p>
+      <p className="anc-sr-only">{OPENING_WORDS}</p>
+    </section>
   );
 }
 
-/** A tournament that players can still join. */
+/** A tournament that players can still join: a place for everybody who can be in it. */
 function Joining({ view, sending, send }: Sending & { view: Tournament }) {
   const join = useMutation(api.tournaments.join);
   const leave = useMutation(api.tournaments.leave);
   const start = useMutation(api.tournaments.start);
   const { tournamentId, you } = view;
   return (
-    <Card title="Open for joining" tone="highlight">
+    <section className="anc-pv-cup" aria-label="Open for joining">
+      <h2 className="anc-orn">{versus(view.size)} tournament</h2>
       {joinedWords(view).map((line) => (
-        <p key={line} className="anc-tourney-join-copy">
+        <p key={line} className="anc-sr-only">
           {line}
         </p>
       ))}
-      {you.entered ? (
-        <Choice label="Leave" may={you.leave} sending={sending} onChoose={() => send(() => leave({ tournamentId }))} note="Leaving costs nothing." />
-      ) : (
-        <Choice label="Join" variant="primary" may={you.join} sending={sending} onChoose={() => send(() => join({ tournamentId }))} />
-      )}
-      <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} />
-    </Card>
+      <ul className="anc-pv-seats" aria-hidden="true">
+        {Array.from({ length: Math.max(view.mostEntrants, view.entrants.length) }, (_, place) => {
+          const player = view.entrants[place];
+          return (
+            <li key={place} data-empty={!player || undefined}>
+              {player ? <Crest name={player.displayName} foe /> : <span className="anc-pv-crest anc-pv-crest--none" />}
+              <b>{player?.displayName ?? "Free"}</b>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="anc-pv-choices">
+        {you.entered ? (
+          <Choice label="Leave" may={you.leave} sending={sending} onChoose={() => send(() => leave({ tournamentId }))} note="Leaving costs nothing." quietly="all" />
+        ) : (
+          <Choice label="Join" variant="primary" may={you.join} sending={sending} onChoose={() => send(() => join({ tournamentId }))} />
+        )}
+        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} />
+      </div>
+    </section>
   );
 }
 
-function fixtureStatusBadge(fixture: Fixture, state: Tournament["state"]): { label: string; tone: "info" | "success" | "danger" | "neutral" | "energy" } {
-  if (fixture.status === "conceded") return { label: "Conceded", tone: "danger" };
-  if (fixture.status === "finished" || fixture.result !== null) return { label: "Finished", tone: "success" };
-  if (fixture.status === "playing") return { label: "Live", tone: "info" };
-  if (fixture.status === "drafting") return { label: "Drafting", tone: "energy" };
-  return { label: state === "running" ? "Ready" : "Unplayed", tone: "neutral" };
+/** Where a match stands, in a word or two. */
+function standsAt(fixture: Fixture, state: Tournament["state"]): string {
+  if (fixture.status === "conceded") return "Given up";
+  if (fixture.result) return fixture.result.winnerId === null ? "No winner" : "Finished";
+  if (fixture.status === "playing") return "Being played";
+  if (fixture.status === "drafting") return "Picking teams";
+  return state === "running" ? "To play" : "Not played";
 }
 
-/** One match fixture card, with what the player may do about it when it is theirs and not over. */
+/** Who has pressed Ready, while it still counts. */
+function readyNow(ready: Fixture["ready"], now: number): string | null {
+  if (!ready || hasPassed(ready.until, now)) return null;
+  return `${ready.yours ? "You are" : `${ready.displayName} is`} ready, until ${timeOfDay(ready.until)}`;
+}
+
+/** One match, with what the player may do about it when it is theirs and not over. */
 function Match({
   view,
   fixture,
@@ -245,36 +233,33 @@ function Match({
   const concede = useMutation(api.tournaments.concede);
   const which = { tournamentId: view.tournamentId, fixture: fixture.fixture };
   const other = opponent?.displayName ?? "the other player";
-  const statusBadge = fixtureStatusBadge(fixture, view.state);
-  const isLive = fixture.status === "drafting" || fixture.status === "playing";
-  const isDone = fixture.result !== null || fixture.status === "finished" || fixture.status === "conceded";
+  const { result } = fixture;
+  const toPlay = view.state === "running" && fixture.yours && result === null;
 
   return (
-    <li
-      className={`anc-pvp-fixture ${fixture.stage === "final" ? "anc-pvp-fixture--final" : "anc-pvp-fixture--group"} ${fixture.yours ? "anc-pvp-fixture--yours" : ""} ${isLive ? "anc-pvp-fixture--live" : ""} ${isDone ? "anc-pvp-fixture--done" : ""}`}
-    >
-      <p className="anc-pvp-fixture__head">
-        <strong>{fixtureName(fixture)}.</strong> {fixture.yours && "This match is yours. "}
+    <li className={cx("anc-pv-match", fixture.stage === "final" && "anc-pv-match--final")} data-yours={toPlay || undefined}>
+      <p className="anc-sr-only">
+        {fixtureName(fixture)}. {fixture.yours && "This match is yours. "}
         {fixtureWords(fixture, view.state)}
       </p>
-      <div className="anc-pvp-fixture__badges">
-        <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
-        <Badge tone={fixture.stage === "final" ? "ex" : "level"}>{fixture.stage === "final" ? "Final" : "Group"}</Badge>
-        {fixture.yours && <Badge tone="energy">Your match</Badge>}
+      <div className="anc-pv-match__line" aria-hidden="true">
+        {fixture.players.map((player, index) => (
+          <span key={`${player.playerId}-${index}`} data-won={(result && result.winnerId === player.playerId) || undefined} data-lost={(result && result.winnerId !== player.playerId) || undefined}>
+            <Crest name={player.displayName} foe={index === 1} />
+            <b>{player.displayName}</b>
+          </span>
+        ))}
+        <small>
+          {fixture.stage === "final" && (
+            <strong>
+              <PixelIcon name="crown" scale={1} /> Final
+            </strong>
+          )}
+          {(result === null && readyNow(fixture.ready, now)) || standsAt(fixture, view.state)}
+        </small>
       </div>
-      <div className="anc-tourney-matchup" aria-hidden="true">
-        {fixture.players.map((player, index) => {
-          const isWinner = fixture.result?.winnerId === player.playerId;
-          return (
-            <Fragment key={`${player.playerId}-${index}`}>
-              {index > 0 && <span className="anc-tourney-matchup__vs">vs</span>}
-              <span className={`anc-tourney-contender${isWinner ? " anc-tourney-contender--winner" : ""}`}>{player.displayName}</span>
-            </Fragment>
-          );
-        })}
-      </div>
-      {view.state === "running" && fixture.yours && fixture.result === null && (
-        <>
+      {toPlay && (
+        <div className="anc-pv-match__do">
           <Choice
             label="Ready"
             variant="primary"
@@ -282,17 +267,18 @@ function Match({
             sending={sending}
             onChoose={() => send(() => startMatch(which))}
             note={readyWords(fixture.ready, other, view.readySeconds, now)}
+            quietly="note"
           />
           <Choice
-            label="Concede this match"
-            variant="danger"
+            label="Concede"
             may={fixture.concede}
             sending={sending}
             onChoose={() => send(() => concede(which))}
             note={concedeWarning(other)}
-            sure={{ question: sureWords("Conceding"), yes: "Yes, concede" }}
+            quietly="all"
+            sure={{ question: `${sureWords("Conceding")} It counts as a loss for you and a win for ${other}.`, yes: "Yes, concede" }}
           />
-        </>
+        </div>
       )}
     </li>
   );
@@ -304,12 +290,15 @@ function Played({ view, now, sending, send }: Sending & { view: Tournament; now:
   const challengeable = useQuery(api.challenges.challengeable);
   const waiting = stageWords(view);
   const noGroupStage = view.fixtures.every((fixture) => fixture.stage !== "group");
+  // Before the first match is over everybody is level, which says nothing.
+  const ties = view.standings.some((row) => row.played > 0) ? tieWords(view.standings, view.groupStageComplete, view.fixtures) : [];
   const note = noGroupStage ? NO_GROUP_STAGE : view.state === "finished" ? FINAL_ORDER : GROUP_NUMBERS;
   return (
-    <>
-      <Card title="Matches">
+    <div className="anc-pv-played">
+      <section aria-label="Matches">
+        <h3 className="anc-orn">Matches</h3>
         {/* The server's own order: the group stage, then the final. */}
-        <ul className="anc-pvp-fixtures">
+        <ul className="anc-pv-matches">
           {view.fixtures.map((fixture) => (
             <Match
               key={fixture.fixture}
@@ -322,12 +311,13 @@ function Played({ view, now, sending, send }: Sending & { view: Tournament; now:
             />
           ))}
         </ul>
-        {waiting && <p className="anc-pvp-note">{waiting}</p>}
-      </Card>
-      <Card title={view.state === "finished" ? "Final standings" : "Standings"}>
-        <Standings rows={view.standings} note={note} ties={tieWords(view.standings, view.groupStageComplete, view.fixtures)} />
-      </Card>
-    </>
+        {waiting && <p className="anc-pv-small">{waiting}</p>}
+      </section>
+      <section aria-label={view.state === "finished" ? "Final standings" : "Standings"}>
+        <h3 className="anc-orn">{view.state === "finished" ? "Final standings" : "Standings"}</h3>
+        <Standings rows={view.standings} note={note} ties={ties} />
+      </section>
+    </div>
   );
 }
 
@@ -336,27 +326,24 @@ function Cancelling({ view, sending, send }: Sending & { view: Tournament }) {
   const takeBackVote = useMutation(api.tournaments.takeBackVote);
   const { tournamentId, you } = view;
   return (
-    <Card tone="stone" title="Cancel the tournament">
+    <More title="Cancel the tournament">
       <p>{cancelWords(view.cancel)}</p>
       {you.takeBackVote.allowed ? (
         <Choice label="Take back my vote" may={you.takeBackVote} sending={sending} onChoose={() => send(() => takeBackVote({ tournamentId }))} />
       ) : (
         <Choice label="Vote to cancel" variant="danger" may={you.voteToCancel} sending={sending} onChoose={() => send(() => voteToCancel({ tournamentId }))} />
       )}
-    </Card>
+    </More>
   );
 }
 
 function Past({ past }: { past: readonly PastTournament[] | null | undefined }) {
+  if (!past || past.length === 0) return null;
   return (
-    <Card title="Past tournaments">
-      {!past && <p>Loading…</p>}
-      {past?.length === 0 && <p className="anc-pvp-muted">None yet.</p>}
-      {past?.map((each) => (
-        <div key={each.tournamentId} className={`anc-pvp-past-entry anc-pvp-past-entry--${each.state}`}>
-          <p className="anc-pvp-past-entry__title">
-            <strong>{pastWords(each)}</strong>
-          </p>
+    <More title="Past tournaments">
+      {past.map((each) => (
+        <section key={each.tournamentId} className="anc-pv-past" data-state={each.state}>
+          <p>{pastWords(each)}</p>
           {each.standings.length > 0 && (
             // With no group match played by anyone, there was no group stage.
             <Standings
@@ -365,15 +352,14 @@ function Past({ past }: { past: readonly PastTournament[] | null | undefined }) 
               ties={tieWords(each.standings, true)}
             />
           )}
-        </div>
+        </section>
       ))}
-    </Card>
+    </More>
   );
 }
 
-/** Grand Season Championship Shrine (#134, #176). `now` is the browser's clock. */
+/** The tournament (#134, #176). `now` is the browser's clock. */
 export function PvpTournament({ now }: { now: number }) {
-  useTournamentScreenStyles();
   const view = useQuery(api.tournaments.current);
   const opening = useQuery(api.tournaments.opening);
   const past = useQuery(api.tournaments.past);
@@ -388,45 +374,38 @@ export function PvpTournament({ now }: { now: number }) {
 
   const active = view?.state === "open" || view?.state === "running";
   return (
-    <div className="anc-pvp-stack anc-tourney-screen">
-      <p role="status" className="anc-pvp-status-toast">
+    <div className="anc-pv-tourney">
+      <p role="status" className="anc-pv-message">
         {message}
       </p>
-      <Card className="anc-pvp-tourney-banner" title="How a tournament works">
-        <div className="anc-pvp-tourney-rules">
-          <span className="anc-pvp-tourney-crest" aria-hidden="true">
-            <PixelIcon name="crown" scale={2} />
-          </span>
-          <div className="anc-pvp-tourney-rules__text">
-            {FORMAT_WORDS.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
-        </div>
-      </Card>
-      {view === undefined && <Card title="Tournament">Loading…</Card>}
-      {view === null && (
-        <Card title="Tournament">
-          <p className="anc-pvp-muted">There has not been a tournament yet.</p>
-        </Card>
-      )}
+      {view === undefined && <p className="anc-pv-empty">Loading…</p>}
+      {view === null && <p className="anc-pv-empty">There has not been a tournament yet.</p>}
       {view && !active && (
-        <Card
-          tone={view.champion ? "highlight" : "stone"}
-          className={view.champion ? "anc-pvp-champion-plaque" : undefined}
-          title={view.champion ? `Champion: ${view.champion.displayName}` : "The last tournament was cancelled"}
-        >
-          <div className="anc-pvp-champion-plaque__inner">
-            {view.champion && <PixelTrophyEmblem />}
-            <p>{endedWords(view)}</p>
-          </div>
-        </Card>
+        <section className="anc-pv-champion" data-won={Boolean(view.champion) || undefined}>
+          {view.champion && (
+            <span className="anc-pv-champion__crest" aria-hidden="true">
+              <PixelIcon name="crown" scale={3} />
+              <Crest name={view.champion.displayName} big />
+            </span>
+          )}
+          <h2>{view.champion ? `Champion: ${view.champion.displayName}` : "The last tournament was cancelled"}</h2>
+          <p className="anc-pv-small">{endedWords(view)}</p>
+        </section>
       )}
       {view !== undefined && !active && <OpenOne opening={opening} sending={sending} send={send} />}
       {view?.state === "open" && <Joining view={view} sending={sending} send={send} />}
       {view && view.startedAt !== null && <Played view={view} now={now} sending={sending} send={send} />}
-      {view && active && <Cancelling view={view} sending={sending} send={send} />}
-      <Past past={past} />
+      <div className="anc-pv-mores">
+        <More title="How a tournament works">
+          <ul>
+            {FORMAT_WORDS.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </More>
+        {view && active && <Cancelling view={view} sending={sending} send={send} />}
+        <Past past={past} />
+      </div>
     </div>
   );
 }

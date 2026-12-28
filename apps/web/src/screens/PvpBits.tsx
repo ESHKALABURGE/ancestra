@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
-import { countdownPercent } from "./pvpScreenStyles";
+import { countdownPercent } from "./pvpLooks";
 import { hasPassed, secondsLeft } from "./pvpWords";
 
 /** A player as a round crest with their first letter. */

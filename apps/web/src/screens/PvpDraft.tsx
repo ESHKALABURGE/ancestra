@@ -11,7 +11,7 @@ import { FighterFace, fightCardOf } from "./FightStage";
 import { draftPartWords, isHiddenCard } from "./matchWords";
 import { Bolt, Crest, Ring } from "./PvpBits";
 import { PvpHallStyles } from "./pvpHallStyles";
-import { partsForDraftCreature } from "./pvpScreenStyles";
+import { partsForDraftCreature } from "./pvpLooks";
 import {
   coinFlipWords,
   draftForfeitWords,

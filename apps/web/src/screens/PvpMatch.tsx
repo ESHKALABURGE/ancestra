@@ -34,7 +34,7 @@ import { FightScreenStyles } from "./fightScreenStyles";
 import { Arena, FightLog, Hand, handOf, Inspector, TurnOrder, useFightFx, type Fighter, type MoveToShow } from "./FightStage";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
-import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpScreenStyles";
+import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
 import {
   AFTER_MATCH,
   forfeitWarning,

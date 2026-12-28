@@ -19,7 +19,7 @@ import type { Starter } from "./CreatePlayerScreen";
 import { cardOf } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { PvpMatch } from "./PvpMatch";
-import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpScreenStyles";
+import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
 import { resolveStarterParts, resolveStarterSkillCards, SkillWords, StarterScreen } from "./StarterScreen";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -313,7 +313,7 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     expect(renderToStaticMarkup(<SkillWords card={cards[0]} />)).toContain("Woven above the highest ridge.");
   });
 
-  test("PvpMatch and pvpScreenStyles strictly honor Season 1 server skill metadata over static lookup", () => {
+  test("PvpMatch and pvpLooks strictly honor Season 1 server skill metadata over static lookup", () => {
     expect(resolveSkillElement("s1-custom-surge", "gravorn", { classId: "thalune" })).toBe("thalune");
 
     const draftParts = partsForDraftCreature({

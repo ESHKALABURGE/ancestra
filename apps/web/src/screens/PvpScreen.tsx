@@ -7,7 +7,6 @@ import { PvpDraft } from "./PvpDraft";
 import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages, type PvpPage } from "./PvpPages";
-import { usePvpScreenStyles } from "./pvpScreenStyles";
 import type { Challenges, DraftView, MatchView } from "./pvpWords";
 import { useClock } from "./useSending";
 
@@ -60,7 +59,6 @@ export function pvpStep({ challenges, draft, match }: PvpAnswers, closed: readon
 
 /** The PvP destination (#131). */
 export function PvpScreen() {
-  usePvpScreenStyles();
   const challenges = useQuery(api.challenges.mine);
   const draft = useQuery(api.draft.mine);
   const match = useQuery(api.matches.view, {});
