@@ -55,7 +55,7 @@ export const breedingScreenCss = `
   .anc-breed__pair { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 4px 0; }
   .anc-parent { --anc-fig: 106; gap: 0; font-size: 0.94rem; }
   .anc-parent > b { font-size: 1rem; }
-  .anc-parent__hole { width: 112px; height: 112px; font-size: 2rem; }
+  .anc-parent__hole { width: 100px; height: 100px; font-size: 2rem; }
   .anc-parent__bred { gap: 5px; }
   .anc-parent .anc-dots { gap: 3px; }
   .anc-parent .anc-dots i { width: 11px; height: 11px; }
@@ -73,7 +73,7 @@ export const breedingScreenCss = `
   .anc-nest { font-size: 0.75rem; }
   .anc-nest .anc-egg { width: 17px; height: 21px; }
   .anc-nest--ready .anc-egg { width: 26px; height: 26px; }
-  .anc-breed__egg { min-height: 0; margin-top: 4px; font-size: 0.94rem; }
+  .anc-breed__egg { min-height: 0; margin-top: 4px; font-size: 0.88rem; line-height: 1.25; }
 }
 @container anc-team (max-width: 345px) {
   .anc-parent { --anc-fig: 96; }
