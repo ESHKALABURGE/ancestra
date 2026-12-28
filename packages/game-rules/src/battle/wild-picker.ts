@@ -73,8 +73,9 @@ const EXPECT = {
   shieldTaken: 0.5,
   /** The next turn may never come, so it counts for a little less than this one. */
   nextTurn: 0.65,
-  /** Mana given to a friend, for each point. */
-  manaForFriend: 0.06,
+  /** Mana given to a friend, for each point, and what it is worth when the friend holds too little for one of its skills. */
+  manaForFriend: 0.04,
+  manaForFriendWhoWaits: 0.1,
   /** How much more it likes to aim at the enemy its style favours. */
   favourite: 0.4,
   /** How much more it likes to aim at an enemy that is hurt already, when it works with its friends. */
@@ -248,7 +249,11 @@ function weigh(seen: Seen, inMind: { battle: Battle; rules: BattleRules }, optio
   const mana = Math.max(actor.mana, option.cost);
   const before: Battle = { ...inMind.battle, fighters: inMind.battle.fighters.map((one) => (one.id === actor.id ? { ...one, mana } : one)) };
   const { battle: after, events } = tryMove(before, option.move, inMind.rules, NO_LUCK);
-  const covered: readonly string[] = option.skill.strongerIf ? COMBO_MAKES_STRONGER[option.skill.strongerIf.makes] : [];
+  const combo = option.skill.strongerIf;
+  // A combo that works already cannot be set up any more.
+  const judged = combo && (combo.who === "self" ? [actor.id] : option.move.targetId === undefined ? [] : [option.move.targetId]);
+  const works = judged?.some((id) => effectOn(fighterOf(before, id), combo!.has));
+  const covered: readonly string[] = combo && !works ? COMBO_MAKES_STRONGER[combo.makes] : [];
   const total: Weighed = { ...option, now: 0, later: 0, again: 0, comboPart: 0, puts: [], left: fighterOf(after, actor.id).mana };
 
   for (const event of events) {
@@ -273,7 +278,9 @@ function weigh(seen: Seen, inMind: { battle: Battle; rules: BattleRules }, optio
       case "manaGained": {
         // Its own mana is counted by what it can do with it, in `planner`.
         if (event.targetId === actor.id) break;
-        const worth = event.amount * EXPECT.manaForFriend;
+        const friend = fighterOf(seen.battle, event.targetId);
+        const waits = seen.notices.friends && friend.skills.some((skill) => costOf(skill, seen.rules.settings) > friend.mana);
+        const worth = event.amount * (waits ? EXPECT.manaForFriendWhoWaits : EXPECT.manaForFriend);
         total.now += worth;
         total.later += worth;
         total.again += worth;
@@ -397,7 +404,8 @@ function setUpForFriends(seen: Seen, puts: Weighed["puts"]): number {
       if (combo?.makes !== "hit" || costOf(skill, rules.settings) > friend.mana + rules.settings.mana.eachTurn) continue;
       if (!setsOff(seen, puts, friend, combo)) continue;
       const strength = skillInForce(friend, skill.id, rules).effects.reduce((sum, effect) => sum + hitStrength(effect), 0);
-      worth = Math.max(worth, (strength / plainStats.health) * (combo.byPercent / 100) * 0.5 * cares.hurt);
+      const reached = skill.target === "allEnemies" ? living(battle, otherSide(battle, actor.side)).length : 1;
+      worth = Math.max(worth, ((strength * reached) / plainStats.health) * (combo.byPercent / 100) * 0.5 * cares.hurt);
     }
   }
   return worth;
@@ -411,32 +419,45 @@ const hitStrength = (effect: SkillEffect): number =>
  * the last one it plans for are counted by the mana it would still hold.
  */
 function planner(seen: Seen, weighed: readonly Weighed[], turnsAhead: number) {
-  const { actor, rules, notices } = seen;
+  const { actor, battle, rules, notices } = seen;
   const { mana } = rules.settings;
   const gain = actor.manaGain ?? mana.eachTurn;
-  // Of one skill, only its best target counts.
-  const skills = [...new Set(weighed.map((option) => option.skill.id))].map((id) =>
-    weighed.filter((option) => option.skill.id === id).reduce((best, option) => (option.later > best.later ? option : best)),
-  );
-  const free = Math.max(0, ...skills.filter(({ cost }) => cost === 0).map(({ later }) => later));
-  const aManaIsWorth = Math.max(0, ...skills.filter(({ cost }) => cost > 0).map(({ later, cost }) => (later - free) / cost));
+  const ids = [...new Set(weighed.map((option) => option.skill.id))];
+  /** Every skill as it will be after this first move, each on its best target. */
+  const afterwards = (first: Weighed | null) =>
+    ids.map((id) => {
+      const options = weighed.filter((option) => option.skill.id === id);
+      const [{ skill, cost }] = options;
+      const best = (worth: (option: Weighed) => number) => Math.max(...options.map((option) => worth(option) + setUpBy(first, option)));
+      return { id, cost, gives: givesItself(skill), later: best(({ later }) => later), again: best(({ again }) => again) };
+    });
+  /** How much more an option does because of what the first move put on somebody. */
+  const setUpBy = (first: Weighed | null, { skill, move, comboPart }: Weighed): number => {
+    const combo = skill.strongerIf;
+    if (!first || !combo || comboPart === 0 || !notices.strength) return 0;
+    const more = (comboPart * combo.byPercent) / 100;
+    if (combo.who === "self") return setsOff(seen, first.puts, actor, combo) ? more : 0;
+    const waited = new Set(first.puts.filter(({ kind }) => kind === combo.has).map(({ onId }) => onId));
+    if (move.targetId !== undefined) return waited.has(move.targetId) ? more : 0;
+    const enemies = living(battle, otherSide(battle, actor.side));
+    return (more * enemies.filter(({ id }) => waited.has(id)).length) / enemies.length;
+  };
+  const plain = afterwards(null);
+  const free = Math.max(0, ...plain.filter(({ cost }) => cost === 0).map(({ later }) => later));
+  const aManaIsWorth = Math.max(0, ...plain.filter(({ cost }) => cost > 0).map(({ later, cost }) => (later - free) / cost));
 
-  /** How much more a skill does because of what the first move put on somebody. */
-  const setUpBy = (first: Weighed | null, { skill, comboPart }: Weighed): number =>
-    first && skill.strongerIf && notices.strength && setsOff(seen, first.puts, actor, skill.strongerIf) ? (comboPart * skill.strongerIf.byPercent) / 100 : 0;
-  const from = (held: number, first: Weighed | null, last: Weighed | null, turns: number): number => {
+  const from = (skills: ReturnType<typeof afterwards>, held: number, lastId: string | null, turns: number): number => {
     if (turns === 0) return aManaIsWorth * held;
     const now = Math.min(mana.full, held + gain);
-    let most = EXPECT.nextTurn * from(Math.min(mana.full, now + mana.rest), first, null, turns - 1);
-    for (const option of skills) {
-      if (option.cost > now) continue;
-      const worth = (last?.skill.id === option.skill.id ? option.again : option.later) + setUpBy(first, option);
-      const after = Math.min(mana.full, now - option.cost + givesItself(option.skill));
-      most = Math.max(most, worth + EXPECT.nextTurn * from(after, first, option, turns - 1));
+    let most = EXPECT.nextTurn * from(skills, Math.min(mana.full, now + mana.rest), null, turns - 1);
+    for (const { id, cost, gives, later, again } of skills) {
+      if (cost > now) continue;
+      const left = Math.min(mana.full, now - cost + gives);
+      most = Math.max(most, (id === lastId ? again : later) + EXPECT.nextTurn * from(skills, left, id, turns - 1));
     }
     return most;
   };
-  return (left: number, first: Weighed | null) => EXPECT.nextTurn * from(left, first, first, turnsAhead);
+  return (left: number, first: Weighed | null) => EXPECT.nextTurn * from(first?.puts.length ? afterwards(first) : plain, left, first?.skill.id ?? null, turnsAhead);
 }
 
 /** The mana a skill gives the creature using it. One aimed at its friends gives it none (7.3). */
