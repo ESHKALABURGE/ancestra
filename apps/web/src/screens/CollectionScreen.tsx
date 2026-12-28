@@ -1,7 +1,7 @@
 import { useQuery } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { ClassEmblemIcon, getClassMeta, Loading, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
+import { ClassEmblemIcon, getClassMeta, Loading, playUiClick, Rarity, ROOT_CLASS_IDS } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import {
   ACROSS,
@@ -15,12 +15,13 @@ import {
   teamFirst,
   type OwnSkill,
   type Shown,
+  type SkillPlace,
 } from "./collectionView";
-import { CreatureDetails } from "./CreatureDetails";
+import { CreatureDetails, PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { SkillPage } from "./SkillPage";
-import { cardLabel, cardOf } from "./skillCardOf";
+import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
 import { useCreatureChoices } from "./teamChoice";
 
 const GRIDS = [
@@ -28,18 +29,54 @@ const GRIDS = [
   { id: "skills", label: "Skills" },
 ] as const;
 
+export const NOT_DISCOVERED = "Not discovered yet";
+
 export interface CollectionViewProps {
   creatures: readonly OwnCreature[];
+  /** What is known of all the skills there are. Missing until the server has said it. */
+  book?: SkillBook | null;
   shown: Shown;
   onShown: (shown: Shown) => void;
   /** Opens the page about the creature that was pressed. */
   onDetails: () => void;
-  /** Opens a card: one of the pressed creature's five, or the pressed skill. */
+  /** Opens a card: one of the pressed creature's five, the pressed skill, or one that was only seen. */
   onCard: (skillId: string) => void;
 }
 
+/** The place of a skill the player has not discovered. It says so, and which part of the body it is, and nothing more. */
+function HiddenSkill({ place }: { place: SkillPlace }) {
+  const [asked, setAsked] = useState(false);
+  const tile = useRef<HTMLButtonElement>(null);
+  // A phone neither points nor takes the focus away, so a press anywhere else closes it.
+  useEffect(() => {
+    if (!asked) return;
+    const elsewhere = ({ target }: PointerEvent) => !tile.current?.contains(target as Node) && setAsked(false);
+    document.addEventListener("pointerdown", elsewhere);
+    return () => document.removeEventListener("pointerdown", elsewhere);
+  }, [asked]);
+  return (
+    <button
+      ref={tile}
+      type="button"
+      className="anc-square anc-square--none anc-square--hidden"
+      aria-label={`${PART_NAMES[place.part]}: ${NOT_DISCOVERED}`}
+      data-asked={asked || undefined}
+      onClick={() => {
+        playUiClick("soft");
+        setAsked(!asked);
+      }}
+    >
+      <span aria-hidden="true">?</span>
+      <span className="anc-tip" aria-hidden="true">
+        <b>{PART_NAMES[place.part]}</b>
+        <span>{NOT_DISCOVERED}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Everything the player owns: creatures on the left, the skills of one class on the right. Pressing one side answers on the other. */
-export function CollectionView({ creatures, shown, onShown, onDetails, onCard }: CollectionViewProps) {
+export function CollectionView({ creatures, book, shown, onShown, onDetails, onCard }: CollectionViewProps) {
   const skills = ownSkills(creatures);
   const ordered = teamFirst(creatures);
   const creature = ordered.find(({ id }) => id === shown.creature);
@@ -47,7 +84,10 @@ export function CollectionView({ creatures, shown, onShown, onDetails, onCard }:
   const has = new Set(creature?.parts.map(({ skillId }) => skillId));
   const counts = creature && classCounts(creature, skills);
   const visible = skill ? ordered.filter(({ id }) => skill.on.includes(id)) : ordered;
-  const lit = ({ id }: OwnSkill) => has.has(id) || id === skill?.id;
+  const places = skillRows(skills, shown.classId, book);
+  const discovered = places.filter((place) => place && place.kind !== "hidden").length;
+  const inAll = places.filter(Boolean).length;
+  const lit = ({ id }: Pick<OwnSkill, "id">) => has.has(id) || id === skill?.id;
   const about = (
     <button type="button" className="anc-round anc-coll__info" aria-label={skill ? `Open ${skill.card.name}` : creature && `About ${creatureName(creature)}`} onClick={() => (skill ? onCard(skill.id) : onDetails())}>
       <span aria-hidden="true">i</span>
@@ -107,12 +147,19 @@ export function CollectionView({ creatures, shown, onShown, onDetails, onCard }:
               </span>
             </>
           ) : (
-            <span className="anc-coll__count">{skills.filter(({ classId }) => classId === shown.classId).length}</span>
+            <span className="anc-coll__count">{book ? `${discovered} of ${inAll}` : discovered}</span>
           )}
         </header>
         <div className="anc-five">
-          {skillRows(skills, shown.classId).map((one, place) =>
-            one ? (
+          {places.map((one, place) =>
+            one?.kind === "hidden" ? (
+              <HiddenSkill key={`${shown.classId} ${one.id}`} place={one} />
+            ) : one?.kind === "seen" ? (
+              <button key={one.id} type="button" className="anc-square anc-square--seen" aria-label={`${cardLabel(one.card, false)}, seen but not yours`} aria-haspopup="dialog" onClick={() => onCard(one.id)}>
+                <span className="anc-square__art">{one.card.art ? <img src={one.card.art} alt="" /> : one.card.name}</span>
+                <Rarity level={one.card.level} />
+              </button>
+            ) : one ? (
               <button
                 key={one.id}
                 type="button"
@@ -155,6 +202,7 @@ export function CollectionView({ creatures, shown, onShown, onDetails, onCard }:
 
 export function CollectionScreen() {
   const creatures = useQuery(api.creatures.list);
+  const book = useQuery(api.creatures.skillBook);
   const { full, message, sending, toggle, name } = useCreatureChoices(creatures ?? []);
   const [pressed, setPressed] = useState<Shown | null>(null);
   const [details, setDetails] = useState(false);
@@ -165,10 +213,13 @@ export function CollectionScreen() {
 
   const shown = pressed ?? firstShown(teamFirst(creatures));
   const creature = creatures.find(({ id }) => id === shown.creature);
-  const cards = creature ? creature.parts.map((part) => cardOf(creature, part)) : ownSkills(creatures).filter(({ id }) => id === shown.skill).map((skill) => skill.card);
+  const seen = book?.discovered.find(({ skillId }) => skillId === card);
+  const mine = creature ? creature.parts.map((part) => cardOf(creature, part)) : ownSkills(creatures).filter(({ id }) => id === shown.skill).map((skill) => skill.card);
+  // A press on a skill that was only seen opens that one alone.
+  const cards = seen && !ownSkills(creatures).some(({ id }) => id === card) ? [seenCard(seen)] : mine;
   return (
     <>
-      <CollectionView creatures={creatures} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onCard={setCard} />
+      <CollectionView creatures={creatures} book={book} shown={shown} onShown={setPressed} onDetails={() => setDetails(true)} onCard={setCard} />
       {card !== null && (
         <SkillPage cards={cards} open={cards.findIndex(({ part }) => part.skillId === card)} onOpen={(index) => setCard(cards[index]?.part.skillId ?? null)} onClose={() => setCard(null)} />
       )}

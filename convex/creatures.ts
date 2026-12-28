@@ -17,7 +17,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { classList, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
-import { knownTo, skillDetails, withOrigin, type SkillWithOrigin } from "./discovery";
+import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
+import { knownTo, skillDetails, withOrigin, type SkillDetails, type SkillWithOrigin } from "./discovery";
 import { pictureLinks, skillsOn, type PictureLinks } from "./pictures";
 import { findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
@@ -140,6 +141,51 @@ export const list = query({
     return kept
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
       .map((row) => asListed(row, skills, teamPosition(row), lockOf(row), links));
+  },
+});
+
+/** A skill the player has discovered, on whichever creature they saw it. */
+export interface DiscoveredSkill {
+  skillId: string;
+  part: BodyPart;
+  /** True when only the EX version was discovered: then it is that one's card. */
+  ex: boolean;
+  skill: SkillDetails;
+}
+
+/** What the player knows of all the skills there are (docs/design/battle.md 5.4). */
+export interface SkillBook {
+  discovered: DiscoveredSkill[];
+  /**
+   * How many skills each class has for each body part, discovered or not. This is all that is said about a skill the
+   * player has not discovered: nothing here tells which one is missing, or that a rare one is.
+   */
+  count: Record<string, Record<BodyPart, number>>;
+}
+
+/** The skills side of the collection. It reads the list of what was discovered (convex/discovery.ts) and saves nothing. */
+export const skillBook = query({
+  args: {},
+  handler: async (ctx): Promise<SkillBook | null> => {
+    const player = await findPlayer(ctx);
+    if (!player) return null;
+    const known = await knownTo(ctx, player);
+    const all = classList().flatMap(({ skills }) => skills);
+    const versionOf = ({ id }: CreatureSkill) => [false, true].find((ex) => !isHidden({ skillId: id, ex }, known));
+    const seen = all.flatMap((skill) => {
+      const ex = versionOf(skill);
+      return ex === undefined ? [] : [{ skill, ex }];
+    });
+    const links = await pictureLinks(player, seen.map(({ skill }) => skill), known);
+    return {
+      discovered: seen.map(({ skill, ex }) => ({ skillId: skill.id, part: skill.part, ex, skill: skillDetails(skill, ex, links) })),
+      count: Object.fromEntries(
+        classList().map(({ id, skills }) => [
+          id,
+          Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length])) as Record<BodyPart, number>,
+        ]),
+      ),
+    };
   },
 });
 

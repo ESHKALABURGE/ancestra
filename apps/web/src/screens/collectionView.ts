@@ -2,12 +2,12 @@
 import { bodyPart, type BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { isRootClassId, ROOT_CLASS_IDS, type RootClassId } from "../ui-kit";
 import { classOf, type OwnCreature } from "./CreatureLook";
-import { cardOf, type CardFacts } from "./skillCardOf";
+import { cardOf, seenCard, type CardFacts, type SkillBook } from "./skillCardOf";
 
 /** Places across and down: a grid is never smaller than this, so both stay the same size as they fill up. */
 export const ACROSS = 5;
 
-/** A skill the player has on at least one creature. The server does not say which other skills there are. */
+/** A skill the player has on at least one creature. */
 export interface OwnSkill {
   id: string;
   classId: RootClassId;
@@ -40,10 +40,24 @@ export function ownSkills(creatures: readonly OwnCreature[]): OwnSkill[] {
   return [...found.values()];
 }
 
-/** The skills of one class in rows of five, a row for each body part (more if a part has more), with null for an empty place. */
-export function skillRows(skills: readonly OwnSkill[], classId: RootClassId): (OwnSkill | null)[] {
+/** One place on the skills side: a skill the player has, one they have only seen, or one they have not discovered. */
+export type SkillPlace = ({ kind: "own" } & OwnSkill) | { kind: "seen"; id: string; part: BodyPart; card: CardFacts } | { kind: "hidden"; id: string; part: BodyPart };
+
+/**
+ * The skills of one class in rows of five, a row for each body part (more if a part has more), with null for an empty
+ * place. Those that are not discovered come last, so their places say nothing about them. The server only tells how
+ * many there are. Until it has, nothing stands there.
+ */
+export function skillRows(skills: readonly OwnSkill[], classId: RootClassId, book?: SkillBook | null): (SkillPlace | null)[] {
   return bodyPart.options.flatMap((part) => {
-    const row: (OwnSkill | null)[] = skills.filter((skill) => skill.classId === classId && skill.part === part);
+    const own = skills.filter((skill) => skill.classId === classId && skill.part === part);
+    const seen = (book?.discovered ?? []).filter((one) => one.part === part && one.skill.classId === classId && !own.some(({ id }) => id === one.skillId));
+    const hidden = Math.max(0, (book?.count[classId]?.[part] ?? 0) - own.length - seen.length);
+    const row: SkillPlace[] = [
+      ...own.map((skill) => ({ kind: "own" as const, ...skill })),
+      ...seen.map((one) => ({ kind: "seen" as const, id: one.skillId, part, card: seenCard(one) })),
+      ...Array.from({ length: hidden }, (_, index) => ({ kind: "hidden" as const, id: `${part} ${index}`, part })),
+    ];
     return fill(row, ACROSS);
   });
 }

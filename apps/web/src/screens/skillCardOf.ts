@@ -1,8 +1,13 @@
 // One skill on one creature, ready to show: its painting, its badge and its words.
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../../../convex/_generated/api";
 import { rarityLevel, rarityName, resolveSkillCardVisual, type ServerSkillMetadata } from "../ui-kit";
 import { classOf, type OwnCreature, type OwnPart } from "./CreatureLook";
 import { resolveSkillOriginStory } from "./classLore";
 import { fullWords, shortWords, skillBadge, type SkillBadge } from "./skillFacts";
+
+/** What the player knows of all the skills there are. */
+export type SkillBook = NonNullable<FunctionReturnType<typeof api.creatures.skillBook>>;
 
 export const MISSING_SKILL = "This skill is missing from the game right now.";
 
@@ -22,13 +27,25 @@ export interface CardFacts {
   own?: string;
   exWords?: string;
   story?: string;
+  /** Set for a skill the player has seen, but has on no creature. */
+  seen?: true;
 }
 
-export function cardOf(creature: OwnCreature, part: OwnPart): CardFacts {
+export const cardOf = (creature: OwnCreature, part: OwnPart): CardFacts => cardFor(part, classOf(creature));
+
+/** The card of a skill the player has seen, but has on no creature. */
+export const seenCard = ({ skillId, part, ex, skill }: SkillBook["discovered"][number]): CardFacts => ({
+  ...cardFor({ skillId, part, ex, skill, exPoints: 0, exPointsNeeded: 1 }, skill.classId ?? ""),
+  story: undefined,
+  seen: true,
+});
+
+/** `fallback` is the class to show while the server does not say which one the skill belongs to. */
+function cardFor(part: OwnPart, fallback: string): CardFacts {
   const { skill } = part;
   const server: ServerSkillMetadata = { ...(skill as Partial<ServerSkillMetadata> | null), skillId: part.skillId, part: part.part, name: skill?.name };
-  const look = resolveSkillCardVisual(server, classOf(creature));
-  const classId = look.classId ?? classOf(creature);
+  const look = resolveSkillCardVisual(server, fallback);
+  const classId = look.classId ?? fallback;
   if (!skill) {
     return { part, name: "Unknown skill", badge: null, art: null, classId, rare: false, level: null, short: MISSING_SKILL, full: MISSING_SKILL };
   }

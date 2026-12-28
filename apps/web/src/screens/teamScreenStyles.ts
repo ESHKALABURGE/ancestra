@@ -16,6 +16,7 @@ export const teamScreenCss = `
 
 .anc-skillpage { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 26px 40px; max-width: 1010px; padding: 34px 40px 28px; }
 .anc-skillpage__art { position: relative; }
+.anc-skillpage__seen { text-wrap: balance; }
 .anc-skillpage__art img, .anc-skillpage__art .anc-mini__none { display: grid; width: 100%; height: 330px; aspect-ratio: auto; object-fit: cover; border-radius: 20px; box-shadow: 0 0 0 2px #1B1226; }
 .anc-skillpage__art { --anc-gem-size: 17px; height: fit-content; border-radius: 20px; }
 .anc-skillpage h2 small { margin-left: 6px; color: var(--anc-quiet); font: 700 1.06rem/1 var(--anc-font-body); text-transform: capitalize; }
@@ -45,8 +46,8 @@ export const teamScreenCss = `
 .anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.75; }
 .anc-facebtn--locked .anc-face__fig { filter: grayscale(1); opacity: 0.55; }
 .anc-square[aria-pressed="true"], .anc-coll .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 4px #FFD35A, 0 0 18px #FFAB2E; }
-.anc-coll[data-by="creature"] .anc-square:not([aria-pressed="true"]) { opacity: 0.3; filter: saturate(0.5); }
-.anc-coll[data-by="skill"] .anc-square:not([aria-pressed="true"]), .anc-coll[data-by="creature"] .anc-facebtn[aria-pressed="false"] { opacity: 0.5; }
+.anc-coll[data-by="creature"] .anc-square:not([aria-pressed="true"]):not(.anc-square--hidden) { opacity: 0.3; filter: saturate(0.5); }
+.anc-coll[data-by="skill"] .anc-square:not([aria-pressed="true"]):not(.anc-square--hidden), .anc-coll[data-by="creature"] .anc-facebtn[aria-pressed="false"] { opacity: 0.5; }
 .anc-square:focus-visible, .anc-coll__five button:focus-visible, .anc-coll__classes button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
 .anc-coll__five { display: flex; gap: 8px; margin-left: auto; }
 .anc-coll__five button { width: 42px; height: 42px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-rim-gold); color: #FFF4E2; font: 800 1rem/1 var(--anc-font-body); cursor: pointer; }

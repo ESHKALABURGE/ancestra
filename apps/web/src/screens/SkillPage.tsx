@@ -4,6 +4,9 @@ import { Over } from "./Over";
 import { MiniCard, SkillBadge } from "./SkillBadge";
 import type { CardFacts } from "./skillCardOf";
 
+/** On the card of a skill the player has met, but has on no creature. */
+export const SEEN_ONLY = "You have seen this. No creature of yours has it.";
+
 /** How far a skill is on its way to EX, or that it is there. */
 export function ExMeter({ card }: { card: CardFacts }) {
   const { ex, exPoints, exPointsNeeded } = card.part;
@@ -36,7 +39,7 @@ export function SkillPage({ cards, open, onOpen, onClose }: { cards: readonly Ca
         </h2>
         <p>{card.full}</p>
         {card.own && <p className="anc-quiet">{card.own}</p>}
-        {card.badge && <ExMeter card={card} />}
+        {card.seen ? <p className="anc-skillpage__seen">{SEEN_ONLY}</p> : card.badge && <ExMeter card={card} />}
         {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
         {card.story && <p className="anc-quiet anc-skillpage__story">{card.story}</p>}
       </div>

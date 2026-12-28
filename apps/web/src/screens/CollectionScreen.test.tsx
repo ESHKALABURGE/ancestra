@@ -1,15 +1,19 @@
 import { useQuery } from "convex/react";
+import { getFunctionName } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { CollectionScreen, CollectionView } from "./CollectionScreen";
 import { classCounts, fill, firstShown, ownSkills, pressCreature, pressSkill, skillRows, teamFirst, type Shown } from "./collectionView";
 import { called, madeUpCreature, madeUpPart, madeUpParts } from "./creature.testkit";
 import type { OwnCreature, OwnPart } from "./CreatureLook";
+import { seenCard, type SkillBook } from "./skillCardOf";
+import { SkillPage } from "./SkillPage";
 import { teamScreenCss } from "./teamScreenStyles";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => vi.fn()) }));
-const serverSays = (answer: OwnCreature[] | undefined) => vi.mocked(useQuery).mockReturnValue(answer);
+const serverSays = (answer: OwnCreature[] | undefined, book?: SkillBook) =>
+  vi.mocked(useQuery).mockImplementation(((query: never) => (getFunctionName(query) === "creatures:skillBook" ? book : answer)) as never);
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();
 });
@@ -28,10 +32,40 @@ const water = called("Birch", null, { classId: "thalune", className: "Thalune", 
 const both = [water, fire];
 const skills = ownSkills(both);
 const none: Shown = { classId: "emberoth", creature: null, skill: null, grid: "creatures" };
-const view = (shown: Partial<Shown> = {}, creatures: OwnCreature[] = both) =>
-  renderToStaticMarkup(<CollectionView creatures={creatures} shown={{ ...none, ...shown }} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />);
+const view = (shown: Partial<Shown> = {}, creatures: OwnCreature[] = both, book?: SkillBook) =>
+  renderToStaticMarkup(<CollectionView creatures={creatures} book={book} shown={{ ...none, ...shown }} onShown={vi.fn()} onDetails={vi.fn()} onCard={vi.fn()} />);
+
+/** Five skills for each part of an Emberoth. The player has three and has seen one more, a crown. */
+const five = { crown: 5, eyes: 5, arms: 5, mantle: 5, tail: 5 };
+const crown = (skillId: string, name: string): SkillBook["discovered"][number] => ({ skillId, part: "crown", ex: false, skill: { ...madeUpPart("crown").skill!, name, classId: "emberoth" } });
+const BOOK: SkillBook = { discovered: [crown("emberoth-crown", "emberoth crown"), crown("emberoth-seen", "Seen Halo")], count: { emberoth: five, thalune: five } };
 
 describe("the Collection page", () => {
+  test("a skill is owned, only seen, or a \"?\" that comes last and says nothing but its part", () => {
+    const row = skillRows(skills, "emberoth", BOOK).slice(0, 5);
+    expect(row.map((place) => place?.kind)).toEqual(["own", "seen", "hidden", "hidden", "hidden"]);
+    expect(Object.keys(row[2]!).sort()).toEqual(["id", "kind", "part"]);
+
+    const html = view({}, both, BOOK);
+    expect(html.match(/anc-square--hidden/g)).toHaveLength(21);
+    expect(html.match(/anc-square--seen/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Seen Halo, seen but not yours"');
+    expect(read(html)).toContain("Emberoth 4 of 25");
+    // Every "?" of one part is the same, letter for letter, so nothing tells one from another.
+    const crowns = html.match(/<button[^>]*aria-label="Crown: Not discovered yet".*?<\/button>/g)!;
+    expect(crowns).toHaveLength(3);
+    expect(new Set(crowns).size).toBe(1);
+    // The empty places among the creatures are free places and stay empty.
+    expect(html.match(/anc-face--none/g)).toHaveLength(23);
+  });
+
+  test("the card of a skill that was only seen says so, and has no way to EX", () => {
+    const html = renderToStaticMarkup(<SkillPage cards={[seenCard(BOOK.discovered[1]!)]} open={0} onOpen={vi.fn()} onClose={vi.fn()} />);
+    expect(read(html)).toContain("Seen Halo");
+    expect(read(html)).toContain("You have seen this. No creature of yours has it.");
+    expect(html).not.toContain("anc-ex");
+  });
+
   test("says that it is loading, or that there is nothing yet", () => {
     serverSays(undefined);
     expect(read(page())).toBe("Loading…");

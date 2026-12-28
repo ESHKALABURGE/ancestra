@@ -65,12 +65,26 @@ export const creatureLookCss = `
 .anc-square__art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 .anc-square img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .anc-square--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px rgba(122, 78, 30, 0.15); opacity: 0.6; cursor: default; }
+/* only seen in a fight, on no creature of the player: the real picture, faded */
+.anc-square--seen { background: none; box-shadow: inset 0 0 0 2px var(--anc-line); }
+.anc-square--seen .anc-square__art { opacity: 0.4; filter: saturate(0.35); }
+.anc-square--seen .anc-rarity { opacity: 0.6; }
+/* not discovered: the "?" of a fight, carved into the page */
+.anc-square--hidden { opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(160, 113, 58, 0.35), inset 0 4px 10px rgba(122, 78, 30, 0.15); color: rgba(134, 90, 42, 0.5); font: 800 1.5rem/1 var(--anc-font-heading); cursor: pointer; }
+.anc-square--hidden .anc-tip { left: 50%; bottom: calc(100% + 12px); gap: 0; width: max-content; padding: 8px 14px; transform: translateX(-50%); font-size: 1rem; }
+.anc-square--hidden .anc-tip > b { font-size: 1.06rem; }
+.anc-square--hidden:nth-child(5n + 1) .anc-tip { left: 0; transform: none; }
+.anc-square--hidden:nth-child(5n) .anc-tip { left: auto; right: 0; transform: none; }
+.anc-square--hidden:focus-visible, .anc-square--hidden[data-asked] { z-index: 5; }
+.anc-square--hidden:focus-visible .anc-tip, .anc-square--hidden[data-asked] .anc-tip { opacity: 1; visibility: visible; }
 .anc-square--ex { box-shadow: 0 0 0 3px #FFE17D, 0 0 16px #FFC23A; }
 .anc-square--ex img { animation: anc-ex-breathe 1.8s ease-in-out infinite alternate; }
 .anc-square--ex::after { content: "EX"; position: absolute; z-index: 4; right: 0; top: 0; padding: 0 8px; border-radius: 0 18px 0 10px; background: var(--anc-gold); color: #3A2010; font: 800 0.88rem/1.45 var(--anc-font-heading); }
 @media (prefers-reduced-motion: reduce) { .anc-square--ex img { animation: none; } }
 @media (hover: hover) and (min-width: ${breakpoints.tablet}px) {
   .anc-slot:hover .anc-tip, .anc-facebtn:hover .anc-tip { opacity: 1; visibility: visible; }
+  .anc-square--hidden:hover { z-index: 5; }
+  .anc-square--hidden:hover .anc-tip { opacity: 1; visibility: visible; }
   .anc-slot:hover { z-index: 5; transform: translateY(-8px); }
 }
 .anc-slot:focus-visible .anc-tip, .anc-facebtn:focus-visible .anc-tip { opacity: 1; visibility: visible; }
@@ -79,6 +93,8 @@ export const creatureLookCss = `
   .anc-square { --anc-gem-size: 8px; border-radius: 14px; }
   .anc-square--ex::after { padding: 0 5px; border-radius: 0 14px 0 8px; font-size: 0.75rem; }
   .anc-tip { display: none; }
+  .anc-square--hidden .anc-tip { display: flex; }
+  .anc-square--hidden { font-size: 1.25rem; }
   .anc-slot__card { display: none; }
   .anc-slot__mini { display: block; }
   .anc-mini__name { font-size: 0.75rem; }

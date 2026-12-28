@@ -293,6 +293,9 @@ async function fightAndWatch(setUp: FightSetUp) {
     const sent = [answer, ...(await everythingABrowserCanAsk(fight, eventCount))];
     const { hiddenCards, shownWild } = checkWhatWasSent(sent, known, holders, view);
     mostHiddenCards = Math.max(mostHiddenCards, hiddenCards);
+    // The collection may show any skill that is known, so it is checked by itself: those in it are, whichever creature had them.
+    const book = (await fight.person.query(api.creatures.skillBook, {}))!;
+    for (const one of book.discovered) expect(known).toContain(keyOf(one));
 
     // The moment a "?" move is used it is discovered (5.3): the very answer that reports the move names it.
     const justUsed = revealedByEvents(events.slice(eventCount)).map(keyOf).filter((key) => wildVersions.has(key));
@@ -537,6 +540,43 @@ test("the capture step and the collection send no skill of a wild creature: only
   const sent = await everythingABrowserCanAsk(fight, 0);
   const { hiddenCards } = checkWhatWasSent(sent, knownNow(fight, [], saved.events as BattleEvent[]), holders, await fight.view());
   expect(hiddenCards).toBeGreaterThan(0);
+});
+
+test("the collection is told what was discovered and how many there are, and nothing else of the rest (5.4)", async () => {
+  const t = emptyGame();
+  const person = await newPlayer(t, "tala");
+  const book = async () => (await person.query(api.creatures.skillBook, {}))!;
+  const counts = Object.fromEntries(
+    DISCOVERY_TEST_CLASSES.map(({ id, skills }) => [id, Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length]))]),
+  );
+  // A player who knows nothing gets the numbers, and no name, id, picture or rarity.
+  expect(await book()).toEqual({ discovered: [], count: counts });
+
+  const [seen, seenAsEx, ...unseen] = VEIL_SKILLS;
+  await t.run(async (ctx) => {
+    const player = (await ctx.db.query("players").first())!;
+    await ctx.db.patch(player._id, { discovered: [plain(seen.id), exOf(seenAsEx.id)] });
+  });
+  await give(t, "tala", blue());
+  const saved = await everythingSaved(t);
+  const { discovered, count } = await book();
+  const card = (id: string) => discovered.find(({ skillId }) => skillId === id)!;
+  expect(discovered.map(({ skillId, ex }) => ({ skillId, ex }))).toEqual(
+    expect.arrayContaining([plain(seen.id), exOf(seenAsEx.id), ...BODY_PARTS.map((part) => plain(blue()[part].skillId))]),
+  );
+  expect(discovered).toHaveLength(2 + BODY_PARTS.length);
+  expect(card(seen.id).skill).toMatchObject({ name: seen.name, effects: seen.effects });
+  // Only its EX version was seen, so it is that card. Of a plain one the EX words are not sent.
+  expect(card(seenAsEx.id).skill.effects).toEqual(seenAsEx.exEffects);
+  expect(card(seen.id).skill).not.toHaveProperty("exDescription");
+  // The numbers do not move with what is known, and the rest is not named anywhere.
+  expect(count).toEqual(counts);
+  const sent = JSON.stringify({ discovered, count });
+  expect(unseen.length).toBeGreaterThan(0);
+  for (const { id, name } of unseen) for (const text of [id, name]) expect(sent).not.toContain(`"${text}"`);
+  // Looking saves nothing, and nobody who is signed out is told anything.
+  expect(await everythingSaved(t)).toEqual(saved);
+  expect(await t.query(api.creatures.skillBook, {})).toBeNull();
 });
 
 test("discovery gives nothing: saving one writes the player's list, once, and nothing else", async () => {
