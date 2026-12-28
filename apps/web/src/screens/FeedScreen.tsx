@@ -12,6 +12,7 @@ import { creatureName } from "./creatureName";
 import { FeedScreenStyles } from "./feedScreenStyles";
 import { durationWords } from "./hatchTime";
 import { Over } from "./Over";
+import { serverNow, useServerNow } from "./serverTime";
 import { SkillMedal } from "./SkillPicture";
 import { useSending } from "./useSending";
 import { when } from "./when";
@@ -58,7 +59,7 @@ export function RemoveEntry({ entry, sending, onRemove, asking }: { entry: FeedE
   const [asked, setAsked] = useState(asking ?? false);
   const effects = useQuery(api.tasks.removalEffects, asked ? { entryId: entry.id } : "skip");
   const waiting = effects === undefined;
-  const question = [removeSureWords(entry), ...(effects ? removalEffectsWords(effects, Date.now()) : [])].join(" ");
+  const question = [removeSureWords(entry), ...(effects ? removalEffectsWords(effects, serverNow()) : [])].join(" ");
   return (
     <ConfirmButton
       label="Remove log"
@@ -158,7 +159,7 @@ export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdra
         <div>
           <h2>{task}</h2>
           <p className="anc-quiet">
-            {who}, {dayWords(loggedAt, Date.now())}, <Time at={loggedAt} />
+            {who}, {dayWords(loggedAt, serverNow())}, <Time at={loggedAt} />
           </p>
         </div>
       </header>
@@ -259,6 +260,7 @@ export function FeedView({ feed, now, onOpen }: { feed: readonly FeedEntry[]; no
 /** Everyone's real-life ticks and what was said about them (D-11, D-12). `startWith` opens one entry at once. */
 export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] | null } = {}) {
   const feed = useQuery(api.feed.latest);
+  const now = useServerNow();
   const remove = useMutation(api.tasks.remove);
   const object = useMutation(api.objections.object);
   const withdraw = useMutation(api.objections.withdraw);
@@ -270,7 +272,7 @@ export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] |
   return (
     <>
       <FeedScreenStyles />
-      <FeedView feed={feed} now={Date.now()} onOpen={setOpen} />
+      <FeedView feed={feed} now={now} onOpen={setOpen} />
       {entry && (
         <Over label={entry.task} className="anc-fd-entry" onClose={() => setOpen(null)}>
           <EntryPage

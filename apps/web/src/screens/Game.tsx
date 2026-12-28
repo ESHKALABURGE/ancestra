@@ -1,5 +1,5 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { notePage } from "../errors/crash";
 import {
@@ -33,6 +33,7 @@ import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
 import { ProfileScreen } from "./ProfileScreen";
 import { PvpScreen } from "./PvpScreen";
+import { heardServerTimeOnce, useServerNow } from "./serverTime";
 import { SignInScreen } from "./SignInScreen";
 import { StarterScreen } from "./StarterScreen";
 import { TasksScreen } from "./TasksScreen";
@@ -172,10 +173,14 @@ export function Game({
   const [screen, setScreen] = useState(initialScreen);
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
+  // The first thing the server says about the time, before anything is drawn with it. Its signals keep it right.
+  useLayoutEffect(() => {
+    if (me?.now !== undefined) heardServerTimeOnce(me.now);
+  }, [me]);
+  const now = useServerNow();
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
   const here = useOptionalWalkHere(inLiveGame);
@@ -195,13 +200,6 @@ export function Game({
   useZoneMusic(inLiveGame ? (lastRegionZoneRef.current ?? (here === null ? "wakeshore" : null)) : null);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
-
-  useEffect(() => {
-    if (!notificationsOpen && screen !== "notifications") return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [notificationsOpen, screen]);
 
   notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
 
@@ -227,7 +225,6 @@ export function Game({
       if (!notificationsOpen) {
         playUiClick("tab");
       }
-      setNow(Date.now());
       setNotificationsOpen(true);
       return;
     }
@@ -240,7 +237,6 @@ export function Game({
 
   const handleToggleNotifications = () => {
     playUiClick(notificationsOpen ? "back" : "tab");
-    setNow(Date.now());
     setNotificationsOpen((was) => !was);
   };
 

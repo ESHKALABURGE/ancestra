@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useServerNow } from "./serverTime";
 import { useAction } from "./useAction";
 
 /**
@@ -24,14 +25,15 @@ export function useSending() {
 }
 
 /**
- * The browser's clock right now. The page is drawn again every `step` milliseconds so a countdown keeps up.
+ * The server's time right now, whatever the clock of this device says. The page is drawn again every `step` milliseconds so a countdown keeps up.
  * It is for showing how long is left until a moment the server named: the server alone decides what is in time.
  */
 export function useClock(step = 1000) {
+  const now = useServerNow();
   const [, drawAgain] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => drawAgain((draws) => draws + 1), step);
     return () => clearInterval(timer);
   }, [step]);
-  return Date.now();
+  return now;
 }

@@ -1,4 +1,4 @@
-// The wording for how long an egg has left. This is display only: the browser's clock is compared with the
+// The wording for how long an egg has left. This is display only: the server's time (serverTime.ts) is compared with the
 // hatch time the server sent. Whether an egg may be collected is decided by the server.
 
 const SECOND = 1000;
