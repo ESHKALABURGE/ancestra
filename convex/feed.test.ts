@@ -36,6 +36,13 @@ test("a removed tick stays in the feed for everyone, marked as removed", async (
   ]);
 });
 
+test("a finished quest is in the feed by its name, like a task", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  await tala.mutation(api.tasks.tick, { taskId: "cooking-first-family-recipe" });
+  expect(await tala.query(api.feed.latest, {})).toMatchObject([{ task: "First family recipe", lifeSkillId: "cooking", xp: 40 }]);
+});
+
 test("only players can look", async () => {
   const t = emptyGame();
   expect(await t.query(api.feed.latest, {})).toBeNull();

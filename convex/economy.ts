@@ -13,3 +13,6 @@ export const TOTAL_LEVEL_UNLOCKS = economy.totalLevelUnlocks;
 
 /** What each real-life task pays, by task id. Use TASKS in convex/lifeSkills.ts, which puts it next to the task. */
 export const TASK_REWARDS = economy.taskRewards;
+
+/** The XP of each quest, by quest id. Use QUESTS in convex/lifeSkills.ts. */
+export const QUEST_REWARDS = economy.questRewards;
