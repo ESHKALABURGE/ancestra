@@ -71,7 +71,7 @@ export * from "./class-effects";
 const CLASS_EFFECTS = classEffectRules(STARTING_CLASS_EFFECTS);
 
 /**
- * The rules a battle starts from: the starting settings, the stand-in damage formula, and the
+ * The rules a battle starts from: the starting settings, the damage formula, and the
  * damage adjustments built so far. A later card adds its own adjustment to the end of the list.
  */
 export const STARTING_BATTLE_RULES: BattleRules = {

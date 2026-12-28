@@ -53,7 +53,7 @@ import { asOfToday, findPlayer, playerForChange } from "./session";
 // - There is no bad-luck protection and nothing special for a new player (5 and 6): every roll stands alone.
 //
 // What offers nothing: a fight that was lost, run from or ended by the daily reset; a fight that is not over;
-// and a fight won by the stand-in in convex/fights.ts, which has no battle and so no wild creatures.
+// and a fight with no battle behind it, which has no wild creatures.
 //
 // A won boss fight (#115, docs/design/battle.md section 3) offers its escorts, by the same roll, with the same
 // boosts, under the capture modifier of its boss entry (D-63). It never offers the boss (D-18): the saved battle
@@ -130,7 +130,7 @@ async function captureStepOf(ctx: QueryCtx, player: Doc<"players">, fight: Fight
   const saved = await battleOf(ctx, fight._id);
   // The capture modifier is on the encounter the fight was fought from: its table, or its boss entry (2).
   const source = (await bossEncounterFor(fight)) ?? encounterTableFor(fight);
-  // No battle: the stand-in won it. No table or boss entry: the modifier it was fought under can no longer be read.
+  // No battle: no wild creatures. No table or boss entry: the modifier it was fought under can no longer be read.
   if (!saved || !source || battleIn(saved).winner !== PLAYER_SIDE) return { offers: false, reason: NOTHING_TO_CAPTURE };
   // A boss can never be captured (D-18). The saved battle of a boss fight says which wild creature it is. If it
   // does not, the boss cannot be told from its escorts, so nothing is offered.

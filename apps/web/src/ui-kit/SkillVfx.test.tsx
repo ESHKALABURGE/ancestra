@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   BATTLE_EFFECT_TYPES,
   ELEMENT_VFX_CONFIG,
@@ -14,8 +14,69 @@ import {
   resolveBattleEffectFromKind,
   resolvePrimaryBattleEffect,
   type BattleEffectType,
+  type SkillVfxProps,
 } from "./index";
 import { kitCss } from "./styles";
+
+const hookRuntime = vi.hoisted(() => ({
+  active: false,
+  cursor: 0,
+  slots: [] as unknown[],
+  pendingEffects: [] as Array<() => (() => void) | void>,
+  cleanups: [] as Array<() => void>,
+}));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useRef<T>(initial: T) {
+      if (!hookRuntime.active) return actual.useRef(initial);
+      const idx = hookRuntime.cursor++;
+      if (!(idx in hookRuntime.slots)) {
+        hookRuntime.slots[idx] = { current: initial };
+      }
+      return hookRuntime.slots[idx] as { current: T };
+    },
+    useEffect(effect: () => (() => void) | void, _deps?: readonly unknown[]) {
+      if (!hookRuntime.active) return actual.useEffect(effect, _deps);
+      hookRuntime.pendingEffects.push(effect);
+    },
+  };
+});
+
+function mountSkillVfx(props: SkillVfxProps) {
+  hookRuntime.active = true;
+  hookRuntime.cursor = 0;
+  hookRuntime.slots = [];
+  hookRuntime.pendingEffects = [];
+  hookRuntime.cleanups = [];
+
+  try {
+    SkillVfx(props);
+    for (const effect of hookRuntime.pendingEffects.splice(0)) {
+      const cleanup = effect();
+      if (typeof cleanup === "function") hookRuntime.cleanups.push(cleanup);
+    }
+  } finally {
+    hookRuntime.active = false;
+  }
+
+  return {
+    unmount() {
+      for (const cleanup of hookRuntime.cleanups.splice(0)) {
+        cleanup();
+      }
+    },
+  };
+}
+
+afterEach(() => {
+  hookRuntime.active = false;
+  hookRuntime.pendingEffects = [];
+  hookRuntime.cleanups = [];
+  vi.useRealTimers();
+});
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 
@@ -33,7 +94,7 @@ describe("SkillVfx config & backward-compatible particle engine", () => {
     expect(motifs.size).toBe(6);
     expect(VFX_CANVAS_WIDTH).toBe(160);
     expect(VFX_CANVAS_HEIGHT).toBe(96);
-    expect(VFX_DURATION_MS).toBe(520);
+    expect(VFX_DURATION_MS).toBe(1000);
   });
 
   test("createVfxParticles respects direction, boosts density for rare, and adds star particles for EX", () => {
@@ -221,9 +282,98 @@ describe("SkillVfx component", () => {
     expect(out).not.toContain("Sunfire Halo");
   });
 
-  test("kitCss uses smooth anti-aliased rendering for .anc-vfx with no pixelated canvas rule", () => {
+  test("kitCss uses smooth anti-aliased rendering for .anc-vfx with 1s-paced animation timings and no pixelated canvas rule", () => {
     expect(kitCss).toContain(".anc-vfx__svg");
     expect(kitCss).toMatch(/\.anc-vfx\s*\{[^}]*image-rendering:\s*auto/);
     expect(kitCss).not.toContain(".anc-vfx__canvas");
+    expect(kitCss).toContain("animation-delay: 95ms;");
+    expect(kitCss).toContain("animation-delay: 190ms;");
+    expect(kitCss).toContain("anc-vfx-slash 900ms");
+    expect(kitCss).toContain("anc-vfx-pop 860ms");
+    expect(kitCss).toContain("anc-vfx-sweep 920ms");
+    expect(kitCss).toContain("anc-vfx-flurry 620ms");
+    expect(kitCss).toContain("animation-delay: 150ms;");
+    expect(kitCss).toContain("animation-delay: 300ms;");
+    expect(kitCss).toContain("anc-vfx-rise 920ms");
+    expect(kitCss).toContain("anc-vfx-ring 920ms");
+    expect(kitCss).toContain("anc-vfx-shield 920ms");
+    expect(kitCss).toContain("anc-vfx-pulse 900ms");
+    expect(kitCss).toContain("anc-vfx-orbit 900ms");
+    expect(kitCss).toContain("anc-vfx-dash 880ms");
+    expect(kitCss).toContain("anc-vfx-drop 880ms");
+    expect(kitCss).toContain("anc-vfx-veil 900ms");
+    expect(kitCss).toContain("anc-vfx-bloom 920ms");
+    expect(kitCss).toContain("anc-vfx-expose 900ms");
+    expect(kitCss).toContain("anc-vfx-sparkle 920ms");
+    expect(kitCss).toContain("anc-vfx-flash 880ms");
+    expect(kitCss).toContain("anc-vfx-banner-pop 960ms");
+  });
+
+  test("onComplete does not fire at 520ms and fires cleanly at 1000ms (with reduced-motion fallback and unmount cleanup)", () => {
+    vi.useFakeTimers();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const setFakeWindow = (reducedMotion: boolean) => {
+      (globalThis as { window?: unknown }).window = {
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+        matchMedia: () => ({ matches: reducedMotion }),
+      };
+    };
+
+    try {
+      setFakeWindow(false);
+      const onComplete = vi.fn();
+      const mounted = mountSkillVfx({
+        rootClassId: "emberoth",
+        active: true,
+        effectType: "strike",
+        skillName: "Flame Whip",
+        onComplete,
+      });
+
+      vi.advanceTimersByTime(520);
+      expect(onComplete).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(479);
+      expect(onComplete).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      mounted.unmount();
+
+      // Unmounting before 1000ms cancels the pending timer cleanly.
+      const cancelled = vi.fn();
+      const shortLived = mountSkillVfx({
+        rootClassId: "thalune",
+        active: true,
+        effectType: "sweep",
+        onComplete: cancelled,
+      });
+      vi.advanceTimersByTime(520);
+      shortLived.unmount();
+      vi.advanceTimersByTime(1000);
+      expect(cancelled).not.toHaveBeenCalled();
+
+      // Reduced motion still completes rapidly at 260ms.
+      setFakeWindow(true);
+      const onReduced = vi.fn();
+      const reducedMount = mountSkillVfx({
+        rootClassId: "zephyrn",
+        active: true,
+        effectType: "heal",
+        onComplete: onReduced,
+      });
+      vi.advanceTimersByTime(259);
+      expect(onReduced).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(onReduced).toHaveBeenCalledTimes(1);
+      reducedMount.unmount();
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = prevWindow;
+      }
+    }
   });
 });

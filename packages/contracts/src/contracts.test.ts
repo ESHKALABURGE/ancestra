@@ -61,6 +61,12 @@ describe("tasks and ticks", () => {
     expect(ok(taskSchema, { ...task, lifeSkillId: "chess" })).toBe(false);
     expect(ok(taskSchema, { ...task, rhythm: "yearly" })).toBe(false);
   });
+  test("a task may say which level opens it, and one that does not say is still fine", () => {
+    const task = { id: "run-1", lifeSkillId: "running", activity: "Jog", label: "Jog", rhythm: "daily" };
+    expect(taskSchema.parse(task).opensAtLevel).toBeUndefined();
+    expect(taskSchema.parse({ ...task, opensAtLevel: 99 }).opensAtLevel).toBe(99);
+    for (const wrong of [0, 100, 1.5, "10"]) expect(ok(taskSchema, { ...task, opensAtLevel: wrong })).toBe(false);
+  });
   test("a tick keeps what it paid, and stays on record when removed", () => {
     const log = {
       playerId: "p",

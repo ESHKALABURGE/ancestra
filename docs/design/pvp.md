@@ -20,6 +20,8 @@ A PvP match uses the same battle rules as a wild fight (`docs/design/battle.md`)
 - A player may also forfeit on purpose at any time. The screen asks "are you sure" first, as it does before leaving a draft or conceding a tournament match.
 - A forfeit is a loss. The other player wins and takes the wager.
 - If both players are away, whoever reaches three skips first forfeits.
+- **A player who cannot bring a full team forfeits,** in every kind of match.
+- **If both players forfeit at the same moment, nobody wins.** Each of them has a loss, and each gets their own wager back.
 
 ### 1.3 Dropped connections
 
@@ -133,7 +135,7 @@ Already fixed by the group: version 1 has a tournament that is started by hand w
 ### 3.2 Starting one
 
 - Any player can open a tournament. They name the **size** (1v1, 2v2 or 3v3), which is used for every match.
-- The other players join. A player can only join if they own enough creatures for that size. The player who opened it starts it once at least one other player has joined.
+- The other players join. A player can only join if they own enough creatures for that size. The player who opened it starts it once at least one other player has joined. That player cannot leave it, only cancel it.
 - Only one tournament runs at a time.
 - A tournament can be cancelled when more than half of its entrants agree. With only two entrants, either one can cancel it. A cancelled tournament has no champion.
 
@@ -144,6 +146,7 @@ Already fixed by the group: version 1 has a tournament that is started by hand w
 - There is no deadline for a match. A player may concede a match that has not been played; it counts as a forfeit, in the tournament and on both players' ordinary win and loss record.
 - Teams are drafted fresh for every match (section 2), from whatever each player owns at that moment. Players can go on capturing and breeding while a tournament runs.
 - A player who cannot field a full team when a match starts, for example after releasing creatures, forfeits that match.
+- If nobody wins a match because both players forfeit at the same moment, a group match gives neither a point and is not played again. A match of the final is played again.
 - A tournament match also counts on both players' ordinary win and loss record.
 
 ### 3.4 Standings and ties

@@ -1,6 +1,8 @@
 import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import emberothClass from "../../../../content/classes/emberoth.json";
+import noctharnClass from "../../../../content/classes/noctharn.json";
 import {
   afterFighterPress,
   afterMovePress,
@@ -15,6 +17,7 @@ import {
   type FightView,
   type WaitingMove,
 } from "./BattleScreen";
+import { kitCss } from "../ui-kit/styles";
 import { battleNames } from "./battleWords";
 import { battleScreenCss } from "./battleScreenStyles";
 
@@ -943,6 +946,14 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(battleScreenCss).toContain("transform: translateY(-20px)");
   expect(battleScreenCss).toContain("bottom: 4px");
   expect(read(html)).not.toContain("\u2014");
+
+  // Active PvE fights (both dock cards and large inspector cards + "?" mystery cards) NEVER show origin stories (#501, D-75)
+  const furnaceOrigin = emberothClass.skills.find((s) => s.id === "furnace-horns")!.originStory;
+  const venomOrigin = noctharnClass.skills.find((s) => s.id === "venom-claws")!.originStory;
+  expect(html).not.toContain('data-skill-origin="true"');
+  expect(html).not.toContain("anc-skill-card__origin");
+  expect(html).not.toContain(furnaceOrigin);
+  expect(html).not.toContain(venomOrigin);
 });
 
 test("parseEventCastBeats wires each cast beat to its generic battle effectType and effectKind cleanly", () => {
@@ -985,4 +996,61 @@ test("parseEventCastBeats wires each cast beat to its generic battle effectType 
     { skillName: "Plain attack", effectType: "strike", effectKind: undefined, direction: "to-right" },
     { skillName: "Skill", effectType: "stun", effectKind: undefined, direction: "to-left" },
   ]);
+});
+
+test("battleScreenCss pins formations to a single grounded grid row, locks 4:3 proportional cards, and scales fighter classes by lore", () => {
+  expect(battleScreenCss).toMatch(/\.anc-frame:has\(\.anc-b-shell--viewport\)\s*\{[^}]*min-height:\s*0;/);
+  expect(battleScreenCss).toMatch(
+    /\.anc-b-arena\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/,
+  );
+  expect(battleScreenCss).toMatch(/\.anc-b-arena__field\s*\{[^}]*flex:\s*1 1 0;[^}]*min-height:\s*0;[^}]*align-items:\s*stretch;/);
+  expect(battleScreenCss).toMatch(/\.anc-b-formation\s*\{[^}]*height:\s*100%;[^}]*justify-content:\s*flex-end;/);
+  expect(battleScreenCss).toMatch(/\.anc-b-formation__label\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;/);
+  expect(battleScreenCss).toMatch(
+    /\.anc-b-formation__slots--n2\s*>\s*\.anc-b-figure,\s*\.anc-b-formation__slots--n3\s*>\s*\.anc-b-figure\s*\{[^}]*grid-row:\s*1;/,
+  );
+  expect(battleScreenCss).toMatch(/\.anc-b-deck\s*\{[^}]*flex:\s*0 0 auto;[^}]*padding:\s*4px 14px 10px;/);
+  // Centered proportional card hand with height driven by strict 4:3 art
+  expect(battleScreenCss).toContain("justify-content: center;");
+  expect(battleScreenCss).toContain("flex: 0 1 clamp(104px, min(14.8vw, 19.5dvh), 164px);");
+  expect(battleScreenCss).toContain("width: clamp(104px, min(14.8vw, 19.5dvh), 164px);");
+  expect(battleScreenCss).toContain("height: auto !important;");
+  expect(battleScreenCss).toContain("@media (max-height: 820px)");
+  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(86px, 14.5dvh, 122px);");
+  expect(battleScreenCss).toContain("@media (max-height: 700px)");
+  expect(battleScreenCss).toContain("--anc-fighter-size: clamp(74px, 13dvh, 104px);");
+  // Lore-accurate relative creature scales anchored at feet
+  expect(battleScreenCss).toContain(".anc-b-figure--gravorn { --anc-class-scale: 1.24; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--briaroth { --anc-class-scale: 1.18; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--emberoth { --anc-class-scale: 1.15; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--noctharn { --anc-class-scale: 0.98; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--thalune { --anc-class-scale: 0.92; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--zephyrn { --anc-class-scale: 0.85; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--wanderyn { --anc-class-scale: 0.82; }");
+  expect(battleScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.12; }");
+  expect(battleScreenCss).toContain("transform: scale(tan(atan2(var(--anc-scaled-fighter-size), 96px)));");
+});
+
+test("kitCss locks every skill card illustration window to strict 4:3 with auto card height", () => {
+  expect(kitCss).toMatch(/\.anc-skill-card__art\s*\{[^}]*flex:\s*0 0 auto;[^}]*aspect-ratio:\s*4 \/ 3;[^}]*width:\s*100%;[^}]*height:\s*auto;/);
+  expect(kitCss).toMatch(/\.anc-skill-card--dock\s*\{[^}]*height:\s*auto;/);
+  expect(kitCss).toMatch(/\.anc-skill-card--inspector\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*auto;/);
+});
+
+test("BattleScreen marks each battlefield figure with its class modifier for lore-accurate relative scaling", () => {
+  const html = page(
+    going({
+      creatures: [
+        creature("p-ember", "player", "Emberoth", { classId: "emberoth" }),
+        creature("p-tide", "player", "Thalune", { classId: "thalune" }),
+        creature("w-stone", "wild", "Gravorn", { classId: "gravorn" }),
+      ],
+    }),
+  );
+  expect(html).toContain("anc-b-figure--emberoth");
+  expect(html).toContain('data-fighter-class="emberoth"');
+  expect(html).toContain("anc-b-figure--thalune");
+  expect(html).toContain('data-fighter-class="thalune"');
+  expect(html).toContain("anc-b-figure--gravorn");
+  expect(html).toContain('data-fighter-class="gravorn"');
 });

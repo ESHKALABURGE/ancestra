@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { playerSchema } from "../packages/contracts/src/index.ts";
-import { gameDay } from "../packages/game-rules/src/day.ts";
+import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { checkMayJoin, joining as howToJoin, type Joining } from "./invites";
@@ -16,8 +16,11 @@ export const me = query({
   handler: async (ctx) => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const { displayName, day, energy } = asOfToday(saved, Date.now());
-    return { displayName, day, energy, totalLevel: await totalLevelOf(ctx, saved) };
+    const now = Date.now();
+    const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
+    // When their energy resets (#528). The screen only counts down to it.
+    const resetsAt = nextReset(now, timeZone, resetTime, day);
+    return { displayName, day, energy, resetsAt, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 

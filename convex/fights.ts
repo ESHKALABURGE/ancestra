@@ -2,13 +2,12 @@ import { ConvexError } from "convex/values";
 import { opponentIn } from "../packages/game-rules/src/pvp/record.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { MUST_BE_PLAYED, mustBePlayed } from "./battles";
+import { MUST_BE_PLAYED, mustBePlayed, NOTHING_TO_FIGHT } from "./battles";
 import { BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { latestDraftOf } from "./draft";
 import { finishFight, openFight } from "./fightEnd";
 import { concededContestsIn, contestFor, finishedContestOfDraft, type RecordContest, type SavedContest } from "./record";
 import { findPlayer, playerForChange } from "./session";
-import { standInBattle } from "./standIns";
 
 async function myFight(ctx: MutationCtx) {
   const player = await playerForChange(ctx);
@@ -17,17 +16,16 @@ async function myFight(ctx: MutationCtx) {
   return { player, fight };
 }
 
-/** STAND-IN for the battle: fights it at once. Justin's battle screens and rules replace this. */
+/**
+ * Never ends a fight: a fight is won or lost only by playing its battle (convex/battles.ts). It used to win at
+ * once, before there were battles. The world screen still has a button that calls it, for a fight with nothing
+ * real to fight, so it stays until that button goes, and says why it cannot be done.
+ */
 export const fight = mutation({
   args: {},
-  handler: async (ctx) => {
-    const { player, fight } = await myFight(ctx);
-    // The stand-in is only for a fight with nothing real to fight yet: no encounter table for it, or no classes.
-    // Once a real battle can be made (convex/battles.ts), winning at once here would be a free win, so it is refused.
-    if (await mustBePlayed(ctx, fight)) throw new ConvexError(MUST_BE_PLAYED);
-    const result = standInBattle();
-    await finishFight(ctx, player, fight, result, "played");
-    return result;
+  handler: async (ctx): Promise<"win" | "loss"> => {
+    const { fight } = await myFight(ctx);
+    throw new ConvexError((await mustBePlayed(ctx, fight)) ? MUST_BE_PLAYED : NOTHING_TO_FIGHT);
   },
 });
 
