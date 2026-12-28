@@ -42,6 +42,8 @@ export interface Around {
   asApp?: boolean;
 }
 
+/** An id is long, and breaks the line it is on. Its first signs are enough to find the fight. */
+const short = (id: string) => id.slice(0, 8);
 const minutes = (at: string) => at.slice(0, 16).replace("T", " ");
 
 export function problemText({ steps, fight, problem }: Trail, around: Around): string {
@@ -49,7 +51,7 @@ export function problemText({ steps, fight, problem }: Trail, around: Around): s
   return [
     "Something's wrong in Ancestra",
     `Page: ${page}`,
-    fight && `${fight.over ? `Last ${fight.kind.toLowerCase()}` : fight.kind}: ${fight.id}`,
+    fight && `${fight.over ? `Last ${fight.kind.toLowerCase()}` : fight.kind}: ${short(fight.id)}`,
     steps.length > 0 && `Did last: ${steps.map(({ what, times }) => (times > 1 ? `${what} x${times}` : what)).join(", ")}`,
     problem && `Last error, ${minutes(problem.at)} UTC: ${[problem.reason, ...problem.more].join(" / ")}`,
     `Time: ${minutes(now.toISOString())} UTC`,
