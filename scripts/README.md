@@ -29,6 +29,23 @@ node scripts/pr-metal-detector.mjs --base-ref origin/develop
 node scripts/pr-risk-tier.mjs --base-ref origin/develop --policy-ref origin/develop --allow-bootstrap --base-branch develop --head-branch feature/example --author-id 150170894
 ```
 
+## Checking your work
+
+- **`npm run check`** runs every check a pull request gets, side by side: the tests, the types, the content, the list of decisions and the build of the website. Only what failed is shown in full.
+- **`npm run check:quick`** is for while you work. It leaves out the tests that load nothing you changed since they last ran. It does not notice a change to a file that a test reads from disk by itself, such as those under `content/`, so run the whole check before a pull request.
+
+Words after `--` go to the test runner: `npm run check -- --maxWorkers=4` leaves some of the laptop free.
+
+## What the website sends
+
+The pictures in `apps/web/public/assets` are the originals, and nothing here changes them. The published site sends small copies of them, which look the same and are about a quarter of the size. After adding or changing a picture, run **`npm run pictures`** (it needs Python with Pillow) and add what it writes to `apps/web/pictures`. Forgetting it breaks nothing: the site then sends the original.
+
+Code, pictures and songs are published under addresses with a version in them (`/code/...` and `/pictures/...`), so a browser keeps them and never asks again (`apps/web/public/_headers`). The originals stay at `/assets/...` too: the server reads them there, and so does a page that was open before a new version. In the code a picture is always called by its own name and goes through `picture()` (`apps/web/src/ui-kit/pictures.ts`) where it is shown.
+
+## How hard are the wild creatures and the boss?
+
+`npm run enemies` lets the computer play a few thousand fights with whatever is in `content/`, and prints how often a player wins, how long a fight takes and what the wild creatures do. Run it after changing skills, encounter tables or the practice boss. It takes a minute or more, depending on how busy the computer is; `npm run enemies -- --cores 2` keeps it out of the way. What the numbers should be is in `docs/design/battle.md` sections 2 and 3.5.
+
 ## The daily copy of the live game
 
 Every day a job copies the whole live game out of Convex: every table, the accounts, and the stored pictures. It locks the copy and keeps it in a private repo of Kristian's, for the whole season. **No copy ever goes in this repo, locked or not.** It is public, and `npm run backup` refuses to save one here.
@@ -85,7 +102,7 @@ When something breaks, the game shows one error page (`apps/web/src/errors/Crash
      npx convex env set SITE_ADDRESS "https://<the live address>" --prod
      ```
 
-   Never set `TEST_SERVER` there. To see which ones are there, by name only:
+   To see which ones are there, by name only:
    ```bash
    npx convex env list --names-only --prod
    ```

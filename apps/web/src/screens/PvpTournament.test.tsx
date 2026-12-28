@@ -7,11 +7,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import { PvpPages } from "./PvpPages";
 import { pvpStep } from "./PvpScreen";
-import { checkDue, PvpTournament } from "./PvpTournament";
+import { PvpTournament } from "./PvpTournament";
 import { ADA, BEA, buttonsIn, CAL, challenges, DRAFT_NOT_BEGUN, listed, LIMITS, matchOver, NOW, offer, pressable, read, SECOND } from "./pvpTestKit";
 import type { Challengeable } from "./pvpWords";
 import { finished, fixture, level, no, opening, pastOne, result, row, running, tournament, YES } from "./tournamentTestKit";
 import type { Opening, PastTournament, Tournament } from "./tournamentWords";
+import { checkDue } from "./useTournamentCheck";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));

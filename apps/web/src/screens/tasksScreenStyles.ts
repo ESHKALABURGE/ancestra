@@ -152,6 +152,7 @@ export const tasksScreenCss = `
 
 .anc-tk-goal { display: grid; grid-template-columns: 46px minmax(0, 1fr) 200px 90px; align-items: center; gap: 14px; min-height: 40px; padding: 0 6px; font-size: 1.12rem; font-weight: 700; }
 .anc-tk-goal > span:first-child { color: var(--anc-quiet); font-variant-numeric: tabular-nums; }
+.anc-tk-goal--done > span:first-child { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
 .anc-tk-later { margin-top: 10px; color: var(--anc-quiet); font-weight: 700; }
 .anc-tk-later summary, .anc-tk-later li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 14px; min-height: 40px; padding: 0 6px; }
 .anc-tk-later summary { cursor: pointer; list-style: none; }
@@ -167,6 +168,7 @@ export const tasksScreenCss = `
 .anc-tk-logged li { display: grid; grid-template-columns: 30px fit-content(100%) auto; justify-content: start; align-items: center; gap: 4px 12px; min-width: 0; }
 .anc-tk-logged__label { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .anc-tk-logged .anc-plate__tick { background: radial-gradient(#7CC45A, #3B7A26); color: var(--anc-color-white); }
+.anc-photo-acts { display: inline-flex; align-items: center; gap: 12px; }
 .anc-photo-add { gap: 7px; white-space: nowrap; }
 .anc-photo-added { display: inline-flex; align-items: center; gap: 7px; color: var(--anc-added); white-space: nowrap; }
 .anc-tk-logged .anc-photo-error { grid-column: 1 / -1; color: var(--anc-said); }
@@ -191,6 +193,21 @@ export const tasksScreenCss = `
 .anc-road__line li span:not(.anc-sr-only) { margin-top: 4px; font-size: 0.94rem; line-height: 1.2; }
 .anc-road__next { display: none; }
 
+/* A window between a phone and a big screen leaves the open skill little room: then its words go first, and what stands
+   beside them gets smaller or goes below. It asks for the room of the skill itself, not of the window. */
+.anc-tk-skill { container: anc-tk-skill / inline-size; }
+@media (min-width: ${breakpoints.tablet}px) {
+  @container anc-tk-skill (max-width: 640px) {
+    .anc-tk-skill__head { grid-template-columns: 40px auto minmax(70px, 1fr) auto; gap: 12px; }
+    .anc-tk-skill__head .anc-medal { display: none; }
+    .anc-tk-skill__head h2 { font-size: 1.35rem; white-space: nowrap; }
+    .anc-plate { grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 10px; height: auto; min-height: 50px; padding: 4px 14px 4px 10px; }
+    .anc-plate .anc-plate__label, .anc-tk-goal .anc-plate__label, .anc-tk-later .anc-plate__label { white-space: normal; }
+    .anc-tk-goal { grid-template-columns: 34px minmax(0, 1fr) 70px auto; gap: 10px; }
+    .anc-tk-skill__foot { flex-direction: column; align-items: stretch; gap: 10px; }
+    .anc-tk-logged li { grid-template-columns: 30px minmax(0, 1fr) auto; justify-content: stretch; }
+  }
+}
 @media (max-width: ${breakpoints.laptop - 0.02}px) {
   .anc-tray { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 110px; }
 }
@@ -235,11 +252,14 @@ export const tasksScreenCss = `
   .anc-tk-skill__foot p, .anc-tk-logged { font-size: 0.94rem; }
   .anc-tk-logged li { grid-template-columns: 26px minmax(0, 1fr) auto; justify-content: stretch; gap: 4px 10px; }
   .anc-tk-logged .anc-button { padding: 0 12px; }
+  /* Beside "Add another" the green camera says it, and the words are only read out: what was logged needs the room. */
+  .anc-photo-acts { gap: 10px; }
+  .anc-photo-added:not(:last-child) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-tk-skill__foot:has(> .anc-tk-logged) { gap: 13px; }
   /* several at once: only the camera, so each stays on one line */
   .anc-tk-logged--many { gap: 11px; }
   .anc-tk-logged--many .anc-button { width: 52px; min-height: 34px; }
-  .anc-tk-logged--many .anc-photo-add > span { display: none; }
+  .anc-tk-logged--many .anc-photo-add > span, .anc-tk-logged--many .anc-photo-added > span { display: none; }
   .anc-tk-aim { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; min-height: 46px; margin-top: 2px; padding: 3px 12px 3px 8px; font-size: 0.94rem; }
   .anc-tk-aim__label { font-size: 1rem; }
   .anc-tk-aim__cup { width: 32px; height: 32px; }
@@ -258,6 +278,12 @@ export const tasksScreenCss = `
   .anc-road__next b { color: var(--anc-heading); font: 800 1.25rem/1 var(--anc-font-heading); }
 }
 @media (prefers-reduced-motion: reduce) { .anc-tile, .anc-plate { transition: none; } }
+@media (max-width: 345px) {
+  .anc-tile > span:not(.anc-skillpic) { left: 7px; font-size: 0.75rem; letter-spacing: -0.03em; }
+  .anc-tk-skill__head { grid-template-columns: 36px minmax(0, 1fr) 76px 36px; }
+  .anc-tk-skill__head h2 { font-size: 1.02rem; letter-spacing: -0.02em; }
+  .anc-tk-skill__xp { font-size: 0.8rem; letter-spacing: -0.02em; }
+}
 `;
 
 export function TasksScreenStyles() {

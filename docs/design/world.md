@@ -143,7 +143,7 @@ The running cost is an exception to `D-44` (a wild battle costs no energy beyond
 | `encounterRef` | Which encounter table or which boss to use |
 | `team` | The player's one to three creatures (`D-45`) |
 
-The battle side picks the actual wild creatures from the table, using its own seeded randomness.
+The battle side picks the actual wild creatures from the table, using its own seeded randomness. The seed is drawn when the encounter appears, so the player already sees these creatures before pressing Fight (`docs/design/battle.md` section 1.5).
 
 **Bosses:** a boss has an entry cost on every attempt (`D-63`, `D-81`).
 
@@ -383,7 +383,7 @@ Each region has two encounter tables: one for **land** (open ground and wild gro
 
 **Rare skills wait for a total level.** Until a player reaches the level for rare creatures, a part that would have carried a rare skill carries an ordinary one of the same class and part. From that level on, rare skills appear exactly as the table says.
 
-- The server checks the level once, when the battle starts and the wild creatures are drawn. XP gained or lost after that never changes the fight.
+- The server checks the level once, when the encounter appears, because the player sees the wild creatures from then on. XP gained or lost after that never changes them.
 - The player is not told that a skill was changed.
 - Every table must have an ordinary skill for each part of each of its classes. The server refuses a table that does not.
 - Boss fights are not affected. A boss's escorts carry their rare skills at any level (`D-63`).
@@ -411,5 +411,6 @@ A move onto a tile that cannot be walked on is refused and costs nothing. So is 
 
 - **Region 1** has a road on every map, most of it on the start map, then on the four maps beside it. It leads from the start towards the crossing into region 2, with short branches north, south and east.
 - **Region 2** has loose pieces of 2 or 3 tiles, mostly on the way to the boss and to region 3. **Region 3** has none.
-- **The road stops short of every map's edge and of every map's entrance.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **The road stops short of every map's edge.** That is where its gaps are, together with water and wild growth it does not cross. So no map can be crossed without a step that can start a fight.
+- **What looks like road is road.** The middle of a crossing, where the main entrance is, is safe path as well, and a road is never drawn into a tile that can start a fight.
 - **What it changes, worked out from the chances, not from play:** on the calmest way from the start to region 2, the chance of at least one fight goes from about 9 in 10 to about 6 in 10. The way is no longer than before.

@@ -1,14 +1,14 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { PatchNote, Release } from "../../../../packages/contracts/src/index.ts";
-import { Game } from "./Game";
+import { Game, loadEveryPage } from "./Game";
 import { NEWS, newsFrom, releaseDate } from "./patchNotes";
 import { read } from "./pvpTestKit";
 import { WhatsNewOnce, WhatsNewSheet } from "./WhatsNew";
 
-vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: vi.fn() })), useConvexAuth: vi.fn() }));
+vi.mock("convex/react", () => ({ usePaginatedQuery: () => ({ results: [], status: "LoadingFirstPage", loadMore: vi.fn() }), useQuery: vi.fn(), useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: vi.fn() })), useConvexAuth: vi.fn() }));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signOut: vi.fn() }) }));
 const made = vi.hoisted(() => ({ onMade: undefined as ((starter: never) => void) | undefined }));
 vi.mock("./CreatePlayerScreen", () => ({
@@ -28,6 +28,9 @@ const liveSite = newsFrom(NEXT, RELEASED, false);
 /** What the server says. A query that is not here has not answered. */
 let server: Record<string, unknown> = {};
 let kept: Map<string, string>;
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
+
 beforeEach(() => {
   kept = new Map();
   vi.stubGlobal("localStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) });

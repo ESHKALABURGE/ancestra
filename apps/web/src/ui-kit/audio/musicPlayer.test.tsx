@@ -5,9 +5,9 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
-import { Game } from "../../screens/Game";
+import { Game, loadEveryPage } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
 import { MATCH_NOT_STARTED, NOW } from "../../screens/pvpTestKit";
 import { SignInScreen } from "../../screens/SignInScreen";
@@ -243,6 +243,7 @@ class MockHtmlAudio implements HtmlAudioLike {
 }
 
 class MockWindowTarget {
+  history = { state: null, pushState() {}, replaceState() {} };
   readonly listeners = new Map<string, Set<(event?: Event) => void>>();
   Audio?: typeof MockHtmlAudio;
 
@@ -340,6 +341,9 @@ function isValidMp3Header(buf: Buffer): boolean {
   if (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0) return true;
   return false;
 }
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   MockHtmlAudio.instances = [];

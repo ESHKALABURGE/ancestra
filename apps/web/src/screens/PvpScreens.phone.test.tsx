@@ -129,6 +129,12 @@ describe("PvP phone breakpoint, isolation, and #169 dock safe clearance (#175)",
     expect(rule(phone, '.anc-frame .anc-frame__main:has(> .anc-pv--draft[data-state="going"])')).toContain("env(safe-area-inset-bottom");
   });
 
+  test("one long word of a name breaks, and never pushes the buttons off the screen", () => {
+    expect(pvpHallCss).toMatch(/\.anc-pv \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: break-word;/);
+    expect(pvpHallCss).toMatch(/\.anc-pv h2, \.anc-pv h3 \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/);
+    expect(fightScreenCss).toMatch(/\.anc-b-say \{[^}]*overflow-wrap: anywhere;/);
+  });
+
   test("every button is at least 44px high", () => {
     expect(rule(kitCss, ".anc-button")).toContain("min-height: var(--anc-tap)");
     expect(rule(softLookCss, ".anc-tabs > button")).toContain("min-height: var(--anc-tap)");
@@ -231,8 +237,8 @@ describe("Screen 3: Live 3v3 PvP Colosseum Match arena, card dock, timer & log d
   test("the clock, giving up and the cards of the next creature have their place on a phone", () => {
     // The stage, the six cards and their sizes are the ones of every fight: BattleCaptureCollection.phone.test.tsx.
     const phone = mediaBlock(fightScreenCss, PHONE_QUERY);
-    expect(rule(phone, ".anc-b-clock")).toContain("env(safe-area-inset-top");
-    expect(rule(phone, ".anc-b-missed")).toContain("env(safe-area-inset-top");
+    // On the stage's own ground, under the effects, the signs and the messages.
+    expect(rule(phone, ".anc-b-clock, .anc-b-missed")).toContain("grid-area: 2 / 1 / 3 / 2; top: auto;");
     expect(rule(phone, ".anc-b-shell--going .anc-b-run .anc-ask")).toContain("left: 12px; right: 12px;");
     expect(rule(phone, ".anc-b-deck--waiting .anc-b-say")).toContain("position: static");
   });

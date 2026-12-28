@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values";
-import { LIFE_SKILL_IDS, type LifeSkillId } from "../packages/contracts/src/index.ts";
+import { LIFE_SKILL_IDS, type LifeSkillId, type LogRhythm } from "../packages/contracts/src/index.ts";
 import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
+import { cameByItself, questDays, QUESTS_FROM_LOGS, questIsMet } from "../packages/game-rules/src/questsFromLogs.ts";
 import { levelToOpen, questRefusal, taskState, ticksLostWith } from "../packages/game-rules/src/taskLimits.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server";
 import { classOf, eggsStoppedByRemoving } from "./breeding";
 import { ROLLOVER } from "./calendar";
 import { creaturesLockedByRemoving, dropLockedFromTeam, levelToUse } from "./creatureLock";
@@ -14,7 +15,7 @@ import { recordEnergy, takeBackEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { findQuest, findTask, type PaidQuest, type PaidTask, QUESTS, skillName, TASKS } from "./lifeSkills";
 import { closeRegion, closureByRemoving, leaveLockedRegion } from "./lockedRegion";
-import { dropPhoto } from "./photos";
+import { dropPhotos } from "./photos";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { REGION_CLOSURE_MS, SAME_DAY_ONLY } from "./settings";
 import { regionList } from "./theWorld";
@@ -47,6 +48,19 @@ async function questDone(ctx: QueryCtx, playerId: Id<"players">, questId: string
   return logs.some((log) => log.removedAt === undefined);
 }
 
+/** The player's ticks of these tasks in the whole season, the removed ones left out. */
+async function ticksOf(ctx: QueryCtx, playerId: Id<"players">, taskIds: readonly string[]) {
+  const logs = await Promise.all(
+    taskIds.map((taskId) =>
+      ctx.db
+        .query("activityLogs")
+        .withIndex("by_player_task_period", (q) => q.eq("playerId", playerId).eq("taskId", taskId))
+        .collect(),
+    ),
+  );
+  return logs.flat().filter((log) => log.removedAt === undefined);
+}
+
 /** One quest as the screens get it. It is ticked and removed like a task, and pays XP once and never energy. */
 export type QuestView = PaidQuest & {
   done: boolean;
@@ -54,6 +68,9 @@ export type QuestView = PaidQuest & {
   locked: boolean;
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
   whyNot?: string;
+  /** Only for a quest that is read from the log and comes by itself: on how many days, and how many count so far. */
+  days?: number;
+  daysDone?: number;
 };
 
 type LifeSkillView = { id: LifeSkillId; xp: number } & ReturnType<typeof levelFromXp>;
@@ -72,6 +89,8 @@ export type TaskView = PaidTask & {
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
   whyNot?: string;
 };
+
+const comesByItself = (days: number, daysDone: number) => `This comes by itself, after ${days} ${days === 1 ? "day" : "days"}. You have ${daysDone} so far.`;
 
 /** The signed-in player's XP in each life skill, and every task and quest with whether it is done. */
 export const list = query({
@@ -109,7 +128,13 @@ export const list = query({
         const level = levelIn(quest.lifeSkillId);
         const done = await questDone(ctx, player._id, quest.id);
         const refusal = questRefusal(quest, { done, level, skillName: skillName(quest.lifeSkillId) });
-        return { ...quest, done, locked: level < quest.opensAtLevel, whyNot: refusal ?? undefined };
+        const view = { ...quest, done, locked: level < quest.opensAtLevel, whyNot: refusal ?? undefined };
+        const fromLogs = QUESTS_FROM_LOGS[quest.id];
+        if (!fromLogs) return view;
+        // Of this week or month. Earlier ones are looked at when something is ticked: this list is asked for too often.
+        const daysDone = done ? fromLogs.days : Math.min(fromLogs.days, questDays(fromLogs, ticks, ROLLOVER).get(periodOf(player.day, fromLogs.within, ROLLOVER)) ?? 0);
+        const { days } = fromLogs;
+        return { ...view, days, daysDone, whyNot: view.whyNot ?? (daysDone < days ? comesByItself(days, daysDone) : undefined) };
       }),
     );
     return { lifeSkills, tasks, quests };
@@ -117,10 +142,43 @@ export const list = query({
 });
 
 /**
+ * Ticks every weekly and monthly goal of a skill whose days are there, and every quest the log can answer. The XP of one
+ * can open the next, so it looks again until there is nothing left. It runs after each tick, so nobody ticks a goal.
+ */
+async function finishGoals(ctx: MutationCtx, playerId: Id<"players">, lifeSkillId: LifeSkillId, day: string, now: number) {
+  const goals = TASKS.filter((task) => task.lifeSkillId === lifeSkillId && task.days !== undefined);
+  const quests = QUESTS.filter((quest) => quest.lifeSkillId === lifeSkillId && Object.hasOwn(QUESTS_FROM_LOGS, quest.id));
+  const add = async (skill: Doc<"playerLifeSkills">, { id: taskId, xp }: PaidTask | PaidQuest, rhythm: LogRhythm) => {
+    await ctx.db.insert("activityLogs", { playerId, taskId, lifeSkillId, rhythm, day, period: periodOf(day, rhythm, ROLLOVER), xp, energy: 0, loggedAt: now });
+    await ctx.db.patch(skill._id, { xp: skill.xp + xp });
+  };
+  for (;;) {
+    const skill = await skillRow(ctx, playerId, lifeSkillId);
+    if (!skill) return;
+    const { level } = levelFromXp(skill.xp);
+    const ticks = await ticksAround(ctx, playerId, day);
+    const goal = goals.find((task) => stateOf(task, ticks, day, level).refusal === null);
+    if (goal) {
+      await add(skill, goal, goal.rhythm);
+      continue;
+    }
+    let met: PaidQuest | undefined;
+    for (const quest of quests) {
+      if (level < quest.opensAtLevel || (await questDone(ctx, playerId, quest.id))) continue;
+      const fromLogs = QUESTS_FROM_LOGS[quest.id];
+      if (questIsMet(fromLogs, await ticksOf(ctx, playerId, fromLogs.each.flat()), ROLLOVER)) met = quest;
+    }
+    if (!met) return;
+    await add(skill, met, "once");
+  }
+}
+
+/**
  * Ticks a task or a quest. The browser only says which one; what it pays is decided here.
  * A bigger task takes the place of a smaller one of the same activity that day. It stays the same entry, with its
  * objections, and nothing is removed: the player gets the difference in XP, and in energy if the bigger one pays more.
  * A quest pays its XP once ever. It may be the same outing as a task, and does not count as a day for a weekly one.
+ * Goals whose days are now there come with it (`finishGoals`).
  * It answers with the entry, so that a screen can offer to add a photo to it straight away (convex/photos.ts).
  */
 export const tick = mutation({
@@ -141,6 +199,8 @@ export const tick = mutation({
       ? stateOf(task, await ticksAround(ctx, player._id, day), day, level)
       : { other: undefined, refusal: questRefusal(quest!, { done: await questDone(ctx, player._id, taskId), level, skillName: skillName(lifeSkillId) }) };
     if (refusal) throw new ConvexError(refusal);
+    const fromLogs = QUESTS_FROM_LOGS[taskId];
+    if (fromLogs && !questIsMet(fromLogs, await ticksOf(ctx, player._id, fromLogs.each.flat()), ROLLOVER)) throw new ConvexError("This comes by itself, once your days are there.");
 
     const now = Date.now();
     const moreXp = xp - (other?.xp ?? 0);
@@ -152,12 +212,14 @@ export const tick = mutation({
       await ctx.db.patch(player._id, { energy: player.energy + moreEnergy });
       await recordEnergy(ctx, player, { earned: moreEnergy });
       await ctx.db.patch(other._id, { taskId, xp, energy: other.energy + moreEnergy, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
+      await finishGoals(ctx, player._id, lifeSkillId, day, now);
       return other._id;
     }
     const period = periodOf(day, rhythm, ROLLOVER);
     const entryId = await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
     await ctx.db.patch(player._id, { energy: player.energy + energy });
     await recordEnergy(ctx, player, { earned: energy });
+    await finishGoals(ctx, player._id, lifeSkillId, day, now);
     return entryId;
   },
 });
@@ -166,16 +228,31 @@ export const tick = mutation({
 function removeRefusal(player: Doc<"players">, log: Doc<"activityLogs"> | null): string | null {
   if (!log) return "That entry does not exist.";
   if (log.playerId !== player._id) return "Only the player who ticked a task can remove it.";
-  return log.removedAt === undefined ? null : "You already removed this.";
+  if (log.removedAt !== undefined) return "You already removed this.";
+  return cameByItself(log) ? "This came by itself. Remove one of its days, and it goes too." : null;
+}
+
+/** The finished quests that the log no longer answers with yes once this entry is gone. */
+async function questsLostWith(ctx: QueryCtx, gone: Doc<"activityLogs">) {
+  const lost: Doc<"activityLogs">[] = [];
+  for (const [questId, fromLogs] of Object.entries(QUESTS_FROM_LOGS)) {
+    const counted = fromLogs.each.flat();
+    if (!counted.includes(gone.taskId)) continue;
+    const [finished] = await ticksOf(ctx, gone.playerId, [questId]);
+    if (!finished) continue;
+    const left = (await ticksOf(ctx, gone.playerId, counted)).filter((tick) => tick._id !== gone._id);
+    if (!questIsMet(fromLogs, left, ROLLOVER)) lost.push(finished);
+  }
+  return lost;
 }
 
 /**
- * What goes when an entry is removed: the weekly and monthly ticks that no longer have enough days without it, and
+ * What goes when an entry is removed: the goals that no longer have enough days without it, and
  * `inAll`, the entry with the XP of those added. They are all of the same skill, so it reads as one entry.
  */
 async function goesWith(ctx: QueryCtx, log: Doc<"activityLogs">) {
   const others = (await ticksAround(ctx, log.playerId, log.day)).filter((tick) => tick._id !== log._id);
-  const lost = ticksLostWith(log, others, TASKS, ROLLOVER);
+  const lost = [...ticksLostWith(log, others, TASKS, ROLLOVER), ...(await questsLostWith(ctx, log))];
   return { lost, inAll: { ...log, xp: lost.reduce((xp, tick) => xp + tick.xp, log.xp) } };
 }
 
@@ -193,8 +270,8 @@ export const removalEffects = query({
     const closure = await closureByRemoving(ctx, player, inAll);
     const locks = await creaturesLockedByRemoving(ctx, player, inAll);
     return {
-      /** The weekly and monthly tasks that go with it, because their days no longer add up. Left out when there are none. */
-      ...(lost.length ? { alsoRemoves: lost.map((tick) => ({ task: findTask(tick.taskId)!.label, xp: tick.xp })) } : {}),
+      /** The goals that go with it, because their days no longer add up. Left out when there are none. */
+      ...(lost.length ? { alsoRemoves: lost.map((tick) => ({ task: (findTask(tick.taskId) ?? findQuest(tick.taskId))!.label, xp: tick.xp })) } : {}),
       closes: closure && {
         region: closure.region.label,
         /** How long it stays closed, in milliseconds, from the moment the entry is removed. */
@@ -219,7 +296,7 @@ export const removalEffects = query({
 /**
  * Removes the player's own entry, however old it is (docs/design/honesty.md section 3). It takes back all the XP and
  * energy the entry gave. The row stays, so the feed can show it was removed and a dispute cannot be hidden.
- * Weekly and monthly ticks that no longer have enough days without it are removed with it.
+ * Goals that no longer have enough days without it are removed with it. They cannot be removed by themselves.
  * What a lost level switches off follows from the XP by itself. A player standing in a region that locks is moved out
  * and it stays closed to them for a day. Creatures from a region that locks leave the team.
  */
@@ -236,7 +313,7 @@ export const remove = mutation({
     const removedAt = Date.now();
     for (const tick of [log, ...lost]) {
       await ctx.db.patch(tick._id, { removedAt });
-      await dropPhoto(ctx, tick);
+      await dropPhotos(ctx, tick);
     }
     const skill = await skillRow(ctx, player._id, log.lifeSkillId);
     if (!skill) throw new Error("There is no record of the XP this task gave.");

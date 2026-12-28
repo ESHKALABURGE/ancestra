@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { BODY_PARTS, creatureSchema, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, creatureSchema, type BodyPart, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
 import {
   breedOffspring,
   mutationChance,
@@ -8,6 +8,7 @@ import {
   type Genes,
   type Parent,
 } from "../packages/game-rules/src/breeding/inheritance.ts";
+import { anyMutates, classChances, partChances } from "../packages/game-rules/src/breeding/chances.ts";
 import {
   breedRefusal,
   breedsLeft,
@@ -23,6 +24,7 @@ import {
   WANDERYN_CLASS_ID,
   type ClassAndPurity,
 } from "../packages/game-rules/src/creature/class-and-stats.ts";
+import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -31,11 +33,12 @@ import { classList, skillById, skillList } from "./theWorld";
 import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
-import { discover } from "./discovery";
+import { discover, knownTo } from "./discovery";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
+import { pictureLinks, skillLook, type SkillLook } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { rushHatchOn } from "./testingHelp";
+import { testingHelpOn } from "./testingHelp";
 import { lockedReason, requireUnlock, timesBelow, totalLevelOf, UNLOCKS, type LockedTime } from "./unlocks";
 
 // Breeding and hatching (card #58). The design is docs/design/breeding-ex.md; section numbers below point there.
@@ -74,13 +77,15 @@ function sentenceFor(refusal: BreedRefusal, energy: number): string {
   }
 }
 
+/** The name a player sees for a class, the Wanderyn included. */
+const classNameOf = (classId: string): string =>
+  classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === classId)?.name ?? classId);
+
 /** A creature's class and purity, worked out from its genes (D-22). Null when a gene's skill is not in the class list. */
 export function classOf(genes: Creature["genes"]): (ClassAndPurity & { className: string }) | null {
   if (BODY_PARTS.some((part) => skillById().get(genes[part].skillId)?.part !== part)) return null;
   const found = classAndPurity(genes, classList(), STARTING_CREATURE_STAT_SETTINGS);
-  const className =
-    found.classId === WANDERYN_CLASS_ID ? WANDERYN_NAME : (classList().find((c) => c.id === found.classId)?.name ?? found.classId);
-  return { ...found, className };
+  return { ...found, className: classNameOf(found.classId) };
 }
 
 /** A creature as the inheritance rule reads a parent. Null when its class cannot be worked out. */
@@ -287,7 +292,7 @@ export const nests = query({
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
       energyCost: BREEDING_ENERGY_COST,
-      rushHatch: rushHatchOn(),
+      rushHatch: testingHelpOn(),
       breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
@@ -305,7 +310,7 @@ export interface PairCheck {
   energyCost: number;
   /** How long the egg takes, in hours (3.4). Null unless both creatures are the player's own, different and readable. */
   hatchHours: number | null;
-  /** The one word for the mutation chance (3.2). The number is never sent. Null when `hatchHours` is. */
+  /** The one word for the mutation chance (3.2). The numbers are in `preview`. Null when `hatchHours` is. */
   mutationChance: MutationWord | null;
 }
 
@@ -328,6 +333,102 @@ export const pair = query({
       hatchHours: parents && hatchHoursFor(parents),
       mutationChance:
         parents && mutationWord(mutationChance(parents[0], parents[1], STARTING_INHERITANCE_SETTINGS), BREEDING_SETTINGS),
+    };
+  },
+});
+
+/** A skill as the preview shows it: what it is called and how it looks. */
+export interface PreviewSkill {
+  skillId: string;
+  name: string;
+  look: SkillLook;
+}
+
+/** What one part of the egg could get, before the player pays. */
+export interface PreviewPart {
+  part: BodyPart;
+  /** The skill of each parent, or the one they share. */
+  parents: (PreviewSkill & { from: "first" | "second" | "both"; percent: number })[];
+  /** What a mutation could bring that neither parent has. Null when there is nothing. */
+  other: {
+    percent: number;
+    /** Those of them the player has discovered. */
+    known: PreviewSkill[];
+    /**
+     * Whether the player has not discovered every skill there is of these classes for this part. It counts them all, as
+     * the skill book does, so it never tells that one of them is rare or out of reach.
+     */
+    undiscovered: boolean;
+  } | null;
+}
+
+export interface EggPreview {
+  parts: PreviewPart[];
+  /** How likely it is that a mutation changes at least one part. */
+  mutationPercent: number;
+  /** The classes it could be, the likeliest first, with the fewest and the most parts that would match. */
+  classes: { classId: string; className: string; percent: number; fewestParts: number; mostParts: number }[];
+}
+
+/** Shares that add up to 1 as whole percents that add up to `total`. The largest rests are rounded up. */
+export function wholePercents(shares: readonly number[], total = 100): number[] {
+  const sum = shares.reduce((all, share) => all + share, 0) || 1;
+  const exact = shares.map((share) => (share / sum) * total);
+  const whole = exact.map(Math.floor);
+  const missing = total - whole.reduce((all, one) => all + one, 0);
+  const byRest = exact.map((value, place) => ({ place, rest: value - whole[place]! })).sort((a, b) => b.rest - a.rest);
+  for (const { place } of byRest.slice(0, missing)) whole[place]! += 1;
+  return whole;
+}
+
+/**
+ * What an egg of these two could become. It only reads the parents, which the player can see, and never an egg.
+ * The chances are whole percents, which is as fine as a player can use. For two parents of one class they can still tell
+ * how many ordinary skills a mutation chooses from. They never tell anything about a rare one, because a mutation never
+ * brings one. Null when the two cannot be the parents of one egg.
+ */
+export const preview = query({
+  args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
+  handler: async (ctx, { firstId, secondId }): Promise<EggPreview | null> => {
+    const player = await findPlayer(ctx);
+    if (!player) return null;
+    const { parents } = await readPair(ctx, player, firstId, secondId);
+    if (!parents) return null;
+    const chances = partChances(...parents, skillList(), STARTING_INHERITANCE_SETTINGS);
+    const known = await knownTo(ctx, player);
+    const isKnown = (skillId: string) => !isHidden({ skillId, ex: false }, known) || !isHidden({ skillId, ex: true }, known);
+    const skillOf = (id: string) => skillById().get(id)!;
+    const shown = chances.flatMap(({ outcomes }) => outcomes.filter(({ from, skillId }) => from || isKnown(skillId)).map(({ skillId }) => skillOf(skillId)));
+    const links = await pictureLinks(player, shown, known);
+    const skill = (id: string): PreviewSkill => ({ skillId: id, name: skillOf(id).name, look: skillLook(skillOf(id), links) });
+
+    const parts = chances.map(({ part, outcomes }): PreviewPart => {
+      const own = outcomes.filter(({ from }) => from !== null);
+      const others = outcomes.filter(({ from }) => from === null);
+      const rest = others.reduce((sum, { chance }) => sum + chance, 0);
+      // Anything that can happen is at least 1%, so it never reads as impossible.
+      const percent = rest === 0 ? 0 : Math.max(1, Math.round(rest * 100));
+      const percents = wholePercents(own.map(({ chance }) => chance), 100 - percent);
+      const kinds = new Set(own.map(({ skillId }) => skillOf(skillId).classId));
+      return {
+        part,
+        parents: own.map(({ skillId, from }, place) => ({ ...skill(skillId), from: from!, percent: percents[place]! })),
+        other:
+          percent === 0
+            ? null
+            : {
+                percent,
+                known: others.filter(({ skillId }) => isKnown(skillId)).map(({ skillId }) => skill(skillId)),
+                undiscovered: skillList().some((one) => one.part === part && kinds.has(one.classId) && !isKnown(one.id)),
+              },
+      };
+    });
+    const classes = classChances(...parents, classList(), STARTING_CREATURE_STAT_SETTINGS);
+    const classPercents = wholePercents(classes.map(({ chance }) => chance));
+    return {
+      parts,
+      mutationPercent: Math.round(anyMutates(chances) * 100),
+      classes: classes.map(({ classId, fewestParts, mostParts }, place) => ({ classId, className: classNameOf(classId), percent: classPercents[place]!, fewestParts, mostParts })),
     };
   },
 });
@@ -376,13 +477,13 @@ export const start = mutation({
 });
 
 /**
- * For testing, and only while `rushHatchOn` says so: one of the player's own eggs is ready now, at no cost. It is then
+ * For testing, and only while `testingHelpOn` says so: one of the player's own eggs is ready now, at no cost. It is then
  * collected like any other, so what hatches was still rolled when breeding started. An egg that is paused stays paused.
  */
 export const rushHatch = mutation({
   args: { eggId: v.id("eggs") },
   handler: async (ctx, { eggId }): Promise<void> => {
-    if (!rushHatchOn()) throw new ConvexError(NO_RUSH);
+    if (!testingHelpOn()) throw new ConvexError(NO_RUSH);
     const player = await playerForChange(ctx);
     const egg = await ctx.db.get(eggId);
     if (!egg || egg.ownerId !== player._id) throw new ConvexError(NO_SUCH_EGG);

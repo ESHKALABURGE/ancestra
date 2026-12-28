@@ -16,6 +16,7 @@ import { pickWildMove, WILD_STYLES } from "../packages/game-rules/src/battle/wil
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
+import { wildFightSeed } from "./wildGroup";
 import { findMap, START_MAP } from "../packages/game-rules/src/worldMap.ts";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -225,7 +226,16 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     kind: "wild",
     canStart: true,
     runAway: { offered: true, energy: 2 },
-    alone: true,
+    // The wild creature that stands there: its class and how its parts look. No skill, number, style or EX version.
+    wild: [
+      {
+        id: "wild-1",
+        classId: "placeholder-red",
+        className: "Placeholder Red",
+        // A part whose skill the player knows, from a creature of their own, also says which picture it is.
+        parts: BODY_PARTS.map((part) => ({ part, classId: "placeholder-red", rare: false, ...(["crown", "tail"].includes(part) && { artAssetKey: `placeholder-red-${part}-1` }) })),
+      },
+    ],
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
@@ -406,7 +416,68 @@ test("starting twice makes one battle and one wild group", async () => {
   expect(battles[0].wild).toEqual(first.wild);
 });
 
-test("a wild creature carries a rare skill only for a player with the level, read once when the battle starts", async () => {
+/** What stands there before the fight, and what a battle then began with, put the same way. */
+const looksOf = (wild: readonly { id: string; genes: Genes }[]) =>
+  wild.map(({ id, genes: its }) => ({ id, parts: BODY_PARTS.map((part) => TEST_CLASSES.flatMap(({ skills }) => skills).find((skill) => skill.id === its[part].skillId)!).map(({ part, classId, rare }) => ({ part, classId, rare })) }));
+
+test("the wild creatures a player sees before the fight are the ones they fight, however often they look", async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const fight = await inAFight({ seed });
+    const look = () => fight.person.query(api.battles.view, {});
+    const seen = await look();
+    expect(await look()).toEqual(seen);
+    expect(await fight.battles()).toEqual([]);
+    await fight.person.mutation(api.battles.start, {});
+    const { wild } = await fight.saved();
+    expect(seen).toMatchObject({ wild: looksOf(wild) });
+  }
+});
+
+test("reaching the level for rare creatures, or losing it, never changes the creatures that already stand there", async () => {
+  const RARE = "placeholder-blue-eyes-3";
+  const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
+  const { level } = UNLOCKS["rare-creatures"];
+  let dice = 1;
+  while (!makeWildGroup(table, TEST_CLASSES, STARTING_WILD_GROUP_SETTINGS, seededRandom(dice)).some(({ genes }) => genes.eyes.skillId === RARE)) dice += 1;
+  for (const [atFirst, later, rare] of [
+    [level - 1, level, false],
+    [level, level - 1, true],
+  ] as const) {
+    const fight = await inAFight();
+    // Met the real way, with these dice: the seed itself says whether rare creatures were open.
+    await fight.t.run((ctx) => ctx.db.delete(fight.encounterId));
+    await setTotalLevel(fight.t, fight.name, atFirst);
+    await fight.t.run(async (ctx) => {
+      const { _id, position } = await ctx.db.query("players").collect().then((all) => all.find(({ displayName }) => displayName === fight.name)!);
+      vi.spyOn(Math, "random").mockReturnValue(dice / 2 ** 32);
+      await ctx.db.insert("encounters", {
+        playerId: _id, kind: "wild", encounterRef: TEST_TABLE_IDS.fromAStep, position: { ...position, map: { x: 0, y: 1 } },
+        teamIds: fight.creatureIds, seed: wildFightSeed(atFirst >= level), startedAt: Date.now(),
+      });
+      vi.restoreAllMocks();
+    });
+    const seen = await fight.person.query(api.battles.view, {});
+    await setTotalLevel(fight.t, fight.name, later);
+    expect(await fight.person.query(api.battles.view, {})).toEqual(seen);
+    await fight.person.mutation(api.battles.start, {});
+    const [{ wild }] = await fight.battles();
+    expect(seen).toMatchObject({ wild: looksOf(wild) });
+    expect(wild.some(({ genes }) => genes.eyes.skillId === RARE)).toBe(rare);
+  }
+});
+
+test("a step into a fight settles whether rare creatures were open to the player", async () => {
+  const { level } = UNLOCKS["rare-creatures"];
+  const t = emptyGame();
+  const fight = await inAFight({}, t);
+  expect(Math.floor((await fight.fight()).seed / 2 ** 32)).toBe(1);
+  await fight.t.run((ctx) => ctx.db.delete(fight.encounterId));
+  await setTotalLevel(t, fight.name, level);
+  const next = await stepIntoAFight(t, fight.person, fight.name);
+  expect(Math.floor((await t.run((ctx) => ctx.db.get(next)))!.seed / 2 ** 32)).toBe(2);
+});
+
+test("a fight from before the seed said it reads the level when its battle starts, and never again", async () => {
   const RARE = "placeholder-blue-eyes-3";
   const table = TEST_ENCOUNTER_TABLES.find((one) => one.id === TEST_TABLE_IDS.fromAStep)!;
   const groupOf = (seed: number, rareSkillChance = STARTING_WILD_GROUP_SETTINGS.rareSkillChance) =>
@@ -443,7 +514,7 @@ test("on the first map a wild group is always one creature, and one map further 
     await fight.person.mutation(api.battles.start, {});
     const [battle] = await fight.t.run((ctx) => ctx.db.query("battles").collect());
     // What the screen is told before the battle starts is what stands there after it.
-    expect(told).toMatchObject({ alone: battle.wild.length === 1 });
+    expect(told).toMatchObject({ wild: battle.wild.map(({ id }) => ({ id })) });
     return battle.wild.length;
   };
   expect(await wildOn(START_MAP.map)).toBe(1);
@@ -611,6 +682,17 @@ test("no fight is ever won without playing it: not one with nothing real to figh
   await expect(real.person.mutation(api.fights.fight, {})).rejects.toThrow(refusal);
   expect((await real.fight()).outcome).toBeUndefined();
   expect((await real.view()).status).toBe("going");
+});
+
+test("two tabs that play the same turn play it once: the second move does not count for the turn after it", async () => {
+  const fight = await inAFight({ table: TEST_TABLE_IDS.threeHunters });
+  await fight.person.mutation(api.battles.start, {});
+  const view = await fight.view();
+  const chosen = { skillId: "rest", seen: view!.status === "going" ? view!.eventCount : -1 };
+  await fight.person.mutation(api.battles.move, chosen);
+  const once = await fight.saved();
+  await expect(fight.person.mutation(api.battles.move, chosen)).rejects.toThrow("That turn is over already.");
+  expect(await fight.saved()).toEqual(once);
 });
 
 test("running away from a battle in progress leaves nothing to play", async () => {

@@ -2,15 +2,17 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../../convex/_generated/api";
+import { FIGHT_OPENING_MS } from "../../../../../packages/game-rules/src/battle/opening.ts";
 import { BattleScreen, type FightView } from "../../screens/BattleScreen";
+import { FIGHT_PACE } from "../../screens/fightPlayback";
 import { Arena, Hand, type ArenaProps } from "../../screens/FightStage";
 import { CaptureStep } from "../../screens/CaptureStep";
 import { ChallengeCall } from "../../screens/ChallengeCall";
 import { LookSwitch } from "../../screens/LookSwitch";
 import type { CaptureView } from "../../screens/captureWords";
-import { Game } from "../../screens/Game";
+import { Game, loadEveryPage } from "../../screens/Game";
 import { PvpMatch } from "../../screens/PvpMatch";
 import {
   LASH,
@@ -28,6 +30,7 @@ import {
   offer,
 } from "../../screens/pvpTestKit";
 import { WorldScreen } from "../../screens/WorldScreen";
+import { TOO_SOON } from "../../screens/useSettled";
 import {
   SkillCard,
   SoundToggleButton,
@@ -313,6 +316,7 @@ class MockBuffer {
 
 class MockBufferSourceNode extends MockNode {
   buffer: MockBuffer | null = null;
+  readonly playbackRate = new MockAudioParam(1);
   loop = false;
   startedAt: number | null = null;
   stoppedAt: number | null = null;
@@ -389,6 +393,7 @@ class MockAudioContext {
 function createFakeWindow() {
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   return {
+    history: { state: null, pushState() {}, replaceState() {} },
     addEventListener(type: string, listener: (...args: unknown[]) => void) {
       let set = listeners.get(type);
       if (!set) {
@@ -615,8 +620,9 @@ function makeCaptureView(caught?: boolean): CaptureView {
               },
         choices:
           caught === undefined
-            ? [{ boosts: 0, hint: "Fair", energy: 0, canPay: true }]
+            ? [{ boosts: 0, hint: "Fair", energy: 15, canPay: true }]
             : null,
+        price: caught === undefined ? { energy: 15, newSkills: 3, unknownSkills: 2, rareSkills: 0 } : null,
       },
     ],
   };
@@ -628,6 +634,9 @@ let mockWalkHere: Here | undefined;
 let mockCaptureView: CaptureView | null | undefined;
 let mockMoveFn: ReturnType<typeof vi.fn>;
 let mockMutationFn: ReturnType<typeof vi.fn>;
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   mockChallenges = null;
@@ -644,7 +653,8 @@ beforeEach(() => {
   mockWalkHere = makeHere("Wakeshore", { x: 1, y: 1 });
   mockCaptureView = makeCaptureView();
   mockMoveFn = vi.fn().mockResolvedValue(undefined);
-  mockMutationFn = vi.fn().mockResolvedValue(undefined);
+  // The answer to a try to catch a creature. Nothing else here reads one.
+  mockMutationFn = vi.fn().mockResolvedValue({ caught: true });
 
   vi.mocked(useConvexAuth).mockReturnValue({
     isLoading: false,
@@ -1044,7 +1054,7 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     look.unmount();
   });
 
-  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", () => {
+  test("a challenge is heard once for each offer, not on PvP, and not again from page to page or while it counts down", async () => {
     vi.useFakeTimers({ now: NOW });
     (globalThis as { window?: unknown }).window = createFakeWindow();
     setAudioContext(MockAudioContext);
@@ -1052,38 +1062,40 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const onView = vi.fn();
     const call = mountComponent<{ screen: string }>(({ screen }) => ChallengeCall({ quiet: screen === "pvp", onView }), { screen: "tasks" });
     /** Shows a page, and says whether the call stands there and whether it was heard. */
-    const show = (screen: string) => {
+    const show = async (screen: string) => {
       const before = ctx.oscillators.length;
       const alert = call.render({ screen }) as ReactElement<{ onGo: () => void; onDismiss: () => void }> | null;
+      // The sound is a piece of code of its own, fetched when a call comes.
+      await vi.dynamicImportSettled();
       return { alert, heard: ctx.oscillators.length > before };
     };
 
-    expect(show("tasks")).toEqual({ alert: null, heard: false });
+    expect(await show("tasks")).toEqual({ alert: null, heard: false });
     mockChallenges = challenges({ incoming: offer() });
-    expect(show("pvp")).toEqual({ alert: null, heard: false });
-    expect(show("tasks").heard).toBe(true);
+    expect(await show("pvp")).toEqual({ alert: null, heard: false });
+    expect((await show("tasks")).heard).toBe(true);
     vi.advanceTimersByTime(3 * SECOND);
-    expect(show("tasks").heard).toBe(false);
-    const onHome = show("home");
+    expect((await show("tasks")).heard).toBe(false);
+    const onHome = await show("home");
     expect(onHome.heard).toBe(false);
 
     onHome.alert!.props.onGo();
     expect(onView).toHaveBeenCalledOnce();
     onHome.alert!.props.onDismiss();
-    expect(show("home")).toEqual({ alert: null, heard: false });
+    expect(await show("home")).toEqual({ alert: null, heard: false });
 
     mockChallenges = challenges({ incoming: offer({ wager: 5, answerBy: NOW + 60 * SECOND }) });
-    const again = show("home");
+    const again = await show("home");
     expect(again.alert).not.toBeNull();
     expect(again.heard).toBe(true);
 
     // Accepted: the pick that is theirs is heard once, also when they made the call small.
     mockChallenges = challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null, acceptedAt: NOW }) });
     mockDraft = draftGoing();
-    const pick = show("home");
+    const pick = await show("home");
     expect(pick.heard).toBe(true);
     pick.alert!.props.onDismiss();
-    const small = show("home");
+    const small = await show("home");
     expect(small.alert).not.toBeNull();
     expect(small.heard).toBe(false);
     call.unmount();
@@ -1108,8 +1120,12 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(getActiveAmbientScene()).toBe("cinderback");
     const oscAfterNotStarted = ctx.oscillators.length;
 
-    // 2. Entering going state fires heroic your-turn start fifth (C5 -> G5) once
+    // 2. The fight opens with who goes first, and nothing says yet that it is their turn
     const goingView = makeBattleGoing();
+    battle.render({ view: goingView });
+    expect(ctx.oscillators.length).toBe(oscAfterNotStarted);
+    // Once it has opened, the heroic your-turn start fifth (C5 -> G5) fires once
+    vi.advanceTimersByTime(FIGHT_OPENING_MS);
     const goingTree = battle.render({ view: goingView });
     const turnStartFreqs = ctx.oscillators
       .slice(oscAfterNotStarted)
@@ -1149,15 +1165,20 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     expect(lockFreqs).toContain(659);
     expect(lockFreqs).toContain(988);
 
-    // 5. Wild skillUsed event plays wild elemental cast foley on the to-left cast beat
+    // 5. A wild creature's move is heard, wind-up and hit, in the render that puts it on the stage
     const afterWildTurn = makeBattleGoing({
       turn: null, // so that no turn cue is among what is heard
       eventCount: 1,
       events: [{ type: "skillUsed", byId: "w1", skillId: "dew-drops", targetId: "p1", ex: false }],
     });
-    const oscBeforeWildFx = ctx.oscillators.length;
-    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage in the same render, with its sound
-    expect(ctx.oscillators.length).toBeGreaterThan(oscBeforeWildFx);
+    const soundsBeforeWildFx = ctx.bufferSources.length;
+    battle.render({ view: afterWildTurn }); // First it is announced, without a sound
+    expect(ctx.bufferSources.length).toBe(soundsBeforeWildFx);
+    vi.advanceTimersByTime(FIGHT_PACE.announce);
+    const castTree = battle.render({ view: afterWildTurn }); // The move is on the stage, with its sounds
+    const cast = ctx.bufferSources.slice(soundsBeforeWildFx).map(({ startedAt }) => startedAt!);
+    expect(cast.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...cast)).toBeLessThan(Math.max(...cast));
 
     // 6. Victory plays sunlit C5-E5-G5-C6 fanfare ONCE
     const oscBeforeWin = ctx.oscillators.length;
@@ -1206,14 +1227,14 @@ describe("BattleScreen and CaptureStep procedural audio wiring (#527)", () => {
     const tryBtn = findElement(
       openTree,
       (el) =>
-        typeof (el.props as { "aria-label"?: string })["aria-label"] === "string" &&
-        (el.props as { "aria-label": string })["aria-label"].includes("Try to capture"),
+        typeof (el.props as { spokenName?: string }).spokenName === "string" &&
+        (el.props as { spokenName: string }).spokenName.includes("Try to capture"),
     );
     expect(tryBtn).toBeDefined();
 
-    // Pressing capture triggers mystical ritual bloom (D5 -> A5 -> F#5)
+    // Saying yes to a try triggers mystical ritual bloom (D5 -> A5 -> F#5)
     const beforePulse = ctx.oscillators.length;
-    (tryBtn!.props as { onClick: () => void }).onClick();
+    (tryBtn!.props as { onConfirm: () => void }).onConfirm();
     const pulseFreqs = ctx.oscillators
       .slice(beforePulse)
       .map((o) => Math.round(o.frequency.calls[0]?.value ?? 0));
@@ -1373,6 +1394,8 @@ describe("PvpMatch procedural audio wiring (#527)", () => {
     // 5. Inspecting opponent fighter fires velvety mystery inspect chime
     const arena = findElement(matchTree, (el) => el.type === Arena)!.props as ArenaProps;
     expect(arena.creatures.find(({ id }) => id === "b1")?.side).toBe("wild");
+    // Not in the same moment as the turn before: that press would be the second half of a double tap.
+    vi.advanceTimersByTime(TOO_SOON);
     const beforeOppInspect = ctx.oscillators.length;
     arena.onFighter("b1");
     const oppInspectFreqs = ctx.oscillators

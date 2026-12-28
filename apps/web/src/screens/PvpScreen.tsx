@@ -9,6 +9,7 @@ import { PvpLobby } from "./PvpLobby";
 import { PvpMatch } from "./PvpMatch";
 import { PvpPages, type PvpPage } from "./PvpPages";
 import type { Challenges, DraftView, MatchView } from "./pvpWords";
+import { VisitMap } from "./SkillMapScreen";
 import { useClock } from "./useSending";
 
 // The PvP destination (cards #130, #131, screens 9 and 6 in docs/design/screens.md, docs/design/pvp.md sections 1 and 2).
@@ -65,6 +66,9 @@ export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   const match = useQuery(api.matches.view, {});
   const closed = closedEndings.useIds();
   const [page, setPage] = useState<PvpPage>(startOn);
+  // Whose record was open last, and whether their skill map is open over it.
+  const [lookedAt, setLookedAt] = useState<string | null>(null);
+  const [onMap, setOnMap] = useState(false);
   const now = useClock();
 
   const at = pvpStep({ challenges, draft, match }, closed);
@@ -73,22 +77,48 @@ export function PvpScreen({ startOn = "challenges" }: { startOn?: PvpPage }) {
   useLayoutEffect(() => {
     if (shown) watchedEndings.add(shown);
   }, [shown]);
+  // After a match of the tournament the next one is what the player looks for, however they came to this one.
+  const tournament = useQuery(api.tournaments.current, shown ? {} : "skip");
+  const ofTournament = shown !== null && Boolean(tournament?.fixtures.some(({ draftId, matchId }) => draftId === shown || matchId === shown));
   if (at.step === "loading") return <Loading />;
-  if (at.step === "draft") {
+  if (at.step === "draft" || at.step === "match") {
     const { closes } = at;
-    return <PvpDraft view={at.draft} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
-  }
-  if (at.step === "match") {
-    const { closes } = at;
-    return <PvpMatch view={at.match} now={now} onLeave={closes === null ? undefined : () => closedEndings.add(closes)} />;
+    const leave = closes === null ? undefined : () => {
+      if (ofTournament) setPage("tournament");
+      closedEndings.add(closes);
+    };
+    const back = { now, onLeave: leave, backTo: ofTournament ? "Back to the tournament" : undefined };
+    return at.step === "draft" ? <PvpDraft view={at.draft} {...back} /> : <PvpMatch view={at.match} {...back} />;
   }
   return (
     <>
-      <PvpPages page={page} onPage={setPage} now={now}>
-        <PvpLobby challenges={at.challenges} now={now} />
-      </PvpPages>
-      {/* A draft or a match takes the whole page by itself. An offer is on the first tab only, so the others call. */}
-      <ChallengeCall quiet={page === "challenges"} onView={() => setPage("challenges")} />
+      {onMap && lookedAt ? (
+        <VisitMap playerId={lookedAt} onLeave={() => setOnMap(false)} />
+      ) : (
+        <PvpPages
+          page={page}
+          onPage={(to) => {
+            setPage(to);
+            setLookedAt(null);
+          }}
+          now={now}
+          lookedAt={lookedAt}
+          onMap={(playerId) => {
+            setLookedAt(playerId);
+            setOnMap(true);
+          }}
+        >
+          <PvpLobby challenges={at.challenges} now={now} />
+        </PvpPages>
+      )}
+      {/* A draft or a match takes the whole page by itself. An offer or a waiting opponent is on one tab only, so the others call. */}
+      <ChallengeCall
+        on={onMap ? undefined : page}
+        onView={(to) => {
+          setOnMap(false);
+          setPage(to);
+        }}
+      />
     </>
   );
 }

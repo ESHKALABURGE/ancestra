@@ -191,9 +191,9 @@ test("the fight is over on the screen only once nothing is left to play", () => 
   expect(renderToStaticMarkup(<Probe first={null} />)).toBe("<p>over</p>");
 });
 
-test("the flash, the push, the number and the shake all wait for the same moment", () => {
+test("the flash, the number and the shake all wait for the same moment, and the push of the creature too (fightMoves.test.ts)", () => {
   expect(kitCss).toMatch(/\.anc-creature--anim-hit \{ animation: anc-creature-hit 200ms steps\(4, end\) var\(--anc-hit-delay, 0ms\) 1; \}/);
-  for (const name of ["anc-hit-recoil-right", "anc-hit-recoil-left", "anc-arena-shake-med", "anc-float-pop"]) {
+  for (const name of ["anc-arena-shake-med", "anc-float-pop"]) {
     expect(kitCss, name).toMatch(new RegExp(`animation: ${name} [^;]*var\\(--anc-hit-delay`));
   }
 });

@@ -273,14 +273,18 @@ async function fightAndWatch(setUp: FightSetUp) {
   const knownBefore = setUp.knownBefore ?? [];
   const own = fight.team.flatMap((genes, index) => heldIn(fight.creatureIds[index], true, genes));
 
-  // Before the battle starts there is no wild creature yet, and nothing of one may be sent.
   const before = await everythingABrowserCanAsk(fight, 0);
   expect(before[0]).toMatchObject({ status: "notStarted" });
-  checkWhatWasSent(before, knownNow(fight, knownBefore, []), own, null);
 
   const started = await fight.person.mutation(api.battles.start, {});
   const wild = (await fight.saved())!.wild;
   const holders = [...own, ...wild.flatMap((creature) => heldIn(creature.id, false, creature.genes))];
+  // Before the battle started the same wild creatures stood there, and nothing was sent of a skill that is a "?" in it.
+  checkWhatWasSent(before, knownNow(fight, knownBefore, []), holders, null);
+  // Not even one the player knows is sent as a card there: only the name of its picture, as in the collection.
+  for (const { parts } of (before[0] as { wild: { parts: object[] }[] }).wild) {
+    for (const part of parts) expect(["artAssetKey", "classId", "part", "rare"]).toEqual(expect.arrayContaining(Object.keys(part)));
+  }
   const wildVersions = new Set(holders.filter((held) => !held.own).map((held) => keyOf({ skillId: held.skill.id, ex: held.ex })));
 
   let list = (await fight.player()).discovered;
@@ -535,7 +539,7 @@ test("the capture step and the collection send no skill of a wild creature: only
   expect(result).toBe("win");
   const saved = (await fight.saved())!;
   const capture = (await fight.person.query(api.capture.view, { encounterId: fight.encounterId }))!;
-  expect(capture.creatures.map((creature) => Object.keys(creature).sort())).toEqual([["attempt", "choices", "classId", "className", "id"]]);
+  expect(capture.creatures.map((creature) => Object.keys(creature).sort())).toEqual([["attempt", "choices", "classId", "className", "id", "price"]]);
   expect(capture.creatures[0]).toMatchObject({ id: "wild-1", classId: "test-veil", className: "Test Veil" });
   // Nothing of the wild creature's skills is in it, used or not, and nothing the player has not discovered is anywhere else.
   for (const skill of VEIL_SKILLS) {

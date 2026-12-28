@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PatchNote, PatchNoteKind } from "../../../../packages/contracts/src/index.ts";
-import { Button, type ButtonProps } from "../ui-kit";
+import { Button, type ButtonProps, picture } from "../ui-kit";
 import { Chevron } from "../ui-kit/Chevron";
 import { useUntoldEndings } from "./EndedFights";
 import { Over } from "./Over";
@@ -14,7 +14,7 @@ const KIND_WORDS: Record<PatchNoteKind, string> = { new: "New", better: "Better"
 
 /** A picture of a note. It says nothing: the words stand next to it. */
 function Picture({ of }: { of: string }) {
-  return of.startsWith("skill/") ? <SkillPicture id={of.slice("skill/".length)} /> : <img src={of} alt="" draggable={false} />;
+  return of.startsWith("skill/") ? <SkillPicture id={of.slice("skill/".length)} /> : <img src={picture(of)} alt="" draggable={false} />;
 }
 
 function Note({ note: { kind, title, text, picture } }: { note: PatchNote }) {

@@ -23,6 +23,8 @@ export interface NotificationView {
   size?: number;
   /** Challenge: the energy wager on the table. */
   wager?: number;
+  /** Challenge: this player sent it, and the other one answered with another wager. */
+  counter?: boolean;
   /** When it happened, in milliseconds since 1970, from the server. */
   at: number;
   /** Whether this player has not seen it yet, from the server. */
@@ -74,7 +76,7 @@ export function formatAgo(at: number | undefined, now: number | undefined): stri
 }
 
 /** One plain sentence saying what happened. */
-export function notificationHeadline(item: Pick<NotificationView, "kind" | "who" | "task" | "size">): string {
+export function notificationHeadline(item: Pick<NotificationView, "kind" | "who" | "task" | "size" | "counter">): string {
   const who = item.who.trim() || "Someone";
   const task = item.task?.trim();
   switch (item.kind) {
@@ -83,6 +85,7 @@ export function notificationHeadline(item: Pick<NotificationView, "kind" | "who"
     case "reply":
       return task ? `${who} replied to your objection on ${task}` : `${who} replied to your objection`;
     case "challenge": {
+      if (item.counter) return `${who} wants another wager`;
       const size = formatTeamSize(item.size);
       return size ? `${who} challenged you to a ${size}` : `${who} challenged you`;
     }
@@ -152,6 +155,8 @@ export interface NotificationsPaneProps {
   /** Shows a close button (used by the drawer). */
   onClose?: () => void;
   title?: ReactNode;
+  /** What stands under the list. */
+  children?: ReactNode;
   className?: string;
 }
 
@@ -163,6 +168,7 @@ export function NotificationsPane({
   onMarkAllRead,
   onClose,
   title = "Notifications",
+  children,
   className,
 }: NotificationsPaneProps) {
   const titleId = useId();
@@ -201,6 +207,7 @@ export function NotificationsPane({
           ))}
         </ul>
       )}
+      {children && <footer className="anc-notifs__foot">{children}</footer>}
     </section>
   );
 }

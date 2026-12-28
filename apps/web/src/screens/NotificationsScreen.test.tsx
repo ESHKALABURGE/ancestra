@@ -1,12 +1,15 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import type { NotificationView } from "../ui-kit";
 import type { FeedEntry } from "./FeedScreen";
-import { Game } from "./Game";
+import { Game, loadEveryPage } from "./Game";
+import { notificationsFromChallenges } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
+import { challenges, NOW as OFFERED, offer, SECOND } from "./pvpTestKit";
+import type { Challenges } from "./pvpWords";
 
 vi.mock("convex/react", () => ({
   useConvexAuth: vi.fn(),
@@ -104,19 +107,25 @@ const LIVE_FEED: NonNullable<Feed> = [
 
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-const serverSays = (feed: Feed | undefined) =>
+const serverSays = (feed: Feed | undefined, open: Challenges | null = null) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
     if (name === "feed:latest") return feed;
-    if (name === "challenges:mine") return null;
+    if (name === "challenges:mine") return open;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return { lifeSkills: [], tasks: [] };
     if (name === "creatures:list") return [];
+    if (name === "tournaments:current") return null;
     if (name === "unlocks:list") return { total: 19, unlocks: [] };
+    if (name === "walk:worldMap") return null;
+    if (name === "walk:here") return null;
     throw new Error(`Unexpected query in NotificationsScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   const storage = new Map<string, string>();
@@ -176,5 +185,29 @@ describe("Notifications as a page and over a page (#124, D-13, D-48)", () => {
     expect(read(mainHtml)).not.toContain("\u2014");
     const drawerDialog = drawerHtml.match(/<div class="anc-drawer"[\s\S]*$/)?.[0] ?? "";
     expect(read(drawerDialog)).not.toContain("\u2014");
+  });
+
+  test("an open challenge is in the bell, so the bell never says there is nothing new while one waits", () => {
+    serverSays([], challenges({ incoming: offer({ answerBy: Date.now() + 40 * SECOND }) }));
+    const html = renderToStaticMarkup(<Game initialNotificationsOpen />);
+    expect(read(html)).toContain("Bea challenged you to a 3v3");
+    expect(read(html)).toContain("Wager 10 Energy");
+    expect(read(html)).not.toContain("Nothing new.");
+    expect(html).toContain("Notifications, 1 unread");
+  });
+
+  test("a challenge is in the bell only while this player can answer it", () => {
+    const listed = (open: Challenges | null | undefined, now = OFFERED, readIds: string[] = []) => notificationsFromChallenges(open, now, readIds);
+    const [waiting] = listed(challenges({ incoming: offer() }));
+    expect(waiting).toMatchObject({ kind: "challenge", who: "Bea", size: 3, wager: 10, unread: true });
+    expect(listed(challenges({ incoming: offer() }), OFFERED, [waiting.id])[0].unread).toBe(false);
+    expect(listed(challenges({ incoming: offer() }), OFFERED + 42 * SECOND)).toEqual([]);
+    expect(listed(challenges({ incoming: offer({ yourTurn: false }) }))).toEqual([]);
+    expect(listed(challenges({ outgoing: offer({ state: "accepted", yourTurn: false, answerBy: null }) }))).toEqual([]);
+    for (const none of [null, undefined, challenges()]) expect(listed(none)).toEqual([]);
+    // Another wager for a challenge this player sent themselves.
+    const counter = listed(challenges({ outgoing: offer({ answerBy: OFFERED + 60 * SECOND }) }));
+    expect(read(renderToStaticMarkup(<NotificationsScreen items={counter} now={OFFERED} />))).toContain("Bea wants another wager");
+    expect(counter[0].id).not.toBe(waiting.id);
   });
 });

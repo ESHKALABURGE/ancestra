@@ -6,6 +6,10 @@
 // move lands and may give mana to others. Rest is a move that only gives mana.
 //
 // A burn does its damage as a turn begins. It gets a number of its own there, apart from the hit that started it.
+//
+// A move of the other side is announced first: who acts, with which card and on whom. The sign does not wait until the
+// effect of the blow before it is gone, so there is as much time to read and less to wait. And nothing at all is played
+// while the fight still opens (`opening`): everybody stands there as they arrived.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STARTING_BATTLE_SETTINGS } from "../../../../packages/game-rules/src/battle/settings.ts";
 import type { BattleEvent } from "../../../../packages/game-rules/src/battle/state.ts";
@@ -14,9 +18,19 @@ import type { BattleEvent } from "../../../../packages/game-rules/src/battle/sta
 export const FIGHT_PACE = {
   /** A creature gains its mana, and then its move starts. */
   gain: 420,
+  /** The same for the other side, with the time to read what is coming. */
+  announce: 850,
+  /** After a blow, when a move of the other side comes next: its sign is up this long after the hit, while the effect fades. */
+  tellAhead: 450,
   /** A creature rests. */
   rest: 900,
 };
+
+/**
+ * How long the sign of a move is still up before the move starts, when it has been there for `told` milliseconds already.
+ * What was read is not waited for again, but the mana that is gained is still seen.
+ */
+export const signLasts = (told?: number): number => (told === undefined ? FIGHT_PACE.announce : Math.max(FIGHT_PACE.gain, FIGHT_PACE.announce - told));
 
 /** What playing needs to know of a move: which one it is, who it touches, and when it lands. */
 export interface PlayedBeat {
@@ -68,9 +82,14 @@ export interface PlayStep<Beat> {
   key: number;
   /** Nothing for Rest: no blow flies. */
   beat: Beat | null;
+  /** Who rests, when it is that. */
+  restsId?: string;
   before: Healths;
   hit: Healths;
   mana: ManaStep;
+  /** Who makes the move, and whether it is announced before it starts. */
+  byId?: string;
+  announced?: boolean;
 }
 
 /** A gain to show, once. A new one of the same creature has another key. */
@@ -250,7 +269,7 @@ const begin = <Beat, Creature>(play: Play<Beat, Creature>): Play<Beat, Creature>
   if (!step) return { ...manaChanges(play, play.after), after: NO_MANA, started: false, landed: false };
   const begun = manaChanges({ ...play, started: false, landed: false, health: { ...play.health, ...step.before } }, step.mana.before);
   // With nothing gained and nothing burned there is nothing to wait for.
-  return begun.lastGain === play.lastGain ? moveStarts(begun) : begun;
+  return begun.lastGain === play.lastGain && !step.announced ? moveStarts(begun) : begun;
 };
 
 /** The move starts, and is paid for. Rest gives its mana at the same moment. */
@@ -311,6 +330,15 @@ export function creaturesInPlay<Creature extends Playable>(creatures: readonly C
   });
 }
 
+/** The creatures as they arrive: nobody has moved, been hit or gained anything. */
+const asTheyArrive = <Creature extends Playable>(creatures: readonly Creature[]): readonly Creature[] =>
+  creatures.map((creature) => ({ ...creature, health: creature.fullHealth, mana: STARTING_BATTLE_SETTINGS.mana.start, defeated: false, effects: [] }));
+
+const moverOf = (event: { type: string }): string | undefined => {
+  if ("byId" in event && typeof event.byId === "string") return event.byId;
+  return "creatureId" in event && typeof event.creatureId === "string" ? event.creatureId : undefined;
+};
+
 const prefersStillness = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -326,6 +354,8 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   turnId,
   beatsOf,
   first,
+  opening = false,
+  announces,
 }: {
   fightId: string | null;
   eventCount: number;
@@ -335,9 +365,15 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   turnId: string | null;
   beatsOf: (fresh: Event[], nextKey: () => number) => Beat[];
   first: Beat | null;
+  /** The fight still opens. What has happened in it already is played as soon as that is over. */
+  opening?: boolean;
+  /** Whether the moves of this creature are announced. */
+  announces?: (creatureId: string) => boolean;
 }) {
+  /** A fight as it is met, or, while it opens, one in which nothing has happened yet. */
+  const fresh = (): Play<Beat, Creature> => (opening ? nothingToPlay(fightId, 0, [], null) : nothingToPlay(fightId, eventCount, creatures, turnId));
   const [play, setPlay] = useState<Play<Beat, Creature>>(() => ({
-    ...nothingToPlay<Beat, Creature>(fightId, eventCount, creatures, turnId),
+    ...fresh(),
     ...(first && { steps: [{ key: first.key, beat: first, before: {}, hit: {}, mana: NO_MANA_STEP }], started: true }),
   }));
   const shownLast = useRef<readonly Creature[]>(creatures);
@@ -345,18 +381,22 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
   // Worked out while rendering, not after it: otherwise the end of a move would be seen for a moment before it begins.
   let now = play;
   if (play.fightId !== null && play.fightId !== fightId) {
-    now = nothingToPlay(fightId, eventCount, creatures, turnId);
+    now = fresh();
     setPlay(now);
+  } else if (opening) {
+    // It waits.
   } else if (play.eventCount !== eventCount || (play.turnId === null && turnId !== null)) {
-    const fresh = eventCount > play.eventCount ? events.slice(play.eventCount - eventCount) : [];
+    const news = eventCount > play.eventCount ? events.slice(play.eventCount - eventCount) : [];
     let { lastKey } = play;
     const nextKey = () => (lastKey += 1);
-    const beats = beatsOf(fresh, nextKey);
-    const health = healthSteps(fresh);
-    const mana = manaSteps(fresh, creatures, { mana: play.serverMana, turnId: play.turnId }, turnId);
-    const steps = fresh.filter(isMove).map(({ type }, index) => {
-      const beat = (type === "skillUsed" && beats.shift()) || null;
-      return { key: beat?.key ?? nextKey(), beat, ...health[index], mana: mana.steps[index] };
+    const beats = beatsOf(news, nextKey);
+    const health = healthSteps(news);
+    const mana = manaSteps(news, creatures, { mana: play.serverMana, turnId: play.turnId }, turnId);
+    const steps = news.filter(isMove).map((event, index) => {
+      const beat = (event.type === "skillUsed" && beats.shift()) || null;
+      const byId = moverOf(event);
+      const rests = event.type === "rested" && "creatureId" in event ? { restsId: String(event.creatureId) } : {};
+      return { key: beat?.key ?? nextKey(), beat, ...rests, ...health[index], mana: mana.steps[index], byId, announced: byId !== undefined && announces?.(byId) };
     });
     now = { ...movesArrive({ ...play, fightId, lastKey }, eventCount, steps, shownLast.current, mana.after), serverMana: manaOf(creatures), turnId };
     setPlay(now);
@@ -364,22 +404,53 @@ export function useFightPlayback<Beat extends PlayedBeat, Creature extends Playa
 
   const still = prefersStillness();
   const step = now.steps[0];
-  const shown = still ? creatures : creaturesInPlay(creatures, now);
+  const shown = opening ? asTheyArrive(creatures) : still ? creatures : creaturesInPlay(creatures, now);
   useEffect(() => {
     shownLast.current = shown;
   });
 
   const key = step?.key;
   const impactMs = step?.beat?.impactMs;
-  const { started } = now;
+  const announced = step?.announced;
+  const { started, landed } = now;
+  // The move that is announced while the one before it still fades, and since when.
+  const [told, setTold] = useState<{ key: number; since: number } | null>(null);
+  const coming = now.steps[1]?.announced ? now.steps[1] : undefined;
+  const comingKey = coming?.key;
+  useEffect(() => {
+    if (!landed || comingKey === undefined) return;
+    const timer = setTimeout(() => setTold({ key: comingKey, since: performance.now() }), FIGHT_PACE.tellAhead);
+    return () => clearTimeout(timer);
+  }, [key, landed, comingKey]);
+  const toldSince = told?.key === key ? told?.since : undefined;
+  const onSign = coming && told?.key === coming.key ? coming : step;
   useEffect(() => {
     if (key === undefined) return;
-    const next = !started ? ([moveStarts, FIGHT_PACE.gain] as const) : impactMs === undefined ? ([moveEnds, FIGHT_PACE.rest] as const) : ([moveLands, impactMs] as const);
+    const next = !started
+      ? ([moveStarts, announced ? signLasts(toldSince === undefined ? undefined : performance.now() - toldSince) : FIGHT_PACE.gain] as const)
+      : impactMs === undefined
+        ? ([moveEnds, FIGHT_PACE.rest] as const)
+        : ([moveLands, impactMs] as const);
     const timer = setTimeout(() => setPlay(next[0]), next[1]);
     return () => clearTimeout(timer);
-  }, [key, started, impactMs]);
+  }, [key, started, impactMs, announced, toldSince]);
 
   const done = useCallback(() => setPlay(moveEnds), []);
   const skip = useCallback(() => setPlay(playSkips), []);
-  return { fx: (started && step?.beat) || null, shown, gains: now.gains, ticks: now.ticks, playing: !still && step !== undefined, done, skip };
+  const resting = started && step?.restsId ? { key: step.key, id: step.restsId } : null;
+  return {
+    fx: (started && step?.beat) || null,
+    /** Who is resting on the stage now. */
+    resting,
+    /** The move that is on the stage, from the moment it is announced. Without a beat it is Rest. */
+    move: onSign?.byId === undefined ? null : { key: onSign.key, byId: onSign.byId, beat: onSign.beat },
+    /** Who still has to be seen moving, before whoever the server says is next. While the fight opens, that is everybody who has moved. */
+    ahead: (opening ? events.filter(isMove).map(moverOf) : now.steps.slice(onSign === step ? 0 : 1).map(({ byId }) => byId)).filter((id) => id !== undefined),
+    shown,
+    gains: now.gains,
+    ticks: now.ticks,
+    playing: opening || (!still && step !== undefined),
+    done,
+    skip,
+  };
 }

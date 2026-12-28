@@ -21,13 +21,53 @@
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The page does not wait for the fonts: they are fetched on the side and put to use when they are there. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Nunito:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What is seen while the game itself is on its way: the wood and the three gold dots of its own loading page, which takes this place. -->
+      <style>
+        body { margin: 0; background: #24150c; }
+        .first { display: grid; grid-template-rows: 60px 1fr; min-height: 100vh; min-height: 100dvh; color: #ffe17d; font: 800 1.5rem/60px Cinzel, Georgia, serif; }
+        .first b { padding: 0 24px; background: #6e4a2e; box-shadow: inset 0 -3px 0 #f2b33d; font-variant: small-caps; }
+        .first p { display: flex; gap: 10px; place-self: center; }
+        .first p[data-waits]::after { content: attr(data-waits); font: 700 15px/14px Nunito, system-ui, sans-serif; }
+        .first i { width: 14px; height: 14px; border-radius: 50%; background: #f2b33d; animation: first 900ms ease-in-out infinite alternate; }
+        .first i:nth-child(2) { animation-delay: 200ms; }
+        .first i:nth-child(3) { animation-delay: 400ms; }
+        @media (max-width: 767.98px) { .first { grid-template-rows: 52px 1fr; font-size: 1.2rem; line-height: 52px; } .first b { padding: 0 12px; } }
+        @keyframes first { from { transform: translateY(4px); opacity: 0.5; } to { transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { .first i { animation: none; } }
+      </style>
+      <div class="first">
+        <b>Ancestra</b>
+        <p role="status" aria-label="Loading"><i></i><i></i><i></i></p>
+      </div>
+    </div>
+    <!-- The game itself did not come. Said calmly, and tried again as soon as the website answers. -->
+    <script>
+      addEventListener(
+        "error",
+        function (event) {
+          if (event.target.type !== "module") return;
+          document.querySelector(".first p").setAttribute("data-waits", "No connection. Trying again…");
+          (function tryAgain() {
+            setTimeout(function () {
+              fetch("/", { cache: "no-store" }).then(function (answer) {
+                answer.ok ? location.reload() : tryAgain();
+              }, tryAgain);
+            }, 3000);
+          })();
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

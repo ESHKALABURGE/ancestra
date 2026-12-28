@@ -1,4 +1,6 @@
+import { useQuery } from "convex/react";
 import type { CSSProperties, ReactNode } from "react";
+import { api } from "../../../../convex/_generated/api";
 import { PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { countdownPercent } from "./pvpLooks";
@@ -11,6 +13,11 @@ export function Crest({ name, big, foe }: { name: string; big?: boolean; foe?: b
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>
   );
+}
+
+/** The player's own crest, with the letter they have on every other page. */
+export function YourCrest({ big }: { big?: boolean }) {
+  return <Crest name={useQuery(api.players.me)?.displayName ?? "You"} big={big} />;
 }
 
 /** The time that is left as a ring that runs out. What it means is said in words beside it. */

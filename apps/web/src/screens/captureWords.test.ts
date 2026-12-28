@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import {
   attemptWords,
-  boostPricesWords,
   cannotPayWords,
   captureLead,
   CAUGHT,
@@ -15,40 +14,30 @@ import {
   leaveRestSureWords,
   leftBehindWords,
   leftWords,
-  NOTHING_LEFT,
+  priceMarks,
+  priceWords,
   ROLLING,
+  TOO_LITTLE_ENERGY,
   TRY_OR_LEAVE,
 } from "./captureWords";
 
 test("the step opens by saying what can be done: try each creature once, or leave it", () => {
-  expect(captureLead(1)).toBe("You can try to capture the wild creature you beat.");
-  expect(captureLead(2)).toBe("You can try to capture the wild creatures you beat.");
-  expect(TRY_OR_LEAVE).toBe(
-    "Each one gets one try. Try the ones you want and leave the rest. You can walk on once you have.",
-  );
+  expect(captureLead(1)).toBe("Catch it?");
+  expect(captureLead(2)).toBe("Catch them?");
+  expect(TRY_OR_LEAVE).toBe("Each one gets one try.");
 });
 
-test("before the player pays, the step says that a plain try is free, that a boost is never certain and that the energy is spent either way", () => {
-  expect(GAMBLE_RULES).toBe(
-    "Trying with no boost is free. A boost costs energy and can raise the chance, but no number of boosts makes a capture certain. The energy is spent whether or not the capture works.",
-  );
+test("before the player pays, the step says that every try costs energy whatever comes of it, what makes it dearer, and that a boost is never certain", () => {
+  expect(GAMBLE_RULES).toBe("Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain.");
 });
 
 test("the four words for the chance are explained in their order, lowest first", () => {
-  expect(HINT_RULE).toBe("The word on each choice is the chance with that many boosts. From lowest to highest: Slim, Fair, Good, Strong.");
+  expect(HINT_RULE).toBe("From the lowest chance to the highest: Slim, Fair, Good, Strong.");
 });
 
 test("the short fixed lines", () => {
-  expect(NOTHING_LEFT).toBe("There is nothing left to capture from this fight.");
   expect(ROLLING).toBe("Making the roll…");
   expect([CAUGHT, GOT_AWAY, LEFT_BEHIND]).toEqual(["Caught", "Got away", "Left behind"]);
-});
-
-test("the boost prices are told as the server sent them", () => {
-  expect(boostPricesWords([5, 10, 20])).toBe("Boosts cost 5, then 10, then 20 energy. Each choice shows the total for its boosts.");
-  expect(boostPricesWords([25, 50])).toBe("Boosts cost 25, then 50 energy. Each choice shows the total for its boosts.");
-  expect(boostPricesWords([5])).toBe("A boost costs 5 energy.");
-  expect(boostPricesWords([])).toBeNull();
 });
 
 test("the player's energy", () => {
@@ -57,11 +46,20 @@ test("the player's energy", () => {
 });
 
 test("a choice says how many boosts, the word for the chance and what it costs", () => {
-  expect(choiceLabel({ boosts: 0, hint: "Fair", energy: 0 })).toBe("No boost: Fair, free");
+  expect(choiceLabel({ boosts: 0, hint: "Fair", energy: 15 })).toBe("No boost: Fair, 15 energy");
   expect(choiceLabel({ boosts: 1, hint: "Good", energy: 5 })).toBe("1 boost: Good, 5 energy");
   expect(choiceLabel({ boosts: 2, hint: "Good", energy: 15 })).toBe("2 boosts: Good, 15 energy");
   expect(choiceLabel({ boosts: 3, hint: "Strong", energy: 35 })).toBe("3 boosts: Strong, 35 energy");
-  expect(choiceLabel({ boosts: 0, hint: "Slim", energy: 0 })).toBe("No boost: Slim, free");
+});
+
+test("why a try costs what it costs is a few marks, and a ? is only ever counted", () => {
+  const price = { energy: 45, newSkills: 2, unknownSkills: 1, rareSkills: 3 };
+  expect(priceMarks(price)).toEqual(["2 new", "1 ?", "3 rare"]);
+  expect(priceWords(price)).toBe("A try costs 45 energy: 2 new, 1 unknown, 3 rare.");
+  const known = { energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 };
+  expect(priceMarks(known)).toEqual(["nothing new"]);
+  expect(priceWords(known)).toBe("A try costs 5 energy: nothing new.");
+  expect(TOO_LITTLE_ENERGY).toBe("Not enough energy.");
 });
 
 test("a choice's spoken name says which creature it is for", () => {
@@ -74,22 +72,11 @@ test("a choice the player cannot pay for says why, with the server's numbers whe
   expect(cannotPayWords(35, null)).toBe("You do not have enough energy.");
 });
 
-test("a creature that was caught says so, what went on it, and that it is now with the player's creatures", () => {
-  expect(attemptWords("Wild Cedar 1", { boosts: 0, energySpent: 0, caught: true })).toBe(
-    "You caught Wild Cedar 1! You tried with no boost, for no energy. It is now with your creatures.",
-  );
-  expect(attemptWords("Wild Cedar 1", { boosts: 1, energySpent: 5, caught: true })).toBe(
-    "You caught Wild Cedar 1! You tried with 1 boost, for 5 energy. It is now with your creatures.",
-  );
-});
-
-test("a creature that got away says so and what went on it", () => {
-  expect(attemptWords("Wild Cedar 2", { boosts: 0, energySpent: 0, caught: false })).toBe(
-    "Wild Cedar 2 got away. You tried with no boost, for no energy.",
-  );
-  expect(attemptWords("Wild Cedar 2", { boosts: 3, energySpent: 35, caught: false })).toBe(
-    "Wild Cedar 2 got away. You tried with 3 boosts, for 35 energy.",
-  );
+test("next to its mark, a creature that was tried says where it is now, or what the miss cost", () => {
+  expect(attemptWords({ energySpent: 0, caught: true })).toBe("It is with your creatures now.");
+  expect(attemptWords({ energySpent: 5, caught: true })).toBe("It is with your creatures now.");
+  expect(attemptWords({ energySpent: 0, caught: false })).toBe("");
+  expect(attemptWords({ energySpent: 35, caught: false })).toBe("35 energy spent.");
 });
 
 test("a creature that was left behind says so in one sentence", () => {
@@ -102,11 +89,9 @@ test("no sentence has a number for the chance", () => {
     TRY_OR_LEAVE,
     GAMBLE_RULES,
     HINT_RULE,
-    NOTHING_LEFT,
     ROLLING,
-    choiceLabel({ boosts: 0, hint: "Fair", energy: 0 }),
-    attemptWords("Wild Cedar", { boosts: 0, energySpent: 0, caught: true }),
-    attemptWords("Wild Cedar", { boosts: 0, energySpent: 0, caught: false }),
+    attemptWords({ energySpent: 0, caught: true }),
+    attemptWords({ energySpent: 0, caught: false }),
     leftBehindWords("Wild Cedar"),
   ].join(" ");
   expect(said).not.toMatch(/\d|%|percent/);

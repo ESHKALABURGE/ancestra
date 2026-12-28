@@ -32,13 +32,15 @@ export const UNKNOWN_CREATURE = "A creature";
  * What every creature in a fight is called, by its id: its side, its name or class, and its place on its side, such
  * as "Your Emberoth 1", "Your Mossy (Emberoth) 1" or "Wild Thalune 2". The place is always there, so two creatures
  * of the same class, or with the same name, on one side are never called the same. The server sends each side in order, and that order is the place.
+ * Of the wild side only a boss has a name, and there is one of it, so it is called by that name alone.
  */
 export function creatureNames(creatures: readonly NamedCreature[]): Record<string, string> {
   const placed: Record<string, number> = {};
   const names: Record<string, string> = {};
   for (const creature of creatures) {
     const place = (placed[creature.side] = (placed[creature.side] ?? 0) + 1);
-    names[creature.id] = `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
+    names[creature.id] =
+      creature.side === "wild" && creature.name ? creature.name : `${SIDE_WORDS[creature.side] ?? creature.side} ${creatureName(creature)} ${place}`;
   }
   return names;
 }
@@ -318,7 +320,7 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
 
 /** How a fight ended, in plain words. The server says how it ended and why; this only words it. */
 export function resultWords(result: EncounterResult | null, endedBy: "played" | "reset" | null): string {
-  if (result === "win") return "You won. You stay where you are.";
+  if (result === "win") return "You won.";
   if (result === "fled") return "You ran away. You stay where you are.";
   if (result === "loss") {
     return endedBy === "reset"
@@ -354,12 +356,10 @@ export interface EntryCostToSay {
  */
 export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
   if (opensAgainAt !== undefined) {
-    return `You have already fought this boss today. You can fight it again from ${opensAgainAt}, when your next day starts.`;
+    return `You fought this boss today. You can again from ${opensAgainAt}.`;
   }
-  const cost = `Fighting this boss costs ${tidy(energy)} energy`;
-  return canPay
-    ? `${cost}, win or lose. It is taken when you press Fight, and running away does not give it back.`
-    : `${cost}, and you do not have that much. You cannot fight it until you do.`;
+  const cost = `It costs ${tidy(energy)} energy`;
+  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much yet.`;
 }
 
 /** What marks the boss among the wild creatures of a boss fight. */

@@ -2,13 +2,16 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Creature, CreatureSkill } from "../packages/contracts/src/index.ts";
 import { STARTING_DISCOVERY_SETTINGS, whatIsKnown } from "../packages/game-rules/src/discovery/discovery.ts";
+import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { openTicket, partLook, PICTURE_PATH, pictureLinks, skillLook, type PictureKind, type SeenIn } from "./pictures";
 import { newKey, seal } from "./sealedFile.ts";
+import { readWorld } from "./sealedWorld";
 import { MADE_UP_WORLD, SECRET, sealedGenes, sealedSkill } from "./test.sealedWorld";
 import { emptyGame, signUp } from "./test.setup";
 import { openWorld, skillById } from "./theWorld";
+import { fightRandom } from "./wildGroup";
 
 // Who may open which picture (#520, docs/design/season-seed.md sections 2.3 and 4). The world and its pictures are made
 // up, and the key is made here.
@@ -97,6 +100,29 @@ test("a rare part can be opened by the player it stands in front of, and by nobo
   // Luis is not in that fight, so a link made for him opens nothing, although it is a real one.
   const his = (await linkFor(luis, skill, "part", where))!;
   expect((await open(t, his)).status).toBe(404);
+});
+
+test("a rare part can be opened as soon as the creature stands there, before the fight, and not after running away", async () => {
+  const t = emptyGame();
+  const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
+  const skill = rareEyes();
+  await draw(t, skill);
+  const { classes, encounterTables } = readWorld(MADE_UP_WORLD);
+  const has = (dice: number) =>
+    makeWildGroup(encounterTables[0], classes, STARTING_WILD_GROUP_SETTINGS, fightRandom(dice).next).some(({ genes }) => genes.eyes.skillId === skill.id);
+  const dice = Array.from({ length: 500 }, (_, one) => one).find(has)!;
+  /** What the dice give when rare creatures are open to the player (2), and when they are not (1). */
+  const met = (open: 1 | 2) =>
+    t.run((ctx) =>
+      ctx.db.insert("encounters", { playerId: tala.id, kind: "wild", encounterRef: encounterTables[0].id, position: place, teamIds: [], seed: dice + open * 2 ** 32, startedAt: 1 }),
+    );
+  const id = await met(2);
+  const linkIn = async (player: Player, fight: string) => (await linkFor(player, skill, "part", { kind: "fight", id: fight }))!;
+  expect((await open(t, await linkIn(tala, id))).status).toBe(200);
+  expect((await open(t, await linkIn(luis, id))).status).toBe(404);
+  expect((await open(t, await linkIn(tala, await met(1)))).status).toBe(404);
+  await t.run((ctx) => ctx.db.patch(id, { outcome: { result: "fled", endedBy: "played", endedAt: 2 } }));
+  expect((await open(t, await linkIn(tala, id))).status).toBe(404);
 });
 
 test("the card opens only once the skill is discovered, and then from every screen with the same link", async () => {

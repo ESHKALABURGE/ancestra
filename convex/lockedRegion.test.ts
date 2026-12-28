@@ -184,9 +184,8 @@ test("a region also closes when the weekly task that goes with a removed one had
   }
   await setTotalLevel(t, "tala", level);
   const { _id, xp } = await t.run(async (ctx) => (await ctx.db.query("playerLifeSkills").withIndex("by_player_skill", (q) => q.eq("playerId", playerId)).first())!);
-  // With the weekly task they have the level, and 60 XP to spare: more than the run gives, less than both.
-  await t.run((ctx) => ctx.db.patch(_id, { xp: xp + 60 - findTask("running-week-3")!.xp }));
-  await tala.mutation(api.tasks.tick, { taskId: "running-week-3" });
+  // With the weekly task, which came by itself, they have the level, and 60 XP to spare: more than the run gives, less than both.
+  await t.run((ctx) => ctx.db.patch(_id, { xp: xp + 60 }));
   await setPlayer(t, { position: INSIDE, bossesBeaten: ["region-2-boss"] });
   const run = await t.run(async (ctx) => (await ctx.db.query("activityLogs").first())!);
   expect((await tala.query(api.tasks.removalEffects, { entryId: run._id }))!.closes).toMatchObject({ region: locked.label });

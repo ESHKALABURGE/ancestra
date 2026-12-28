@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { byDay, dayWords, EntryPage, FeedScreen, FeedView, hasMore, removalEffectsWords, RemoveEntry, removeSureWords, type FeedEntry } from "./FeedScreen";
@@ -6,7 +6,7 @@ import { buttonsIn, read } from "./pvpTestKit";
 import { when } from "./when";
 
 // The screen only shows what the server sends, so the server's answer is stubbed here.
-vi.mock("convex/react", () => ({ useAction: vi.fn(), useQuery: vi.fn(), useMutation: vi.fn() }));
+vi.mock("convex/react", () => ({ useAction: vi.fn(), usePaginatedQuery: vi.fn(), useQuery: vi.fn(), useMutation: vi.fn() }));
 const entry = (details: Partial<FeedEntry> = {}): FeedEntry => ({
   id: "entry-1" as FeedEntry["id"],
   who: "Ada",
@@ -21,6 +21,8 @@ const entry = (details: Partial<FeedEntry> = {}): FeedEntry => ({
   objections: [],
   ...details,
 });
+/** What the server has sent of the Feed so far. */
+const paged = (results: FeedEntry[], status = "Exhausted") => vi.mocked(usePaginatedQuery).mockReturnValue({ results, status, isLoading: false, loadMore: vi.fn() } as never);
 const css = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "");
 const list = (...feed: FeedEntry[]) => renderToStaticMarkup(<FeedView feed={feed} now={0} onOpen={() => {}} />);
 /** One entry opened, with the buttons a player has there. */
@@ -32,6 +34,7 @@ const page = (one: FeedEntry) => {
 
 test("the feed says that it loads, and that nobody has ticked anything yet", () => {
   vi.mocked(useQuery).mockReturnValue(undefined);
+  paged([], "LoadingFirstPage");
   expect(read(renderToStaticMarkup(<FeedScreen />))).toContain("Loading…");
   expect(read(list())).toContain("Nobody has ticked anything yet.");
 });
@@ -64,7 +67,8 @@ test("a row opens only when there is more to it: something to do, or an objectio
 test("an opened entry has the place for its photo, and shows nothing else before it is opened", () => {
   expect(page(entry())).toContain("<i>photo</i>");
   const feed = [entry({ mine: true })];
-  vi.mocked(useQuery).mockImplementation(((_question: unknown, args?: unknown) => (args === "skip" ? undefined : feed)) as typeof useQuery);
+  vi.mocked(useQuery).mockImplementation(((_question: unknown, args?: unknown) => (args === "skip" ? undefined : [])) as typeof useQuery);
+  paged(feed);
   expect(css(renderToStaticMarkup(<FeedScreen />))).not.toContain('role="dialog"');
   expect(css(renderToStaticMarkup(<FeedScreen startWith={feed[0]!.id} />))).toContain('role="dialog"');
 });
@@ -106,6 +110,7 @@ test("before removing, the player is told which creatures lock and which eggs st
 
 test("removing an entry that closes a region says which, until when and where the player is moved", () => {
   expect(removalEffectsWords(nothing, 0)).toEqual([]);
+  expect(removalEffectsWords({ ...nothing, alsoRemoves: [{ task: "Run on 3 days this week", xp: 300 }] }, 0)).toEqual(["“Run on 3 days this week” goes too, with its 300 XP."]);
   expect(removalEffectsWords({ ...nothing, closes }, 0)).toEqual([
     `You lose the level for Underglow, and you are in it. It closes to you for 1 day, until ${when.format(closes.forMs)}, even if you earn the level back sooner.`,
     "You will be moved to map 2, 1 of Cinderback.",
@@ -158,4 +163,23 @@ test("only the player who ticked it can reply, once, and everyone sees the reply
   const answered = [objection({ reply: "I ran indoors." })];
   expect(buttonsIn(page({ ...mine, objections: answered })).map((button) => button.label)).toEqual(["Remove log"]);
   expect(read(page(entry({ objections: answered })))).toContain("Ada replied I ran indoors.");
+});
+
+test("while a filter is on, an empty Feed says so calmly and offers everything again", () => {
+  const html = renderToStaticMarkup(<FeedView feed={[]} now={0} onOpen={() => {}} onShowAll={() => {}} />);
+  expect(read(html)).toContain("Nothing like this yet.");
+  expect(buttonsIn(html)).toEqual([{ label: "Show everything", name: undefined, disabled: false }]);
+});
+
+test("the end of the list asks for more while there is more, and stands there no longer once everything is here", () => {
+  vi.mocked(useQuery).mockReturnValue([]);
+  const end = (status: string) => {
+    paged([entry()], status);
+    return css(renderToStaticMarkup(<FeedScreen />)).includes("anc-fd-more");
+  };
+  expect(["CanLoadMore", "LoadingMore", "Exhausted"].map(end)).toEqual([true, true, false]);
+});
+
+test("a second photo alone is enough to open an entry", () => {
+  expect(hasMore(entry({ secondPhotoAddedAt: 5 }))).toBe(true);
 });

@@ -33,6 +33,16 @@ test("a wrong password and a taken username are refused", async () => {
   await expect(signUp(t, "tala")).rejects.toThrow("USERNAME_TAKEN");
 });
 
+test("a name that cannot be seen, or that turns the words around it, is refused, and other alphabets are not", async () => {
+  const t = emptyGame();
+  const someone = await signUp(t, "someone");
+  const called = (displayName: string) => someone.mutation(api.players.create, { ...details, displayName });
+  for (const hidden of ["\u200b", "\u202eevE", "Ta\nla"]) await expect(called(hidden)).rejects.toThrow("no hidden characters");
+  for (const empty of ["", "   ", "\u2800\u3164", "a".repeat(25)]) await expect(called(empty)).rejects.toThrow("Use a name of 1 to 24 letters.");
+  await called("محمد 🎾");
+  expect(await someone.query(api.players.me, {})).toMatchObject({ displayName: "محمد 🎾" });
+});
+
 test("one login has one player, and nobody signed out can make one", async () => {
   const t = emptyGame();
   const tala = await signUp(t, "tala");

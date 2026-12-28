@@ -1,14 +1,25 @@
+/** The clock of each time zone. Making one takes far longer than reading it, and `nextReset` reads it many times. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clockOf(timeZone: string): Intl.DateTimeFormat {
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+}
+
 /** The player's own day, as YYYY-MM-DD. It starts at their reset time in their time zone (D-78). */
 export function gameDay(now: number, timeZone: string, resetTime: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(new Date(now));
+  const parts = clockOf(timeZone).formatToParts(new Date(now));
   const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
   const [resetHour, resetMinute] = resetTime.split(":").map(Number);
   const beforeReset = get("hour") * 60 + get("minute") < resetHour * 60 + resetMinute;

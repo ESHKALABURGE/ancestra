@@ -1,19 +1,18 @@
-// How to play (#526): the 8 beginner tips agreed in round #359, section 5, on one sheet with three tabs.
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { STARTING_BATTLE_SETTINGS } from "../../../../packages/game-rules/src/battle/settings.ts";
+// How to play (#526): the 8 beginner tips agreed in round #359, section 5, on one sheet with three tabs: a picture and
+// one short sentence each.
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Button } from "./Button";
 import { CLASS_META, type RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
-import { PixelIcon, type PixelIconName } from "./PixelIcon";
+import { PixelIcon } from "./PixelIcon";
+import { picture } from "./pictures";
 
 export type GuideTabId = "daily" | "combat" | "team";
 
 export interface GuideTip {
   id: string;
-  heading: string;
-  body: string;
-  icon: PixelIconName;
-  emphasis?: "default" | "mystery" | "circle";
+  words: string;
+  picture: ReactNode;
 }
 
 export interface GuideTab {
@@ -32,76 +31,39 @@ export const CLASS_ADVANTAGE_CIRCLE: readonly RootClassId[] = [
   "noctharn",
 ];
 
-const MANA = STARTING_BATTLE_SETTINGS.mana;
+const Pic = ({ of }: { of: string }) => <img src={picture(of)} alt="" draggable={false} />;
+const Creature = ({ classId }: { classId: RootClassId }) => (
+  <span className="anc-guide__creature">
+    <Pic of={`/assets/creatures/${classId}/body.png`} />
+  </span>
+);
 
-/** All 8 Round #359 section 5 beginner tips organized into 3 scannable tabs. */
+/** The tips, in three tabs. */
 export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: "daily",
-    label: "Daily Loop",
+    label: "Your day",
     tips: [
-      {
-        id: "real-tasks",
-        heading: "Earn XP and Energy",
-        body: "Do something real, then tick it to earn XP and Energy.",
-        icon: "tasks",
-      },
-      {
-        id: "daily-reset",
-        heading: "Spend Energy Before Reset",
-        body: "Energy lets you walk and explore, and resets to zero every day, so spend it.",
-        icon: "sparkle",
-      },
+      { id: "real-tasks", words: "Do something real and tick it. You get XP and energy.", picture: <PixelIcon name="tasks" scale={2} /> },
+      { id: "daily-reset", words: "Walking costs energy. What is left is gone tomorrow.", picture: <PixelIcon name="energy" scale={2} /> },
     ],
   },
   {
     id: "combat",
-    label: "Exploring & Combat",
+    label: "Fights",
     tips: [
-      {
-        id: "steps-and-paths",
-        heading: "Wild Growth vs. Safe Paths",
-        body: "Almost any step can trigger a wild fight: wild growth starts more fights, and safe paths start none.",
-        icon: "world",
-      },
-      {
-        id: "skills-and-mana",
-        heading: "Skills Cost Mana",
-        body: `Press a skill, then who it is for. The number in the blue crystal is what it costs. A creature gains ${MANA.eachTurn} mana each turn, and ${MANA.rest} more when it rests.`,
-        icon: "pvp",
-      },
-      {
-        id: "mystery-cards",
-        heading: "Undiscovered Skill Cards",
-        body: "A ? card is a skill you have not discovered yet. It reveals once you see it used or own a creature with it.",
-        icon: "mystery",
-        emphasis: "mystery",
-      },
+      { id: "steps-and-paths", words: "Creatures hide in wild growth. Paths are safe.", picture: <Pic of="/assets/tiles/region-1/wild.png" /> },
+      { id: "skills-and-mana", words: "The blue number is what a skill costs. Rest to get mana.", picture: <Pic of="/assets/ui/mana-crystal.svg" /> },
+      { id: "mystery-cards", words: "A ? is a skill you have not seen yet.", picture: <span className="anc-guide__q">?</span> },
     ],
   },
   {
     id: "team",
-    label: "Catching & Breeding",
+    label: "Creatures",
     tips: [
-      {
-        id: "capture-rolls",
-        heading: "Catching After a Win",
-        body: "After a win, try to catch what you beat (one roll each; optional energy boosts raise your odds, though it can still escape).",
-        icon: "sparkle",
-      },
-      {
-        id: "team-classes",
-        heading: "Build a Mixed Team of Three",
-        body: "Bring up to three creatures and mix your classes around the class advantage circle.",
-        icon: "team",
-        emphasis: "circle",
-      },
-      {
-        id: "breeding-parents",
-        heading: "Breed Two Parents",
-        body: "Pick two parents to breed: the baby inherits five skills from them.",
-        icon: "crown",
-      },
+      { id: "capture-rolls", words: "Beat it, then try to catch it. A try costs energy, and you get one.", picture: <Creature classId="briaroth" /> },
+      { id: "breeding-parents", words: "Two parents make an egg. The baby takes after them.", picture: <><Creature classId="emberoth" /><Creature classId="thalune" /></> },
+      { id: "team-classes", words: "Take three of different classes. Each beats the next:", picture: <PixelIcon name="team" scale={2} /> },
     ],
   },
 ];
@@ -217,19 +179,6 @@ export function GuideTriggerIcon() {
       <path fill="var(--anc-color-parchment-light, #FBF3DE)" d={GUIDE_PLAQUE_FILL_PATH} />
       <path fill="currentColor" d={GUIDE_PLAQUE_INK_PATH} />
     </svg>
-  );
-}
-
-function renderTipBody(tip: GuideTip) {
-  if (tip.emphasis !== "mystery") return tip.body;
-  const parts = tip.body.split("?");
-  if (parts.length !== 2) return tip.body;
-  return (
-    <>
-      {parts[0]}
-      <span className="anc-guide-q-chip">?</span>
-      {parts[1]}
-    </>
   );
 }
 
@@ -355,19 +304,15 @@ export function HowToPlayGuide({
             {activeTab.tips.map((tip) => (
               <li key={tip.id} data-guide-tip={tip.id}>
                 <span className="anc-guide__crest" aria-hidden="true">
-                  <PixelIcon name={tip.icon} scale={2} />
+                  {tip.picture}
                 </span>
-                <div>
-                  <h3>{tip.heading}</h3>
-                  <p>{renderTipBody(tip)}</p>
-                </div>
+                <p>{tip.words}</p>
               </li>
             ))}
           </ul>
 
           {activeTab.id === "team" && (
             <div className="anc-guide__circle">
-              <p>Each class beats the next one, and {CLASS_META[CLASS_ADVANTAGE_CIRCLE[CLASS_ADVANTAGE_CIRCLE.length - 1]].name} beats {CLASS_META[CLASS_ADVANTAGE_CIRCLE[0]].name}.</p>
               <ol>
                 {CLASS_ADVANTAGE_CIRCLE.map((classId) => (
                   <li key={classId} data-class={classId}>

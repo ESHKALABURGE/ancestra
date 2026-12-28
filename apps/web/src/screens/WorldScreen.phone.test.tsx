@@ -116,6 +116,7 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "walk:worldMap") return sampleWorld;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return undefined;
     throw new Error(`Unexpected query in phone world test: ${name}`);
   }) as typeof useQuery);
 
@@ -246,7 +247,7 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(parseFontPx(".anc-lotr-name--locked")).toBeGreaterThanOrEqual(18);
     expect(parseFontPx(".anc-lotr-name--uncharted")).toBeGreaterThanOrEqual(15);
 
-    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-9px)");
+    expect(rule(phone, ".anc-lotr-here-group")).toContain("transform: translateY(-20px)");
     expect(rule(phone, ".anc-lotr-meta-row")).toContain("transform: translateY(9px)");
     expect(rule(phone, ".anc-overmap-beacon__tooltip")).toContain("display: none");
   });
@@ -263,6 +264,9 @@ describe("Terrain Key drawer, World Overmap, and Region Atlas zoom modal on phon
     expect(rule(phone, ".anc-region-view")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-grid-stage")).toContain("max-width: 100%");
     expect(rule(phone, ".anc-region-tile")).toContain("min-height: 104px");
+    // While it asks whether to travel, every tile gives room to the two buttons, also one with a price on it.
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile")).toContain("min-height: 80px");
+    expect(rule(phone, ".anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center")).toContain("min-height: 0");
   });
 });
 

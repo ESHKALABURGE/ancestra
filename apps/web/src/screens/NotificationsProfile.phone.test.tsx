@@ -184,6 +184,7 @@ function stubServer(state: {
     if (name === "record:mine") return state.record ?? null;
     if (name === "disputed:mine") return state.disputedMine;
     if (name === "errors:latest") return state.errorsLatest ?? null;
+    if (name === "testTools:mine") return null;
     if (name === "feed:latest") return [];
     if (name === "fights:endedWithoutYou") return [];
     throw new Error(`Unexpected query in NotificationsProfile.phone.test.tsx: ${name}`);

@@ -18,17 +18,20 @@ import {
   SkillCard,
   SkillMetricIcon,
   SkillVfx,
+  warmVfxSprites,
   type CreatureAnimation,
   type CreatureSpritePart,
   type ServerSkillMetadata,
   type SkillMetricKind,
   type VfxAnchorPoint,
 } from "../ui-kit";
+import { picturesDone } from "../loading/page";
 import { cx } from "../ui-kit/cx";
 import type { CastBeat } from "./BattleScreen";
 import { classColorKey } from "./battleScreenStyles";
 import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
+import { actOf, stanceOf } from "./fightMoves";
 import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
@@ -48,7 +51,7 @@ type SkillToShow = Pick<KnownSkill, "skillId" | "name" | "part" | "ex" | "cost" 
 /* ---------- a skill, ready to show ---------- */
 
 const PLAIN_ATTACK = "plain-attack";
-const isHidden = (card: FightSkill): card is Exclude<FightSkill, KnownSkill> => Boolean(card.hidden) || isUndiscoveredSkillCard(card);
+export const isHidden = (card: FightSkill): card is Exclude<FightSkill, KnownSkill> => Boolean(card.hidden) || isUndiscoveredSkillCard(card);
 
 export function fightCardOf(skill: SkillToShow, creatureClass: string) {
   const look = resolveSkillCardVisual(skill as ServerSkillMetadata, creatureClass);
@@ -278,6 +281,8 @@ export interface ArenaProps {
   gains?: Readonly<Record<string, ManaGain>>;
   /** The last damage of a burn on each creature: its own number rises once. */
   ticks?: Ticks;
+  /** The creature that rests right now. */
+  resting?: { key: number; id: string } | null;
   inspectedId?: string | null;
   disabled?: boolean;
   onFighter: (id: string) => void;
@@ -287,7 +292,9 @@ export interface ArenaProps {
   arenaRef: RefObject<HTMLDivElement | null>;
 }
 
-export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
+  const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");
+  useEffect(() => warmVfxSprites(classes.split(" "), picturesDone), [classes]);
   return (
     <div
       ref={arenaRef}
@@ -308,7 +315,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
               const targetable = Boolean(aiming?.targets.includes(creature.id));
               const struck = fx?.targetIds.includes(creature.id);
               const popups = fx?.popups[creature.id];
-              let animation: CreatureAnimation = creature.defeated ? "none" : "idle";
+              let animation: CreatureAnimation = "idle";
               if (fx?.attackerId === creature.id) animation = "attack";
               else if (struck) animation = "hit";
               return (
@@ -337,7 +344,12 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     <span className="anc-sr-only">
                       <strong>{name}</strong> {boss && <span>{BOSS_WORD}</span>} {creature.defeated && "Defeated"}
                     </span>
-                    {boss && <PixelIcon name="crown" scale={2} className="anc-b-plate__crown" />}{" "}
+                    {boss && (
+                      <span className="anc-b-plate__boss" aria-hidden="true">
+                        <PixelIcon name="crown" scale={2} />
+                        <b>{name}</b>
+                      </span>
+                    )}{" "}
                     <HealthBar name={name} health={creature.health} fullHealth={creature.fullHealth} />
                     <ManaBar name={name} mana={creature.mana} fullMana={creature.fullMana} spends={creature.id === turnId ? spends : 0} gain={gains?.[creature.id]} />{" "}
                     <Effects effects={creature.effects} />{" "}
@@ -372,6 +384,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                         facing={side === "wild" ? "left" : "right"}
                         scale={1}
                         animate={animation}
+                        stance={stanceOf(creature)}
+                        act={actOf(creature, { fx, creatures, resting, ticks, slot })}
                         showShadow={false}
                         label={name}
                         className="anc-b-figure__sprite"
@@ -478,6 +492,7 @@ export function Hand({
   rest,
   onRest,
   waitingFor,
+  soon = false,
   over = false,
 }: {
   actor: Pick<Fighter, "id" | "classId" | "name" | "className">;
@@ -494,6 +509,8 @@ export function Hand({
   onRest?: () => void;
   /** Somebody else is choosing. The cards then belong to the creature that comes next, to plan with. */
   waitingFor?: string;
+  /** The moves before this turn are still being shown. The cards can be used all the same. */
+  soon?: boolean;
   /** The fight is over. The cards only keep their place. */
   over?: boolean;
 }) {
@@ -522,8 +539,8 @@ export function Hand({
         <div className="anc-b-say" />
       ) : (
         <div className="anc-b-say">
-          <h2>{waitingFor === undefined ? `${shortName(actor)}'s turn` : `Waiting for ${waitingFor}`}</h2>{" "}
-          <p>{waitingFor === undefined ? "Choose a move." : `${shortName(actor)} is your next one.`}</p>
+          <h2>{waitingFor !== undefined ? `Waiting for ${waitingFor}` : soon ? `${shortName(actor)} is next` : `${shortName(actor)}'s turn`}</h2>{" "}
+          <p>{waitingFor === undefined ? soon ? "" : "Choose a move." : `${shortName(actor)} is your next one.`}</p>
         </div>
       )}
       <div
@@ -632,7 +649,7 @@ export function Inspector({
                   </span>
                   <span className="anc-tip">
                     <b>{card.part ? `${PART_NAMES[card.part]}: ?` : "?"}</b>
-                    <span>Nobody has shown you this one yet.</span>
+                    <span>Not seen yet</span>
                   </span>
                 </li>
               ) : (
@@ -645,60 +662,6 @@ export function Inspector({
         )}
       </div>
     </Over>
-  );
-}
-
-/* ---------- what happened ---------- */
-
-export function FightLog({
-  lines,
-  from,
-  nothing = "Nothing yet.",
-  open,
-  onOpen,
-}: {
-  /** What happened, a sentence each. */
-  lines: readonly string[];
-  from: number;
-  /** What it says when nothing did. */
-  nothing?: string;
-  open: boolean;
-  onOpen: (open: boolean) => void;
-}) {
-  const list = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (open && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [open, lines.length]);
-  return (
-    <div className="anc-b-log" data-log-drawer="true" data-log-open={open}>
-      <button
-        type="button"
-        className="anc-iconbtn"
-        aria-expanded={open}
-        aria-label="What happened"
-        data-log-toggle="true"
-        onClick={() => {
-          playUiClick(open ? "back" : "tab");
-          onOpen(!open);
-        }}
-      >
-        <PixelIcon name={open ? "close" : "feed"} scale={2} />
-      </button>
-      <div className="anc-pn anc-b-log__sheet" hidden={!open}>
-        <h3 className="anc-orn">What happened</h3>
-        <div ref={list}>
-          {lines.length === 0 ? (
-            <p>{nothing}</p>
-          ) : (
-            <ol start={from + 1}>
-              {lines.map((line, place) => (
-                <li key={from + place}>{line}</li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }
 

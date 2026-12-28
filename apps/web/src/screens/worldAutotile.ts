@@ -415,36 +415,21 @@ export interface AutotileCell {
   variant: 0 | 1 | 2 | 3;
 }
 
-export interface AutotileOptions {
-  /** Optional entrance & side-entrance cells that adjacent `+` safe paths flow cleanly into. */
-  pathConnectors?: readonly Cell[];
-}
-
-function cellKey(x: number, y: number): string {
-  return `${x},${y}`;
-}
-
 /** Computes complete connected autotile metadata for one cell `(x, y)`. */
 export function computeAutotileCell(
   tiles: readonly string[],
   x: number,
   y: number,
   seed: string,
-  connectorSet?: ReadonlySet<string>,
 ): AutotileCell {
   const rawSymbol = tiles[y]?.[x] ?? ".";
   const symbol = normalizeTileSymbol(rawSymbol);
   const hash = tileHash(x, y, seed);
   const variant = (hash & 3) as 0 | 1 | 2 | 3;
 
-  const matchesPrimary = (neighbor: CanonicalTileSymbol, nx: number, ny: number): boolean => {
-    if (isLiquidSymbol(symbol)) return isLiquidSymbol(neighbor);
-    if (symbol === "+") {
-      if (neighbor === "+") return true;
-      return Boolean(connectorSet && connectorSet.has(cellKey(nx, ny)));
-    }
-    return neighbor === symbol;
-  };
+  // A road only ever joins another piece of road. Drawn into any other tile, it would promise a safe step that is not one.
+  const matchesPrimary = (neighbor: CanonicalTileSymbol): boolean =>
+    isLiquidSymbol(symbol) ? isLiquidSymbol(neighbor) : neighbor === symbol;
 
   const mask4 = computeMask4(tiles, x, y, matchesPrimary);
   const diagMask = computeDiagMask(tiles, x, y, matchesPrimary);
@@ -477,18 +462,14 @@ export function computeAutotileCell(
 export function computeAutotileGrid(
   tiles: readonly string[],
   seed: string,
-  options: AutotileOptions = {},
 ): AutotileCell[] {
   const height = tiles.length;
   const width = tiles[0]?.length ?? 0;
-  const connectorSet = options.pathConnectors?.length
-    ? new Set(options.pathConnectors.map((c) => cellKey(c.x, c.y)))
-    : undefined;
 
   const cells: AutotileCell[] = [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      cells.push(computeAutotileCell(tiles, x, y, seed, connectorSet));
+      cells.push(computeAutotileCell(tiles, x, y, seed));
     }
   }
   return cells;

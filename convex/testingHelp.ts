@@ -1,9 +1,18 @@
-// Buttons that are only there to try things out sooner. Each has one line here, and nothing else switches it: the server
-// asks it before it does anything, and tells the screens whether to show the button (convex/README.md).
+// "Rush hatch" and the test tools: help to try everything out in minutes instead of weeks (convex/README.md). Every
+// server asks here before it does anything, and tells the screens whether to show the buttons.
+//
+// Until Season 1 the live game is Season 0: all four only try it out. So the help is on everywhere, and nobody has to set
+// anything. It stops by itself in the world of a season, so it cannot be forgotten there.
+
+/** SEASON 1: make this `false`, or take the help out. */
+const TRYING_OUT = true;
 
 /**
- * "Rush hatch": an egg can be made ready at once, instead of after one to three days.
- * FOR TESTING. It is off, unless a server's private setting RUSH_HATCH says "on". It is not a line of code on purpose, so
- * the same code gives nobody a free egg on a server where nobody chose that.
+ * Whether the help for testing works on this server. The private setting TESTING_HELP can say "on" or "off" for one
+ * server. Without it, or with anything else in it, `TRYING_OUT` decides, and never in the sealed world of a season.
  */
-export const rushHatchOn = (): boolean => process.env.RUSH_HATCH === "on";
+export function testingHelpOn(): boolean {
+  const setting = process.env.TESTING_HELP;
+  if (setting === "on" || setting === "off") return setting === "on";
+  return TRYING_OUT && process.env.SEALED_WORLD !== "on";
+}

@@ -7,7 +7,6 @@ import {
   isUndiscoveredSkillCard,
   PixelIcon,
   playBattleOutcome,
-  playCardSelect,
   playCountdownTick,
   playMysteryInspect,
   playTargetLock,
@@ -18,6 +17,7 @@ import {
   resolvePrimaryBattleEffect,
   resolvePvpOutcomeAudio,
   resolveSkillCardVisual,
+  soundEffects,
   useAmbientScene,
   useZoneMusic,
   VFX_PLAYBACK_PACE,
@@ -25,15 +25,21 @@ import {
   type CreaturePartSlot,
   type RootClassId,
   type ServerSkillMetadata,
+  type SoundEffect,
   type VfxDirection,
+  picture,
 } from "../ui-kit";
+import { noteFight } from "../errors/steps";
 import { cx } from "../ui-kit/cx";
 import { afterFighterPress, afterMovePress } from "./BattleScreen";
 import { ConfirmButton } from "./ConfirmButton";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
-import { Arena, FightLog, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { FightLog } from "./FightLog";
+import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
+import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
+import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
@@ -53,7 +59,10 @@ import {
   type MatchView,
   type Side,
 } from "./pvpWords";
+import { useFightMoments } from "./moments/useFightMoments";
+import { useFightSounds } from "./useFightSounds";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // A live match against another player (cards #130 and #131, docs/design/pvp.md sections 1 and 2.6, screen 6).
 //
@@ -130,6 +139,8 @@ export interface PvpCastBeat {
   direction: VfxDirection;
   effectType: BattleEffectType;
   effectKind?: string;
+  /** Everything the skill does, for its sound. Left out when its card cannot be read. */
+  effects?: readonly SoundEffect[];
   skillName: string;
   rare: boolean;
   ex: boolean;
@@ -206,6 +217,7 @@ export function parsePvpCastBeats(
         direction,
         effectType: resolvedEffect.effectType,
         effectKind: resolvedEffect.effectKind,
+        ...(cardMatch && !isHiddenCard(cardMatch) && { effects: soundEffects(cardMatch.effects) }),
         skillName,
         rare,
         ex: event.ex,
@@ -286,11 +298,22 @@ export function moveAwaitingTarget(turn: MatchBegun["turn"], waiting: WaitingMov
   return move && move.targets !== null ? { ...move, targets: move.targets } : null;
 }
 
+/** How late a player may come to a match, in milliseconds after its first turn began, and still see it open. */
+const STILL_OPENING = 1500;
+
+/**
+ * Whether a match has only just begun. The server lets the clock of the first turn start when the opening is over, so
+ * a player who comes later goes straight to the fight, and nobody's time is spent on a sign.
+ */
+const hasJustBegun = (view: MatchView, now: number): boolean =>
+  view.status === "going" && view.turn !== null && now < view.turn.beganAt + STILL_OPENING && !view.events.some(({ type }) => type === "skillUsed" || type === "rested" || type === "turnLost");
+
 const otherSide = (side: Side): Side => (side === "A" ? "B" : "A");
 
 /** How long the turn still lasts: a ring that empties, red for the last ten seconds. */
 function TurnClock({ turn, turnSeconds, now }: { turn: Turn; turnSeconds: number; now: number }) {
-  const left = secondsLeft(turn.endsAt, now);
+  // The first turn is shown before its clock starts. It then stands at the full time.
+  const left = Math.min(turnSeconds, secondsLeft(turn.endsAt, now));
   return (
     <div
       className="anc-b-clock"
@@ -305,21 +328,27 @@ function TurnClock({ turn, turnSeconds, now }: { turn: Turn; turnSeconds: number
 
 /**
  * The match. `view` is the server's answer, `now` is the browser's clock, `onLeave` goes back to the lobby once the
- * match is over, `startWith` opens with a move waiting for its target, and `initialInspectedId` with one creature open.
+ * match is over, `startWith` opens with a move waiting for its target, `initialInspectedId` with one creature open,
+ * and `initialLogOpen` with the log open.
  */
 export function PvpMatch({
   view,
   now,
   onLeave,
+  backTo = "Back to the lobby",
   startWith = null,
   initialInspectedId = null,
+  initialLogOpen = false,
   initialActiveFx = null,
 }: {
   view: MatchView;
   now: number;
   onLeave?: () => void;
+  /** What the button for `onLeave` says. */
+  backTo?: string;
   startWith?: WaitingMove | null;
   initialInspectedId?: string | null;
+  initialLogOpen?: boolean;
   initialActiveFx?: PvpCastBeat | null;
 }) {
   useAmbientScene(view.status === "over" ? "none" : "pvp_colosseum");
@@ -332,11 +361,12 @@ export function PvpMatch({
   /** The move that is pointed at: its part of the mana lights up. */
   const [pointedAt, setPointedAt] = useState<string | null>(null);
   const [inspectedId, setInspectedId] = useState<string | null>(initialInspectedId);
-  const [logOpen, setLogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(initialLogOpen);
 
   const eventCount = view.status === "notStarted" ? 0 : view.eventCount;
   const matchId = view.status === "notStarted" ? null : view.matchId;
-  const { fx, shown, gains, ticks, playing, done, skip } = useFightPlayback({
+  const { opening, skip: skipOpening } = useFightOpening(matchId, hasJustBegun(view, now));
+  const { fx, resting, move, ahead, shown, gains, ticks, playing, done, skip } = useFightPlayback({
     fightId: matchId,
     eventCount,
     events: view.status === "notStarted" ? [] : view.events,
@@ -344,11 +374,15 @@ export function PvpMatch({
     turnId: view.status === "going" ? (view.turn?.creatureId ?? null) : null,
     beatsOf: (fresh, nextKey) => (view.status === "notStarted" ? [] : parsePvpCastBeats(fresh, view.creatures, view.youAre, nextKey)),
     first: initialActiveFx,
+    opening,
+    announces: (id) => view.status !== "notStarted" && view.creatures.some((creature) => creature.id === id && creature.side !== view.youAre),
   });
   const { anchors, arenaRef } = useFightAnchors(fx);
-  // The match is over on the screen once its last move has been seen.
-  const isEnded = view.status === "over" && !playing;
+  // The match is over on the screen once its last move and the last look have been seen.
+  const { looked, endNow } = useLastLook(matchId, view.status === "over" && !playing, shown);
+  const isEnded = view.status === "over" && looked;
   const lastHand = useLastHand(matchId);
+  useEffect(() => (matchId === null ? undefined : noteFight("Match", matchId)), [matchId]);
 
   const activeTurn = view.status === "going" ? view.turn : null;
   const turnKey = activeTurn ? `${matchId}:${activeTurn.creatureId}:${activeTurn.endsAt}` : null;
@@ -356,7 +390,7 @@ export function PvpMatch({
   const tickKey = turnKey && yourSeconds >= 1 && yourSeconds <= 5 ? `${turnKey}:${yourSeconds}` : null;
   const outcomeAudio = isEnded && view.status === "over" ? resolvePvpOutcomeAudio(view.result?.youWon) : null;
   const outcomeKey = outcomeAudio ? `${matchId}:${outcomeAudio}` : null;
-  const played = useRef<{ turn: string | null; tick: string | null; outcome: string | null; fx: number }>({ turn: null, tick: null, outcome: null, fx: 0 });
+  const played = useRef<{ turn: string | null; tick: string | null; outcome: string | null }>({ turn: null, tick: null, outcome: null });
 
   useEffect(() => {
     if (turnKey && activeTurn && played.current.turn !== turnKey) playTurnStart(activeTurn.yours);
@@ -372,11 +406,18 @@ export function PvpMatch({
     played.current.outcome = outcomeKey;
     playBattleOutcome(outcomeAudio);
   }, [outcomeAudio, outcomeKey]);
-  useEffect(() => {
-    if (!fx || fx.key === played.current.fx) return;
-    played.current.fx = fx.key;
-    if (fx.direction === "to-left") playCardSelect(fx.rootClassId, fx.ex);
-  }, [fx]);
+  useFightSounds({ fightId: matchId, fx, shown, gains, ticks, events: view.status === "notStarted" ? [] : view.events, left: view.status === "notStarted" ? "A" : view.youAre });
+  useFightMoments({
+    fightId: matchId,
+    // The win, and what the last blow discovered, are told with the result: after the last look at the stage.
+    live: view.status !== "notStarted" && !isEnded,
+    playing: view.status === "over" ? !isEnded : playing,
+    won: view.status === "over" && view.result?.youWon === true,
+    creatures: view.status === "notStarted" ? [] : view.creatures,
+    mine: view.status === "notStarted" ? "A" : view.youAre,
+    partsOf: partsForMatchCreature,
+    against: view.opponent.displayName,
+  });
   const matchRef = useRef(matchId);
   useEffect(() => {
     if (matchRef.current === matchId) return;
@@ -398,9 +439,13 @@ export function PvpMatch({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [logOpen, inspectedId, waiting]);
 
+  // The next turn can be this player's again, with other cards in the same places.
+  const turnSettled = useSettled(turnKey);
+  const pickSettled = useSettled(waiting);
+
   const name = view.opponent.displayName;
   const shell = {
-    style: { "--anc-b-painting": `url("${PVP_ARENA_BACKDROP_SRC}")` } as CSSProperties,
+    style: { "--anc-b-painting": `url("${picture(PVP_ARENA_BACKDROP_SRC)}")` } as CSSProperties,
     "data-battle-viewport": "true",
     "data-pvp-backdrop": PVP_ARENA_BACKDROP_SRC,
   };
@@ -483,21 +528,24 @@ export function PvpMatch({
     setWaiting(null);
     setPointedAt(null);
     setInspectedId(null);
-    send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
+    send(() => playMove({ skillId, seen: eventCount, ...(targetId === undefined ? {} : { targetId }) }));
   };
   const press = (move: MoveToShow) => {
     if (!turn) return;
     const does = afterMovePress(turn.creatureId, move, { phone: cannotPoint(), picked });
+    if ("send" in does ? !turnSettled() : does.wait === null && !pickSettled()) return;
     playUiClick("soft");
     if ("send" in does) play(does.send.skillId);
     else setWaiting(does.wait);
   };
   const rest = () => {
+    if (!turnSettled()) return;
     playUiClick("confirm");
     play(REST_ID);
   };
   const pressFighter = (creatureId: string) => {
-    if (view.status === "over" && playing) return skip();
+    if (view.status === "over" && !isEnded) return playing ? skip() : endNow();
+    if (!turnSettled()) return;
     const does = afterFighterPress(creatureId, awaiting, inspectedId);
     if ("play" in does) {
       if (!sending) play(does.play.skillId, does.play.targetId);
@@ -511,10 +559,14 @@ export function PvpMatch({
   const inARow = view.timedOutTurnsInARow;
   const missed = inARow && timedOutWords(inARow, view.youAre, view.timedOutTurnsToForfeit, name);
 
+  const order = [...ahead, ...view.upcomingTurns];
+  const first = opening ? creatures.find(({ id }) => id === order[0]) : undefined;
+
   return (
-    <div {...shell} className={cx("anc-b-shell", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind="pvp">
       <FightScreenStyles />
-      <p role="status">{message}</p>
+      {/* How it ended says more than why the last press came too late. */}
+      <p role="status">{isEnded ? null : message}</p>
       {isEnded && result && (
         <div className="anc-b-end" data-result={result.youWon ? "win" : "loss"}>
           <section className="anc-pn anc-b-end__box" aria-label={`Your match against ${name} is over`}>
@@ -537,14 +589,23 @@ export function PvpMatch({
                     onLeave();
                   }}
                 >
-                  Back to the lobby
+                  {backTo}
                 </Button>
               </div>
             )}
           </section>
         </div>
       )}
-      <TurnOrder order={isEnded ? [] : view.upcomingTurns} creatures={creatures} partsById={partsById} nameOf={names.creature} />
+      {first && (
+        <FightOpening
+          order={order}
+          creatures={creatures}
+          partsById={partsById}
+          words={`${first.side === "wild" ? `${name}'s ${first.name ?? first.className}` : (first.name ?? `Your ${first.className}`)} goes first`}
+          onSkip={skipOpening}
+        />
+      )}
+      <TurnOrder order={going ? order : []} creatures={creatures} partsById={partsById} nameOf={names.creature} />
       {turn && (
         <>
           <TurnClock turn={turn} turnSeconds={view.turnSeconds} now={now} />
@@ -560,9 +621,10 @@ export function PvpMatch({
       {!isEnded && inARow && (
         <>
           <p className="anc-sr-only">{missed}</p>
-          {inARow[view.youAre] > 0 && (
+          {/* Whoever waits for somebody who has gone away sees that it does not go on for ever. */}
+          {(inARow[view.youAre] > 0 || inARow[them] > 0) && (
             <p className="anc-b-missed" aria-hidden="true">
-              Missed {inARow[view.youAre]} of {view.timedOutTurnsToForfeit}
+              {inARow[view.youAre] > 0 ? `Missed ${inARow[view.youAre]}` : `${name} missed ${inARow[them]}`} of {view.timedOutTurnsToForfeit}
             </p>
           )}
         </>
@@ -572,11 +634,12 @@ export function PvpMatch({
         partsById={partsById}
         nameOf={names.creature}
         theirTitle={`${name}'s team`}
-        turnId={isEnded ? null : turn?.creatureId}
+        turnId={isEnded ? null : (move?.byId ?? turn?.creatureId)}
         aiming={awaiting}
-        spends={manaLookedAt(turn?.moves, picked, pointedAt)}
+        spends={move ? 0 : manaLookedAt(turn?.moves, picked, pointedAt)}
         gains={gains}
         ticks={ticks}
+        resting={resting}
         inspectedId={inspectedId}
         disabled={sending}
         onFighter={pressFighter}
@@ -585,6 +648,7 @@ export function PvpMatch({
         onFxDone={done}
         arenaRef={arenaRef}
       />
+      {!opening && <TurnCall move={move} creatures={creatures} partsById={partsById} nameOf={names.creature} />}
       {hand && (
         <Hand
           actor={hand.actor}
@@ -594,6 +658,7 @@ export function PvpMatch({
           disabled={sending || !yourMoves}
           waitingFor={yourMoves || !going ? undefined : name}
           over={!going}
+          soon={playing || move !== null}
           onPress={press}
           onLook={setPointedAt}
           rest={going ? turn?.rest : null}
@@ -602,8 +667,11 @@ export function PvpMatch({
       )}
       {!isEnded && giveUpChoice}
       <FightLog
-        lines={view.events.map((event) => eventSentence(event, names))}
-        from={view.eventsFrom}
+        events={view.events}
+        creatures={creatures}
+        partsById={partsById}
+        nameOf={names.creature}
+        sentence={(event) => eventSentence(event, names)}
         nothing={isEnded ? "No turn was played." : undefined}
         open={logOpen}
         onOpen={setLogOpen}

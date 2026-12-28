@@ -14,6 +14,11 @@ export const noticeCss = `
 .anc-notifs__actions { display: inline-flex; align-items: center; gap: 12px; }
 .anc-notifs__empty { margin: 0; padding: 26px 10px; font-size: 1.05rem; line-height: 1.45; text-align: center; }
 .anc-notifs__list { display: grid; align-content: start; gap: 12px; margin: -6px; padding: 6px; overflow: hidden auto; overscroll-behavior: contain; list-style: none; }
+/* always in sight, however long the list is */
+.anc-notifs__foot { display: grid; gap: 10px; justify-items: center; }
+.anc-report__said { margin: 0; color: var(--anc-quiet); font-weight: 600; line-height: 1.4; text-align: center; }
+.anc-report__said:empty { display: none; }
+.anc-report__text { width: 100%; padding: 10px 12px; font: 500 1rem/1.4 var(--anc-font-body); resize: vertical; }
 .anc-notif__button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; min-height: var(--anc-tap); padding: 14px 18px; border: 0; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); color: var(--anc-text); font: 600 1rem/1.35 var(--anc-font-body); text-align: left; touch-action: manipulation; }
 button.anc-notif__button { cursor: pointer; }
 button.anc-notif__button:active { transform: scale(0.99); }
@@ -74,6 +79,11 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-frame:has(.anc-tk-skill) ~ .anc-challenge-alert { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
   .anc-frame:has(.anc-b-shell--ended) ~ .anc-challenge-alert { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
+/* While a big moment is told (screens/moments): what does not hurry waits, and what does stands above the picture and its words. */
+:root:has(.anc-mo--medium, .anc-mo--big) .anc-challenge-alert--small { visibility: hidden; }
+@media (max-width: ${PHONE_MAX_WIDTH}) {
+  :root:has(.anc-mo--medium, .anc-mo--big) .anc-frame ~ .anc-challenge-alert { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+}
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
   .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -82,6 +92,9 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-challenge-alert--small { width: auto; }
   /* beside the drawer of notifications */
   .anc-frame:has(.anc-drawer) ~ .anc-challenge-alert { right: 504px; }
+  /* under the round buttons of the map and the team */
+  .anc-frame:has(.anc-world-dock) ~ .anc-challenge-alert { top: 150px; }
+  .anc-frame:has(.anc-stage__tree) ~ .anc-challenge-alert { top: 204px; }
   /* under the buttons of a fight */
   .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { top: 140px; }
 }

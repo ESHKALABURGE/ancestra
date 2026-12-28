@@ -9,7 +9,7 @@ import { shortName } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { FighterFace, fightCardOf } from "./FightStage";
 import { draftPartWords, isHiddenCard } from "./matchWords";
-import { Bolt, Crest, Ring } from "./PvpBits";
+import { Bolt, Crest, Ring, YourCrest } from "./PvpBits";
 import { PvpHallStyles } from "./pvpHallStyles";
 import { partsForDraftCreature } from "./pvpLooks";
 import {
@@ -34,6 +34,7 @@ import { MISSING_SKILL } from "./skillCardOf";
 import { costWords } from "./skillFacts";
 import { useDraftCheck } from "./useDraftCheck";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
 
 // The draft: both players pick their creatures in turn (cards #130, #131, docs/design/pvp.md 2.5, screen 9).
 //
@@ -127,15 +128,17 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
 
 /**
  * The draft (#131). `view` is the server's answer, `now` is the browser's clock,
- * and `onLeave` goes back to the lobby from a draft that was forfeited.
+ * and `onLeave` goes back to the lobby, or to what `backTo` says, from a draft that was forfeited.
  */
-export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number; onLeave?: () => void }) {
+export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: { view: DraftView; now: number; onLeave?: () => void; backTo?: string }) {
   const check = useMutation(api.draft.check);
   const pick = useMutation(api.draft.pick);
   const leave = useMutation(api.draft.leave);
   const { message, sending, send } = useSending();
   const [pressed, setPressed] = useState<string | null>(null);
 
+  // A second pick can follow at once, and this same button then picks somebody else.
+  const settled = useSettled(view.state === "going" ? view.picksMade[view.youAre] : null);
   useDraftCheck(checkIsDue(view, now), now);
 
   const name = view.opponent.displayName;
@@ -170,7 +173,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
         <h2 className="anc-orn">Draft against {name}</h2>
         <div className="anc-pv-duel" aria-hidden="true">
           <span className="anc-pv-duel__side">
-            <Crest name="You" big />
+            <YourCrest big />
             You
           </span>
           <span className="anc-pv-duel__terms">
@@ -214,7 +217,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
   const side = (picks: readonly DraftCreature[], title: string, empty: string, foe: boolean) => (
     <section className={cx("anc-pv-side", foe && "anc-pv-side--foe")} aria-label={title}>
       <h3>
-        <Crest name={foe ? name : "You"} foe={foe} />
+        {foe ? <Crest name={name} foe /> : <YourCrest />}
         <span aria-hidden="true">{foe ? name : "You"}</span>
         <span className="anc-sr-only">{title}</span>
       </h3>
@@ -255,7 +258,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
         {onLeave && (
           <div className="anc-pv-answers anc-pv-answers--one">
             <Button variant="primary" onClick={onLeave}>
-              Back to the lobby
+              {backTo}
             </Button>
           </div>
         )}
@@ -307,7 +310,7 @@ export function PvpDraft({ view, now, onLeave }: { view: DraftView; now: number;
       {shown && (
         <Reader key={shown.creature.id} shown={shown}>
           {canPickShown && (
-            <Button variant="primary" disabled={sending || !view.yourPick} onClick={() => send(() => pick({ creatureId: shown.creature.id }))}>
+            <Button variant="primary" disabled={sending || !view.yourPick} onClick={() => settled() && send(() => pick({ creatureId: shown.creature.id }))}>
               Pick {creatureName(shown.creature)}
             </Button>
           )}

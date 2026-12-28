@@ -115,24 +115,22 @@ describe("worldAutotile 4-neighbor & diagonal bitmask engine", () => {
     expect(cornerCliff.mask4).toBe(MASK_S | MASK_W);
   });
 
-  test("connects safe paths (+) through curves, junctions, and smoothly into shrine entrance connectors", () => {
-    const tiles = [
-      "..+..",
-      "..+..",
-      "++.++",
-      "..+..",
-      "..+..",
-    ];
-    const grid = computeAutotileGrid(tiles, "region-1", {
-      pathConnectors: [{ x: 2, y: 2 }],
-    });
-    const at = (x: number, y: number) => grid[y * 5 + x]!;
+  test("connects safe paths (+) through curves and junctions, and never into a tile that can start a fight", () => {
+    const road = (middle: string) => computeAutotileGrid(["..+..", "..+..", `++${middle}++`, "..+..", "..+.."], "region-1");
+    const mask = (grid: ReturnType<typeof road>, x: number, y: number) => grid[y * 5 + x]!.mask4;
 
-    // All four road tiles adjacent to the center entrance (2,2) connect directly into it.
-    expect(at(2, 1).mask4).toBe(MASK_N | MASK_S);
-    expect(at(2, 3).mask4).toBe(MASK_N | MASK_S);
-    expect(at(1, 2).mask4).toBe(MASK_W | MASK_E);
-    expect(at(3, 2).mask4).toBe(MASK_W | MASK_E);
+    const crossing = road("+");
+    expect(mask(crossing, 2, 1)).toBe(MASK_N | MASK_S);
+    expect(mask(crossing, 2, 3)).toBe(MASK_N | MASK_S);
+    expect(mask(crossing, 1, 2)).toBe(MASK_W | MASK_E);
+    expect(mask(crossing, 3, 2)).toBe(MASK_W | MASK_E);
+
+    // Open ground in the middle: each piece of road ends before it.
+    const gap = road(".");
+    expect(mask(gap, 2, 1)).toBe(MASK_N);
+    expect(mask(gap, 2, 3)).toBe(MASK_S);
+    expect(mask(gap, 1, 2)).toBe(MASK_W);
+    expect(mask(gap, 3, 2)).toBe(MASK_E);
   });
 
   test("tileHash is 100% deterministic across renders and eliminates checkerboard repetition across 15x15 cells", () => {
@@ -233,9 +231,7 @@ describe("worldAutotile 4-neighbor & diagonal bitmask engine", () => {
     for (const region of regions) {
       for (const map of region.maps) {
         totalMaps++;
-        const grid = computeAutotileGrid(map.tiles, `${region.id}:${map.map.x},${map.map.y}`, {
-          pathConnectors: [map.entrance, ...map.sideEntrances],
-        });
+        const grid = computeAutotileGrid(map.tiles, `${region.id}:${map.map.x},${map.map.y}`);
         expect(grid).toHaveLength(225);
         for (const cell of grid) {
           expect(cell.mask4).toBeGreaterThanOrEqual(0);

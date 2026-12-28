@@ -11,7 +11,8 @@ import { cardOf } from "./skillCardOf";
 import { fullWords, MOST_FACTS, shortWords, skillFacts } from "./skillFacts";
 import { SkillPage } from "./SkillPage";
 import { teamAfterPress, teamIn } from "./teamChoice";
-import { ALL_LOCKED, EMPTY_TEAM, pressOpens, TeamPage } from "./TeamPage";
+import { ALL_LOCKED, EMPTY_TEAM } from "./teamChoice";
+import { pressOpens, TeamPage } from "./TeamPage";
 import { TeamScreen } from "./TeamScreen";
 import { creatureLookCss } from "../ui-kit/creatureLook";
 import { teamScreenCss } from "./teamScreenStyles";
@@ -23,10 +24,10 @@ beforeEach(() => {
 });
 
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const page = () => renderToStaticMarkup(<TeamPage onCollection={vi.fn()} />);
+const page = () => renderToStaticMarkup(<TeamPage onCollection={vi.fn()} onFamily={vi.fn()} />);
 const details = (more: Partial<CreatureDetailsProps> = {}) =>
   renderToStaticMarkup(
-    <CreatureDetails creature={madeUpCreature} full={false} sending={false} message={null} onTeam={vi.fn()} onName={vi.fn()} onClose={vi.fn()} {...more} />,
+    <CreatureDetails creature={madeUpCreature} full={false} sending={false} message={null} onTeam={vi.fn()} onName={vi.fn()} onFamily={vi.fn()} onClose={vi.fn()} {...more} />,
   );
 const button = (html: string, words: string) => html.match(new RegExp(`<button[^>]*>(?=${words}<)`))?.[0];
 
@@ -55,9 +56,15 @@ describe("the Team page", () => {
     expect(html).toContain("Empty place, choose a creature");
   });
 
+  test("the family tree of the one in front can be opened, here and from its details", () => {
+    serverSays([called("Alder", 1), called("Birch", 2)]);
+    expect(page().match(/aria-label="Family tree of [^"]*"/g)).toEqual(['aria-label="Family tree of Alder (Emberoth)"']);
+    expect(read(details())).toContain("Family tree");
+  });
+
   test("the numbers are the server's own", () => {
     serverSays([called("Alder", 1)]);
-    expect(read(page())).toContain("110 Health 10 Attack 10.35 Defense 20 Speed 10% Luck");
+    expect(read(page())).toContain("110 Health 10 Attack 10 Defense 20 Speed 10% Luck");
     expect(page()).toContain('aria-label="4 of 5 parts"');
   });
 
@@ -230,8 +237,8 @@ test("one place says why its numbers are not those of the same skill on another 
     const html = details({ creature: { ...madeUpCreature, name: "Mossy" } });
     expect(html).toMatch(/<input[^>]*maxLength="24"[^>]*value="Mossy"/i);
     expect(html).toContain('aria-label="Save name of Mossy (Emberoth)"');
-    expect(html).toContain('aria-label="Clear name of Mossy (Emberoth)"');
-    expect(details()).not.toContain("Clear name");
+    // Nothing to save until something else is typed. An empty name takes it away.
+    expect(html).toMatch(/disabled=""[^>]*aria-label="Save name of Mossy \(Emberoth\)"|aria-label="Save name of Mossy \(Emberoth\)"[^>]*disabled=""/);
   });
 
   test("shows what the server says when it refuses", () => {

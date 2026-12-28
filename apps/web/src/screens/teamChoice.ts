@@ -4,6 +4,9 @@ import { LARGEST_TEAM } from "../../../../packages/game-rules/src/battle/battle.
 import type { OwnCreature } from "./CreatureLook";
 import { useSending } from "./useSending";
 
+export const EMPTY_TEAM = "Your team is empty. Choose a creature that can fight before you walk on.";
+export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
+
 /** The creatures in the team, first place first. The server says which they are and where each one sits. */
 export const teamIn = (creatures: readonly OwnCreature[]) =>
   creatures.filter((creature) => creature.teamPosition !== null).sort((a, b) => (a.teamPosition ?? 0) - (b.teamPosition ?? 0));
@@ -23,7 +26,7 @@ export function useCreatureChoices(creatures: readonly OwnCreature[]) {
     full: team.length >= LARGEST_TEAM,
     message,
     sending,
-    toggle: (creature: OwnCreature) => send(() => chooseTeam({ creatureIds: teamAfterPress(team.map(({ id }) => id), creature.id) })),
+    toggle: (creature: OwnCreature, then?: () => void) => send(() => chooseTeam({ creatureIds: teamAfterPress(team.map(({ id }) => id), creature.id) }), undefined, then),
     name: (creature: OwnCreature, name: string) => send(() => rename({ creatureId: creature.id, name })),
   };
 }

@@ -42,6 +42,11 @@ test("every creature is named by its side, its class and its place on its side",
   });
 });
 
+test("a boss is called by its own name alone, and its helpers keep their places", () => {
+  const boss = { ...creature("wild-1", "wild", "Cedar"), name: "Old Test" };
+  expect(creatureNames([boss, creature("wild-2", "wild", "Cedar")])).toEqual({ "wild-1": "Old Test", "wild-2": "Wild Cedar 2" });
+});
+
 test("two creatures of the same class never share a name, on one side or across the two", () => {
   const same = ["a", "b", "c"].flatMap((id) => [creature(`mine-${id}`, "player", "Alder"), creature(`wild-${id}`, "wild", "Alder")]);
   const given = Object.values(creatureNames(same));
@@ -340,7 +345,7 @@ test("no sentence shows an id, and every sentence ends as a sentence", () => {
 });
 
 test("how a fight ended is told in plain words, with the daily reset named when it ended the fight", () => {
-  expect(resultWords("win", "played")).toBe("You won. You stay where you are.");
+  expect(resultWords("win", "played")).toBe("You won.");
   expect(resultWords("loss", "played")).toBe("You lost, and woke up at an entrance of this map.");
   expect(resultWords("fled", "played")).toBe("You ran away. You stay where you are.");
   expect(resultWords("loss", "reset")).toBe(
@@ -355,16 +360,16 @@ test("running away says what it costs", () => {
 
 test("a boss's entry cost is said in plain words, whether or not the player can pay it", () => {
   expect(entryCostWords({ energy: 20, canPay: true })).toBe(
-    "Fighting this boss costs 20 energy, win or lose. It is taken when you press Fight, and running away does not give it back.",
+    "It costs 20 energy, win or lose.",
   );
   expect(entryCostWords({ energy: 20, canPay: false })).toBe(
-    "Fighting this boss costs 20 energy, and you do not have that much. You cannot fight it until you do.",
+    "It costs 20 energy. You do not have that much yet.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
   // Once today's fight is used, when the next one opens matters and the cost does not.
   for (const canPay of [true, false]) {
     expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
-      "You have already fought this boss today. You can fight it again from 03:00, when your next day starts.",
+      "You fought this boss today. You can again from 03:00.",
     );
   }
 });

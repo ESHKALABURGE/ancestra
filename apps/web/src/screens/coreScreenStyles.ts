@@ -214,6 +214,36 @@ export const CORE_PIXEL_GLYPHS = {
     "..########..",
     "............",
   ],
+  // Newest on top: the list with an arrow down. Turned over, it is oldest on top
+  order: [
+    "............",
+    "..##.######.",
+    "..##........",
+    "..##.#####..",
+    "..##........",
+    "..##.####...",
+    "..##........",
+    "######.##...",
+    ".####.......",
+    "..##..#.....",
+    "............",
+    "............",
+  ],
+  // Something burning, for days in a row
+  flame: [
+    ".....#......",
+    ".....##.....",
+    "....###.....",
+    "...####.#...",
+    "..#####.##..",
+    ".##########.",
+    ".####..####.",
+    ".###....###.",
+    ".###....###.",
+    "..###..###..",
+    "...######...",
+    "............",
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type CorePixelGlyphName = keyof typeof CORE_PIXEL_GLYPHS;
@@ -296,6 +326,12 @@ export function CorePixelIcon({ name, scale = 2, className }: CorePixelIconProps
 }
 
 export const coreScreenCss = `
+/* ---------- a player as a round face with their first letter, in a colour of their own ---------- */
+.anc-who { --anc-who: var(--anc-color-plum); display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.5), transparent 46%), linear-gradient(transparent 40%, rgba(12, 6, 20, 0.5)), var(--anc-who); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4), 0 0 0 2px var(--anc-rim-gold), 0 0 0 3.5px var(--anc-rim-dark), 0 3px 5px rgba(0, 0, 0, 0.4); color: var(--anc-color-white); font: 800 1.1rem/1 var(--anc-font-heading); text-shadow: 0 1px 2px rgba(12, 6, 20, 0.9); }
+.anc-who[data-turn="1"] { --anc-who: var(--anc-color-ember); }
+.anc-who[data-turn="2"] { --anc-who: var(--anc-color-class-thalune); }
+.anc-who[data-turn="3"] { --anc-who: var(--anc-color-moss); }
+
 /* ---------- the first thing seen: somebody already waits on the path ---------- */
 .anc-core-loader { display: grid; align-content: end; justify-items: center; gap: 26px; min-height: calc(100vh - 160px); min-height: calc(100dvh - 160px); padding-bottom: 6vh; }
 .anc-core-loader__sprite { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.45)); }

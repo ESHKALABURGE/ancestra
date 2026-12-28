@@ -1,12 +1,15 @@
 import { useQuery } from "convex/react";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { breakpoints, Button, Chevron, PixelIcon } from "../ui-kit";
+import { breakpoints, Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
+import { CoveredStone, type Region } from "./CoveredStone";
+import { coveredPaths, isCovered } from "./coveredPaths";
 import { placeholderPainting } from "./SkillPicture";
 import { armOf, gapFor, GOAL_LEVEL, goalOf, linesOf, placesFor, type Lay, type MapArm, type MapNode, type Point } from "./skillMap";
 import runes from "./skillMapArt/runes.webp";
+import { Beside, Face, Faces, listOf, roadOf, type Person } from "./skillMapPeople";
 import { SkillMapStyles } from "./skillMapStyles";
 import { skillColor, skillGlyph, skillName } from "./skillNames";
 import type { QuestItem, SkillItem, TaskItem, TaskListView } from "./tasksView";
@@ -195,13 +198,19 @@ function GoalSun({ goal, skillId, at, scale, name, inward, pick, onPick, onPoint
   );
 }
 
-/** A skill as a medallion with its painting and its level. */
-function Hub({ skill, at, scale, name, onOpen }: { skill: SkillItem; at: Point; scale?: number; name?: boolean; onOpen?: () => void }) {
+/** The level is a ring round the medallion: how much of it is full is the XP towards the next one. */
+const RING = 2 * Math.PI * 69;
+
+/** A skill as a medallion with its painting and its level. `yours` is your own level, beside somebody else's. */
+function Hub({ skill, yours, at, scale, name, onOpen }: { skill: SkillItem; yours?: number; at: Point; scale?: number; name?: boolean; onOpen?: () => void }) {
   const painting = placeholderPainting(skill.id);
+  const full = skill.xpForNextLevel === null ? 1 : skill.xpIntoLevel / skill.xpForNextLevel;
   const inside = (
     <>
       <circle r="112" fill={`url(#anc-map-halo-${skill.id})`} />
       <Runes size={96} />
+      <circle className="anc-map-cut" r="72.5" />
+      {full > 0 && <circle className="anc-map-xp" r="69" transform="rotate(-90)" strokeDasharray={`${(full * RING).toFixed(1)} ${RING.toFixed(1)}`} />}
       <circle className="anc-map-cut" r="66" />
       <circle className="anc-map-met" r="63" />
       <circle className="anc-map-cut" r="55" />
@@ -225,14 +234,19 @@ function Hub({ skill, at, scale, name, onOpen }: { skill: SkillItem; at: Point; 
         <text y="8">{skill.level}</text>
       </g>
       {name && (
-        <text className="anc-map-name" y={at[1] < 0 ? -78 : 104}>
+        <text className="anc-map-name" y={at[1] < 0 ? -84 : 108}>
           {skillName(skill.id)}
+        </text>
+      )}
+      {yours !== undefined && (
+        <text className="anc-map-yours" y={at[1] < 0 || !name ? 101 : 132}>
+          You {yours}
         </text>
       )}
     </>
   );
   return onOpen ? (
-    <Press label={`${skillName(skill.id)}, level ${skill.level}`} className="anc-map-hub" at={at} scale={scale} onPress={onOpen}>
+    <Press label={`${skillName(skill.id)}, level ${skill.level}${yours === undefined ? "" : `, yours ${yours}`}`} className="anc-map-hub" at={at} scale={scale} onPress={onOpen}>
       {inside}
     </Press>
   ) : (
@@ -243,10 +257,13 @@ function Hub({ skill, at, scale, name, onOpen }: { skill: SkillItem; at: Point; 
 }
 
 /** The lines of one skill: a groove in the stone, a cord of bronze, and light as far as the player has come. */
-function Lines({ arm, lay, from }: { arm: MapArm; lay: Lay; from?: Point }) {
+function Lines({ arm, yours, lay, from }: { arm: MapArm; yours?: MapArm; lay: Lay; from?: Point }) {
   const stem = from ? `M${from.join(" ")}L${lay.hub.join(" ")}` : "";
   const all = stem + arm.lines.map((line) => line.path).join("");
   const lit = stem + arm.lines.map((line) => line.lit).join("");
+  // Yours runs along beside theirs, a little to the side.
+  const [dx, dy] = [lay.goal[0] - lay.hub[0], lay.goal[1] - lay.hub[1]];
+  const aside = 8 / Math.hypot(dx, dy);
   return (
     <>
       <path className="anc-map-groove" d={all} />
@@ -258,12 +275,15 @@ function Lines({ arm, lay, from }: { arm: MapArm; lay: Lay; from?: Point }) {
       {lit && <path className="anc-map-glow" d={lit} />}
       {lit && <path className="anc-map-glow anc-map-glow--near" d={lit} />}
       {lit && <path className="anc-map-lit" d={lit} />}
+      {yours && <path className="anc-map-mine" d={yours.lines.map((line) => line.lit).join("")} transform={move([-dy * aside, dx * aside])} />}
     </>
   );
 }
 
 interface ArmProps extends Reading {
   list: TaskListView;
+  /** Your own progress, while the map is somebody else's. */
+  mine?: TaskListView;
   skill: SkillItem;
   lay: Lay;
   /** The middle of the map, which the skill hangs on. */
@@ -276,12 +296,13 @@ interface ArmProps extends Reading {
   onOpen?: () => void;
 }
 
-function Arm({ list, skill, lay, from, scale = 1, named, signs, onOpen, ...reading }: ArmProps) {
+function Arm({ list, mine, skill, lay, from, scale = 1, named, signs, onOpen, ...reading }: ArmProps) {
   const goal = goalOf(list, skill.id);
   const arm = armOf(tasksOf(list, skill.id), lay, goal?.opensAtLevel);
+  const yours = mine && armOf(tasksOf(mine, skill.id), lay, goal?.opensAtLevel);
   return (
     <g style={{ "--c": skillColor(skill.id) } as CSSProperties}>
-      <Lines arm={arm} lay={lay} from={from} />
+      <Lines arm={arm} yours={yours} lay={lay} from={from} />
       {signs &&
         arm.lines.map(({ name, nodes: [first], side }) => {
           if (!first) return null;
@@ -299,13 +320,13 @@ function Arm({ list, skill, lay, from, scale = 1, named, signs, onOpen, ...readi
       {arm.nodes.map((node) => (
         <Node key={node.task.id} node={node} skillId={skill.id} scale={scale} {...reading} />
       ))}
-      <Hub skill={skill} at={lay.hub} scale={scale} name={named} onOpen={onOpen} />
+      <Hub skill={skill} yours={levelIn(mine, skill.id)} at={lay.hub} scale={scale} name={named} onOpen={onOpen} />
     </g>
   );
 }
 
 /** The total level in the middle, with a gem for everything it opens. */
-function Core({ road, scale, pick, onPick, onPoint }: { road: RoadView; scale?: number } & Reading) {
+function Core({ road, whose, yours, scale, pick, onPick, onPoint }: { road: RoadView; whose?: string; yours?: number; scale?: number } & Reading) {
   const stops = [...road.unlocks].sort((a, b) => a.level - b.level);
   return (
     <g className="anc-map-core" transform={move([0, 0], scale)}>
@@ -321,6 +342,16 @@ function Core({ road, scale, pick, onPick, onPoint }: { road: RoadView; scale?: 
       <text className="anc-map-small" y="42">
         total level
       </text>
+      {whose !== undefined && (
+        <>
+          <text className="anc-map-small anc-map-whose" y="-36">
+            {whose.length > 13 ? `${whose.slice(0, 12)}…` : whose}
+          </text>
+          <text className="anc-map-small anc-map-yours" y="65">
+            You {yours}
+          </text>
+        </>
+      )}
       {stops.map((stop, index) => {
         const turn = -Math.PI / 2 + ((index - (stops.length - 1) / 2) * Math.min(62, 300 / stops.length) * Math.PI) / 180;
         const own: MapPick = { kind: "unlock", id: stop.id };
@@ -346,54 +377,102 @@ function Core({ road, scale, pick, onPick, onPoint }: { road: RoadView; scale?: 
   );
 }
 
+const levelIn = (list: TaskListView | undefined, skillId: string): number | undefined => list?.lifeSkills.find((skill) => skill.id === skillId)?.level;
 const tasksOf = (list: TaskListView, skillId: string): TaskItem[] => list.tasks.filter((task) => task.lifeSkillId === skillId);
 
 const RINGS = [300, 560, 830];
-const TALL_HUBS = placesFor(6).map(({ hub: [x, y] }): Point => [Math.sign(x) * 200, Math.sign(y) * 245]);
+// On a narrow screen the first six are in sight at once. A skill that comes later stands further out, where a covered
+// path was, and the map is moved to see it.
+const TALL_HUBS: readonly Point[] = [
+  ...placesFor(6).map(({ hub: [x, y] }): Point => [Math.sign(x) * 200, Math.sign(y) * 245]),
+  [0, -480],
+  [0, 480],
+  [-430, -265],
+  [430, -265],
+  [430, 265],
+  [-430, 265],
+];
+
+// What is shown of the map. On a narrow screen the medallions fill it, and it can be moved to see what lies around them.
+const WIDE_VIEW: Region = [-1130, -700, 2260, 1400];
+const TALL_VIEW: Region = [-590, -760, 1180, 1520];
+// The covered paths go on past the edge of a wide map, as far as the stone does.
+const WIDE_STONE: Region = [-1356, -840, 2712, 1680];
+
+/** The words below a narrow map take more room than those above it, so it opens this much higher than its middle. */
+const LIFT = 37;
+/** Where a map that is larger than its pane is moved to when it opens. */
+const middleOf = (stage: Element) => ({ left: (stage.scrollWidth - stage.clientWidth) / 2, top: (stage.scrollHeight - stage.clientHeight) / 2 + LIFT });
+/** Moved this far, in pixels, something of the map lies where the words are. */
+const AWAY = 40;
 
 /** All skills at once. A wide screen shows every line, a narrow one the medallions: their lines open one skill at a time. */
-function WholeMap({ list, road, tall, onOpen, ...reading }: { list: TaskListView; road: RoadView; tall: boolean; onOpen: (id: string) => void } & Reading) {
+function WholeMap({ list, mine, person, road, total, tall, onOpen, onCovered, ...reading }: { list: TaskListView; mine?: TaskListView; person?: Person; road: RoadView; total: number; tall: boolean; onOpen: (id: string) => void; onCovered: () => void } & Reading) {
   const skills = list.lifeSkills;
   const places = placesFor(skills.length);
   const medals = tall && skills.length <= TALL_HUBS.length;
+  const count = skills.length;
+  const covered = useMemo(
+    () => (medals ? coveredPaths(TALL_HUBS.slice(0, count).map((hub) => ({ hub, goal: hub })), [470, 610]) : coveredPaths(placesFor(count), [1060, 540])),
+    [medals, count],
+  );
+  const view = medals ? TALL_VIEW : WIDE_VIEW;
+  const box = useRef<HTMLDivElement>(null);
+  // It opens on the middle, where the skills are.
+  useLayoutEffect(() => {
+    const stage = box.current?.parentElement;
+    stage?.scrollTo?.(middleOf(stage));
+  }, [medals]);
+  const press = (event: MouseEvent) => {
+    const map = box.current?.querySelector("svg");
+    if (!map || (event.target as Element).closest(".anc-map-press")) return;
+    const { left, top, width, height } = map.getBoundingClientRect();
+    const size = Math.min(width / view[2], height / view[3]);
+    if (isCovered(covered, [(event.clientX - left - width / 2) / size + view[0] + view[2] / 2, (event.clientY - top - height / 2) / size + view[1] + view[3] / 2])) onCovered();
+  };
   return (
-    <svg className="anc-map__svg" viewBox={medals ? "-295 -365 590 760" : "-1130 -700 2260 1400"} role="group" aria-label="All skills">
-      <Paints skills={skills} />
-      {medals ? (
-        skills.map((skill, index) => (
-          <g key={skill.id} style={{ "--c": skillColor(skill.id) } as CSSProperties}>
-            <path className="anc-map-groove" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
-            <path className="anc-map-glow" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
-            <path className="anc-map-lit" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
-            <Hub skill={skill} at={TALL_HUBS[index]!} name onOpen={() => onOpen(skill.id)} />
-          </g>
-        ))
-      ) : (
-        <>
-          {RINGS.map((ring) => (
-            <ellipse key={ring} className="anc-map-orbit" rx={ring * 1.3} ry={ring * 0.82} />
-          ))}
-          {skills.map((skill, index) => (
-            <Arm
-              key={skill.id}
-              list={list}
-              skill={skill}
-              lay={{ ...places[index]!, gap: gapFor(linesOf(tasksOf(list, skill.id)).length), start: 0.19, step: 0.09, end: 0.87 }}
-              from={[0, 0]}
-              named
-              onOpen={() => onOpen(skill.id)}
-              {...reading}
-            />
-          ))}
-        </>
-      )}
-      <Core road={road} scale={medals ? 0.95 : 1} {...reading} />
-    </svg>
+    <div ref={box} className={cx("anc-map__board", medals && "anc-map__board--tall")} onClick={press}>
+      <CoveredStone paths={covered} region={medals ? TALL_VIEW : WIDE_STONE} />
+      <svg className="anc-map__svg" viewBox={view.join(" ")} role="group" aria-label="All skills">
+        <Paints skills={skills} />
+        {medals ? (
+          skills.map((skill, index) => (
+            <g key={skill.id} style={{ "--c": skillColor(skill.id) } as CSSProperties}>
+              <path className="anc-map-groove" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
+              <path className="anc-map-glow" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
+              <path className="anc-map-lit" d={`M0 0L${TALL_HUBS[index]!.join(" ")}`} />
+              <Hub skill={skill} yours={levelIn(mine, skill.id)} at={TALL_HUBS[index]!} name onOpen={() => onOpen(skill.id)} />
+            </g>
+          ))
+        ) : (
+          <>
+            {RINGS.map((ring) => (
+              <ellipse key={ring} className="anc-map-orbit" rx={ring * 1.3} ry={ring * 0.82} />
+            ))}
+            {skills.map((skill, index) => (
+              <Arm
+                key={skill.id}
+                list={list}
+                mine={mine}
+                skill={skill}
+                lay={{ ...places[index]!, gap: gapFor(linesOf(tasksOf(list, skill.id)).length), start: 0.19, step: 0.09, end: 0.87 }}
+                from={[0, 0]}
+                named
+                onOpen={() => onOpen(skill.id)}
+                {...reading}
+              />
+            ))}
+          </>
+        )}
+        <Core road={road} whose={person?.displayName} yours={total} scale={medals ? 0.95 : 1} {...reading} />
+      </svg>
+      <p className="anc-sr-only">Around the skills, covered paths run into the dark. Nobody knows yet where they lead.</p>
+    </div>
   );
 }
 
 /** One skill over the whole pane: along a wide screen, or up a narrow one. */
-function OneMap({ list, skill, tall, ...reading }: { list: TaskListView; skill: SkillItem; tall: boolean } & Reading) {
+function OneMap({ list, mine, skill, tall, ...reading }: { list: TaskListView; mine?: TaskListView; skill: SkillItem; tall: boolean } & Reading) {
   const tasks = tasksOf(list, skill.id);
   const between = Math.max(1, linesOf(tasks).length - 1);
   // Room above the goal only when something lies beyond it.
@@ -404,12 +483,32 @@ function OneMap({ list, skill, tall, ...reading }: { list: TaskListView; skill: 
   return (
     <svg className={cx("anc-map__svg", "anc-map__svg--one", tall && "anc-map__svg--tall")} viewBox={tall ? `-235 ${-top} 470 ${top + 82}` : "-150 -340 1470 700"} role="group" aria-label={skillName(skill.id)}>
       <Paints skills={[skill]} />
-      <Arm list={list} skill={skill} lay={lay} scale={tall ? 0.76 : 1} signs={!tall} {...reading} />
+      <Arm list={list} mine={mine} skill={skill} lay={lay} scale={tall ? 0.76 : 1} signs={!tall} {...reading} />
     </svg>
   );
 }
 
 const often = (task: TaskItem) => (task.perWeek === undefined ? null : task.perWeek === 1 ? "Once a week" : `${task.perWeek} times a week`);
+
+/** The same on somebody else's map: what the pressed jewel is, and who of the two has come that far. */
+function ReaderOfTwo({ person, mine, road, pick }: { person: Person; mine: TaskListView; road: RoadView; pick: MapPick }) {
+  const task = pick.kind === "unlock" ? undefined : [...mine.tasks, ...(mine.quests ?? [])].find((one) => one.id === pick.id);
+  const stop = pick.kind === "unlock" ? road.unlocks.find((one) => one.id === pick.id) : undefined;
+  const level = stop ? `Total level ${stop.level}` : `Level ${task?.opensAtLevel ?? 1}`;
+  const says = (open: boolean) => (open ? "Open" : level);
+  if (!task && !stop) return null;
+  return (
+    <>
+      <b>{task?.label ?? stop?.name}</b>
+      <span className="anc-map-facts">
+        <span>
+          {person.displayName}: {says(person.reached.includes(pick.id))}
+        </span>
+        <span>You: {says(task ? !task.locked : stop!.reached)}</span>
+      </span>
+    </>
+  );
+}
 
 /** What the pressed jewel is, what it pays and when it opens. */
 function Reader({ list, road, pick }: { list: TaskListView; road: RoadView; pick: MapPick | null }) {
@@ -488,16 +587,38 @@ export interface SkillMapViewProps {
   onPoint: (pick: MapPick | null) => void;
   /** Leaves the map, for one skill or for all tasks. */
   onLeave: (skill: string | null) => void;
+  /** Everybody who plays, with their progress. Empty until the server has sent it. */
+  people?: readonly Person[];
+  /** Whose progress the map shows, by player id, or null for your own. */
+  whose?: string | null;
+  onWhose?: (id: string | null) => void;
+  /** The map was opened to look at somebody: the way back leads out of it, and there are no tasks behind it. */
+  visit?: boolean;
 }
 
 /** How far a finger has to go sideways before the next skill comes. */
 const SWIPE = 50;
 
-export function SkillMapView({ list, road, open, pick, tall, from, onOpen, onPick, onPoint, onLeave }: SkillMapViewProps) {
+/** How long "Not yet known." stays. */
+const HUSH = 2200;
+
+export function SkillMapView({ list: own, road: ownRoad, open, pick, tall, from, onOpen, onPick, onPoint, onLeave, people = [], whose = null, onWhose = () => {}, visit = false }: SkillMapViewProps) {
+  const person = people.find((one) => one.playerId === whose && !one.you);
+  const list = useMemo(() => (person ? listOf(own, person) : own), [own, person]);
+  const mine = person && own;
+  const road = person ? roadOf(ownRoad, person) : ownRoad;
   const skills = list.lifeSkills;
   const place = skills.findIndex((one) => one.id === open);
   const skill = skills[place];
   const next = (by: number) => onOpen(skills[(place + by + skills.length) % skills.length]!.id);
+  const [hush, setHush] = useState(0);
+  useEffect(() => {
+    if (!hush) return;
+    const timer = setTimeout(() => setHush(0), HUSH);
+    return () => clearTimeout(timer);
+  }, [hush]);
+  // A narrow map lies under its words. When it is moved a skill can be there, and the words go until it is back.
+  const [moved, setMoved] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const swipe = {
     onTouchStart: ({ touches }: TouchEvent) => {
@@ -514,36 +635,81 @@ export function SkillMapView({ list, road, open, pick, tall, from, onOpen, onPic
   };
   const home = skill && from === skill.id;
   const reading = { pick, onPick, onPoint };
+  // Out of one skill to the whole map, from somebody else's map to your own, and from there out.
+  const back = skill
+    ? home
+      ? { says: `Back to ${skillName(skill.id)}`, go: () => onLeave(skill.id) }
+      : { says: "Whole map", go: () => onOpen(null) }
+    : person && !visit
+      ? { says: "Your map", go: () => onWhose(null) }
+      : { says: visit ? "Back" : "Tasks", go: () => onLeave(null) };
+  const yours = skill && mine?.lifeSkills.find((one) => one.id === skill.id);
   return (
-    <section className={cx("anc-map", skill ? "anc-map--one" : "anc-map--whole")} aria-labelledby="anc-map-title">
+    <section className={cx("anc-map", skill ? "anc-map--one" : "anc-map--whole", skills.length > 6 && "anc-map--many")} aria-labelledby="anc-map-title">
       <SkillMapStyles />
       <header className="anc-map__head">
-        <button
-          type="button"
-          className="anc-round"
-          aria-label={!skill ? "Tasks" : home ? `Back to ${skillName(skill.id)}` : "Whole map"}
-          onClick={() => (!skill ? onLeave(null) : home ? onLeave(skill.id) : onOpen(null))}
-        >
+        <button type="button" className="anc-round" aria-label={back.says} onClick={back.go}>
           <Chevron to="left" />
         </button>
-        <h2 id="anc-map-title">{skill ? skillName(skill.id) : "Skill map"}</h2>
-        {skill && (
+        {/* A narrow screen has no room for all the faces beside a skill, so it says whose it is and how to get back. */}
+        {skill && person && tall && <Face name={person.displayName} turn={people.indexOf(person)} />}
+        <h2 id="anc-map-title">
+          {person && <span className={cx(skill && "anc-map__owner")}>{person.displayName}</span>}
+          {skill ? skillName(skill.id) : <span className={cx(person && "anc-sr-only")}> Skill map</span>}
+        </h2>
+        {people.length > 1 && !(skill && tall) && <Faces people={people} shown={person ? person.playerId : null} onShow={onWhose} />}
+        {skill && person && tall && (
+          <Button variant="secondary" onClick={() => onWhose(null)}>
+            Your map
+          </Button>
+        )}
+        {skill && !person && (home || !visit) && (
           <Button variant="secondary" onClick={() => (home ? onOpen(null) : onLeave(skill.id))}>
             {home ? "Whole map" : "Open tasks"}
           </Button>
         )}
       </header>
-      <div className="anc-map__stage" {...swipe}>
-        {skill ? <OneMap key={skill.id} list={list} skill={skill} tall={tall} {...reading} /> : <WholeMap key="all" list={list} road={road} tall={tall} onOpen={onOpen} {...reading} />}
+      <div
+        className="anc-map__stage"
+        onScroll={({ currentTarget: stage }) => {
+          const { left, top } = middleOf(stage);
+          setMoved(Math.hypot(stage.scrollLeft - left, stage.scrollTop - top) > AWAY);
+        }}
+        {...swipe}
+      >
+        {skill ? (
+          <OneMap key={skill.id} list={list} mine={mine} skill={skill} tall={tall} {...reading} />
+        ) : (
+          <WholeMap key="all" list={list} mine={mine} person={person} road={road} total={ownRoad.total} tall={tall} onOpen={onOpen} onCovered={() => setHush((was) => was + 1)} {...reading} />
+        )}
       </div>
-      <footer className="anc-map__foot">
+      <footer className={cx("anc-map__foot", moved && !skill && hush === 0 && "anc-map__foot--away")}>
         {skill && skills.length > 1 && (
           <button type="button" className="anc-round" aria-label="Previous skill" onClick={() => next(-1)}>
             <Chevron to="left" />
           </button>
         )}
         <div className="anc-map__read" role="status">
-          {pick ? <Reader list={list} road={road} pick={pick} /> : <span>Press a skill to see its way.</span>}
+          {hush > 0 && !skill ? (
+            <span key={hush} className="anc-map__hush">
+              Not yet known.
+            </span>
+          ) : person && mine ? (
+            pick ? (
+              <ReaderOfTwo person={person} mine={mine} road={ownRoad} pick={pick} />
+            ) : skill && yours ? (
+              <Beside person={person} theirs={skill} yours={yours} />
+            ) : (
+              <>
+                <b>{person.displayName}</b>
+                <span>{tall ? "The small numbers are your levels." : "The pale line is how far you are."}</span>
+              </>
+            )
+          ) : pick ? (
+            <Reader list={list} road={road} pick={pick} />
+          ) : (
+            <span>Press a skill to see its way.</span>
+          )}
         </div>
         {skill && skills.length > 1 && (
           <button type="button" className="anc-round" aria-label="Next skill" onClick={() => next(1)}>
@@ -569,16 +735,31 @@ function useTall(): boolean {
   return tall;
 }
 
+export interface SkillMapScreenProps {
+  list: TaskListView;
+  from: string | null;
+  onLeave: (skill: string | null) => void;
+  /** Opens on this player's progress, by player id. */
+  visit?: string;
+}
+
 /** The skill map: what every skill leads to and how far the player has come. Opened from Tasks or from one skill. */
-export function SkillMapScreen({ list, from, onLeave }: { list: TaskListView; from: string | null; onLeave: (skill: string | null) => void }) {
+export function SkillMapScreen({ list, from, onLeave, visit }: SkillMapScreenProps) {
   const road = useQuery(api.unlocks.list);
+  const people = useQuery(api.skillMaps.everyone);
   const tall = useTall();
   const [open, setOpen] = useState(from);
+  const [whose, setWhose] = useState<string | null>(visit ?? null);
   const [pick, setPick] = useState<MapPick | null>(null);
   const [pointed, setPointed] = useState<MapPick | null>(null);
   const total = list.lifeSkills.reduce((sum, skill) => sum + skill.level, 0);
   const go = (id: string | null) => {
     setOpen(id);
+    setPick(null);
+    setPointed(null);
+  };
+  const show = (id: string | null) => {
+    setWhose(id);
     setPick(null);
     setPointed(null);
   };
@@ -594,13 +775,23 @@ export function SkillMapScreen({ list, from, onLeave }: { list: TaskListView; fr
       list={list}
       road={road ?? { total, unlocks: [] }}
       open={open}
-      pick={pointed ?? pick ?? (open ? firstRead(list, open) : null)}
+      pick={pointed ?? pick ?? (open && !whose ? firstRead(list, open) : null)}
       tall={tall}
       from={from}
       onOpen={go}
       onPick={setPick}
       onPoint={setPointed}
       onLeave={onLeave}
+      people={people ?? undefined}
+      whose={whose}
+      onWhose={show}
+      visit={visit !== undefined}
     />
   );
+}
+
+/** Somebody's skill map, opened from where they are shown, such as the Feed. */
+export function VisitMap({ playerId, onLeave }: { playerId: string; onLeave: () => void }) {
+  const list = useQuery(api.tasks.list);
+  return list ? <SkillMapScreen list={list} from={null} visit={playerId} onLeave={onLeave} /> : <Loading />;
 }

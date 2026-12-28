@@ -12,6 +12,7 @@ import {
   type RegionMusicZoneId,
 } from "./musicTracks";
 import type { AudioBus, AudioStateSnapshot } from "./types";
+import { picture } from "../pictures";
 
 /** Balanced default music level relative to master volume so UI and battle SFX stay crisp on top. */
 export const DEFAULT_MUSIC_VOLUME = 0.42;
@@ -107,7 +108,8 @@ function createDefaultBrowserAudio(): HtmlAudioLike | null {
     if (typeof candidate === "function") {
       try {
         const audio = new (candidate as AudioCtor)();
-        audio.preload = "auto";
+        // Nothing is fetched before it plays: a browser asks for the song only when it may play it.
+        audio.preload = "none";
         return audio;
       } catch {
         return null;
@@ -324,7 +326,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     if (loadedSrc !== snapshot.track.src) {
       safeCall(() => {
         el.loop = shouldLoop;
-        el.src = snapshot.track!.src;
+        el.src = picture(snapshot.track!.src);
       });
       safeCall(() => {
         el.currentTime = 0;
@@ -408,7 +410,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     safeCall(() => {
       el.pause();
       el.loop = shouldLoop;
-      el.src = track.src;
+      el.src = picture(track.src);
       el.muted = busState.muted;
       el.volume = vol;
     });

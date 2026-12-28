@@ -251,7 +251,7 @@ const WON_BATTLE: Battle = {
 };
 
 const makeCaptureChoices = (hints: CaptureChoice["hint"][], energy: number): CaptureChoice[] =>
-  [0, 15, 45, 100].map((cost, boosts) => ({
+  [15, 30, 60, 115].map((cost, boosts) => ({
     boosts,
     hint: hints[boosts],
     energy: cost,
@@ -270,6 +270,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Noctharn",
       attempt: null,
       choices: makeCaptureChoices(["Fair", "Good", "Good", "Strong"], 50),
+      price: { energy: 15, newSkills: 3, unknownSkills: 2, rareSkills: 0 },
     } satisfies CaptureCreature,
     {
       id: "wild-2",
@@ -277,6 +278,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Zephyrn",
       attempt: { boosts: 1, energySpent: 15, caught: true, creatureId: "c-new" as never },
       choices: null,
+      price: null,
     } satisfies CaptureCreature,
     {
       id: "wild-3",
@@ -284,6 +286,7 @@ const SAMPLE_CAPTURE: CaptureView = {
       className: "Briaroth",
       attempt: { boosts: 0, energySpent: 0, caught: false, creatureId: null },
       choices: null,
+      price: null,
     } satisfies CaptureCreature,
   ],
 };
@@ -544,9 +547,9 @@ describe("Screen 2: Capture screen (CaptureStep) on mobile phone (390x844)", () 
     expect(html).toContain("anc-b-awards");
     expect([...html.matchAll(/anc-cap__one" data-state="(\w+)"/g)].map(([, state]) => state)).toEqual(["open", "caught", "away"]);
     expect(html).toContain("anc-creature__layer");
-    expect(html).toContain("No boost: Fair, free");
-    expect(html).toContain("3 boosts: Strong, 100 energy");
-    expect(html).toContain("Leave and go back to the map");
+    expect(html).toContain("No boost: Fair, 15 energy");
+    expect(html).toContain("3 boosts: Strong, 115 energy");
+    expect(html).toContain(">Leave<");
     expect(mainContent(html)).not.toContain(EM_DASH);
 
     // ConfirmButton confirmation state renders clean alert + stacked Yes/Back buttons inside a choice
@@ -582,7 +585,7 @@ describe("Screen 3: Team, Collection and what opens over them on mobile phone (3
     expect(rule(teamScreenCss, ".anc-nameform input")).toContain("height: var(--anc-tap)");
     expect(rule(teamScreenCss, ".anc-nameform input")).toContain("font: 600 1rem");
     expect(rule(teamScreenCss, ".anc-teamsheet__info::after, .anc-coll__info::after")).toContain("inset: -5px");
-    expect(rule(teamPhone, ".anc-nameform label")).toContain("flex-basis: 100%");
+    expect(rule(teamScreenCss, ".anc-nameform label")).toContain("flex: 1");
   });
 
   test("renders TeamScreen inside AppShell with layered sprites, the team's places and the skills it has", () => {

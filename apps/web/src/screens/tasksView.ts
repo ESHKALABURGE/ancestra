@@ -9,7 +9,7 @@ export type TaskItem = TaskListView["tasks"][number];
 export type QuestItem = NonNullable<TaskListView["quests"]>[number];
 export type SkillItem = TaskListView["lifeSkills"][number];
 
-/** Anything of a skill that can be logged: a task of today, a weekly or monthly goal, or a quest. */
+/** Anything of a skill that is logged: a task of today, a quest, or a weekly or monthly goal, which logs itself. */
 export type Loggable = TaskItem | QuestItem;
 
 const isTask = (item: Loggable): item is TaskItem => "rhythm" in item;
@@ -119,3 +119,15 @@ export async function logPicks(
 ): Promise<void> {
   for (const item of picks) onLogged({ item, entryId: await tick({ taskId: item.id }) });
 }
+
+/** What nobody has to log: weekly and monthly goals, and the quests the server reads from the log. */
+const goalsOf = (list: TaskListView): Loggable[] => [...list.tasks, ...(list.quests ?? [])].filter((one) => one.days !== undefined);
+
+/** The goals that finished by themselves between two lists. */
+export function finishedSince(before: TaskListView, now: TaskListView): Loggable[] {
+  const done = new Set(goalsOf(before).filter((goal) => goal.done).map(({ id }) => id));
+  return goalsOf(now).filter((goal) => goal.done && !done.has(goal.id));
+}
+
+/** Goals whose days are all there and that are not finished yet. */
+export const readyGoals = (list: TaskListView): Loggable[] => goalsOf(list).filter((goal) => !goal.done && !goal.locked && goal.whyNot === undefined);

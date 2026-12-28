@@ -3,6 +3,7 @@ import { ErrorPage, type ErrorPageAudience } from "../ui-kit";
 import { ERROR_AUDIENCE, SITE_VERSION } from "./audience";
 import { currentPage, isHarmless, onCrash, saveError } from "./crash";
 import { describeError, type ErrorReport } from "./errorReport";
+import { noteProblem } from "./steps";
 
 interface Props {
   children: ReactNode;
@@ -13,6 +14,12 @@ interface State {
 }
 
 const report = (error: unknown) => describeError(error, { page: currentPage(), now: new Date(), version: SITE_VERSION });
+
+/** Saves an error for us, and keeps it for the text a player can copy after the game was loaded again. */
+function tell(found: ErrorReport) {
+  noteProblem(found, ERROR_AUDIENCE === "testing");
+  saveError(found.toSave);
+}
 
 /**
  * Stands around the whole game. When anything breaks, it takes the game away and shows the error page, which needs
@@ -32,7 +39,7 @@ export class CrashGuard extends Component<Props, State> {
   componentDidCatch() {
     if (this.told || !this.state.report) return;
     this.told = true;
-    saveError(this.state.report.toSave);
+    tell(this.state.report);
   }
 
   componentDidMount() {
@@ -54,7 +61,7 @@ export class CrashGuard extends Component<Props, State> {
     if (this.told) return;
     this.told = true;
     const next = report(error);
-    saveError(next.toSave);
+    tell(next);
     this.setState({ report: next });
   };
   private onWindowError = (event: ErrorEvent) => {

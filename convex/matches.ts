@@ -12,6 +12,7 @@ import {
   type Fighter,
   type Move,
 } from "../packages/game-rules/src/battle/battle.ts";
+import { FIGHT_OPENING_MS } from "../packages/game-rules/src/battle/opening.ts";
 import { rulesForPvpFight } from "../packages/game-rules/src/battle/region-modifier.ts";
 import {
   afterRealMove,
@@ -32,6 +33,7 @@ import {
   fightRandom,
   MOVE_NOT_ALLOWED,
   moveRefusal,
+  mustBeThisTurn,
   movesOf,
   plainAttackCard,
   restOffer,
@@ -351,12 +353,13 @@ async function beginMatch(ctx: MutationCtx, drafted: DraftedMatch, now: number):
     events: played.events,
     randomDraws: random.used(),
     turnPlayerId: first,
-    turnBeganAt: now,
+    // The first turn's clock starts when the opening is over, so nobody loses seconds of their turn to it (1.1). A player
+    // who taps the opening away may move at once.
+    turnBeganAt: now + FIGHT_OPENING_MS,
     timedOutInARow: { ...NO_TIMED_OUT_TURNS },
   } satisfies Saved;
   matchSchema.parse(row);
   const begun = (await ctx.db.get(await ctx.db.insert("matches", row)))!;
-  // The first turn's clock starts now, as the match does (1.1).
   await startTurnTimer(ctx, begun);
   return begun;
 }
@@ -440,10 +443,10 @@ export async function beginDraftedMatch(ctx: MutationCtx, playerId: PlayerId, no
  * move does not.
  */
 export const move = mutation({
-  args: { skillId: v.string(), targetId: v.optional(v.string()) },
+  args: { skillId: v.string(), targetId: v.optional(v.string()), seen: v.optional(v.number()) },
   handler: async (
     ctx,
-    { skillId, targetId },
+    { skillId, targetId, seen: sawEvents },
   ): Promise<
     MatchStatus & {
       /** The number of the first event below, counting every event of the match from 0. */
@@ -468,6 +471,8 @@ export const move = mutation({
     }
     // Too late: this turn's time has run out. The server's timer skips it (convex/matchTimer.ts).
     if (match.turnBeganAt !== undefined && turnHasRunOut(match.turnBeganAt, now, MATCH_SETTINGS)) throw new ConvexError(TURN_RAN_OUT);
+    const before = eventsInMatch(match);
+    mustBeThisTurn(sawEvents, before);
 
     // The same checks, in the same words, as a move in a wild fight.
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -475,7 +480,6 @@ export const move = mutation({
     if (refusal) throw new ConvexError(refusal);
 
     const random = fightRandom(match.seed, match.randomDraws);
-    const before = eventsInMatch(match);
     let played: Played;
     try {
       const result = playMove(battle, chosen, MATCH_RULES, random.next);

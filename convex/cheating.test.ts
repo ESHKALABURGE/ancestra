@@ -11,7 +11,7 @@ import { findTask } from "./lifeSkills";
 import schema from "./schema";
 import { OBJECTION_MAX_LETTERS } from "./settings";
 import { TEST_TABLE_IDS } from "./test.encounterTables";
-import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, signUp } from "./test.setup";
+import { emptyGame, newPlayerWithNothing as newPlayer, setTotalLevel, shownPrice, signUp } from "./test.setup";
 import { UNLOCKS } from "./unlocks";
 
 // The browser cannot cheat (card #140). Anyone who is signed in can call every function listed below by hand, with
@@ -32,17 +32,20 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "auth.signOut": ["refreshToken"],
   "auth.signUpWithUsernamePassword": ["password", "username"],
 
-  "battles.move": ["skillId", "targetId"],
+  "battles.move": ["seen", "skillId", "targetId"],
   "battles.start": [],
   "battles.view": ["encounterId", "sinceEvent"],
   "bossTile.fight": [],
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
-  // Skips the wait of the player's own egg, on purpose, where the private setting RUSH_HATCH is "on" (convex/testingHelp.ts).
+  // Only reads the player's own two creatures. It never names a skill they have not discovered, and never reads an egg
+  // (convex/breeding.test.ts).
+  "breeding.preview": ["firstId", "secondId"],
+  // Skips the wait of the player's own egg, on purpose, only while the game is being tried out (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
   "breeding.start": ["firstId", "secondId"],
-  "capture.attempt": ["boosts", "encounterId", "wildId"],
+  "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
   "capture.leaveRest": ["encounterId"],
   "capture.view": ["encounterId"],
   "capture.waiting": [],
@@ -66,23 +69,28 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   // An error can be made up, and gains nothing: convex/errors.test.ts.
   "errors.latest": [],
   "errors.save": ["kind", "page", "part", "places", "requestId", "serverFunction", "siteVersion", "words"],
+  // Only reads the player's own creatures. Of a parent that is somebody else's, only that is said (convex/family.test.ts).
+  "family.tree": ["creatureId"],
+  "familyRecords.all": [],
   "feed.latest": [],
+  "feed.page": ["lifeSkillId", "oldestFirst", "paginationOpts", "playerId", "withPhoto"],
+  "feed.people": [],
   // The address of a picture. Opening one by hand gives nothing the player may not see (convex/pictures.test.ts).
   "http.default": ["anything at all"],
   "fights.endedWithoutYou": [],
   "fights.fight": [],
   "fights.runAway": [],
   "matches.forfeit": [],
-  "matches.move": ["skillId", "targetId"],
+  "matches.move": ["seen", "skillId", "targetId"],
   "matches.start": [],
   "matches.view": ["matchId", "sinceEvent"],
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
-  // Only on an entry of your own, and only a small JPEG (convex/photos.test.ts).
-  "photos.add": ["entryId", "photo"],
-  "photos.open": ["entryId"],
-  "photos.remove": ["entryId"],
+  // Only on an entry of your own, only a small JPEG, and never more than two (convex/photos.test.ts).
+  "photos.add": ["entryId", "photo", "place"],
+  "photos.open": ["entryId", "place"],
+  "photos.remove": ["entryId", "place"],
   "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
   "players.joining": [],
   "players.me": [],
@@ -90,14 +98,32 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "presence.signal": [],
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
+  "skillMaps.everyone": [],
   "tasks.list": [],
   "tasks.removalEffects": ["entryId"],
   "tasks.remove": ["entryId"],
   "tasks.tick": ["day", "taskId"],
   "team.choose": ["creatureIds"],
+  // They work only while the game is being tried out, so never in a season (below, convex/testingHelp.test.ts and
+  // convex/testTools.test.ts). Until then a player may give themself things on purpose, and nobody else.
+  "testTools.endDay": [],
+  "testTools.energy": [],
+  "testTools.fillTeam": [],
+  "testTools.makeCreature": ["classId", "parts"],
+  "testTools.makeEx": ["bodyPart", "creatureId"],
+  "testTools.markBoss": ["beaten", "boss"],
+  "testTools.mine": [],
+  "testTools.raiseSkill": ["levels", "lifeSkillId"],
+  "testTools.reachLevel": ["opens"],
+  "testTools.runOutMyTime": [],
+  "testTools.startOver": [],
+  "testTools.surpriseMe": ["rare"],
+  "testTools.visitBoss": ["boss"],
   "tournaments.check": [],
   "tournaments.concede": ["fixture", "tournamentId"],
   "tournaments.current": [],
+  // Only reads, and says nothing that `tournaments.current` does not say to the same player (convex/tournaments.test.ts).
+  "tournaments.forCalls": [],
   "tournaments.join": ["tournamentId"],
   "tournaments.leave": ["tournamentId"],
   "tournaments.open": ["size"],
@@ -121,8 +147,9 @@ const STRANGE_NUMBERS = [NaN, Infinity, -Infinity, 1e300, -1, 0.5];
 
 // The server's turn timers are the test's own, so none goes off during a test or is left running after it.
 beforeEach(() => void vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] }));
-// The most a player could ever do: also what only works where the setting is on.
-beforeEach(() => void vi.stubEnv("RUSH_HATCH", "on"));
+// The help for testing is switched on here: the most a player could ever do. So everything asked of a function below is
+// asked of the test tools too.
+beforeEach(() => void vi.stubEnv("TESTING_HELP", "on"));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -235,7 +262,10 @@ async function busyGame() {
 
   /** A sensible value for every name in the list above, all of them Tala's own where they can be. */
   const values: Record<string, unknown> = {
+    beaten: true,
+    bodyPart: "crown",
     boosts: 0,
+    boss: 0,
     challengeId,
     classId: "emberoth",
     creatureId: tala.creatures[0],
@@ -251,17 +281,25 @@ async function busyGame() {
     fixture: 0,
     inviteCode: "a-code",
     kind: "TypeError",
+    levels: 1,
+    lifeSkillId: "running",
     map: { x: 1, y: 1 },
     name: "Mossy",
     matchId,
     newPassword: "a-password",
     objectionId,
+    opens: "breeding",
+    oldestFirst: false,
     page: "world",
+    paginationOpts: { numItems: 10, cursor: null },
     part: "server",
+    parts: {},
     password: "a-password",
     photo: PHOTO,
+    place: 1,
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
+    rare: false,
     reason: "You were at home.",
     refreshToken: "a-token",
     region: { x: 1, y: 1 },
@@ -282,6 +320,7 @@ async function busyGame() {
     username: "somebody",
     wager: 0,
     wildId: "wild-1",
+    withPhoto: false,
     words: "x is not a function",
   };
   const argsFor = (name: string) => Object.fromEntries(PUBLIC_FUNCTIONS[name].map((field) => [field, values[field]]));
@@ -479,7 +518,7 @@ describe("made-up XP or energy", () => {
     const encounterId = await intoABattle(t, tala);
     await win(tala.person);
     await tala.setEnergy(-5);
-    await expectRefused(t, () => tala.person.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 1 }), "you have -5");
+    await expectRefused(t, async () => tala.person.mutation(api.capture.attempt, { encounterId, wildId: "wild-1", boosts: 1, price: await shownPrice(tala.person, encounterId, "wild-1", 1) }), "you have -5");
     await expectRefused(
       t,
       () => tala.person.mutation(api.breeding.start, { firstId: tala.creatures[0], secondId: tala.creatures[1] }),
@@ -523,7 +562,7 @@ describe("a move out of turn", () => {
 });
 
 describe("a faked capture or breeding result", () => {
-  test("a capture takes a real number of boosts, and never the result", async () => {
+  test("a capture takes a real number of boosts and the price on the page, and never the result", async () => {
     const t = emptyGame();
     const tala = await contender(t, "tala");
     const encounterId = await intoABattle(t, tala);
@@ -531,6 +570,8 @@ describe("a faked capture or breeding result", () => {
     const attempt = (extra: Record<string, unknown>) => () =>
       tala.person.mutation(makeFunctionReference<"mutation">("capture:attempt"), { encounterId, wildId: "wild-1", boosts: 0, ...extra });
     for (const boosts of STRANGE_NUMBERS) await expectRefused(t, attempt({ boosts }), "from 0 to 3 boosts", `${boosts} boosts`);
+    // The price sent is only compared with the server's own, so a lower one buys nothing.
+    for (const price of [...STRANGE_NUMBERS, 0, 1]) await expectRefused(t, attempt({ price }), "Nothing was spent", `price ${price}`);
     for (const extra of [{ caught: true }, { chance: 1 }, { roll: 0 }, { seed: 1 }, { creatureId: tala.creatures[0] }]) {
       await expectRefused(t, attempt(extra), "Unexpected field", JSON.stringify(extra));
     }
@@ -667,6 +708,49 @@ describe("a faked objection, or somebody else's entry", () => {
 // Every function at once
 // ---------------------------------------------------------------------------------------------------------------
 
+describe("the test tools", () => {
+  const tools = listed.filter(({ name }) => name.startsWith("testTools."));
+
+  test("where the help for testing is off every one is refused, saves nothing and shows nothing", async () => {
+    const { t, tala, argsFor } = await busyGame();
+    expect(tools).toHaveLength(13);
+    vi.stubEnv("TESTING_HELP", "off");
+    for (const one of tools) {
+      const call = () => callAs(tala.person, one, argsFor(one.name));
+      if (one.isQuery) expect(await call()).toBeNull();
+      else await expectRefused(t, call, "only works while the game is being tried out", one.name);
+    }
+  });
+
+  test("where it is on none of them changes anything of another player's", async () => {
+    const { t, tala, luis, mira, argsFor } = await busyGame();
+    /** Every row that names one of these two players, wherever it does. */
+    const theirs = async () =>
+      Object.fromEntries(
+        Object.entries(await everything(t)).map(([table, rows]) => [
+          table,
+          (rows as object[]).filter((row) => [luis.id, mira.id].some((id) => JSON.stringify(row, (_, value) => (value instanceof ArrayBuffer ? null : value)).includes(id))),
+        ]),
+      );
+    const before = await theirs();
+    // Luis's objection to Tala's tick goes with the tick when she starts over.
+    const [{ _id: aboutHers }] = (await everything(t)).objections;
+    for (const one of tools) {
+      if (one.isQuery || one.name === "testTools.startOver") continue;
+      // Some are refused, because she is in a fight.
+      await callAs(tala.person, one, argsFor(one.name)).catch(() => undefined);
+      expect(await theirs(), one.name).toEqual(before);
+    }
+    // Only her own creatures, whoever's id is sent.
+    await expectRefused(t, () => tala.person.mutation(api.testTools.makeEx, { creatureId: luis.creatures[0], bodyPart: "crown" }), "not one of your creatures");
+    await tala.person.mutation(api.tournaments.voteToCancel, { tournamentId: (await tala.person.query(api.tournaments.current, {}))!.tournamentId });
+    await tala.person.mutation(api.testTools.startOver, {});
+    const after = await theirs();
+    expect({ ...after, objections: before.objections }).toEqual(before);
+    expect((await everything(t)).objections.map(({ _id }) => _id)).not.toContain(aboutHers);
+  });
+});
+
 describe("acting as somebody else", () => {
   test("no function takes anything it did not ask for: not a player to act as, and not a result", async () => {
     const { t, tala, luis, argsFor } = await busyGame();
@@ -711,7 +795,9 @@ describe("acting while signed out", () => {
         if (one.name === "players.starterChoices" || (["players.create", "players.joining"].includes(one.name) && caller === noPlayer)) continue;
         const call = callAs(caller, one, argsFor(one.name));
         // Like a query, the only action just looks something up (convex/photos.ts).
-        if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
+        // A page of a list is never null, so it is an empty one (convex/feed.ts).
+        if (one.name === "feed.page") expect(await call, `${one.name}, ${who}`).toMatchObject({ page: [], isDone: true });
+        else if (one.isQuery || one.isAction) expect(await call, `${one.name}, ${who}`).toBeNull();
         else await expect(call, `${one.name}, ${who}`).rejects.toThrow(SIGN_IN);
       }
     }

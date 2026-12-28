@@ -11,10 +11,9 @@ import { onPhone } from "./onPhone";
 import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
-import { useCreatureChoices } from "./teamChoice";
-
-export const EMPTY_TEAM = "Your team is empty. Choose a creature that can fight before you walk on.";
-export const ALL_LOCKED = "Your team is empty, and every creature you own is locked.";
+import { ALL_LOCKED, EMPTY_TEAM, useCreatureChoices } from "./teamChoice";
+import { MakeEx } from "./TestTools";
+import { TreeButton } from "./TreeButton";
 
 const PLACES = Array.from({ length: LARGEST_TEAM }, (_, index) => index);
 
@@ -61,11 +60,12 @@ export interface TeamViewProps {
   onFront: (index: number) => void;
   onCard: (index: number) => void;
   onDetails: () => void;
+  onFamily: () => void;
   onCollection: () => void;
 }
 
 /** The team: one creature in front with its stats and five cards, the others in circles next to it. */
-export function TeamView({ team, front, read, onFront, onCard, onDetails, onCollection }: TeamViewProps) {
+export function TeamView({ team, front, read, onFront, onCard, onDetails, onFamily, onCollection }: TeamViewProps) {
   const creature = team[front] ?? team[0];
   if (!creature) return null;
   const cards = creature.parts.map((part) => cardOf(creature, part));
@@ -103,6 +103,7 @@ export function TeamView({ team, front, read, onFront, onCard, onDetails, onColl
             <Chevron to="left" />
           </button>
         )}
+        <TreeButton of={creatureName(creature)} className="anc-stage__tree" onPress={onFamily} />
         <CreatureFigure key={creature.id} creature={creature} />
         {team.length > 1 && (
           <button type="button" className="anc-round anc-stage__next" aria-label="Next creature" onClick={() => turn(1)}>
@@ -141,12 +142,14 @@ export function TeamView({ team, front, read, onFront, onCard, onDetails, onColl
 /** On a phone the first press on a card reads it, and a press on the one being read opens it. On a computer a press opens it. */
 export const pressOpens = (phone: boolean, read: number, pressed: number) => !phone || read === pressed;
 
-export function TeamPage({ onCollection }: { onCollection: () => void }) {
+export function TeamPage({ onCollection, onFamily }: { onCollection: () => void; onFamily: (id: OwnCreature["id"]) => void }) {
   const creatures = useQuery(api.creatures.list);
   const { team, full, message, sending, toggle, name } = useCreatureChoices(creatures ?? []);
   const [front, setFront] = useState(0);
   const [read, setRead] = useState(0);
   const [open, setOpen] = useState<"card" | "details" | null>(null);
+  /** Whose details were opened. Once it is taken out of the team another one stands in front, and they close. */
+  const [about, setAbout] = useState<OwnCreature["id"] | null>(null);
 
   if (!creatures) return <Loading />;
   const creature = team[front] ?? team[0];
@@ -176,11 +179,23 @@ export function TeamPage({ onCollection }: { onCollection: () => void }) {
           setRead(index);
           if (pressOpens(onPhone(), read, index)) setOpen("card");
         }}
-        onDetails={() => setOpen("details")}
+        onDetails={() => {
+          setAbout(creature.id);
+          setOpen("details");
+        }}
+        onFamily={() => onFamily(creature.id)}
         onCollection={onCollection}
       />
-      {open === "card" && <SkillPage cards={creature.parts.map((part) => cardOf(creature, part))} open={read} onOpen={setRead} onClose={() => setOpen(null)} />}
-      {open === "details" && (
+      {open === "card" && (
+        <SkillPage
+          cards={creature.parts.map((part) => cardOf(creature, part))}
+          open={read}
+          onOpen={setRead}
+          onClose={() => setOpen(null)}
+          tool={<MakeEx creatures={[creature]} skillId={creature.parts[read]?.skillId} />}
+        />
+      )}
+      {open === "details" && about === creature.id && (
         <CreatureDetails
           creature={creature}
           full={full}
@@ -188,6 +203,7 @@ export function TeamPage({ onCollection }: { onCollection: () => void }) {
           message={message}
           onTeam={() => toggle(creature)}
           onName={(typed) => name(creature, typed)}
+          onFamily={() => onFamily(creature.id)}
           onClose={() => setOpen(null)}
         />
       )}

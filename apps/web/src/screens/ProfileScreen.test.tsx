@@ -2,10 +2,10 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, AppShellView, StatusBar } from "../ui-kit";
-import { Game, GameShellView } from "./Game";
+import { Game, GameShellView, loadEveryPage } from "./Game";
 import {
   buildProfileView,
   ProfileScreen,
@@ -70,6 +70,9 @@ const serverSays = (state: ServerState) =>
     if (name === "challenges:mine") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "errors:latest") return state.errorsLatest ?? null;
+    if (name === "testTools:mine") return null;
+    if (name === "tournaments:current") return null;
+    if (name === "unlocks:list" || name === "walk:worldMap") return null;
     throw new Error(`Unexpected query in ProfileScreen.test.tsx: ${name}`);
   }) as typeof useQuery);
 
@@ -150,6 +153,9 @@ const SERVER_DISPUTED_EMPTY: NonNullable<DisputedResult> = {
   counted: 0,
   windowDays: 30,
 };
+
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();

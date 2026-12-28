@@ -21,7 +21,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 - Soft lock when XP falls below an unlock.
 
 **Energy**
-- The only currency. Resets daily. Spent on steps, capture gambles, breeding and PvP wagers. Wild battles themselves are free.
+- The only currency. Resets daily. Spent on steps, tries to catch, breeding and PvP wagers. Wild battles themselves are free.
 
 **World (Kristian)**
 - A universe of 9 by 9 maps, in nine themed regions of 3 by 3 maps, each map 15 by 15 tiles (`D-77`). Some maps open at launch. At least one area locked behind total level plus a boss.
@@ -39,7 +39,7 @@ Do real-life tasks -> earn XP and energy -> spend energy walking the world -> me
 - Encounter tables per region and bosses, designed once Jason's creatures exist.
 
 **Systems (Justin)**
-- Capture: dice roll after a win, optional energy gamble with hidden odds.
+- Capture: dice roll after a win. Every try costs energy, and more energy can improve the hidden odds.
 - Breeding: any two creatures, energy cost, hatch timer, inheritance.
 - EX progress from wild wins.
 - Wager rules.

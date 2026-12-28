@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AddPhoto } from "../photo/EntryPhoto";
 import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
+import { celebrate } from "./moments/moments";
 import { RoadBar } from "./RoadBar";
 import { MapButton } from "./SkillMapButton";
 import { SkillMapScreen } from "./SkillMapScreen";
@@ -13,9 +14,11 @@ import { skillName } from "./skillNames";
 import { TasksScreenStyles } from "./tasksScreenStyles";
 import {
   branchesOf,
+  finishedSince,
   firstBranch,
   logPicks,
   picksAfterPress,
+  readyGoals,
   replaces,
   skillView,
   weekWords,
@@ -133,15 +136,15 @@ function Plate({ item, picked, week, onPress }: PlateProps) {
   );
 }
 
-/** A weekly or monthly goal: the days so far, and a plate once there are enough. */
-function Goal({ goal, picked, onPress }: { goal: TaskItem } & Omit<PlateProps, "item">) {
+/** A weekly or monthly goal: the days so far. It is never picked: it finishes by itself with its last day. */
+function Goal({ goal }: { goal: TaskItem }) {
   const days = goal.days ?? 1;
-  const sofar = Math.min(goal.daysDone ?? 0, days);
-  if (goal.done || !goal.whyNot) return <Plate item={goal} picked={picked} onPress={onPress} />;
+  const sofar = goal.done ? days : Math.min(goal.daysDone ?? 0, days);
   return (
-    <div className="anc-tk-goal">
+    <div className={cx("anc-tk-goal", goal.done && "anc-tk-goal--done")}>
       <span>
-        {sofar}/{days}
+        {goal.done ? <CorePixelIcon name="check" scale={1} /> : `${sofar}/${days}`}
+        {goal.done && <span className="anc-sr-only">Done: </span>}
       </span>
       <span className="anc-plate__label">{goal.label}</span>
       <Meter value={sofar} of={days} />
@@ -152,7 +155,8 @@ function Goal({ goal, picked, onPress }: { goal: TaskItem } & Omit<PlateProps, "
 
 /** The one goal of the skill, in gold on wood. It can be read from the start and picked once the skill opened it. */
 function BigGoal({ goal, picked, onPress }: { goal: QuestItem } & Omit<PlateProps, "item">) {
-  const shut = goal.done || goal.whyNot !== undefined;
+  const comesByItself = goal.days !== undefined;
+  const shut = goal.done || comesByItself || goal.whyNot !== undefined;
   return (
     <button
       type="button"
@@ -173,6 +177,11 @@ function BigGoal({ goal, picked, onPress }: { goal: QuestItem } & Omit<PlateProp
       <span className="anc-plate__xp">
         +{goal.xp} XP
         {goal.locked && !goal.done && <small>Level {goal.opensAtLevel}</small>}
+        {comesByItself && !goal.locked && !goal.done && goal.days! > 1 && (
+          <small>
+            {goal.daysDone}/{goal.days} days
+          </small>
+        )}
       </span>
     </button>
   );
@@ -229,6 +238,8 @@ export interface SkillPaneProps {
   picks: readonly Loggable[];
   /** What was logged just now. It shows beside the button until something else is picked. */
   logged: readonly Logged[];
+  /** The goals that finished by themselves with it. */
+  finished?: readonly Loggable[];
   /** Goes right after each thing that was logged: the place for "Add photo". */
   afterLog?: (logged: Logged) => ReactNode;
   sending: boolean;
@@ -240,7 +251,7 @@ export interface SkillPaneProps {
 }
 
 /** One skill: what counts today, what pays once, the goals, and what opens next. Nothing counts before Log. */
-export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onLog, onBack, onMap }: SkillPaneProps) {
+export function SkillPane({ view, picks, logged, finished = [], afterLog, sending, onPress, onLog, onBack, onMap }: SkillPaneProps) {
   const { skill, today, goal: aim, quests, goals, later } = view;
   const isPicked = (item: Loggable) => picks.some((one) => one.id === item.id);
   const tasks = today.flatMap((activity) => activity.tasks);
@@ -291,7 +302,7 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
           <section aria-label="Goals">
             <h3 className="anc-orn">Goals</h3>
             {goals.map((goal) => (
-              <Goal key={goal.id} goal={goal} picked={isPicked(goal)} onPress={onPress} />
+              <Goal key={goal.id} goal={goal} />
             ))}
           </section>
         )}
@@ -319,7 +330,7 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
       <footer className="anc-tk-skill__foot">
         {quest && <p>{quest.whatCounts}</p>}
         {picks.length === 0 && logged.length > 0 && (
-          <ul className={cx("anc-tk-logged", logged.length > 1 && "anc-tk-logged--many")}>
+          <ul className={cx("anc-tk-logged", logged.length + finished.length > 1 && "anc-tk-logged--many")}>
             {logged.map((one) => (
               <li key={one.entryId}>
                 <span className="anc-plate__tick" aria-hidden="true">
@@ -330,6 +341,18 @@ export function SkillPane({ view, picks, logged, afterLog, sending, onPress, onL
                   {one.item.label}
                 </span>
                 {afterLog?.(one)}
+              </li>
+            ))}
+            {finished.map((goal) => (
+              <li key={goal.id}>
+                <span className="anc-plate__tick" aria-hidden="true">
+                  <CorePixelIcon name="trophy" scale={1} />
+                </span>
+                <span className="anc-tk-logged__label" role="status">
+                  <span className="anc-sr-only">Goal done: </span>
+                  {goal.label}
+                </span>
+                <span className="anc-plate__xp">+{goal.xp} XP</span>
               </li>
             ))}
           </ul>
@@ -349,6 +372,7 @@ export interface TasksViewProps {
   open: string | null;
   picks: readonly Loggable[];
   logged: SkillPaneProps["logged"];
+  finished?: SkillPaneProps["finished"];
   afterLog?: SkillPaneProps["afterLog"];
   sending: boolean;
   message: string | null;
@@ -360,7 +384,7 @@ export interface TasksViewProps {
 }
 
 /** The Tasks screen: the skills, today or one skill, and the road of the total level. */
-export function TasksView({ list, open, picks, logged, afterLog, sending, message, onOpen, onPress, onLog, onMap }: TasksViewProps) {
+export function TasksView({ list, open, picks, logged, finished, afterLog, sending, message, onOpen, onPress, onLog, onMap }: TasksViewProps) {
   const views = list.lifeSkills.map((skill) => skillView(list, skill));
   const shown = views.find(({ skill }) => skill.id === open);
   return (
@@ -368,7 +392,7 @@ export function TasksView({ list, open, picks, logged, afterLog, sending, messag
       <TasksScreenStyles />
       <SkillTray skills={list.lifeSkills} open={shown?.skill.id ?? null} onOpen={onOpen} />
       {shown ? (
-        <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} afterLog={afterLog} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} onMap={onMap && (() => onMap(shown.skill.id))} />
+        <SkillPane key={shown.skill.id} view={shown} picks={picks} logged={logged} finished={finished} afterLog={afterLog} sending={sending} onPress={onPress} onLog={onLog} onBack={() => onOpen(null)} onMap={onMap && (() => onMap(shown.skill.id))} />
       ) : (
         <Today views={views} onOpen={onOpen} />
       )}
@@ -390,6 +414,25 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
   const [logged, setLogged] = useState<readonly Logged[]>([]);
   const [sending, setSending] = useState(false);
   const [map, setMap] = useState<{ from: string | null } | null>(null);
+  const [finished, setFinished] = useState<readonly Loggable[]>([]);
+  /** How everything stood before something was logged, until it is all sent. */
+  const before = useRef<TaskListView | null>(null);
+  useEffect(() => {
+    if (sending || !before.current || !list) return;
+    const levels = new Map(before.current.lifeSkills.map(({ id, level }) => [id, level]));
+    for (const { id, level } of list.lifeSkills) if (level > (levels.get(id) ?? level)) celebrate({ kind: "level", skill: id, name: skillName(id), level });
+    setFinished(finishedSince(before.current, list));
+    before.current = null;
+  }, [sending, list]);
+  // Days that were there before goals finished by themselves: whoever opens this page gets those goals now.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const { id } of list ? readyGoals(list) : []) {
+      if (asked.current.has(id)) continue;
+      asked.current.add(id);
+      void tick({ taskId: id }).catch(() => {});
+    }
+  }, [list, tick]);
 
   if (!list) return <Loading />;
 
@@ -397,6 +440,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
     setOpen(id);
     setPicks([]);
     setLogged([]);
+    setFinished([]);
   };
   if (map) {
     return (
@@ -413,8 +457,10 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
 
   const log = () =>
     void run(async () => {
+      before.current = list;
       setSending(true);
       setLogged([]);
+      setFinished([]);
       try {
         await logPicks(picks, tick, (one) => {
           setPicks((left) => left.filter(({ id }) => id !== one.item.id));
@@ -431,6 +477,7 @@ export function TasksScreen({ initialSkill = null }: { initialSkill?: string | n
       open={open}
       picks={picks}
       logged={logged}
+      finished={finished}
       afterLog={({ item, entryId }) => <AddPhoto entryId={entryId} task={item.label} />}
       sending={sending}
       message={message}

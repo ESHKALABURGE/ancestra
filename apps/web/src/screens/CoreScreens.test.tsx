@@ -1,14 +1,14 @@
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { AppShell, NotificationsDrawer, PIXEL_ICON_GRID } from "../ui-kit";
 import { CORE_PIXEL_GLYPHS, coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
-import { Game, GameShellView, ShrineLoadingScreen } from "./Game";
+import { Game, GameShellView, ShrineLoadingScreen, loadEveryPage } from "./Game";
 import { readNotifications } from "./keptIds";
 import { destinationForNotification, notificationsFromFeed } from "./notifications";
 import { RoadBar } from "./RoadBar";
@@ -16,6 +16,7 @@ import { TasksScreen } from "./TasksScreen";
 
 vi.mock("convex/react", () => ({
   useConvexAuth: vi.fn(),
+  usePaginatedQuery: vi.fn(),
   useQuery: vi.fn(),
   useMutation: vi.fn(() => Object.assign(vi.fn(), { withOptimisticUpdate: () => vi.fn() })),
 }));
@@ -43,13 +44,15 @@ interface ServerState {
   challenges?: FunctionReturnType<typeof api.challenges.mine>;
 }
 
-const serverSays = (state: ServerState) =>
+const serverSays = (state: ServerState) => {
+  vi.mocked(usePaginatedQuery).mockReturnValue({ results: state.feed ?? [], status: state.feed ? "Exhausted" : "LoadingFirstPage", isLoading: !state.feed, loadMore: vi.fn() } as never);
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
+    if (name === "feed:people") return [];
     if (name === "unlocks:list") return state.unlocks;
     if (name === "creatures:list") return state.creatures;
     if (name === "walk:here") return state.here;
@@ -57,12 +60,14 @@ const serverSays = (state: ServerState) =>
     if (name === "record:mine") return null;
     if (name === "disputed:mine") return null;
     if (name === "challenges:mine") return state.challenges ?? null;
+    if (name === "tournaments:current") return null;
     if (name === "fights:endedWithoutYou") return state.endedFights ?? [];
     if (name === "battles:view" || name === "walk:worldMap" || name === "capture:waiting") {
       return undefined;
     }
     throw new Error(`Unexpected query in CoreScreens.test.tsx: ${name}`);
   }) as typeof useQuery);
+};
 
 const read = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -214,6 +219,9 @@ const SAMPLE_FEED: NonNullable<Feed> = [
 
 let keptStorage: Map<string, string>;
 
+// Each page of the game is fetched when it is needed. Here they are all there from the start.
+beforeAll(loadEveryPage);
+
 beforeEach(() => {
   keptStorage = new Map();
   vi.stubGlobal("localStorage", {
@@ -285,6 +293,16 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
     expect(read(html)).toContain("Today");
     // The total level leads the road on the Tasks screen, not the header.
     expect(html).toContain("<span>Total level</span> <b>9</b>");
+  });
+
+  test("what ended elsewhere waits until a fight or a match is over, because it would lie over a running clock", () => {
+    const endedFights: EndedFight[] = [{ about: "fight", id: "ended-1", kind: "wild", endedAt: Date.UTC(2026, 11, 27, 9, 0), entryEnergy: 0 }];
+    const at = (busy: object) => ({ regionLabel: "Cinderback", position: { region: { x: 1, y: 0 } }, ...busy }) as unknown as ServerState["here"];
+    const shown = (here: ServerState["here"]) => {
+      serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, unlocks: SAMPLE_UNLOCKS, endedFights, here });
+      return read(renderToStaticMarkup(<Game initialScreen="tasks" />)).includes("Your wild fight ended");
+    };
+    expect([shown(at({})), shown(at({ fight: { kind: "wild" } })), shown(at({ contest: { kind: "match" } }))]).toEqual([true, false, false]);
   });
 
   test("opens on the first page, headed by the place the player is in, and falls back to a plain name", () => {

@@ -26,7 +26,8 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
-| **Capture boosts (up to 3, additive)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
+| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4 or 5, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
+| **Capture boosts (up to 3, additive, on top of the try)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
@@ -47,7 +48,7 @@ Decision: `docs/decisions/2026-12-28-the-economy-numbers-stay.md`. A whole seaso
 | All six | 425 | 54 |
 | All six, in big weeks | 625 | 84 |
 
-These are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
+These are from before every try to catch cost energy. With it, play is a little shorter: see 1.3. They are averages over 90 days, days without a tick included, with the real maps, prices and nests. The minutes are guesses until we have played: 2 for a fight, 5 for a boss try, 1 for an egg and a second for a step. Survival counts the most because it can be done every day. **Someone who does more real-life things plays longer, and there is still no daily limit.**
 
 - **500 energy is a yardstick for the prices, not an ordinary day.** Only all six skills in a big week bring more than that. Nobody plays tennis or golf every day.
 - **A fight takes about 2 minutes** by hand, at 6 seconds for each of the player's turns and 3 for each of the others. That is a guess to check when we play.
@@ -75,6 +76,27 @@ These are averages over 90 days, days without a tick included, with the real map
 | Fast travel, 5 a map | It saves time, not fights. Walking the same way costs about 15 and brings about 2 fights. |
 | Running away, 2 | Running from every fight to look for a rare creature costs about 7 energy a group in wild growth, against 5 for fighting them all. It saves time and never energy, so it is no trick. |
 | Wagers, 100 and 250 | Nobody can win more than 250 a day from the others, because the cap counts what they stake themselves. |
+
+### 1.3 What a try to catch does to a season (`#587`)
+
+Decision: `docs/decisions/2026-12-29-every-capture-try-costs-energy.md`. 100 seasons of 90 days for each row, in average weeks, with the real maps, tasks, wild creatures, catch chances and prices. **Before**, a try was free, so the player tries everything. **After**, they leave a creature that has nothing new and nothing rare. Three skills are Survival, Running and Strength.
+
+| Player | | Creatures tried | Caught | Energy for catching, of all energy | Energy for each catch | Breeding opens on day | Eggs | Fights | Minutes a day |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 skill | before | 1,231 | 533 | 27% | 6 | 55 | 27 | 820 | 21 |
+| | after | 130 | 58 | 20% | 45 | 55 | 34 | 869 | 22 |
+| 3 skills | before | 1,910 | 807 | 23% | 7 | 13 | 107 | 1,270 | 34 |
+| | after | 268 | 115 | 34% | 68 | 13 | 96 | 1,077 | 28 |
+| 6 skills | before | 3,050 | 1,277 | 23% | 7 | 6 | 189 | 2,025 | 54 |
+| | after | 403 | 165 | 33% | 77 | 6 | 166 | 1,733 | 46 |
+
+- **Far fewer creatures are caught, and the collection fills almost as fast.** Before, most catches were copies. After 30 days a player with three skills has 122 different skills instead of 124. The first week is slower: 80 instead of 103.
+- **The first two catches still come on day 1 or 2.** The first try costs about 15.
+- **Breeding opens on the same day,** because the total level decides that, not the number of creatures.
+- **With three or six skills there is about 15% less play a day,** if the player buys as many boosts as before. With half as many it is about 8% less: 31 and 50 minutes.
+- **Still trying everything is the bad deal.** It takes half of all energy, and play drops to 14, 22 and 36 minutes a day.
+- A dearer rare skill (15) and 5 for every single new skill were tried too. Both cost a little more play, and the second made the first catch cost almost 30.
+- **What is a guess:** that a player has seen about half of a creature's skills after the fight, that 92 of 100 fights are won, and how often somebody boosts. Region 3 and catches at the boss are not in it.
 
 ---
 
@@ -334,7 +356,7 @@ These do add up: 5 days of cooking pay the goals of 3, 4 and 5 days that are ope
 
 **Most goals count only certain tasks,** so that the smallest ones do not carry a week: not jump rope in Tennis, putting in Golf, dishes and cooking ahead in Cooking, or push-ups and pull-ups in Strength. Every harder step of a task that counts does count too.
 
-The player ticks them like any other task. The server counts the days and refuses the tick until there are enough. If removing a daily task leaves too few days, the weekly or monthly tick goes with it. Changing a day into a bigger task never takes away a goal that was ticked already. The server names those before the player confirms, so the screen can warn them.
+**They finish by themselves** (Justin, 29 December): the tick that brings the last day brings the goal and its XP too, and so does any later tick in that skill if the days were there already. Nobody ticks a goal, and the page only shows how far it is. A goal cannot be removed or objected to by itself, because it says nothing its days do not say. If removing a daily task leaves too few days, the goal goes with it, and the screen says so before the player confirms. Changing a day into a bigger task never takes a goal away.
 
 ### 3.8 Quests (`#16`, `#84`)
 
@@ -345,8 +367,9 @@ Decision: `docs/decisions/2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.m
 3. **A quest opens at a level of its skill,** like a task. Nobody can do them all on day 1. You tick it on the day you do it, and it stays open until you do.
 4. **A quest may be the same outing as a daily task.** A run on a new route is ticked as the run and as the quest. This is the one exception to 3.9. It is fine because a quest pays once and gives no energy. One outing can finish two quests.
 5. **A quest is not a day for a weekly or monthly task.** The daily task of that day is.
-6. **Removing a quest works like removing a task** (`docs/design/honesty.md` section 3). The XP goes back, a region can close, and the quest can be done again. The others can object to it in the feed.
-7. **Nothing depends on a quest.** Skipping one costs its XP and nothing else.
+6. **Four goals come by themselves,** because the log already knows the answer: the half marathon (a task of 21 km or more), 3 rounds under 90 in one month, a week with all four, and a month with 12 workouts. Days of this season from before the quest opened count for them. They cannot be ticked, removed or objected to by themselves, like the goals in 3.7. The rules are in `packages/game-rules/src/questsFromLogs.ts`. The two other goals ask something the log does not know: a tournament in a higher class, and a week without takeout.
+7. **Removing a quest works like removing a task** (`docs/design/honesty.md` section 3). The XP goes back, a region can close, and the quest can be done again. The others can object to it in the feed.
+8. **Nothing depends on a quest.** Skipping one costs its XP and nothing else.
 
 **Running**
 

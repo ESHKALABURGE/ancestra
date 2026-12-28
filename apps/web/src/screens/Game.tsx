@@ -1,7 +1,10 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { notePage } from "../errors/crash";
+import { notePage, notePlayer } from "../errors/crash";
+import { noteTabs } from "../errors/steps";
+import { newVersionMayOpen, updateOnTheWay } from "../loading/newVersion";
+import { fetchAhead, page, picturesAhead, picturesDone } from "../loading/page";
 import {
   AppShell,
   Button,
@@ -13,7 +16,9 @@ import {
   Loading,
   NotificationsDrawer,
   PageFrame,
+  picture,
   playUiClick,
+  resolveSkillCardVisual,
   resolveMusicZoneForRegion,
   useGlobalAudioWiring,
   useZoneMusic,
@@ -21,34 +26,50 @@ import {
   type PlaceId,
   type RegionMusicZoneId,
 } from "../ui-kit";
+import { useBrowserBack } from "./browserBack";
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
-import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import type { Starter } from "./CreatePlayerScreen";
+import type { OwnCreature } from "./CreatureLook";
+import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
-import { FeedScreen } from "./FeedScreen";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
-import { destinationForNotification, notificationsFromFeed } from "./notifications";
+import { destinationForNotification, notificationsFromChallenges, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
-import { ProfileScreen } from "./ProfileScreen";
-import { PvpScreen } from "./PvpScreen";
-import { SignInScreen } from "./SignInScreen";
-import { StarterScreen } from "./StarterScreen";
-import { TasksScreen } from "./TasksScreen";
-import { TeamScreen } from "./TeamScreen";
+import type { PvpPage } from "./PvpPages";
+import { ReportButton } from "./ReportButton";
+import { heardServerTimeOnce, serverNow, useServerNow } from "./serverTime";
+import { teamIn } from "./teamChoice";
 import { useOnlineSignal } from "./useOnlineSignal";
 import { useTimeLeft } from "./useTimeLeft";
 import { WhatsNewOnce } from "./WhatsNew";
-import { WorldScreen } from "./WorldScreen";
 
-const SCREENS: Record<string, ReactNode> = {
-  tasks: <TasksScreen />,
-  feed: <FeedScreen />,
-  world: <WorldScreen />,
-  team: <TeamScreen />,
-  pvp: <PvpScreen />,
+// Each page is a piece of code of its own, so the first page does not wait for all of them.
+const SCREENS = {
+  world: page<{ onTasks?: () => void }>(() => import("./WorldScreen").then((code) => code.WorldScreen)),
+  tasks: page(() => import("./TasksScreen").then((code) => code.TasksScreen)),
+  team: page(() => import("./TeamScreen").then((code) => code.TeamScreen)),
+  pvp: page<{ startOn?: PvpPage }>(() => import("./PvpScreen").then((code) => code.PvpScreen)),
+  feed: page<{ onRecords?: () => void }>(() => import("./FeedScreen").then((code) => code.FeedScreen)),
+  profile: page<{ onRecords?: () => void }>(() => import("./ProfileScreen").then((code) => code.ProfileScreen)),
+  records: page(() => import("./FamilyRecords").then((code) => code.FamilyRecords)),
 };
+export const SignInScreen = page(() => import("./SignInScreen").then((code) => code.SignInScreen), ShrineLoadingScreen);
+const CreatePlayerScreen = page(() => import("./CreatePlayerScreen").then((code) => code.CreatePlayerScreen), ShrineLoadingScreen);
+const StarterScreen = page(() => import("./StarterScreen").then((code) => code.StarterScreen), ShrineLoadingScreen);
+
+// Nothing can be celebrated in the first moments, so this comes after everything Home shows.
+const Celebrations = page(() => import("./moments/Celebrations").then((code) => code.Celebrations), () => null);
+
+/** The pages somebody who plays can open, the likely next one first. A fight is played on the World page. */
+const NEXT_PAGES = Object.values(SCREENS);
+/** Every page there is. A test that draws the whole game waits for this first. */
+export const loadEveryPage = () => Promise.all([...NEXT_PAGES, Celebrations, SignInScreen, CreatePlayerScreen, StarterScreen].map((one) => one.load()));
+
+/** The family records are a page of their own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
+const RECORDS = "records";
 
 /** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
@@ -63,6 +84,19 @@ export function ShrineLoadingScreen() {
   );
 }
 
+/** Where the browser finds the painting of every card these creatures have, and of the plain attack. */
+const cardPictures = (creatures: readonly OwnCreature[]) =>
+  [
+    ...new Set([
+      ...creatures.flatMap(({ parts }) =>
+        parts.flatMap(({ skillId, part, skill }) => (skill ? [resolveSkillCardVisual({ ...skill, skillId, part, name: skill.name }, skill.classId ?? "").artUrl] : [])),
+      ),
+      resolveSkillCardVisual({ skillId: "plain-attack" }, "").artUrl,
+    ]),
+  ]
+    .filter((address) => typeof address === "string")
+    .map(picture);
+
 /** Reads the player's current world location safely so non-world tabs keep the active region soundtrack. */
 function useOptionalWalkHere(active: boolean) {
   try {
@@ -74,6 +108,11 @@ function useOptionalWalkHere(active: boolean) {
 
 export interface GameShellViewProps {
   screen: string;
+  /** The page before this one, for a page that leads back. */
+  cameFrom?: string;
+  /** The page of PvP to open on. */
+  pvpPage?: PvpPage;
+  pvpVisit?: number;
   me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -85,6 +124,8 @@ export interface GameShellViewProps {
   now?: number;
   /** Whether the news may open by itself: nothing is going on that it could interrupt. */
   quiet?: boolean;
+  /** In a fight, a draft or a match: nothing may open over it, because its clock goes on. */
+  busy?: boolean;
   onNavigate: (id: string) => void;
   onOpenNotifications: () => void;
   onCloseNotifications: () => void;
@@ -95,6 +136,9 @@ export interface GameShellViewProps {
 /** Signed-in shell wiring the header bell, NotificationsDrawer and full NotificationsScreen to live server notices. */
 export function GameShellView({
   screen,
+  cameFrom = "feed",
+  pvpPage,
+  pvpVisit,
   me,
   notifications,
   notificationsOpen,
@@ -102,6 +146,7 @@ export function GameShellView({
   placeName,
   now,
   quiet = false,
+  busy = false,
   onNavigate,
   onOpenNotifications,
   onCloseNotifications,
@@ -109,35 +154,48 @@ export function GameShellView({
   onMarkAllRead,
 }: GameShellViewProps) {
   const unreadCount = countUnread(notifications);
-  const activeView =
-    SCREENS[screen] ??
-    (screen === HOME_DESTINATION ? (
-      <HomeScreen onOpen={onNavigate} />
-    ) : screen === "profile" ? (
-      <ProfileScreen />
-    ) : screen === "notifications" ? (
-      <NotificationsScreen
-        items={notifications}
-        now={now}
-        onSelect={onSelectNotification}
-        onMarkAllRead={onMarkAllRead}
-      />
-    ) : (
-      <section className="anc-pn anc-note">
-        <p>This screen is not built yet.</p>
-        <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
-          Return to Tasks
-        </Button>
-      </section>
-    ));
+  // Two presses away on every page. A fight on a phone hides the bell, and there it is under what happened (FightLog).
+  const report = <ReportButton />;
+  const Screen = Object.hasOwn(SCREENS, screen) ? (SCREENS[screen as keyof typeof SCREENS] as ComponentType<object>) : null;
+  const activeView = screen === "feed" ? (
+    <SCREENS.feed onRecords={() => onNavigate(RECORDS)} />
+  ) : screen === "profile" ? (
+    <SCREENS.profile onRecords={() => onNavigate(RECORDS)} />
+  ) : screen === "world" ? (
+    <SCREENS.world onTasks={() => onNavigate("tasks")} />
+  ) : screen === "pvp" ? (
+    <SCREENS.pvp key={pvpVisit} startOn={pvpPage} />
+  ) : screen === RECORDS ? (
+    <SCREENS.records onBack={() => onNavigate(cameFrom)} />
+  ) : Screen ? (
+    <Screen key={screen} />
+  ) : screen === HOME_DESTINATION ? (
+    <HomeScreen onOpen={onNavigate} />
+  ) : screen === "notifications" ? (
+    <NotificationsScreen
+      items={notifications}
+      now={now}
+      onSelect={onSelectNotification}
+      onMarkAllRead={onMarkAllRead}
+    >
+      {report}
+    </NotificationsScreen>
+  ) : (
+    <section className="anc-pn anc-note">
+      <p>This screen is not built yet.</p>
+      <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
+        Return to Tasks
+      </Button>
+    </section>
+  );
 
   return (
     <AppShell
-      activeId={screen}
+      activeId={screen === RECORDS ? "feed" : screen}
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === RECORDS ? "Records" : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
@@ -148,7 +206,7 @@ export function GameShellView({
       }}
     >
       <CoreScreenStyles />
-      <EndedFights />
+      {!busy && <EndedFights />}
       <WhatsNewOnce quiet={quiet} />
       {activeView}
       <NotificationsDrawer
@@ -158,7 +216,9 @@ export function GameShellView({
         now={now}
         onSelect={onSelectNotification}
         onMarkAllRead={onMarkAllRead}
-      />
+      >
+        {report}
+      </NotificationsDrawer>
     </AppShell>
   );
 }
@@ -170,15 +230,42 @@ export function Game({
 }: { initialScreen?: string; initialNotificationsOpen?: boolean } = {}) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [screen, setScreen] = useState(initialScreen);
+  const [cameFrom, setCameFrom] = useState("feed");
+  const [pvpPage, setPvpPage] = useState<PvpPage>();
+  /** Goes up when PvP has to open on `pvpPage` again, although it is open already. */
+  const [pvpVisit, setPvpVisit] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  useBrowserBack(screen, (before) => {
+    setNotificationsOpen(false);
+    setScreen(before);
+  });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
+  const challenges = useQuery(api.challenges.mine, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
+  // The first thing the server says about the time, before anything is drawn with it. Its signals keep it right.
+  useLayoutEffect(() => {
+    if (me?.now !== undefined) heardServerTimeOnce(me.now);
+  }, [me]);
+  const now = useServerNow();
+  // An offer nobody answers lapses by the clock alone, and then it leaves the bell.
+  const offerUntil = (challenges?.incoming ?? challenges?.outgoing)?.answerBy;
+  const [, drawAgain] = useState(0);
+  useEffect(() => {
+    if (!offerUntil) return;
+    const timer = setTimeout(() => drawAgain((draws) => draws + 1), Math.max(0, offerUntil - serverNow()) + 50);
+    return () => clearTimeout(timer);
+  }, [offerUntil]);
+  useDayLight(me?.timeZone);
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
-  const here = useOptionalWalkHere(inLiveGame);
+  // Asked together with who is playing, and not after that answer: on a slow connection each question after another
+  // takes a second. For somebody without a player the server answers with nothing.
+  const here = useOptionalWalkHere(isAuthenticated && !starter);
+  const startsAtHome = isAuthenticated && !starter && screen === HOME_DESTINATION;
+  const creatures = useQuery(api.creatures.list, startsAtHome ? {} : "skip");
+  useQuery(api.tasks.list, startsAtHome ? {} : "skip");
   const lastRegionZoneRef = useRef<RegionMusicZoneId | null>(null);
 
   if (inLiveGame && here) {
@@ -195,15 +282,34 @@ export function Game({
   useZoneMusic(inLiveGame ? (lastRegionZoneRef.current ?? (here === null ? "wakeshore" : null)) : null);
   useOnlineSignal(isAuthenticated && Boolean(me));
   useGlobalAudioWiring();
+  useEffect(noteTabs, []);
 
+  // Between two fights is a fine moment for a new version of the site. In one it never is.
+  const calm = isAuthenticated && !starter && Boolean(here && !here.fight && !here.contest);
+  const calmNow = useRef({ calm, screen });
+  calmNow.current = { calm, screen };
+  useEffect(() => newVersionMayOpen({ calm: () => calmNow.current.calm, page: () => calmNow.current.screen }), []);
+
+  // Somebody who is signed in starts on Home, so everything else can come after it.
+  const [homeIsDone, setHomeIsDone] = useState(false);
   useEffect(() => {
-    if (!notificationsOpen && screen !== "notifications") return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [notificationsOpen, screen]);
+    if (!inLiveGame) return;
+    void picturesDone().then(() => setHomeIsDone(true));
+    void fetchAhead(NEXT_PAGES);
+  }, [inLiveGame]);
+  // And the cards of the team last: the first fight and the Team page show them all at once.
+  const cards = inLiveGame && creatures ? cardPictures(teamIn(creatures)).join(" ") : "";
+  useEffect(() => {
+    if (cards) void fetchAhead(NEXT_PAGES).then(() => picturesAhead(cards.split(" ")));
+  }, [cards]);
+  const isNew = me === null;
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) void fetchAhead([CreatePlayerScreen]);
+    if (isNew) void fetchAhead([StarterScreen]);
+  }, [isLoading, isAuthenticated, isNew]);
 
   notePage(!isLoading && !isAuthenticated ? "sign-in" : starter ? "starter" : me === null ? "new player" : me ? screen : "loading");
+  notePlayer(me?.displayName);
 
   if (!isLoading && !isAuthenticated) return <SignInScreen />;
   if (starter) return <StarterScreen starter={starter} onContinue={() => setStarter(null)} />;
@@ -217,17 +323,17 @@ export function Game({
   }
   if (!me) return <ShrineLoadingScreen />;
 
-  const notifications = notificationsFromFeed(feed, readIds);
+  const happened = notificationsFromFeed(feed, readIds);
+  const notifications = happened && [...notificationsFromChallenges(challenges, now, readIds), ...happened];
 
   // Fights and matches are played on the World and PvP pages, and their results are read there.
   const quiet = Boolean(here && !here.fight && !here.contest) && screen !== "world" && screen !== "pvp" && !notificationsOpen;
 
-  const handleNavigate = (nextScreen: string) => {
+  const handleNavigate = (nextScreen: string, pvpOn?: PvpPage) => {
     if (nextScreen === "notifications") {
       if (!notificationsOpen) {
         playUiClick("tab");
       }
-      setNow(Date.now());
       setNotificationsOpen(true);
       return;
     }
@@ -235,12 +341,14 @@ export function Game({
       playUiClick("tab");
     }
     setNotificationsOpen(false);
+    if (nextScreen !== screen && updateOnTheWay(nextScreen)) return;
+    if (nextScreen === RECORDS) setCameFrom(screen);
+    setPvpPage(pvpOn);
     setScreen(nextScreen);
   };
 
   const handleToggleNotifications = () => {
     playUiClick(notificationsOpen ? "back" : "tab");
-    setNow(Date.now());
     setNotificationsOpen((was) => !was);
   };
 
@@ -255,6 +363,10 @@ export function Game({
     playUiClick("tab");
     readNotifications.add(item.id);
     setNotificationsOpen(false);
+    if (item.kind === "challenge") {
+      setPvpPage("challenges");
+      setPvpVisit((visit) => visit + 1);
+    }
     setScreen(destinationForNotification(item));
   };
 
@@ -268,6 +380,9 @@ export function Game({
     <>
       <GameShellView
         screen={screen}
+        cameFrom={cameFrom}
+        pvpPage={pvpPage}
+        pvpVisit={pvpVisit}
         me={{ ...me, resetInMs }}
         notifications={notifications}
         notificationsOpen={notificationsOpen}
@@ -275,14 +390,16 @@ export function Game({
         placeName={here?.regionLabel}
         now={now}
         quiet={quiet}
-        onNavigate={handleNavigate}
+        busy={Boolean(here?.fight || here?.contest)}
+        onNavigate={(to) => handleNavigate(to)}
         onOpenNotifications={handleToggleNotifications}
         onCloseNotifications={handleCloseNotifications}
         onSelectNotification={handleSelectNotification}
         onMarkAllRead={handleMarkAllRead}
       />
       {/* Next to the frame, so nothing that opens on a page covers it. */}
-      <ChallengeCall quiet={screen === "pvp"} onView={() => handleNavigate("pvp")} />
+      {(homeIsDone || screen !== HOME_DESTINATION) && <Celebrations player={me.displayName} onPvp={screen === "pvp"} />}
+      <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} />
     </>
   );
 }

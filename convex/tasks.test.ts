@@ -3,6 +3,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import economy from "../content/economy.json";
 import { LIFE_SKILL_IDS, type LifeSkillId } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
+import { xpToNext } from "../packages/game-rules/src/levels.ts";
+import { QUESTS_FROM_LOGS } from "../packages/game-rules/src/questsFromLogs.ts";
 import { findTask, QUESTS, TASKS } from "./lifeSkills";
 import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
 
@@ -185,16 +187,15 @@ async function oneDayShort({ tick }: Pick<Awaited<ReturnType<typeof onThursday>>
   at("2026-12-26T12:00:00");
 }
 
-test("a weekly task can be ticked once its days are there, and pays XP and no energy", async () => {
+test("a weekly goal finishes by itself with its last day, and pays XP and no energy", async () => {
   const game = await onThursday();
   await oneDayShort(game);
   await game.tick("golf-9-holes"); // another skill
   expect(await game.view("tennis-week-2")).toMatchObject({ days: 2, daysDone: 1, whyNot: "This needs 2 days. You have 1 so far." });
   await expect(game.tick("tennis-week-2")).rejects.toThrow("This needs 2 days. You have 1 so far.");
-  await game.tick("tennis-serve-30");
   const before = await game.has("tennis");
-  await game.tick("tennis-week-2");
-  expect(await game.has("tennis")).toEqual({ energy: before.energy, tennis: before.tennis + xpOf("tennis-week-2") });
+  await game.tick("tennis-serve-30");
+  expect(await game.has("tennis")).toEqual({ energy: before.energy + energyOf("tennis-serve-30"), tennis: before.tennis + xpOf("tennis-serve-30") + xpOf("tennis-week-2") });
   expect(await game.view("tennis-week-2")).toMatchObject({ done: true, daysDone: 2 });
   await expect(game.tick("tennis-week-2")).rejects.toThrow("already ticked");
   expect(await game.view("tennis-month-8")).toMatchObject({ done: false, daysDone: 2 });
@@ -204,7 +205,6 @@ test("a weekly task goes when removing a daily one leaves too few days, and the 
   const game = await onThursday();
   await oneDayShort(game);
   await game.tick("tennis-serve-30");
-  await game.tick("tennis-week-2");
   const [serves, match] = await entries(game.t);
   const effects = (entryId: typeof serves._id) => game.tala.query(api.tasks.removalEffects, { entryId });
 
@@ -221,15 +221,108 @@ test("a weekly task goes when removing a daily one leaves too few days, and the 
   expect((await entries(game.t)).filter((entry) => entry.removedAt === undefined).map((entry) => entry.taskId)).toEqual(["tennis-rope-15", "tennis-serve-30"]);
 });
 
-test("removing a weekly entry gives back only its XP, and leaves the days alone", async () => {
+test("what came by itself cannot be removed or objected to by itself: that is for its days", async () => {
   const game = await onThursday();
   await oneDayShort(game);
   await game.tick("tennis-serve-30");
   const before = await game.has("tennis");
-  await game.tick("tennis-week-2");
-  await game.remove((await entries(game.t)).at(-1)!._id);
+  const goal = (await entries(game.t)).at(-1)!;
+  expect(goal.taskId).toBe("tennis-week-2");
+  await expect(game.remove(goal._id)).rejects.toThrow("This came by itself. Remove one of its days, and it goes too.");
+  expect(await game.tala.query(api.tasks.removalEffects, { entryId: goal._id })).toBeNull();
   expect(await game.has("tennis")).toEqual(before);
-  expect(await game.view("tennis-week-2")).toMatchObject({ done: false, daysDone: 2 });
+  const luis = await newPlayer(game.t, "luis");
+  await expect(luis.mutation(api.objections.object, { entryId: goal._id, reason: "Really?" })).rejects.toThrow("Object to one of its days.");
+  const seen = (await luis.query(api.feed.latest, {}))!;
+  expect(seen.map(({ task, canObject, byItself }) => [task, canObject, byItself]).slice(0, 2)).toEqual([[findTask("tennis-week-2")!.label, false, true], [findTask("tennis-serve-30")!.label, true, undefined]]);
+});
+
+/** Puts entries of earlier days in the log, as if they had been ticked then. */
+const loggedOn = (t: ReturnType<typeof emptyGame>, days: string[], ...taskIds: string[]) =>
+  t.run(async (ctx) => {
+    const playerId = (await ctx.db.query("players").first())!._id;
+    for (const day of days) {
+      for (const taskId of taskIds) {
+        const { lifeSkillId, xp } = findTask(taskId)!;
+        await ctx.db.insert("activityLogs", { playerId, taskId, lifeSkillId, rhythm: "daily", day, period: day, xp, energy: 0, loggedAt: Date.parse(day) });
+      }
+    }
+  });
+const daysOf = (month: string, from: number, count: number) => Array.from({ length: count }, (_, at) => `${month}-${String(from + at).padStart(2, "0")}`);
+/** The XP a level starts at. */
+const xpForLevel = (level: number) => Array.from({ length: level - 1 }, (_, below) => xpToNext(below + 1)).reduce((sum, xp) => sum + xp, 0);
+/** Gives a skill enough XP for a level, and makes its row if there is none. */
+const atLevel = async (t: ReturnType<typeof emptyGame>, skill: LifeSkillId, level: number) => {
+  await t.run(async (ctx) => {
+    const playerId = (await ctx.db.query("players").first())!._id;
+    if (!(await ctx.db.query("playerLifeSkills").collect()).some((one) => one.lifeSkillId === skill)) await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: skill, xp: 0 });
+  });
+  await setSkill(t, skill, xpForLevel(level));
+};
+
+test("days logged long ago count: one more tick finishes every goal they fill, and pays each once", async () => {
+  const { t, tick, view, has } = await onThursday();
+  await loggedOn(t, daysOf("2026-12", 10, 14), "running-1km");
+  await tick("running-1km");
+  expect([(await view("running-week-3")).done, (await view("running-month-12")).done]).toEqual([true, true]);
+  expect((await has()).running).toBe(xpOf("running-1km") + xpOf("running-week-3") + xpOf("running-month-12"));
+  await tick("running-first-new-route"); // another tick changes nothing about them
+  expect((await entries(t)).filter((entry) => entry.rhythm === "weekly" || entry.rhythm === "monthly")).toHaveLength(2);
+});
+
+test("a goal that opens with the XP of another one comes with it", async () => {
+  const { t, tick, view } = await onThursday();
+  await loggedOn(t, daysOf("2026-12", 21, 3), "running-1km");
+  await atLevel(t, "running", 20);
+  await setSkill(t, "running", xpForLevel(20) - 200); // the run is not enough for level 20, the goal of 3 days is
+  await tick("running-1km");
+  expect([(await view("running-week-3")).done, (await view("running-week-4")).done]).toEqual([true, true]);
+});
+
+test("the four big goals that the log can answer come by themselves, and never by asking", async () => {
+  const { t, tala, tick } = await onThursday();
+  for (const skill of LIFE_SKILL_IDS) await atLevel(t, skill, 45);
+  const quest = async (id: string) => (await tala.query(api.tasks.list, {}))!.quests!.find((one) => one.id === id)!;
+  for (const id of Object.keys(QUESTS_FROM_LOGS)) {
+    await expect(tick(id), id).rejects.toThrow("This comes by itself, once your days are there.");
+    expect((await quest(id)).whyNot, id).toContain("You have 0 so far.");
+  }
+  await tick("running-race-21km");
+
+  await loggedOn(t, daysOf("2026-11", 2, 11), "strength-full"); // a day short, in another month
+  await loggedOn(t, daysOf("2026-12", 1, 10), "strength-split");
+  await tick("strength-muscle");
+  expect(await quest("strength-goal-12-workouts")).toMatchObject({ done: false, days: 12, daysDone: 11 });
+
+  await loggedOn(t, ["2026-12-05", "2026-12-06"], "golf-broke-85");
+  await tick("golf-broke-90");
+
+  await loggedOn(t, ["2026-12-21", "2026-12-22", "2026-12-23"], "survival-sleep-8", "survival-water-8", "survival-steps-10000", "survival-healthy-day");
+  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000", "survival-healthy-day"]) await tick(habit);
+  expect(await quest("survival-goal-all-four")).toMatchObject({ done: false, daysDone: 4 });
+
+  at("2026-12-25T12:00:00");
+  await tick("strength-full");
+  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000"]) await tick(habit);
+  expect((await quest("survival-goal-all-four")).done).toBe(false);
+  await tick("survival-healthy-day");
+  for (const id of Object.keys(QUESTS_FROM_LOGS)) expect((await quest(id)).done, id).toBe(true);
+  expect((await entries(t)).filter((entry) => entry.rhythm === "once").map((entry) => entry.energy)).toEqual([0, 0, 0, 0]);
+});
+
+test("a big goal from an earlier month comes when its level opens, and goes with one of its days", async () => {
+  const { t, tala, tick, remove } = await onThursday();
+  await loggedOn(t, daysOf("2026-11", 2, 12), "strength-full");
+  await tick("strength-muscle");
+  const done = async () => (await tala.query(api.tasks.list, {}))!.quests!.find((one) => one.id === "strength-goal-12-workouts")!.done;
+  expect(await done()).toBe(false); // level 1
+  await atLevel(t, "strength", 20);
+  await tick("strength-push-ups-10");
+  expect(await done()).toBe(true);
+  const [workout] = await entries(t);
+  expect((await tala.query(api.tasks.removalEffects, { entryId: workout._id }))!.alsoRemoves).toEqual([{ task: "First month with 12 workouts", xp: 300 }]);
+  await remove(workout._id);
+  expect(await done()).toBe(false);
 });
 
 test("a tick of a task that left the game stays in the log with its XP, and can still be removed", async () => {
@@ -316,8 +409,7 @@ test("a weekly task opens again on Monday and a monthly one on the 1st (#89)", a
       await ctx.db.insert("activityLogs", { ...log, playerId: player._id, loggedAt: Date.parse(day) });
     }
   });
-  await tick("running-week-3"); // Monday 21 to Wednesday 23
-  await tick("running-month-12");
+  await tick("running-first-new-route"); // any tick will do: Monday 21 to Wednesday 23 are three days
   at("2026-12-28T02:59:00"); // still Sunday: the day starts at 03:00
   expect([(await view("running-week-3")).done, (await view("running-month-12")).done]).toEqual([true, true]);
   at("2026-12-28T03:01:00");

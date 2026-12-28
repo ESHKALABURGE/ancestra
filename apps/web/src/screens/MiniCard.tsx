@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Rarity, SkillMetricIcon } from "../ui-kit";
+import { Rarity, SkillMetricIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import type { SkillFact } from "./skillFacts";
 
@@ -55,7 +55,7 @@ export function MiniCard({
   return (
     <span className="anc-mini">
       <span className="anc-mini__art">
-        {art ? <img src={art} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
+        {art ? <img src={picture(art)} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
         {ex && <span className="anc-mini__ex">EX</span>}
       </span>
       <ManaCost cost={cost} />

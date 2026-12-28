@@ -1,14 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart } from "../ui-kit";
+import { Button, CreatureSprite, isUndiscoveredSkillCard, PixelIcon, playCapturePulse, playUiClick, Rarity, rarityName, type CreatureSpritePart, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { resolveDefaultClassParts } from "./battleScreenStyles";
 import {
   attemptWords,
-  boostPricesWords,
-  boostSureWords,
-  boostYesWords,
   cannotPayWords,
   captureLead,
   CAUGHT,
@@ -22,16 +19,25 @@ import {
   leaveRestSureWords,
   LEFT,
   LEFT_BEHIND,
+  priceMarks,
+  priceWords,
+  TOO_LITTLE_ENERGY,
+  trySureWords,
+  tryYesWords,
   leftBehindWords,
   leftWords,
-  NOTHING_LEFT,
   ROLLING,
   TRY_OR_LEAVE,
+  YOUR_CHANCE,
+  type CapturePrice,
+  type CaptureResult,
   type CaptureView,
 } from "./captureWords";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
 import { fightCardOf, type FightSkill } from "./FightStage";
+import { celebrate } from "./moments/moments";
+import { useCreatureChoices } from "./teamChoice";
 
 // Catching what was beaten, after a win (docs/design/capture.md; the server is convex/capture.ts).
 //
@@ -53,7 +59,7 @@ function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classI
         return (
           <li key={card.part ?? index} title={words}>
             <span aria-hidden="true" className={cx("anc-square", facts && !card.hidden && card.ex && "anc-square--ex", !facts && "anc-square--none")}>
-              <span className="anc-square__art">{facts?.look.artUrl ? <img src={facts.look.artUrl} alt="" draggable={false} /> : "?"}</span>
+              <span className="anc-square__art">{facts?.look.artUrl ? <img src={picture(facts.look.artUrl)} alt="" draggable={false} /> : "?"}</span>
               {facts && <Rarity level={facts.level} />}
             </span>
             <span className="anc-sr-only">{words}</span>
@@ -61,6 +67,24 @@ function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classI
         );
       })}
     </ul>
+  );
+}
+
+/** What a try costs and why, in marks: the price, then how many skills are new, unknown and rare. */
+function Price({ price }: { price: CapturePrice }) {
+  return (
+    <span className="anc-cap__why">
+      <span className="anc-sr-only">{priceWords(price)}</span>
+      <span className="anc-cap__price" aria-hidden="true">
+        <PixelIcon name="energy" scale={1} />
+        {price.energy}
+      </span>
+      {priceMarks(price).map((mark) => (
+        <i key={mark} aria-hidden="true">
+          {mark}
+        </i>
+      ))}
+    </span>
   );
 }
 
@@ -75,7 +99,7 @@ export function CaptureStep({
   send,
   onLeave,
   wildPartsById,
-  wildSkillsById,
+  wildSkillsById: skillsNow,
 }: {
   encounterId: CaptureView["encounterId"];
   nameOf: (creatureId: string) => string;
@@ -87,7 +111,10 @@ export function CaptureStep({
   /** The skill cards of each creature as the fight showed them, a "?" for each one nobody has seen. */
   wildSkillsById?: Readonly<Record<string, readonly FightSkill[]>>;
 }) {
-  const view = useQuery(api.capture.view, { encounterId });
+  const viewNow = useQuery(api.capture.view, { encounterId });
+  /** How everything stood before a try. It stays like that until the player has been told how the try went. */
+  const [held, setHeld] = useState<{ view: typeof viewNow; skills: typeof skillsNow } | null>(null);
+  const { view, skills: wildSkillsById } = held ?? { view: viewNow, skills: skillsNow };
   const me = useQuery(api.players.me);
   const attempt = useMutation(api.capture.attempt);
   const leaveRest = useMutation(api.capture.leaveRest);
@@ -116,19 +143,30 @@ export function CaptureStep({
   if (!view) return <BackToTheMap sending={sending} onLeave={onLeave} />;
 
   const energy = me?.energy ?? null;
-  const prices = boostPricesWords(view.boostPrices);
   // The server takes the choices away once a creature has been tried or left behind.
   const canTry = (creature: CaptureView["creatures"][number]) => !view.leftBehind && !creature.attempt && creature.choices !== null;
   const undecided = view.creatures.filter(canTry);
   const open = undecided.length > 0;
-  const tryIt = (wildId: string, boosts: number) => {
-    playCapturePulse();
-    send(() => attempt({ encounterId: view.encounterId, wildId, boosts }));
+  const tryIt = (wildId: string, boosts: number, price: number) => {
+    const wild = view.creatures.find(({ id }) => id === wildId)!;
+    let answer: (caught: boolean | null) => void = () => {};
+    const caught = new Promise<boolean | null>((resolve) => (answer = resolve));
+    const creature = { classId: wild.classId, parts: wildPartsById?.[wildId] ?? resolveDefaultClassParts(wild.classId), name: nameOf(wildId) };
+    if (celebrate({ kind: "catch", creature, caught, onAnswer: () => setHeld(null) })) setHeld({ view, skills: wildSkillsById });
+    else playCapturePulse();
+    send(async () => {
+      try {
+        answer((await attempt({ encounterId: view.encounterId, wildId, boosts, price })).caught);
+      } finally {
+        // A try the server refused has no answer. A promise that has one already keeps it.
+        answer(null);
+      }
+    });
   };
 
   return (
     <div className="anc-cap">
-      {open ? (
+      {open && (
         <div className="anc-cap__lead">
           <p>{captureLead(view.creatures.length)}</p>
           {energy !== null && (
@@ -140,15 +178,11 @@ export function CaptureStep({
           )}
           <details>
             <summary>How it works</summary>
-            <p>{TRY_OR_LEAVE}</p>
-            <p>{GAMBLE_RULES}</p>
             <p>
-              {HINT_RULE} {prices}
+              {TRY_OR_LEAVE} {GAMBLE_RULES} {HINT_RULE}
             </p>
           </details>
         </div>
-      ) : (
-        <p className="anc-cap__lead">{NOTHING_LEFT}</p>
       )}
       {sending && (
         <p className="anc-cap__rolling" role="status">
@@ -173,11 +207,14 @@ export function CaptureStep({
                 <WildSkills skills={wildSkillsById?.[creature.id] ?? []} classId={creature.classId} />
               </div>
               {tried ? (
-                <p>{attemptWords(name, tried)}</p>
+                <Tried attempt={tried} />
               ) : !open ? (
                 <p>{view.leftByYou ? leftWords(name) : leftBehindWords(name)}</p>
               ) : (
                 <div className="anc-cap__choices">
+                  <p>
+                    <span>{YOUR_CHANCE}</span> {creature.price && <Price price={creature.price} />}
+                  </p>
                   {(creature.choices ?? []).map((choice) => {
                     const label = (
                       <>
@@ -188,38 +225,28 @@ export function CaptureStep({
                         </span>
                         <span className="anc-cap__hint">{choice.hint}</span>
                         <span className="anc-cap__price">
-                          {choice.energy === 0 ? (
-                            "Free"
-                          ) : (
-                            <>
-                              <PixelIcon name="energy" scale={1} />
-                              {choice.energy}
-                            </>
-                          )}
+                          <PixelIcon name="energy" scale={1} />
+                          {choice.energy}
                         </span>
                       </>
                     );
-                    const common = { disabled: sending || !choice.canPay, spokenName: choiceSpokenName(name, choice) };
                     return (
                       <div key={choice.boosts} className="anc-cap__choice" title={choice.canPay ? undefined : cannotPayWords(choice.energy, energy)}>
-                        {/* A boost is spent whether or not it works, so it is asked about first. A plain try is free. */}
-                        {choice.energy > 0 ? (
-                          <ConfirmButton
-                            {...common}
-                            label={label}
-                            question={boostSureWords(choice.energy)}
-                            yes={boostYesWords(choice.energy)}
-                            onConfirm={() => tryIt(creature.id, choice.boosts)}
-                          />
-                        ) : (
-                          <Button disabled={common.disabled} aria-label={common.spokenName} onClick={() => tryIt(creature.id, choice.boosts)}>
-                            {label}
-                          </Button>
-                        )}
+                        {/* The energy is spent whether or not it works, so it is asked about first. */}
+                        <ConfirmButton
+                          disabled={sending || !choice.canPay}
+                          spokenName={choiceSpokenName(name, choice)}
+                          variant={choice.boosts === 0 ? "primary" : undefined}
+                          label={label}
+                          question={trySureWords(choice.energy)}
+                          yes={tryYesWords(choice.energy)}
+                          onConfirm={() => tryIt(creature.id, choice.boosts, choice.energy)}
+                        />
                         {!choice.canPay && <span className="anc-sr-only"> {cannotPayWords(choice.energy, energy)}</span>}
                       </div>
                     );
                   })}
+                  {creature.choices?.[0]?.canPay === false && <p className="anc-cap__poor">{TOO_LITTLE_ENERGY}</p>}
                 </div>
               )}
             </section>
@@ -244,6 +271,26 @@ export function CaptureStep({
       ) : (
         <BackToTheMap sending={sending} onLeave={onLeave} />
       )}
+    </div>
+  );
+}
+
+/** What there is to know and to do about a creature that was tried. One that was caught can join the team at once, if there is room. */
+function Tried({ attempt }: { attempt: CaptureResult }) {
+  const creatures = useQuery(api.creatures.list, attempt.creatureId ? {} : "skip");
+  const { full, message, sending, toggle } = useCreatureChoices(creatures ?? []);
+  const caught = creatures?.find(({ id }) => id === attempt.creatureId);
+  const inTeam = caught ? caught.teamPosition !== null : false;
+  const words = inTeam ? "It is in your team now." : attemptWords(attempt);
+  return (
+    <div className="anc-cap__tried">
+      {words && <p>{words}</p>}
+      {caught && !inTeam && !full && caught.locked === null && (
+        <Button disabled={sending} onClick={() => toggle(caught)}>
+          Add to team
+        </Button>
+      )}
+      {message && <p role="status">{message}</p>}
     </div>
   );
 }

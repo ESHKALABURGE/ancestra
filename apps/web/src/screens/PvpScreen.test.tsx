@@ -23,10 +23,12 @@ import {
   read,
   record,
 } from "./pvpTestKit";
+import { fixture, running } from "./tournamentTestKit";
+import type { Tournament } from "./tournamentWords";
 
 // The screen only shows what the server sends, so the server's answers are stubbed here, one for each question.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
-const serverSays = (answers: PvpAnswers) =>
+const serverSays = (answers: PvpAnswers, tournament?: Tournament) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     const name = getFunctionName(question);
     if (args === "skip") return undefined;
@@ -35,6 +37,8 @@ const serverSays = (answers: PvpAnswers) =>
     if (name === "matches:view") return answers.match;
     if (name === "challenges:challengeable") return { offerSeconds: 60, wagerLimits: LIMITS, players: [] };
     if (name === "record:mine") return record();
+    if (name === "players:me") return { displayName: "Willow" };
+    if (name === "tournaments:current" && tournament) return tournament;
     if (name.startsWith("tournaments:") || name === "record:ofPlayer") return undefined;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
@@ -149,10 +153,19 @@ test("the destination draws a finished match, or a forfeited draft, with a way b
   serverSays({ ...NOTHING, match: matchOver() });
   expect(page()).toContain('aria-label="Your match against Bea is over"');
   // The creatures can be pressed too: a button with a picture and no words.
-  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby"]);
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby", "Something's wrong"]);
   serverSays({ ...NOTHING, draft: FORFEITED });
   expect(words()).toContain("The draft against Bea was forfeited");
   expect(pressable(page())).toEqual(["Birch", "Back to the lobby"]);
+});
+
+test("after a match of the tournament the way back leads to the tournament", () => {
+  const over = matchOver();
+  const played = fixture(0, ADA, BEA, { status: "finished", matchId: over.status === "over" ? over.matchId : null });
+  serverSays({ ...NOTHING, match: over }, running({ fixtures: [played] }));
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the tournament", "Something's wrong"]);
+  serverSays({ ...NOTHING, match: over }, running({ fixtures: [{ ...played, matchId: null }] }));
+  expect(pressable(page()).filter(Boolean)).toEqual(["Back to the lobby", "Something's wrong"]);
 });
 
 test("the PvP screens import no game rules to work anything out: only types, and the ids of the plain attack and of Rest", () => {

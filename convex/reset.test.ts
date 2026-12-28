@@ -62,8 +62,7 @@ test("a weekly task stays done until the week turns over", async () => {
   await run();
   at("2026-12-26T12:00:00");
   await run();
-  const weekly = { taskId: "running-week-3" };
-  await tala.mutation(api.tasks.tick, weekly);
+  const weekly = { taskId: "running-week-3" }; // it came by itself, with the third run
   at("2026-12-27T12:00:00");
   await expect(tala.mutation(api.tasks.tick, weekly)).rejects.toThrow("already ticked");
   at("2026-12-28T12:00:00"); // Monday: a new week, with no days in it yet

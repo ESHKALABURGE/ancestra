@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
 import { Crest, Pills } from "./PvpBits";
-import { hasPassed, sureWords, timeOfDay, versus, type ChallengeablePlayer } from "./pvpWords";
+import { hasPassed, secondsLeft, sureWords, versus, type ChallengeablePlayer } from "./pvpWords";
 import {
   cancelWords,
   concedeWarning,
@@ -34,6 +34,8 @@ import {
   type Tournament,
 } from "./tournamentWords";
 import { useSending } from "./useSending";
+import { useSettled } from "./useSettled";
+import { useTournamentCheck } from "./useTournamentCheck";
 
 // The tournament (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10), on the PvP sheet.
 //
@@ -46,14 +48,6 @@ import { useSending } from "./useSending";
 //
 // The server cannot save anything when a match ends, so it asks the screen to call `tournaments.check` when
 // something is due: that adds the final and names the champion.
-
-/**
- * What the screen owes the server a `check` for, or null when nothing is due. It is the same text for as long
- * as the same thing is due, so the screen asks once for each step and not again and again.
- */
-export function checkDue(view: Pick<Tournament, "tournamentId" | "needsCheck" | "fixtures" | "coinFlips"> | null | undefined): string | null {
-  return view?.needsCheck ? `${view.tournamentId} ${view.fixtures.length} ${view.coinFlips.length}` : null;
-}
 
 type Sending = Pick<ReturnType<typeof useSending>, "sending" | "send">;
 
@@ -79,6 +73,7 @@ function Choice({
   /** For a choice that cannot be undone: what is asked first, and what going ahead says. */
   sure?: { question: string; yes: string };
 }) {
+  const settled = useSettled(label);
   if (!may.allowed) return may.reason ? <p className={quietly === "all" ? "anc-sr-only" : "anc-pv-small"}>{may.reason}</p> : null;
   const disabled = sending;
   const beside = may.reason ?? note;
@@ -87,7 +82,7 @@ function Choice({
       {sure ? (
         <ConfirmButton variant={variant} label={label} {...sure} disabled={disabled} onConfirm={onChoose} />
       ) : (
-        <Button variant={variant} disabled={disabled} onClick={onChoose}>
+        <Button variant={variant} disabled={disabled} onClick={() => settled() && onChoose()}>
           {label}
         </Button>
       )}{" "}
@@ -174,6 +169,8 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
   const leave = useMutation(api.tournaments.leave);
   const start = useMutation(api.tournaments.start);
   const { tournamentId, you } = view;
+  // Only the player who opened it cannot leave it.
+  const openedIt = you.entered && !you.leave.allowed;
   return (
     <section className="anc-pv-cup" aria-label="Open for joining">
       <h2 className="anc-orn">{versus(view.size)} tournament</h2>
@@ -199,7 +196,8 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
         ) : (
           <Choice label="Join" variant="primary" may={you.join} sending={sending} onChoose={() => send(() => join({ tournamentId }))} />
         )}
-        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} />
+        {/* Whoever cannot start it does not have to read that each time they look. */}
+        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} quietly={openedIt ? undefined : "all"} />
       </div>
     </section>
   );
@@ -217,7 +215,8 @@ function standsAt(fixture: Fixture, state: Tournament["state"]): string {
 /** Who has pressed Ready, while it still counts. */
 function readyNow(ready: Fixture["ready"], now: number): string | null {
   if (!ready || hasPassed(ready.until, now)) return null;
-  return `${ready.yours ? "You are" : `${ready.displayName} is`} ready, until ${timeOfDay(ready.until)}`;
+  const left = `${secondsLeft(ready.until, now)} s`;
+  return ready.yours ? `${left} left` : `${ready.displayName} waits, ${left}`;
 }
 
 /** One match, with what the player may do about it when it is theirs and not over. */
@@ -235,6 +234,8 @@ function Match({
   const other = opponent?.displayName ?? "the other player";
   const { result } = fixture;
   const toPlay = view.state === "running" && fixture.yours && result === null;
+  // Pressed, and still counting. When the minute is over the button is there to be pressed again.
+  const youWait = fixture.ready !== null && fixture.ready.yours && !hasPassed(fixture.ready.until, now);
 
   return (
     <li className={cx("anc-pv-match", fixture.stage === "final" && "anc-pv-match--final")} data-yours={toPlay || undefined}>
@@ -261,10 +262,10 @@ function Match({
       {toPlay && (
         <div className="anc-pv-match__do">
           <Choice
-            label="Ready"
+            label={youWait ? `Waiting for ${other}` : "Ready"}
             variant="primary"
             may={startNow(fixture.start, opponent, now)}
-            sending={sending}
+            sending={sending || youWait}
             onChoose={() => send(() => startMatch(which))}
             note={readyWords(fixture.ready, other, view.readySeconds, now)}
             quietly="note"
@@ -363,14 +364,9 @@ export function PvpTournament({ now }: { now: number }) {
   const view = useQuery(api.tournaments.current);
   const opening = useQuery(api.tournaments.opening);
   const past = useQuery(api.tournaments.past);
-  const check = useMutation(api.tournaments.check);
   const { message, sending, send } = useSending();
 
-  const due = checkDue(view);
-  useEffect(() => {
-    // Any player's screen may ask, and a check that finds nothing to do is not a mistake, so nothing is said about it.
-    if (due !== null) void check().catch(() => undefined);
-  }, [due, check]);
+  useTournamentCheck(view);
 
   const active = view?.state === "open" || view?.state === "running";
   return (

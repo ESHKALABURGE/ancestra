@@ -1,5 +1,6 @@
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { Fragment } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "../ui-kit";
 import { closedEndings, watchedEndings } from "./keptIds";
@@ -28,6 +29,7 @@ export function endedWords(ended: EndedFight): string[] {
     ];
   }
   const { contest } = ended;
+  if (ended.tournament) return [contestWords(contest, { yours: true, wager: false })];
   const winner = contest.forfeitedBy.length > 1 ? null : contest.result === "win" ? "you" : "them";
   return [contestWords(contest, { yours: true }), wagerOutcomeWords(contest.wager, winner, contest.opponent.displayName)];
 }
@@ -39,23 +41,33 @@ export function useUntoldEndings(): EndedFight[] | undefined {
   return ended?.filter(({ id }) => !told.includes(id));
 }
 
-/** Opens over any page, one box for each ending the player has not been told about. */
+/** What is told, each with a title. Several matches of a tournament are one piece of news: they often end together. */
+export function endedNews(untold: readonly EndedFight[]): { id: string; title: string; lines: string[] }[] {
+  const matches = untold.filter((each) => each.about === "match" && each.tournament);
+  const alone = matches.length > 1 ? untold.filter((each) => !matches.includes(each)) : untold;
+  const news = alone.map((each) => ({ id: each.id, title: endedTitle(each), lines: endedWords(each) }));
+  return matches.length > 1 ? [{ id: matches[0].id, title: `${matches.length} of your tournament matches are over`, lines: matches.flatMap(endedWords) }, ...news] : news;
+}
+
+/** Opens over any page, one box for everything that ended and the player has not been told about. */
 export function EndedFights() {
   const untold = useUntoldEndings();
   if (!untold?.length) return null;
   return (
     <div className="anc-over anc-over--said" role="dialog" aria-label="What ended while you were away">
-      {untold.map((each) => (
-        <section key={each.id} className="anc-pn anc-over__box">
-          <h2>{endedTitle(each)}</h2>{" "}
-          {endedWords(each).map((line) => (
-            <p key={line}>{line} </p>
-          ))}
-          <Button variant="primary" onClick={() => closedEndings.add(each.id)}>
-            Close
-          </Button>
-        </section>
-      ))}
+      <section className="anc-pn anc-over__box">
+        {endedNews(untold).map(({ id, title, lines }) => (
+          <Fragment key={id}>
+            <h2>{title}</h2>{" "}
+            {lines.map((line, place) => (
+              <p key={place}>{line} </p>
+            ))}
+          </Fragment>
+        ))}
+        <Button variant="primary" onClick={() => untold.forEach(({ id }) => closedEndings.add(id))}>
+          Close
+        </Button>
+      </section>
     </div>
   );
 }

@@ -13,9 +13,9 @@ const shortDay = (moment: number) => new Date(moment).toLocaleDateString("en-GB"
 /**
  * A player's record: wins and losses, the same against each other player, and the last contests, all as the server
  * counted them (docs/design/pvp.md 2.6, #131). It opens on the player's own, and pressing another player shows theirs.
- * `startWith` is the player whose record to open on.
+ * `startWith` is the player whose record to open on, and `onMap` opens the skill map of the one shown.
  */
-export function PvpRecord({ startWith = null }: { startWith?: string | null }) {
+export function PvpRecord({ startWith = null, onMap }: { startWith?: string | null; onMap?: (playerId: string) => void }) {
   const [lookingAt, setLookingAt] = useState(startWith);
   const mine = useQuery(api.record.mine);
   const theirs = useQuery(api.record.ofPlayer, lookingAt ? { playerId: lookingAt } : "skip");
@@ -51,6 +51,13 @@ export function PvpRecord({ startWith = null }: { startWith?: string | null }) {
           </span>
         </p>
       </header>
+      {!record.yours && onMap && (
+        <div className="anc-pv-record__map">
+          <Button variant="secondary" onClick={() => onMap(record.player.playerId)}>
+            Skill map
+          </Button>
+        </div>
+      )}
       {record.against.length > 0 && (
         <div className="anc-pv-players" role="group" aria-label="Against each player">
           {record.against.map((row) => {

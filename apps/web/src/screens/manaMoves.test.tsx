@@ -11,6 +11,7 @@ import { heardButtons } from "./fightTestKit";
 import { PvpMatch } from "./PvpMatch";
 import { asMove, LASH, matchGoing, matchOnTheirTurn, NOW, PLAIN, SHELL, WAVE } from "./pvpTestKit";
 import type { MatchView } from "./pvpWords";
+import { TOO_SOON } from "./useSettled";
 
 // Paying for moves and resting, in both kinds of fight. When mana is seen to change is in fightPlayback.test.tsx.
 const handProps = vi.hoisted(() => ({ last: null as unknown }));
@@ -65,9 +66,18 @@ describe.each(kinds)("in %s", (_, page, move) => {
 
   test("Rest shows what the server says it gives, and sends the rest move without a target", async () => {
     expect(page()).toMatch(/class="anc-b-rest__gives" aria-hidden="true">\+(<!-- -->)?2</);
+    // The second tap of a double tap on the turn before is not meant for this turn.
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now());
+    page();
     (handProps.last as HandProps).onRest!();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sent).not.toHaveBeenCalled();
+    clock.mockReturnValue(performance.now() + TOO_SOON + 1);
+    (handProps.last as HandProps).onRest!();
+    clock.mockRestore();
     await vi.waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent.mock.calls).toEqual([[move, { skillId: "rest" }]]);
+    // With how much of the fight was seen, so that it can only count for this turn.
+    expect(sent.mock.calls).toEqual([[move, { skillId: "rest", seen: matchGoing().eventCount }]]);
   });
 
   test("nothing on the screen speaks of waiting turns or cooldowns", () => {

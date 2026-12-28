@@ -7,8 +7,10 @@ import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 export const teamScreenCss = `
 /* here it opens over the team only: the header and the menu stay in sight */
 .anc-team .anc-over { position: absolute; }
-.anc-details { display: grid; gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
+.anc-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 620px; padding: 28px 36px; font-size: 1.12rem; line-height: 1.45; }
 .anc-details__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.anc-details .anc-stats { flex-wrap: wrap; gap: 6px 22px; }
+.anc-details [role="status"]:empty { display: none; }
 .anc-details__locked { color: var(--anc-alarm); font-weight: 700; }
 .anc-nameform { display: flex; align-items: center; gap: 12px; }
 .anc-nameform label { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; font-weight: 700; }
@@ -32,16 +34,18 @@ export const teamScreenCss = `
 /* ---------- the page ---------- */
 .anc-frame__main:has(> .anc-team) { padding: 0; }
 .anc-team { container: anc-team / inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 700px; }
+.anc-team[hidden] { display: none; }
 .anc-team__tabs { position: relative; z-index: 12; width: 440px; margin: 18px 48px 0; }
 .anc-team[data-page="team"] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .anc-team[data-page="collection"], .anc-team[data-page="breeding"] { height: auto; min-height: 100%; }
 .anc-coll { --anc-face: 102; display: grid; grid-template-columns: auto auto 64px; justify-content: center; gap: 0 46px; margin-top: 30px; padding: 26px 48px 38px; }
-.anc-coll__tabs, .anc-coll__who, .anc-coll__whoinfo { display: none; }
+.anc-coll__tabs { display: none; }
 .anc-coll > section { position: relative; }
 .anc-coll__skills::before { content: ""; position: absolute; left: -24px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(transparent, var(--anc-line) 15% 85%, transparent); }
 .anc-coll > section > header { display: flex; align-items: center; gap: 12px; height: 44px; margin-bottom: 10px; }
 .anc-coll h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--anc-heading); font: 800 1.4rem/1.25 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-coll__info { position: relative; flex: none; width: 34px; height: 34px; font: 800 1.12rem/1 var(--anc-font-body); }
+.anc-coll__tree { width: 34px; height: 34px; }
 .anc-coll__count { margin-left: auto; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
 .anc-five { display: grid; grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px); gap: 10px; }
 .anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); opacity: 0.75; }
@@ -52,6 +56,8 @@ export const teamScreenCss = `
 .anc-square:focus-visible, .anc-coll__five button:focus-visible, .anc-coll__classes button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 4px; }
 .anc-coll__five { display: flex; gap: 8px; margin-left: auto; }
 .anc-coll__five button { width: 42px; height: 42px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-rim-gold); color: #FFF4E2; font: 800 1rem/1 var(--anc-font-body); cursor: pointer; }
+.anc-details .anc-coll__five { justify-content: space-between; max-width: 360px; margin: 0; }
+.anc-details .anc-coll__five button { width: 52px; height: 52px; }
 .anc-coll__five img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .anc-coll__classes { display: flex; flex-direction: column; gap: 14px; padding-top: 54px; }
 .anc-coll__classes button { position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #6D4A2F, #2D1B10); box-shadow: inset 0 0 0 2px #A0713A, inset 0 3px 8px rgba(0, 0, 0, 0.67); cursor: pointer; }
@@ -71,9 +77,6 @@ export const teamScreenCss = `
   .anc-coll > section > header { gap: 8px; margin-bottom: 6px; }
   .anc-five { justify-content: space-between; }
   .anc-coll__classes { order: 1; flex-direction: row; justify-content: space-between; padding: 4px 0 0; }
-  .anc-coll__its { display: none; }
-  .anc-coll__who { display: inline; }
-  .anc-coll__whoinfo { display: contents; }
 }
 @container anc-team (max-width: 767px) {
   .anc-coll { --anc-face: 62; gap: 6px; margin-top: 12px; padding: 16px 18px 24px; }
@@ -84,22 +87,23 @@ export const teamScreenCss = `
   .anc-coll__classes svg { width: 26px; height: 26px; }
   .anc-coll__classes b { right: -4px; top: -4px; min-width: 22px; font-size: 0.88rem; line-height: 22px; }
   .anc-coll__five { gap: 5px; }
-  .anc-coll__five button { width: 36px; height: 36px; border-radius: 9px; }
 }
 @container anc-team (max-width: 345px) { .anc-coll { --anc-face: 52; } }
 
 .anc-stage { position: relative; min-height: 0; overflow-x: clip; overflow-y: visible; }
 /* A tall crown (--anc-reach) stays under the top of the stage. */
 .anc-stage > .anc-fig { --anc-fig: min(440, 405 / var(--anc-reach, 1)); position: absolute; z-index: 11; left: 50%; bottom: -26px; margin-left: calc(var(--anc-fig) * -0.5px); pointer-events: none; }
-.anc-faces { --anc-face: 88; position: absolute; z-index: 9; left: 48px; top: 18px; display: grid; gap: 14px; }
+.anc-faces { --anc-face: 88; position: absolute; z-index: 0; left: 48px; top: 18px; display: grid; gap: 14px; }
 .anc-faces:hover, .anc-faces:focus-within { z-index: 20; }
 .anc-facebtn { position: relative; border-radius: 50%; }
 .anc-facebtn[aria-pressed="true"] .anc-face { box-shadow: 0 0 0 3px #FFD35A, 0 0 14px #FFB93A; }
 .anc-facebtn .anc-tip { left: calc(100% + 18px); top: 0; }
 .anc-stage__prev, .anc-stage__next { position: absolute; z-index: 12; top: calc(50% - 40px); width: 48px; height: 48px; }
+.anc-stage > .anc-stage__tree { position: absolute; z-index: 12; right: 48px; top: 18px; width: 52px; height: 52px; }
 .anc-stage__prev { left: calc(50% - 300px); }
 .anc-stage__next { left: calc(50% + 252px); }
-.anc-teamsheet { z-index: 10; padding: 24px 48px 36px; }
+/* No layer of its own: the feet stand in front of the sheet, and the words of a card in front of the feet. */
+.anc-teamsheet { z-index: auto; padding: 24px 48px 36px; }
 .anc-teamsheet > header { display: flex; align-items: center; gap: 16px; height: 56px; margin-bottom: 20px; }
 .anc-teamsheet h2 { margin: 0; overflow: hidden; color: var(--anc-heading); font: 800 1.75rem/1.25 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-teamsheet header > p { flex: 1; margin: 0; }
@@ -108,6 +112,7 @@ export const teamScreenCss = `
 /* The round "i" looks small, but a finger has the full 44px. */
 .anc-teamsheet__info::after, .anc-coll__info::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .anc-slots { display: flex; justify-content: space-between; padding: 0 28px 0 38px; }
+.anc-teamsheet .anc-slot:is(:hover, :focus-visible) { position: relative; z-index: 60; }
 .anc-slot:first-child .anc-tip { margin-left: -100px; }
 .anc-slot:last-child .anc-tip { margin-left: -230px; }
 .anc-strip { display: none; }
@@ -124,6 +129,7 @@ export const teamScreenCss = `
   .anc-stage > .anc-fig { --anc-fig: min(250, 200 / var(--anc-reach, 1)); left: 223px; bottom: -20px; }
   .anc-faces { --anc-face: 52; left: 16px; top: 10px; gap: 7px; }
   .anc-stage__prev, .anc-stage__next { display: none; }
+  .anc-stage > .anc-stage__tree { right: 16px; top: 10px; width: 46px; height: 46px; }
   .anc-teamsheet { padding: 16px 18px 28px; }
   .anc-teamsheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px; margin: 0; }
   .anc-teamsheet h2 { font-size: 1.3rem; }
@@ -146,9 +152,8 @@ export const teamScreenCss = `
   .anc-strip .anc-chevron { width: 22px; height: 22px; color: #B8741A; }
 
   .anc-details { gap: 10px; padding: 18px 18px; font-size: 1rem; }
-  .anc-nameform { flex-wrap: wrap; }
-  .anc-nameform label { flex-basis: 100%; }
-  .anc-nameform .anc-button { flex: 1; }
+  .anc-details .anc-nameform { gap: 8px; }
+  .anc-details .anc-nameform .anc-button { padding-inline: 14px; }
   .anc-skillpage { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 16px 14px; }
   .anc-skillpage__row { order: -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 6px 46px 0 4px; }
   .anc-skillpage__row .anc-mini { padding: 3px; }
@@ -161,6 +166,13 @@ export const teamScreenCss = `
   .anc-skillpage__words { gap: 6px; font-size: 1rem; }
   .anc-skillpage__words > .anc-facts { font-size: 1.2rem; }
   .anc-skillpage__words > .anc-facts + p { font-size: 1.06rem; }
+}
+@media (max-width: 345px) {
+  .anc-stats > div { grid-template-columns: 14px minmax(0, 1fr); gap: 0 3px; }
+  .anc-stats svg { width: 14px; height: 14px; }
+  .anc-stats dd { font-size: 0.94rem; line-height: 1.55; }
+  .anc-stats dd[data-long] { font-size: 0.8rem; line-height: 1.82; letter-spacing: -0.03em; }
+  .anc-stats dt { font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .anc-slot, .anc-tip, .anc-square { transition: none; } }
 `;

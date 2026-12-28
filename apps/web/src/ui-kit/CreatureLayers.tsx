@@ -1,7 +1,8 @@
 import { CREATURE_NATIVE_SIZE, PIXEL_SCALES, type PixelScale } from "./tokens";
 import { cx } from "./cx";
+import { picture } from "./pictures";
 
-/** Battle / portrait animation states (#207): subtle breathing idle, hit flash+recoil, or attack lunge. */
+/** Battle / portrait animation states (#207): standing still, and the flash of a hit. How the body moves is in ui-kit/puppet. */
 export type CreatureAnimation = "idle" | "hit" | "attack" | "none";
 
 /** Direction the creature faces in battle or portraits. */
@@ -46,7 +47,7 @@ export interface CreatureLayersProps {
   canvasSize?: number;
   /** Optional battle animation state (#207). */
   animate?: CreatureAnimation;
-  /** Direction used for attack lunge animations. Defaults to "right". */
+  /** The side it looks to. Defaults to "right". */
   facing?: CreatureFacing;
   /** Optional callback when an individual layer image finishes loading. */
   onLayerLoad?: (id: string) => void;
@@ -119,7 +120,7 @@ export function CreatureLayers({
         return (
           <img
             key={layer.id}
-            src={layer.src}
+            src={picture(layer.src)}
             alt=""
             draggable={false}
             data-layer={layer.id}

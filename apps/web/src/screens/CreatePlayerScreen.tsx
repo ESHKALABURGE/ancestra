@@ -2,13 +2,16 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { Button, ClassEmblemIcon, getClassMeta, isCreatureClassId, PageFrame, RpgInput, SoundToggleButton } from "../ui-kit";
+import { Button, ClassEmblemIcon, getClassMeta, isCreatureClassId, PageFrame, RpgInput, SoundToggleButton, picture } from "../ui-kit";
 import { ClassFigure } from "./ClassFigure";
 import { OnboardingStyles } from "./onboardingStyles";
 import { Over } from "./Over";
 import { useAction } from "./useAction";
 
 export type Starter = FunctionReturnType<typeof api.players.create>;
+
+/** An hour when nearly everybody sleeps, so a player who does not care has nothing to fill in. */
+const DAY_STARTS_AT = "04:00";
 
 /** Shown once, to someone who has signed up but has no player yet. `onMade` gets the creature they were given. */
 export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => void }) {
@@ -18,7 +21,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   const [inviteCode, setInviteCode] = useState("");
   const create = useMutation(api.players.create);
   const [displayName, setDisplayName] = useState("");
-  const [resetTime, setResetTime] = useState("");
+  const [resetTime, setResetTime] = useState(DAY_STARTS_AT);
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
   // Neither the class nor the reset time can be changed later, so the first press only asks.
   const [asking, setAsking] = useState(false);
@@ -30,7 +33,7 @@ export function CreatePlayerScreen({ onMade }: { onMade: (starter: Starter) => v
   return (
     <PageFrame title="Ancestra" focusMode fullBleed className="anc-ob-frame" status={<SoundToggleButton compact />}>
       <OnboardingStyles />
-      <img className="anc-ob-painting" src="/assets/battle/bg-wakeshore.png" alt="" />
+      <img className="anc-ob-painting" src={picture("/assets/battle/bg-wakeshore.png")} alt="" />
       <div className="anc-ob-shade" aria-hidden="true" />
       <form
         className="anc-ob-stage anc-ob-create"

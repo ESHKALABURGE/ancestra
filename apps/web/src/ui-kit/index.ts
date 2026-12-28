@@ -264,17 +264,14 @@ export {
   SkillCard,
   MysteryBattleCard,
   SKILL_CARD_MAX_TILT_DEG,
-  registerSkillCardAudioHooks,
-  getSkillCardAudioHooks,
   type SkillCardProps,
   type SkillCardMetric,
-  type SkillCardAudioInfo,
-  type SkillCardAudioHooks,
   type MysteryBattleCardProps,
   type PartSlot,
   type SkillCardSize,
   type SkillCardMode,
 } from "./SkillCard";
+export { getSkillCardAudioHooks, registerSkillCardAudioHooks, type SkillCardAudioHooks, type SkillCardAudioInfo } from "./skillCardSounds";
 export {
   ClassEmblemIcon,
   SkillMetricIcon,
@@ -284,13 +281,17 @@ export {
   type SkillMetricIconProps,
   type SkillMetricKind,
 } from "./SkillCardIcons";
+export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
+export { vfxHitTimes } from "./vfx/hitTimes";
+export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 
 export {
   BattleVfxCanvas,
   BATTLE_VFX_CANVAS_FALLBACK,
   VFX_PLAYBACK_PACE,
   preloadVfxSprites,
+  warmVfxSprites,
   type BattleVfxCanvasProps,
 } from "./vfx/BattleVfxCanvas";
 export {

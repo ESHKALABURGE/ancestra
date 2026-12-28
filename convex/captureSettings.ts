@@ -1,4 +1,5 @@
 import { MOST_BOOSTS } from "../packages/game-rules/src/capture/capture.ts";
+import type { CapturePriceSettings } from "../packages/game-rules/src/capture/capture-price.ts";
 import { ENERGY_COSTS } from "./economy";
 
 // The capture numbers that are not part of the capture rule itself. The rule's own settings (the chance for each
@@ -16,6 +17,9 @@ if (BOOST_ENERGY_COSTS.length !== MOST_BOOSTS) {
   throw new Error(`There must be one boost price for each of the ${MOST_BOOSTS} boosts.`);
 }
 
-/** What a number of boosts costs together, in energy. No boosts cost nothing: trying is free (capture.md 7). */
+/** What one try costs before any boost. The rule is packages/game-rules/src/capture/capture-price.ts. */
+export const TRY_ENERGY_COSTS: CapturePriceSettings = ENERGY_COSTS.captureTry;
+
+/** What a number of boosts costs together, in energy. It comes on top of the price of the try itself (capture.md 7). */
 export const energyForBoosts = (boosts: number): number =>
   BOOST_ENERGY_COSTS.slice(0, boosts).reduce((sum, price) => sum + price, 0);
