@@ -92,7 +92,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 Until this is done, anything new that is tied to one map or one skill will have to be done again. Please build new landmarks and skill art so that they can be moved.
 
-**A suggestion about skill animations.** Whether to add more, and how, is for Jasper's side to decide. A skill's picture can stay while what it does changes: one that hits a single enemy today may hit the whole team in Season 1. Today's animations are drawn for each class and not for each skill, so they keep working. If there will be more, tying them to what a skill does and whom it hits would keep them working too, and tying one to a single skill would not.
+**A suggestion about skill animations.** Whether to add more, and how, is for Jasper's side to decide. A skill's picture can stay while everything it does changes: one that hits a single enemy today may hit the whole enemy team in Season 1, or it may heal, shield or poison instead. Today's animations are drawn for each class and not for each skill, so they keep working. If there will be more, tying them to what a skill does and whom it hits would keep them working too, and tying one to a single skill would not.
 
 ## 6. Checking a world that nobody has seen
 
