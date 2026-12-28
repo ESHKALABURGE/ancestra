@@ -27,6 +27,8 @@ export const latest = query({
       return {
         id: log._id,
         who: nameOf(log.playerId),
+        /** Who that is, for their skill map. Left out on the player's own. */
+        ...(log.playerId === me._id ? {} : { playerId: log.playerId }),
         lifeSkillId: log.lifeSkillId,
         task: (findTask(log.taskId) ?? findQuest(log.taskId))?.label ?? "A task that is no longer in the game",
         xp: log.xp,

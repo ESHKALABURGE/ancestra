@@ -12,6 +12,7 @@ import { creatureName } from "./creatureName";
 import { FeedScreenStyles } from "./feedScreenStyles";
 import { durationWords } from "./hatchTime";
 import { Over } from "./Over";
+import { VisitMap } from "./SkillMapScreen";
 import { SkillMedal } from "./SkillPicture";
 import { useSending } from "./useSending";
 import { when } from "./when";
@@ -97,9 +98,9 @@ export function byDay(feed: readonly FeedEntry[], now: number): { day: string; e
   return days;
 }
 
-/** Whether there is more to an entry than its row: something to do with it, a photo, or an objection to read in full. */
-export const hasMore = ({ mine, removed, canObject, objections, photoAddedAt }: FeedEntry) =>
-  (mine && !removed) || canObject || objections.length > 0 || photoAddedAt !== undefined;
+/** Whether there is more to an entry than its row: something to do with it, a photo, an objection to read in full, or somebody else's skill map. */
+export const hasMore = ({ mine, removed, canObject, objections, photoAddedAt, playerId }: FeedEntry) =>
+  (mine && !removed) || canObject || objections.length > 0 || photoAddedAt !== undefined || playerId !== undefined;
 
 const Time = ({ at }: { at: number }) => <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>;
 
@@ -146,10 +147,12 @@ export interface EntryPageProps {
   onObject: (reason: string) => void;
   onWithdraw: (objection: FeedEntry["objections"][number]) => void;
   onReply: (objection: FeedEntry["objections"][number], text: string) => void;
+  /** Opens the skill map of whoever ticked it. */
+  onMap?: () => void;
 }
 
 /** One entry in full: what it gave, what was said about it, and what this player can do. */
-export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdraw, onReply }: EntryPageProps) {
+export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdraw, onReply, onMap }: EntryPageProps) {
   const { who, task, xp, energy, mine, removed, canObject, lifeSkillId, loggedAt, objections } = entry;
   return (
     <>
@@ -218,6 +221,11 @@ export function EntryPage({ entry, photo, sending, onRemove, onObject, onWithdra
           onSend={onObject}
         />
       )}
+      {entry.playerId && onMap && (
+        <Button variant="secondary" onClick={onMap}>
+          {who}&rsquo;s skill map
+        </Button>
+      )}
       {mine && !removed && (
         <div className="anc-fd-entry__remove">
           <RemoveEntry entry={entry} sending={sending} onRemove={onRemove} />
@@ -265,7 +273,9 @@ export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] |
   const reply = useMutation(api.objections.reply);
   const { message, sending, send } = useSending();
   const [open, setOpen] = useState<FeedEntry["id"] | null>(startWith);
+  const [visiting, setVisiting] = useState<string | null>(null);
   if (!feed) return <Loading />;
+  if (visiting) return <VisitMap playerId={visiting} onLeave={() => setVisiting(null)} />;
   const entry = feed.find((one) => one.id === open);
   return (
     <>
@@ -282,6 +292,7 @@ export function FeedScreen({ startWith = null }: { startWith?: FeedEntry["id"] |
             onObject={(reason) => send(() => object({ entryId: entry.id, reason }), "Your objection was sent.")}
             onWithdraw={(one) => send(() => withdraw({ objectionId: one.id }), "Your objection was withdrawn.")}
             onReply={(one, text) => send(() => reply({ objectionId: one.id, text }), "Your reply was sent.")}
+            onMap={() => setVisiting(entry.playerId ?? null)}
           />
           <p role="status">{message}</p>
         </Over>

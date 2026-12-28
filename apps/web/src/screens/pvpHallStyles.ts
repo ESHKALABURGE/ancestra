@@ -114,6 +114,7 @@ export const pvpHallCss = `
 .anc-pv-record__head { display: flex; align-items: center; gap: 22px; }
 .anc-pv-record__head .anc-pv-crest { width: 78px; height: 78px; font-size: 2.1rem; }
 .anc-pv-record__head h2 { flex: 1; min-width: 0; margin: 0; color: var(--anc-heading); font: 800 2rem/1.2 var(--anc-font-heading); overflow-wrap: anywhere; }
+.anc-pv-record__map { display: grid; justify-items: center; margin: -10px 0 -4px; }
 .anc-pv-score { display: flex; gap: 34px; margin: 0; color: var(--anc-quiet); font-weight: 700; text-align: center; }
 .anc-pv-score b { display: block; color: var(--anc-heading); font: 800 2.4rem/1 var(--anc-font-heading); }
 .anc-pv-player--row { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; min-height: 78px; padding: 10px 18px 10px 14px; }
