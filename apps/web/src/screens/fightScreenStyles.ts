@@ -8,7 +8,7 @@ import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 export const fightScreenCss = `
 .anc-frame:has(.anc-b-shell) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .anc-frame .anc-frame__main:has(> .anc-b-shell) { display: grid; min-height: 0; max-width: none; padding: 0; overflow: hidden; }
-.anc-b-shell { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; background: var(--anc-b-painting) center bottom / cover; }
+.anc-b-shell { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; background: var(--anc-stars) center top / 100% 30% no-repeat, var(--anc-sky), var(--anc-b-painting) center bottom / cover; }
 .anc-b-shell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(13, 8, 6, 0.35), transparent 22%, transparent 58%, rgba(13, 8, 6, 0.75)); pointer-events: none; }
 .anc-b-shell > p[role="status"] { position: absolute; z-index: 40; left: 50%; top: 84px; width: fit-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 24px; transform: translateX(-50%); border-radius: 18px; background: var(--anc-grain), var(--anc-paper); box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 0 0 5px var(--anc-rim), 0 10px 20px rgba(0, 0, 0, 0.5); font-weight: 700; }
 .anc-b-shell > p[role="status"]:empty { display: none; }
@@ -264,10 +264,10 @@ export const fightScreenCss = `
   /* While fighting there is only the fight: the strip with the faces takes the place of the header, the moves that of the menu. */
   .anc-frame:has(.anc-b-shell--met), .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "header" "main"; }
   .anc-frame:has(.anc-b-shell--met) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) .anc-frame__nav, .anc-frame:has(.anc-b-shell--going:not(.anc-b-shell--ended)) .anc-frame__header { display: none; }
-  .anc-b-shell { background-position: 72% 100%; }
+  .anc-b-shell { background-position: center top, 0 0, 72% 100%; }
   /* The painting ends where the moves begin, so everybody stands on the ground. */
   .anc-b-shell--going { background: #24160D; }
-  .anc-b-shell--going .anc-b-arena { background: linear-gradient(rgba(13, 8, 6, 0.25), transparent 20%), var(--anc-b-painting) center 100% / cover; }
+  .anc-b-shell--going .anc-b-arena { background: linear-gradient(rgba(13, 8, 6, 0.25), transparent 20%), var(--anc-stars) center top / 100% 30% no-repeat, var(--anc-sky), var(--anc-b-painting) center 100% / cover; }
   .anc-b-shell--going { grid-template-rows: calc(56px + env(safe-area-inset-top, 0px)) minmax(0, 1fr) auto; }
   .anc-b-shell--going::after { content: ""; grid-row: 1; grid-column: 1; background: var(--anc-wood), linear-gradient(#5A3B26, #38230F); box-shadow: 0 2px 0 var(--anc-color-sunlight-deep), 0 4px 8px rgba(0, 0, 0, 0.5); }
   .anc-b-shell > p[role="status"] { top: calc(66px + env(safe-area-inset-top, 0px)); width: calc(100% - 32px); text-align: center; }

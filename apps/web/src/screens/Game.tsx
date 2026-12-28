@@ -24,6 +24,7 @@ import {
 import { ChallengeCall } from "./ChallengeCall";
 import { CoreScreenStyles } from "./coreScreenStyles";
 import { CreatePlayerScreen, type Starter } from "./CreatePlayerScreen";
+import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
 import { FamilyRecords } from "./FamilyRecords";
 import { FeedScreen } from "./FeedScreen";
@@ -192,6 +193,7 @@ export function Game({
     if (me?.now !== undefined) heardServerTimeOnce(me.now);
   }, [me]);
   const now = useServerNow();
+  useDayLight(me?.timeZone);
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
   const here = useOptionalWalkHere(inLiveGame);
