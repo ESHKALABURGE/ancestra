@@ -117,7 +117,7 @@ test("with no fight, the world screen is the map", () => {
   serverSays({ here: here(false), fight: null });
   const text = words();
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(text).not.toContain("appear");
 });
 
@@ -140,15 +140,13 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
     world,
   });
   expect(words()).toContain(reason);
-  expect(words()).toContain("Tile 5, 7");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain("You are on tile 5, 7.");
   expect(renderToStaticMarkup(<WorldScreen />)).not.toContain('aria-label="Walk"');
-  expect(words()).not.toContain("Arrow keys work too");
   expect(words({ initialOverlay: "atlas" })).not.toContain("Go to map");
 
   // As soon as the server says it is over, everything is back.
   serverSays({ here: here(false), fight: null, world });
   expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
-  expect(words()).toContain("Arrow keys work too");
   expect(words({ initialOverlay: "atlas" })).toContain("Go to map 3, 2 (1 energy)");
   expect(words()).not.toContain(reason);
 });
@@ -183,7 +181,7 @@ test("a fight that cannot be fought as a real battle yet keeps the old card, on 
   const text = words();
   expect(text).toContain("A wild creature appears! Battles are not built yet, so for now fighting always wins. Fight Run away");
   expect(text).toContain("Made-up Region");
-  expect(text).toContain("Arrow keys work too");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(text).not.toContain("Wild creatures appear!");
 });
 
@@ -207,8 +205,8 @@ test("the map renders connected safe path autotiles and the Terrain Key explains
   const keyHtml = renderToStaticMarkup(<WorldScreen initialOverlay="key" />);
   expect(keyHtml).toContain('data-terrain-swatch="+"');
   const keyText = words({ initialOverlay: "key" });
-  expect(keyText).toContain("+ safe path");
-  expect(keyText).toContain("= deep water (blocked)");
+  expect(keyText).toContain("safe path");
+  expect(keyText).toContain("deep water (blocked)");
   expect(keyText).not.toContain("—");
 });
 
@@ -233,7 +231,7 @@ test("a boss on offer says its price before anything starts, and the player can 
   serverSays({ here: { ...here(false), bossOffer: { energy: 7, canPay: true } }, fight: null });
   const text = words();
   expect(text).toContain("A boss and its escorts are here! Fight them, or walk on. Fighting this boss costs 7 energy, win or lose.");
-  expect(text).toContain("Arrow keys work too");
+  expect(renderToStaticMarkup(<WorldScreen />)).toContain('aria-label="Walk"');
   expect(fightButton()).not.toContain("disabled");
   expect(text).not.toContain("—");
 });
@@ -274,8 +272,8 @@ test("the map marks the main entrance and the side ones, and explains them in Te
   expect(html).toContain("anc-tile--side-entrance");
 
   const keyText = words({ initialOverlay: "key" });
-  expect(keyText).toContain("Side entrance (e)");
-  expect(keyText).toContain("If you lose a fight, you wake up at one of these or at E.");
+  expect(keyText).toContain("Side entrance");
+  expect(keyText).toContain("If you lose a fight, you wake up at an entrance.");
 });
 
 /** Collects every interactive button handler in a React element tree by its accessible label. */
@@ -312,7 +310,7 @@ const sampleWorldMap: NonNullable<World> = {
   ],
 };
 
-test("floating in-world arrow pad renders inside the full-screen world viewport and can be toggled", () => {
+test("floating in-world arrow pad renders inside the full-screen world viewport", () => {
   serverSays({ here: here(false), fight: null });
   const html = renderToStaticMarkup(<WorldScreen />);
 
@@ -326,12 +324,6 @@ test("floating in-world arrow pad renders inside the full-screen world viewport 
   expect(html).not.toContain('id="anc-world-atlas-overlay"');
   expect(html).not.toContain('id="anc-world-key-popover"');
   expect(html).not.toContain("—");
-
-  // Controls toggle can hide the floating arrow pad for keyboard-only players.
-  const hiddenPadHtml = renderToStaticMarkup(<WorldScreen initialShowControls={false} />);
-  expect(hiddenPadHtml).toContain('data-world-viewport=""');
-  expect(hiddenPadHtml).not.toContain('data-world-pad-dock=""');
-  expect(hiddenPadHtml).toContain('aria-label="Show walk controls"');
 });
 
 test("clicking Map or pressing M opens and closes the floating Island Atlas overlay", () => {
@@ -348,7 +340,6 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
       inContest: false,
       message: null,
       overlay,
-      showControls: true,
       onMove: () => {},
       onFight: () => {},
       onRunAway: () => {},
@@ -359,7 +350,6 @@ test("clicking Map or pressing M opens and closes the floating Island Atlas over
       onCloseOverlay: () => {
         overlay = "none";
       },
-      onToggleControls: () => {},
     });
 
   // Click Map button -> opens floating Island Atlas overlay.
@@ -414,7 +404,6 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
       inContest: false,
       message: null,
       overlay,
-      showControls: true,
       onMove: () => {},
       onFight: () => {},
       onRunAway: () => {},
@@ -425,7 +414,6 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
       onCloseOverlay: () => {
         overlay = "none";
       },
-      onToggleControls: () => {},
     });
 
   // Click Terrain Key button -> opens floating Terrain Key popover.
@@ -434,10 +422,10 @@ test("clicking Terrain Key or pressing K toggles the floating Terrain Key popove
 
   const openHtml = renderToStaticMarkup(<WorldScreen initialOverlay={overlay} />);
   expect(openHtml).toContain('id="anc-world-key-popover"');
-  expect(openHtml).toContain("Traveler");
-  expect(openHtml).toContain("Entrance (E)");
-  expect(openHtml).toContain("Side entrance (e)");
-  expect(openHtml).toContain("Boss (B)");
+  expect(openHtml).toContain("You</span>");
+  expect(openHtml).toContain("Entrance</span>");
+  expect(openHtml).toContain("Side entrance</span>");
+  expect(openHtml).toContain("Boss</span>");
   expect(openHtml).toContain("open ground");
   expect(openHtml).not.toContain("—");
 
@@ -870,14 +858,12 @@ test("connected autotiling renders all 3 launch biomes with zero em dashes and c
     inContest: false,
     message: null,
     overlay: "none",
-    showControls: true,
     onMove: (dir) => moved.push(dir),
     onFight: () => {},
     onRunAway: () => {},
     onBossFight: () => {},
     onToggleOverlay: () => {},
     onCloseOverlay: () => {},
-    onToggleControls: () => {},
   });
   const findGridRenderCell = (node: ReactNode): ((at: { x: number; y: number }) => ReactNode) | null => {
     if (Array.isArray(node)) {
@@ -988,11 +974,11 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
   );
   expect(macroHtml).toContain('data-shrine-quicktravel="true"');
   expect(macroHtml).toContain('data-shrine-travel-btn="quick"');
-  expect(macroHtml).toContain("anc-shrine-travel-btn");
+  expect(macroHtml).toContain("anc-button");
   expect(macroHtml).toContain("anc-shrine-travel-btn--boss");
   expect(macroHtml).toContain("anc-shrine-energy-coin");
-  expect(macroHtml).toContain(">5E<");
-  expect(macroHtml).toContain(">10E<");
+  expect(macroHtml).toMatch(/<\/svg>5<\/span>/);
+  expect(macroHtml).toMatch(/<\/svg>10<\/span>/);
   expect(macroHtml).not.toContain("—");
 
   // Region Zoom-In renders carved timber Back to World Map button, active compass-star tile, Boss trim, visited travel tiles, and unvisited stone cells.
@@ -1013,7 +999,6 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
     />,
   );
   expect(regionHtml).toContain('data-shrine-back-btn="true"');
-  expect(regionHtml).toContain("anc-shrine-back-btn");
   expect(regionHtml).toContain("Back to World Map");
   expect(regionHtml).toContain('data-shrine-travel-btn="tile"');
   expect(regionHtml).toContain('data-shrine-travel-btn="confirm"');
