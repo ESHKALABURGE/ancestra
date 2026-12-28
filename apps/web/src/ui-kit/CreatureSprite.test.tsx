@@ -105,8 +105,8 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
 
     const briaroth = CREATURE_SOCKETS.briaroth;
     expect(briaroth.mantleBack.anchorX).toBeCloseTo(256 * k, 5);
-    expect(briaroth.mantleBack.anchorY).toBeCloseTo(194 * k, 5);
-    expect(briaroth.mantleBack.width).toBeCloseTo(455 * k, 5);
+    expect(briaroth.mantleBack.anchorY).toBeCloseTo(250 * k, 5);
+    expect(briaroth.mantleBack.width).toBeCloseTo(440 * k, 5);
 
     const wanderyn = CREATURE_SOCKETS.wanderyn;
     expect(wanderyn.armLeft.anchorX).toBeCloseTo(176 * k, 5);

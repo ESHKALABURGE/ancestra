@@ -310,7 +310,7 @@ export const CREATURE_SOCKETS: Record<CreatureClassId, ClassSocketMap> = {
   briaroth: buildClassSocketMap({
     crown: [282, 126, 136],
     eyes: [298, 176, 94],
-    mantle: [256, 194, 455],
+    mantle: [256, 250, 440],
     armLeft: [120, 362, 130],
     armRight: [394, 356, 130],
     tail: [104, 352, 200],
