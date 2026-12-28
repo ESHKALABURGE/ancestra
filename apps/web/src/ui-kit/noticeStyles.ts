@@ -79,6 +79,11 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-frame:has(.anc-tk-skill) ~ .anc-challenge-alert { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
   .anc-frame:has(.anc-b-shell--ended) ~ .anc-challenge-alert { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
+/* While a big moment is told (screens/moments): what does not hurry waits, and what does stands above the picture and its words. */
+:root:has(.anc-mo--medium, .anc-mo--big) .anc-challenge-alert--small { visibility: hidden; }
+@media (max-width: ${PHONE_MAX_WIDTH}) {
+  :root:has(.anc-mo--medium, .anc-mo--big) .anc-frame ~ .anc-challenge-alert { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+}
 @media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px) {
   .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -87,6 +92,8 @@ button.anc-notif__button:focus-visible { outline: 3px solid var(--anc-color-gold
   .anc-challenge-alert--small { width: auto; }
   /* beside the drawer of notifications */
   .anc-frame:has(.anc-drawer) ~ .anc-challenge-alert { right: 504px; }
+  /* under the round buttons of the map and the team */
+  .anc-frame:has(.anc-world-dock, .anc-stage__tree) ~ .anc-challenge-alert { top: 150px; }
   /* under the buttons of a fight */
   .anc-frame:has(.anc-b-shell--going) ~ .anc-challenge-alert { top: 140px; }
 }
