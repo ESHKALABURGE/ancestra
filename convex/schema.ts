@@ -25,7 +25,9 @@ export default defineSchema({
     timeZone: v.string(),
     day: v.string(),
     energy: v.number(),
-    movesLeft: v.number(),
+    // Not used any more (#372). It marks a player saved before the change of energy scale, and
+    // `energyScale:switchOver` takes it away. Remove this line once that has run on every database.
+    movesLeft: v.optional(v.number()),
     quietMovesLeft: v.number(),
     position,
     visitedMaps: v.array(v.string()),

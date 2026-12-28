@@ -9,10 +9,11 @@ import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
 import { CHOOSE_A_TEAM, mustChooseTeam, usableTeamOf } from "./creatureLock";
+import { ENERGY_COSTS } from "./economy";
 import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
-import { TRAVEL_ENERGY_PER_MAP, WALKING } from "./standIns";
+import { WALKING } from "./walkSettings";
 import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
 import { WORLD } from "./world";
 
@@ -23,7 +24,7 @@ export const here = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const player = asOfToday(saved, Date.now());
-    const { position, energy, movesLeft } = player;
+    const { position, energy } = player;
     const fight = await openFight(ctx, saved._id);
     // After a win the player decides on the creatures they may capture before walking on (docs/design/capture.md 1).
     const deciding = !fight && (await captureWaiting(ctx, player)) !== null;
@@ -35,10 +36,11 @@ export const here = query({
       fight: fight && { kind: fight.kind },
       /** The PvP draft or match to finish before walking on, or null (docs/design/world.md 5.1). */
       contest,
-      canMove: !fight && !contest && !deciding && (movesLeft > 0 || energy > 0) && !needsTeam,
+      canMove: !fight && !contest && !deciding && energy >= WALKING.stepEnergy && !needsTeam,
       /** What to do first when the team is empty, in plain words. Null when it is not, or in a fight, a draft or a match. */
       needsTeam: needsTeam ? CHOOSE_A_TEAM : null,
-      movesLeft,
+      /** What one step costs, in energy. */
+      stepEnergy: WALKING.stepEnergy,
       regionLabel: findRegion(WORLD, position.region)!.label,
       entrance,
       sideEntrances: findMap(WORLD, position).sideEntrances,
@@ -77,7 +79,7 @@ export const worldMap = query({
             boss: boss !== undefined,
             visited,
             /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
-            travelCost: visited && distance ? distance * TRAVEL_ENERGY_PER_MAP : null,
+            travelCost: visited && distance ? distance * ENERGY_COSTS.fastTravelPerMap : null,
           };
         }),
       })),
@@ -129,10 +131,10 @@ export const move = mutation({
       const boss = bossBeaten ? "" : " and after you beat the boss that guards it";
       throw new ConvexError(`That region is locked. It opens at total level ${level}${boss}.`);
     }
-    const { position, energy, movesLeft, quietMovesLeft } = step.walker;
+    const { position, energy, quietMovesLeft } = step.walker;
     const key = mapKey(position);
     const visitedMaps = player.visitedMaps.includes(key) ? player.visitedMaps : [...player.visitedMaps, key];
-    await ctx.db.patch(player._id, { position, energy, movesLeft, quietMovesLeft, visitedMaps });
+    await ctx.db.patch(player._id, { position, energy, quietMovesLeft, visitedMaps });
     await recordEnergy(ctx, player, { spent: step.energySpent });
     // A fight needs a team. Only a player who owns no creature that can fight gets here without one.
     const team = step.encounterRef ? await usableTeamOf(ctx, player) : [];
@@ -166,7 +168,7 @@ export const travel = mutation({
       throw new ConvexError(closedUntil(findRegion(WORLD, to.region)!, player) === null ? "That region is locked." : CLOSED_FOR_NOW);
     }
     if (distance === 0) throw new ConvexError("You are already on that map.");
-    const cost = distance * TRAVEL_ENERGY_PER_MAP;
+    const cost = distance * ENERGY_COSTS.fastTravelPerMap;
     if (player.energy < cost) throw new ConvexError(`That costs ${cost} energy, and you have ${player.energy}.`);
     await ctx.db.patch(player._id, {
       energy: player.energy - cost,

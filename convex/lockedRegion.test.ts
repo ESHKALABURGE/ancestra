@@ -4,7 +4,7 @@ import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { REGION_CLOSURE_MS } from "./settings";
-import { UNLOCKS } from "./standIns";
+import { rewardFor, TASKS, UNLOCKS } from "./standIns";
 import { emptyGame, playerWithStarter, setTotalLevel } from "./test.setup";
 import { WORLD } from "./world";
 
@@ -53,7 +53,7 @@ test("removing the task that opened a region moves the player out of it, free, a
   await remove();
 
   const after = await player(t);
-  expect(after).toMatchObject({ position: OUTSIDE, energy: before.energy - 20 });
+  expect(after).toMatchObject({ position: OUTSIDE, energy: before.energy - rewardFor(TASKS[0]).energy });
   expect(after.visitedMaps).toContain("0,1/1,0");
   const kept = ({ teamIds, bossesBeaten, discovered }: Doc<"players">) => ({ teamIds, bossesBeaten, discovered });
   expect(kept(after)).toEqual(kept(before));

@@ -3,7 +3,7 @@ import { opponentIn } from "../packages/game-rules/src/pvp/record.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { MUST_BE_PLAYED, mustBePlayed } from "./battles";
-import { STAND_IN_BOSS_ENTRY_ENERGY } from "./bossSettings";
+import { BOSS_ENTRY_ENERGY } from "./bossSettings";
 import { latestDraftOf } from "./draft";
 import { finishFight, openFight } from "./fightEnd";
 import { concededContestsIn, contestFor, finishedContestOfDraft, type RecordContest, type SavedContest } from "./record";
@@ -71,7 +71,7 @@ async function fightLostAtReset(ctx: QueryCtx, player: Doc<"players">): Promise<
     .query("battles")
     .withIndex("by_encounter", (q) => q.eq("encounterId", last._id))
     .first();
-  const entryEnergy = battle && last.kind === "boss" ? STAND_IN_BOSS_ENTRY_ENERGY : 0;
+  const entryEnergy = battle && last.kind === "boss" ? BOSS_ENTRY_ENERGY : 0;
   return [{ about: "fight", id: last._id, kind: last.kind, endedAt: last.outcome.endedAt, entryEnergy }];
 }
 

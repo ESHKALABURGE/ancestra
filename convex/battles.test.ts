@@ -222,7 +222,7 @@ test("a whole fight, from the step that starts it to a win: the map is told once
     encounterId: fight.encounterId,
     kind: "wild",
     canStart: true,
-    runAway: { offered: true, moves: 2, energy: 0 },
+    runAway: { offered: true, energy: 2 },
   });
 
   expect(await fight.person.mutation(api.battles.start, {})).toEqual({ encounterId: fight.encounterId });
@@ -584,7 +584,7 @@ test("running away from a battle in progress leaves nothing to play", async () =
   await fight.person.mutation(api.fights.runAway, {});
 
   expect((await fight.fight()).outcome).toMatchObject({ result: "fled", endedBy: "played" });
-  expect(await fight.player()).toMatchObject({ position: place, movesLeft: 2 });
+  expect(await fight.player()).toMatchObject({ position: place, energy: 17 });
   expect(await fight.person.query(api.battles.view, {})).toBeNull();
   expect(await fight.view()).toMatchObject({ status: "over", result: "fled", endedBy: "played", turn: null, upcomingTurns: [] });
   const left = await fight.saved();

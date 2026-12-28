@@ -351,7 +351,7 @@ export function OverworldViewport({
             <Badge>
               Tile {tile.x + 1}, {tile.y + 1}
             </Badge>{" "}
-            <Badge tone="energy">{here.movesLeft} paid moves left</Badge>
+            <Badge tone="energy">{here.stepEnergy} energy a step</Badge>
           </p>
         </div>
 

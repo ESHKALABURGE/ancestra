@@ -26,7 +26,7 @@ import {
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { BREEDING_SETTINGS, STAND_IN_BREEDING_ENERGY_COST } from "./breedingSettings";
+import { BREEDING_SETTINGS, BREEDING_ENERGY_COST } from "./breedingSettings";
 import { CLASSES } from "./classes";
 import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
@@ -70,7 +70,7 @@ function sentenceFor(refusal: BreedRefusal, energy: number): string {
     case "noFreeNest":
       return `All ${BREEDING_SETTINGS.nests} of your nests are full. Collect a hatched egg to free one.`;
     case "cannotPay":
-      return `Breeding costs ${STAND_IN_BREEDING_ENERGY_COST} energy and you have ${energy}.`;
+      return `Breeding costs ${BREEDING_ENERGY_COST} energy and you have ${energy}.`;
   }
 }
 
@@ -171,7 +171,7 @@ async function readPair(
   const refusal = breedRefusal(
     candidate(first),
     candidate(second),
-    { eggsInNests: eggs.length, energy: player.energy, energyCost: STAND_IN_BREEDING_ENERGY_COST },
+    { eggsInNests: eggs.length, energy: player.energy, energyCost: BREEDING_ENERGY_COST },
     BREEDING_SETTINGS,
   );
   const firstParent = asParent(first);
@@ -284,7 +284,7 @@ export const nests = query({
       locked,
       nests: await Promise.all(listed),
       freeNests: freeNests(eggs.length, BREEDING_SETTINGS),
-      energyCost: STAND_IN_BREEDING_ENERGY_COST,
+      energyCost: BREEDING_ENERGY_COST,
       breedsPerCreature: BREEDING_SETTINGS.breedsPerCreature,
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
@@ -321,7 +321,7 @@ export const pair = query({
     return {
       mayBreed: reason === null,
       reason,
-      energyCost: STAND_IN_BREEDING_ENERGY_COST,
+      energyCost: BREEDING_ENERGY_COST,
       hatchHours: parents && hatchHoursFor(parents),
       mutationChance:
         parents && mutationWord(mutationChance(parents[0], parents[1], STARTING_INHERITANCE_SETTINGS), BREEDING_SETTINGS),
@@ -366,8 +366,8 @@ export const start = mutation({
     // Each egg uses one breed from each parent (3.1). The energy is paid now and not given back (3.5).
     await ctx.db.patch(firstId, { breedCount: first.breedCount + 1 });
     await ctx.db.patch(secondId, { breedCount: second.breedCount + 1 });
-    await ctx.db.patch(player._id, { energy: player.energy - STAND_IN_BREEDING_ENERGY_COST });
-    await recordEnergy(ctx, player, { spent: STAND_IN_BREEDING_ENERGY_COST });
+    await ctx.db.patch(player._id, { energy: player.energy - BREEDING_ENERGY_COST });
+    await recordEnergy(ctx, player, { spent: BREEDING_ENERGY_COST });
     return { eggId, nest, hatchesAt };
   },
 });

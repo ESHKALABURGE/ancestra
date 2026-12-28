@@ -211,7 +211,7 @@ async function afterAWin(setUp: FightSetUp = {}, t: Game = emptyGame()) {
 
 test("a whole capture step: read it, try with and without boosts, a hit saves the creature and a miss saves nothing", async () => {
   const won = await afterAWin();
-  await won.setEnergy(45);
+  await won.setEnergy(135);
   const spentBefore = await won.spentToday();
 
   // What the capture screen is told first: every wild creature of the fight, one word for each number of boosts,
@@ -222,9 +222,9 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     attempt: null,
     choices: [
       { boosts: 0, hint: "Fair", energy: 0, canPay: true },
-      { boosts: 1, hint: "Good", energy: 5, canPay: true },
-      { boosts: 2, hint: "Good", energy: 15, canPay: true },
-      { boosts: 3, hint: "Strong", energy: 35, canPay: true },
+      { boosts: 1, hint: "Good", energy: 15, canPay: true },
+      { boosts: 2, hint: "Good", energy: 45, canPay: true },
+      { boosts: 3, hint: "Strong", energy: 100, canPay: true },
     ],
   };
   const first = await won.view();
@@ -232,7 +232,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     encounterId: won.encounterId,
     leftBehind: false,
     leftByYou: false,
-    boostPrices: [5, 10, 20],
+    boostPrices: [15, 30, 55],
     creatures: ["wild-1", "wild-2", "wild-3"].map((id) => ({ id, ...untried })),
   });
   // With no fight named it is the last fight the player won.
@@ -250,26 +250,26 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     encounterId: won.encounterId,
     wildId: "wild-1",
     boosts: 1,
-    energySpent: 5,
+    energySpent: 15,
     caught: false,
     creatureId: null,
   });
   expect(await won.caught()).toEqual([]);
-  expect((await won.player()).energy).toBe(40);
+  expect((await won.player()).energy).toBe(120);
   expect((await won.player()).discovered).toEqual(discoveredBefore);
-  expect(await won.spentToday()).toBe(spentBefore + 5);
+  expect(await won.spentToday()).toBe(spentBefore + 15);
 
   // A plain try is free, and this one is caught.
   const plain = await won.attempt("wild-2");
   expect(plain).toMatchObject({ wildId: "wild-2", boosts: 0, energySpent: 0, caught: true });
-  expect((await won.player()).energy).toBe(40);
-  expect(await won.spentToday()).toBe(spentBefore + 5);
+  expect((await won.player()).energy).toBe(120);
+  expect(await won.spentToday()).toBe(spentBefore + 15);
 
-  // Three boosts cost 5, 10 and 20, and here they make the difference.
+  // Three boosts cost 15, 30 and 55, and here they make the difference.
   const boosted = await won.attempt("wild-3", 3);
-  expect(boosted).toMatchObject({ wildId: "wild-3", boosts: 3, energySpent: 35, caught: true });
-  expect((await won.player()).energy).toBe(5);
-  expect(await won.spentToday()).toBe(spentBefore + 40);
+  expect(boosted).toMatchObject({ wildId: "wild-3", boosts: 3, energySpent: 100, caught: true });
+  expect((await won.player()).energy).toBe(20);
+  expect(await won.spentToday()).toBe(spentBefore + 115);
 
   // The two caught creatures are the player's now: captured, no parents, never bred, the genes they had in the wild.
   const { _id: ownerId, discovered } = await won.player();
@@ -304,14 +304,14 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
 
   // One saved try for each creature, and the screen is told what happened to each.
   expect((await won.attempts()).map((row) => [row.wildId, row.boosts, row.energySpent, row.caught, row.creatureId ?? null])).toEqual([
-    ["wild-1", 1, 5, false, null],
+    ["wild-1", 1, 15, false, null],
     ["wild-2", 0, 0, true, plain.creatureId],
-    ["wild-3", 3, 35, true, boosted.creatureId],
+    ["wild-3", 3, 100, true, boosted.creatureId],
   ]);
   expect((await won.view())!.creatures.map((creature) => [creature.id, creature.attempt, creature.choices])).toEqual([
-    ["wild-1", { boosts: 1, energySpent: 5, caught: false, creatureId: null }, null],
+    ["wild-1", { boosts: 1, energySpent: 15, caught: false, creatureId: null }, null],
     ["wild-2", { boosts: 0, energySpent: 0, caught: true, creatureId: plain.creatureId }, null],
-    ["wild-3", { boosts: 3, energySpent: 35, caught: true, creatureId: boosted.creatureId }, null],
+    ["wild-3", { boosts: 3, energySpent: 100, caught: true, creatureId: boosted.creatureId }, null],
   ]);
   // The win itself is untouched.
   expect((await won.fight()).outcome).toMatchObject({ result: "win", endedBy: "played" });
@@ -349,7 +349,7 @@ test("a caught creature arrives with no EX, whatever it had in the wild", async 
 
 test("a try is refused in plain words, and a refused try changes nothing", async () => {
   const won = await afterAWin();
-  await won.setEnergy(10);
+  await won.setEnergy(20);
   const before = { player: await won.player(), spent: await won.spentToday() };
   const { t, encounterId } = won;
 
@@ -366,8 +366,8 @@ test("a try is refused in plain words, and a refused try changes nothing", async
   // Too many boosts, fewer than none, and half a boost.
   for (const boosts of [4, -1, 1.5]) await expect(won.attempt("wild-1", boosts)).rejects.toThrow(WRONG_BOOSTS);
   // Boosts the player cannot pay for. A plain try stays free.
-  await expect(won.attempt("wild-1", 2)).rejects.toThrow("Those boosts cost 15 energy and you have 10.");
-  await expect(won.attempt("wild-1", 3)).rejects.toThrow("Those boosts cost 35 energy and you have 10.");
+  await expect(won.attempt("wild-1", 2)).rejects.toThrow("Those boosts cost 45 energy and you have 20.");
+  await expect(won.attempt("wild-1", 3)).rejects.toThrow("Those boosts cost 100 energy and you have 20.");
   expect((await won.view())!.creatures[0].choices!.map((choice) => choice.canPay)).toEqual([true, true, false, false]);
 
   expect(await won.attempts()).toEqual([]);
@@ -621,8 +621,8 @@ test("nothing sent to the browser gives away the chance or the roll", async () =
   expect([...fields].sort()).toEqual(
     ["attempt", "boostPrices", "boosts", "canPay", "caught", "choices", "classId", "className", "creatureId", "creatures", "encounterId", "energy", "energySpent", "hint", "id", "leftBehind", "leftByYou", "wildId"].sort(),
   );
-  // Every number sent is a count of boosts or a price in energy: 0 to 3 boosts, and 5, 10 and 20 with their sums.
-  expect([...numbers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 5, 10, 15, 20, 35]);
+  // Every number sent is a count of boosts or a price in energy: 0 to 3 boosts, and 15, 30 and 55 with their sums.
+  expect([...numbers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 15, 30, 45, 55, 100]);
   // The only words about the chance are the four hint words.
   const hints = new Set<string>();
   for (const view of sent as (CaptureView | null)[]) {
