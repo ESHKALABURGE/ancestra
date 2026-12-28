@@ -43,9 +43,10 @@ const FACES: Record<string, readonly [number, number]> = {
   emberoth: [0.6, 0.27],
   zephyrn: [0.535, 0.33],
   noctharn: [0.52, 0.2],
-  gravorn: [0.52, 0.28],
+  gravorn: [0.52, 0.17],
   thalune: [0.52, 0.28],
   briaroth: [0.52, 0.25],
+  wanderyn: [0.52, 0.42],
 };
 
 /** The circle a face stands in. What is drawn in it is an `anc-face__fig`, looking to the right. */

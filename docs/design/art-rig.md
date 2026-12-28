@@ -18,7 +18,7 @@
 
 ## 2. Distinct Varied-Size Class Bodies & Calibrated HD Socket Rig (`#523`)
 
-Instead of forcing every class into one identical proportion, **each of the 7 classes has its own unmistakably distinct size, posture, and silhouette** inside a shared `512×512` transparent canvas, while **each genetic skill part is authored once at `256×256`** and mounted onto every class through a visually calibrated **Per-Class Socket Map** (`apps/web/src/ui-kit/creatureRegistry.ts`):
+Instead of forcing every class into one identical proportion, **each of the 7 classes has its own unmistakably distinct size, posture, and silhouette** inside a shared `512×512` transparent canvas, while **each genetic skill part is authored once at `256×256`** and mounted onto every class through **measurements of each body and each picture** (`apps/web/src/ui-kit/creatureFit.ts`, section 2.3):
 
 ### 2.1 The Seven Varied-Size Class Silhouettes (`512×512` Base Bodies)
 
@@ -44,34 +44,60 @@ Instead of forcing every class into one identical proportion, **each of the 7 cl
     - Left hand: `/assets/creatures/<class>/arms/<skillId>-left.png`
     - Right hand: `/assets/creatures/<class>/arms/<skillId>-right.png`
     - Unsplit fallback: `/assets/creatures/<class>/arms/<skillId>.png` (gracefully loaded by `CreatureSprite.tsx` if `-left.png`/`-right.png` triggers `onError`)
-- **Logical `96`-Unit Layout Compatibility:** `CREATURE_NATIVE_SIZE` remains `96` (`scale` `1`–`4` produces `96px`, `192px`, `288px`, `384px` boxes) so zero screen layouts break. Each class socket stores calibrated `512px` `[cx, cy, size]` measurements converted by `k = 96 / 512 = 0.1875`:
-  - `x = (cx - size / 2) * k`, `y = (cy - size / 2) * k`
-  - `width = height = size * k`
-  - `anchorX = cx * k`, `anchorY = cy * k`
-- **Horizontal Facing Mirror (`facing="left"`):** Flipping a creature left mirrors both the sprite artwork (`scaleX(-1)`) and each sized part's horizontal placement around the `96`-unit canvas center: `mirroredX = 96 - x - width`. Full-canvas layers (`width = 96`) reduce cleanly to `-x`. Container `.anc-creature` uses `overflow: visible` so towering Gravorn/Noctharn crowns, capes, and tails never clip.
+- **Logical `96`-Unit Layout Compatibility:** `CREATURE_NATIVE_SIZE` remains `96` (`scale` `1`–`4` produces `96px`, `192px`, `288px`, `384px` boxes) so zero screen layouts break. The measurements in section 2.3 are in pixels of the `512` picture, and `96 / 512 = 0.1875` turns them into units. `CREATURE_SOCKETS` gives the place of each slot on each body, worked out from the same measurements.
+- **Horizontal Facing Mirror (`facing="left"`):** Flipping a creature left mirrors both the sprite artwork (`scaleX(-1)`) and each sized part's horizontal placement around the `96`-unit canvas center: `mirroredX = 96 - x - width`. A part that is turned is turned the other way. Full-canvas layers (`width = 96`) reduce cleanly to `-x`. Container `.anc-creature` uses `overflow: visible` so towering Gravorn/Noctharn crowns, capes, and tails never clip.
 
 | Draw Order | Layer (`zIndex`) | Asset Key(s) Rendered Here | Role |
 | :---: | :---: | :--- | :--- |
 | **1** | Ground Shadow (`0`) | `shadow` — soft ground ellipse under feet | Anchors creature on arena / pedestal |
 | **2** | Rear Tail (`10`) | `tail` | Rear tail emerging behind body |
 | **3** | Back Mantle (`14`) | `mantle` (primary cel-shaded cape/wings; legacy `-back.png` at `12` if requested) | Frames every class's shoulders cleanly behind the body |
-| **4** | Class Base Body (`20`) | `body` (`512×512` PNG) | Distinct varied-size class silhouette |
-| **5** | Optional Front Mantle (`30`) | `mantleFront` (reserved slot for front collars/badges) | Sits below arms (`30 < 31`) |
-| **6** | Split Arms (`31` / `32`) | `armLeft` (`-left.png` at `31`) & `armRight` (`-right.png` at `32`; unsplit fallback at `31`) | Dual gauntlets/claws mounted cleanly on both hands |
-| **7** | Face & Head (`40` / `41`) | `eyes` (`40`) and `crown` (`41`) | Upper-face markings and head crests/horns |
-| **8** | EX Overlay (`50`) | Programmatic EX gleam + sparkle on EX-unlocked layers (`D-26`) | Highlights individual EX genes without extra art |
+| **4** | Back of a Crown (`18`) | `crownBack` (the same `crown` picture) | The far side of a ring, the far horn, or a whole halo, behind the head |
+| **5** | Class Base Body (`20`) | `body` (`512×512` PNG) | Distinct varied-size class silhouette |
+| **6** | Front of a Mantle (`30`) | `mantleFront` (the same `mantle` picture) | The front of a scarf, over the chest and below the arms |
+| **7** | Split Arms (`31` / `32`) | `armLeft` (`-left.png` at `31`) & `armRight` (`-right.png` at `32`; unsplit fallback at `31`) | Dual gauntlets/claws mounted cleanly on both hands |
+| **8** | Plain Skin (`39`) | `eyesSkin` (a small piece of the same `body` picture) | Covers the painted eyes. Hidden until the eye part has loaded |
+| **9** | Face & Head (`40` / `41`) | `eyes` and `eyesFar` (`40`), `crown` (`41`) | Upper-face markings and head crests/horns |
+| **10** | EX Overlay (`50`) | Programmatic EX gleam + sparkle on EX-unlocked layers (`D-26`) | Highlights individual EX genes without extra art |
 
-### 2.3 Visually Verified `512px` Calibrated Socket Table (`[cx, cy, size]`)
+### 2.3 How a part finds its place
 
-| Class | `crown` | `eyes` | `mantle` | `armLeft` | `armRight` | `tail` |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`gravorn`** | `[274, 38, 152]` | `[290, 94, 98]` | `[256, 144, 500]` | `[100, 342, 150]` | `[422, 340, 150]` | `[78, 334, 215]` |
-| **`emberoth`** | `[306, 74, 132]` | `[324, 114, 76]` | `[236, 188, 350]` | `[120, 270, 126]` | `[406, 282, 126]` | `[126, 332, 215]` |
-| **`briaroth`** | `[282, 126, 136]` | `[298, 176, 94]` | `[256, 250, 440]` | `[120, 362, 130]` | `[394, 356, 130]` | `[104, 352, 200]` |
-| **`thalune`** | `[258, 108, 116]` | `[268, 142, 76]` | `[252, 210, 255]` | `[196, 304, 88]` | `[314, 300, 88]` | `[182, 318, 195]` |
-| **`noctharn`** | `[262, 42, 114]` | `[268, 78, 76]` | `[252, 156, 265]` | `[200, 266, 86]` | `[312, 266, 86]` | `[182, 298, 195]` |
-| **`zephyrn`** | `[264, 126, 106]` | `[276, 166, 72]` | `[246, 222, 245]` | `[176, 294, 80]` | `[336, 286, 80]` | `[176, 302, 185]` |
-| **`wanderyn`** | `[268, 184, 118]` | `[286, 232, 94]` | `[248, 302, 240]` | `[176, 376, 84]` | `[328, 364, 84]` | `[164, 390, 175]` |
+All the numbers are in one file, `apps/web/src/ui-kit/creatureFit.ts`, in two tables. The pictures are never changed.
+
+- **`BODY_FIT`: one entry for each body.** Where its eyes, brow, top of the head, horns, neck, back, hands and rump are, in the pixels of the 512 picture. A body with the head turned to the side, such as Emberoth, has only the near eye.
+- **`PART_FIT`: one line for each part picture.** Where that picture has the same thing, in the pixels of the 256 picture.
+
+The game puts the one on the other. Nobody writes down "this crown on that body".
+
+| Part | What is lined up | What else happens |
+| :--- | :--- | :--- |
+| **Eyes** | The left eye of the picture goes on the near eye of the body, and the right one on the far eye. | The picture is drawn in two halves, and the far half is narrower, because the head is turned. A little plain skin, copied from the same body picture, covers the painted eyes. |
+| **Crown** | The front edge of a band goes on the brow. A halo, ears or leaves go on the top of the head. Two horns go each to their own root. | The back of a ring and the far horn are drawn behind the head. A picture that looks to the left is mirrored. |
+| **Arms** | The hand of the glove goes on the hand, and the glove turns to follow the forearm. | A fist painted upwards is turned round, so that it hangs down. |
+| **Mantle** | A cloak goes on the neck. Wings and shells go on the back. | It is behind the body. The front of a scarf comes over the chest. |
+| **Tail** | The root goes inside the body, so that its cut end is hidden. | |
+
+**A new part picture** needs one line in `PART_FIT`, and then it fits all seven bodies. Open the picture, read the pixels, and add the line under its file name:
+
+- **Eyes:** the middle of the left eye, and its width from corner to corner.
+- **Crown:** `on` says where it goes. `at` is the point of the picture that lands there. `head` is how wide a head it is painted for: a bigger number makes the crown smaller. `behind` is a line from left to right: what is on that side of it goes behind the head.
+- **Arms:** a point in the middle of the cuff, a point in the middle of the hand, and the width of the glove, all on the left picture.
+- **Mantle:** the middle of the collar, or the point between the wings, and how wide the shoulders are.
+- **Tail:** the middle of the root.
+
+**A picture without a line still works.** It gets the usual measurements, so paint it in the usual place (256 x 256):
+
+| Part | The usual place |
+| :--- | :--- |
+| Eyes | Left eye in the middle at `73, 138`, 68 wide. The right eye is its mirror image. |
+| Crown | A closed band, straight from the front, lower edge at `128, 190`, for a head 160 wide. |
+| Arms | Left picture, hanging down: cuff at `128, 62`, hand at `128, 178`, 100 wide. The right picture is its mirror image. |
+| Mantle | Middle of the collar at `128, 60`, for shoulders 150 wide. |
+| Tail | Root on the right at `222, 122`. |
+
+A ring that shows its back, loose horns, wings or a tilted crown needs a line of its own to look right.
+
+**Look at it on all seven bodies**, together with eyes, and facing both ways, before it goes in. The face in the round pictures of Team and Collection is centred by `FACES` in `apps/web/src/screens/CreatureLook.tsx`.
 
 ---
 
@@ -86,7 +112,7 @@ How we keep all 7 class bodies and 150+ modular creature parts looking like one 
    - Every modular part exports as a clean transparent `256×256` 8-bit RGBA PNG; every Arm skill additionally exports `-left.png` and `-right.png` single-hand gauntlets centered for direct mounting onto `armLeft` and `armRight`.
 3. **Automated Consistency Checks:**
    - Asset validators check exact PNG dimensions (`512×512` bodies, `256×256` parts), valid RGBA transparency, and naming conventions across `apps/web/public/assets/creatures/`.
-   - Unit tests (`CreatureLayers.test.tsx`, `CreatureSprite.test.tsx`, `tokens.test.ts`) verify calibrated socket bounds, layer z-ordering, left/right arm paths, fallback behavior, left-facing mirroring, and `image-rendering: auto` rendering.
+   - Unit tests (`creatureFit.test.tsx`, `CreatureLayers.test.tsx`, `CreatureSprite.test.tsx`, `tokens.test.ts`) verify that every part picture is measured, where each part lands, layer z-ordering, left/right arm paths, fallback behavior, left-facing mirroring, and `image-rendering: auto` rendering.
 
 ---
 

@@ -24,8 +24,16 @@ export interface CreatureLayer {
   /** Logical height on the 96-unit canvas. Defaults to the full canvas. */
   height?: number;
   flipX?: boolean;
+  /** Turned clockwise round its middle, in degrees, after it is mirrored. */
+  rotate?: number;
+  /** What is shown of the picture, as a CSS `clip-path`, for a part that is drawn in two halves. */
+  clip?: string;
+  /** Hidden until this other picture is there. */
+  after?: string;
   /** EX gene: draws the programmatic gleam + sparkle on this layer only (D-26). */
   ex?: boolean;
+  /** False for the second half of a part, so that an EX part sparkles once. */
+  sparkle?: boolean;
 }
 
 export interface CreatureLayersProps {
@@ -132,12 +140,14 @@ export function CreatureLayers({
               width: w,
               height: h,
               zIndex: toPixel(layer.zIndex),
+              ...(layer.rotate ? { transform: `rotate(${toCoord(layer.rotate)}deg)${layer.flipX ? " scaleX(-1)" : ""}` } : {}),
+              ...(layer.clip ? { clipPath: layer.clip } : {}),
             }}
           />
         );
       })}
       {ordered
-        .filter((layer) => layer.ex && !(hiddenLayerIds?.has(layer.id) ?? false))
+        .filter((layer) => layer.ex && layer.sparkle !== false && !(hiddenLayerIds?.has(layer.id) ?? false))
         .map((layer) => (
           <span
             key={`sparkle-${layer.id}`}

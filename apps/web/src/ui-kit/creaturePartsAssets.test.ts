@@ -3,17 +3,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { beforeAll, describe, expect, test } from "vitest";
+import { BODY_FIT, fitPart, type Piece } from "./creatureFit";
 import {
   CREATURE_CLASS_IDS,
   CREATURE_PART_SLOTS,
-  CREATURE_SOCKETS,
   ROOT_CLASS_IDS,
-  type CreatureClassId,
   type CreaturePartSlot,
-  type CreatureSocket,
   type RootClassId,
 } from "./creatureRegistry";
-import { CREATURE_NATIVE_SIZE } from "./tokens";
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(THIS_DIR, "../../../..");
@@ -391,58 +388,29 @@ function validatePartPngBuffer(
   return { errors, png, metrics };
 }
 
-function resolveMountSocket(
-  bodyClassId: CreatureClassId,
-  slot: CreaturePartSlot,
-  variant: "primary" | "armLeft" | "armRight",
-): CreatureSocket {
-  // Compatible with both develop's 96px socket map and #533's calibrated 512px socket map (which adds armLeft/armRight).
-  const sockets = CREATURE_SOCKETS[bodyClassId] as unknown as Record<string, CreatureSocket | undefined>;
-  if (variant === "armLeft") return sockets.armLeft ?? sockets.arms!;
-  if (variant === "armRight") return sockets.armRight ?? sockets.arms!;
-  if (slot === "mantle") return sockets.mantleBack ?? sockets.mantleFront!;
-  return sockets[slot]!;
-}
-
-/** Projects a decoded part PNG onto a decoded body PNG via its class socket and counts overlapping opaque pixels. */
-function countMountOverlapPixels(
-  body: DecodedPng,
-  bodyOpaqueMask: Uint8Array,
-  part: DecodedPng,
-  partMetrics: PartMetrics,
-  socket: CreatureSocket,
-): number {
-  const scaleX = body.width / CREATURE_NATIVE_SIZE;
-  const scaleY = body.height / CREATURE_NATIVE_SIZE;
-  const destX = socket.x * scaleX;
-  const destY = socket.y * scaleY;
-  const destW = (socket.width ?? CREATURE_NATIVE_SIZE) * scaleX;
-  const destH = (socket.height ?? CREATURE_NATIVE_SIZE) * scaleY;
-
-  if (destW <= 0 || destH <= 0 || partMetrics.maxX < partMetrics.minX) return 0;
-
-  // Iterate strictly over the projected non-empty part bounding box for speed and exactness.
-  const projMinX = Math.max(0, Math.floor(destX + (partMetrics.minX / part.width) * destW));
-  const projMaxX = Math.min(body.width - 1, Math.ceil(destX + ((partMetrics.maxX + 1) / part.width) * destW));
-  const projMinY = Math.max(0, Math.floor(destY + (partMetrics.minY / part.height) * destH));
-  const projMaxY = Math.min(body.height - 1, Math.ceil(destY + ((partMetrics.maxY + 1) / part.height) * destH));
+/** Lays a decoded part PNG on a decoded body PNG the way the game does, turned and mirrored, and counts the opaque pixels on the body. */
+function countMountOverlapPixels(body: DecodedPng, bodyOpaqueMask: Uint8Array, part: DecodedPng, piece: Piece): number {
+  const { x, y, width, height, rotate = 0, flip } = piece;
+  if (width <= 0 || height <= 0) return 0;
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const cos = Math.cos((rotate * Math.PI) / 180);
+  const sin = Math.sin((rotate * Math.PI) / 180);
+  const reach = Math.hypot(width, height) / 2;
 
   let overlap = 0;
-  for (let by = projMinY; by <= projMaxY; by++) {
-    const py = Math.floor(((by - destY) / destH) * part.height);
-    if (py < 0 || py >= part.height) continue;
-    const bodyRow = by * body.width;
-    const partRow = py * part.width;
-    for (let bx = projMinX; bx <= projMaxX; bx++) {
-      if (!bodyOpaqueMask[bodyRow + bx]) continue;
-      const px = Math.floor(((bx - destX) / destW) * part.width);
-      if (px < 0 || px >= part.width) continue;
-      if (part.rgba[(partRow + px) * 4 + 3] >= MOUNT_OPAQUE_ALPHA_MIN) {
-        overlap++;
-      }
+  for (let by = Math.max(0, Math.floor(cy - reach)); by < Math.min(body.height, cy + reach); by++) {
+    for (let bx = Math.max(0, Math.floor(cx - reach)); bx < Math.min(body.width, cx + reach); bx++) {
+      if (!bodyOpaqueMask[by * body.width + bx]) continue;
+      const dx = bx + 0.5 - cx;
+      const dy = by + 0.5 - cy;
+      const across = (dx * cos + dy * sin) * (flip ? -1 : 1);
+      const px = Math.floor((across / width + 0.5) * part.width);
+      const py = Math.floor(((dy * cos - dx * sin) / height + 0.5) * part.height);
+      if (px < 0 || px >= part.width || py < 0 || py >= part.height) continue;
+      if (part.rgba[(py * part.width + px) * 4 + 3] >= MOUNT_OPAQUE_ALPHA_MIN) overlap++;
     }
   }
-
   return overlap;
 }
 
@@ -659,9 +627,10 @@ describe("cel-shaded creature part PNG assets (#524)", () => {
       expect(bodyPng.rgba.length).toBeGreaterThan(0);
       const bodyMask = buildOpaqueMask(bodyPng);
 
-      for (const { asset, png, metrics } of decodedParts.values()) {
-        const socket = resolveMountSocket(bodyClassId, asset.slot, asset.variant);
-        const overlap = countMountOverlapPixels(bodyPng, bodyMask, png, metrics, socket);
+      for (const { asset, png } of decodedParts.values()) {
+        const pieces = fitPart(BODY_FIT[bodyClassId], asset.slot, asset.skillId);
+        const piece = pieces.find(({ half }) => half === (asset.variant === "armRight" ? "right" : "left")) ?? pieces.find(({ half }) => half !== "skin")!;
+        const overlap = countMountOverlapPixels(bodyPng, bodyMask, png, piece);
         checkedMounts++;
         if (overlap === 0) {
           mountFailures.push(`${asset.relativePath} on ${bodyClassId} (${asset.variant}): 0 overlapping pixels (gap)`);
@@ -686,9 +655,9 @@ describe("creature part PNG validator catches known-bad fixtures", () => {
     const bodyRgba = new Uint8Array(512 * 512 * 4);
     paintRect(bodyRgba, 512, 180, 120, 160, 260, 100, 140, 180, 255);
     const bodyPng = decodePng(encodeSyntheticPng(512, 512, bodyRgba, 6));
-    const mountedSocket: CreatureSocket = { x: 36, y: 20, width: 24, height: 24, anchorX: 48, anchorY: 32, zIndex: 41 };
+    const mounted: Piece = { x: 192, y: 107, width: 128, height: 128 };
 
-    expect(countMountOverlapPixels(bodyPng, buildOpaqueMask(bodyPng), res.png!, res.metrics!, mountedSocket)).toBeGreaterThan(0);
+    expect(countMountOverlapPixels(bodyPng, buildOpaqueMask(bodyPng), res.png!, mounted)).toBeGreaterThan(0);
   });
 
   test("rejects non-PNG data, wrong dimensions, and non-RGBA colorType", () => {
@@ -752,9 +721,9 @@ describe("creature part PNG validator catches known-bad fixtures", () => {
     const bodyRgba = new Uint8Array(512 * 512 * 4);
     paintRect(bodyRgba, 512, 180, 260, 160, 200, 100, 140, 180, 255);
     const bodyPng = decodePng(encodeSyntheticPng(512, 512, bodyRgba, 6));
-    // Mounted high above the body silhouette (y = 0..16 in 96-unit space -> 0..85px in 512px space, gap of 175px)
-    const floatingSocket: CreatureSocket = { x: 40, y: 0, width: 16, height: 16, anchorX: 48, anchorY: 8, zIndex: 41 };
+    // High above the body: the part ends at 85px and the body starts at 260px.
+    const floating: Piece = { x: 213, y: 0, width: 85, height: 85 };
 
-    expect(countMountOverlapPixels(bodyPng, buildOpaqueMask(bodyPng), partRes.png!, partRes.metrics!, floatingSocket)).toBe(0);
+    expect(countMountOverlapPixels(bodyPng, buildOpaqueMask(bodyPng), partRes.png!, floating)).toBe(0);
   });
 });
