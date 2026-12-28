@@ -96,6 +96,8 @@ export interface WorldScreenProps {
   serverLandmarks?: readonly MapLandmarkPlacement[];
   /** Optional Season 1 Seed server-supplied atmosphere metadata override for the current map. */
   serverAtmosphere?: ServerMapAtmosphere;
+  /** Leads to the tasks, where energy comes from. */
+  onTasks?: () => void;
 }
 
 /** Toggles an in-world overlay panel: pressing an open panel closes it, pressing another switches cleanly. */
@@ -147,6 +149,7 @@ export function WorldScreen({
   initialAtlasRegionId = null,
   serverLandmarks,
   serverAtmosphere,
+  onTasks,
 }: WorldScreenProps = {}) {
   const { view, leave, show, justBegun } = useFightToShow();
   if (view) return <BattleScreen view={view} onLeave={leave} justBegun={justBegun} />;
@@ -157,6 +160,7 @@ export function WorldScreen({
       initialAtlasRegionId={initialAtlasRegionId}
       serverLandmarks={serverLandmarks}
       serverAtmosphere={serverAtmosphere}
+      onTasks={onTasks}
     />
   );
 }
@@ -230,6 +234,9 @@ export interface OverworldViewportProps {
   onToggleOverlay: (target: WorldOverlayKind) => void;
   onCloseOverlay: () => void;
   onAtlasRegionChange?: (regionId: string | null) => void;
+  onTasks?: () => void;
+  /** Whether to point at where creatures are: for somebody who never caught one. */
+  firstWalk?: boolean;
 }
 
 /** Sunlit 16-bit full-viewport overworld canvas with connected autotiled terrain, floating HUD, D-pad, and overlays (D-69, #95, #294). */
@@ -252,11 +259,15 @@ export function OverworldViewport({
   onToggleOverlay,
   onCloseOverlay,
   onAtlasRegionChange,
+  onTasks,
+  firstWalk = false,
 }: OverworldViewportProps) {
   const { map, tile } = here.position;
   const atlasOpen = overlay === "atlas";
   const keyOpen = overlay === "key";
   const needsTeam = Boolean(here.needsTeam);
+  // Nothing else keeps the player here, so it is the energy that is gone.
+  const tired = !here.canMove && !inFight && !inContest && !needsTeam;
   const canStepTiles = !inFight && !inContest && !needsTeam && here.canMove && !atlasOpen;
   const palette = getBiomeTerrainPalette(biome);
   const terrainSeed = `${biome}:${here.position.region.x},${here.position.region.y}:${map.x},${map.y}`;
@@ -398,8 +409,24 @@ export function OverworldViewport({
           </div>
           <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
             <p role="status" className="anc-world-message">
-              {message}
+              {tired ? null : message}
             </p>
+            {tired && (
+              <Notice
+                icon="energy"
+                says="You are out of energy."
+                choices={
+                  <Button variant="primary" onClick={onTasks}>
+                    Earn energy
+                  </Button>
+                }
+              />
+            )}
+            {firstWalk && canStepTiles && !message && !here.bossOffer && here.tiles[tile.y]?.[tile.x] !== "*" && (
+              <p className="anc-world-message anc-world-hint">
+                Creatures hide here: <TerrainTileSwatch biome={biome} symbol="*" className="anc-legend__thumb" />
+              </p>
+            )}
             {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
             {!here.contest && here.needsTeam && (
               <Notice icon="team" says={here.needsTeam}>
@@ -422,7 +449,7 @@ export function OverworldViewport({
                 Battles are not built yet, so for now fighting always wins.
               </Notice>
             )}
-            {here.bossOffer && (
+            {here.bossOffer && !tired && (
               <Notice
                 icon="crown"
                 says="A boss and its escorts are here!"
@@ -526,7 +553,7 @@ export function OverworldViewport({
           </ul>
 
           <ul className="anc-legend-grid" aria-label="Terrain tiles">
-            {Object.entries(TILE_TYPES).map(([symbol, { label, walk }]) => {
+            {Object.entries(TILE_TYPES).filter(([symbol]) => here.tiles.some((row) => row.includes(symbol))).map(([symbol, { label, walk }]) => {
               const displayLabel =
                 biome === "region-1"
                   ? label.toLowerCase()
@@ -555,6 +582,7 @@ export function OverworldViewport({
                   <span className="anc-legend__text">
                     {displayLabel}
                     {walk ? "" : <small> (blocked)</small>}
+                    {symbol === "*" && <small className="anc-legend__most"> most creatures</small>}
                   </span>
                 </li>
               );
@@ -617,14 +645,17 @@ function MapCard({
   initialAtlasRegionId,
   serverLandmarks,
   serverAtmosphere,
+  onTasks,
 }: {
   initialOverlay: WorldOverlay;
   initialAtlasRegionId: string | null;
   serverLandmarks?: readonly MapLandmarkPlacement[];
   serverAtmosphere?: ServerMapAtmosphere;
   onBossFight: (encounterId: FightView["encounterId"]) => void;
+  onTasks?: () => void;
 }) {
   const here = useQuery(api.walk.here);
+  const creatures = useQuery(api.creatures.list);
   // Shows a step inside the map at once and lets the server correct it. A step onto another map waits for the
   // server, because only the server knows what is there.
   const move = useMutation(api.walk.move).withOptimisticUpdate((store, { direction }) => {
@@ -784,6 +815,8 @@ function MapCard({
       onToggleOverlay={handleToggleOverlay}
       onCloseOverlay={handleCloseOverlay}
       onAtlasRegionChange={setAtlasRegionId}
+      onTasks={onTasks}
+      firstWalk={creatures?.length === 1 && creatures[0]?.origin === "starter"}
     />
   );
 }

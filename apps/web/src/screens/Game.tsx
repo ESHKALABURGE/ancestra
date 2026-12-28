@@ -48,7 +48,7 @@ import { WhatsNewOnce } from "./WhatsNew";
 
 // Each page is a piece of code of its own, so the first page does not wait for all of them.
 const SCREENS = {
-  world: page(() => import("./WorldScreen").then((code) => code.WorldScreen)),
+  world: page<{ onTasks?: () => void }>(() => import("./WorldScreen").then((code) => code.WorldScreen)),
   tasks: page(() => import("./TasksScreen").then((code) => code.TasksScreen)),
   team: page(() => import("./TeamScreen").then((code) => code.TeamScreen)),
   pvp: page(() => import("./PvpScreen").then((code) => code.PvpScreen)),
@@ -150,6 +150,8 @@ export function GameShellView({
     <SCREENS.feed onRecords={() => onNavigate(RECORDS)} />
   ) : screen === "profile" ? (
     <SCREENS.profile onRecords={() => onNavigate(RECORDS)} />
+  ) : screen === "world" ? (
+    <SCREENS.world onTasks={() => onNavigate("tasks")} />
   ) : screen === RECORDS ? (
     <SCREENS.records onBack={() => onNavigate(cameFrom)} />
   ) : Screen ? (

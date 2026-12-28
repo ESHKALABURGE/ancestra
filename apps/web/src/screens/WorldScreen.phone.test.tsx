@@ -116,6 +116,7 @@ beforeEach(() => {
     if (name === "battles:view") return null;
     if (name === "walk:worldMap") return sampleWorld;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:list") return undefined;
     throw new Error(`Unexpected query in phone world test: ${name}`);
   }) as typeof useQuery);
 

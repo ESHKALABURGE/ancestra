@@ -579,6 +579,7 @@ export const worldScreenCss = `
 .anc-world-says[data-end="top"] { top: 18px; bottom: auto; }
 .anc-world-message { margin: 0; padding: 12px 20px; border-radius: 16px; background: var(--anc-rim-dark); color: #FBEBC4; box-shadow: 0 0 0 2px var(--anc-rim-gold), 0 10px 18px rgba(0, 0, 0, 0.5); font-weight: 700; }
 .anc-world-message:empty { display: none; }
+.anc-world-hint { display: flex; align-items: center; gap: 12px; }
 .anc-world-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 18px; width: 100%; padding: 16px 20px; line-height: 1.35; pointer-events: auto; }
 .anc-world-notice strong { display: block; color: var(--anc-heading); font: 800 1.2rem/1.25 var(--anc-font-heading); }
 .anc-world-notice__crest { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #D3513D, #7D1C10); color: var(--anc-color-gold-bright); box-shadow: 0 0 0 2px var(--anc-rim-dark), 0 0 0 4px var(--anc-rim-gold); }
@@ -758,6 +759,7 @@ export const worldScreenCss = `
 .anc-legend__thumb--sprite { background: #EBD5A3; object-fit: contain; }
 .anc-legend__thumb--boss { display: grid; place-items: center; background: var(--anc-color-ember); color: var(--anc-color-gold-bright); }
 .anc-legend__text small { display: block; color: var(--anc-alarm); font-size: 0.94rem; }
+.anc-legend__text .anc-legend__most { color: var(--anc-quiet); }
 .anc-legend__item--blocked .anc-legend__thumb { filter: saturate(0.6) brightness(0.8); }
 .anc-legend-note { margin: 12px 0 0; color: var(--anc-quiet); line-height: 1.35; }
 .anc-legend-note--keys { margin-top: 4px; }
