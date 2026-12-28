@@ -294,7 +294,7 @@ export const CREATURE_SOCKETS: Record<CreatureClassId, ClassSocketMap> = {
   gravorn: buildClassSocketMap({
     crown: [274, 38, 152],
     eyes: [290, 94, 98],
-    mantle: [256, 162, 400],
+    mantle: [256, 144, 500],
     armLeft: [100, 342, 150],
     armRight: [422, 340, 150],
     tail: [78, 334, 215],
@@ -310,7 +310,7 @@ export const CREATURE_SOCKETS: Record<CreatureClassId, ClassSocketMap> = {
   briaroth: buildClassSocketMap({
     crown: [282, 126, 136],
     eyes: [298, 176, 94],
-    mantle: [252, 222, 345],
+    mantle: [256, 194, 455],
     armLeft: [120, 362, 130],
     armRight: [394, 356, 130],
     tail: [104, 352, 200],

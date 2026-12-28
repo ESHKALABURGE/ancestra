@@ -99,6 +99,14 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
     expect(gravorn.crown.width).toBeCloseTo(152 * k, 5);
     expect(gravorn.crown.x).toBeCloseTo((274 - 152 / 2) * k, 5);
     expect(gravorn.crown.y).toBeCloseTo((38 - 152 / 2) * k, 5);
+    expect(gravorn.mantleBack.anchorX).toBeCloseTo(256 * k, 5);
+    expect(gravorn.mantleBack.anchorY).toBeCloseTo(144 * k, 5);
+    expect(gravorn.mantleBack.width).toBeCloseTo(500 * k, 5);
+
+    const briaroth = CREATURE_SOCKETS.briaroth;
+    expect(briaroth.mantleBack.anchorX).toBeCloseTo(256 * k, 5);
+    expect(briaroth.mantleBack.anchorY).toBeCloseTo(194 * k, 5);
+    expect(briaroth.mantleBack.width).toBeCloseTo(455 * k, 5);
 
     const wanderyn = CREATURE_SOCKETS.wanderyn;
     expect(wanderyn.armLeft.anchorX).toBeCloseTo(176 * k, 5);
