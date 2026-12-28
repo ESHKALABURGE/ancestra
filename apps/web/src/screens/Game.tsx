@@ -35,12 +35,12 @@ import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
-import { destinationForNotification, notificationsFromFeed } from "./notifications";
+import { destinationForNotification, notificationsFromChallenges, notificationsFromFeed } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
 import type { PvpPage } from "./PvpPages";
 import { ReportButton } from "./ReportButton";
-import { heardServerTimeOnce, useServerNow } from "./serverTime";
+import { heardServerTimeOnce, serverNow, useServerNow } from "./serverTime";
 import { teamIn } from "./teamChoice";
 import { useOnlineSignal } from "./useOnlineSignal";
 import { useTimeLeft } from "./useTimeLeft";
@@ -112,6 +112,7 @@ export interface GameShellViewProps {
   cameFrom?: string;
   /** The page of PvP to open on. */
   pvpPage?: PvpPage;
+  pvpVisit?: number;
   me: { energy: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -137,6 +138,7 @@ export function GameShellView({
   screen,
   cameFrom = "feed",
   pvpPage,
+  pvpVisit,
   me,
   notifications,
   notificationsOpen,
@@ -162,7 +164,7 @@ export function GameShellView({
   ) : screen === "world" ? (
     <SCREENS.world onTasks={() => onNavigate("tasks")} />
   ) : screen === "pvp" ? (
-    <SCREENS.pvp startOn={pvpPage} />
+    <SCREENS.pvp key={pvpVisit} startOn={pvpPage} />
   ) : screen === RECORDS ? (
     <SCREENS.records onBack={() => onNavigate(cameFrom)} />
   ) : Screen ? (
@@ -230,6 +232,8 @@ export function Game({
   const [screen, setScreen] = useState(initialScreen);
   const [cameFrom, setCameFrom] = useState("feed");
   const [pvpPage, setPvpPage] = useState<PvpPage>();
+  /** Goes up when PvP has to open on `pvpPage` again, although it is open already. */
+  const [pvpVisit, setPvpVisit] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
   useBrowserBack(screen, (before) => {
@@ -238,12 +242,21 @@ export function Game({
   });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
   const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
+  const challenges = useQuery(api.challenges.mine, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
   // The first thing the server says about the time, before anything is drawn with it. Its signals keep it right.
   useLayoutEffect(() => {
     if (me?.now !== undefined) heardServerTimeOnce(me.now);
   }, [me]);
   const now = useServerNow();
+  // An offer nobody answers lapses by the clock alone, and then it leaves the bell.
+  const offerUntil = (challenges?.incoming ?? challenges?.outgoing)?.answerBy;
+  const [, drawAgain] = useState(0);
+  useEffect(() => {
+    if (!offerUntil) return;
+    const timer = setTimeout(() => drawAgain((draws) => draws + 1), Math.max(0, offerUntil - serverNow()) + 50);
+    return () => clearTimeout(timer);
+  }, [offerUntil]);
   useDayLight(me?.timeZone);
   const resetInMs = useTimeLeft(me?.resetsAt);
   const inLiveGame = isAuthenticated && Boolean(me) && !starter;
@@ -310,7 +323,8 @@ export function Game({
   }
   if (!me) return <ShrineLoadingScreen />;
 
-  const notifications = notificationsFromFeed(feed, readIds);
+  const happened = notificationsFromFeed(feed, readIds);
+  const notifications = happened && [...notificationsFromChallenges(challenges, now, readIds), ...happened];
 
   // Fights and matches are played on the World and PvP pages, and their results are read there.
   const quiet = Boolean(here && !here.fight && !here.contest) && screen !== "world" && screen !== "pvp" && !notificationsOpen;
@@ -349,6 +363,10 @@ export function Game({
     playUiClick("tab");
     readNotifications.add(item.id);
     setNotificationsOpen(false);
+    if (item.kind === "challenge") {
+      setPvpPage("challenges");
+      setPvpVisit((visit) => visit + 1);
+    }
     setScreen(destinationForNotification(item));
   };
 
@@ -364,6 +382,7 @@ export function Game({
         screen={screen}
         cameFrom={cameFrom}
         pvpPage={pvpPage}
+        pvpVisit={pvpVisit}
         me={{ ...me, resetInMs }}
         notifications={notifications}
         notificationsOpen={notificationsOpen}

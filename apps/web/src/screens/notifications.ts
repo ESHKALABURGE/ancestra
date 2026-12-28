@@ -1,5 +1,6 @@
 import type { NotificationView } from "../ui-kit";
 import type { FeedEntry } from "./FeedScreen";
+import { hasPassed, type Challenges } from "./pvpWords";
 
 /**
  * Turns live server feed entries (`api.feed.latest`) into honesty notifications for the signed-in player (#122, D-13):
@@ -49,6 +50,18 @@ export function notificationsFromFeed(
   }
 
   return items;
+}
+
+/**
+ * The offer that waits for this player's answer (`api.challenges.mine`), if there is one. It stands in the list for as
+ * long as it can be answered, which is a minute, so it is always new.
+ */
+export function notificationsFromChallenges(challenges: Challenges | null | undefined, now: number, readIds: readonly string[]): NotificationView[] {
+  const offer = challenges?.incoming ?? challenges?.outgoing;
+  if (!offer?.yourTurn || offer.answerBy === null || hasPassed(offer.answerBy, now)) return [];
+  // Another wager is a new offer of the same challenge.
+  const id = `challenge:${offer.id}:${offer.answerBy}`;
+  return [{ id, kind: "challenge", who: offer.opponent.displayName, size: offer.size, wager: offer.wager, counter: offer === challenges?.outgoing, at: now, unread: !readIds.includes(id) }];
 }
 
 /** Screen destination opened when a player taps a notification row. */
