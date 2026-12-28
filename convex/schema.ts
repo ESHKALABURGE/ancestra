@@ -10,6 +10,7 @@ const lifeSkillId = v.union(
   v.literal("golf"),
   v.literal("survival"),
   v.literal("cooking"),
+  v.literal("strength"),
 );
 // One gene: which skill it is, and how far it is towards EX (D-65).
 const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });

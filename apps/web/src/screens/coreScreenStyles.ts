@@ -80,6 +80,21 @@ export const CORE_PIXEL_GLYPHS = {
     "..##....##..",
     "............",
   ],
+  // Dumbbell for Strength
+  strength: [
+    "............",
+    "............",
+    "..##....##..",
+    ".###....###.",
+    ".###....###.",
+    "############",
+    "############",
+    ".###....###.",
+    ".###....###.",
+    "..##....##..",
+    "............",
+    "............",
+  ],
   // Bold wax-seal checkmark
   check: [
     "............",
@@ -232,6 +247,13 @@ export const LIFE_SKILL_GUILD_META: Readonly<Record<LifeSkillId, LifeSkillGuildM
     glyph: "cooking",
     accentVar: "var(--anc-color-class-wanderyn)",
     softVar: "var(--anc-color-class-wanderyn-soft)",
+  },
+  strength: {
+    id: "strength",
+    guildLabel: "Iron Hall Guild",
+    glyph: "strength",
+    accentVar: "var(--anc-color-class-noctharn)",
+    softVar: "var(--anc-color-class-noctharn-soft)",
   },
 };
 
@@ -505,6 +527,7 @@ export const coreScreenCss = `
 .anc-core-guild--golf { --anc-guild-accent: var(--anc-color-class-briaroth); --anc-guild-soft: var(--anc-color-class-briaroth-soft); }
 .anc-core-guild--survival { --anc-guild-accent: var(--anc-color-class-thalune); --anc-guild-soft: var(--anc-color-class-thalune-soft); }
 .anc-core-guild--cooking { --anc-guild-accent: var(--anc-color-class-wanderyn); --anc-guild-soft: var(--anc-color-class-wanderyn-soft); }
+.anc-core-guild--strength { --anc-guild-accent: var(--anc-color-class-noctharn); --anc-guild-soft: var(--anc-color-class-noctharn-soft); }
 
 .anc-core-level-crest {
   display: inline-flex;
@@ -1322,6 +1345,7 @@ export const coreScreenCss = `
 .anc-core-entry--golf { --anc-entry-accent: var(--anc-color-class-briaroth); }
 .anc-core-entry--survival { --anc-entry-accent: var(--anc-color-class-thalune); }
 .anc-core-entry--cooking { --anc-entry-accent: var(--anc-color-class-wanderyn); }
+.anc-core-entry--strength { --anc-entry-accent: var(--anc-color-class-noctharn); }
 
 .anc-core-avatar-crest {
   position: relative;

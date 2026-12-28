@@ -22,6 +22,7 @@ export const SKILL_NAMES: Record<LifeSkillId, string> = {
   golf: "Golf",
   survival: "Survival",
   cooking: "Cooking",
+  strength: "Strength",
 };
 
 const RHYTHM_LABELS: Record<Rhythm, string> = {
