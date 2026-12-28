@@ -80,6 +80,8 @@ export const activityLogSchema = z.object({
   swaps: z.array(z.object({ at: z.number(), xp: z.number().int().positive() })).optional(),
   /** Set when the player removes their own tick. The row is kept. */
   removedAt: z.number().optional(),
+  /** The one photo its owner added as proof: which stored file it is, and since when. */
+  photo: z.object({ storageId: z.string(), addedAt: z.number() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
 
