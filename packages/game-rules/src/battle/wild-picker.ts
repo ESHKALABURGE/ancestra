@@ -1,122 +1,135 @@
 // How a wild creature chooses its move and target (card #100).
-// The rules are in docs/design/battle.md section 2 (D-62). Section numbers below point there.
+// The rules are in docs/design/battle.md section 2. Section numbers below point there.
 //
 // The server plays every wild creature. A player never has a move chosen for them (D-16), so this
 // is never used for a player's creature. Wild creatures never run away (4.1), so the answer is
 // always a move.
 //
-// The picker reads only what a player could see on the battle screen: which creatures are
-// standing, the Health and the mana they have left, the effects on them, the upcoming turn order (1.5) and
-// what has happened so far. Beyond that it reads only the skills of the wild creature it is choosing for.
-// It never reads an enemy's skills or stats.
+// The creature tries every move it could make in its head, with the battle's own functions (`tryMove`), and weighs
+// what each one would do. Its style says what it cares about, and its sharpness how much of all this it notices.
+// The numbers of both are in wild-mind.ts.
 //
-// A random choice is any skill the creature can pay for, or its plain attack, and never Rest. A smart choice
-// thinks about mana as well: it weighs how strong an attack is against what it costs, and rests when saving up
-// for a stronger one is worth more than what it could do now (2.3).
-//
-// A new player's first day (2.5) asks nothing more of the picker. There is no special first-day
-// rule and nothing is saved per player: a starting map is gentler only through its encounter
-// table, which sets how many wild creatures come and the sharpness passed in here.
-import type { SkillEffect } from "../../../contracts/src/index.ts";
-import { randomIndex, type Random } from "../random";
-import { EFFECT_GROUPS, type EffectGroup, type EffectName } from "../skills";
-import { comboShare } from "./combos";
-import { costOf, effectSide, legalMoves, legalTargets, skillInForce, type BattleSkill } from "./moves";
+// It knows only what a player in its place could see on the battle screen: which creatures are standing, their class,
+// their Health and mana, the effects on them, the upcoming turn order (1.5) and what has happened so far. An enemy's
+// other stats and its skills are taken out before it starts to think (`asSeen`), so nothing below can read them.
+import { COMBO_MAKES_STRONGER, type SkillEffect } from "../../../contracts/src/index.ts";
+import { STARTING_CREATURE_STAT_SETTINGS } from "../creature/class-and-stats";
+import type { Random } from "../random";
+import { tryMove } from "./battle";
+import { costOf, legalTargets, skillInForce, type BattleSkill } from "./moves";
 import {
+  DAMAGE_OVER_TIME_KINDS,
   effectOn,
   fighterOf,
   living,
+  otherSide,
   PLAIN_ATTACK_ID,
   REST_ID,
+  type ActiveEffect,
   type Battle,
   type BattleEvent,
   type BattleRules,
+  type EffectKind,
   type Fighter,
   type Move,
 } from "./state";
 import { upcomingTurns } from "./turn-order";
+import { caresOf, mindAt, noticedBy, WILD_STYLES, type WildCares, type WildNotice, type WildStyle } from "./wild-mind";
 
-/**
- * The launch styles (2.3). A style says what a wild creature's smart choice is. This is the list's
- * one home: encounter/wild-group.ts reads it from here for the styles an encounter table may name.
- * STAND-IN: the list moves to the shared shapes together with the encounter table.
- */
-export const WILD_STYLES = ["hunter", "guardian", "disruptor", "erratic"] as const;
-export type WildStyle = (typeof WILD_STYLES)[number];
+export { WILD_STYLES, type WildStyle };
 
 /** How one wild creature behaves. Both come from its encounter table or boss entry (2.1, 2.3). */
 export interface WildBehaviour {
   style: WildStyle;
-  /** From 0 to 1: the chance that the creature makes its smart choice on a turn instead of a random one (2.1). */
+  /** From 0 to 1: how well it thinks (2.1). */
   sharpness: number;
 }
-
-/**
- * The numbers and orders behind the words of section 2.3, each a setting.
- */
-export interface WildPickerSettings {
-  /**
-   * Guardian: an ally is "hurt" when its Health is below this share of its full Health.
-   * 1 means any Health lost at all counts.
-   */
-  hurtBelowHealthShare: number;
-  /**
-   * Guardian: when more than one of the skills it can pay for would help the ally, the skill
-   * with the effect listed first here is used. Any Survival effect (7.5) not listed comes last.
-   */
-  guardianReachesFor: readonly EffectName[];
-  /**
-   * Disruptor: when more than one of the skills it can pay for would slow or stop the enemy, the
-   * skill with the effect listed first here is used. Any Tempo or Control effect (7.5) not listed comes last.
-   */
-  disruptorReachesFor: readonly EffectName[];
-  /**
-   * How strong an attack is when a creature compares its attacks. It is given the
-   * skill's effects in force. Hits, burn and poison count, and any other effect is worth nothing.
-   */
-  attackPower: (effects: readonly SkillEffect[]) => number;
-}
-
-/** Starting settings, to be tuned after playing (#138). */
-export const STARTING_WILD_PICKER_SETTINGS: WildPickerSettings = {
-  // Every skill costs mana, so a Guardian helps an ally that needs it and fights on for one that is only scratched.
-  hurtBelowHealthShare: 0.7,
-  // Heal first, because it gives Health back at once. Then Shield, then Recovery.
-  guardianReachesFor: ["heal", "shield", "recovery"],
-  // Stun first, because it costs the enemy a whole turn. Then Speed down.
-  disruptorReachesFor: ["stun", "speed"],
-  // The strengths of everything that takes Health (7.1) added up. Each is already a total: a Flurry shares it
-  // between its hits (creatures.md 6.4), and a burn or a poison between its turns (`STRENGTH_MEANINGS`).
-  // It reads the skill only, never the enemy's stats, which a player could not see.
-  attackPower: (effects) =>
-    effects.reduce((total, effect) => {
-      const { effect: name } = effect;
-      const takesHealth = name === "strike" || name === "sweep" || name === "flurry" || name === "damageOverTime";
-      return takesHealth ? total + effect.strength : total;
-    }, 0),
-};
 
 /** What the picker may be given beyond the battle itself. */
 export interface WildPickerExtras {
   /**
    * Everything that has happened in the battle so far, oldest first: the events from every
-   * `playMove`. Only the Guardian reads it, to find the enemy that last hit one of its allies (2.3).
-   * Without it a Guardian with nobody to help makes the Hunter choice.
+   * `playMove`. Only a Guardian reads it, to find the enemy that last hit its side (2.3).
    */
   eventsSoFar?: readonly BattleEvent[];
-  /** Left out, the starting settings are used. */
-  settings?: WildPickerSettings;
+}
+
+/** What a creature expects of a fight, in shares of a creature's full Health. Rough on purpose, and to be tuned. */
+export const EXPECT = {
+  /** The strength of an ordinary hit. */
+  ordinaryStrength: 30,
+  /** Defeating somebody is worth this on top of the Health it takes, and a little more when they were next to move. */
+  finishing: 0.5,
+  finishingInTime: 0.1,
+  /** What an ordinary creature does with one turn. A stun, a slow and an Empower are worth a part of it. */
+  oneTurn: 0.15,
+  /** More for every mana the stunned creature holds, because it could have done more with that turn. */
+  oneTurnForEachMana: 0.005,
+  /** A burn, a poison or a shield may end before it has done everything it could. */
+  overTime: 0.72,
+  /** An effect that makes hits stronger or weaker is counted for this many turns at most. */
+  turnsCounted: 3,
+  /** Taking off a shield is worth this much of taking the same Health. */
+  shieldTaken: 0.5,
+  /** The next turn may never come, so it counts for a little less than this one. */
+  nextTurn: 0.65,
+  /** Mana given to a friend, for each point. */
+  manaForFriend: 0.06,
+  /** How much more it likes to aim at the enemy its style favours. */
+  favourite: 0.25,
+  /** How much more it likes to aim at an enemy that is hurt already, when it works with its friends. */
+  together: 0.25,
+};
+
+/** Tried in its head, a move has no luck: no lucky hit, and nothing that only has a chance to happen. */
+const NO_LUCK: Random = () => 0.999999;
+
+/** One thing the creature could do: a skill or the plain attack, with its target. */
+interface Option {
+  skill: BattleSkill;
+  move: Move;
+  cost: number;
+}
+
+/** What an option is worth now, and what the same skill would be worth on a later turn. */
+interface Weighed extends Option {
+  now: number;
+  /** The mana it would hold afterwards. */
+  left: number;
+  /** On a later turn. A move that finishes somebody can only do that once. */
+  later: number;
+  /** On a later turn when it was used the turn before: a burn or a shield is then still there. */
+  again: number;
+  /** The part of `later` that the skill's own combo would make stronger. */
+  comboPart: number;
+  /** The effects it would newly put on somebody. */
+  puts: { kind: EffectKind; onId: string }[];
+}
+
+/** What the creature choosing has in front of it, and in mind. */
+interface Seen {
+  battle: Battle;
+  rules: BattleRules;
+  actor: Fighter;
+  cares: WildCares;
+  notices: Record<WildNotice, boolean>;
+  /** The enemy it would rather aim at. */
+  favouriteId: string | null;
+  /** The enemy whose turn is the first to come. */
+  nextEnemyId: string | null;
+  /** For each creature on its side, how many enemies move before it does. */
+  enemyTurnsBefore: Map<string, number>;
 }
 
 /**
  * Chooses the move of the wild creature whose turn it is (2.2):
- *   1. Lists the skills it can use right now, and the legal targets of each.
- *   2. Rolls against sharpness.
- *   3. If the roll fails, picks one of those skills at random and one of its targets at random.
- *   4. If the roll passes, makes the smart choice for the creature's style (2.3).
+ *   1. Sees what it notices this turn, by its sharpness.
+ *   2. Tries every skill on every legal target in its head, and weighs what it would do by what its style cares about.
+ *   3. Adds what it could still do on its next turns with the mana it would have left, when it thinks about saving.
+ *   4. Takes the best. Resting is one of the choices when it thinks about saving.
  *
  * The move is always one `playMove` accepts. The battle passed in is not changed. Everything
- * random comes from `random`, so the same battle, settings and seed always give the same move.
+ * random comes from `random`, so the same battle and seed always give the same move.
  */
 export function pickWildMove(
   battle: Battle,
@@ -128,272 +141,302 @@ export function pickWildMove(
   if (battle.winner !== null || battle.actorId === null) throw new Error("The battle is over.");
   if (!WILD_STYLES.includes(wild.style)) throw new Error(`There is no wild style called ${String(wild.style)}.`);
   if (!(wild.sharpness >= 0 && wild.sharpness <= 1)) throw new Error("Sharpness is a number from 0 to 1.");
-  const actor = fighterOf(battle, battle.actorId);
-  const seen: Seen = {
-    battle,
-    rules,
-    actor,
-    // Step 1. The plain attack is always among them, so there is always something to choose.
-    options: legalMoves(battle, rules)
-      .filter((move) => move.targets === null || move.targets.length > 0)
-      .map((move) => ({ skill: skillInForce(actor, move.skillId, rules), targets: move.targets })),
-    // Every skill that chooses one enemy may choose from the same enemies, the plain attack included.
-    choosable: legalTargets(battle, PLAIN_ATTACK_ID) ?? [],
-    eventsSoFar: extras.eventsSoFar ?? [],
-    settings: extras.settings ?? STARTING_WILD_PICKER_SETTINGS,
-  };
 
-  // Step 2. One number is always drawn for the roll, whatever the style or the sharpness, so the
-  // same seed spends its numbers the same way. At 0 the roll never passes; at 1 it always does (2.1).
-  const rollPassed = random() < wild.sharpness;
-  // Erratic has no smart choice: it is always random, whatever the sharpness (2.3).
-  if (!rollPassed || wild.style === "erratic") return randomChoice(seen, random);
-  // A smart choice that is not possible this turn falls back to the Hunter choice (2.3).
-  const smart = wild.style === "guardian" ? guardianChoice(seen) : wild.style === "disruptor" ? disruptorChoice(seen) : null;
-  return smart ?? hunterChoice(seen);
-}
+  const mind = mindAt(wild.sharpness);
+  const seen = lookAround(battle, rules, caresOf(wild.style, random), noticedBy(mind, random), extras.eventsSoFar ?? []);
+  const { mana } = rules.settings;
+  const inMind = boardInMind(seen);
+  // The skills it cannot pay for yet are weighed too, because it may want to save up for one. A judgement can be a
+  // little off, by one number for each option.
+  const weighed = everyOption(battle, rules).map((option) => {
+    const judged = weigh(seen, inMind, option);
+    const mistake = 1 + mind.misjudges * (2 * random() - 1);
+    return { ...judged, now: judged.now * mistake, later: judged.later * mistake, again: judged.again * mistake };
+  });
 
-/** One skill the creature can use right now, as it runs in this battle (EX included), with its legal targets. */
-interface Option {
-  skill: BattleSkill;
-  /** Nothing when the skill takes no chosen target. */
-  targets: string[] | null;
-}
-
-/** What the creature choosing has in front of it. */
-interface Seen {
-  battle: Battle;
-  rules: BattleRules;
-  actor: Fighter;
-  options: Option[];
-  /** The enemies it may choose as a single target right now, after Provoke and Invisible (7.3). */
-  choosable: string[];
-  eventsSoFar: readonly BattleEvent[];
-  settings: WildPickerSettings;
-}
-
-/** The random choice (2.2, step 3): one of its skills at random, then one of that skill's legal targets at random. */
-function randomChoice({ options }: Seen, random: Random): Move {
-  const option = options[randomIndex(random, options.length)];
-  if (option.targets === null) return { skillId: option.skill.id };
-  return { skillId: option.skill.id, targetId: option.targets[randomIndex(random, option.targets.length)] };
-}
-
-/**
- * Hunter (2.3): attacks the enemy with the least Health left.
- * It is always possible, because the plain attack costs nothing and always has a target.
- */
-function hunterChoice(seen: Seen): Move {
-  const enemies = seen.choosable.map((id) => fighterOf(seen.battle, id));
-  return attackOn(seen, lowest(enemies, (enemy) => enemy.health).id)!;
-}
-
-/**
- * Guardian (2.3): if an ally is hurt and it has a skill that would help that ally, uses it on the ally who
- * needs it most. Otherwise attacks the enemy that last hit one of its allies.
- *
- * "A skill that helps an ally" is a skill it can pay for, aimed at its own side that has a Survival effect (7.5).
- * "An ally" is any creature standing on its side, itself included, as for a skill that targets one ally.
- * Returns nothing when neither half is possible.
- */
-function guardianChoice(seen: Seen): Move | null {
-  const { battle, actor, settings } = seen;
-  const helps = (effect: SkillEffect) => EFFECT_GROUPS[effect.effect] === "survival";
-  const helping = seen.options.filter(
-    (option) => option.skill.target !== "oneEnemy" && option.skill.target !== "allEnemies" && option.skill.effects.some(helps),
-  );
-  // A Shield or a Recovery that is still on the ally would only be renewed, which is not worth its mana.
-  const needs = (option: Option, ally: Fighter) =>
-    option.skill.effects.some(
-      (effect) => helps(effect) && !((effect.effect === "shield" || effect.effect === "recovery") && effectOn(ally, effect.effect)),
-    );
-  const reaches = (option: Option, allyId: string) =>
-    option.skill.target === "allAllies" ||
-    (option.skill.target === "oneAlly" && (option.targets ?? []).includes(allyId)) ||
-    (option.skill.target === "self" && allyId === actor.id);
-  const canBeHelped = living(battle, actor.side).filter(
-    (ally) =>
-      ally.health < ally.stats.health * settings.hurtBelowHealthShare && helping.some((option) => reaches(option, ally.id) && needs(option, ally)),
-  );
-  if (canBeHelped.length > 0) {
-    // The ally who "needs it most" is the one with the smallest share of its full Health left.
-    const neediest = lowest(canBeHelped, (ally) => ally.health / ally.stats.health);
-    const option = firstReachedFor(
-      helping.filter((candidate) => reaches(candidate, neediest.id) && needs(candidate, neediest)),
-      helps,
-      settings.guardianReachesFor,
-    );
-    return moveWith(option, neediest.id);
+  const payable = weighed.filter((option) => option.cost <= seen.actor.mana);
+  const ahead = seen.notices.saving ? planner(seen, weighed, mind.turnsAhead) : () => 0;
+  let best = payable[0];
+  let most = -Infinity;
+  for (const option of payable) {
+    const total = option.now + ahead(option.left, option);
+    if (total > most) [best, most] = [option, total];
   }
-
-  const lastHitterId = lastEnemyToHit(seen);
-  if (lastHitterId === null || !seen.choosable.includes(lastHitterId)) return null;
-  return attackOn(seen, lastHitterId);
+  const restGives = Math.min(mana.rest, mana.full - seen.actor.mana);
+  if (seen.notices.saving && restGives > 0 && ahead(seen.actor.mana + restGives, null) > most) return { skillId: REST_ID };
+  return best.move;
 }
 
-/**
- * The enemy that most recently hit a creature on the chooser's side, if the events given show one.
- * A hit is a Strike, a Sweep or one hit of a Flurry. Damage over time is not a hit.
- */
-function lastEnemyToHit({ battle, actor, eventsSoFar }: Seen): string | null {
+/** Every skill of the creature and the plain attack, each on every target it may choose. The plain attack is always there, and last. */
+function everyOption(battle: Battle, rules: BattleRules): Option[] {
+  const actor = fighterOf(battle, battle.actorId!);
+  const costs = [...actor.skills.map((skill) => ({ id: skill.id, cost: costOf(skill, rules.settings) })), { id: PLAIN_ATTACK_ID, cost: 0 }];
+  return costs.flatMap(({ id, cost }) => {
+    const skill = skillInForce(actor, id, rules);
+    const targets = legalTargets(battle, id);
+    if (targets === null) return [{ skill, cost, move: { skillId: id } }];
+    return targets.map((targetId) => ({ skill, cost, move: { skillId: id, targetId } }));
+  });
+}
+
+const { plainStats, plainLuckyHitChance } = STARTING_CREATURE_STAT_SETTINGS;
+
+/** The battle as this side sees it. An enemy keeps only what the screen shows; the rest is an ordinary creature's. */
+function asSeen(battle: Battle, side: string): Battle {
+  return {
+    ...battle,
+    fighters: battle.fighters.map((fighter) => {
+      if (fighter.side === side) return fighter;
+      const { matchingParts: _parts, exSkillIds: _ex, teamHealingShare: _healing, manaGain: _gain, ...shown } = fighter;
+      return { ...shown, skills: [], stats: { ...plainStats, luck: plainLuckyHitChance, health: fighter.stats.health } };
+    }),
+  };
+}
+
+function lookAround(real: Battle, rules: BattleRules, cares: WildCares, notices: Seen["notices"], eventsSoFar: readonly BattleEvent[]): Seen {
+  const battle = asSeen(real, fighterOf(real, real.actorId!).side);
+  const actor = fighterOf(battle, battle.actorId!);
+  const friends = living(battle, actor.side);
+  const enemies = living(battle, otherSide(battle, actor.side));
+  const isEnemy = (id: string) => enemies.some((enemy) => enemy.id === id);
+  // Two cycles of the order that the screen shows (1.5) always hold every creature (1.2).
+  const turns = upcomingTurns(real.turnOrder, rules.turnOrder, 4 * (friends.length + enemies.length));
+  const nextEnemyId = turns.find(isEnemy) ?? null;
+  const choosable = (legalTargets(real, PLAIN_ATTACK_ID) ?? []).map((id) => fighterOf(battle, id));
+  const weakest = choosable.reduce<Fighter | null>((least, enemy) => (least && least.health <= enemy.health ? least : enemy), null);
+  const favourites = { weakest: weakest?.id ?? null, whoHitUs: lastToHit(battle, actor.side, eventsSoFar), nextToMove: nextEnemyId };
+  return {
+    battle,
+    rules: { ...rules, settings: { ...rules.settings, damageSpread: 0 } },
+    actor,
+    cares,
+    notices,
+    favouriteId: favourites[cares.favourite],
+    nextEnemyId,
+    enemyTurnsBefore: new Map(
+      friends.map(({ id }) => [id, turns.slice(0, turns.includes(id) ? turns.indexOf(id) : undefined).filter(isEnemy).length]),
+    ),
+  };
+}
+
+/** The enemy that most recently hit this side, if the events show one. Damage over time is not a hit. */
+function lastToHit(battle: Battle, side: string, events: readonly BattleEvent[]): string | null {
   const sideOf = (id: string) => battle.fighters.find((fighter) => fighter.id === id)?.side;
-  for (let index = eventsSoFar.length - 1; index >= 0; index -= 1) {
-    const event = eventsSoFar[index];
-    if (event.type !== "damage" || sideOf(event.targetId) !== actor.side) continue;
-    const hitterSide = sideOf(event.byId);
-    if (hitterSide !== undefined && hitterSide !== actor.side) return event.byId;
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
+    if (event.type === "damage" && sideOf(event.targetId) === side && sideOf(event.byId) !== side) return event.byId;
   }
   return null;
 }
 
-/** The groups a Disruptor looks for (7.5). */
-const DISRUPTING_GROUPS: readonly EffectGroup[] = ["tempo", "control"];
-
-/**
- * Disruptor (2.3): goes after the enemy whose turn is coming soonest, using a skill that slows it
- * or knocks its bar back if it has one. Without such a skill it attacks that enemy.
- *
- * "A skill that slows it or knocks its bar back" is a skill it can pay for, with a Tempo or Control effect (7.5)
- * that lands on an enemy: Speed down or Stun. No version 1 effect moves a bar directly (7.3).
- */
-function disruptorChoice(seen: Seen): Move | null {
-  const { battle, rules, settings } = seen;
-  // Every living creature takes a turn in each cycle and no more than two (1.2), so two cycles
-  // of the order the screen shows (1.5) always include every enemy.
-  const turnsToLookAt = 4 * battle.fighters.filter((fighter) => !fighter.defeated).length;
-  const soonestId = upcomingTurns(battle.turnOrder, rules.turnOrder, turnsToLookAt).find((id) => seen.choosable.includes(id));
-  if (soonestId === undefined) return null;
-  const soonest = fighterOf(battle, soonestId);
-  // A Stun does nothing to a creature that is stunned, or that has not taken a real turn since its
-  // last Stun (7.3). Both sides saw that Stun land, so this is nothing a player could not know.
-  const cannotBeStunned = soonest.cannotBeStunned || effectOn(soonest, "stun") !== undefined;
-  const disrupts = (effect: SkillEffect) =>
-    DISRUPTING_GROUPS.includes(EFFECT_GROUPS[effect.effect]) &&
-    effectSide(effect) === "enemy" &&
-    !(effect.effect === "stun" && cannotBeStunned) &&
-    // An enemy that is slowed already would only be slowed for longer, which is not worth the mana.
-    !(effect.effect === "speed" && effectOn(soonest, "speedDown") !== undefined);
-  const disrupting = seen.options.filter((option) => reachesEnemy(option, soonestId) && option.skill.effects.some(disrupts));
-  if (disrupting.length === 0) return attackOn(seen, soonestId);
-  return moveWith(firstReachedFor(disrupting, disrupts, settings.disruptorReachesFor), soonestId);
+/** The battle and the rules as the creature pictures them. What it does not notice is left out, so it tries its moves without it. */
+function boardInMind({ battle, rules, notices }: Seen): { battle: Battle; rules: BattleRules } {
+  const fighters = battle.fighters.map((fighter) => ({
+    ...fighter,
+    ...(!notices.alreadyThere && { effects: [], cannotBeStunned: false }),
+    ...(!notices.strength && { skills: fighter.skills.map(({ strongerIf: _combo, ...skill }) => skill) }),
+  }));
+  return { battle: { ...battle, fighters }, rules: notices.strength ? rules : { ...rules, damageAdjustments: [] } };
 }
 
-/** True when the skill would land on this enemy: it hits every enemy, or it may choose this one. */
-function reachesEnemy(option: Option, enemyId: string): boolean {
-  return option.skill.target === "allEnemies" || (option.skill.target === "oneEnemy" && (option.targets ?? []).includes(enemyId));
-}
+/** Tries an option on the board the creature has in mind, and weighs everything that happened. */
+function weigh(seen: Seen, inMind: { battle: Battle; rules: BattleRules }, option: Option): Weighed {
+  const { actor } = seen;
+  // A skill it cannot pay for yet is tried as if it could.
+  const mana = Math.max(actor.mana, option.cost);
+  const before: Battle = { ...inMind.battle, fighters: inMind.battle.fighters.map((one) => (one.id === actor.id ? { ...one, mana } : one)) };
+  const { battle: after, events } = tryMove(before, option.move, inMind.rules, NO_LUCK);
+  const covered: readonly string[] = option.skill.strongerIf ? COMBO_MAKES_STRONGER[option.skill.strongerIf.makes] : [];
+  const total: Weighed = { ...option, now: 0, later: 0, again: 0, comboPart: 0, puts: [], left: fighterOf(after, actor.id).mana };
 
-/**
- * The creature's best move against this enemy: the attack worth the most, once its cost is counted.
- *
- * What a point of mana is worth to a creature is what its own best attack makes of one: how much stronger that
- * attack is than the plain attack, for each point it costs. An attack is then worth its strength, and the mana the
- * creature would hold afterwards. So a skill that costs little wins over a slightly stronger one that costs much,
- * and a nearly full bar is spent and not wasted.
- *
- * It rests when the attack it wants most is one it cannot pay for yet, and saving up is worth more than anything it
- * could do now. If one of its skills gives at least as much mana as resting would, it uses that instead.
- *
- * When two are worth the same the stronger is used, then the one listed first on the creature. The plain attack
- * comes last. Returns nothing when no attack can reach the enemy.
- */
-function attackOn(seen: Seen, enemyId: string): Move | null {
-  const { actor, rules, settings } = seen;
-  const { mana } = rules.settings;
-  const costs = new Map(actor.skills.map((skill) => [skill.id, costOf(skill, rules.settings)]));
-  const costOfThis = (skill: BattleSkill) => costs.get(skill.id) ?? 0;
-  const enemy = fighterOf(seen.battle, enemyId);
-  const payable = new Map(seen.options.map((option) => [option.skill.id, option]));
-
-  // Every attack that would land on this enemy, the ones it cannot pay for yet included.
-  const attacks = [...actor.skills.map(({ id }) => skillInForce(actor, id, rules)), skillInForce(actor, PLAIN_ATTACK_ID, rules)]
-    .filter((skill) => skill.target === "allEnemies" || (skill.target === "oneEnemy" && seen.choosable.includes(enemyId)))
-    .map((skill) => {
-      // A combo that would work on this enemy counts. Both creatures' effects are on the screen for everyone.
-      const onEnemy = { actorId: actor.id, skill, landsOnId: enemyId, chosenId: enemyId };
-      const share = Math.max(...skill.effects.map((effect) => (EFFECT_GROUPS[effect.effect] === "damage" ? comboShare(seen.battle, { ...onEnemy, effect }) : 0)));
-      // One that hits every enemy is worth its strength on each of them. A burn or a poison that is still on the enemy
-      // would only be renewed, so it counts for nothing.
-      const reached = skill.target === "allEnemies" ? living(seen.battle, enemy.side).length : 1;
-      const lands = skill.effects.filter((effect) => effect.effect !== "damageOverTime" || !effectOn(enemy, effect.kind ?? effect.effect));
-      const plainPower = settings.attackPower(lands) * reached;
-      return { skill, plainPower, power: plainPower * (1 + share), cost: costOfThis(skill) };
-    })
-    .filter((attack) => attack.power > 0);
-  if (attacks.length === 0) return null;
-
-  const free = Math.max(0, ...attacks.filter((attack) => attack.cost === 0).map((attack) => attack.plainPower));
-  const worthOfMana = Math.max(0, ...attacks.filter(({ cost }) => cost > 0).map(({ plainPower, cost }) => (plainPower - free) / cost));
-  const nextTurn = actor.manaGain ?? mana.eachTurn;
-  const holding = (left: number) => worthOfMana * Math.min(mana.full, left + nextTurn);
-  const worthOf = ({ skill, power, cost }: (typeof attacks)[number]) =>
-    power + holding(Math.min(mana.full, actor.mana - cost + manaForUser(skill)));
-  const better = (best: (typeof attacks)[number], attack: (typeof attacks)[number]) => {
-    const more = worthOf(attack) - worthOf(best);
-    return more > 0 || (more === 0 && attack.power > best.power) ? attack : best;
-  };
-
-  const now = attacks.filter((attack) => payable.has(attack.skill.id));
-  const wanted = attacks.reduce(better);
-  const best = now.length > 0 ? now.reduce(better) : null;
-  const restGives = Math.min(mana.rest, mana.full - actor.mana);
-  if (!payable.has(wanted.skill.id) && restGives > 0 && (best === null || holding(actor.mana + restGives) > worthOf(best))) {
-    return gainManaBySkill(seen, costOfThis, restGives) ?? { skillId: REST_ID };
+  for (const event of events) {
+    switch (event.type) {
+      case "damage": {
+        const { now, later } = hitWorth(seen, before, event);
+        total.now += now;
+        total.later += later;
+        total.again += later;
+        if (covered.includes("strike")) total.comboPart += later;
+        break;
+      }
+      case "heal": {
+        const worth = helpWorth(seen, event.targetId, event.amount);
+        total.now += worth;
+        // By then it may not be needed any more.
+        total.later += worth / 2;
+        total.again += worth / 2;
+        if (covered.includes("heal")) total.comboPart += worth / 2;
+        break;
+      }
+      case "manaGained": {
+        // Its own mana is counted by what it can do with it, in `planner`.
+        if (event.targetId === actor.id) break;
+        const worth = event.amount * EXPECT.manaForFriend;
+        total.now += worth;
+        total.later += worth;
+        total.again += worth;
+        break;
+      }
+      case "effectApplied":
+      case "effectRefreshed": {
+        const { targetId, effect: kind, size, turns } = event;
+        const had = effectOn(fighterOf(before, targetId), kind);
+        const gained = Math.max(0, effectWorth(seen, targetId, { kind, size, turnsLeft: turns }) - (had ? effectWorth(seen, targetId, had) : 0));
+        total.now += gained;
+        total.later += gained;
+        if (covered.includes(kind)) total.comboPart += gained;
+        if (event.type === "effectApplied") total.puts.push({ kind, onId: targetId });
+        break;
+      }
+      case "effectRemoved": {
+        const had = event.reason === "cleansed" ? effectOn(fighterOf(before, event.targetId), event.effect) : undefined;
+        if (had) total.now += effectWorth(seen, event.targetId, had) * seen.cares.help;
+        break;
+      }
+    }
   }
-  return best && moveWith(payable.get(best.skill.id)!, enemyId);
+  if (seen.notices.friends) total.now += setUpForFriends(seen, total.puts);
+  return total;
 }
 
-/** The mana a skill gives to each creature it gives any. */
-const manaIn = (skill: BattleSkill): number =>
-  skill.effects.reduce((total, effect) => (effect.effect === "mana" ? total + effect.strength : total), 0);
+const shareOf = (fighter: Fighter, amount: number) => amount / fighter.stats.health;
+
+/** What one hit on an enemy is worth. */
+function hitWorth(seen: Seen, before: Battle, hit: Extract<BattleEvent, { type: "damage" }>): { now: number; later: number } {
+  const { cares, notices } = seen;
+  const enemy = fighterOf(before, hit.targetId);
+  const liking = cares.hurt * likingOf(seen, enemy);
+  const whole = shareOf(enemy, Math.min(hit.amount, enemy.stats.health)) * liking;
+  // Somebody who does not notice how little Health is left counts the whole hit.
+  if (!notices.finishing) return { now: whole, later: whole };
+  const finishing = hit.defeated ? (EXPECT.finishing + (enemy.id === seen.nextEnemyId ? EXPECT.finishingInTime : 0)) * cares.finish : 0;
+  return { now: shareOf(enemy, hit.healthLost + hit.absorbed * EXPECT.shieldTaken) * liking + finishing, later: whole };
+}
+
+/** How gladly it aims at this enemy: its style's favourite, and for a team player the one that is already hurt. */
+function likingOf({ favouriteId, notices }: Seen, enemy: Fighter): number {
+  const hurt = 1 - enemy.health / enemy.stats.health;
+  return 1 + (enemy.id === favouriteId ? EXPECT.favourite : 0) + (notices.friends ? EXPECT.together * hurt : 0);
+}
+
+/** An ordinary hit on this creature, in points of Health. */
+const ordinaryHit = (fighter: Fighter) => (EXPECT.ordinaryStrength * plainStats.attack) / fighter.stats.defense;
+
+/** True when the enemies that move before this friend does could defeat it. */
+const inDanger = ({ enemyTurnsBefore }: Seen, friend: Fighter) =>
+  friend.health <= ordinaryHit(friend) * Math.max(1, enemyTurnsBefore.get(friend.id) ?? 1);
+
+/** How badly a friend needs help: more when it is hurt, and most when it may fall before it moves again. */
+function needOf(seen: Seen, friend: Fighter): number {
+  if (!seen.notices.friends && friend.id !== seen.actor.id) return 0.8;
+  return 0.5 + 0.8 * (1 - friend.health / friend.stats.health) + (inDanger(seen, friend) ? 0.4 : 0);
+}
+
+/** What giving a friend this much Health, or keeping it from losing it, is worth. */
+function helpWorth(seen: Seen, friendId: string, health: number): number {
+  const friend = fighterOf(seen.battle, friendId);
+  return shareOf(friend, health) * needOf(seen, friend) * seen.cares.help;
+}
+
+/** What an effect is worth: one that helps a friend for that friend, and one that harms somebody by how much it harms. */
+function effectWorth(seen: Seen, onId: string, { kind, size, turnsLeft }: Pick<ActiveEffect, "kind" | "size" | "turnsLeft">): number {
+  const { actor, battle, cares } = seen;
+  const on = fighterOf(battle, onId);
+  const friends = living(battle, actor.side);
+  const isFriend = on.side === actor.side;
+  const liking = isFriend ? 1 : likingOf(seen, on);
+  const percentOfTurns = (size / 100) * EXPECT.oneTurn * Math.min(turnsLeft ?? 1, EXPECT.turnsCounted);
+  if (DAMAGE_OVER_TIME_KINDS.includes(kind)) {
+    const all = size * (turnsLeft ?? 1) * EXPECT.overTime;
+    return shareOf(on, seen.notices.finishing ? Math.min(all, on.health) : all) * (isFriend ? 1 : cares.hurt) * liking;
+  }
+  switch (kind) {
+    case "stun":
+      return (EXPECT.oneTurn + EXPECT.oneTurnForEachMana * on.mana) * (isFriend ? 1 : cares.hinder) * liking;
+    case "speedDown":
+      return percentOfTurns * (isFriend ? 1 : cares.hinder) * liking;
+    case "speedUp":
+      return percentOfTurns * cares.hinder;
+    case "empower":
+      return percentOfTurns * cares.hurt;
+    case "expose":
+      // Everybody on the side hits harder.
+      return percentOfTurns * (isFriend ? 1 : cares.hurt * friends.length) * liking;
+    case "shield":
+      // It is worth no more than what the enemies are likely to hit it for.
+      return helpWorth(seen, onId, Math.min(size, 2 * ordinaryHit(on)) * EXPECT.overTime);
+    case "recovery":
+      return helpWorth(seen, onId, Math.min(size * (turnsLeft ?? 1), on.stats.health - on.health + ordinaryHit(on)) * EXPECT.overTime);
+    case "provoke": {
+      // Worth it for a creature that can take the hits better than the friend who needs help most.
+      const others = friends.filter((friend) => friend.id !== onId);
+      const need = seen.notices.friends ? Math.max(0, ...others.map((friend) => needOf(seen, friend))) : 0.5;
+      return others.length === 0 ? 0 : 0.2 * need * (on.health / on.stats.health) * cares.help;
+    }
+    case "invisible":
+      return (inDanger(seen, on) ? 0.35 : 0.12) * cares.help;
+    default:
+      return 0;
+  }
+}
+
+/** True when one of these new effects is what a combo of this creature waits for (7.2). */
+const setsOff = ({ battle }: Seen, puts: Weighed["puts"], owner: Fighter, combo: NonNullable<BattleSkill["strongerIf"]>) =>
+  puts.some(({ kind, onId }) => kind === combo.has && (combo.who === "self" ? onId === owner.id : fighterOf(battle, onId).side !== owner.side));
+
+/** What these effects are worth because a friend's hit waits for them. A creature knows the skills of its own side. */
+function setUpForFriends(seen: Seen, puts: Weighed["puts"]): number {
+  const { actor, battle, cares, rules } = seen;
+  let worth = 0;
+  for (const friend of living(battle, actor.side)) {
+    if (friend.id === actor.id) continue;
+    for (const skill of friend.skills) {
+      const combo = skill.strongerIf;
+      if (combo?.makes !== "hit" || costOf(skill, rules.settings) > friend.mana + rules.settings.mana.eachTurn) continue;
+      if (!setsOff(seen, puts, friend, combo)) continue;
+      const strength = skillInForce(friend, skill.id, rules).effects.reduce((sum, effect) => sum + hitStrength(effect), 0);
+      worth = Math.max(worth, (strength / plainStats.health) * (combo.byPercent / 100) * 0.5 * cares.hurt);
+    }
+  }
+  return worth;
+}
+
+const hitStrength = (effect: SkillEffect): number =>
+  effect.effect === "strike" || effect.effect === "sweep" || effect.effect === "flurry" ? effect.strength : 0;
+
+/**
+ * Looks at the creature's own next turns: what is the most it could still do with this much mana left? The turns past
+ * the last one it plans for are counted by the mana it would still hold.
+ */
+function planner(seen: Seen, weighed: readonly Weighed[], turnsAhead: number) {
+  const { actor, rules, notices } = seen;
+  const { mana } = rules.settings;
+  const gain = actor.manaGain ?? mana.eachTurn;
+  // Of one skill, only its best target counts.
+  const skills = [...new Set(weighed.map((option) => option.skill.id))].map((id) =>
+    weighed.filter((option) => option.skill.id === id).reduce((best, option) => (option.later > best.later ? option : best)),
+  );
+  const free = Math.max(0, ...skills.filter(({ cost }) => cost === 0).map(({ later }) => later));
+  const aManaIsWorth = Math.max(0, ...skills.filter(({ cost }) => cost > 0).map(({ later, cost }) => (later - free) / cost));
+
+  /** How much more a skill does because of what the first move put on somebody. */
+  const setUpBy = (first: Weighed | null, { skill, comboPart }: Weighed): number =>
+    first && skill.strongerIf && notices.strength && setsOff(seen, first.puts, actor, skill.strongerIf) ? (comboPart * skill.strongerIf.byPercent) / 100 : 0;
+  const from = (held: number, first: Weighed | null, last: Weighed | null, turns: number): number => {
+    if (turns === 0) return aManaIsWorth * held;
+    const now = Math.min(mana.full, held + gain);
+    let most = EXPECT.nextTurn * from(Math.min(mana.full, now + mana.rest), first, null, turns - 1);
+    for (const option of skills) {
+      if (option.cost > now) continue;
+      const worth = (last?.skill.id === option.skill.id ? option.again : option.later) + setUpBy(first, option);
+      const after = Math.min(mana.full, now - option.cost + givesItself(option.skill));
+      most = Math.max(most, worth + EXPECT.nextTurn * from(after, first, option, turns - 1));
+    }
+    return most;
+  };
+  return (left: number, first: Weighed | null) => EXPECT.nextTurn * from(left, first, first, turnsAhead);
+}
 
 /** The mana a skill gives the creature using it. One aimed at its friends gives it none (7.3). */
-const manaForUser = (skill: BattleSkill): number => (skill.target === "oneAlly" || skill.target === "allAllies" ? 0 : manaIn(skill));
-
-/**
- * A skill that does what Rest does and more: after its cost it leaves the creature, or its friends with room on their
- * bars, at least as much better off as Rest would. A friend it chooses is the one holding the least mana.
- */
-function gainManaBySkill({ battle, actor, options, rules }: Seen, costOfThis: (skill: BattleSkill) => number, restGives: number): Move | null {
-  const own = options.find((option) => option.targets === null && manaForUser(option.skill) - costOfThis(option.skill) >= restGives);
-  if (own) return { skillId: own.skill.id };
-  const friends = living(battle, actor.side).filter((ally) => ally.id !== actor.id);
-  if (friends.length === 0) return null;
-  const neediest = lowest(friends, (friend) => friend.mana);
-  const received = ({ skill }: Option, friend: Fighter) => Math.min(rules.settings.mana.full - friend.mana, manaIn(skill));
-  const gift = options.find((option) => {
-    if (option.skill.target !== "oneAlly" && option.skill.target !== "allAllies") return false;
-    const to = option.skill.target === "allAllies" ? friends : [neediest];
-    return to.reduce((total, friend) => total + received(option, friend), 0) - costOfThis(option.skill) >= restGives;
-  });
-  return gift ? moveWith(gift, neediest.id) : null;
-}
-
-/**
- * Of the skills that fit, the one with the effect that comes first in the list.
- * When two tie, the one listed first on the creature.
- */
-function firstReachedFor(
-  options: readonly Option[],
-  fits: (effect: SkillEffect) => boolean,
-  order: readonly EffectName[],
-): Option {
-  const place = (option: Option) =>
-    Math.min(
-      ...option.skill.effects.filter(fits).map((effect) => {
-        const index = order.indexOf(effect.effect);
-        return index === -1 ? order.length : index;
-      }),
-    );
-  return lowest(options, place);
-}
-
-/** The move that uses this skill on this creature. A skill that takes no chosen target is used as it is. */
-function moveWith(option: Option, targetId: string): Move {
-  return option.targets === null ? { skillId: option.skill.id } : { skillId: option.skill.id, targetId };
-}
-
-/** The item with the lowest score. When two tie, the one that comes first, so the answer never depends on luck. */
-function lowest<T>(items: readonly T[], score: (item: T) => number): T {
-  return items.reduce((best, item) => (score(item) < score(best) ? item : best));
-}
+const givesItself = (skill: BattleSkill): number =>
+  skill.target === "oneAlly" || skill.target === "allAllies" ? 0 : skill.effects.reduce((sum, effect) => sum + (effect.effect === "mana" ? effect.strength : 0), 0);
