@@ -66,7 +66,7 @@ The AI may do anything inside the limits. The limits are public, so all four can
 | How strong a skill of each level may be | Set from the practice world | To do |
 | How strong a hidden combination may be, and how many there are | Set from fights played by the computer | To do |
 | How far the boss is from the start, and how many fights a day of walking gives | Close to the practice world | To do |
-| The boss itself | The public boss limits | #357 |
+| The boss itself | The public boss limits, and the fights the computer plays against it | `docs/design/battle.md` section 3.5 |
 
 The row about a full team replaces the 60 to 70 in 100 that #362 used, because the family agreed on 90 later.
 

@@ -2,6 +2,7 @@ import lockedRegion from "../content/regions/locked-region.json";
 import region1 from "../content/regions/region-1.json";
 import region2 from "../content/regions/region-2.json";
 import { BODY_PARTS, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
 import type { EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { PLACEHOLDER_BOSS } from "../packages/game-rules/src/placeholders/placeholder-boss.ts";
 import { TEST_CLASSES } from "./test.classes";
@@ -64,7 +65,22 @@ const regions = [region1, region2, lockedRegion].map((region) => ({
   }),
 }));
 
-const boss = { ...PLACEHOLDER_BOSS, id: BOSS_REF };
+/** A sealed boss is held to the real limits. The placeholder boss fits them with EX helpers and a weaker skill of its own. */
+const boss: BossEncounter = {
+  ...PLACEHOLDER_BOSS,
+  id: BOSS_REF,
+  exValue: 8,
+  creatures: PLACEHOLDER_BOSS.creatures.map((creature) =>
+    creature.role === "boss"
+      ? creature
+      : { ...creature, genes: Object.fromEntries(BODY_PARTS.map((part) => [part, { ...creature.genes[part], ex: true }])) as Creature["genes"] },
+  ),
+  ownSkills: PLACEHOLDER_BOSS.ownSkills.map((skill) => ({
+    ...skill,
+    effects: [{ effect: "sweep", strength: 15 }],
+    exEffects: [{ effect: "sweep", strength: 18 }],
+  })),
+};
 
 /** Every class id is public, and every other made-up word is secret. */
 const secretly = <T>(content: T): T =>

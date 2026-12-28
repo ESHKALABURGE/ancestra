@@ -119,6 +119,8 @@ Each wild creature in an encounter table has one **style**. The style says what 
 | **Erratic** | Has no smart choice. It is always random, whatever the sharpness. |
 
 - If a style's smart choice is not possible on a turn (no such skill, no such target), the creature falls back to the Hunter choice.
+- **Which attack:** when it attacks, it uses its strongest ready skill on that enemy. The hits, burn and poison written on the skill all count, a burn or a poison with everything it does over its turns.
+- **Which help:** a Guardian helps any ally that has lost Health, the one with the smallest share left first. With more than one way to help it picks Heal, then Shield, then Recovery. A Disruptor picks Stun, then Speed down.
 - A style changes only which skill and target are picked. It never gives a creature anything its genes do not.
 - The styles above assume skills can be told apart as "hurts an enemy", "helps an ally" and "changes turn order". That labelling is part of the menu of skill effects (#22, Justin and Jason).
 - More styles can be added later as data.
@@ -202,10 +204,38 @@ None of the four should know a boss before fighting it, Justin included. So no p
 **Who writes it.**
 
 - An AI writes the boss and its escorts in one separate session, run once before launch. No AI runs inside the game.
-- It works inside **public limits** that Justin writes in the repo: how strong the group may be in total, how many escorts it has, which styles and sharpness are allowed, and which effects its skills may use.
+- It works inside the **public limits** below, which are the same for every boss and say nothing about any one of them.
 - Anything unusual a boss does is built from the menu of skill effects (#22). New battle code cannot be secret in the repo, so a boss never needs any.
 - The escorts' rare genes are written in the same session, inside the limits Jason sets for a rare gene (#136).
 - The session saves only the sealed file, and says only whether the automatic check passed.
+
+**The public limits** (#357). The numbers are in `packages/game-rules/src/encounter/boss-limits.ts`, and the automatic check holds every sealed boss to them.
+
+| What | Limit |
+|---|---|
+| Creatures | The boss and exactly two escorts |
+| Strength of the whole group | 35 to 45 points |
+| Styles | Any of the four in section 2.3 |
+| Sharpness | 0.5 to 0.8 |
+| Effects on the boss's own skills | Any from the menu in section 7.1 |
+| Numbers on the boss's own skills | Never bigger than the biggest a player's skill has for the same effect |
+| EX a win gives | 8, like any wild win in region 2 |
+| Capture modifier | 0 |
+
+How the points are counted, over all fifteen genes of the group:
+
+- A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
+- One of the boss's own skills is 9 points.
+- The practice boss has 35.
+
+**The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
+
+- **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
+- **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
+- **How it is played.** On every turn the computer tries each move once and takes the one that leaves its side best off. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten 34 times in 100.
+- **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
+- If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
+- Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
 
 **Where it is kept.**
 
@@ -228,7 +258,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 - **Peeking.** Possible only on purpose, for whoever holds the key or ran the session. Accepted.
 - **Reading it from the browser.** Closed by `D-75`.
 - **Telling the others after the first fight.** Allowed, as with any discovered skill.
-- **A boss that is far too strong or too weak.** Held by the strength limit, and replaced if it is broken.
+- **A boss that is far too strong or too weak.** Held by the public limits and by the fights the computer plays, and replaced if it is broken.
 - **Padding, double counting, judgement calls:** none. The one human step, approving the pull request, relies on the automatic check.
 - **Is it more than version 1 needs.** No new game feature. It needs a small sealing tool and a check.
 
@@ -298,7 +328,7 @@ The EX version of a skill is discovered separately, in the same two ways.
 - **Kristian:** each player has a saved list of discovered parts. That is new saved data, so it goes through the shared data shapes (#33).
 - **The server never sends a hidden card to the browser.** It sends "?" in its place, so the text cannot be read out of the page.
 - **Jasper:** how a "?" card looks, in a fight and in the collection.
-- **Jason:** whether any parts are known to everyone from the start, beyond each player's starter.
+- **Nobody knows any skill from the start,** beyond those of their own first creature.
 
 ### 5.5 Checked for abuse
 
@@ -376,7 +406,7 @@ A skill has:
 
   The EX version has the same combo.
 
-**Stand-in until #24 is settled** (built to Jason's open pull request 259): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. Both are Jason's to decide. The waits are settings.
+**Waits and the plain attack** (Jason's, `docs/design/creatures.md` sections 4.2 and 4.3, #24): after a skill is used it waits a number of the creature's own turns before it can be used again. Every creature also has a plain attack on one enemy that is always ready, so it can always move. The waits are settings.
 
 ### 7.3 Rules the battle system applies
 

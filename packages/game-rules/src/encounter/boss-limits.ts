@@ -8,7 +8,11 @@
 // `checkBossEncounter` is that check. It prints nothing: it hands back whether the entry passes and, if not,
 // why in plain words. Whoever runs it on a sealed boss says only whether it passed.
 //
-// EVERY NUMBER IN `STARTING_BOSS_LIMITS` IS A STAND-IN for Justin to set. None of them is a decision.
+// The numbers were set in #357, by letting the computer play boss fights with the real classes.
+//
+// Fitting them is not enough to be a good fight. How well three creatures work together matters more than their
+// points, so battle.md 3.5 also asks for played fights: a good team has to win about 1 in 3. Whatever writes the
+// boss does that. It is not done here, because this check also runs on the server.
 //
 // How "strong" is measured. The game has no creature levels (D-25), so strength is counted from numbers it
 // already has, in TIER POINTS:
@@ -17,7 +21,7 @@
 // - a gene that is EX adds `exGenePoints` more;
 // - a gene that carries one of the boss's own skills adds `ownSkillPoints` in place of a tier, because the
 //   tier of an own skill is written by whoever wrote the boss and so measures nothing.
-// The total may not pass `mostGroupStrength`.
+// The total has to be from `leastGroupStrength` to `mostGroupStrength`.
 //
 // The boss's own skills are the one part of the group that is not made of skills Jason wrote, so tier points
 // alone would let one hide any number. Each number on an own skill (a strength, a number of turns, a number of
@@ -42,7 +46,8 @@ export interface BossLimits {
   /** The lowest and the highest sharpness the group may have, each from 0 to 1 (battle.md 2.1). */
   leastSharpness: number;
   mostSharpness: number;
-  /** The most the whole group may be worth, in tier points. See the top of this file for how they are counted. */
+  /** The least and the most the whole group may be worth, in tier points. The top of this file says how they are counted. */
+  leastGroupStrength: number;
   mostGroupStrength: number;
   /** The tier points an EX gene adds on top of its skill's tier. */
   exGenePoints: number;
@@ -56,47 +61,43 @@ export interface BossLimits {
    */
   ownSkillNumberTimes: number;
   /**
-   * The most EX a win against the boss may give (docs/design/breeding-ex.md section 2.2). Not one of the four
-   * limits battle.md 3.5 names: it is here because the entry carries the number and nobody reads a sealed entry.
+   * The least and the most EX a win against the boss may give (docs/design/breeding-ex.md section 2.2). It is here
+   * because the entry carries the number and nobody reads a sealed entry.
    */
+  leastExValue: number;
   mostExValue: number;
   /**
    * The lowest and the highest capture modifier the escorts may have (docs/design/capture.md section 2).
-   * Here for the same reason as `mostExValue`.
+   * Here for the same reason as the EX value.
    */
   leastCaptureModifier: number;
   mostCaptureModifier: number;
 }
 
-/**
- * STAND-IN, every number: Justin sets the real limits before the boss is written (battle.md 3.5). These are
- * only somewhere to start, and each says where it came from.
- */
+/** The limits a real boss has to fit. docs/design/battle.md section 3.5 says them in plain words. */
 export const STARTING_BOSS_LIMITS: BossLimits = {
-  // STAND-IN. At least one escort, because the escorts are how players get boss genes (3.2). At most two,
-  // which is all the room three creatures a side leaves.
-  fewestEscorts: 1,
+  // Always three creatures. With one escort, even all rare and all EX, a good team wins about 94 in 100.
+  fewestEscorts: MOST_WILD_CREATURES - 1,
   mostEscorts: MOST_WILD_CREATURES - 1,
-  // STAND-IN. Every launch style.
   allowedStyles: WILD_STYLES,
-  // STAND-IN. A boss makes its smart choice at least half the time.
+  // It makes its smart choice from half the time to four times in five.
   leastSharpness: 0.5,
-  mostSharpness: 1,
-  // STAND-IN. Three creatures with every gene worth 4 points: 3 creatures x 5 genes x 4. On the made-up
-  // placeholder skills, whose tiers go from 1 to 3, that is every gene at the top tier and EX. Jason's real
-  // tiers are not settled (#136), so this number means nothing until they are.
-  mostGroupStrength: 60,
-  // STAND-IN. An EX gene counts one tier higher.
+  mostSharpness: 0.8,
+  // The practice boss is worth 35. Below that nearly every group is too easy. At 45 the hardest ones
+  // found, without own skills, are still beaten 1 time in 5, so a boss needs no more.
+  leastGroupStrength: 35,
+  mostGroupStrength: 45,
   exGenePoints: 1,
-  // STAND-IN. An own skill counts as much as a top placeholder tier that is also EX.
-  ownSkillPoints: 4,
-  // STAND-IN. The whole menu.
+  // As much as three rare skills. That is about what one is worth in a fight when its numbers are as big as allowed.
+  ownSkillPoints: 9,
+  // The whole menu.
   allowedOwnSkillEffects: Object.keys(EFFECT_GROUPS) as EffectName[],
-  // STAND-IN. An own skill may be up to twice as strong as the strongest player skill with the same effect.
-  ownSkillNumberTimes: 2,
-  // STAND-IN. Twice the starting region's EX value of 5 (packages/game-rules/src/ex/ex-progress.ts).
-  mostExValue: 10,
-  // STAND-IN. Neutral: version 1 uses the capture modifier only to make the starting maps easier (capture.md 2).
+  // Never a bigger number than a player's skill has. What makes it special is what it combines.
+  ownSkillNumberTimes: 1,
+  // The same as any wild win in region 2, where the boss stands (battle.md 3.3).
+  leastExValue: 8,
+  mostExValue: 8,
+  // Version 1 uses the capture modifier only to make the starting maps easier (capture.md 2).
   leastCaptureModifier: 0,
   mostCaptureModifier: 0,
 };
@@ -177,9 +178,9 @@ export function bossLimitProblems(
 
   // How strong the group may be in total.
   const strength = bossGroupStrength(boss, classes, limits);
-  if (strength > limits.mostGroupStrength) {
+  if (strength < limits.leastGroupStrength || strength > limits.mostGroupStrength) {
     problems.push(
-      `The group is worth ${strength} tier points. A boss group may be worth ${limits.mostGroupStrength} at most. ` +
+      `The group is worth ${strength} tier points. A boss group's worth ${range(limits.leastGroupStrength, limits.mostGroupStrength)}. ` +
         `Every gene counts its skill's tier, ${limits.exGenePoints} more when it is EX, ` +
         `and ${limits.ownSkillPoints} in place of the tier for one of the boss's own skills.`,
     );
@@ -228,8 +229,8 @@ export function bossLimitProblems(
   }
 
   // What the entry gives, which nobody reads either.
-  if (boss.exValue > limits.mostExValue) {
-    problems.push(`The EX value is ${boss.exValue}. A win against a boss may give ${limits.mostExValue} at most.`);
+  if (boss.exValue < limits.leastExValue || boss.exValue > limits.mostExValue) {
+    problems.push(`The EX value is ${boss.exValue}. A boss's EX value ${range(limits.leastExValue, limits.mostExValue)}.`);
   }
   if (boss.captureModifier < limits.leastCaptureModifier || boss.captureModifier > limits.mostCaptureModifier) {
     problems.push(
@@ -276,9 +277,12 @@ function checkLimits(limits: BossLimits): void {
   if (!(limits.leastSharpness >= 0 && limits.leastSharpness <= limits.mostSharpness && limits.mostSharpness <= 1)) {
     throw new Error("The sharpness limits must be from 0 to 1, the least no more than the most.");
   }
-  const amounts = [limits.mostGroupStrength, limits.exGenePoints, limits.ownSkillPoints, limits.ownSkillNumberTimes, limits.mostExValue];
+  const amounts = [limits.leastGroupStrength, limits.leastExValue, limits.exGenePoints, limits.ownSkillPoints, limits.ownSkillNumberTimes];
   if (amounts.some((amount) => !(amount >= 0 && Number.isFinite(amount)))) {
     throw new Error("The strength, EX and own-skill limits must each be a number of 0 or more.");
+  }
+  if (!(limits.leastGroupStrength <= limits.mostGroupStrength && limits.leastExValue <= limits.mostExValue)) {
+    throw new Error("The strength and EX limits must be numbers, the least no more than the most.");
   }
   if (limits.allowedOwnSkillEffects.some((effect) => !Object.hasOwn(EFFECT_GROUPS, effect))) {
     throw new Error("The boss limits may allow only effects that are on the menu.");
