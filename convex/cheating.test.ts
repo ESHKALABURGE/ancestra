@@ -32,7 +32,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "auth.signOut": ["refreshToken"],
   "auth.signUpWithUsernamePassword": ["password", "username"],
 
-  "battles.move": ["skillId", "targetId"],
+  "battles.move": ["seen", "skillId", "targetId"],
   "battles.start": [],
   "battles.view": ["encounterId", "sinceEvent"],
   "bossTile.fight": [],
@@ -81,7 +81,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "fights.fight": [],
   "fights.runAway": [],
   "matches.forfeit": [],
-  "matches.move": ["skillId", "targetId"],
+  "matches.move": ["seen", "skillId", "targetId"],
   "matches.start": [],
   "matches.view": ["matchId", "sinceEvent"],
   "objections.object": ["entryId", "reason"],

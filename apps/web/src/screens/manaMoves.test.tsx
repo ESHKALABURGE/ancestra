@@ -76,7 +76,8 @@ describe.each(kinds)("in %s", (_, page, move) => {
     (handProps.last as HandProps).onRest!();
     clock.mockRestore();
     await vi.waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent.mock.calls).toEqual([[move, { skillId: "rest" }]]);
+    // With how much of the fight was seen, so that it can only count for this turn.
+    expect(sent.mock.calls).toEqual([[move, { skillId: "rest", seen: matchGoing().eventCount }]]);
   });
 
   test("nothing on the screen speaks of waiting turns or cooldowns", () => {

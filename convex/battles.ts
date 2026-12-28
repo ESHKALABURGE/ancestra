@@ -127,6 +127,15 @@ const MOST_WILD_MOVES_IN_A_ROW = 1000;
 const NOT_IN_A_FIGHT = "You are not in a fight.";
 const NOT_STARTED = "This fight has not started yet.";
 const FIGHT_OVER = "That fight is over.";
+const TURN_OVER = "That turn is over already. Choose again.";
+/**
+ * Refuses a move that was chosen for an earlier turn. `seen` is how many events the screen knew when the player chose.
+ * Without it a move that was sent late over a bad line, or from a second tab, would be played for the next turn.
+ * A page from before this was asked sends nothing, and its moves count as they did.
+ */
+export function mustBeThisTurn(seen: number | undefined, events: readonly BattleEvent[]) {
+  if (seen !== undefined && seen !== events.length) throw new ConvexError(TURN_OVER);
+}
 const NOT_YOUR_TURN = "It is not your creature's turn.";
 const NOT_ITS_SKILL = "Your creature does not have that skill.";
 const NOT_ENOUGH_MANA = "Your creature does not have enough mana for that skill.";
@@ -430,10 +439,10 @@ export function moveRefusal(battle: Battle, rules: BattleRules, actor: Fighter, 
  * Returns what happened.
  */
 export const move = mutation({
-  args: { skillId: v.string(), targetId: v.optional(v.string()) },
+  args: { skillId: v.string(), targetId: v.optional(v.string()), seen: v.optional(v.number()) },
   handler: async (
     ctx,
-    { skillId, targetId },
+    { skillId, targetId, seen: sawEvents },
   ): Promise<{
     encounterId: Id<"encounters">;
     /** The number of the first event below, counting every event of the fight from 0. */
@@ -460,6 +469,8 @@ export const move = mutation({
     const actor = battle.fighters.find((fighter) => fighter.id === battle.actorId);
     if (battle.winner !== null || !actor) throw new ConvexError(FIGHT_OVER);
     if (actor.side !== PLAYER_SIDE) throw new ConvexError(NOT_YOUR_TURN);
+    const before = eventsIn(saved);
+    mustBeThisTurn(sawEvents, before);
 
     const rules = rulesForFight(fight);
     const chosen: Move = targetId === undefined ? { skillId } : { skillId, targetId };
@@ -467,7 +478,6 @@ export const move = mutation({
     if (refusal) throw new ConvexError(refusal);
 
     const random = fightRandom(fight.seed, saved.randomDraws);
-    const before = eventsIn(saved);
     let played: Played;
     try {
       const result = playMove(battle, chosen, rules, random.next);

@@ -614,7 +614,7 @@ export function BattleScreen({
     setWaiting(null);
     setPointedAt(null);
     setInspectedId(null);
-    send(() => playMove(targetId === undefined ? { skillId } : { skillId, targetId }));
+    send(() => playMove({ skillId, seen: eventCount, ...(targetId === undefined ? {} : { targetId }) }));
   };
   const press = (move: MoveToShow) => {
     if (!turn) return;
