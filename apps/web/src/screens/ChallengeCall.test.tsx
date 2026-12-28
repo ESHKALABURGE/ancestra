@@ -24,7 +24,7 @@ import {
   read,
   SECOND,
 } from "./pvpTestKit";
-import { fixture, no, running, tournament } from "./tournamentTestKit";
+import { finished, fixture, no, running, tournament } from "./tournamentTestKit";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
@@ -139,6 +139,11 @@ describe("the call of the tournament", () => {
     expect(read(shows(calls(running({ fixtures: [fixture(0, ADA, BEA)] }))))).toContain("The tournament has begun");
     expect(read(shows(calls(running({ fixtures: [fixture(6, ADA, BEA, { stage: "final" })] }))))).toContain("You are in the final");
     expect(shows(calls(running({ fixtures: [fixture(0, BEA, CAL)] })))).toBe("");
+    // Who won is told to those who were not in the final.
+    const over = finished({ champion: BEA });
+    const final = (one: typeof ADA, two: typeof ADA) => ({ ...over, you: { ...over.you, entered: true }, fixtures: [fixture(3, one, two, { stage: "final" })] });
+    expect(read(shows(calls(final(BEA, CAL))))).toContain("Bea won the tournament");
+    expect(shows(calls(final(ADA, BEA)))).toBe("");
   });
 
   test("an offer comes first, because it does not wait as long", () => {

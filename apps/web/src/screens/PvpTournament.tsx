@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
@@ -35,6 +35,7 @@ import {
 } from "./tournamentWords";
 import { useSending } from "./useSending";
 import { useSettled } from "./useSettled";
+import { useTournamentCheck } from "./useTournamentCheck";
 
 // The tournament (cards #133, #134, #176, docs/design/pvp.md section 3, screen 10), on the PvP sheet.
 //
@@ -47,14 +48,6 @@ import { useSettled } from "./useSettled";
 //
 // The server cannot save anything when a match ends, so it asks the screen to call `tournaments.check` when
 // something is due: that adds the final and names the champion.
-
-/**
- * What the screen owes the server a `check` for, or null when nothing is due. It is the same text for as long
- * as the same thing is due, so the screen asks once for each step and not again and again.
- */
-export function checkDue(view: Pick<Tournament, "tournamentId" | "needsCheck" | "fixtures" | "coinFlips"> | null | undefined): string | null {
-  return view?.needsCheck ? `${view.tournamentId} ${view.fixtures.length} ${view.coinFlips.length}` : null;
-}
 
 type Sending = Pick<ReturnType<typeof useSending>, "sending" | "send">;
 
@@ -368,14 +361,9 @@ export function PvpTournament({ now }: { now: number }) {
   const view = useQuery(api.tournaments.current);
   const opening = useQuery(api.tournaments.opening);
   const past = useQuery(api.tournaments.past);
-  const check = useMutation(api.tournaments.check);
   const { message, sending, send } = useSending();
 
-  const due = checkDue(view);
-  useEffect(() => {
-    // Any player's screen may ask, and a check that finds nothing to do is not a mistake, so nothing is said about it.
-    if (due !== null) void check().catch(() => undefined);
-  }, [due, check]);
+  useTournamentCheck(view);
 
   const active = view?.state === "open" || view?.state === "running";
   return (

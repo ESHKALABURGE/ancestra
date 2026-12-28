@@ -7,12 +7,13 @@ import type { PvpPage } from "./PvpPages";
 import { hasPassed, offerHeadline, versus, type Challenge, type Challenges, type DraftView, type MatchView } from "./pvpWords";
 import type { Tournament } from "./tournamentWords";
 import { useClock } from "./useSending";
+import { useTournamentCheck } from "./useTournamentCheck";
 
 // Tells a player on any page what waits for them in PvP: an offer to answer, and once one is accepted the pick or the
 // turn that is theirs. That is needed because the other player's screen begins the draft and the last pick begins the
 // match, wherever this player is, and a missed pick or three missed turns lose the match (docs/design/pvp.md 1.2, 2.5).
 // The tournament calls too: that one can be joined, that it has begun, and above all that an opponent has pressed Ready,
-// because that only waits a minute (3.3).
+// because that only waits a minute (3.3). At the end it says who won.
 // Everything here is the server's: what is going on, whose turn it is and until when. Only the clock is the browser's.
 
 /** The server's answers the call is made from. Undefined while one has not arrived or was not asked for. */
@@ -56,6 +57,12 @@ function tournamentCall(view: Tournament | null | undefined, now: number): Call 
     if (view.you.entered || !view.you.join.allowed) return null;
     const headline = `${view.openedBy.displayName} opened a tournament`;
     return { ...call, id: `${view.tournamentId}:open`, headline, short: headline, details: `${size} · ${view.entrants.length} of ${view.mostEntrants} joined` };
+  }
+  if (view.state === "finished" && view.champion && view.you.entered) {
+    // The two of the final were there. The others hear how it ended.
+    if (view.fixtures.some(({ stage, yours }) => stage === "final" && yours)) return null;
+    const headline = `${view.champion.displayName} won the tournament`;
+    return { ...call, id: `${view.tournamentId}:won`, headline, short: headline, details: size };
   }
   if (view.state !== "running") return null;
   const toPlay = view.fixtures.filter(({ yours, status }) => yours && status === "notStarted");
@@ -139,6 +146,7 @@ export function ChallengeCall({ quiet = false, fighting = false, on, onView }: {
   const draft = useQuery(api.draft.mine, playing ? {} : "skip");
   const match = useQuery(api.matches.view, playing ? {} : "skip");
   const tournament = useQuery(api.tournaments.current, quiet || fighting || playing ? "skip" : {});
+  useTournamentCheck(tournament);
   const dismissed = dismissedCalls.useIds();
   const now = useClock();
   const call = quiet ? null : callFor({ challenges, draft, match, tournament }, now, on);
