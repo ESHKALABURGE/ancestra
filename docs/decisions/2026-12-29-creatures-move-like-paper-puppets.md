@@ -3,6 +3,7 @@ date: 2026-12-29
 owner: Justin
 status: proposed
 issues: [#507]
+replaces: 2026-12-27-simple-battle-animation.md (only the 1px bob and the part that keeps attack movements out of version 1), once Jasper agrees
 title: Creatures move with their own arms, tail and cloak, without any new drawing
 summary: Creatures breathe, sway, strike, flinch, fall and cheer by moving the pieces that are already painted, like a paper puppet. No picture is added or changed. It goes further than the small bob and shake of 2026-12-27-simple-battle-animation, so it waits for Jasper, whose decision that is.
 ---
