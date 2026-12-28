@@ -667,9 +667,7 @@ async function wildLooks(ctx: QueryCtx, player: Doc<"players">, fight: Fight, gr
   return group.map(({ genes }, place) => {
     const id = wildId(place);
     const classId = classIdOf(genes);
-    // Looked at as if nothing were EX. Otherwise a part of a skill the player knows would come as a "?", and that would tell.
-    const plain = Object.fromEntries(BODY_PARTS.map((part) => [part, { ...genes[part], ex: false }])) as Genes;
-    const parts = skillCardsFromGenes(known, { id, genes: plain }, false, links).map((card): PartLook => {
+    const parts = skillCardsFromGenes(known, { id, genes }, false, links).map((card): PartLook => {
       if (card.hidden) return card.partVisual ?? { part: card.part, classId, rare: false };
       const { rareArtUrl: _card, ...look } = skillLook(skillById().get(card.skillId)!, links);
       return { part: card.part!, ...look };
