@@ -2,6 +2,8 @@
 // Everyone with the test link can read the result, so it never holds a password, a key, sign-in details or a
 // player's details: messages are cleaned first, and what an answer or a request held is left out altogether.
 
+import { ConvexError } from "convex/values";
+
 /** The part of the game that failed. */
 export type FailedPart = "server" | "connection" | "page";
 
@@ -35,6 +37,15 @@ export interface ErrorToSave {
 
 /** Said on the page itself: a lost connection comes back, so it does not take the game away. */
 export const NO_CONNECTION = "Could not reach the game. Check your internet and try again.";
+
+/**
+ * What to tell the player on the page itself: the server's own words when it means them for the player, or that the
+ * connection was lost. Null for an error nobody expected, which belongs on the error page.
+ */
+export function wordsForPlayer(error: unknown): string | null {
+  if (error instanceof ConvexError) return String(error.data);
+  return isConnectionProblem(error) ? NO_CONNECTION : null;
+}
 
 const LONGEST_MESSAGE = 300;
 const MOST_PLACES_IN_CODE = 6;

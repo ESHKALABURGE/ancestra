@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
 import { describe, expect, test } from "vitest";
-import { cleanMessage, describeError, isConnectionProblem } from "./errorReport";
+import { cleanMessage, describeError, isConnectionProblem, NO_CONNECTION, wordsForPlayer } from "./errorReport";
 
 const where = { page: "world", now: new Date("2026-12-28T06:30:15.123Z"), version: "0123456" };
 const report = (error: unknown) => describeError(error, where);
@@ -134,4 +134,10 @@ describe("nothing private is ever shown or copied", () => {
   test("a very long message is cut", () => {
     expect(cleanMessage("too long ".repeat(200)).length).toBeLessThan(310);
   });
+});
+
+test("what the server means for the player is shown as it is, and only an unexpected error is a crash", () => {
+  expect(wordsForPlayer(new ConvexError("Finish your fight first."))).toBe("Finish your fight first.");
+  expect(wordsForPlayer(new TypeError("Failed to fetch"))).toBe(NO_CONNECTION);
+  expect(wordsForPlayer(new Error("[CONVEX M(auth:signIn)] [Request ID: 99aa] Server Error"))).toBeNull();
 });

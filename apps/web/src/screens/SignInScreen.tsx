@@ -5,7 +5,7 @@ import {
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { showCrash } from "../errors/crash";
-import { isConnectionProblem, NO_CONNECTION } from "../errors/errorReport";
+import { wordsForPlayer } from "../errors/errorReport";
 import {
   Badge,
   Button,
@@ -58,15 +58,14 @@ export function SignInScreen() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setProblem(null);
-    try {
-      const result = await (isNew ? signUp : signIn)({ username, password });
-      if (result.status === "error") {
-        setProblem(PROBLEMS[result.userError.error] ?? "Something went wrong. Try again.");
-      }
-    } catch (error) {
-      if (isConnectionProblem(error)) setProblem(NO_CONNECTION);
-      else showCrash(error);
-    }
+    const result = await (isNew ? signUp : signIn)({ username, password });
+    if (result.status !== "error") return;
+    const { userError } = result;
+    // The login service never throws: this is how it hands over an error it did not expect.
+    if (userError.error !== "OTHER_ERROR") return setProblem(PROBLEMS[userError.error] ?? "Something went wrong. Try again.");
+    const words = wordsForPlayer(userError.cause);
+    if (words === null) showCrash(userError.cause);
+    else setProblem(words);
   };
 
   const passwordReady = password.length >= 10;

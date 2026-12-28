@@ -1,7 +1,6 @@
-import { ConvexError } from "convex/values";
 import { useCallback, useRef, useState } from "react";
 import { showCrash } from "../errors/crash";
-import { isConnectionProblem, NO_CONNECTION } from "../errors/errorReport";
+import { wordsForPlayer } from "../errors/errorReport";
 
 /**
  * Sends choices to the server, in order, and keeps the message to show the player.
@@ -19,9 +18,9 @@ export function useAction(limit = 1) {
       try {
         setMessage((await action()) ?? null);
       } catch (error) {
-        if (error instanceof ConvexError) setMessage(String(error.data));
-        else if (isConnectionProblem(error)) setMessage(NO_CONNECTION);
-        else showCrash(error);
+        const words = wordsForPlayer(error);
+        if (words === null) showCrash(error);
+        else setMessage(words);
       } finally {
         waiting.current -= 1;
       }
