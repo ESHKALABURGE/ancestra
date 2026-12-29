@@ -60,7 +60,29 @@ Jason's plan is many skills per class, in tiers. Mutation follows whatever that 
 - **Cloning two perfect creatures without limit.** Not closed here. That is #56.
 - **Mutation spoiling a careful breed.** Accepted: it can swap a wanted skill for a same-or-lower one. The chance is lowest exactly when both parents are pure, which is when a player is closest to a planned result.
 
-### 1.6 Left out of version 1
+### 1.6 Feeding an egg
+
+Decision: `docs/decisions/2026-12-29-feed-creatures-to-an-egg.md`.
+
+- A player may feed up to 3 of their creatures to an egg when they start it. Those are released for good (3.6).
+- For each one they choose the part it helps. All three may help the same part.
+- Each fed creature gives its own skill on that part a 20% chance. The two parents share the rest equally.
+
+| Fed with the same skill | One parent has it too | Neither parent has it |
+|---|---|---|
+| 0 | 50% | 0% |
+| 1 | 60% | 20% |
+| 2 | 70% | 40% |
+| 3 | 80% | 60% |
+
+- **Mutation still comes after this,** as in 1.2, so the real chances are a little lower. The game shows the real ones.
+- **The rare roll.** With at least one fed, the player chooses one part. The chance is 2% for each fed creature, so 6% at most. A hit offers a random rare skill for that part, of any class, out of the steps this player has open ([world.md](world.md) section 6.2).
+- **It is only offered.** When the egg is collected the player takes it or passes. It waits on the creature until they answer.
+- Everything is rolled when the egg is started. A rare skill is never told before the egg is collected.
+- A parent, a creature in the team, a locked one, or the last one that can never lock cannot be fed. Nothing can be fed during a fight or a draft.
+- The child comes from the regions of its parents and of everybody who was fed (`D-68`), and carries no EX.
+
+### 1.7 Left out of version 1
 
 | Left out | Why |
 |---|---|

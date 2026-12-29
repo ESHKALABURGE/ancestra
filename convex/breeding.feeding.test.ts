@@ -7,7 +7,7 @@ import { BREEDING_ENERGY_COST } from "./breedingSettings";
 import { emptyGame, newPlayerWithNothing, setTotalLevel } from "./test.setup";
 import { UNLOCKS } from "./unlocks";
 
-// Feeding creatures to an egg on the server (docs/design/breeding-ex.md 1.7), with the made-up classes.
+// Feeding creatures to an egg on the server (docs/design/breeding-ex.md 1.6), with the made-up classes.
 vi.mock("./classes", async () => ({ CLASSES: (await import("./test.classes")).TEST_CLASSES }));
 vi.mock("./encounterTables", async () => ({ ENCOUNTER_TABLES: (await import("./test.encounterTables")).TEST_ENCOUNTER_TABLES }));
 
@@ -113,4 +113,16 @@ test("passing leaves the creature as it hatched, and nobody else can answer", as
   const after = await row(creatureId);
   expect(after.genes).toEqual(before);
   expect(after.rareOffer).toBeUndefined();
+});
+
+test("the last creature that can never lock cannot be fed", async () => {
+  const { t, person, pair, inTeam, food, row, eggs } = await kitchen();
+  await setTotalLevel(t, "tala", UNLOCKS["locked-region"].level);
+  await t.run(async (ctx) => {
+    for (const id of [pair.firstId, pair.secondId, inTeam, food[1]!, food[2]!]) await ctx.db.patch(id, { regionIds: ["locked-region"] });
+  });
+  await expect(person.mutation(api.breeding.start, { ...pair, fed: [{ id: food[0]!, part: "crown" }] })).rejects.toThrow("Keep at least one creature");
+  expect((await row(food[0]!)).releasedAt).toBeUndefined();
+  await person.mutation(api.breeding.start, { ...pair, fed: [{ id: food[1]!, part: "crown" }] });
+  expect(await eggs()).toHaveLength(1);
 });

@@ -4,7 +4,7 @@ import { seededRandom } from "../random";
 import { partChances } from "./chances";
 import { breedOffspring, rareOfferChance, STARTING_INHERITANCE_SETTINGS, type Fed, type Genes, type Parent } from "./inheritance";
 
-// Feeding creatures to an egg (breeding-ex.md 1.7). A skill here is only a name: its part, and which of three it is.
+// Feeding creatures to an egg (breeding-ex.md 1.6). A skill here is only a name: its part, and which of three it is.
 const PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
 const skills = PARTS.flatMap((part) => ["a", "b", "c", "rare"].map((name) => ({ id: `${part}-${name}`, part, classId: name, tier: name === "rare" ? 3 : 1, rare: name === "rare" }))) as unknown as CreatureSkill[];
 const all = (name: string) => Object.fromEntries(PARTS.map((part) => [part, `${part}-${name}`])) as Genes;

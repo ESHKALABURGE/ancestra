@@ -30,6 +30,7 @@ export const feedEggCss = `
 .anc-feed__lose small { display: block; color: #FF9D7A; font: 700 0.94rem/1.3 var(--anc-font-body); }
 .anc-feed > .anc-button { min-width: 200px; }
 .anc-offer { display: grid; justify-items: center; gap: 10px; width: 100%; padding: 14px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 2px #D9A23A; }
+.anc-over__box.anc-hatched { overflow-x: clip; }
 .anc-offer h3, .anc-offer p { margin: 0; }
 .anc-offer__swap { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; }
 .anc-offer__swap > span { display: grid; justify-items: center; gap: 6px; font-weight: 700; }
@@ -46,7 +47,8 @@ export const feedEggCss = `
   .anc-feed__places { gap: 6px; }
   .anc-feed__places button { padding: 0 10px; font-size: 0.88rem; }
   .anc-feed__creatures { max-height: 210px; gap: 8px 0; }
-  .anc-offer { padding: 10px; }
+  .anc-hatched:has(.anc-offer) > .anc-fig { --anc-fig: 100; }
+  .anc-offer { gap: 7px; padding: 10px; }
   .anc-offer__swap .anc-square { width: 60px; height: 60px; }
 }
 `;

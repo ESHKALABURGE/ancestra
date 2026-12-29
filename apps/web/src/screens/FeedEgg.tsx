@@ -141,7 +141,7 @@ export function LoseThem({ food, creatures, sending, onYes, onClose }: { food: F
   return (
     <Over label="Feed them to the egg?" className="anc-feed" onClose={onClose}>
       <FeedEggStyles />
-      <h2>{them.length === 1 ? "Lose this creature?" : `Lose these ${them.length} creatures?`}</h2>
+      <h2>Lose {them.length === 1 ? "1 creature" : `${them.length} creatures`}?</h2>
       <ul className="anc-feed__lose">
         {them.map((creature) => {
           const dear = dearIn(creature);

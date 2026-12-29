@@ -10,16 +10,16 @@ export interface InheritanceSettings {
   mutationChanceMixed: number;
   /** What each breed the two parents have already done adds to that chance (3.2). */
   mutationChancePerPastBreed: number;
-  /** The chance a fed creature gives its own skill on the part it helps (1.7). The parents share the rest. */
+  /** The chance a fed creature gives its own skill on the part it helps (1.6). The parents share the rest. */
   feedShare: number;
-  /** What each fed creature adds to the chance that a rare skill is offered (1.7). */
+  /** What each fed creature adds to the chance that a rare skill is offered (1.6). */
   rareChancePerFed: number;
 }
 
-/** The most creatures one egg can be fed (1.7). */
+/** The most creatures one egg can be fed (1.6). */
 export const MOST_FED = 3;
 
-/** One creature that is fed to an egg, and the part it helps (1.7). */
+/** One creature that is fed to an egg, and the part it helps (1.6). */
 export interface Fed {
   part: BodyPart;
   /** The skill it carries on that part. */
@@ -100,7 +100,7 @@ export const mutationFits = (flipped: CreatureSkill, skills: readonly CreatureSk
   );
 
 /**
- * Whose skill a part takes before any mutation, with the chance of each, from 0 to 1 (1.7). Every creature fed to the
+ * Whose skill a part takes before any mutation, with the chance of each, from 0 to 1 (1.6). Every creature fed to the
  * part has its own share, and the two parents have the same share of the rest. Without food it is the coin flip (1.1).
  */
 export function sharesOf(part: BodyPart, first: Parent, second: Parent, fed: readonly Fed[], settings: InheritanceSettings): { skillId: string; from: "first" | "second" | "fed"; chance: number }[] {

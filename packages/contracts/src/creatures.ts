@@ -179,7 +179,7 @@ export const creatureSchema = z
     createdAt: z.number(),
     /** Set when the player lets it go. The row is kept, so its offspring still know their parent. */
     releasedAt: z.number().optional(),
-    /** A rare skill its owner may put on one part, or pass (breeding-ex.md 1.7). Left out when there is nothing to answer. */
+    /** A rare skill its owner may put on one part, or pass (breeding-ex.md 1.6). Left out when there is nothing to answer. */
     rareOffer: z.object({ part: bodyPart, skillId: z.string() }).optional(),
   })
   .refine((c) => (c.origin === "bred") === (c.parentIds.length === 2), {

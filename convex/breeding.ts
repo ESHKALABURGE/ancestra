@@ -203,7 +203,7 @@ interface FeedingAsked {
   rarePart?: BodyPart;
 }
 
-/** What one player wants to feed to an egg (1.7), or why they may not. */
+/** What one player wants to feed to an egg (1.6), or why they may not. */
 async function readFeeding(
   ctx: QueryCtx,
   player: Doc<"players">,
@@ -226,6 +226,12 @@ async function readFeeding(
     if (locked) return no(locked);
     if (!classOf(row.genes)) return no(UNREADABLE);
     read.push({ part, skillId: row.genes[part].skillId });
+  }
+  // One creature that can never lock has to stay, or a player who loses a level could be left with none to use (3.6).
+  if (fed.length > 0) {
+    const owned = await ctx.db.query("creatures").withIndex("by_owner", (q) => q.eq("ownerId", player._id)).collect();
+    const stays = owned.some((row) => row.releasedAt === undefined && levelToUse(row) === 0 && !fed.some(({ id }) => id === row._id));
+    if (!stays && fed.some(({ id }) => levelToUse(owned.find((row) => row._id === id)!) === 0)) return no("Keep at least one creature that you can always use, such as your first one.");
   }
   return { reason: null, feeding: { fed: read, rarePart, openRares: await openRares(ctx, player, regionList()) } };
 }
@@ -613,7 +619,7 @@ export const collect = mutation({
 });
 
 /**
- * Takes the rare skill that came with a hatched creature, or passes (1.7). It takes the place of the skill on that part and
+ * Takes the rare skill that came with a hatched creature, or passes (1.6). It takes the place of the skill on that part and
  * starts without EX. It can be answered once, and waits on the creature until then.
  */
 export const answerRare = mutation({

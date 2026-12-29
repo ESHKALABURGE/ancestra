@@ -323,7 +323,7 @@ export function FamilyTreeView({ view, way, onWay, chosen, onChoose, onOpen, onB
                           <span className="anc-kin-node__name" data-long={nameOf(member).split(" ").some((word) => word.length > 9) || undefined}>{nameOf(member)}</span>
                         </button>
                         {fresh.length > 0 && (
-                          <span className="anc-kin-node__new" role="img" aria-label={`New by mutation: ${listed(fresh).toLowerCase()}`}>
+                          <span className="anc-kin-node__new" role="img" aria-label={`From neither parent: ${listed(fresh).toLowerCase()}`}>
                             <Beads view={view} of={member} parts={fresh} isNew />
                           </span>
                         )}

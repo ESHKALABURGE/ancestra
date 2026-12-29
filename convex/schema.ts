@@ -15,7 +15,7 @@ const lifeSkillId = v.union(
 // One gene: which skill it is, and how far it is towards EX (D-65).
 const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });
 
-/** A rare skill for one part, that came from feeding an egg (docs/design/breeding-ex.md 1.7). */
+/** A rare skill for one part, that came from feeding an egg (docs/design/breeding-ex.md 1.6). */
 const rareOffer = v.object({
   part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
   skillId: v.string(),
