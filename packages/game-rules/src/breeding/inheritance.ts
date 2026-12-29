@@ -10,13 +10,39 @@ export interface InheritanceSettings {
   mutationChanceMixed: number;
   /** What each breed the two parents have already done adds to that chance (3.2). */
   mutationChancePerPastBreed: number;
+  /** The chance a fed creature gives its own skill on the part it helps (1.7). The parents share the rest. */
+  feedShare: number;
+  /** What each fed creature adds to the chance that a rare skill is offered (1.7). */
+  rareChancePerFed: number;
 }
+
+/** The most creatures one egg can be fed (1.7). */
+export const MOST_FED = 3;
+
+/** One creature that is fed to an egg, and the part it helps (1.7). */
+export interface Fed {
+  part: BodyPart;
+  /** The skill it carries on that part. */
+  skillId: string;
+}
+
+/** What is done for an egg besides choosing its parents. */
+export interface Feeding {
+  fed: readonly Fed[];
+  /** The part the player chose for the rare skill. Only with at least one fed creature. */
+  rarePart?: BodyPart;
+  /** The rare skills that are open to this player, of every class and part. */
+  openRares: readonly CreatureSkill[];
+}
+export const NOTHING_FED: Feeding = { fed: [], openRares: [] };
 
 /** Starting settings, to be tuned after playing (#138). */
 export const STARTING_INHERITANCE_SETTINGS: InheritanceSettings = {
   mutationChancePure: 0.02,
   mutationChanceMixed: 0.1,
   mutationChancePerPastBreed: 0.005,
+  feedShare: 0.2,
+  rareChancePerFed: 0.02,
 };
 
 /** A creature's five genes: the id of the skill it carries on each body part. */
@@ -32,10 +58,12 @@ export interface Parent {
 
 export interface Offspring {
   genes: Genes;
-  /** Which parent the coin flip chose for each part. */
-  flips: Record<BodyPart, "first" | "second">;
+  /** Who each part came from: a parent, or a creature that was fed. */
+  flips: Record<BodyPart, "first" | "second" | "fed">;
   /** The parts where a mutation changed the gene. */
   mutatedParts: BodyPart[];
+  /** A rare skill the player may take in the place of the one on this part, or pass. Left out when none came. */
+  offer?: { part: BodyPart; skillId: string };
 }
 
 /**
@@ -71,6 +99,24 @@ export const mutationFits = (flipped: CreatureSkill, skills: readonly CreatureSk
       !skill.rare,
   );
 
+/**
+ * Whose skill a part takes before any mutation, with the chance of each, from 0 to 1 (1.7). Every creature fed to the
+ * part has its own share, and the two parents have the same share of the rest. Without food it is the coin flip (1.1).
+ */
+export function sharesOf(part: BodyPart, first: Parent, second: Parent, fed: readonly Fed[], settings: InheritanceSettings): { skillId: string; from: "first" | "second" | "fed"; chance: number }[] {
+  const here = fed.filter((one) => one.part === part);
+  const rest = 1 - here.length * settings.feedShare;
+  return [
+    { skillId: first.genes[part], from: "first", chance: rest / 2 },
+    { skillId: second.genes[part], from: "second", chance: rest / 2 },
+    ...here.map(({ skillId }) => ({ skillId, from: "fed" as const, chance: settings.feedShare })),
+  ];
+}
+
+/** The chance that a rare skill is offered, from 0 to 1. None without food, a chosen part, or an open rare skill for that part. */
+export const rareOfferChance = ({ fed, rarePart, openRares }: Feeding, settings: InheritanceSettings): number =>
+  rarePart !== undefined && openRares.some(({ part }) => part === rarePart) ? fed.length * settings.rareChancePerFed : 0;
+
 /** The skill a parent carries on one part. An error when there is no such skill for that part. */
 export function geneOn(parent: Parent, part: BodyPart, byId: ReadonlyMap<string, CreatureSkill>): CreatureSkill {
   const skill = byId.get(parent.genes[part]);
@@ -95,18 +141,24 @@ export function breedOffspring(
   skills: readonly CreatureSkill[],
   settings: InheritanceSettings,
   random: Random,
+  feeding: Feeding = NOTHING_FED,
 ): Offspring {
   const chance = mutationChance(first, second, settings);
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
+  if (feeding.fed.length > MOST_FED) throw new Error(`An egg can be fed at most ${MOST_FED} creatures.`);
 
   const genes = {} as Genes;
   const flips = {} as Offspring["flips"];
   const mutatedParts: BodyPart[] = [];
   for (const part of BODY_PARTS) {
-    const fromFirst = geneOn(first, part, byId);
-    const fromSecond = geneOn(second, part, byId);
-    flips[part] = random() < 0.5 ? "first" : "second";
-    let gene = flips[part] === "first" ? fromFirst : fromSecond;
+    geneOn(first, part, byId);
+    geneOn(second, part, byId);
+    const shares = sharesOf(part, first, second, feeding.fed, settings);
+    let left = random();
+    const picked = shares.find((share) => (left -= share.chance) < 0) ?? shares[1];
+    flips[part] = picked.from;
+    let gene = byId.get(picked.skillId);
+    if (gene?.part !== part) throw new Error(`The skill ${picked.skillId} does not belong on the ${part}.`);
 
     if (random() < chance) {
       const fits = mutationFits(gene, skills);
@@ -117,11 +169,17 @@ export function breedOffspring(
     }
     genes[part] = gene.id;
   }
-  return { genes, flips, mutatedParts };
+  // The rare skill comes last, so food changes none of the rolls before it. It never replaces anything by itself.
+  const offerChance = rareOfferChance(feeding, settings);
+  if (offerChance === 0 || random() >= offerChance) return { genes, flips, mutatedParts };
+  const part = feeding.rarePart!;
+  const fits = feeding.openRares.filter((skill) => skill.part === part && skill.id !== genes[part]);
+  if (fits.length === 0) return { genes, flips, mutatedParts };
+  return { genes, flips, mutatedParts, offer: { part, skillId: fits[randomIndex(random, fits.length)].id } };
 }
 
 function checkSettings(settings: InheritanceSettings): void {
-  const chances = [settings.mutationChancePure, settings.mutationChanceMixed, settings.mutationChancePerPastBreed];
+  const chances = [settings.mutationChancePure, settings.mutationChanceMixed, settings.mutationChancePerPastBreed, settings.feedShare, settings.rareChancePerFed];
   if (chances.some((chance) => !(chance >= 0 && chance <= 1))) {
     throw new Error("Every mutation setting must be from 0 to 1.");
   }

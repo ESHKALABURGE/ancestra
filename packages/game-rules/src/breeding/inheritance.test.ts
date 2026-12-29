@@ -12,8 +12,8 @@ import {
 } from "./inheritance";
 
 // Every creature here is built from the placeholder skills. None of it is real content.
-const never: InheritanceSettings = { mutationChancePure: 0, mutationChanceMixed: 0, mutationChancePerPastBreed: 0 };
-const always: InheritanceSettings = { mutationChancePure: 1, mutationChanceMixed: 1, mutationChancePerPastBreed: 0 };
+const never: InheritanceSettings = { mutationChancePure: 0, mutationChanceMixed: 0, mutationChancePerPastBreed: 0, feedShare: 0.2, rareChancePerFed: 0.02 };
+const always: InheritanceSettings = { mutationChancePure: 1, mutationChanceMixed: 1, mutationChancePerPastBreed: 0, feedShare: 0.2, rareChancePerFed: 0.02 };
 const skill = (id: string) => skills.find((candidate) => candidate.id === id)!;
 
 /** A creature whose five genes are all skill number `number` of one placeholder class. */

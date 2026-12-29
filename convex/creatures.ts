@@ -56,6 +56,8 @@ interface Listed {
   locked: string | null;
   /** Its place in the player's team: 1 for the first creature, then 2, then 3. Null when it is not in the team. */
   teamPosition: number | null;
+  /** A rare skill that came with it when it hatched, for the player to take or pass. Left out when there is none. */
+  rareOffer?: { part: BodyPart; skillId: string; skill: SkillDetails };
 }
 
 /** A creature whose class, purity and stats could be worked out from its genes. */
@@ -117,7 +119,9 @@ function asListed(
       exPointsNeeded: STARTING_EX_SETTINGS.pointsNeeded,
     };
   });
-  const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition };
+  const offered = row.rareOffer && skills.get(row.rareOffer.skillId);
+  const rareOffer = offered && { part: offered.part, skillId: offered.id, skill: skillDetails(offered, false, links, known?.stats) };
+  const listed: Listed = { id: row._id, name: row.name, origin: row.origin, parts, locked, teamPosition, ...(rareOffer && { rareOffer }) };
   if (!known) return { ...listed, readable: false };
 
   const { classId, matchingParts, purity, stats, teamHealingShare } = known;
@@ -167,7 +171,7 @@ export const list = query({
     const teamPosition = (row: Doc<"creatures">) => (team.includes(row._id) ? team.indexOf(row._id) + 1 : null);
     const kept = rows.filter((row) => row.releasedAt === undefined);
     // Owning a creature is one way to discover its skills (D-75), so nothing on these is ever hidden.
-    const links = await pictureLinks(player, skillsOn(kept), await knownTo(ctx, player));
+    const links = await pictureLinks(player, [...skillsOn(kept), ...kept.flatMap(({ rareOffer }) => skills.get(rareOffer?.skillId ?? "") ?? [])], await knownTo(ctx, player));
     return kept
       .sort((a, b) => b.createdAt - a.createdAt || b._creationTime - a._creationTime)
       .map((row) => asListed(row, skills, teamPosition(row), lockOf(row), links));

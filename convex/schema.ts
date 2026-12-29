@@ -15,6 +15,12 @@ const lifeSkillId = v.union(
 // One gene: which skill it is, and how far it is towards EX (D-65).
 const gene = v.object({ skillId: v.string(), ex: v.boolean(), exPoints: v.number() });
 
+/** A rare skill for one part, that came from feeding an egg (docs/design/breeding-ex.md 1.7). */
+const rareOffer = v.object({
+  part: v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail")),
+  skillId: v.string(),
+});
+
 export default defineSchema({
   // One row per login. Everything about the login itself is kept by the login service.
   users: defineTable({}),
@@ -65,6 +71,8 @@ export default defineSchema({
     breedCount: v.number(),
     createdAt: v.number(),
     releasedAt: v.optional(v.number()),
+    // A rare skill its owner may still take or pass. Left out when there is nothing to answer.
+    rareOffer: v.optional(rareOffer),
   }).index("by_owner", ["ownerId"]),
 
   // XP per life skill. Levels are worked out from XP and never saved.
@@ -122,6 +130,9 @@ export default defineSchema({
     genes: v.object({ crown: v.string(), eyes: v.string(), arms: v.string(), mantle: v.string(), tail: v.string() }),
     seed: v.number(),
     hatchesAt: v.number(),
+    // The creatures that were fed to it, and a rare skill its owner may take when it hatches. Left out without them.
+    fedIds: v.optional(v.array(v.id("creatures"))),
+    offer: v.optional(rareOffer),
   }).index("by_owner", ["ownerId"]),
 
   // One battle the server holds for one fight (card #103). It is kept after the fight ends, for the capture and
