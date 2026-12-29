@@ -21,5 +21,9 @@ export const eggSchema = z.object({
   seed: z.number(),
   /** When the egg hatches. From then on the player can collect it. */
   hatchesAt: z.number(),
+  /** The creatures that were fed to it (1.6). Left out when there were none. */
+  fedIds: z.array(z.string()).optional(),
+  /** A rare skill its owner may take in the place of the one on this part, or pass, when they collect it (1.6). */
+  offer: z.object({ part: bodyPart, skillId: z.string() }).optional(),
 });
 export type Egg = z.infer<typeof eggSchema>;

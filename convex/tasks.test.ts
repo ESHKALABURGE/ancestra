@@ -6,7 +6,7 @@ import { api } from "./_generated/api";
 import { xpToNext } from "../packages/game-rules/src/levels.ts";
 import { QUESTS_FROM_LOGS } from "../packages/game-rules/src/questsFromLogs.ts";
 import { findTask, QUESTS, TASKS } from "./lifeSkills";
-import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
+import { emptyGame, newPlayer, setTotalLevel, skillAtLevel2 } from "./test.setup";
 
 const SKILLS = LIFE_SKILL_IDS.length;
 
@@ -359,10 +359,11 @@ const questOf = async (tala: Awaited<ReturnType<typeof onThursday>>["tala"], id:
 
 test("a quest pays its XP once ever and never energy, whatever day it is and however often it is sent", async () => {
   const { t, tala, tick, has } = await onThursday();
+  const start = await skillAtLevel2(t, "tala", "running");
   const quest = "running-first-new-route";
   expect(await questOf(tala, quest)).toMatchObject({ label: "First run on a new route", xp: 40, done: false, locked: false });
   await Promise.allSettled([tick(quest), tick(quest)]);
-  expect(await has()).toEqual({ energy: 0, running: 40 });
+  expect(await has()).toEqual({ energy: 0, running: start + 40 });
   expect(await questOf(tala, quest)).toMatchObject({ done: true, whyNot: "You already finished this quest. It can only be done once." });
   for (const time of ["2026-12-25", "2026-12-28", "2027-01-01", "2027-06-01"]) {
     at(`${time}T12:00:00`);
@@ -390,32 +391,35 @@ test("a quest opens at its level in that skill", async () => {
 });
 
 test("a quest can be the same outing as a task, and is not a day for a weekly one", async () => {
-  const { tala, tick, has } = await onThursday();
+  const { t, tala, tick, has } = await onThursday();
+  const start = await skillAtLevel2(t, "tala", "running");
   await tick("running-first-new-route");
   await expect(tick("running-week-3")).rejects.toThrow("You have 0 so far");
   await tick("running-1km");
-  expect(await has()).toEqual({ energy: energyOf("running-1km"), running: 40 + xpOf("running-1km") });
+  expect(await has()).toEqual({ energy: energyOf("running-1km"), running: start + 40 + xpOf("running-1km") });
   expect((await questOf(tala, "running-first-new-route")).done).toBe(true);
 });
 
 test("a removed quest gives its XP back and opens again, and a task that is removed leaves it alone", async () => {
   const { t, tala, tick, has, remove } = await onThursday();
+  const start = await skillAtLevel2(t, "tala", "running");
   await tick("running-first-new-route");
   await tick("running-1km");
   const [quest, run] = await entries(t);
   await remove(run._id);
-  expect(await has()).toEqual({ energy: 0, running: 40 });
+  expect(await has()).toEqual({ energy: 0, running: start + 40 });
   expect(await tala.query(api.tasks.removalEffects, { entryId: quest._id })).toEqual({ closes: null, locks: [], stopsEggs: [] });
   at("2027-02-01T12:00:00");
   await remove(quest._id);
-  expect(await has()).toEqual({ energy: 0, running: 0 });
+  expect(await has()).toEqual({ energy: 0, running: start });
   expect((await questOf(tala, "running-first-new-route")).done).toBe(false);
   await tick("running-first-new-route");
-  expect(await has()).toEqual({ energy: 0, running: 40 });
+  expect(await has()).toEqual({ energy: 0, running: start + 40 });
 });
 
 test("a weekly task opens again on Monday and a monthly one on the 1st (#89)", async () => {
   const { t, tick, view } = await onThursday(); // 24 December
+  await skillAtLevel2(t, "tala", "running");
   await t.run(async (ctx) => {
     const player = (await ctx.db.query("players").first())!;
     for (let date = 10; date <= 23; date++) {

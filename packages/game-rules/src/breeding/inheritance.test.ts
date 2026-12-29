@@ -12,8 +12,8 @@ import {
 } from "./inheritance";
 
 // Every creature here is built from the placeholder skills. None of it is real content.
-const never: InheritanceSettings = { mutationChancePure: 0, mutationChanceMixed: 0, mutationChancePerPastBreed: 0 };
-const always: InheritanceSettings = { mutationChancePure: 1, mutationChanceMixed: 1, mutationChancePerPastBreed: 0 };
+const never: InheritanceSettings = { mutationChancePure: 0, mutationChanceMixed: 0, mutationChancePerPastBreed: 0, feedShare: 0.2, rareChancePerFed: 0.02 };
+const always: InheritanceSettings = { mutationChancePure: 1, mutationChanceMixed: 1, mutationChancePerPastBreed: 0, feedShare: 0.2, rareChancePerFed: 0.02 };
 const skill = (id: string) => skills.find((candidate) => candidate.id === id)!;
 
 /** A creature whose five genes are all skill number `number` of one placeholder class. */
@@ -86,7 +86,7 @@ describe("what a mutation does (breeding-ex.md 1.2)", () => {
       const parents = { first: red, second: blue };
       const { genes, flips, mutatedParts } = breedOffspring(red, blue, skills, always, seededRandom(seed));
       for (const part of mutatedParts) {
-        const flipped = skill(parents[flips[part]].genes[part]);
+        const flipped = skill(parents[flips[part] as "first" | "second"].genes[part]);
         const result = skill(genes[part]);
         expect(result.id).not.toBe(flipped.id);
         expect(result.part).toBe(part);

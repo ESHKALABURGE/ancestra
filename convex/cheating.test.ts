@@ -36,15 +36,20 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "battles.start": [],
   "battles.view": ["encounterId", "sinceEvent"],
   "bossTile.fight": [],
+  // Says yes or no to a rare skill the server saved on the player's own creature. Which one it is can never be sent
+  // (convex/breeding.feeding.test.ts).
+  "breeding.answerRare": ["creatureId", "take"],
   "breeding.collect": ["eggId"],
   "breeding.nests": [],
   "breeding.pair": ["firstId", "secondId"],
-  // Only reads the player's own two creatures. It never names a skill they have not discovered, and never reads an egg
+  // Only reads the player's own creatures: the pair, and those they think of feeding. It takes nothing. It never names a skill they have not discovered, and never reads an egg
   // (convex/breeding.test.ts).
-  "breeding.preview": ["firstId", "secondId"],
+  "breeding.preview": ["fed", "firstId", "rarePart", "secondId"],
   // Skips the wait of the player's own egg, on purpose, only while the game is being tried out (convex/testingHelp.ts).
   "breeding.rushHatch": ["eggId"],
-  "breeding.start": ["firstId", "secondId"],
+  // What is fed has to be the player's own, once each, out of the team, and at most three. It is gone in the same step.
+  // `rarePart` only names a part: whether a rare skill comes, and which, is rolled here.
+  "breeding.start": ["fed", "firstId", "rarePart", "secondId"],
   "capture.attempt": ["boosts", "encounterId", "price", "wildId"],
   "capture.leaveRest": ["encounterId"],
   "capture.view": ["encounterId"],
@@ -190,7 +195,8 @@ async function contender(t: Game, name: string) {
   await person.mutation(api.team.choose, { creatureIds: creatures });
   const setEnergy = (energy: number) => t.run((ctx) => ctx.db.patch(id, { energy }));
   await setEnergy(100);
-  await setTotalLevel(t, name, UNLOCKS.breeding.level);
+  // Breeding is open, and so is the 10 km run.
+  await setTotalLevel(t, name, 40);
   return { person, id, creatures, setEnergy };
 }
 type Contender = Awaited<ReturnType<typeof contender>>;
@@ -275,6 +281,7 @@ async function busyGame() {
     encounterId,
     entryId,
     firstId: tala.creatures[0],
+    fed: [],
     fixture: 0,
     inviteCode: "a-code",
     kind: "TypeError",
@@ -297,6 +304,7 @@ async function busyGame() {
     places: ["handler convex/tasks.ts:60:29"],
     playerId: tala.id,
     rare: false,
+    rarePart: undefined,
     reason: "You were at home.",
     refreshToken: "a-token",
     region: { x: 1, y: 1 },
@@ -309,6 +317,7 @@ async function busyGame() {
     siteVersion: "0123456",
     size: 1,
     skillId: PLAIN_ATTACK_ID,
+    take: false,
     targetId: "wild-1",
     taskId: "running-1km",
     text: "I ran indoors.",
@@ -580,7 +589,7 @@ describe("a faked capture or breeding result", () => {
     const [firstId, secondId] = tala.creatures;
     const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, `placeholder-red-${part}-4`]));
     const start = makeFunctionReference<"mutation">("breeding:start");
-    for (const extra of [{ genes }, { seed: 1 }, { hatchesAt: 0 }, { nest: 1 }, { energyCost: 0 }]) {
+    for (const extra of [{ genes }, { seed: 1 }, { hatchesAt: 0 }, { nest: 1 }, { energyCost: 0 }, { offer: { part: "crown", skillId: "placeholder-red-crown-4" } }, { openRares: [] }]) {
       await expectRefused(t, () => tala.person.mutation(start, { firstId, secondId, ...extra }), "Unexpected field", JSON.stringify(extra));
     }
 
@@ -590,6 +599,9 @@ describe("a faked capture or breeding result", () => {
       await expectRefused(t, () => tala.person.mutation(collect, { eggId, ...extra }), "Unexpected field", JSON.stringify(extra));
     }
     await expectRefused(t, () => tala.person.mutation(collect, { eggId: firstId }), "Expected ID for table");
+    const answer = makeFunctionReference<"mutation">("breeding:answerRare");
+    await expectRefused(t, () => tala.person.mutation(answer, { creatureId: firstId, take: true, skillId: "placeholder-red-crown-4" }), "Unexpected field");
+    await expectRefused(t, () => tala.person.mutation(answer, { creatureId: firstId, take: true }), "no rare skill");
   });
 });
 

@@ -520,23 +520,28 @@ The computer played 250 to 310 seasons for each number below, with the real task
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
-Decision log: `docs/decisions/2026-12-27-total-level-unlocks.md` (replaces the provisional placeholder `50` in `D-66`). Calibrated to Round `#359`'s **2–3 month Season 1 timeline** (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Exact numbers live as named tunable settings in `content/economy.json` (`D-47`, `#37`).
+Decision log: `docs/decisions/2026-12-29-rare-skills-open-in-steps.md`, which replaces the levels in `docs/decisions/2026-12-27-total-level-unlocks.md` (which replaced the provisional placeholder `50` in `D-66`). Calibrated to Round `#359`'s **2–3 month Season 1 timeline** (`docs/meetings/2026-12-27-merge-review-round-359.md` §1). Exact numbers live as named tunable settings in `content/economy.json` (`D-47`, `#37`).
 
 ### 4.1 Always Open on Day 1 (Total Level `6`)
 - **Starter creature, Regions 1 AND 2** (Region 2 has **zero** Total-Level or Energy gate — walkable from Day 1), **wild battles, capture, live PvP, wagers, and tournaments** are open immediately so family members can explore and battle together from minute one.
 
 ### 4.2 Season 1 Unlock Ladder (Total Level `6 → 594` across 6 skills × Lv 1–99)
 
-*The days below come from the check in section 3.11 (`#137`), without quests. The one- and two-skill players are there too. **The unlock levels themselves have not changed.** All of them are named settings that can be tuned after playing.*
+*The days below come from a computer that plays the season with quests and goals. Real days can be a week off. All levels are named settings in `content/economy.json`.*
 
-| Milestone | Requirement | Round `#359` Target | 4 skills at 80% | 3 skills at 80% | 3 skills at 60% | 6 skills, average weeks | What Opens |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Launch Play** | **Total Level `6`** | **Day 1** | Day 1 | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
-| **Breeding** | **Total Level `40`** | **Weeks 1–2** *(Days 7–11)* | Day 12 | Day 18 | Day 29 | Day 6 | Breeding nests (5 slots) & egg hatching (`#56`) once player owns 2+ creatures (`D-30`). |
-| **Rare Wild Creatures** | **Total Level `60`** | **Weeks 2–3** *(Days 14–19)* | Day 23 | Day 35 | Day 56 | Day 10 | Wild creatures carrying rare genes (`D-28`) begin appearing — **total-level locked even inside Region 2** (12 Region-2 rare skills; boss escorts remain governed by `D-63`). |
-| **Region 3 + Boss + Ultra-Rare Skills** | **Total Level `100` + Region 2 Boss Win** | **~1.5 months** *(Days 38–48)* | Day 49 | Day 77 | After day 90 | Day 19 | Unlocks Region 3 (inside the volcano) & its 18 Region-3-exclusive rare/ultra-rare skills (`2026-12-27-encounter-tables.md`). Any level may challenge Region 2's fixed visible Boss (`D-66`, ~1-in-3 win rate for a good team), but Region 3 requires **both** the Boss win and Total Level `100`. |
+| Milestone | Requirement | 3 skills at 80% | 4 skills at 80% | 6 skills, no day missed | What opens |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Launch play** | Total level `6` | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
+| **Breeding** | Total level `25` | Day 9 | Day 7 | Day 4 | Breeding nests (5 slots) & egg hatching (`#56`) once a player owns 2+ creatures (`D-30`). |
+| **Rare creatures** | Total level `35` | Day 14 | Day 10 | Day 5 | 6 of the 12 rare skills of region 2, one of each class. |
+| **More rares** | Total level `55` | Day 28 | Day 19 | Day 8 | The other 6 rare skills of region 2. |
+| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 18 rare skills. |
+| **Deeper rares** | Total level `80` | Day 51 | Day 34 | Day 16 | 6 more rare skills of region 3. |
+| **The last rares** | Total level `100` | about day 65 | about day 45 | about day 20 | The last 6 rare skills of region 3. |
 
-Four skills at 80%, and three skills with average weeks, are close to the group's timeline: breeding at the end of week 2, rare creatures in week 3 or 4, and region 3 in week 7 or 8. Three skills at 80% are later than it: region 3 in week 11.
+- **Every step has one rare skill of each class,** so nobody waits longer because of the class they play. Which ones is fixed for the season and the same for everybody (`docs/design/world.md` section 6.2).
+- **Nothing opens by date.** Whoever logs more gets there earlier.
+- **Any level may challenge the boss of region 2** (`D-66`). Its two helpers carry their rare skills at any level (`D-63`), so a win over the boss can bring one early.
 
 ### 4.3 Total level by day
 
@@ -559,6 +564,6 @@ Four skills at 80%, and three skills with average weeks, are close to the group'
 
 ### 4.5 Anti-Padding & Rule Check (`CLAUDE.md` Rule 4)
 - **Padding:** False ticks are policed by the shared activity feed, 1-day objections, 30-day disputed percentage, self-removal soft lock, and 1-day region closure penalty (`D-11`, `D-14`, `D-68`).
-- **Double counting:** Locked regions check two independent conditions (Region 2 Boss win AND Total Level `100`); neither feeds the other.
+- **Double counting:** Locked regions check two independent conditions (Region 2 Boss win AND Total Level `60`); neither feeds the other.
 - **Judgement calls:** None — the server compares plain numbers.
 - **More than V1 needs:** No — sets exact Season 1 thresholds for three systems already in V1 scope.

@@ -249,11 +249,12 @@ A creature can use all five of its skills in a battle, as long as it has the man
 
 | Skill | Costs about |
 |---|---|
-| Common | 0 to 4 |
-| Uncommon | 2 to 6 |
-| Rare | 5 or 6 |
+| Common | 0 to 6 |
+| Uncommon | 2 to 7 |
+| Rare | 4 to 8 |
 
 - **The cost follows what the skill does,** not only its level. Stunning an enemy costs more, and a skill that gives mana costs little. How to choose it is in `content/classes/README.md`.
+- **A skill that only attacks costs 1 more** than its strength alone would ask, so a skill that does something else is worth its place (`docs/decisions/2026-12-29-attack-skills-cost-one-more.md`).
 - **Every class has a few skills that cost 0 or 1,** so a new creature has something worth doing on its first turn.
 - **An EX skill costs the same** as the normal one.
 - How mana is gained and spent is in `docs/design/battle.md` section 7.3.

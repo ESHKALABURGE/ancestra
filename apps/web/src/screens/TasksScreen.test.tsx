@@ -278,7 +278,8 @@ describe("the road of the total level", () => {
     const out = text(html);
     expect(out).toContain("Total level 13");
     expect(out.indexOf("Breeding")).toBeLessThan(out.indexOf("Underglow"));
-    expect(html).toContain('style="left:40%"');
+    // Equally far apart, whatever their levels are, so no two names stand on top of each other.
+    expect(html).toContain('style="left:50%"');
     expect(out).toContain(", not open yet");
   });
 

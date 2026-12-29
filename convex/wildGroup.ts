@@ -4,6 +4,7 @@ import {
   makeWildGroup,
   STARTING_WILD_GROUP_SETTINGS,
   tableOnMap,
+  withRareSteps,
   type EncounterTable,
   type WildCreature,
 } from "../packages/game-rules/src/encounter/wild-group.ts";
@@ -11,13 +12,13 @@ import { seededRandom, type Random } from "../packages/game-rules/src/random.ts"
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { classList, encounterTables } from "./theWorld";
-import { hasUnlock } from "./unlocks";
+import { rareStepsOf, rareStepsOpen } from "./unlocks";
 
 // Which wild creatures stand in a fight. They are seen before the player chooses to fight or to run away, so they have
 // to be known before the battle is saved, and be the same ones when it starts.
 //
 // Nothing is saved for that. The group is the first thing drawn from the fight's own seed, so asking twice gives the
-// same creatures. The one other thing the draw needs is whether this player may meet rare creatures yet (world.md 6.2),
+// same creatures. The one other thing the draw needs is which rare skills are open to this player (world.md 6.2),
 // and that can change while they stand there. So it is settled as the fight appears, and the seed itself says it.
 //
 // A boss is not here: nobody sees one before the fight (docs/design/battle.md 3.5).
@@ -27,14 +28,28 @@ type Fight = Doc<"encounters">;
 /** How many seeds there are. The dice only read this much of a seed, so what is above it changes no roll. */
 const SEEDS = 2 ** 32;
 
-/**
- * The seed of a new wild fight. Above the part the dice read, it says whether rare creatures were open to the player:
- * 1 is no and 2 is yes.
- */
-export const wildFightSeed = (rareCreatures: boolean): number => Math.floor(Math.random() * SEEDS) + (rareCreatures ? 2 : 1) * SEEDS;
+/** What stands above the dice in a fight where every rare skill of the region was open, from before they opened in steps. */
+const ALL_OPEN = 2;
 
-/** What the seed says about rare creatures. Null for a fight from before it said so: the player's level now decides. */
-const rareCreaturesIn = (seed: number): boolean | null => (seed < SEEDS ? null : Math.floor(seed / SEEDS) === 2);
+/**
+ * The seed of a new wild fight. Above the part the dice read, it says how many steps of rare skills were open to the
+ * player: 1 is none, 3 is one step, 4 is two, and so on.
+ */
+export const wildFightSeed = (stepsOpen: number): number =>
+  Math.floor(Math.random() * SEEDS) + (stepsOpen === 0 ? 1 : ALL_OPEN + stepsOpen) * SEEDS;
+
+/** How many steps the seed says were open. Null for a fight from before it said anything: the player's level now decides. */
+function stepsOpenIn(seed: number, steps: number): number | null {
+  const said = Math.floor(seed / SEEDS);
+  if (said === 0) return null;
+  return said === ALL_OPEN ? steps : Math.max(0, said - ALL_OPEN);
+}
+
+/** The seed of a fight this player walks into now, against this encounter table. */
+export async function newWildFightSeed(ctx: QueryCtx | MutationCtx, player: Doc<"players">, encounterRef: string): Promise<number> {
+  const table = encounterTables().find(({ id }) => id === encounterRef);
+  return wildFightSeed(table ? await rareStepsOpen(ctx, player, table.regionId) : 0);
+}
 
 /**
  * The encounter table a fight is fought from. Null when there is none: it is a boss fight, which is fought from
@@ -76,11 +91,13 @@ export async function wildGroupOf(
 ): Promise<{ table: EncounterTable; group: WildCreature[]; random: ReturnType<typeof fightRandom> } | null> {
   const table = encounterTableFor(fight);
   if (!table) return null;
-  const rare = rareCreaturesIn(fight.seed) ?? (await hasUnlock(ctx, player, "rare-creatures"));
-  // Below the level for rare creatures, no wild creature carries a rare skill (world.md 6.2).
-  const settings = rare ? STARTING_WILD_GROUP_SETTINGS : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
+  const steps = rareStepsOf(table.regionId).length;
+  const open = stepsOpenIn(fight.seed, steps) ?? (await rareStepsOpen(ctx, player, table.regionId));
+  // Where nothing is open yet, no wild creature carries a rare skill. After that, only those of the open steps.
+  const settings = open > 0 ? STARTING_WILD_GROUP_SETTINGS : { ...STARTING_WILD_GROUP_SETTINGS, rareSkillChance: 0 };
+  const drawn = open > 0 ? withRareSteps(table, open, steps) : table;
   const random = fightRandom(fight.seed);
-  return { table, group: makeWildGroup(tableOnMap(table, fight.position), classList(), settings, random.next), random };
+  return { table, group: makeWildGroup(tableOnMap(drawn, fight.position), classList(), settings, random.next), random };
 }
 
 /** What a wild creature is called inside its battle, by its place in the group. */

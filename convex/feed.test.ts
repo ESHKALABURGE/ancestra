@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
 import { findTask } from "./lifeSkills";
-import { emptyGame, newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayer, signUp, skillAtLevel2 } from "./test.setup";
 
 test("all four players see every tick, newest first", async () => {
   const t = emptyGame();
@@ -40,6 +40,7 @@ test("a removed tick stays in the feed for everyone, marked as removed", async (
 test("a finished quest is in the feed by its name, like a task", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
+  await skillAtLevel2(t, "tala", "cooking");
   await tala.mutation(api.tasks.tick, { taskId: "cooking-first-family-recipe" });
   expect(await tala.query(api.feed.latest, {})).toMatchObject([{ task: "First family recipe", lifeSkillId: "cooking", xp: 40 }]);
 });

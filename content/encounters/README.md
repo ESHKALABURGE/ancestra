@@ -12,7 +12,7 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 | `exGenes` | How many of a wild creature's five skills are the EX version. |
 | `favouredClassId` | The class the region favours. Every table of the region names the same one. |
 | `skillTiers` | Which ordinary skills appear: 1 is common, 2 is uncommon. |
-| `rareSkillIds` | Each rare skill that can appear. Every rare skill is in one region only. |
+| `rareSkillIds` | Each rare skill that can appear, in the order in which they open. Every rare skill is in one region only. They open in steps, at the total levels in `rareSkillSteps` in `content/economy.json`: the first step takes its share from the top of the list, and so on. Every step has one rare skill of each class. |
 | `mixedPartChance` | The chance that a part comes from another class, so how pure the creatures are. Low in region 1 and 2, high in region 3 (`docs/decisions/2026-12-29-regions-1-and-2-are-mostly-pure.md`). |
 | `groupSizes`, `creatures` | How many at once, and which. A `weight` of 2 comes up twice as often as a weight of 1. |
 

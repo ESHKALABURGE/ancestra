@@ -124,6 +124,7 @@ Count points to see whether a skill fits its cost. **A skill is worth 10 points,
 | Provoke | 8 |
 | Cleanse | 6 |
 
+- **A skill that only attacks costs 1 more than its points say.** That is every skill with nothing but Strike, Sweep, Flurry or Damage over time, unless it costs 0 (`docs/decisions/2026-12-29-attack-skills-cost-one-more.md`).
 - **On all enemies or the whole team, count it 2.2 times.**
 - **A combo counts for 40% of its bonus,** because it does not always work. A hit of 15 that can be twice as strong is worth 21.
 - **A common skill** is within 10 points of what it costs, **an uncommon** 0 to 20 points above it, and **a rare** 15 to 45 points above it. So a rarer skill is better, but a common one with the right plan is still worth its place.

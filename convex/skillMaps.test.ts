@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
-import { emptyGame, newPlayer, signUp } from "./test.setup";
+import { emptyGame, newPlayer, signUp, skillAtLevel2 } from "./test.setup";
 
 async function setXp(t: ReturnType<typeof emptyGame>, name: string, xp: number) {
   await t.run(async (ctx) => {
@@ -34,6 +34,7 @@ test("it says nothing about what anybody logged", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const luis = await newPlayer(t, "luis");
+  await skillAtLevel2(t, "tala", "cooking");
   const before = (await luis.query(api.skillMaps.everyone, {}))![1]!;
   await tala.mutation(api.tasks.tick, { taskId: "cooking-first-family-recipe" });
   const after = (await luis.query(api.skillMaps.everyone, {}))![1]!;

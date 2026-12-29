@@ -4,6 +4,8 @@ import type { Economy, LifeSkillFile, QuestFile, Task } from "../packages/contra
 /** Whole weeks that fit in the shortest month. */
 const WEEKS_IN_A_MONTH = 4;
 
+/** The level at which the first quest of every skill opens. */
+const FIRST_QUEST_LEVEL = 2;
 const levelOf = (task: Task) => task.opensAtLevel ?? 1;
 const sameBranch = (a: Task, b: Task) => a.activity === b.activity && a.branch === b.branch;
 
@@ -101,7 +103,8 @@ export function questProblems(files: { path: string; data: QuestFile }[], econom
     for (const quest of data.quests) {
       if (quest.lifeSkillId !== data.id) problems.push(`${path}: quest "${quest.id}" belongs to "${quest.lifeSkillId}"`);
     }
-    if (!data.quests.some((quest) => quest.opensAtLevel === 1)) problems.push(`${path}: no quest is open from level 1`);
+    // The first one is something to reach on the first day or two. At level 1 it would lift a new player by itself.
+    if (Math.min(...data.quests.map((quest) => quest.opensAtLevel)) !== FIRST_QUEST_LEVEL) problems.push(`${path}: the first quest has to open at level ${FIRST_QUEST_LEVEL}`);
     const goals = data.quests.filter((quest) => quest.goal);
     if (goals.length > 1) problems.push(`${path}: a skill has one goal, not ${goals.length}: ${goals.map((quest) => `"${quest.id}"`).join(", ")}`);
   }

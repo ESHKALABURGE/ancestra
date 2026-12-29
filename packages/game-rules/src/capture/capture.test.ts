@@ -39,10 +39,10 @@ describe("from difficulty to a chance (capture.md 2)", () => {
 });
 
 describe("the energy gamble (capture.md 3)", () => {
-  test("the worked example: a hard creature goes from 17% to 35%, then 49%, then 59%", () => {
-    expect(captureChance(attempt("hard", 1), settings)).toBeCloseTo(0.3525);
-    expect(captureChance(attempt("hard", 2), settings)).toBeCloseTo(0.489375);
-    expect(captureChance(attempt("hard", 3), settings)).toBeCloseTo(0.59203125);
+  test("the worked example: a hard creature goes from 17% to 46%, then 64%, then 74%", () => {
+    expect(captureChance(attempt("hard", 1), settings)).toBeCloseTo(0.462);
+    expect(captureChance(attempt("hard", 2), settings)).toBeCloseTo(0.6372);
+    expect(captureChance(attempt("hard", 3), settings)).toBeCloseTo(0.74232);
   });
 
   test("every boost raises the chance, and each one adds less than the last", () => {
@@ -99,7 +99,7 @@ describe("the roll (capture.md 1, 2 and 5)", () => {
   });
 
   test("over many rolls a capture succeeds about as often as its chance", () => {
-    for (const [difficulty, boosts, expected] of [["hard", 0, 0.17], ["easy", 0, 0.35], ["hard", 3, 0.592]] as const) {
+    for (const [difficulty, boosts, expected] of [["hard", 0, 0.17], ["easy", 0, 0.35], ["hard", 3, 0.74232]] as const) {
       let caught = 0;
       const rolls = 20000;
       for (let seed = 0; seed < rolls; seed += 1) {
@@ -144,12 +144,12 @@ describe("what the player is shown (capture.md 4)", () => {
       "Slim",
       "Fair",
       "Good",
-      "Good",
+      "Strong",
     ]);
     expect([0, 1, 2, 3].map((boosts) => hintFor(attempt("easy", boosts), settings))).toEqual([
       "Fair",
       "Good",
-      "Good",
+      "Strong",
       "Strong",
     ]);
   });

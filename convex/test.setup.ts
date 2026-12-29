@@ -4,7 +4,7 @@ import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test";
 import { convexTest } from "convex-test";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
-import { levelFromXp } from "../packages/game-rules/src/levels.ts";
+import { levelFromXp, MAX_LEVEL } from "../packages/game-rules/src/levels.ts";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { finishFight, openFight } from "./fightEnd";
@@ -94,17 +94,35 @@ export const winOpenFight = (t: ReturnType<typeof emptyGame>, username: string) 
     await finishFight(ctx, player, (await openFight(ctx, player._id))!, "win", "played");
   });
 
-/** Gives a player with no other XP enough running XP to have exactly this total level. */
+/** Gives a player exactly this total level: running takes as much as one skill can, and tennis the rest. */
 export async function setTotalLevel(t: ReturnType<typeof emptyGame>, username: string, total: number) {
-  let xp = 0;
-  while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
+  const extra = total - LIFE_SKILL_IDS.length;
+  const xpFor = (levels: number) => {
+    let xp = 0;
+    while (levelFromXp(xp).level - 1 < levels) xp += 5;
+    return xp;
+  };
+  const running = Math.min(extra, MAX_LEVEL - 1);
   await t.run(async (ctx) => {
     const { _id: playerId } = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
-    const row = await ctx.db
-      .query("playerLifeSkills")
-      .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", "running"))
-      .unique();
-    if (row) await ctx.db.patch(row._id, { xp });
-    else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
+    for (const [lifeSkillId, xp] of [["running", xpFor(running)], ["tennis", xpFor(extra - running)]] as const) {
+      const row = await ctx.db
+        .query("playerLifeSkills")
+        .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", lifeSkillId))
+        .unique();
+      if (row) await ctx.db.patch(row._id, { xp });
+      else if (xp > 0 || lifeSkillId === "running") await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId, xp });
+    }
   });
+}
+
+/** Gives a player just enough XP for level 2 in one real-life skill, where its first quest opens. Returns that XP. */
+export async function skillAtLevel2(t: ReturnType<typeof emptyGame>, username: string, lifeSkillId: (typeof LIFE_SKILL_IDS)[number]) {
+  let xp = 0;
+  while (levelFromXp(xp).level < 2) xp += 5;
+  await t.run(async (ctx) => {
+    const { _id: playerId } = (await ctx.db.query("players").collect()).find((one) => one.displayName === username)!;
+    await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId, xp });
+  });
+  return xp;
 }

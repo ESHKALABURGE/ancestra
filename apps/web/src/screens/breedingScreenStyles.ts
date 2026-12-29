@@ -75,6 +75,7 @@ export const breedingScreenCss = `
   .anc-parentbox--right > .anc-treebtn { left: auto; right: 3px; }
   .anc-breed__middle .anc-button { position: relative; min-height: 32px; margin-top: 2px; padding: 0 9px; font-size: 0.8rem; }
   .anc-breed__middle .anc-button::after { content: ""; position: absolute; inset: -6px 0; }
+  .anc-breed__middle .anc-button + .anc-button { margin-top: 10px; }
   .anc-breed__middle:has(.anc-button) .anc-egg { width: 40px; height: 45px; margin-bottom: 2px; }
   .anc-parent__hole { width: 100px; height: 100px; font-size: 2rem; }
   .anc-parent__bred { gap: 5px; }

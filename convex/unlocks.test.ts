@@ -4,7 +4,7 @@ import economy from "../content/economy.json";
 import { LIFE_SKILL_IDS } from "../packages/contracts/src/index.ts";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { emptyGame, newPlayer } from "./test.setup";
+import { emptyGame, newPlayer, setTotalLevel as setLevelOf } from "./test.setup";
 import { gateOf, hasUnlock, regionsOpenTo, requireUnlock, timesBelow, UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
@@ -15,25 +15,20 @@ const setPlayer = async (t: Game, change: Partial<Doc<"players">>) => {
   const { _id } = await player(t);
   await t.run((ctx) => ctx.db.patch(_id, change));
 };
-/** Gives the player enough running XP to have exactly this total level. */
-async function setTotalLevel(t: Game, total: number) {
-  const { levelFromXp } = await import("../packages/game-rules/src/levels.ts");
-  let xp = 0;
-  while (levelFromXp(xp).level + LIFE_SKILL_IDS.length - 1 < total) xp += 5;
-  const { _id: playerId } = await player(t);
-  await t.run(async (ctx) => {
-    const row = await ctx.db.query("playerLifeSkills").first();
-    if (row) await ctx.db.patch(row._id, { xp });
-    else await ctx.db.insert("playerLifeSkills", { playerId, lifeSkillId: "running", xp });
-  });
-}
+const setTotalLevel = (t: Game, total: number) => setLevelOf(t, "tala", total);
 
 test("each thing opens at its own total level in the economy file", () => {
-  const { breeding, rareWildsOutsideStartRegion, firstLockedRegion } = economy.totalLevelUnlocks;
+  const { breeding, firstLockedRegion, rareSkillSteps } = economy.totalLevelUnlocks;
+  expect(rareSkillSteps["region-2"]).toHaveLength(2);
+  // The first rare skills of the locked region open with the region, so they have no line of their own.
+  expect(rareSkillSteps["locked-region"][0]).toBe(firstLockedRegion);
   expect(Object.values(UNLOCKS).map(({ name, level }) => [name, level])).toEqual([
     ["Breeding", breeding],
-    ["Rare creatures", rareWildsOutsideStartRegion],
+    ["Rare creatures", rareSkillSteps["region-2"][0]],
+    ["More rares", rareSkillSteps["region-2"][1]],
     ["Underglow", firstLockedRegion],
+    ["Deeper rares", rareSkillSteps["locked-region"][1]],
+    ["The last rares", rareSkillSteps["locked-region"][2]],
   ]);
 });
 
@@ -62,7 +57,7 @@ test("rare creatures are on the list, and lock again when the level is lost", as
     const saved = await player(t);
     return t.run((ctx) => hasUnlock(ctx, saved, "rare-creatures"));
   };
-  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "Underglow"]);
+  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "More rares", "Underglow", "Deeper rares", "The last rares"]);
   expect(await has()).toBe(false);
   await setTotalLevel(t, level);
   expect(await has()).toBe(true);

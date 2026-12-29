@@ -89,7 +89,11 @@ export interface EncounterTable {
   groupSizes: readonly EncounterTableGroupSize[];
   /** Which wild creatures appear, and how often. */
   creatures: readonly EncounterTableCreature[];
-  /** The rare skills that can appear from this table. A rare skill that is not listed never appears (D-28). */
+  /**
+   * The rare skills that can appear from this table. A rare skill that is not listed never appears (D-28).
+   * They stand in the order in which they open: where they open in steps, every step takes as many from the top
+   * (`withRareSteps`).
+   */
   rareSkillIds: readonly string[];
 }
 
@@ -112,7 +116,7 @@ export interface WildGroupSettings {
 /** Starting settings, for a table that does not say. Both are to be tuned after playing (#138). */
 export const STARTING_WILD_GROUP_SETTINGS: WildGroupSettings = {
   mixedPartChance: 0.2,
-  rareSkillChance: 0.1,
+  rareSkillChance: 0.08,
 };
 
 /** What these rules read from a class. The shared class shape fits it, and so do the placeholder classes. */
@@ -135,6 +139,14 @@ export interface WildCreature {
  */
 export function tableOnMap(table: EncounterTable, place: MapPlace): EncounterTable {
   return mapKey(place) === mapKey(START_MAP) ? { ...table, groupSizes: [{ size: 1, weight: 1 }] } : table;
+}
+
+/**
+ * The table for a player who has reached `open` of the `steps` in which its rare skills open (world.md 6.2): it keeps
+ * the rare skills of those steps. A skill of a later step is an ordinary one of the same class and part until then.
+ */
+export function withRareSteps(table: EncounterTable, open: number, steps: number): EncounterTable {
+  return { ...table, rareSkillIds: table.rareSkillIds.slice(0, Math.ceil((table.rareSkillIds.length * open) / steps)) };
 }
 
 /** How many wild creatures a fight has. It is the first thing drawn from the fight's seed, so it can be known before the group is made. */

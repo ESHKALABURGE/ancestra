@@ -7,6 +7,7 @@ import { resolveCollectionCreatureParts } from "./battleScreenStyles";
 import { NameField, UNREADABLE } from "./CreatureDetails";
 import { classOf, ClassLine, CreatureFigure, shortName, type OwnCreature } from "./CreatureLook";
 import { celebrate, useShowing } from "./moments/moments";
+import { FeedEggStyles } from "./feedEggStyles";
 import { Over } from "./Over";
 import { cardLabel, cardOf } from "./skillCardOf";
 import { TreeButton } from "./TreeButton";
@@ -26,6 +27,46 @@ export function HatchedCreature({ creature, onFamily, onClose }: { creature: Own
     setTold(true);
   }, [creature]);
   return told && !hatching ? <WhoHatched creature={creature} onFamily={onFamily} onClose={onClose} /> : null;
+}
+
+/** A rare skill that came with it: the part as it is, the rare one, and the choice between them. */
+function RareOffer({ creature }: { creature: OwnCreature }) {
+  const answer = useMutation(api.breeding.answerRare);
+  const { message, sending, send } = useSending();
+  const offer = creature.rareOffer;
+  const now = creature.parts.find(({ part }) => part === offer?.part);
+  if (!offer || !now) return null;
+  const rare = cardOf(creature, { ...now, skillId: offer.skillId, skill: offer.skill, ex: false, exPoints: 0 });
+  const square = (card: typeof rare) => (
+    <span>
+      <span className="anc-square" aria-hidden="true">
+        <span className="anc-square__art">{card.art && <img src={picture(card.art)} alt="" draggable={false} />}</span>
+        <Rarity level={card.level} />
+      </span>
+      {card.name}
+    </span>
+  );
+  return (
+    <section className="anc-offer" aria-label="A rare skill">
+      <FeedEggStyles />
+      <h3>A rare skill came with it!</h3>
+      <div className="anc-offer__swap">
+        {square(cardOf(creature, now))}
+        <b aria-label="becomes">→</b>
+        {square(rare)}
+      </div>
+      <p>{rare.full}</p>
+      <div className="anc-offer__buttons">
+        <Button variant="primary" disabled={sending} onClick={() => send(() => answer({ creatureId: creature.id, take: true }))}>
+          Take it
+        </Button>
+        <Button disabled={sending} onClick={() => send(() => answer({ creatureId: creature.id, take: false }))}>
+          Pass
+        </Button>
+      </div>
+      <p role="status">{message}</p>
+    </section>
+  );
 }
 
 /** The new creature, with its five parts and the place for its name. */
@@ -59,6 +100,7 @@ export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreat
       ) : (
         <p>{UNREADABLE}</p>
       )}
+      <RareOffer creature={creature} />
       <form
         className="anc-nameform"
         onSubmit={(event) => {

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
+import economy from "../content/economy.json";
 import { BODY_PARTS } from "../packages/contracts/src/index.ts";
 import { STARTING_BATTLE_RULES } from "../packages/game-rules/src/battle/battle.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
-import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
+import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS, withRareSteps, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { rulesForFight } from "./battles";
 import { CLASSES } from "./classes";
@@ -41,10 +42,13 @@ test("the regions get harder in order, and only the first makes capturing easier
   expect(100 / first.exValue).toBe(20);
 });
 
-test("region 1 usually sends one creature, and a pair about 1 fight in 5", () => {
-  const groups = groupsOf(tableOf("region-1", "land"));
-  expect(Math.max(...groups.map((group) => group.length))).toBe(2);
-  expect(share(groups, (group) => group.length === 2)).toBeCloseTo(0.2, 1);
+test("the region decides how many come: one in region 1, two or three in region 2, mostly three in the locked region", () => {
+  const share3 = (region: string) => share(groupsOf(tableOf(region, "land")), (group) => group.length === 3);
+  const fewest = (region: string) => Math.min(...groupsOf(tableOf(region, "land")).map((group) => group.length));
+  expect(REGIONS.map(fewest)).toEqual([1, 2, 2]);
+  expect(share3("region-1")).toBe(0);
+  expect(share3("region-2")).toBeCloseTo(0.5, 1);
+  expect(share3("locked-region")).toBeCloseTo(0.8, 1);
 });
 
 test("every class lives in every region: equally in region 1, fire most in the volcano, night most inside it", () => {
@@ -73,6 +77,21 @@ describe("rare skills", () => {
     // And no body part is left out of either region.
     for (const region of ["region-2", "locked-region"]) {
       expect(new Set(listed(region).map((skillId) => skillOf.get(skillId)!.part))).toEqual(new Set(BODY_PARTS));
+    }
+  });
+
+  test("every step opens one rare skill of each class, the same in both tables of a region", () => {
+    for (const region of ["region-2", "locked-region"] as const) {
+      const steps = economy.totalLevelUnlocks.rareSkillSteps[region].length;
+      const openedBy = (kind: (typeof KINDS)[number], step: number) => {
+        const upTo = (open: number) => withRareSteps(tableOf(region, kind), open, steps).rareSkillIds;
+        return upTo(step).slice(upTo(step - 1).length);
+      };
+      for (let step = 1; step <= steps; step += 1) {
+        const onLand = openedBy("land", step);
+        expect(onLand.map((skillId) => skillOf.get(skillId)!.classId).sort()).toEqual(CLASSES.map(({ id }) => id).sort());
+        expect(openedBy("shallow-water", step)).toEqual(onLand.filter((skillId) => skillOf.get(skillId)!.classId === "thalune"));
+      }
     }
   });
 

@@ -25,6 +25,7 @@ const row = (more: Partial<Row> = {}): Row => ({
 });
 const preview: Preview = {
   parts: BODY_PARTS.map((part) => row({ part })),
+  rare: { parts: [], percent: 0 },
   mutationPercent: 10,
   classes: [
     { classId: "made-up-a", className: "Alderling", percent: 70, fewestParts: 3, mostParts: 5 },
