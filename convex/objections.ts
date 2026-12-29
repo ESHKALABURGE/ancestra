@@ -3,7 +3,8 @@ import type { Objection } from "../packages/contracts/src/index.ts";
 import { gameDay } from "../packages/game-rules/src/day.ts";
 import { cameByItself } from "../packages/game-rules/src/questsFromLogs.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, type QueryCtx } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { findQuest, findTask } from "./lifeSkills";
 import { findPlayer } from "./session";
 import { OBJECTION_DAYS_AFTER, OBJECTION_MAX_LETTERS } from "./settings";
 
@@ -102,5 +103,39 @@ export const reply = mutation({
     if (objection.reply) throw new ConvexError("You already replied to this.");
     const text = written(args.text, "your reply");
     await ctx.db.patch(objection._id, { reply: { text, repliedAt: Date.now() } });
+  },
+});
+
+/** Something about an objection that is meant for this player. */
+export interface ObjectionNews {
+  id: Id<"objections">;
+  /** `objection`: somebody objected to their entry, and they have not replied. `reply`: somebody replied to their objection. */
+  kind: "objection" | "reply";
+  who: string;
+  task: string;
+  text: string;
+  at: number;
+}
+
+/**
+ * Every open objection that has something for this player, however old the entry is, newest first: for the bell and the
+ * small call. It updates by itself on every open screen. In a family there are never many, so it reads them all.
+ */
+export const forMe = query({
+  args: {},
+  handler: async (ctx): Promise<ObjectionNews[] | null> => {
+    const me = await findPlayer(ctx);
+    if (!me) return null;
+    const open = (await ctx.db.query("objections").collect()).filter(isOpen);
+    const news = open.map(async (one): Promise<ObjectionNews | null> => {
+      const log = await ctx.db.get(one.logId);
+      if (!log || log.removedAt !== undefined) return null;
+      const task = (findTask(log.taskId) ?? findQuest(log.taskId))?.label ?? "entry";
+      const from = async (id: Id<"players">) => (await ctx.db.get(id))?.displayName ?? "Someone";
+      if (log.playerId === me._id) return one.reply ? null : { id: one._id, kind: "objection", who: await from(one.objectorId), task, text: one.reason, at: one.objectedAt };
+      if (one.objectorId !== me._id || !one.reply) return null;
+      return { id: one._id, kind: "reply", who: await from(log.playerId), task, text: one.reply.text, at: one.reply.repliedAt };
+    });
+    return (await Promise.all(news)).filter((one) => one !== null).sort((a, b) => b.at - a.at);
   },
 });

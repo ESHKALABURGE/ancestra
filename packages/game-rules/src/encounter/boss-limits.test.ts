@@ -103,7 +103,7 @@ describe("how strong the group may be in total", () => {
     expect(problemsOf(boss, { ...limits, leastGroupStrength: 37, mostGroupStrength: 37 })).toEqual([]);
     const counted = "Every gene counts its skill's tier, 1 more when it is EX, and 9 in place of the tier for one of the boss's own skills.";
     expect(problemsOf(boss, { ...limits, mostGroupStrength: 36 })).toEqual([`The group is worth 37 tier points. A boss group's worth is from 35 to 36. ${counted}`]);
-    expect(problemsOf(boss, { ...limits, leastGroupStrength: 38 })).toEqual([`The group is worth 37 tier points. A boss group's worth is from 38 to 45. ${counted}`]);
+    expect(problemsOf(boss, { ...limits, leastGroupStrength: 38 })).toEqual([`The group is worth 37 tier points. A boss group's worth is from 38 to 80. ${counted}`]);
   });
 
   test("making genes EX can take a group over the limit", () => {

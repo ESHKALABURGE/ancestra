@@ -2,6 +2,7 @@
 // with whatever is in content/, in about a minute. Run it again after changing skills, encounter tables or the boss:
 //
 //   npm run enemies                              every question
+//   npm run enemies -- --only boss               only the questions with this word in their name
 //   npm run enemies -- --cores 2                 on fewer cores, so slower
 //   npm run enemies -- --picker <file>           with another version of wild-picker.ts, to compare two of them
 //
@@ -42,7 +43,8 @@ function questionsFor(world: World): Question[] {
 if (isMainThread) {
   const option = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   const world = readWorld();
-  const questions = questionsFor(world);
+  const only = option("--only");
+  const questions = questionsFor(world).filter(({ name }) => !only || name.toLowerCase().includes(only.toLowerCase()));
   const waiting = questions.flatMap((question, place) =>
     Array.from({ length: Math.ceil(question.to / FIGHTS_IN_ONE_GO) }, (_, i) => ({ place, question: { ...question, from: i * FIGHTS_IN_ONE_GO, to: Math.min(question.to, (i + 1) * FIGHTS_IN_ONE_GO) } })),
   );

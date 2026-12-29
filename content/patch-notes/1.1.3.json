@@ -1,0 +1,47 @@
+{
+  "version": "1.1.3",
+  "date": "2026-12-29",
+  "title": "A new practice boss",
+  "notes": [
+    {
+      "kind": "new",
+      "title": "A new practice boss",
+      "text": "The boss of region 2 is a new one. Hitting as hard as you can is not enough: watch what it does."
+    },
+    {
+      "kind": "better",
+      "title": "Purer wild creatures",
+      "text": "Region 1 is mostly pure creatures now, and region 2 nearly so. Region 3 keeps the wild mixes."
+    },
+    {
+      "kind": "better",
+      "title": "Read before you catch",
+      "text": "After a win, press a skill of a wild creature to read what it does."
+    },
+    {
+      "kind": "better",
+      "title": "Normal and EX skills",
+      "text": "Your collection shows the normal and the EX version of each skill."
+    },
+    {
+      "kind": "better",
+      "title": "One target or all",
+      "text": "Dots on a card show who a skill lands on: one or three, red for enemies, green for your side."
+    },
+    {
+      "kind": "better",
+      "title": "You hear of an objection",
+      "text": "A small call tells you when somebody objects. The bell keeps all that wait for your answer."
+    },
+    {
+      "kind": "better",
+      "title": "Fights on a phone",
+      "text": "Creatures are equally tall and stand on the ground. A phone on its side asks to be turned."
+    },
+    {
+      "kind": "balance",
+      "title": "What opened today waits",
+      "text": "A task that opens with today's XP can be logged from tomorrow. Weekly and monthly goals do not wait."
+    }
+  ]
+}

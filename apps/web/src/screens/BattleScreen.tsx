@@ -9,6 +9,7 @@ import {
   isUndiscoveredSkillCard,
   PixelIcon,
   playBattleOutcome,
+  drawnWhole,
   playMysteryInspect,
   playTargetLock,
   playTurnStart,
@@ -40,7 +41,7 @@ import { PART_NAMES } from "./CreatureDetails";
 import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightLog } from "./FightLog";
 import { FightOpening, metWords, TurnCall, useFightOpening, WildsMet } from "./FightMoments";
-import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { FightScreenStyles } from "./fightScreenStyles";
@@ -358,6 +359,10 @@ export function useFightToShow(): {
   return { view, leave: () => setEncounterId(null), show, justBegun: view !== null && view.encounterId === begun };
 }
 
+/** A boss with a picture of its own is that one picture. Every other creature is put together from its parts. */
+const bossParts = (view: Battle) => (creature: Battle["creatures"][number]) =>
+  creature.id === view.bossId && view.bossPicture ? drawnWhole(creature.classId, view.bossPicture) : battleParts(creature);
+
 const battleParts = (creature: Battle["creatures"][number]) => resolveBattleCreatureParts(creature.classId, creature.skills, extractCreaturePartLooks(creature));
 
 /** What a fight costs or gives in energy, as a button shows it. A screen reader hears the sentence next to it instead. */
@@ -493,7 +498,7 @@ export function BattleScreen({
     won: view.status === "over" && view.result === "win",
     creatures: view.status === "notStarted" ? [] : view.creatures,
     mine: "player",
-    partsOf: battleParts,
+    partsOf: view.status === "notStarted" ? battleParts : bossParts(view),
     bossId: view.status === "notStarted" ? null : view.bossId,
     exAwards: view.status === "over" ? view.exAwards : undefined,
   });
@@ -600,7 +605,7 @@ export function BattleScreen({
   }
 
   const names = namesIn(view);
-  const partsById = new Map(view.creatures.map((creature) => [creature.id, battleParts(creature)]));
+  const partsById = new Map(view.creatures.map((creature) => [creature.id, bossParts(view)(creature)]));
   const { turn } = view;
   const actor = turn && view.creatures.find(({ id }) => id === turn.creatureId);
   const awaiting = moveAwaitingTarget(turn, waiting);
@@ -736,6 +741,7 @@ export function BattleScreen({
         open={logOpen}
         onOpen={setLogOpen}
       />
+      {!isEnded && <TurnUpright />}
       {inspected && (
         <Inspector
           creature={inspected}

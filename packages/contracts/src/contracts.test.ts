@@ -214,7 +214,7 @@ describe("creatures", () => {
       { makes: "burn" },
       { byPercent: 0 },
       { byPercent: 0.5 },
-      { byPercent: 101 },
+      { byPercent: 201 },
       { byPercent: undefined },
       { andAlso: "poison" },
     ]) {

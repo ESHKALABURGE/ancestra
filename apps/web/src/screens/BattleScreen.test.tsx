@@ -22,6 +22,7 @@ import { kitCss } from "../ui-kit/styles";
 import { battleNames } from "./battleWords";
 import { fightScreenCss } from "./fightScreenStyles";
 import { heard, heardButtons } from "./fightTestKit";
+import { Aim } from "./MiniCard";
 
 // The screen only shows what the server sends, so the server's answer is handed to it here and nothing is sent.
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
@@ -1064,10 +1065,31 @@ test("fighters keep their size next to each other: each class by its story, and 
   for (const [who, scale] of Object.entries({ gravorn: 1.24, briaroth: 1.18, emberoth: 1.15, noctharn: 0.98, thalune: 0.92, zephyrn: 0.85, wanderyn: 0.82 })) {
     expect(fightScreenCss).toContain(`.anc-b-figure--${who} { --anc-class-scale: ${scale}; }`);
   }
-  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-boss-scale: 1.35;");
+  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.35;");
   expect(cssRule(".anc-b-figure")).toContain("--scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(var(--fit, 1));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform-origin: center bottom;");
+});
+
+test("a boss with a picture of its own is that one picture, and its helpers are built from parts", () => {
+  const html = page(going({ kind: "boss", bossId: "w-boss", bossPicture: "boss-region-2", creatures: [creature("p-ember", "player", "Emberoth", { classId: "emberoth" }), creature("w-boss", "wild", "Some Boss", { classId: "emberoth" }), creature("w-stone", "wild", "Gravorn", { classId: "gravorn" })] } as never));
+  expect(html).toContain("/bosses/boss-region-2.");
+  expect(html.match(/anc-b-figure--boss/g)!.length).toBeGreaterThan(0);
+  expect(html).toContain("anc-b-figure--gravorn");
+});
+
+test("a card says with dots whether its skill lands on one or on all, and on whose side", () => {
+  const dots = (target: "oneEnemy" | "allEnemies" | "self" | "allAllies") => renderToStaticMarkup(<Aim target={target} />);
+  expect(dots("oneEnemy").match(/<i>/g)).toHaveLength(1);
+  expect(dots("self").match(/<i>/g)).toHaveLength(1);
+  expect(dots("allEnemies").match(/<i>/g)).toHaveLength(3);
+  expect(dots("allAllies")).toContain('data-aim="allAllies"');
+  expect(renderToStaticMarkup(<Aim target={null} />)).toBe("");
+});
+
+test("a phone on its side is asked to be turned, while a fight goes on and nowhere else", () => {
+  expect(page(going())).toContain("Turn your phone upright to fight.");
+  expect(fightScreenCss).toContain("@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse)");
 });
 
 test("every card in the hand has the same size, whatever its words", () => {

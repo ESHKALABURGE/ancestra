@@ -13,12 +13,16 @@ export interface OwnSkill {
   classId: RootClassId;
   part: BodyPart;
   card: CardFacts;
+  /** Whether at least one creature has it as EX. */
   ex: boolean;
-  /** The creatures that have it. */
+  /** Its card as EX, once a creature has it so. */
+  exCard?: CardFacts;
+  /** The creatures that have it, and those of them that have it as EX. */
   on: readonly OwnCreature["id"][];
+  exOn: readonly OwnCreature["id"][];
 }
 
-/** Every skill the player has, once each. An EX one wins over a normal one, because it is the better picture to show. */
+/** Every skill the player has, once each. EX belongs to one creature and not to all that have the skill, so both versions are kept apart. */
 export function ownSkills(creatures: readonly OwnCreature[]): OwnSkill[] {
   const found = new Map<string, OwnSkill>();
   for (const creature of creatures) {
@@ -32,9 +36,12 @@ export function ownSkills(creatures: readonly OwnCreature[]): OwnSkill[] {
         id: part.skillId,
         classId: card.classId,
         part: part.part,
-        card: known && (known.ex || !part.ex) ? known.card : card,
+        // The normal card, or the EX one while no creature has it normal.
+        card: known && (part.ex || !known.card.part.ex) ? known.card : card,
         ex: part.ex || (known?.ex ?? false),
+        exCard: known?.exCard ?? (part.ex ? card : undefined),
         on: [...(known?.on ?? []), creature.id],
+        exOn: [...(known?.exOn ?? []), ...(part.ex ? [creature.id] : [])],
       });
     }
   }
@@ -86,6 +93,8 @@ export interface Shown {
   /** One of the two at most: a creature lights up its skills, and a skill leaves only the creatures that have it. */
   creature: OwnCreature["id"] | null;
   skill: string | null;
+  /** Whether the skills are shown as EX. */
+  ex?: boolean;
   /** Which of the two grids a phone shows. A computer shows both. */
   grid: "creatures" | "skills";
 }

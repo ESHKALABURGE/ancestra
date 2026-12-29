@@ -246,7 +246,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | What | Limit |
 |---|---|
 | Creatures | The boss and exactly two escorts |
-| Strength of the whole group | 35 to 45 points |
+| Strength of the whole group | 35 to 80 points |
 | Styles | Any of the four in section 2.3 |
 | Sharpness | 0.5 to 0.8 |
 | Mana the boss gains each turn | 2 or 3. Every other creature gains 2 |
@@ -259,27 +259,28 @@ How the points are counted, over all fifteen genes of the group:
 
 - A common skill is 1 point, an uncommon one 2 and a rare one 3. EX adds 1.
 - One of the boss's own skills is 9 points.
-- The practice boss has 40.
+- The practice boss has 71.
 
 **The computer also has to play it.** Points alone do not say how hard a boss is, because it matters more how well the three creatures work together. So whatever writes the boss also lets the computer fight it, and keeps only a boss that passes:
 
 - **A good team wins 25 to 42 of 100 fights.** The aim is 1 in 3, about as hard as the practice boss.
 - **The good team** is a new random one for every fight: three creatures of three different classes, all five parts of each from its own class, with common and uncommon skills only and no EX.
-- **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 30 times in 100.
+- **How it is played.** On every turn the computer tries each move, plays a few turns on, and takes the one that leaves its side best off. It has to look ahead, or it never saves up mana. The boss group plays as it does in the game, in the boss's own region. Played this way, the practice boss is beaten about 38 times in 100.
 - **At least 1,500 fights**, so that luck moves the result by only 2 or 3 in 100.
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
 - Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
 
-**Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md`). The numbers above stay as they are.
+**Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md` and `docs/decisions/2026-12-29-a-boss-is-beaten-by-a-plan.md`).
 
-- **A boss has one plan.** One or two skills of its own that belong together, and that a player can see coming, understand after one lost fight, and spoil.
+- **A boss has one plan.** A few skills of its own that belong together, up to all five, and that a player can see coming, understand after one lost fight, and spoil.
 - **The plan happens.** In fights played by the computer, its big moment comes about once a fight or more, and not in every one.
 - **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
 - **The helpers have a part in it,** so the choice of whom to stop first is a real one.
 - **Each helper is worth catching,** for a different kind of team: whole, with at least one rare skill of the region, and with parts that work together.
 - **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan.
 - **It is about as sharp as a wild creature gets** (0.7 or 0.8). A plan needs a boss that saves up for it, so a dull one is just a list of skills. If it is too hard, make its own skills smaller first.
-- **Its own skills wear the picture of an ordinary skill** of the same class and body part.
+- **Its own skills wear a picture of their own** when it has one, or that of an ordinary skill of the same class and body part. A boss may be drawn as one whole picture instead of from parts (`picture`).
+- **A combo of one of its own skills** may make a hit, heal or shield up to 200% stronger. A player's skill has at most 100%.
 
 **Where it is kept.**
 

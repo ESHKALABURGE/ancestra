@@ -67,8 +67,8 @@ export const strongerIfSchema = z.strictObject({
   has: z.enum(["burn", "poison", "shield", "recovery", "speedUp", "speedDown", "empower", "expose", "stun", "provoke", "invisible"]),
   /** What gets stronger. The skill's other effects stay as they are. */
   makes: z.enum(["hit", "heal", "shield"]),
-  /** How much stronger, in percent: 50 is half as much again. */
-  byPercent: z.number().int().min(1).max(100),
+  /** How much stronger, in percent: 50 is half as much again. More than 100 is only for a boss's own skills. */
+  byPercent: z.number().int().min(1).max(200),
 });
 export type StrongerIf = z.infer<typeof strongerIfSchema>;
 

@@ -174,10 +174,11 @@ test("a wild creature shows the skills the player has seen, and a ? for each one
       }}
     />,
   );
-  expect(read(html)).toContain("Wild Cedar 1 Crown: ? Made-up Bite, uncommon, EX");
+  // Each is a button, and its words come with a press.
+  expect([...html.matchAll(/<button type="button" aria-label="([^"]*)" aria-expanded="false">/g)].map(([, label]) => label)).toEqual(["Crown: ?", "Made-up Bite, uncommon, EX"]);
   expect(html).not.toContain("hidden:");
   // The unknown one gives nothing away, its rarity neither.
-  const [unknown, known] = [...html.matchAll(/<li title="[^"]*">([\s\S]*?)<\/li>/g)].map(([, inside]) => inside);
+  const [unknown, known] = [...html.matchAll(/<li><button[^>]*aria-expanded[^>]*>([\s\S]*?)<\/li>/g)].map(([, inside]) => inside);
   expect(unknown).not.toContain("anc-rarity");
   expect(known).toContain("anc-rarity");
 });

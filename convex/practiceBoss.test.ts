@@ -1,4 +1,5 @@
 // @vitest-environment edge-runtime
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
 import lockedRegion from "../content/regions/locked-region.json";
@@ -57,18 +58,22 @@ test("the practice world has it as its boss: it answers to the name on the map, 
 
 test("its own skills are on the boss alone, with words and a picture, and its helpers are worth catching", () => {
   const everySkill = new Map(CLASSES.flatMap((creatureClass) => creatureClass.skills).map((skill) => [skill.id, skill]));
-  expect(boss.ownSkills.length).toBeGreaterThan(0);
+  expect(boss.ownSkills.map(({ part }) => part)).toEqual([...BODY_PARTS]);
+  expect(existsSync(new URL(`../apps/web/public/assets/bosses/${boss.picture}.png`, import.meta.url))).toBe(true);
   for (const skill of boss.ownSkills) {
     expect(everySkill.has(skill.id)).toBe(false);
     expect(skill.description && skill.exDescription && skill.originStory).toBeTruthy();
-    // It wears the picture of an ordinary skill of the same class and body part, never a rare one.
-    expect(everySkill.get(skill.artAssetKey!)).toMatchObject({ classId: skill.classId, part: skill.part, rare: false });
+    // It has a picture of its own, so that nobody takes it for a skill they could have.
+    expect(skill.artAssetKey).toBe(`${boss.picture}-${skill.part}`);
+    expect(existsSync(new URL(`../apps/web/public/assets/bosses/${skill.artAssetKey}.png`, import.meta.url))).toBe(true);
   }
   const helpers = boss.creatures.filter(({ role }) => role === "escort");
   expect(new Set(helpers.map(({ genes }) => everySkill.get(genes.crown.skillId)!.classId)).size).toBe(helpers.length);
   const rare = new Set(CLASSES.flatMap((creatureClass) => creatureClass.skills).filter((skill) => skill.rare).map((skill) => skill.id));
   const inRegion2 = ENCOUNTER_TABLES.find((table) => table.id === "region-2-land")!.rareSkillIds;
   for (const { genes } of helpers) {
+    // They glow: every skill is EX. What is caught comes without it, like any wild creature.
+    expect(BODY_PARTS.every((part) => genes[part].ex)).toBe(true);
     // Each has a rare skill, and only one that this region has anyway.
     const carried = BODY_PARTS.map((part) => genes[part].skillId).filter((skillId) => rare.has(skillId));
     expect(carried.length).toBeGreaterThan(0);
@@ -118,7 +123,7 @@ test("a team without rare skills can beat it, and is never sure to, however well
     }
     if (battle.winner === "player") wins += 1;
   }
-  // About 45 in 100 here. Played as docs/design/battle.md 3.5 says, it is about 3 in 10.
+  // Played as docs/design/battle.md 3.5 says, it is about 38 in 100.
   // The room is wide, so that tuning a skill does not break this, and a boss nobody or everybody beats does.
   expect(wins / FIGHTS).toBeGreaterThan(0.15);
   expect(wins / FIGHTS).toBeLessThan(0.65);

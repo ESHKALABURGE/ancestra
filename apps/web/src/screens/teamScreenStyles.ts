@@ -46,6 +46,12 @@ export const teamScreenCss = `
 .anc-coll h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--anc-heading); font: 800 1.4rem/1.25 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-coll__info { position: relative; flex: none; width: 34px; height: 34px; font: 800 1.12rem/1 var(--anc-font-body); }
 .anc-coll__tree { width: 34px; height: 34px; }
+.anc-coll__version { display: inline-flex; margin-left: auto; padding: 3px; border-radius: 99px; background: var(--anc-hollow); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-coll__version > button { min-width: 44px; height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: inherit; font: 800 0.88rem/1 var(--anc-font-body); cursor: pointer; }
+.anc-coll__version > button[aria-pressed="true"] { background: var(--anc-gold); color: #3A2010; }
+.anc-coll__version + .anc-coll__count { margin-left: 12px; }
+.anc-square--notex .anc-square__art { opacity: 0.35; filter: saturate(0.3); }
+.anc-square__many { position: absolute; z-index: 3; left: 4px; bottom: 4px; padding: 0 6px; border-radius: 99px; background: rgba(28, 13, 9, 0.88); color: #FFE9B0; font: 800 0.75rem/1.5 var(--anc-font-body); }
 .anc-coll__count { margin-left: auto; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
 .anc-five { display: grid; grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px); gap: 10px; }
 .anc-five .anc-face--none { background: none; box-shadow: inset 0 0 0 2px var(--anc-line), inset 0 4px 10px var(--anc-hollow); opacity: 0.75; }

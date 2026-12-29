@@ -131,10 +131,25 @@ test("a task opens at its level in that skill, and is sent with that level until
   await tick("running-5km");
 });
 
+test("a task that opened with today's XP can be ticked from tomorrow, and one that was open this morning today", async () => {
+  const { t, tick, view } = await onThursday();
+  const opens = 15;
+  // Just under the level when the day begins: a run brings it over.
+  await setTotalLevel(t, "tala", SKILLS - 1 + opens);
+  const { running } = { running: (await t.run((ctx) => ctx.db.query("playerLifeSkills").collect())).find(({ lifeSkillId }) => lifeSkillId === "running")!.xp };
+  await setSkill(t, "running", running - 1);
+  await tick("running-3km");
+  expect(await view("running-5km")).toMatchObject({ locked: false, whyNot: "This opened today. You can log it from tomorrow." });
+  await expect(tick("running-5km")).rejects.toThrow("from tomorrow");
+  at("2026-12-25T12:00:00");
+  expect((await view("running-5km")).whyNot).toBeUndefined();
+  await tick("running-5km");
+});
+
 test("a tick stays when removing another one lowers the level again", async () => {
   const { t, tick, view, remove } = await onThursday();
   await tick("cooking-tomorrow");
-  await setSkill(t, "cooking", 225); // just level 5
+  await setSkill(t, "cooking", 225 + 2 * xpOf("cooking-tomorrow")); // level 5 when the day began
   await tick("cooking-dish-soup");
   await remove((await entries(t))[0]._id);
   expect(await view("cooking-dish-soup")).toMatchObject({ done: true });

@@ -64,6 +64,11 @@ export interface BossEncounter {
   name?: string;
   /** One line the player reads on its tile, before they pay. */
   tileLine?: string;
+  /**
+   * The file name of one picture of the whole boss, looking to the right, in apps/web/public/assets/bosses/. Left out,
+   * it is drawn from the parts of its class like every creature.
+   */
+  picture?: string;
   /** How well each creature of the group thinks, from 0 to 1 (battle.md 2.1). */
   sharpness: number;
   /**
@@ -118,6 +123,9 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
     const said = entry[field];
     if (said === undefined || (typeof said === "string" && said.trim() !== "" && said.length <= most)) continue;
     problems.push(`A boss entry's ${words} must be from 1 to ${most} letters, or left out.`);
+  }
+  if (entry.picture !== undefined && !(typeof entry.picture === "string" && /^[a-z0-9-]+$/.test(entry.picture))) {
+    problems.push("A boss entry's picture must be a file name in small letters, digits and dashes, or left out.");
   }
   if (!(isNumber(entry.sharpness) && entry.sharpness >= 0 && entry.sharpness <= 1)) {
     problems.push("A boss entry needs a sharpness from 0 to 1.");

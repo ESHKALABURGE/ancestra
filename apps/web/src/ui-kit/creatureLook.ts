@@ -44,6 +44,12 @@ export const creatureLookCss = `
 .anc-mana { position: absolute; z-index: 9; right: -13px; top: -17px; display: grid; place-items: center; width: var(--anc-mana, 50px); aspect-ratio: 100 / 116; container-type: size; background: var(--anc-crystal) center / contain no-repeat; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6)); pointer-events: none; }
 .anc-mana > b { color: var(--anc-color-white); font: 800 47cqw/1 var(--anc-font-body); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #04142E, 0 2px 2px #04142E, 0 0 6px #04142E; }
 .anc-mana > b[data-long] { font-size: 40cqw; }
+/* On whom a skill lands: one dot or three, red for enemies and green for its own side. */
+.anc-aim { position: absolute; z-index: 9; left: 50%; bottom: -9px; transform: translateX(-50%); display: flex; gap: 3px; padding: 5px; border-radius: 99px; background: rgba(28, 13, 9, 0.88); box-shadow: 0 0 0 1.5px #D9A13F; pointer-events: none; }
+.anc-aim > i { width: 9px; height: 9px; border-radius: 50%; background: #FF6B52; }
+.anc-aim:is([data-aim="oneAlly"], [data-aim="allAllies"], [data-aim="self"]) > i { background: #7ED957; }
+.anc-mini .anc-aim { left: 8px; top: 8px; bottom: auto; transform: none; gap: 2px; padding: 3.5px; }
+.anc-mini .anc-aim > i { width: 7px; height: 7px; }
 .anc-mini .anc-mana { --anc-mana: 32px; right: -4px; top: -13px; }
 .anc-mini { --anc-gem-size: 9px; position: relative; display: block; width: 100%; padding: 5px; border-radius: 14px; background: #3A1410; box-shadow: 0 0 0 2px var(--anc-color-ink); color: #FFF4E2; container-type: inline-size; }
 .anc-mini__art { position: relative; display: block; }

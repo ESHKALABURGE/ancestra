@@ -13,7 +13,7 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 | `favouredClassId` | The class the region favours. Every table of the region names the same one. |
 | `skillTiers` | Which ordinary skills appear: 1 is common, 2 is uncommon. |
 | `rareSkillIds` | Each rare skill that can appear. Every rare skill is in one region only. |
-| `mixedPartChance` | The chance that a part comes from another class, so how pure the creatures are. |
+| `mixedPartChance` | The chance that a part comes from another class, so how pure the creatures are. Low in region 1 and 2, high in region 3 (`docs/decisions/2026-12-29-regions-1-and-2-are-mostly-pure.md`). |
 | `groupSizes`, `creatures` | How many at once, and which. A `weight` of 2 comes up twice as often as a weight of 1. |
 
 `npm test` checks every table against Jason's real classes.
@@ -22,8 +22,8 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 
 `region-2-practice-boss.json` is the boss of region 2 in the practice world. Everyone may read it. It is listed in `convex/bossEncounters.ts`. It has the same shape as a real boss (`BossEncounter` in `packages/game-rules/src/encounter/boss-encounter.ts`) and fits the same public limits.
 
-- **The boss** has a name (`name`), a line on its tile (`tileLine`) and two skills of its own (`ownSkills`) that belong together. It can never be captured. What it is up to is in the file. Do not open it if you want to find out in the game.
-- **Its two helpers** can be captured. Their rare skills are ones region 2 has anyway. Nothing in the group is EX.
-- **How hard it is:** a good team wins about 1 in 3. In fights played by the computer, three creatures of different classes with common and uncommon skills and careful play won 30 of 100. The boss gains 3 mana each turn (`manaGain`), and everyone else gains 2.
+- **The boss** has a name (`name`), a line on its tile (`tileLine`), a picture of its own (`picture`, in `apps/web/public/assets/bosses/`) and five skills of its own (`ownSkills`). It can never be captured. What it is up to is in the file. Do not open it if you want to find out in the game.
+- **Its two helpers** can be captured. One is pure rock and one is pure fire, and their rare skills are ones region 2 has anyway. Every skill of theirs is EX, so they glow. They come without EX when they are caught.
+- **How hard it is:** a good team wins about 1 in 3, in fights played by the computer (38 of 100). One that only takes the biggest hit each turn wins 2 (`docs/decisions/2026-12-29-a-boss-is-beaten-by-a-plan.md`).
 - **After changing it,** run `npm run enemies` to see how hard it has become.
 - **It is only for the practice world.** A server that runs a sealed world never uses it, even if the real boss has the same name.

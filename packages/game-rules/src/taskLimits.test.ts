@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Reward, Rhythm, Task } from "../../contracts/src/index.ts";
-import { taskState, ticksLostWith } from "./taskLimits.ts";
+import { OPENED_TODAY, taskState, ticksLostWith } from "./taskLimits.ts";
 
 const rollover = { weekStartsOn: 1, monthStartsOn: 1 };
 const task = (id: string, xp: number, more: Partial<Task> = {}): Task & Reward => ({
@@ -25,6 +25,15 @@ test("a task opens at its level, and one that names no level is always open", ()
   expect(state(small, [], 1).refusal).toBeNull();
   expect(state(big, [], 4).refusal).toBe("This opens at Running level 5. You are at level 4.");
   expect(state(big, [], 5).refusal).toBeNull();
+});
+
+test("a task that opened today waits until tomorrow, and a goal does not", () => {
+  const today = (one: Task & Reward, level: number, morningLevel: number) =>
+    taskState(one, { ticks: [ticked(small, MONDAY)], day: MONDAY, level, morningLevel, skillName: "Running", tasks, rollover }).refusal;
+  expect(today(big, 5, 4)).toBe(OPENED_TODAY);
+  expect(today(big, 5, 5)).toBeNull();
+  expect(today(big, 4, 4)).toContain("This opens at Running level 5");
+  expect(today({ ...week, opensAtLevel: 5 }, 5, 4)).not.toBe(OPENED_TODAY);
 });
 
 test("only a task that pays more takes the place of one of the same activity that day", () => {

@@ -66,7 +66,7 @@ const serverSays = (state: ServerState) =>
       const id = (args as { playerId?: string } | undefined)?.playerId ?? "";
       return state.disputedOfPlayer?.[id];
     }
-    if (name === "feed:latest") return [];
+    if (name === "objections:forMe") return [];
     if (name === "challenges:mine") return null;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "errors:latest") return state.errorsLatest ?? null;

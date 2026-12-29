@@ -122,3 +122,33 @@ test("a withdrawn objection and a removed entry take no reply", async () => {
   await tala.mutation(api.tasks.remove, { entryId });
   await expect(tala.mutation(api.objections.reply, { objectionId: second.id, text: "No." })).rejects.toThrow("already removed");
 });
+
+test("the bell hears of an open objection however old the entry is, and of a reply, and nobody hears what is not for them", async () => {
+  const { tala, luis, mara, object, withdraw } = await start();
+  const news = (person: typeof tala) => person.query(api.objections.forMe, {});
+  expect(await news(tala)).toEqual([]);
+  await object(luis);
+  // A week later it still waits.
+  at("2027-01-05T12:00:00");
+  expect(await news(tala)).toMatchObject([{ kind: "objection", who: "luis", task: "Ran 1 km", text: "You were at home." }]);
+  // When somebody objected, and not when the entry was logged or looked at.
+  expect(new Date((await news(tala))![0].at).toISOString()).toMatch(/^2026-12-28/);
+  expect(await news(luis)).toEqual([]);
+  expect(await news(mara)).toEqual([]);
+
+  const [{ id }] = (await news(tala))!;
+  await tala.mutation(api.objections.reply, { objectionId: id, text: "Luis was not there." });
+  expect(await news(tala)).toEqual([]);
+  expect(await news(luis)).toMatchObject([{ kind: "reply", who: "tala", text: "Luis was not there." }]);
+  await withdraw(luis, id);
+  expect(await news(luis)).toEqual([]);
+
+});
+
+test("nothing is said about an entry that was removed", async () => {
+  const { tala, mara, entryId, object } = await start();
+  await object(mara, "I saw you.");
+  expect(await tala.query(api.objections.forMe, {})).toHaveLength(1);
+  await tala.mutation(api.tasks.remove, { entryId });
+  expect(await tala.query(api.objections.forMe, {})).toEqual([]);
+});

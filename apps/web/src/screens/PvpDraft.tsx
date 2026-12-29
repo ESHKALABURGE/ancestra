@@ -74,7 +74,7 @@ function smallCard(creature: DraftCreature, part: DraftCreature["parts"][number]
   }
   if (!part.skill) return { card: <MiniCard art={null} name="Unknown skill" cost={null} level={null} />, name: "Unknown skill", words: MISSING_SKILL };
   const { look, name, facts, level, full, own } = fightCardOf({ ...part.skill, skillId: part.skillId, part: part.part, ex: part.ex } as Parameters<typeof fightCardOf>[0], creature.classId ?? "wanderyn");
-  return { card: <MiniCard art={look.artUrl ?? null} name={name} facts={facts} cost={part.skill.cost} level={level} ex={part.ex} />, name, words: full, cost: part.skill.cost, own };
+  return { card: <MiniCard art={look.artUrl ?? null} name={name} facts={facts} cost={part.skill.cost} level={level} ex={part.ex} target={part.skill.target} />, name, words: full, cost: part.skill.cost, own };
 }
 
 /** A creature to press. What its five skills are is read out right after it. */

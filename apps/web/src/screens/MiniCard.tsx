@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CreatureSkill } from "../../../../packages/contracts/src/index.ts";
 import { Rarity, SkillMetricIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import type { SkillFact } from "./skillFacts";
@@ -32,6 +33,19 @@ export function ManaCost({ cost }: { cost: number | null | undefined }) {
   );
 }
 
+/** On how many a skill lands and on whose side, in the corner of a card: one dot or three, red for enemies and green for its own side. The words say it too. */
+export function Aim({ target }: { target: CreatureSkill["target"] | null | undefined }) {
+  if (!target) return null;
+  const all = target === "allEnemies" || target === "allAllies";
+  return (
+    <span className="anc-aim" data-aim={target} aria-hidden="true">
+      <i />
+      {all && <i />}
+      {all && <i />}
+    </span>
+  );
+}
+
 /** A small card: the painting, the cost, how rare it is, the name, and what it does. */
 export function MiniCard({
   art,
@@ -41,6 +55,7 @@ export function MiniCard({
   cost,
   level,
   ex,
+  target,
 }: {
   art: string | null;
   name: string;
@@ -51,6 +66,8 @@ export function MiniCard({
   cost: number | null | undefined;
   level: number | null;
   ex?: boolean;
+  /** Whom it lands on. Nothing for a card that stands for a skill the player cannot read. */
+  target?: CreatureSkill["target"] | null;
 }): ReactNode {
   return (
     <span className={cx("anc-mini", ex && "anc-mini--ex")}>
@@ -58,6 +75,7 @@ export function MiniCard({
         {art ? <img src={picture(art)} alt="" draggable={false} /> : <span className="anc-mini__none" aria-hidden="true">?</span>}
         {ex && <span className="anc-mini__ex">EX</span>}
       </span>
+      <Aim target={target} />
       <ManaCost cost={cost} />
       <Rarity level={level} />
       <span className="anc-mini__name">{name}</span>
