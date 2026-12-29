@@ -452,7 +452,7 @@ test("reaching the level for rare creatures, or losing it, never changes the cre
       vi.spyOn(Math, "random").mockReturnValue(dice / 2 ** 32);
       await ctx.db.insert("encounters", {
         playerId: _id, kind: "wild", encounterRef: TEST_TABLE_IDS.fromAStep, position: { ...position, map: { x: 0, y: 1 } },
-        teamIds: fight.creatureIds, seed: wildFightSeed(atFirst >= level), startedAt: Date.now(),
+        teamIds: fight.creatureIds, seed: wildFightSeed(atFirst >= level ? 1 : 0), startedAt: Date.now(),
       });
       vi.restoreAllMocks();
     });
@@ -474,7 +474,11 @@ test("a step into a fight settles whether rare creatures were open to the player
   await fight.t.run((ctx) => ctx.db.delete(fight.encounterId));
   await setTotalLevel(t, fight.name, level);
   const next = await stepIntoAFight(t, fight.person, fight.name);
-  expect(Math.floor((await t.run((ctx) => ctx.db.get(next)))!.seed / 2 ** 32)).toBe(2);
+  expect(Math.floor((await t.run((ctx) => ctx.db.get(next)))!.seed / 2 ** 32)).toBe(3);
+  await t.run((ctx) => ctx.db.delete(next));
+  await setTotalLevel(t, fight.name, UNLOCKS["rare-creatures-2"].level);
+  const last = await stepIntoAFight(t, fight.person, fight.name);
+  expect(Math.floor((await t.run((ctx) => ctx.db.get(last)))!.seed / 2 ** 32)).toBe(4);
 });
 
 test("a fight from before the seed said it reads the level when its battle starts, and never again", async () => {

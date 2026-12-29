@@ -4,12 +4,12 @@
   "sharpness": 0.7,
   "captureModifier": 0,
   "exValue": 10,
-  "exGenes": 0,
+  "exGenes": 4,
   "skillTiers": [1, 2],
   "mixedPartChance": 0.35,
   "groupSizes": [
-    { "size": 2, "weight": 2 },
-    { "size": 3, "weight": 3 }
+    { "size": 2, "weight": 1 },
+    { "size": 3, "weight": 4 }
   ],
   "creatures": [
     { "classId": "briaroth", "style": "disruptor", "weight": 1 },
@@ -21,22 +21,22 @@
   ],
   "rareSkillIds": [
     "elderwood-roots",
-    "elderwood-bark",
-    "elderwood-tail",
     "sunfire-halo",
-    "eyes-of-the-sun",
-    "sunstreak",
     "mountain-gaze",
-    "mountain-hammers",
-    "mountain-back",
     "eclipse-crown",
-    "eclipse-veil",
-    "eclipse-tail",
     "ocean-halo",
-    "ocean-eyes",
-    "ocean-hands",
     "storm-gaze",
+    "elderwood-bark",
+    "eyes-of-the-sun",
+    "mountain-hammers",
+    "eclipse-veil",
+    "ocean-eyes",
     "storm-wings",
+    "elderwood-tail",
+    "sunstreak",
+    "mountain-back",
+    "eclipse-tail",
+    "ocean-hands",
     "storm-spiral"
   ]
 }

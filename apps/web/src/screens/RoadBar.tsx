@@ -8,8 +8,12 @@ export function RoadBar({ onMap }: { onMap?: () => void } = {}) {
   if (!road) return null;
   const stops = [...road.unlocks].sort((a, b) => a.level - b.level);
   const next = stops.find((stop) => !stop.reached);
-  const end = stops.at(-1)?.level ?? road.total;
   const along = (level: number, to: number) => `${to > 0 ? Math.min(100, Math.round((level / to) * 100)) : 100}%`;
+  // The stops stand equally far apart, so two levels close together keep room for their names. Between two stops the
+  // line fills with the levels between them.
+  const before = stops.filter((stop) => stop.reached).length;
+  const from = stops[before - 1]?.level ?? 0;
+  const filled = next ? before + (road.total - from) / (next.level - from) : stops.length;
   return (
     <section className="anc-pn anc-road" aria-label="Total level">
       <p className="anc-road__total">
@@ -18,11 +22,11 @@ export function RoadBar({ onMap }: { onMap?: () => void } = {}) {
       {/* A wide screen has room for the whole road, a phone for the way to the next stop. */}
       <div className="anc-road__line">
         <span className="anc-meter" aria-hidden="true">
-          <i style={{ width: along(road.total, end) }} />
+          <i style={{ width: along(filled, stops.length) }} />
         </span>
         <ol>
-          {stops.map((stop) => (
-            <li key={stop.id} style={{ left: along(stop.level, end) }} data-reached={stop.reached || undefined}>
+          {stops.map((stop, index) => (
+            <li key={stop.id} style={{ left: along(index + 1, stops.length) }} data-reached={stop.reached || undefined} data-next={stop === next || undefined}>
               <b>{stop.level}</b>
               <span>{stop.name}</span>
               <span className="anc-sr-only">{stop.reached ? ", open" : ", not open yet"}</span>

@@ -1,7 +1,7 @@
 {
   "id": "strength",
   "quests": [
-    { "id": "strength-first-new-exercise", "lifeSkillId": "strength", "label": "First time doing a new exercise", "whatCounts": "Any exercise you had never done.", "opensAtLevel": 1 },
+    { "id": "strength-first-new-exercise", "lifeSkillId": "strength", "label": "First time doing a new exercise", "whatCounts": "Any exercise you had never done.", "opensAtLevel": 2 },
     { "id": "strength-first-with-somebody", "lifeSkillId": "strength", "label": "First workout with somebody", "whatCounts": "In the same room or on the phone.", "opensAtLevel": 10 },
     { "id": "strength-first-new-place", "lifeSkillId": "strength", "label": "First workout in a new place", "whatCounts": "A park, a gym or a hotel room.", "opensAtLevel": 20 },
     { "id": "strength-first-plank", "lifeSkillId": "strength", "label": "First plank of 2 minutes", "whatCounts": "In one go, on your arms or your hands.", "opensAtLevel": 30 },

@@ -30,7 +30,7 @@ export interface CaptureSettings {
 export const STARTING_CAPTURE_SETTINGS: CaptureSettings = {
   baseChance: { easy: 0.35, normal: 0.25, hard: 0.17, veryHard: 0.1 },
   ceiling: 0.9,
-  boostGapShare: 0.25,
+  boostGapShare: 0.4,
   hintFrom: { fair: 0.25, good: 0.45, strong: 0.65 },
 };
 

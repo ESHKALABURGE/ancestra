@@ -190,7 +190,8 @@ async function contender(t: Game, name: string) {
   await person.mutation(api.team.choose, { creatureIds: creatures });
   const setEnergy = (energy: number) => t.run((ctx) => ctx.db.patch(id, { energy }));
   await setEnergy(100);
-  await setTotalLevel(t, name, UNLOCKS.breeding.level);
+  // Breeding is open, and so is the 10 km run.
+  await setTotalLevel(t, name, 40);
   return { person, id, creatures, setEnergy };
 }
 type Contender = Awaited<ReturnType<typeof contender>>;

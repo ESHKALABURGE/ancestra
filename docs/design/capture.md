@@ -33,7 +33,7 @@ The numbers, checked with a simulated season (#138): easy 35%, normal 25%, hard 
 - The energy is spent whether or not the capture succeeds. That is the gamble. So the screen asks "are you sure" before every try.
 - Boosts are bought for one creature at a time. In a group of three the player decides where the energy goes.
 
-With a ceiling of 90% and each boost closing a quarter of the gap, a hard creature goes from 17% to 35%, then 49%, then 59%.
+With a ceiling of 90% and each boost closing 40% of the gap (`docs/decisions/2026-12-29-how-many-wild-creatures-come.md`), a hard creature goes from 17% to 46%, then 64%, then 74%.
 
 ## 4. What the player is shown
 

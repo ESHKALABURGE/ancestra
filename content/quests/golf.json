@@ -1,7 +1,7 @@
 {
   "id": "golf",
   "quests": [
-    { "id": "golf-first-mini", "lifeSkillId": "golf", "label": "First game of mini golf", "whatCounts": "A course, or one you build at home out of cups and books. At least six holes.", "opensAtLevel": 1 },
+    { "id": "golf-first-mini", "lifeSkillId": "golf", "label": "First game of mini golf", "whatCounts": "A course, or one you build at home out of cups and books. At least six holes.", "opensAtLevel": 2 },
     { "id": "golf-first-par", "lifeSkillId": "golf", "label": "First par", "whatCounts": "Any hole, on a course or a simulator. On holes you set out yourself, par is three shots. Better than par counts too.", "opensAtLevel": 10 },
     { "id": "golf-first-new-course", "lifeSkillId": "golf", "label": "First round in a new place", "whatCounts": "At least 9 holes somewhere you had never played: a course, a course on a simulator, or holes you set out yourself.", "opensAtLevel": 20 },
     { "id": "golf-first-birdie", "lifeSkillId": "golf", "label": "First birdie", "whatCounts": "Any hole in one shot under par, on a course or a simulator.", "opensAtLevel": 30 },
