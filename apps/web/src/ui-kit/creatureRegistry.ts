@@ -335,7 +335,14 @@ export interface CreaturePartSpec {
    */
   artUrlLeft?: string;
   artUrlRight?: string;
+  /** One picture of the whole creature, looking to the right: then nothing else of it is drawn. Only a boss has one. */
+  whole?: string;
 }
+
+/** The creature in one picture, as its parts. `name` is a file in public/assets/bosses. */
+export const drawnWhole = (classId: string, name: string): CreaturePartSpec[] => [{ skillId: name, classId, part: "crown", whole: `/assets/bosses/${name}.png` }];
+
+export const wholePicture = (parts: readonly CreaturePartSpec[]): string | null => parts.find(({ whole }) => whole)?.whole ?? null;
 
 /** Mirrors a horizontal layer offset cleanly around the 96-unit canvas center when facing left. */
 function mirrorLayerX(x: number, width: number, flipX: boolean): number {
@@ -356,6 +363,7 @@ export function partPicture(parts: readonly CreaturePartSpec[], slot: CreaturePa
 
 /** How high a creature stands with its crown on, as a share of the height of its picture. What stands above it starts there. */
 export function creatureReach(classId: string, parts: readonly CreaturePartSpec[]): number {
+  if (wholePicture(parts)) return 1;
   const crown = parts.find(({ part }) => part === "crown");
   if (!crown) return 1 - getBodyFit(classId).top.at[1] / CREATURE_ART_CANVAS_SIZE;
   const assetKey = crown.artAssetKey?.trim() || crown.skillId;

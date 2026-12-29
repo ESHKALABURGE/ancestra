@@ -1,55 +1,16 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../../../convex/_generated/api";
 import type { NotificationView } from "../ui-kit";
-import type { FeedEntry } from "./FeedScreen";
 import { hasPassed, type Challenges } from "./pvpWords";
 
-/**
- * Turns live server feed entries (`api.feed.latest`) into honesty notifications for the signed-in player (#122, D-13):
- * - Open objections raised by another player on the signed-in player's own entries (`entry.mine`).
- * - Replies written by an entry's owner to open objections raised by the signed-in player (`one.mine && one.reply`).
- *
- * Returns undefined while the server query is still loading so the pane shows its loading state cleanly.
- */
-export function notificationsFromFeed(
-  feed: readonly FeedEntry[] | null | undefined,
-  readIds: readonly string[],
-): NotificationView[] | undefined {
-  if (feed === undefined || feed === null) return undefined;
-  const read = new Set(readIds);
-  const items: NotificationView[] = [];
+type ObjectionNews = FunctionReturnType<typeof api.objections.forMe>;
 
-  for (const entry of feed) {
-    if (entry.mine) {
-      for (const one of entry.objections) {
-        const id = `objection:${one.id}`;
-        items.push({
-          id,
-          kind: "objection",
-          who: one.who,
-          task: entry.task,
-          text: one.reason,
-          at: entry.loggedAt,
-          unread: !read.has(id),
-        });
-      }
-      continue;
-    }
-
-    for (const one of entry.objections) {
-      if (!one.mine || one.reply === null) continue;
-      const id = `reply:${one.id}`;
-      items.push({
-        id,
-        kind: "reply",
-        who: entry.who,
-        task: entry.task,
-        text: one.reply,
-        at: entry.loggedAt,
-        unread: !read.has(id),
-      });
-    }
-  }
-
-  return items;
+/** What the server says about objections (`api.objections.forMe`), for the bell. Undefined while it has not answered. */
+export function notificationsFromObjections(news: ObjectionNews | undefined, readIds: readonly string[]): NotificationView[] | undefined {
+  return news?.map(({ id, kind, who, task, text, at }) => {
+    const mark = `${kind}:${id}`;
+    return { id: mark, kind, who, task, text, at, unread: !readIds.includes(mark) };
+  });
 }
 
 /**

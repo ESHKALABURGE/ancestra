@@ -35,7 +35,8 @@ import { useDayLight } from "./dayLight";
 import { EndedFights } from "./EndedFights";
 import { HomeScreen } from "./HomeScreen";
 import { readNotifications } from "./keptIds";
-import { destinationForNotification, notificationsFromChallenges, notificationsFromFeed } from "./notifications";
+import { ObjectionCall } from "./ObjectionCall";
+import { destinationForNotification, notificationsFromChallenges, notificationsFromObjections } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
 import type { PvpPage } from "./PvpPages";
@@ -241,7 +242,7 @@ export function Game({
     setScreen(before);
   });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
-  const feed = useQuery(api.feed.latest, isAuthenticated && Boolean(me) ? {} : "skip");
+  const objections = useQuery(api.objections.forMe, isAuthenticated && Boolean(me) ? {} : "skip");
   const challenges = useQuery(api.challenges.mine, isAuthenticated && Boolean(me) ? {} : "skip");
   const readIds = readNotifications.useIds();
   // The first thing the server says about the time, before anything is drawn with it. Its signals keep it right.
@@ -323,7 +324,7 @@ export function Game({
   }
   if (!me) return <ShrineLoadingScreen />;
 
-  const happened = notificationsFromFeed(feed, readIds);
+  const happened = notificationsFromObjections(objections ?? undefined, readIds);
   const notifications = happened && [...notificationsFromChallenges(challenges, now, readIds), ...happened];
 
   // Fights and matches are played on the World and PvP pages, and their results are read there.
@@ -399,7 +400,13 @@ export function Game({
       />
       {/* Next to the frame, so nothing that opens on a page covers it. */}
       {(homeIsDone || screen !== HOME_DESTINATION) && <Celebrations player={me.displayName} onPvp={screen === "pvp"} />}
-      <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} />
+      <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} otherwise={
+        <ObjectionCall
+          items={happened}
+          wait={Boolean(here?.fight || here?.contest) || notificationsOpen}
+          onOpen={(news) => (news.length === 1 ? handleSelectNotification(news[0]!) : handleNavigate("notifications"))}
+        />
+      } />
     </>
   );
 }

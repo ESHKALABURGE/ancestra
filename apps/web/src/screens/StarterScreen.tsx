@@ -1,3 +1,4 @@
+import type { CreatureSkill } from "../../../../packages/contracts/src/index.ts";
 import { useState } from "react";
 import {
   Button,
@@ -27,7 +28,7 @@ import { CLASS_STORIES, resolveSkillOriginStory } from "./classLore";
 import type { Starter } from "./CreatePlayerScreen";
 import { PART_NAMES } from "./CreatureDetails";
 import { OnboardingStyles } from "./onboardingStyles";
-import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { costWords, fullWords, skillFacts, type SkillFact } from "./skillFacts";
 
 type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
@@ -46,6 +47,8 @@ export interface ResolvedStarterSkillCard {
   originStory?: string;
   /** The mana it costs, when the server says it. */
   cost?: number;
+  /** Whom it lands on, when the server says it. */
+  target?: CreatureSkill["target"];
   skillId?: string;
   rootClassId: CreatureClassId;
   rarity?: SkillRarity;
@@ -162,6 +165,7 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
       full: fullWords({ target: skill.target, effects: skill.effects ?? [] }),
       originStory,
       cost: skill.cost,
+      target: skill.target,
       skillId: visual.skillId,
       rootClassId: cardClassId,
       rarity: visual.rarity,
@@ -254,10 +258,11 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                     size="inspector"
                     interactive={false}
                   />
+                  <Aim target={card.target} />
                   <ManaCost cost={card.cost} />
                 </span>
                 <span className="anc-slot__mini">
-                  <MiniCard art={card.artUrl ?? null} name={card.name} facts={card.facts} cost={card.cost} level={rarityLevel(card.rarity, card.rare)} />
+                  <MiniCard art={card.artUrl ?? null} name={card.name} facts={card.facts} cost={card.cost} level={rarityLevel(card.rarity, card.rare)} target={card.target} />
                 </span>
               </button>
             </li>

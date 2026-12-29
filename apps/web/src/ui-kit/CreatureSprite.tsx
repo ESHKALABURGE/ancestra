@@ -9,6 +9,7 @@ import {
   getClassMeta,
   getClassSockets,
   partPicture,
+  wholePicture,
   type ClassSocketMap,
   type CreatureClassId,
   type CreaturePartSpec,
@@ -399,12 +400,17 @@ export function CreatureSprite({
   const meta = getClassMeta(classId);
   const sockets = useMemo(() => getClassSockets(classId), [classId]);
 
+  const whole = wholePicture(parts);
+
   // A puppet is built looking to the right and mirrored as a whole, so that everything it does is mirrored too.
   const moves = animate !== "none";
   const built = moves ? "right" : facing;
   const baseLayers = useMemo(
-    () => buildCreatureLayers(classId, parts, { includeShadow: false, facing: built }),
-    [classId, parts, built],
+    (): CreatureLayer[] =>
+      whole
+        ? [{ id: "body", src: whole, x: 0, y: 0, width: CREATURE_NATIVE_SIZE, height: CREATURE_NATIVE_SIZE, zIndex: CREATURE_Z_ORDER.body, flipX: built === "left" }]
+        : buildCreatureLayers(classId, parts, { includeShadow: false, facing: built }),
+    [classId, parts, built, whole],
   );
 
   const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set(everLoaded));
@@ -451,7 +457,7 @@ export function CreatureSprite({
     `${meta.name} creature${parts.length > 0 ? ` with ${parts.length} parts` : ""}${exCount > 0 ? ` (${exCount} EX)` : ""}`;
 
   const eyesPicture = partPicture(parts, "eyes");
-  const blinks = eyesPicture !== null && !partFit("eyes", eyesPicture).mask;
+  const blinks = !whole && eyesPicture !== null && !partFit("eyes", eyesPicture).mask;
   const bodySrc = srcById.get("body");
   const bodyReady = Boolean(bodySrc && loadedSrcs.has(bodySrc) && !failedSrcs.has(bodySrc));
 
@@ -493,6 +499,7 @@ export function CreatureSprite({
             stance={stance}
             act={act}
             blinks={blinks}
+            whole={whole !== null}
             onLayerLoad={handleLoad}
             onLayerError={handleError}
             hiddenLayerIds={hiddenLayerIds}

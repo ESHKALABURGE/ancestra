@@ -84,6 +84,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "matches.move": ["seen", "skillId", "targetId"],
   "matches.start": [],
   "matches.view": ["matchId", "sinceEvent"],
+  // Only what is said about the player's own entries and objections, and every player can read that in the feed.
+  "objections.forMe": [],
   "objections.object": ["entryId", "reason"],
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],

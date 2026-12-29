@@ -279,6 +279,8 @@ export function ChallengeAlert({ who, size, wager, answerInMs, onView, onDismiss
 }
 
 export interface CallAlertProps {
+  /** What it is about, for the picture and for a screen reader. A challenge when nothing is said. */
+  about?: NotificationKind;
   headline: string;
   details?: string;
   /** Milliseconds until it is too late, worked out from the server's moment. Leave out when there is none. */
@@ -300,11 +302,11 @@ const HURRY_MS = 10_000;
  * Something that waits for the player, pinned over whatever page is open: above the dock on phone, top right on laptop.
  * `screens/ChallengeCall.tsx` mounts it once, next to the app frame, so nothing that opens on a page covers it.
  */
-export function CallAlert({ headline, details, leftMs, go, onGo, onDismiss, dismissLabel = "Dismiss", small = false, className }: CallAlertProps) {
+export function CallAlert({ about = "challenge", headline, details, leftMs, go, onGo, onDismiss, dismissLabel = "Dismiss", small = false, className }: CallAlertProps) {
   const answerBy = formatAnswerBy(leftMs);
   const icon = (
     <span className="anc-challenge-alert__icon" aria-hidden="true" data-hurry={(leftMs !== undefined && leftMs <= HURRY_MS) || undefined}>
-      {leftMs === undefined ? <PixelIcon name="pvp" scale={2} /> : formatShortTime(leftMs)}
+      {leftMs === undefined ? <PixelIcon name={NOTIFICATION_KIND_META[about].icon} scale={2} /> : formatShortTime(leftMs)}
     </span>
   );
   if (small) {
@@ -316,7 +318,7 @@ export function CallAlert({ headline, details, leftMs, go, onGo, onDismiss, dism
     );
   }
   return (
-    <section className={cx("anc-pn anc-challenge-alert", className)} aria-label="PvP">
+    <section className={cx("anc-pn anc-challenge-alert", className)} aria-label={about === "challenge" ? "PvP" : NOTIFICATION_KIND_META[about].label}>
       {/* Read out once. The time that is left changes every second, and a timer is not read out by itself. */}
       <span className="anc-sr-only" role="alert">
         {[headline, details].filter(Boolean).join(". ")}.

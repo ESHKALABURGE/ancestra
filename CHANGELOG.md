@@ -2,6 +2,27 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 1.1.3: A new practice boss
+
+29 December 2026
+
+### New
+
+- **A new practice boss.** The boss of region 2 is a new one. Hitting as hard as you can is not enough: watch what it does.
+
+### Better
+
+- **Purer wild creatures.** Region 1 is mostly pure creatures now, and region 2 nearly so. Region 3 keeps the wild mixes.
+- **Read before you catch.** After a win, press a skill of a wild creature to read what it does.
+- **Normal and EX skills.** Your collection shows the normal and the EX version of each skill.
+- **One target or all.** Dots on a card show who a skill lands on: one or three, red for enemies, green for your side.
+- **You hear of an objection.** A small call tells you when somebody objects. The bell keeps all that wait for your answer.
+- **Fights on a phone.** Creatures are equally tall and stand on the ground. A phone on its side asks to be turned.
+
+### Balance
+
+- **What opened today waits.** A task that opens with today's XP can be logged from tomorrow. Weekly and monthly goals do not wait.
+
 ## 1.1.2: Upright on an iPhone
 
 29 December 2026

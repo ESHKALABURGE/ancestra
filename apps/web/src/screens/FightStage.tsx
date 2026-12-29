@@ -20,6 +20,7 @@ import {
   SkillMetricIcon,
   SkillVfx,
   warmVfxSprites,
+  wholePicture,
   type CreatureAnimation,
   type CreatureSpritePart,
   type ServerSkillMetadata,
@@ -37,7 +38,7 @@ import type { ManaGain, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
-import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
@@ -106,10 +107,11 @@ function CardFaces({ card, fresh }: { card: FightCard; fresh?: ReadonlySet<numbe
           interactive={false}
           size="inspector"
         />
+        <Aim target={skill.target} />
         <ManaCost cost={skill.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={look.artUrl ?? null} name={card.name} facts={card.facts} fresh={fresh} cost={skill.cost} level={card.level} ex={skill.ex} />
+        <MiniCard art={look.artUrl ?? null} name={card.name} facts={card.facts} fresh={fresh} cost={skill.cost} level={card.level} ex={skill.ex} target={skill.target} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>
@@ -217,7 +219,7 @@ const skillsInWords = (creature: Fighter) =>
 
 export function FighterFace({ classId, parts, className }: { classId: string; parts: readonly CreatureSpritePart[]; className?: string }) {
   return (
-    <FaceFrame classId={classColorKey(classId)} className={className}>
+    <FaceFrame classId={wholePicture(parts) ? "boss" : classColorKey(classId)} className={className}>
       <span className="anc-fig anc-face__fig">
         <CreatureSprite classId={classId} parts={[...parts]} facing="right" scale={4} animate="none" showShadow={false} label="" />
       </span>
@@ -319,6 +321,13 @@ export function FittedFigure({ children }: { children: ReactNode }) {
     </span>
   );
 }
+
+/** Lies over a fight on a phone that is held sideways (fightScreenStyles.ts). */
+export const TurnUpright = () => (
+  <p className="anc-b-upright" role="note">
+    <i aria-hidden="true" /> Turn your phone upright to fight.
+  </p>
+);
 
 export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
   const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");

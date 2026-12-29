@@ -8,7 +8,7 @@ import { CreatureDetails, PART_NAMES, UNREADABLE } from "./CreatureDetails";
 import { ClassLine, CreatureFace, CreatureFigure, CreatureStats, classWords, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { onPhone } from "./onPhone";
-import { ManaCost, MiniCard, SkillFacts } from "./MiniCard";
+import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
 import { cardLabel, cardOf, cardWords, type CardFacts } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
 import { ALL_LOCKED, EMPTY_TEAM, useCreatureChoices } from "./teamChoice";
@@ -37,10 +37,11 @@ function TeamCard({ card, read, onPress }: { card: CardFacts; read: boolean; onP
           interactive={false}
           size="inspector"
         />
+        <Aim target={card.part.skill?.target} />
         <ManaCost cost={card.cost} />
       </span>
       <span className="anc-slot__mini">
-        <MiniCard art={card.art} name={card.name} facts={card.facts} cost={card.cost} level={card.level} ex={ex} />
+        <MiniCard art={card.art} name={card.name} facts={card.facts} cost={card.cost} level={card.level} ex={ex} target={card.part.skill?.target} />
       </span>
       <span className="anc-tip" aria-hidden="true">
         <b>{card.name}</b>

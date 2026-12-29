@@ -6,7 +6,7 @@
   "exValue": 5,
   "exGenes": 0,
   "skillTiers": [1],
-  "mixedPartChance": 0.1,
+  "mixedPartChance": 0.04,
   "groupSizes": [
     { "size": 1, "weight": 4 },
     { "size": 2, "weight": 1 }

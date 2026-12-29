@@ -64,8 +64,9 @@ export const fightScreenCss = `
 .anc-b-figure--zephyrn { --anc-class-scale: 0.85; }
 .anc-b-figure--wanderyn { --anc-class-scale: 0.82; }
 /* The boss is the biggest one there, in front of its helpers, and its name is over its bars. */
-.anc-b-figure--boss { --anc-boss-scale: 1.35; z-index: 3; }
-.anc-b-figure--boss[data-slot="0"] { --over: 186px; }
+.anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.35; z-index: 3; }
+/* On a low screen it is a little smaller, so that its name stays under the turn order. */
+.anc-b-figure--boss[data-slot="0"] { --over: 186px; --fighter: min(16.5cqw, 46cqh, 280px, calc((100cqh - var(--over) - var(--up) - 8px) / 1.35)); }
 .anc-b-team[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: 14cqw; }
 .anc-b-figure__hit { position: absolute; inset: 0; display: grid; justify-items: center; align-items: end; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .anc-b-figure__hit:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; border-radius: 28px; }
@@ -222,6 +223,13 @@ export const fightScreenCss = `
 .anc-cap__one[data-state="caught"] .anc-cap__mark { background: linear-gradient(#5F9F45, #336B22); color: var(--anc-color-white); }
 .anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(5, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
 .anc-cap-skills li { position: relative; height: 32px; }
+.anc-cap-skills button { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.anc-cap-skills button::after { content: ""; position: absolute; inset: -6px -2.5px; }
+.anc-cap-skills button[aria-expanded="true"] .anc-square { outline: 3px solid var(--anc-color-gold-bright); }
+.anc-cap-skills .anc-aim { left: 2px; top: 2px; bottom: auto; transform: none; gap: 1.5px; padding: 2px; box-shadow: none; }
+.anc-cap-skills .anc-aim > i { width: 5px; height: 5px; }
+.anc-cap-read > b { display: block; }
+.anc-cap-read { margin-top: 6px; margin: 8px 0 0; font-size: 0.94rem; line-height: 1.35; }
 .anc-cap-skills .anc-square { border-radius: 9px; }
 .anc-cap-skills .anc-square--none { color: var(--anc-quiet); font-weight: 800; opacity: 0.9; }
 .anc-cap-skills .anc-square--ex::after { content: none; }
@@ -246,6 +254,7 @@ export const fightScreenCss = `
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 799.98px) {
   .anc-b-end { padding: 14px; }
   .anc-b-figure, .anc-b-figure[data-slot="0"] { --over: 118px; }
+  .anc-b-figure--boss[data-slot="0"] { --over: 142px; }
   /* A tall crown leaves no room above the bars either: the effects stand beside them, on the side of the middle. */
   .anc-b-figure[data-tall] .anc-b-effects { bottom: 0; left: calc(100% + 8px); }
   .anc-b-figure--wild[data-tall] .anc-b-effects { left: auto; right: calc(100% + 8px); }
@@ -272,6 +281,14 @@ export const fightScreenCss = `
   .anc-b-say--picked, .anc-b-say--picked p { display: block; }
   .anc-b-say--picked p > span { display: inline; }
 }
+
+/* A phone on its side has no room for a fight, so it asks to be turned. A low window on a laptop does not. */
+.anc-b-upright { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  .anc-b-upright { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 18px; margin: 0; background: var(--anc-wood), linear-gradient(#4A2F1D, #24160D); color: #F6E3BC; font: 700 1.25rem/1.3 var(--anc-font-body); }
+  .anc-b-upright > i { width: 38px; height: 66px; border: 4px solid var(--anc-color-gold-bright); border-radius: 9px; animation: anc-b-upright 2.4s ease-in-out infinite; }
+}
+@keyframes anc-b-upright { 0%, 25% { transform: rotate(-90deg); } 65%, 100% { transform: rotate(0); } }
 
 /* ---------- phone: everything on one screen ---------- */
 @media (max-width: ${PHONE_MAX_WIDTH}) {
@@ -313,9 +330,18 @@ export const fightScreenCss = `
   .anc-b-met .anc-b-run__away { display: inline; }
   .anc-b-met__cost { font-size: 0.94rem; }
 
-  .anc-b-arena { grid-row: 2; }
+  /* The painting comes closer here than on a laptop, so that its ground begins behind the ones at the back: nobody stands in the air. */
+  .anc-b-arena { grid-row: 2; background: var(--anc-b-painting) center bottom / auto 170% no-repeat; }
   .anc-b-figure, .anc-b-figure[data-slot="0"] { --most: 100cqh; }
-  .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc((1 + var(--anc-class-scale, 1)) / 2 * var(--anc-boss-scale, 1)); --rise: calc(var(--fighter) * var(--scale) * (var(--anc-reach, 0) - 1) + 3px); }
+  .anc-b-figure { --fighter: min(30cqw, 29cqh); --scale: calc(var(--anc-even, 1) * var(--anc-boss-scale, 1)); --rise: calc(var(--fighter) * var(--scale) * (var(--anc-reach, 0) - 1) + 3px); }
+  /* In this little room every class is as tall as the others, by how tall its body is painted. */
+  .anc-b-figure--gravorn { --anc-even: 0.96; }
+  .anc-b-figure--briaroth { --anc-even: 1.15; }
+  .anc-b-figure--emberoth { --anc-even: 1.08; }
+  .anc-b-figure--noctharn { --anc-even: 1.05; }
+  .anc-b-figure--thalune { --anc-even: 1.12; }
+  .anc-b-figure--zephyrn { --anc-even: 1.25; }
+  .anc-b-figure--wanderyn { --anc-even: 1.3; }
   .anc-b-team > .anc-b-figure, .anc-b-team > [data-slot="0"]:not(:last-child) { --in: 5cqw; --up: 34cqh; }
   .anc-b-team > [data-slot="0"]:not(:last-child) { --up: 55cqh; }
   .anc-b-team > [data-slot="1"] { --in: 9cqw; --up: 12cqh; }
@@ -323,21 +349,25 @@ export const fightScreenCss = `
   .anc-b-team[data-team-size="3"] > [data-slot="0"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); }
   .anc-b-team[data-team-size="3"] > [data-slot="1"] { --in: 18cqw; --up: calc(33cqh - 13px - max(-13px, var(--rise))); z-index: 2; }
   .anc-b-team[data-team-size="3"] > [data-slot="2"] { --in: 2.5cqw; --up: 2.5cqh; z-index: 3; }
-  /* The boss stands in the middle of its side, where nothing is above it, and its first helper goes up into the corner. */
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss[data-slot="0"] { --anc-boss-scale: 1.5; --in: 23cqw; --up: 6cqh; z-index: 2; }
-  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: 2.5cqw; --up: calc(63.5cqh - 13px - max(-13px, var(--rise))); z-index: 1; }
+  /* The boss stands in front, in the corner, and its two helpers side by side behind it. */
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss[data-slot="0"] { --fighter: min(30cqw, 29cqh); --anc-boss-scale: 1.35; --in: 3cqw; --up: 2.5cqh; z-index: 4; }
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ .anc-b-figure { --edge: max(-1cqw, (88px - var(--fighter)) / 2 + 5px); --up: calc(60cqh - 13px - max(-13px, var(--rise))); }
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] { --in: var(--edge); z-index: 2; }
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="2"] { --in: calc(var(--edge) + max(25.5cqw, 95px)); z-index: 3; }
   .anc-b-plate { bottom: calc(var(--fighter) * var(--scale) + max(-13px, var(--rise))); gap: 3px; width: 88px; }
   .anc-b-hp { height: 16px; padding: 1.5px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-hp > b { font-size: 0.8rem; }
   .anc-b-mana { gap: 1px; width: calc(100% - 10px); height: 8px; margin-top: -4px; padding: 1.5px 2px; box-shadow: 0 0 0 1.5px var(--anc-rim-dark); }
   .anc-b-mana > b { font-size: 1.06rem; }
-  .anc-b-plate__boss { gap: 5px; font-size: 0.94rem; }
+  /* Its name ends where its bars end, so a long one never runs off the page. */
+  .anc-b-plate__boss { justify-self: end; width: max-content; gap: 5px; font-size: 0.94rem; }
   /* next to the bar, on the side of the middle: there is no room above the first one */
   .anc-b-effects { bottom: 0; left: calc(100% + 7px); gap: 5px; }
   .anc-b-figure--wild .anc-b-effects { left: auto; right: calc(100% + 7px); flex-direction: row-reverse; }
   /* Beside the bar of the one in front stands the middle one, so its effects are down at its own feet. */
   .anc-b-team[data-team-size="3"] > [data-slot="2"] .anc-b-effects { bottom: auto; top: calc(100% + var(--fighter) * var(--scale) + max(-13px, var(--rise)) - 28px); left: 4px; }
   .anc-b-team--wild[data-team-size="3"] > [data-slot="2"] .anc-b-effects { left: auto; right: 4px; }
+  .anc-b-team--wild[data-team-size="3"] > .anc-b-figure--boss ~ [data-slot="1"] .anc-b-effects { bottom: auto; top: calc(100% + var(--fighter) * var(--scale) + max(-13px, var(--rise)) - 28px); right: 4px; }
   .anc-b-effect { width: 24px; height: 24px; }
   .anc-b-effect svg { width: 15px; height: 15px; }
   .anc-b-effect > i { right: -4px; bottom: -4px; min-width: 14px; font-size: 0.75rem; line-height: 14px; }
@@ -417,7 +447,7 @@ export const fightScreenCss = `
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: 34px; }
   .anc-b-deck { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }
+@media (prefers-reduced-motion: reduce) { .anc-b-upright > i { animation: none; } .anc-b-figure--targetable .anc-b-figure__ring { animation: none; } .anc-b-hp > i, .anc-b-mana { transition: none; } .anc-b-mana > b { animation-name: anc-b-gain-still; } }
 ${fightMomentsCss}`;
 
 export function FightScreenStyles() {

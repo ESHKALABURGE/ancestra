@@ -36,6 +36,8 @@ import {
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
 import { fightCardOf, type FightSkill } from "./FightStage";
+import { Aim } from "./MiniCard";
+import { costWords } from "./skillFacts";
 import { celebrate } from "./moments/moments";
 import { useCreatureChoices } from "./teamChoice";
 
@@ -46,27 +48,39 @@ import { useCreatureChoices } from "./teamChoice";
 
 const BOOSTS = [1, 2, 3] as const;
 
-/** What a wild creature is made of, as far as the player has seen it: worth knowing before paying for it. */
+/** What a wild creature is made of, as far as the player has seen it: worth reading before paying for it. A press opens the words of a skill. */
 function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classId: string }) {
+  const [reading, setReading] = useState<number | null>(null);
   if (skills.length === 0) return null;
+  const cards = skills.map((card) => {
+    const facts = card.hidden || isUndiscoveredSkillCard(card) ? null : fightCardOf(card, classId);
+    const ex = !card.hidden && Boolean(card.ex);
+    const part = card.part ? PART_NAMES[card.part] : "";
+    return { facts, ex, part, words: facts ? [facts.name, rarityName(facts.level), ex ? "EX" : null].filter(Boolean).join(", ") : `${part}: ?` };
+  });
+  const open = reading === null ? null : cards[reading];
   return (
-    <ul className="anc-cap-skills">
-      {skills.map((card, index) => {
-        const seen = !card.hidden && !isUndiscoveredSkillCard(card);
-        const facts = seen ? fightCardOf(card, classId) : null;
-        const part = card.part ? PART_NAMES[card.part] : "";
-        const words = facts ? [facts.name, rarityName(facts.level), card.hidden || !card.ex ? null : "EX"].filter(Boolean).join(", ") : `${part}: ?`;
-        return (
-          <li key={card.part ?? index} title={words}>
-            <span aria-hidden="true" className={cx("anc-square", facts && !card.hidden && card.ex && "anc-square--ex", !facts && "anc-square--none")}>
-              <span className="anc-square__art">{facts?.look.artUrl ? <img src={picture(facts.look.artUrl)} alt="" draggable={false} /> : "?"}</span>
-              {facts && <Rarity level={facts.level} />}
-            </span>
-            <span className="anc-sr-only">{words}</span>
+    <>
+      <ul className="anc-cap-skills">
+        {cards.map(({ facts, ex, words }, index) => (
+          <li key={skills[index].part ?? index}>
+            <button type="button" aria-label={words} aria-expanded={index === reading} onClick={() => setReading(index === reading ? null : index)}>
+              <span aria-hidden="true" className={cx("anc-square", facts && ex && "anc-square--ex", !facts && "anc-square--none")}>
+                <span className="anc-square__art">{facts?.look.artUrl ? <img src={picture(facts.look.artUrl)} alt="" draggable={false} /> : "?"}</span>
+                {facts && <Rarity level={facts.level} />}
+                {facts && <Aim target={facts.skill.target} />}
+              </span>
+            </button>
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+      {open && (
+        <p className="anc-cap-read" role="status">
+          <b>{open.facts ? open.facts.name : `${open.part}: ?`}</b>
+          {open.facts ? ` ${open.facts.full} ${costWords(open.facts.skill.cost)}` : " You have not seen this skill yet."}
+        </p>
+      )}
+    </>
   );
 }
 

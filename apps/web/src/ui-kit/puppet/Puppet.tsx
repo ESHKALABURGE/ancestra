@@ -11,7 +11,7 @@ import { getClassMeta, type CreaturePartSlot } from "../creatureRegistry";
 import { NATURES, type Nature } from "./bodyJoints";
 import { idlesOf, playIdle } from "./idle";
 import { behindMask, keyframesOf, playOf, standing, transformOf, type Act, type Stance } from "./moves";
-import { limbsOf, originOf, pinsOf, type Bone } from "./bones";
+import { limbsOf, originOf, pinsOf, type Bone, type Limb } from "./bones";
 
 export interface PuppetProps {
   classId: string;
@@ -28,6 +28,8 @@ export interface PuppetProps {
   act?: Act | null;
   /** The eye part may be squeezed into a blink. */
   blinks: boolean;
+  /** It is one picture that is not cut into limbs: only the body as a whole moves. */
+  whole?: boolean;
   onLayerLoad: (id: string) => void;
   onLayerError: (id: string) => void;
   hiddenLayerIds: ReadonlySet<string>;
@@ -130,12 +132,15 @@ function useAsleep(box: React.RefObject<HTMLDivElement | null>) {
   return asleep;
 }
 
-export function Puppet({ classId, layers, mantlePicture, label, scale, facing, stance = "calm", act = null, blinks, onLayerLoad, onLayerError, hiddenLayerIds }: PuppetProps) {
+export function Puppet({ classId, layers, mantlePicture, label, scale, facing, stance = "calm", act = null, blinks, whole = false, onLayerLoad, onLayerError, hiddenLayerIds }: PuppetProps) {
   const box = useRef<HTMLDivElement | null>(null);
   const size = CREATURE_NATIVE_SIZE * scale;
   const meta = getClassMeta(classId);
   const nature = NATURES[meta.id];
-  const limbs = useMemo(() => limbsOf(classId, layers, size, hiddenLayerIds), [classId, layers, size, hiddenLayerIds]);
+  const limbs = useMemo(
+    (): Limb[] => (whole ? [{ key: "whole", bone: null, inner: null, zIndex: 0, layers: [...layers], sparkles: [] }] : limbsOf(classId, layers, size, hiddenLayerIds)),
+    [classId, layers, size, hiddenLayerIds, whole],
+  );
   const pins = useMemo(() => pinsOf(classId, mantlePicture), [classId, mantlePicture]);
   const step = stepOf(useId());
   const asleep = useAsleep(box);
