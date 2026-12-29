@@ -170,7 +170,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 ### 3.1 The rules, the same for every skill
 
 1. **Everyone starts at level 1.** Fitter players tick bigger tasks as they open, so they go faster.
-2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a race is only ever extra. No level depends on one.
+2. **A task opens at its level in that skill and never goes away.** The easy ones keep paying forever. A half marathon, a marathon or a race is only ever extra. No level depends on one. A daily task that opened with today's XP can be ticked from the next day on. Weekly and monthly goals do not wait (`docs/decisions/2026-12-29-what-opened-today-waits.md`).
 3. **One tick for each activity a day, and the biggest one counts.** Ticking 5 km after 1 km replaces the 1 km. It does not add to it. Every step of an activity is harder than the one before it. An activity can also split into **branches** side by side, like an easy run, a long run and a race, or the three sizes of a workout (3.6b). Each branch has its own steps, and they share the one tick.
 4. **Different activities add up.** Serve practice and a match both count, if they are two separate things (3.9).
 5. **You did it or you did not.** No serves to count, nothing to measure beyond the one plain fact in the task. A round of golf under 90 is such a fact, because everybody who plays keeps that score anyway.

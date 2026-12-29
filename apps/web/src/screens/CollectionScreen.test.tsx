@@ -51,7 +51,7 @@ describe("the Collection page", () => {
     expect(html.match(/anc-square--hidden/g)).toHaveLength(21);
     expect(html.match(/anc-square--seen/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Seen Halo, seen but not yours"');
-    expect(read(html)).toContain("Emberoth 4 of 25");
+    expect(read(html)).toContain("Emberoth Normal EX 4 of 25");
     // Every "?" of one part is the same, letter for letter, so nothing tells one from another.
     const crowns = html.match(/<button[^>]*aria-label="Crown: Not discovered yet".*?<\/button>/g)!;
     expect(crowns).toHaveLength(3);
@@ -90,19 +90,29 @@ describe("the Collection page", () => {
     expect(css).toContain("grid-template-columns: repeat(5, calc(var(--anc-face) * 1px)); grid-auto-rows: calc(var(--anc-face) * 1px)");
   });
 
-  test("a skill is there once, however many creatures have it, and as EX if one of them has it as EX", () => {
+  test("a skill is there once, however many creatures have it, and its normal and its EX version are both to be seen", () => {
     const arms = skills.filter(({ id }) => id === "emberoth-arms");
     expect(arms).toHaveLength(1);
-    expect(arms[0]).toMatchObject({ ex: true, on: [water.id, fire.id] });
-    expect(view().match(/anc-square--ex/g)).toHaveLength(1);
-    expect(view()).toContain('aria-label="emberoth arms, EX"');
+    expect(arms[0]).toMatchObject({ ex: true, on: [water.id, fire.id], exOn: [fire.id] });
+    // EX belongs to one creature. The normal side says nothing of it, and says how many have the skill.
+    expect(view()).not.toContain("anc-square--ex");
+    expect(view()).toContain('aria-label="emberoth arms"');
+    expect(view()).toContain('<b class="anc-square__many">×2</b>');
+    const ex = view({ ex: true });
+    expect(ex.match(/anc-square--ex/g)).toHaveLength(1);
+    expect(ex).toContain('aria-label="emberoth arms, EX"');
+    expect(ex).toContain('aria-label="emberoth crown, not EX yet"');
+    expect(read(view({ ex: true, skill: "emberoth-arms" }))).toContain("1 of 2 have it as EX");
+    // A creature that is pressed shows its own versions, whichever side was open.
+    expect(view(pressCreature(none, fire, skills)).match(/anc-square--ex/g)).toHaveLength(1);
+    expect(view({ creature: water.id, ex: true })).not.toContain('aria-label="emberoth arms, EX"');
   });
 
   test("a skill that is missing from the game, and a skill the player does not have, are not named or guessed", () => {
     expect(skills.some(({ card }) => card.name === "Unknown skill")).toBe(false);
     const html = view();
     expect(html.match(/anc-square--none" aria-hidden="true"/g)).toHaveLength(22);
-    expect(read(html)).toContain("Emberoth 3");
+    expect(read(html)).toContain("Emberoth Normal EX 3");
   });
 
   test("each row is one part of the body", () => {

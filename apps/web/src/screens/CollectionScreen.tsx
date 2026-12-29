@@ -94,7 +94,11 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
   const skill = creature ? undefined : skills.find(({ id }) => id === shown.skill);
   const has = new Set(creature?.parts.map(({ skillId }) => skillId));
   const counts = creature && classCounts(creature, skills);
-  const visible = skill ? ordered.filter(({ id }) => skill.on.includes(id)) : ordered;
+  // A creature that is pressed shows its own versions. Otherwise the player chooses between normal and EX.
+  const asEx = Boolean(shown.ex) && !creature;
+  const exNow = (one: OwnSkill) => (creature ? one.exOn.includes(creature.id) : asEx && one.ex);
+  const having = skill && (asEx ? skill.exOn : skill.on);
+  const visible = having ? ordered.filter(({ id }) => having.includes(id)) : ordered;
   const places = skillRows(skills, shown.classId, book);
   const discovered = places.filter((place) => place && place.kind !== "hidden").length;
   const inAll = places.filter(Boolean).length;
@@ -119,7 +123,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
           <h2>{skill ? skill.card.name : creature ? shortName(creature) : picking ? PICKING : "Creatures"}</h2>
           {(skill || creature) && about}
           {creature && <TreeButton of={creatureName(creature)} className="anc-coll__tree" onPress={onFamily} />}
-          {!creature && <span className="anc-coll__count">{skill ? `${visible.length} of ${ordered.length} have it` : ordered.length}</span>}
+          {!creature && <span className="anc-coll__count">{skill ? `${visible.length} of ${ordered.length} have it${asEx ? " as EX" : ""}` : ordered.length}</span>}
         </header>
         <div className="anc-five">
           {fill(visible, skill ? Math.max(ordered.length, ACROSS * ACROSS) : ACROSS * ACROSS).map((one, place) =>
@@ -149,7 +153,16 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
               <FiveSkills creature={creature} onCard={onCard} />
             </>
           ) : (
-            <span className="anc-coll__count">{book ? `${discovered} of ${inAll}` : discovered}</span>
+            <>
+              <span className="anc-coll__version" role="group" aria-label="Which version">
+                {[false, true].map((ex) => (
+                  <button key={String(ex)} type="button" aria-pressed={asEx === ex} onClick={() => onShown({ ...shown, ex, skill: null })}>
+                    {ex ? "EX" : "Normal"}
+                  </button>
+                ))}
+              </span>
+              <span className="anc-coll__count">{asEx ? skills.filter((one) => one.classId === shown.classId && one.ex).length : book ? `${discovered} of ${inAll}` : discovered}</span>
+            </>
           )}
         </header>
         <div className="anc-five">
@@ -166,14 +179,15 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
               <button
                 key={one.id}
                 type="button"
-                className={cx("anc-square", one.ex && "anc-square--ex")}
-                aria-label={`${cardLabel(one.card, one.ex)}${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`}
+                className={cx("anc-square", exNow(one) && "anc-square--ex", asEx && !one.ex && "anc-square--notex")}
+                aria-label={`${cardLabel(one.card, exNow(one))}${asEx && !one.ex ? ", not EX yet" : ""}${one.card.cost === null ? "" : `. ${costWords(one.card.cost)}`}`}
                 aria-pressed={lit(one)}
                 onClick={() => onShown(pressSkill(shown, one.id))}
               >
                 <span className="anc-square__art">{one.card.art ? <img src={picture(one.card.art)} alt="" /> : one.card.name}</span>
                 <ManaCost cost={one.card.cost} />
                 <Rarity level={one.card.level} />
+                {!creature && (asEx ? one.exOn : one.on).length > 1 && <b className="anc-square__many">×{(asEx ? one.exOn : one.on).length}</b>}
               </button>
             ) : (
               <span key={place} className="anc-square anc-square--none" aria-hidden="true" />
@@ -231,7 +245,7 @@ export function CollectionScreen({ onFamily, onPicked }: { onFamily: (id: OwnCre
   };
   const creature = creatures.find(({ id }) => id === shown.creature);
   const seen = book?.discovered.find(({ skillId }) => skillId === card);
-  const mine = creature ? creature.parts.map((part) => cardOf(creature, part)) : ownSkills(creatures).filter(({ id }) => id === shown.skill).map((skill) => skill.card);
+  const mine = creature ? creature.parts.map((part) => cardOf(creature, part)) : ownSkills(creatures).filter(({ id }) => id === shown.skill).map((skill) => (shown.ex && skill.exCard) || skill.card);
   // A press on a skill that was only seen opens that one alone.
   const cards = seen && !ownSkills(creatures).some(({ id }) => id === card) ? [seenCard(seen)] : mine;
   return (

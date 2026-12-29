@@ -25,7 +25,7 @@ vi.mock("@convex-dev/auth/methods/username-password/react", () => ({
 }));
 
 type Me = FunctionReturnType<typeof api.players.me>;
-type Feed = FunctionReturnType<typeof api.feed.latest>;
+type News = FunctionReturnType<typeof api.objections.forMe>;
 
 const NOW = Date.UTC(2026, 11, 28, 12, 0);
 const MINUTE = 60_000;
@@ -60,59 +60,19 @@ const SAMPLE_ITEMS: readonly NotificationView[] = [
   },
 ];
 
-const LIVE_FEED: NonNullable<Feed> = [
-  {
-    id: "log-mine" as FeedEntry["id"],
-    who: "Jasper",
-    lifeSkillId: "running",
-    task: "Run 5km",
-    xp: 50,
-    energy: 20,
-    loggedAt: NOW - 5 * MINUTE,
-    mine: true,
-    removed: false,
-    canObject: false,
-    objections: [
-      {
-        id: "obj-1" as FeedEntry["objections"][number]["id"],
-        who: "Kristian",
-        reason: "GPS split looked short.",
-        mine: false,
-        reply: null,
-      },
-    ],
-  },
-  {
-    id: "log-theirs" as FeedEntry["id"],
-    who: "Justin",
-    lifeSkillId: "cooking",
-    task: "Cook a real meal",
-    xp: 50,
-    energy: 20,
-    loggedAt: NOW - 2 * HOUR,
-    mine: false,
-    removed: false,
-    canObject: false,
-    objections: [
-      {
-        id: "obj-2" as FeedEntry["objections"][number]["id"],
-        who: "Jasper",
-        reason: "Was that takeout?",
-        mine: true,
-        reply: "Homemade pasta from scratch!",
-      },
-    ],
-  },
+const LIVE: NonNullable<News> = [
+  { id: "obj-1" as never, kind: "objection", who: "Kristian", task: "Run 5km", text: "GPS split looked short.", at: NOW - 5 * MINUTE },
+  { id: "obj-2" as never, kind: "reply", who: "Justin", task: "Cook a real meal", text: "Homemade pasta from scratch!", at: NOW - 2 * HOUR },
 ];
 
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-const serverSays = (feed: Feed | undefined, open: Challenges | null = null) =>
+const serverSays = (news: News | undefined, open: Challenges | null = null) =>
   vi.mocked(useQuery).mockImplementation(((question: FunctionReference<"query">, args?: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
-    if (name === "feed:latest") return feed;
+    if (name === "objections:forMe") return news;
     if (name === "challenges:mine") return open;
     if (name === "fights:endedWithoutYou") return [];
     if (name === "tasks:list") return { lifeSkills: [], tasks: [] };
@@ -169,7 +129,7 @@ describe("Notifications as a page and over a page (#124, D-13, D-48)", () => {
   });
 
   test("Game shows the same live notices in the drawer and on the page", () => {
-    serverSays(LIVE_FEED);
+    serverSays(LIVE);
 
     const drawerHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);
     expect(drawerHtml).toContain('role="dialog" aria-modal="true" aria-label="Notifications"');

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AddPhoto } from "../photo/EntryPhoto";
 import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
+import { OPENED_TODAY } from "../../../../packages/game-rules/src/taskLimits.ts";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { celebrate } from "./moments/moments";
@@ -127,7 +128,7 @@ function Plate({ item, picked, week, onPress }: PlateProps) {
       </span>
       <span className="anc-plate__label">
         {item.label}
-        {week && <small>{week}</small>}
+        {shut && item.whyNot === OPENED_TODAY ? <small>From tomorrow</small> : week && <small>{week}</small>}
         {item.done && <span className="anc-sr-only">, done</span>}
       </span>
       <span className="anc-plate__xp">+{item.xp} XP</span>

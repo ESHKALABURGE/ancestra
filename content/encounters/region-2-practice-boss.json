@@ -1,9 +1,10 @@
 {
   "id": "region-2-boss",
-  "name": "Old Smoulder",
-  "tileLine": "The ground is warm. Something under it is breathing, slowly.",
+  "name": "Luna Poopy",
+  "tileLine": "Something warm is snoring under the stones. It does not smell good.",
+  "picture": "boss-region-2",
   "sharpness": 0.8,
-  "manaGain": 3,
+  "manaGain": 2,
   "captureModifier": 0,
   "exValue": 8,
   "creatures": [
@@ -11,69 +12,117 @@
       "role": "boss",
       "style": "hunter",
       "genes": {
-        "crown": { "skillId": "spark-tuft", "ex": false, "exPoints": 0 },
-        "eyes": { "skillId": "spark-glance", "ex": false, "exPoints": 0 },
-        "arms": { "skillId": "fiery-fists", "ex": false, "exPoints": 0 },
-        "mantle": { "skillId": "banked-fire", "ex": false, "exPoints": 0 },
-        "tail": { "skillId": "cinderfall", "ex": false, "exPoints": 0 }
+        "crown": { "skillId": "royal-zoomies", "ex": false, "exPoints": 0 },
+        "eyes": { "skillId": "side-eye", "ex": false, "exPoints": 0 },
+        "arms": { "skillId": "belly-flop", "ex": false, "exPoints": 0 },
+        "mantle": { "skillId": "power-nap", "ex": false, "exPoints": 0 },
+        "tail": { "skillId": "stink-cloud", "ex": false, "exPoints": 0 }
       }
     },
     {
       "role": "escort",
       "style": "guardian",
       "genes": {
-        "crown": { "skillId": "mountain-crown", "ex": false, "exPoints": 0 },
-        "eyes": { "skillId": "boulder-stare", "ex": false, "exPoints": 0 },
-        "arms": { "skillId": "cliff-breakers", "ex": false, "exPoints": 0 },
-        "mantle": { "skillId": "slate-plates", "ex": false, "exPoints": 0 },
-        "tail": { "skillId": "slate-tail", "ex": false, "exPoints": 0 }
+        "crown": { "skillId": "mountain-crown", "ex": true, "exPoints": 0 },
+        "eyes": { "skillId": "boulder-stare", "ex": true, "exPoints": 0 },
+        "arms": { "skillId": "pebble-knuckles", "ex": true, "exPoints": 0 },
+        "mantle": { "skillId": "pebble-coat", "ex": true, "exPoints": 0 },
+        "tail": { "skillId": "pebble-rattle", "ex": true, "exPoints": 0 }
       }
     },
     {
       "role": "escort",
       "style": "guardian",
       "genes": {
-        "crown": { "skillId": "tide-crown", "ex": false, "exPoints": 0 },
-        "eyes": { "skillId": "tide-gaze", "ex": false, "exPoints": 0 },
-        "arms": { "skillId": "stream-darts", "ex": false, "exPoints": 0 },
-        "mantle": { "skillId": "tide-shell", "ex": false, "exPoints": 0 },
-        "tail": { "skillId": "ocean-swell", "ex": false, "exPoints": 0 }
+        "crown": { "skillId": "flame-crest", "ex": true, "exPoints": 0 },
+        "eyes": { "skillId": "spark-glance", "ex": true, "exPoints": 0 },
+        "arms": { "skillId": "fiery-fists", "ex": true, "exPoints": 0 },
+        "mantle": { "skillId": "sunrise-wings", "ex": true, "exPoints": 0 },
+        "tail": { "skillId": "ember-lash", "ex": true, "exPoints": 0 }
       }
     }
   ],
   "ownSkills": [
     {
-      "id": "banked-fire",
-      "classId": "emberoth",
-      "part": "mantle",
-      "name": "Banked Fire",
+      "id": "royal-zoomies",
+      "classId": "briaroth",
+      "part": "crown",
+      "name": "Royal Zoomies",
       "tier": 2,
       "rare": false,
       "cost": 2,
       "target": "self",
-      "effects": [{ "effect": "shield", "strength": 30, "turns": 3 }, { "effect": "mana", "strength": 2 }],
-      "exEffects": [{ "effect": "shield", "strength": 30, "turns": 3 }, { "effect": "mana", "strength": 3 }],
-      "description": "Shields itself and gains mana.",
-      "exDescription": "Gives more mana.",
-      "originStory": "A fire under ash looks asleep. It is only waiting for its breath.",
-      "artAssetKey": "furnace-shell"
+      "effects": [{ "effect": "speed", "direction": "up", "strength": 30, "turns": 3 }],
+      "exEffects": [{ "effect": "speed", "direction": "up", "strength": 35, "turns": 3 }],
+      "description": "Speeds itself up.",
+      "exDescription": "Makes it faster still.",
+      "originStory": "It happens every evening. Nobody knows why, and nothing on the table is safe.",
+      "artAssetKey": "boss-region-2-crown"
     },
     {
-      "id": "cinderfall",
-      "classId": "emberoth",
-      "part": "tail",
-      "name": "Cinderfall",
+      "id": "side-eye",
+      "classId": "briaroth",
+      "part": "eyes",
+      "name": "Side Eye",
       "tier": 2,
       "rare": false,
-      "cost": 9,
-      "target": "allEnemies",
-      "strongerIf": { "who": "self", "has": "shield", "makes": "hit", "byPercent": 100 },
-      "effects": [{ "effect": "sweep", "strength": 15 }],
-      "exEffects": [{ "effect": "sweep", "strength": 20 }],
-      "description": "Hits all enemies. Hits twice as hard while it has a shield.",
+      "cost": 2,
+      "target": "oneEnemy",
+      "effects": [{ "effect": "empowerExpose", "kind": "expose", "strength": 30, "turns": 2 }],
+      "exEffects": [{ "effect": "empowerExpose", "kind": "expose", "strength": 40, "turns": 2 }],
+      "description": "Exposes one enemy.",
+      "exDescription": "Exposes it more.",
+      "originStory": "You had food. You ate it. She saw.",
+      "artAssetKey": "boss-region-2-eyes"
+    },
+    {
+      "id": "belly-flop",
+      "classId": "briaroth",
+      "part": "arms",
+      "name": "Belly Flop",
+      "tier": 2,
+      "rare": false,
+      "cost": 8,
+      "target": "oneEnemy",
+      "strongerIf": { "who": "target", "has": "poison", "makes": "hit", "byPercent": 200 },
+      "effects": [{ "effect": "strike", "strength": 35 }],
+      "exEffects": [{ "effect": "strike", "strength": 40 }],
+      "description": "Jumps on one enemy. Hits three times as hard on a poisoned one.",
       "exDescription": "Hits harder.",
-      "originStory": "At noon the sky over the volcano went dark. Then it came down.",
-      "artAssetKey": "furnace-flail"
+      "originStory": "Four short legs, one long jump, and no plan for the landing.",
+      "artAssetKey": "boss-region-2-arms"
+    },
+    {
+      "id": "power-nap",
+      "classId": "briaroth",
+      "part": "mantle",
+      "name": "Power Nap",
+      "tier": 2,
+      "rare": false,
+      "cost": 3,
+      "target": "self",
+      "effects": [{ "effect": "heal", "strength": 8 }, { "effect": "shield", "strength": 8, "turns": 2 }],
+      "exEffects": [{ "effect": "heal", "strength": 11 }, { "effect": "shield", "strength": 11, "turns": 2 }],
+      "description": "Heals and shields itself.",
+      "exDescription": "Heals more.",
+      "originStory": "The snoring shakes the stones. It has never once woken her up.",
+      "artAssetKey": "boss-region-2-mantle"
+    },
+    {
+      "id": "stink-cloud",
+      "classId": "briaroth",
+      "part": "tail",
+      "name": "Stink Cloud",
+      "tier": 2,
+      "rare": false,
+      "cost": 3,
+      "target": "oneEnemy",
+      "effects": [{ "effect": "damageOverTime", "strength": 10, "turns": 2, "kind": "poison" }],
+      "exEffects": [{ "effect": "damageOverTime", "strength": 13, "turns": 2, "kind": "poison" }],
+      "description": "Poisons one enemy.",
+      "exDescription": "The poison is stronger.",
+      "originStory": "She looks at you as if it was you.",
+      "artAssetKey": "boss-region-2-tail"
     }
   ]
 }

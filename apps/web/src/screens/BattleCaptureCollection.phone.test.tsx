@@ -452,8 +452,14 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     // They stand above each other, each with room for a whole figure.
     expect(places[0].y - places[1].y).toBeGreaterThanOrEqual(29);
     expect(places[1].y - places[2].y).toBeGreaterThanOrEqual(29);
-    // The strong size differences of the story are halved, or the small ones could not be seen.
-    expect(rule(phoneCss, ".anc-b-figure")).toContain("--scale: calc((1 + var(--anc-class-scale, 1)) / 2");
+    // Every class is as tall as the others, by how tall its body is painted, so that nobody is tiny.
+    expect(rule(phoneCss, ".anc-b-figure")).toContain("--scale: calc(var(--anc-even, 1)");
+    const painted = { gravorn: 460, briaroth: 368, emberoth: 409, noctharn: 419, thalune: 388, zephyrn: 327, wanderyn: 306 };
+    for (const [classId, tall] of Object.entries(painted)) {
+      const even = Number(/--anc-even: ([\d.]+)/.exec(rule(phoneCss, `.anc-b-figure--${classId}`))![1]);
+      expect(even * tall, classId).toBeGreaterThan(395);
+      expect(even * tall, classId).toBeLessThan(445);
+    }
     expect(rule(phoneCss, ".anc-b-hp > b")).toContain("font-size: 0.8rem");
   });
 

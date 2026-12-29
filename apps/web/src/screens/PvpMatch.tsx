@@ -37,7 +37,7 @@ import { skillEffectsToMetrics, targetShortLabel } from "./effectPhrase";
 import { FightScreenStyles } from "./fightScreenStyles";
 import { FightLog } from "./FightLog";
 import { FightOpening, TurnCall, useFightOpening } from "./FightMoments";
-import { Arena, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
+import { Arena, TurnUpright, Hand, handOf, Inspector, manaLookedAt, TurnOrder, useFightAnchors, useLastHand, type Fighter, type MoveToShow } from "./FightStage";
 import { useFightPlayback } from "./fightPlayback";
 import { useLastLook } from "./lastLook";
 import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
@@ -676,6 +676,7 @@ export function PvpMatch({
         open={logOpen}
         onOpen={setLogOpen}
       />
+      {!isEnded && <TurnUpright />}
       {inspected && (
         <Inspector
           creature={inspected}

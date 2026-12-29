@@ -111,7 +111,11 @@ test("ending the day opens a boss that was fought again, and until then it stays
   const { region, map, boss } = WORLD.flatMap(({ cell, maps }) => maps.map((one) => ({ region: cell, map: one.map, boss: one.boss }))).find((one) => one.boss)!;
   const onItsTile = () => t.run(async (ctx) => ctx.db.patch((await ctx.db.query("players").first())!._id, { position: { region, map, tile: boss!.tile }, bossesBeaten: [boss!.bossRef] }));
   await onItsTile();
+  // With these dice a lone starter lives to see its first turn. With others its fight can be over before that.
+  const dice = vi.spyOn(Math, "random").mockReturnValue(0.5);
   await tala.mutation(api.bossTile.fight, {});
+  dice.mockRestore();
+  expect((await rows(t, "encounters"))[0].outcome).toBeUndefined();
   await tala.mutation(tools.endDay, {});
   expect((await rows(t, "encounters"))[0].outcome).toMatchObject({ result: "loss", endedBy: "reset" });
   await onItsTile();

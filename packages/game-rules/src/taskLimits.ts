@@ -26,6 +26,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const usedUp = ({ activity, branch, perWeek }: Task, { weekStartsOn }: RolloverSettings) =>
   `"${branch ?? activity}" counts on ${perWeek} ${perWeek === 1 ? "day" : "days"} a week, and this week is full. It opens again on ${WEEKDAYS[weekStartsOn]}.`;
 
+export const OPENED_TODAY = "This opened today. You can log it from tomorrow.";
 const opensLater = (skillName: string, opensAt: number, level: number) => `This opens at ${skillName} level ${opensAt}. You are at level ${level}.`;
 
 export interface TaskState<T extends Tick> {
@@ -48,6 +49,8 @@ export interface TaskLimits<T extends Tick> {
   day: string;
   /** The player's level in this task's life skill, and what that skill is called. */
   level: number;
+  /** The level they had when the day began: a task that opens today can be ticked from tomorrow. Left out, the same as `level`. */
+  morningLevel?: number;
   skillName: string;
   /** Every task there is. */
   tasks: readonly PaidTask[];
@@ -55,7 +58,7 @@ export interface TaskLimits<T extends Tick> {
 }
 
 /** How one task stands on a day. The list on the screen and the tick itself both ask here, so they always agree. */
-export function taskState<T extends Tick>(task: PaidTask, { ticks, day, level, skillName, tasks, rollover }: TaskLimits<T>): TaskState<T> {
+export function taskState<T extends Tick>(task: PaidTask, { ticks, day, level, morningLevel = level, skillName, tasks, rollover }: TaskLimits<T>): TaskState<T> {
   const period = periodOf(day, task.rhythm, rollover);
   const inPeriod = ticks.filter((tick) => tick.rhythm === task.rhythm && tick.period === period);
   const taskOf = (tick: Tick) => tasks.find((one) => one.id === tick.taskId);
@@ -80,6 +83,7 @@ export function taskState<T extends Tick>(task: PaidTask, { ticks, day, level, s
   let refusal: string | null = null;
   if (done) refusal = "You already ticked this. It opens again after it resets.";
   else if (level < levelToOpen(task)) refusal = opensLater(skillName, levelToOpen(task), level);
+  else if (task.days === undefined && morningLevel < levelToOpen(task)) refusal = OPENED_TODAY;
   else if (other && other.xp >= task.xp) refusal = `You already ticked "${taskOf(other)!.label}" that day. Only the biggest one counts.`;
   else if (weekIsFull) refusal = usedUp(task, rollover);
   else if (daysDone !== undefined && daysDone < task.days!) refusal = `This needs ${task.days} days. You have ${daysDone} so far.`;

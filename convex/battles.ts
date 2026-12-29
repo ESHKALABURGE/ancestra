@@ -599,6 +599,8 @@ export type BattleView =
       kind: Fight["kind"];
       /** In a boss fight, the id of the wild creature that is the boss: one of `creatures`. Left out for a wild fight. */
       bossId?: string;
+      /** The file name of the boss's own picture, when it has one (`BossEncounter.picture`). */
+      bossPicture?: string;
       /** The player's creatures in team order, then the wild creatures. */
       creatures: BattleCreatureView[];
       /**
@@ -718,7 +720,8 @@ export const view = query({
     const known = await knownTo(ctx, player);
     const names = await namesOf(ctx, playerCreatureIds(saved));
     // Of the wild side, only a boss can have a name.
-    const bossName = saved.bossId === undefined ? undefined : (await bossEncounterFor(fight))?.name;
+    const boss = saved.bossId === undefined ? null : await bossEncounterFor(fight);
+    const bossName = boss?.name;
     if (saved.bossId !== undefined && bossName !== undefined) names.set(saved.bossId as Id<"creatures">, bossName);
     const skills = battle.fighters.flatMap((fighter) => fighter.skills);
     const links = await pictureLinks(player, skills, known, { kind: "fight", id: fight._id });
@@ -734,6 +737,7 @@ export const view = query({
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
+      ...(boss?.picture ? { bossPicture: boss.picture } : {}),
       creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
         ? {

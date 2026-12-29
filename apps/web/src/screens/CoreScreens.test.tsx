@@ -10,7 +10,7 @@ import type { EndedFight } from "./EndedFights";
 import { FeedScreen, type FeedEntry } from "./FeedScreen";
 import { Game, GameShellView, ShrineLoadingScreen, loadEveryPage } from "./Game";
 import { readNotifications } from "./keptIds";
-import { destinationForNotification, notificationsFromFeed } from "./notifications";
+import { destinationForNotification, notificationsFromObjections } from "./notifications";
 import { RoadBar } from "./RoadBar";
 import { TasksScreen } from "./TasksScreen";
 
@@ -31,12 +31,14 @@ vi.mock("@convex-dev/auth/methods/username-password/react", () => ({
 type Me = FunctionReturnType<typeof api.players.me>;
 type TaskList = FunctionReturnType<typeof api.tasks.list>;
 type Feed = FunctionReturnType<typeof api.feed.latest>;
+type News = FunctionReturnType<typeof api.objections.forMe>;
 type Unlocks = FunctionReturnType<typeof api.unlocks.list>;
 
 interface ServerState {
   me?: Me;
   tasks?: TaskList;
   feed?: Feed;
+  objections?: News;
   unlocks?: Unlocks;
   endedFights?: EndedFight[];
   creatures?: FunctionReturnType<typeof api.creatures.list>;
@@ -52,6 +54,7 @@ const serverSays = (state: ServerState) => {
     if (name === "players:me") return state.me;
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
+    if (name === "objections:forMe") return state.objections ?? [];
     if (name === "feed:people") return [];
     if (name === "unlocks:list") return state.unlocks;
     if (name === "creatures:list") return state.creatures;
@@ -355,71 +358,16 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
 });
 
 describe("Notifications wiring (#122, D-13)", () => {
-  const NOTIFY_FEED: NonNullable<Feed> = [
-    {
-      id: "log-mine" as FeedEntry["id"],
-      who: "Jasper",
-      lifeSkillId: "running",
-      task: "Run 5km",
-      xp: 50,
-      energy: 20,
-      loggedAt: Date.UTC(2026, 11, 27, 9, 0),
-      mine: true,
-      removed: false,
-      canObject: false,
-      objections: [
-        {
-          id: "obj-on-mine" as FeedEntry["objections"][number]["id"],
-          who: "Kristian",
-          reason: "GPS split looked short.",
-          mine: false,
-          reply: null,
-        },
-      ],
-    },
-    {
-      id: "log-theirs" as FeedEntry["id"],
-      who: "Justin",
-      lifeSkillId: "cooking",
-      task: "Cook a real meal",
-      xp: 50,
-      energy: 20,
-      loggedAt: Date.UTC(2026, 11, 27, 8, 0),
-      mine: false,
-      removed: false,
-      canObject: false,
-      objections: [
-        {
-          id: "obj-by-me-replied" as FeedEntry["objections"][number]["id"],
-          who: "Jasper",
-          reason: "Was that takeout?",
-          mine: true,
-          reply: "Homemade pasta from scratch!",
-        },
-        {
-          id: "obj-by-me-unreplied" as FeedEntry["objections"][number]["id"],
-          who: "Jasper",
-          reason: "Waiting for answer.",
-          mine: true,
-          reply: null,
-        },
-        {
-          id: "obj-by-other" as FeedEntry["objections"][number]["id"],
-          who: "Jason",
-          reason: "Other player objection.",
-          mine: false,
-          reply: "Not my objection.",
-        },
-      ],
-    },
+  const NEWS: NonNullable<News> = [
+    { id: "obj-on-mine" as never, kind: "objection", who: "Kristian", task: "Run 5km", text: "GPS split looked short.", at: Date.UTC(2026, 11, 27, 9, 0) },
+    { id: "obj-by-me-replied" as never, kind: "reply", who: "Justin", task: "Cook a real meal", text: "Homemade pasta from scratch!", at: Date.UTC(2026, 11, 27, 8, 0) },
   ];
 
-  test("notificationsFromFeed maps server objections on your entries and replies to your objections", () => {
-    expect(notificationsFromFeed(undefined, [])).toBeUndefined();
-    expect(notificationsFromFeed(null, [])).toBeUndefined();
-    expect(notificationsFromFeed([], [])).toEqual([]);
+  test("what the server says about objections is in the bell, and is new until it was read", () => {
+    expect(notificationsFromObjections(undefined, [])).toBeUndefined();
+    expect(notificationsFromObjections([], [])).toEqual([]);
 
-    const items = notificationsFromFeed(NOTIFY_FEED, ["objection:obj-on-mine"]);
+    const items = notificationsFromObjections(NEWS, ["objection:obj-on-mine"]);
     expect(items).toEqual([
       {
         id: "objection:obj-on-mine",
@@ -451,7 +399,7 @@ describe("Notifications wiring (#122, D-13)", () => {
     const onCloseNotifications = vi.fn();
     const onSelectNotification = vi.fn();
     const onMarkAllRead = vi.fn();
-    const items = notificationsFromFeed(NOTIFY_FEED, [])!;
+    const items = notificationsFromObjections(NEWS, [])!;
 
     const tree = GameShellView({
       screen: "tasks",
@@ -498,7 +446,7 @@ describe("Notifications wiring (#122, D-13)", () => {
   });
 
   test("Game shows unread count on the bell, opens NotificationsDrawer with live server items, and distinguishes read from unread", () => {
-    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, feed: NOTIFY_FEED, unlocks: SAMPLE_UNLOCKS });
+    serverSays({ me: SAMPLE_ME, tasks: SAMPLE_TASKS, objections: NEWS, unlocks: SAMPLE_UNLOCKS });
 
     const closedHtml = renderToStaticMarkup(<Game />);
     expect(closedHtml).toContain('aria-label="Notifications, 2 unread"');
@@ -513,7 +461,6 @@ describe("Notifications wiring (#122, D-13)", () => {
     expect(openHtml).toContain("Homemade pasta from scratch!");
     expect(openHtml.match(/anc-notif--unread/g)).toHaveLength(2);
     expect(openHtml).toContain("Mark all read");
-    expect(read(openHtml)).not.toContain("Other player objection.");
 
     readNotifications.add("objection:obj-on-mine");
     const oneReadHtml = renderToStaticMarkup(<Game initialNotificationsOpen />);

@@ -36,8 +36,17 @@ const skillRow = (ctx: QueryCtx, playerId: Id<"players">, lifeSkillId: LifeSkill
     .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", lifeSkillId))
     .unique();
 
-const stateOf = (task: PaidTask, ticks: Doc<"activityLogs">[], day: string, level: number) =>
-  taskState(task, { ticks, day, level, skillName: skillName(task.lifeSkillId), tasks: TASKS, rollover: ROLLOVER });
+/** `xp` is what the player has in the skill of this task. What they earned in it today opens nothing today. */
+const stateOf = (task: PaidTask, ticks: Doc<"activityLogs">[], day: string, xp: number) =>
+  taskState(task, {
+    ticks,
+    day,
+    level: levelFromXp(xp).level,
+    morningLevel: levelFromXp(ticks.reduce((left, tick) => (tick.day === day && tick.lifeSkillId === task.lifeSkillId ? left - tick.xp : left), xp)).level,
+    skillName: skillName(task.lifeSkillId),
+    tasks: TASKS,
+    rollover: ROLLOVER,
+  });
 
 /** Whether this player finished a quest and did not remove it since. */
 async function questDone(ctx: QueryCtx, playerId: Id<"players">, questId: string) {
@@ -112,7 +121,7 @@ export const list = query({
     const ticks = await ticksAround(ctx, player._id, player.day);
     const tasks = TASKS.map((task): TaskView => {
       const level = levelIn(task.lifeSkillId);
-      const { done, other, daysDone, usedThisWeek, refusal } = stateOf(task, ticks, player.day, level);
+      const { done, other, daysDone, usedThisWeek, refusal } = stateOf(task, ticks, player.day, lifeSkills.find((skill) => skill.id === task.lifeSkillId)!.xp);
       return {
         ...task,
         done: done !== undefined,
@@ -157,7 +166,7 @@ async function finishGoals(ctx: MutationCtx, playerId: Id<"players">, lifeSkillI
     if (!skill) return;
     const { level } = levelFromXp(skill.xp);
     const ticks = await ticksAround(ctx, playerId, day);
-    const goal = goals.find((task) => stateOf(task, ticks, day, level).refusal === null);
+    const goal = goals.find((task) => stateOf(task, ticks, day, skill.xp).refusal === null);
     if (goal) {
       await add(skill, goal, goal.rhythm);
       continue;
@@ -196,7 +205,7 @@ export const tick = mutation({
     const skill = await skillRow(ctx, player._id, lifeSkillId);
     const { level } = levelFromXp(skill?.xp ?? 0);
     const { other, refusal } = task
-      ? stateOf(task, await ticksAround(ctx, player._id, day), day, level)
+      ? stateOf(task, await ticksAround(ctx, player._id, day), day, skill?.xp ?? 0)
       : { other: undefined, refusal: questRefusal(quest!, { done: await questDone(ctx, player._id, taskId), level, skillName: skillName(lifeSkillId) }) };
     if (refusal) throw new ConvexError(refusal);
     const fromLogs = QUESTS_FROM_LOGS[taskId];

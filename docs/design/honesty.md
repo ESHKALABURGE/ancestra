@@ -53,6 +53,8 @@ Already fixed by the group: everyone sees every ticked task in one shared feed. 
 
 **There is one extra penalty**, only when the removal locks the region the player is standing in. The group voted for it, and Kristian decides what it is (`docs/decisions/2026-12-27-penalty-when-removing-a-task-locks-your-region.md`).
 
+**How you hear of it.** A small call tells you when somebody objected to an entry of yours, on any page and after a fight. The bell keeps every objection you have not answered, however old the entry is, and every reply to an objection of yours.
+
 ## 4. Checked for abuse
 
 - **Removing a task to hide a dispute:** closed. It still counts as disputed.

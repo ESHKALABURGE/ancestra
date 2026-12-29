@@ -48,6 +48,8 @@ const FACES: Record<string, readonly [number, number]> = {
   thalune: [0.52, 0.28],
   briaroth: [0.52, 0.25],
   wanderyn: [0.52, 0.42],
+  // A boss in one picture: its head is big and up in front.
+  boss: [0.62, 0.36],
 };
 
 /** The circle a face stands in. What is drawn in it is an `anc-face__fig`, looking to the right. */

@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { CallAlert, formatTeamSize, formatWager } from "../ui-kit";
 import { dismissedCalls } from "./keptIds";
@@ -138,9 +138,9 @@ export function callFor({ challenges, draft, match, tournament }: CallAnswers, n
 
 /**
  * The call, over whatever page is open. `quiet` is for where another one is on the screen already, and `on` is the page
- * of PvP that is open. While they are `fighting` a wild creature the tournament waits. The draft and the match are asked for only while there is one.
+ * of PvP that is open. `otherwise` stands in its place while nothing calls. While they are `fighting` a wild creature the tournament waits. The draft and the match are asked for only while there is one.
  */
-export function ChallengeCall({ quiet = false, fighting = false, on, onView }: { quiet?: boolean; fighting?: boolean; on?: PvpPage; onView: (page: PvpPage) => void }) {
+export function ChallengeCall({ quiet = false, fighting = false, on, onView, otherwise = null }: { quiet?: boolean; fighting?: boolean; on?: PvpPage; onView: (page: PvpPage) => void; otherwise?: ReactNode }) {
   const challenges = useQuery(api.challenges.mine);
   const playing = !quiet && accepted(challenges) !== null;
   const draft = useQuery(api.draft.mine, playing ? {} : "skip");
@@ -170,7 +170,7 @@ export function ChallengeCall({ quiet = false, fighting = false, on, onView }: {
     void import("../ui-kit/audio/battleAudio").then(({ playTurnStart }) => playTurnStart(true), () => {});
   }, [ringing]);
 
-  if (!shown) return null;
+  if (!shown) return otherwise;
   return (
     <CallAlert
       key={shown.id}

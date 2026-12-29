@@ -7,7 +7,7 @@
   "exGenes": 0,
   "favouredClassId": "emberoth",
   "skillTiers": [1, 2],
-  "mixedPartChance": 0.25,
+  "mixedPartChance": 0.12,
   "groupSizes": [
     { "size": 1, "weight": 1 },
     { "size": 2, "weight": 2 },

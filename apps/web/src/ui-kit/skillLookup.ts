@@ -415,6 +415,9 @@ export function getPartVisualAsset(
   return null;
 }
 
+/** Whether a picture belongs to a skill that only a boss has. Its name starts with `boss-`. */
+export const isBossSkillArt = (assetKey: string | null | undefined): boolean => Boolean(assetKey?.startsWith("boss-"));
+
 /**
  * Server-first Season 1 Seed visual resolver for any skill card, gene, or battle move.
  * ALWAYS prefers server-supplied `name`, `classId`, `rarity`/`rare`, `description`, `originStory`,
@@ -474,7 +477,9 @@ export function resolveSkillCardVisual(
     artUrl = "/assets/skill-cards/common/plain-attack.png";
   } else if (explicitAssetKey) {
     const assetClass = serverClassId ?? lookupSkillVisual(explicitAssetKey)?.classId ?? normalizedFallback;
-    artUrl = assetClass ? `/assets/skill-cards/${assetClass}/${explicitAssetKey}.png` : null;
+    // The skills only a boss has keep their pictures with the boss.
+    if (isBossSkillArt(explicitAssetKey)) artUrl = `/assets/bosses/${explicitAssetKey}.png`;
+    else artUrl = assetClass ? `/assets/skill-cards/${assetClass}/${explicitAssetKey}.png` : null;
   } else if (normalizedId) {
     artUrl = serverClassId
       ? `/assets/skill-cards/${serverClassId}/${normalizedId}.png`
