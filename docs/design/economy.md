@@ -537,7 +537,7 @@ Decision log: `docs/decisions/2026-12-29-rare-skills-open-in-steps.md`, which re
 | **More rares** | Total level `55` | Day 28 | Day 19 | Day 8 | The other 6 rare skills of region 2. |
 | **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 18 rare skills. |
 | **Deeper rares** | Total level `80` | Day 51 | Day 34 | Day 16 | 6 more rare skills of region 3. |
-| **The last rares** | Total level `120` | Day 76 | Day 60 | Day 24 | The last 6 rare skills of region 3. |
+| **The last rares** | Total level `100` | about day 65 | about day 45 | about day 20 | The last 6 rare skills of region 3. |
 
 - **Every step has one rare skill of each class,** so nobody waits longer because of the class they play. Which ones is fixed for the season and the same for everybody (`docs/design/world.md` section 6.2).
 - **Nothing opens by date.** Whoever logs more gets there earlier.

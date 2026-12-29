@@ -183,7 +183,7 @@
     "firstLockedRegion": 60,
     "rareSkillSteps": {
       "region-2": [35, 55],
-      "locked-region": [60, 80, 120]
+      "locked-region": [60, 80, 100]
     },
     "firstLockedRegionRequiresBossWin": true
   },

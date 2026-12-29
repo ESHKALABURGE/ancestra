@@ -116,7 +116,7 @@ export interface WildGroupSettings {
 /** Starting settings, for a table that does not say. Both are to be tuned after playing (#138). */
 export const STARTING_WILD_GROUP_SETTINGS: WildGroupSettings = {
   mixedPartChance: 0.2,
-  rareSkillChance: 0.1,
+  rareSkillChance: 0.08,
 };
 
 /** What these rules read from a class. The shared class shape fits it, and so do the placeholder classes. */
