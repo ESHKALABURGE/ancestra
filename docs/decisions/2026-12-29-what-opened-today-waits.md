@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#587]
+issues: [#595]
 title: A task that opened today can be ticked from tomorrow
 summary: A daily task that opens because of today's XP can be ticked from the next day on. Weekly and monthly goals do not wait.
 ---

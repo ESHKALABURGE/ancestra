@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#587]
+issues: [#595]
 title: Wild creatures of regions 1 and 2 are mostly pure
 summary: In region 1 most wild creatures are pure, and in region 2 most have at least four matching parts. Region 3 stays the mixed one.
 ---

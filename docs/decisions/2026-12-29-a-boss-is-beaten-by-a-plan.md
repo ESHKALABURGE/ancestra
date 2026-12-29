@@ -2,7 +2,8 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#587]
+issues: [#595]
+replaces: 2026-12-28-boss-limits.md (only the 35 to 45 points of strength, now 35 to 80) and 2026-12-29-a-boss-has-a-plan.md (only that a boss has two skills of its own, now up to five, and that the limits stay)
 title: A boss is beaten by a plan, not by bigger numbers
 summary: Whoever only hits as hard as possible should lose to a boss, and whoever plays around what it does should win about 1 in 3. The practice boss is new and follows this. The limits have room for a boss whose five skills are all its own.
 ---

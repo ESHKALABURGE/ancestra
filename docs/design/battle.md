@@ -270,9 +270,9 @@ How the points are counted, over all fifteen genes of the group:
 - If a boss is outside the range, change its sharpness first and then its skills, always inside the limits above.
 - Like the automatic check, it says only pass or fail about a sealed boss, and never the number of wins.
 
-**Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md`). The numbers above stay as they are.
+**Proposed on 29 December 2026: what makes a boss worth fighting.** Learned from the practice boss, and not agreed yet (`docs/decisions/2026-12-29-a-boss-has-a-plan.md` and `docs/decisions/2026-12-29-a-boss-is-beaten-by-a-plan.md`).
 
-- **A boss has one plan.** One or two skills of its own that belong together, and that a player can see coming, understand after one lost fight, and spoil.
+- **A boss has one plan.** A few skills of its own that belong together, up to all five, and that a player can see coming, understand after one lost fight, and spoil.
 - **The plan happens.** In fights played by the computer, its big moment comes about once a fight or more, and not in every one.
 - **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
 - **The helpers have a part in it,** so the choice of whom to stop first is a real one.
