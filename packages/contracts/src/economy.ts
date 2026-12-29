@@ -72,16 +72,27 @@ export const economySchema = z
         startingTotalLevel: price,
         maxTotalLevel: price,
         breeding: price,
-        rareWildsOutsideStartRegion: price,
         firstLockedRegion: price,
+        /** For each region with rare skills, the total level of each step in which they open there. */
+        rareSkillSteps: z.record(z.string(), z.array(price).min(1)),
         /** The server always asks for the boss as well (D-32), so the file may not say anything else. */
         firstLockedRegionRequiresBossWin: z.literal(true),
       })
       .superRefine((unlocks, ctx) => {
-        for (const name of ["breeding", "rareWildsOutsideStartRegion", "firstLockedRegion"] as const) {
-          if (unlocks[name] > unlocks.startingTotalLevel && unlocks[name] <= unlocks.maxTotalLevel) continue;
+        const { breeding, firstLockedRegion, rareSkillSteps } = unlocks;
+        const levels: [path: (string | number)[], level: number][] = [
+          [["breeding"], breeding],
+          [["firstLockedRegion"], firstLockedRegion],
+          ...Object.entries(rareSkillSteps).flatMap(([region, steps]) => steps.map((level, step): [(string | number)[], number] => [["rareSkillSteps", region, step], level])),
+        ];
+        for (const [path, level] of levels) {
+          if (level > unlocks.startingTotalLevel && level <= unlocks.maxTotalLevel) continue;
           const message = `must be above ${unlocks.startingTotalLevel}, where every player starts, and no more than ${unlocks.maxTotalLevel}`;
-          ctx.addIssue({ code: "custom", path: [name], message });
+          ctx.addIssue({ code: "custom", path, message });
+        }
+        for (const [region, steps] of Object.entries(rareSkillSteps)) {
+          if (steps.every((level, step) => step === 0 || level > steps[step - 1])) continue;
+          ctx.addIssue({ code: "custom", path: ["rareSkillSteps", region], message: "each step must open at a higher total level than the one before it" });
         }
       }),
   })

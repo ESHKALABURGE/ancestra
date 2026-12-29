@@ -39,7 +39,8 @@ const classes = TEST_CLASSES.map((one) => ({
 /** One wild creature, always of the class "season-blue", which has a rare eyes skill. */
 export const SEALED_TABLE: EncounterTable = {
   id: "region-1-land",
-  regionId: "region-1",
+  // Region 2 has rare skills, which open in steps. The fights of these tests ask for this table by its id.
+  regionId: "region-2",
   sharpness: 0,
   captureModifier: 0,
   exValue: 5,

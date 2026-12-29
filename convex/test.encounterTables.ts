@@ -38,7 +38,8 @@ const three = [{ size: 3, weight: 1 }];
 const redHunter = [{ classId: "placeholder-red", style: "hunter" as const, weight: 1 }];
 
 export const TEST_ENCOUNTER_TABLES: EncounterTable[] = [
-  { ...PLACEHOLDER_ENCOUNTER_TABLE, id: TEST_TABLE_IDS.fromAStep },
+  // In region 2, so its rare skill opens with the first step of rare skills there.
+  { ...PLACEHOLDER_ENCOUNTER_TABLE, id: TEST_TABLE_IDS.fromAStep, regionId: "region-2" },
   table(TEST_TABLE_IDS.oneHunter, { sharpness: 1, groupSizes: one, creatures: redHunter }),
   table(TEST_TABLE_IDS.threeHunters, { sharpness: 1, groupSizes: three, creatures: redHunter }),
   table(TEST_TABLE_IDS.threeGuardians, {

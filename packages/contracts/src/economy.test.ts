@@ -35,11 +35,16 @@ test("a total level that opens something is one a player still has to reach, and
   const withUnlocks = (change: object) => ({ ...real, totalLevelUnlocks: { ...real.totalLevelUnlocks, ...change } });
   const { startingTotalLevel: start, maxTotalLevel: max } = real.totalLevelUnlocks;
   const refused = `must be above ${start}, where every player starts, and no more than ${max}`;
-  for (const name of ["breeding", "rareWildsOutsideStartRegion", "firstLockedRegion"]) {
+  for (const name of ["breeding", "firstLockedRegion"]) {
     for (const wrong of [start, max + 1]) expect(problems(withUnlocks({ [name]: wrong }))).toEqual([`totalLevelUnlocks.${name}: ${refused}`]);
     expect(problems(withUnlocks({ [name]: max }))).toEqual([]);
     expect(problems(withUnlocks({ [name]: undefined }))).toHaveLength(1);
   }
+  const steps = (region2: number[]) => problems(withUnlocks({ rareSkillSteps: { "region-2": region2 } }));
+  expect(steps([start + 1, max])).toEqual([]);
+  expect(steps([start, max])).toEqual([`totalLevelUnlocks.rareSkillSteps.region-2.0: ${refused}`]);
+  expect(steps([20, 20])).toEqual(["totalLevelUnlocks.rareSkillSteps.region-2: each step must open at a higher total level than the one before it"]);
+  expect(steps([])).toHaveLength(1);
   // The locked region always asks for the boss as well.
   expect(problems(withUnlocks({ firstLockedRegionRequiresBossWin: false }))).toHaveLength(1);
 });

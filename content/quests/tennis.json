@@ -1,7 +1,7 @@
 {
   "id": "tennis",
   "quests": [
-    { "id": "tennis-first-new-place", "lifeSkillId": "tennis", "label": "First practice in a new place", "whatCounts": "Any park, yard or court where you had never practised. No court is needed.", "opensAtLevel": 1 },
+    { "id": "tennis-first-new-place", "lifeSkillId": "tennis", "label": "First practice in a new place", "whatCounts": "Any park, yard or court where you had never practised. No court is needed.", "opensAtLevel": 2 },
     { "id": "tennis-first-new-opponent", "lifeSkillId": "tennis", "label": "First match against somebody new", "whatCounts": "Somebody you had never played before. Singles only.", "opensAtLevel": 10 },
     { "id": "tennis-first-new-court", "lifeSkillId": "tennis", "label": "First match on a new court", "whatCounts": "Any place where you had never played a match. It does not have to be a real court.", "opensAtLevel": 20 },
     { "id": "tennis-first-organised", "lifeSkillId": "tennis", "label": "First organised match", "whatCounts": "A singles match in a club, a league or a tournament.", "opensAtLevel": 30 },

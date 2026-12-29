@@ -12,6 +12,7 @@ import {
   STARTING_WILD_GROUP_SETTINGS as settings,
   tableOnMap,
   WILD_STYLES,
+  withRareSteps,
   type EncounterTable,
   type WildCreature,
   type WildGroupClass,
@@ -214,6 +215,14 @@ describe("rare skills (D-28)", () => {
     const all = { ...table, rareSkillIds: RARE_SKILL_IDS };
     const seen = new Set(skillIdsOf(manyGroups(all, often)));
     for (const rareId of RARE_SKILL_IDS) expect(seen.has(rareId), rareId).toBe(true);
+  });
+
+  test("where they open in steps, a player meets those of the steps they reached and no other", () => {
+    const all = { ...table, rareSkillIds: RARE_SKILL_IDS };
+    const [first, second, third] = RARE_SKILL_IDS;
+    expect([0, 1, 2, 3].map((open) => withRareSteps(all, open, 3).rareSkillIds)).toEqual([[], [first], [first, second], [first, second, third]]);
+    const seen = new Set(skillIdsOf(manyGroups(withRareSteps(all, 1, 3), often)));
+    expect([first, second, third].map((id) => seen.has(id))).toEqual([true, false, false]);
   });
 
   test("how often an allowed rare skill appears is a setting", () => {

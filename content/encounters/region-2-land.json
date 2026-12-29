@@ -22,17 +22,17 @@
     { "classId": "zephyrn", "style": "hunter", "weight": 1 }
   ],
   "rareSkillIds": [
-    "elderwood-antlers",
     "elderwood-gaze",
     "sunforged-blades",
-    "sunrise-wings",
-    "mountain-crown",
     "mountain-quake",
     "eclipse-eyes",
-    "eclipse-scythes",
     "ocean-mantle",
-    "ocean-swell",
     "storm-crown",
+    "elderwood-antlers",
+    "sunrise-wings",
+    "mountain-crown",
+    "eclipse-scythes",
+    "ocean-swell",
     "storm-talons"
   ]
 }

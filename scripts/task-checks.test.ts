@@ -96,16 +96,17 @@ describe("the rules for tasks", () => {
 });
 
 describe("the rules for quests", () => {
-  const quest = (id: string, opensAtLevel = 1, change: Partial<Quest> = {}): Quest => ({ id, lifeSkillId: "running", label: id, whatCounts: "Any.", opensAtLevel, ...change });
+  const quest = (id: string, opensAtLevel = 2, change: Partial<Quest> = {}): Quest => ({ id, lifeSkillId: "running", label: id, whatCounts: "Any.", opensAtLevel, ...change });
   const problems = (quests: Quest[], questRewards?: Record<string, number>) =>
     questProblems([{ path: "quests/running.json", data: { id: "running", quests } }], questRewards && { ...economy, questRewards });
 
-  test("a quest is of the skill of its file, and one is open from level 1", () => {
+  test("a quest is of the skill of its file, and the first one opens at level 2", () => {
     expect(problems([quest("a"), quest("b", 8)])).toEqual([]);
     expect(problems([quest("a", 8, { lifeSkillId: "golf" })])).toEqual([
       'quests/running.json: quest "a" belongs to "golf"',
-      "quests/running.json: no quest is open from level 1",
+      "quests/running.json: the first quest has to open at level 2",
     ]);
+    expect(problems([quest("a", 1), quest("b", 8)])).toEqual(["quests/running.json: the first quest has to open at level 2"]);
   });
 
   test("quests and rewards are tied both ways, and a later quest pays more", () => {
@@ -123,7 +124,7 @@ describe("the rules for quests", () => {
     const pay = { a: 40, b: 200, big: 300 };
     expect(problems([quest("a"), quest("big", 20, { goal: true }), quest("b", 30)], pay)).toEqual([]);
     expect(problems([quest("a"), quest("big", 20), quest("b", 30)], pay)).toEqual(['economy.json: questRewards.b: must pay more XP than "big", which opens earlier']);
-    expect(problems([quest("a", 1, { goal: true }), quest("big", 20, { goal: true }), quest("b", 30)], pay)).toEqual(['quests/running.json: a skill has one goal, not 2: "a", "big"']);
+    expect(problems([quest("a", 2, { goal: true }), quest("big", 20, { goal: true }), quest("b", 30)], pay)).toEqual(['quests/running.json: a skill has one goal, not 2: "a", "big"']);
   });
 
   test("the real ones pass: five for each skill, the last one is the goal", () => {

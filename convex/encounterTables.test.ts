@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
+import economy from "../content/economy.json";
 import { BODY_PARTS } from "../packages/contracts/src/index.ts";
 import { STARTING_BATTLE_RULES } from "../packages/game-rules/src/battle/battle.ts";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../packages/game-rules/src/creature/class-and-stats.ts";
-import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
+import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS, withRareSteps, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { rulesForFight } from "./battles";
 import { CLASSES } from "./classes";
@@ -73,6 +74,21 @@ describe("rare skills", () => {
     // And no body part is left out of either region.
     for (const region of ["region-2", "locked-region"]) {
       expect(new Set(listed(region).map((skillId) => skillOf.get(skillId)!.part))).toEqual(new Set(BODY_PARTS));
+    }
+  });
+
+  test("every step opens one rare skill of each class, the same in both tables of a region", () => {
+    for (const region of ["region-2", "locked-region"] as const) {
+      const steps = economy.totalLevelUnlocks.rareSkillSteps[region].length;
+      const openedBy = (kind: (typeof KINDS)[number], step: number) => {
+        const upTo = (open: number) => withRareSteps(tableOf(region, kind), open, steps).rareSkillIds;
+        return upTo(step).slice(upTo(step - 1).length);
+      };
+      for (let step = 1; step <= steps; step += 1) {
+        const onLand = openedBy("land", step);
+        expect(onLand.map((skillId) => skillOf.get(skillId)!.classId).sort()).toEqual(CLASSES.map(({ id }) => id).sort());
+        expect(openedBy("shallow-water", step)).toEqual(onLand.filter((skillId) => skillOf.get(skillId)!.classId === "thalune"));
+      }
     }
   });
 

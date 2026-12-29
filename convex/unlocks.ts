@@ -6,11 +6,19 @@ import { query, type QueryCtx } from "./_generated/server";
 import { TOTAL_LEVEL_UNLOCKS } from "./economy";
 import { findPlayer } from "./session";
 
+const { breeding, firstLockedRegion, rareSkillSteps } = TOTAL_LEVEL_UNLOCKS;
+const [firstRares, secondRares] = rareSkillSteps["region-2"];
+// The first ones of the locked region open together with the region itself.
+const [, deepRares, lastRares] = rareSkillSteps["locked-region"];
+
 /** Everything total level opens. The locked region needs a win over its boss as well (D-32): see `regionsOpenTo`. */
 export const UNLOCKS = {
-  breeding: { name: "Breeding", level: TOTAL_LEVEL_UNLOCKS.breeding },
-  "rare-creatures": { name: "Rare creatures", level: TOTAL_LEVEL_UNLOCKS.rareWildsOutsideStartRegion },
-  "locked-region": { name: "Underglow", level: TOTAL_LEVEL_UNLOCKS.firstLockedRegion },
+  breeding: { name: "Breeding", level: breeding },
+  "rare-creatures": { name: "Rare creatures", level: firstRares },
+  "rare-creatures-2": { name: "More rares", level: secondRares },
+  "locked-region": { name: "Underglow", level: firstLockedRegion },
+  "rare-creatures-3": { name: "Deeper rares", level: deepRares },
+  "rare-creatures-4": { name: "The last rares", level: lastRares },
 } as const;
 export type UnlockId = keyof typeof UNLOCKS;
 
@@ -30,6 +38,16 @@ export async function totalLevelOf(ctx: Pick<QueryCtx, "db">, player: Doc<"playe
 /** Whether a player has the level for an unlock now. For what simply does not happen yet, like meeting rare creatures. */
 export async function hasUnlock(ctx: QueryCtx, player: Doc<"players">, id: UnlockId): Promise<boolean> {
   return (await totalLevelOf(ctx, player)) >= UNLOCKS[id].level;
+}
+
+/** The total levels at which the rare skills of a region open, one for each step. None for a region without any. */
+export const rareStepsOf = (regionId: string): readonly number[] =>
+  Object.hasOwn(rareSkillSteps, regionId) ? rareSkillSteps[regionId as keyof typeof rareSkillSteps] : [];
+
+/** How many of those steps this player has reached now. */
+export async function rareStepsOpen(ctx: QueryCtx, player: Doc<"players">, regionId: string): Promise<number> {
+  const total = await totalLevelOf(ctx, player);
+  return rareStepsOf(regionId).filter((level) => total >= level).length;
 }
 
 /** Call this first in anything a player does that is unlocked by total level, for example starting to breed. */

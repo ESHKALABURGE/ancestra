@@ -14,9 +14,9 @@ import { recordEnergy } from "./energy";
 import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
-import { closedUntil, gateOf, hasUnlock, regionsOpenTo } from "./unlocks";
+import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
 import { regionList } from "./theWorld";
-import { wildFightSeed } from "./wildGroup";
+import { newWildFightSeed } from "./wildGroup";
 
 /** The map the signed-in player stands on. */
 export const here = query({
@@ -150,7 +150,7 @@ export const move = mutation({
         encounterRef: step.encounterRef,
         position,
         teamIds: team.map((creature) => creature._id),
-        seed: wildFightSeed(await hasUnlock(ctx, player, "rare-creatures")),
+        seed: await newWildFightSeed(ctx, player, step.encounterRef),
         startedAt: Date.now(),
       });
     }

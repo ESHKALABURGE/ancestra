@@ -136,8 +136,8 @@ const STRONG_TEAM = [
   ["elderwood-antlers", "sprout-gaze", "bramble-grips", "elderwood-bark", "bramble-tail"],
 ].map((ids) => Object.fromEntries(BODY_PARTS.map((part, place) => [part, { skillId: ids[place], ex: true, exPoints: 0 }])) as Creature["genes"]);
 
-test("beating it on its tile, with total level 100, opens the locked region, and either one alone does not", async () => {
-  expect(LEVEL).toBe(100);
+test("beating it on its tile, with total level 60, opens the locked region, and either one alone does not", async () => {
+  expect(LEVEL).toBe(60);
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
   const player = () => t.run(async (ctx) => (await ctx.db.query("players").first())!);
