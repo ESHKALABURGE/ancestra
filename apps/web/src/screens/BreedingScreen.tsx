@@ -9,9 +9,11 @@ import { ACROSS, fill } from "./collectionView";
 import { CreatureFace, CreatureFigure, Dots, shortName, type OwnCreature } from "./CreatureLook";
 import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
-import { HatchedCreature } from "./HatchedCreature";
+import { HatchedCreature, WhoHatched } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
 import { EggPreview } from "./EggPreview";
+import { FeedEgg, foodThatCan, LoseThem, NO_FOOD } from "./FeedEgg";
+import { FeedEggStyles } from "./feedEggStyles";
 import { Egg } from "./moments/MomentShapes";
 import { TreeButton } from "./TreeButton";
 import { useAction } from "./useAction";
@@ -109,9 +111,14 @@ export function BreedingScreen({
   /** The nest whose egg is being read. */
   const [open, setOpen] = useState(startOpen);
   const [chances, setChances] = useState(false);
+  /** Who is fed to the egg. Nothing is taken before the egg is made. */
+  const [chosenFood, setFood] = useState(NO_FOOD);
+  const [feeding, setFeeding] = useState(false);
+  const [losing, setLosing] = useState(false);
   // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
   const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
   const [firstId, secondId] = picked;
+  const food = foodThatCan(chosenFood, creatures ?? [], picked);
   const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
   const startBreeding = useMutation(api.breeding.start);
   const collectEgg = useMutation(api.breeding.collect);
@@ -120,6 +127,8 @@ export function BreedingScreen({
   const [sending, setSending] = useState(false);
   /** Who just came out of an egg. */
   const [hatchedId, setHatchedId] = useState<CreatureId | null>(null);
+  /** The creature whose rare skill is being decided on. */
+  const [askedId, setAsked] = useState<CreatureId | null>(null);
   const now = useClock(CLOCK_STEP);
   if (!view || !creatures) return <Loading />;
 
@@ -136,9 +145,11 @@ export function BreedingScreen({
   };
   const start = () => {
     if (!firstId || !secondId) return;
+    setLosing(false);
     send(async () => {
-      const egg = await startBreeding({ firstId, secondId });
+      const egg = await startBreeding({ firstId, secondId, ...(food.fed.length > 0 && food) });
       setPicks([]);
+      setFood(NO_FOOD);
       setOpen(egg.nest);
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
     });
@@ -185,11 +196,15 @@ export function BreedingScreen({
   const reading = open ?? waiting;
   const openEgg = view.nests.find(({ nest }) => nest === reading)?.egg;
   const hatched = creatures.find(({ id }) => id === hatchedId);
+  const asked = creatures.find(({ id }) => id === askedId);
+  // A rare skill waits on its creature until the player says what to do with it.
+  const undecided = creatures.find(({ rareOffer }) => rareOffer);
 
   return (
     <>
       <div className="anc-sheet anc-breed">
         <BreedingScreenStyles />
+        <FeedEggStyles />
         <section className="anc-breed__pair" aria-label="Your pair">
           <Parent creature={first} bred={first && bred(first.id)} most={view.breedsPerCreature} onPress={() => first && press(first)} onFamily={() => first && onFamily(first.id)} />
           <div className={cx("anc-breed__middle", !(full && pair?.mayBreed) && "anc-breed__middle--waiting")}>
@@ -201,12 +216,17 @@ export function BreedingScreen({
                 Chances
               </Button>
             )}
+            {full && pair?.mayBreed && creatures.length > PARENTS && (
+              <Button size="small" aria-label="Feed the egg" aria-haspopup="dialog" onClick={() => setFeeding(true)}>
+                {food.fed.length > 0 ? `Fed ${food.fed.length}` : "Feed"}
+              </Button>
+            )}
           </div>
           <Parent creature={second} bred={second && bred(second.id)} most={view.breedsPerCreature} left onPress={() => second && press(second)} onFamily={() => second && onFamily(second.id)} />
           <p className="anc-breed__say" role="status">
             {view.locked ? message : (refused ?? message ?? next)}
           </p>
-          <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={start}>
+          <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={() => (food.fed.length > 0 ? setLosing(true) : start())}>
             {view.locked ? (
               <>
                 <CorePixelIcon name="lock" scale={1} /> {view.locked.replace(/\.$/, "")}
@@ -243,6 +263,11 @@ export function BreedingScreen({
               );
             })}
           </div>
+          {undecided && !hatched && (
+            <Button size="small" aria-haspopup="dialog" onClick={() => setAsked(undecided.id)}>
+              A rare skill is waiting
+            </Button>
+          )}
           <h2 className="anc-orn">Nests</h2>
           <div className="anc-five anc-breed__nests">
             {view.nests.map(({ nest, egg }) => {
@@ -276,7 +301,10 @@ export function BreedingScreen({
         </section>
       </div>
       {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
-      {chances && first && second && <EggPreview first={first} second={second} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
+      {chances && first && second && <EggPreview first={first} second={second} food={food} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
+      {feeding && first && second && <FeedEgg first={first} second={second} creatures={creatures} food={food} onFood={setFood} onClose={() => setFeeding(false)} />}
+      {losing && first && second && <LoseThem food={food} creatures={creatures} sending={sending} onYes={start} onClose={() => setLosing(false)} />}
+      {asked && !hatched && <WhoHatched key={asked.id} creature={asked} onFamily={() => onFamily(asked.id)} onClose={() => setAsked(null)} />}
     </>
   );
 }
