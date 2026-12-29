@@ -65,7 +65,7 @@ export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { f
     <Over label="Feed the egg" className="anc-feed" onClose={onClose}>
       <FeedEggStyles />
       <h2>Feed the egg</h2>
-      <p className="anc-feed__say" role="status">{refused ?? "Up to 3 creatures. They are gone for good."}</p>
+      <p className="anc-feed__say" role="status">{refused ?? `Up to ${MOST_FED}. They are gone for good.`}</p>
       {food.fed.length > 0 && (
         <ul className="anc-feed__fed">
           {food.fed.map(({ id, part: helps }) => {
