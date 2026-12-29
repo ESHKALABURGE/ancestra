@@ -86,7 +86,7 @@ describe("what a mutation does (breeding-ex.md 1.2)", () => {
       const parents = { first: red, second: blue };
       const { genes, flips, mutatedParts } = breedOffspring(red, blue, skills, always, seededRandom(seed));
       for (const part of mutatedParts) {
-        const flipped = skill(parents[flips[part]].genes[part]);
+        const flipped = skill(parents[flips[part] as "first" | "second"].genes[part]);
         const result = skill(genes[part]);
         expect(result.id).not.toBe(flipped.id);
         expect(result.part).toBe(part);

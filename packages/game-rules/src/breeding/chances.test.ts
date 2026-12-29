@@ -68,13 +68,13 @@ test("the chance that any part mutates", () => {
 
 describe("the class and the purity", () => {
   test("two of one class always give that class", () => {
-    expect(classChances(parent("r1 r1 r1 r1 b1"), parent("r1 r1 r1 r1 r1"), classes, stats)).toEqual([
+    expect(classChances(parent("r1 r1 r1 r1 b1"), parent("r1 r1 r1 r1 r1"), classes, stats, settings)).toEqual([
       { classId: "placeholder-red", chance: 1, fewestParts: 4, mostParts: 5 },
     ]);
   });
 
   test("two different pure parents give one of the two, half each, with 3 to 5 parts", () => {
-    const found = classChances(parent("r1 r1 r1 r1 r1"), parent("b1 b1 b1 b1 b1"), classes, stats);
+    const found = classChances(parent("r1 r1 r1 r1 r1"), parent("b1 b1 b1 b1 b1"), classes, stats, settings);
     expect(found).toHaveLength(2);
     for (const one of found) expect(one).toMatchObject({ chance: 0.5, fewestParts: 3, mostParts: 5 });
   });
@@ -112,7 +112,7 @@ test.each([
     expected.set(`mutated ${part}`, mutates);
   }
   expected.set("mutated", anyMutates(parts));
-  const kinds = classChances(first, second, classes, stats);
+  const kinds = classChances(first, second, classes, stats, settings);
   expect(kinds.reduce((sum, { chance }) => sum + chance, 0)).toBeCloseTo(1);
   for (const { classId, chance } of kinds) expected.set(`class ${classId}`, chance);
 
