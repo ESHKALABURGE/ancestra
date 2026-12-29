@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#595]
+issues: [#597]
 replaces: 2026-12-28-quests-are-one-time-firsts-no-perks-in-v1.md (only that a quest is open from level 1)
 title: The first quest of every skill opens at level 2
 summary: The first one-time quest of each real-life skill opens at level 2 instead of level 1, so a first day no longer jumps several levels.

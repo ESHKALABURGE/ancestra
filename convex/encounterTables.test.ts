@@ -42,10 +42,13 @@ test("the regions get harder in order, and only the first makes capturing easier
   expect(100 / first.exValue).toBe(20);
 });
 
-test("region 1 usually sends one creature, and a pair about 1 fight in 5", () => {
-  const groups = groupsOf(tableOf("region-1", "land"));
-  expect(Math.max(...groups.map((group) => group.length))).toBe(2);
-  expect(share(groups, (group) => group.length === 2)).toBeCloseTo(0.2, 1);
+test("the region decides how many come: one in region 1, two or three in region 2, mostly three in the locked region", () => {
+  const share3 = (region: string) => share(groupsOf(tableOf(region, "land")), (group) => group.length === 3);
+  const fewest = (region: string) => Math.min(...groupsOf(tableOf(region, "land")).map((group) => group.length));
+  expect(REGIONS.map(fewest)).toEqual([1, 2, 2]);
+  expect(share3("region-1")).toBe(0);
+  expect(share3("region-2")).toBeCloseTo(0.5, 1);
+  expect(share3("locked-region")).toBeCloseTo(0.8, 1);
 });
 
 test("every class lives in every region: equally in region 1, fire most in the volcano, night most inside it", () => {

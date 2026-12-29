@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#595]
+issues: [#597]
 replaces: 2026-12-27-encounter-tables.md (only the group sizes and that region 3 has no EX skills), 2026-12-28-one-wild-creature-on-the-first-map.md (only that the other maps of region 1 may send two)
 title: How many wild creatures come belongs to the region
 summary: Region 1 always sends one wild creature, region 2 two or three, region 3 mostly three with four EX skills each. It never depends on how many creatures the player brings. A boost closes 40% of the gap when catching, and a part is rare 8 times in 100.

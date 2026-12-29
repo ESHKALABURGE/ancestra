@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#595]
+issues: [#597]
 replaces: 2026-12-27-total-level-unlocks.md (only the levels 40, 60 and 100, and that all rare skills of a region open at once) and 2026-12-28-rare-skills-wait-for-the-level.md (only that all rare skills open at one level)
 title: Rare skills open in steps, one for every class each time
 summary: Breeding opens at total level 25, region 3 at 60 with the boss. The rare skills of region 2 open six at a time at 35 and 55, those of region 3 at 60, 80 and 100. Every step has one rare skill of each class, fixed for the season and the same for every player. Nothing opens by date.

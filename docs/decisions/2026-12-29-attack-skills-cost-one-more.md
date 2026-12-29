@@ -2,7 +2,7 @@
 date: 2026-12-29
 owner: Justin
 status: accepted
-issues: [#595]
+issues: [#597]
 replaces: 2026-12-28-battles-run-on-mana.md (only the cost of skills that do nothing but attack)
 title: A skill that only attacks costs 1 more mana
 summary: The 33 skills that do nothing but damage cost 1 mana more. A taunt, a shield, a cleanse or a stun is then worth the place of an attack.

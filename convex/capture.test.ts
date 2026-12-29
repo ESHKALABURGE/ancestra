@@ -226,7 +226,7 @@ test("a whole capture step: read it, try with and without boosts, a hit saves th
     choices: [
       { boosts: 0, hint: "Fair", energy: 10, canPay: true },
       { boosts: 1, hint: "Good", energy: 25, canPay: true },
-      { boosts: 2, hint: "Good", energy: 55, canPay: true },
+      { boosts: 2, hint: "Strong", energy: 55, canPay: true },
       { boosts: 3, hint: "Strong", energy: 110, canPay: true },
     ],
   };
@@ -543,8 +543,8 @@ test("over many seeds a capture succeeds about as often as its chance, for every
     { name: "Very hard", rareParts: 3, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 0, chance: 0.1 },
     // The table's capture modifier moves the chance: Hard with 20 points added is 37%.
     { name: "Hard on a kinder table", rareParts: 2, table: MODIFIER_TABLES.plus20, modifier: 0.2, boosts: 0, chance: 0.37 },
-    // Boosts move it too: Hard with three boosts is the design's worked example, 59.2%.
-    { name: "Hard with three boosts", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 3, chance: 0.59203125 },
+    // Boosts move it too: Hard with three boosts is the design's worked example, 74.2%.
+    { name: "Hard with three boosts", rareParts: 2, table: TEST_TABLE_IDS.threeHunters, modifier: 0, boosts: 3, chance: 0.74232 },
   ];
   for (const [index, one] of cases.entries()) {
     // The chance written above is the one the capture rule gives.
@@ -580,9 +580,9 @@ test("the word follows the capture level, the table's capture modifier and the b
   const won = await afterAWin();
   await won.setRareParts([0, 1, 2]);
   expect(hints(await won.view())).toEqual([
-    ["Fair", "Good", "Good", "Strong"],
-    ["Fair", "Fair", "Good", "Good"],
-    ["Slim", "Fair", "Good", "Good"],
+    ["Fair", "Good", "Strong", "Strong"],
+    ["Fair", "Good", "Strong", "Strong"],
+    ["Slim", "Good", "Good", "Strong"],
   ]);
   // Very hard is 10%, and three or more rare parts are all Very hard.
   await won.setRareParts([3, 3, 0]);
@@ -593,9 +593,9 @@ test("the word follows the capture level, the table's capture modifier and the b
 
   // A table with 20 points added: Easy becomes 55%. With 20 taken away it becomes 15%.
   const kinder = await afterAWin({ table: MODIFIER_TABLES.plus20 });
-  expect(hints(await kinder.view())).toEqual([0, 1, 2].map(() => ["Good", "Good", "Strong", "Strong"]));
+  expect(hints(await kinder.view())).toEqual([0, 1, 2].map(() => ["Good", "Strong", "Strong", "Strong"]));
   const harsher = await afterAWin({ table: MODIFIER_TABLES.minus20 });
-  expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Slim", "Fair", "Good", "Good"]));
+  expect(hints(await harsher.view())).toEqual([0, 1, 2].map(() => ["Slim", "Good", "Good", "Strong"]));
   // The modifier moves every level on its table, and the answer is always the capture rule's own word.
   await kinder.setRareParts([1, 2, 3]);
   expect(hints(await kinder.view())).toEqual([hintsOf(1, 0.2), hintsOf(2, 0.2), hintsOf(3, 0.2)]);

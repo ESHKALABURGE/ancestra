@@ -432,7 +432,7 @@ describe("settings", () => {
   });
 
   test("the starting settings are the stand-in numbers", () => {
-    expect(settings).toEqual({ mixedPartChance: 0.2, rareSkillChance: 0.1 });
+    expect(settings).toEqual({ mixedPartChance: 0.2, rareSkillChance: 0.08 });
   });
 });
 
