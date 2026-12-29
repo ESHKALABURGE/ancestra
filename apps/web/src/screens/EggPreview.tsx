@@ -5,6 +5,7 @@ import { ClassEmblemIcon, isCreatureClassId, Loading } from "../ui-kit";
 import { PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { EggPreviewStyles } from "./eggPreviewStyles";
+import { NO_FOOD, type Food } from "./FeedEgg";
 import { Over } from "./Over";
 import { PartPicture } from "./PartPicture";
 
@@ -30,11 +31,13 @@ export function otherWords({ part, other }: PreviewPart): string {
 }
 
 function Row({ row }: { row: PreviewPart }) {
-  const { part, parents, other } = row;
+  const { part, other } = row;
+  const parents = row.parents.filter(({ from }) => from !== "fed");
+  const fed = row.parents.filter(({ from }) => from === "fed");
   return (
     <li>
       <h3>{PART_NAMES[part]}</h3>
-      <div className="anc-egg-row" role="img" aria-label={partWords(row)}>
+      <div className="anc-egg-row" data-fed={fed.length > 0 || undefined} role="img" aria-label={partWords(row)}>
         {parents.map(({ skillId, name, look, percent, from }) => (
           <span key={skillId} className="anc-egg-get" data-from={from}>
             <PartPicture part={part} skillId={skillId} look={look} />
@@ -42,6 +45,16 @@ function Row({ row }: { row: PreviewPart }) {
             <small>{name}</small>
           </span>
         ))}
+        {fed.length > 0 && (
+          <span className="anc-egg-fed">
+            {fed.map(({ skillId, name, look, percent }) => (
+              <span key={skillId} title={name}>
+                <PartPicture part={part} skillId={skillId} look={look} />
+                <b>{percent}%</b>
+              </span>
+            ))}
+          </span>
+        )}
         {other && (
           <span className="anc-egg-other" title={otherWords(row)}>
             <span className="anc-egg-other__pictures">
@@ -82,6 +95,13 @@ export function EggPreviewView({ first, second, preview, mutation }: { first: Ow
           <b>{preview.mutationPercent}%</b> chance that at least one part changes
         </span>
       </p>
+      {preview.rare.percent > 0 && (
+        <p className="anc-egg-mutation">
+          <span>
+            Rare roll: <b>{preview.rare.percent}%</b>
+          </span>
+        </p>
+      )}
       <ul className="anc-egg-classes">
         {preview.classes.map(({ classId, className, percent, fewestParts, mostParts }) => (
           <li key={classId}>
@@ -100,8 +120,8 @@ export function EggPreviewView({ first, second, preview, mutation }: { first: Ow
 }
 
 /** What an egg of these two could become. Every chance is the server's, from the same rules that breed the egg. */
-export function EggPreview({ first, second, mutation, onClose }: { first: OwnCreature; second: OwnCreature; mutation?: string | null; onClose: () => void }) {
-  const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id });
+export function EggPreview({ first, second, food = NO_FOOD, mutation, onClose }: { first: OwnCreature; second: OwnCreature; food?: Food; mutation?: string | null; onClose: () => void }) {
+  const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id, ...(food.fed.length > 0 && food) });
   return (
     <Over label="What could hatch" className="anc-eggpreview" onClose={onClose}>
       <EggPreviewStyles />

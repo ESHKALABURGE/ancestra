@@ -1,9 +1,11 @@
 import { ConvexError } from "convex/values";
-import { LIFE_SKILL_IDS, type Region } from "../packages/contracts/src/index.ts";
+import { LIFE_SKILL_IDS, type CreatureSkill, type Region } from "../packages/contracts/src/index.ts";
 import { totalLevel } from "../packages/game-rules/src/levels.ts";
 import type { Doc } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
+import { withRareSteps } from "../packages/game-rules/src/encounter/wild-group.ts";
 import { TOTAL_LEVEL_UNLOCKS } from "./economy";
+import { encounterTables, skillById } from "./theWorld";
 import { findPlayer } from "./session";
 
 const { breeding, firstLockedRegion, rareSkillSteps } = TOTAL_LEVEL_UNLOCKS;
@@ -48,6 +50,22 @@ export const rareStepsOf = (regionId: string): readonly number[] =>
 export async function rareStepsOpen(ctx: QueryCtx, player: Doc<"players">, regionId: string): Promise<number> {
   const total = await totalLevelOf(ctx, player);
   return rareStepsOf(regionId).filter((level) => total >= level).length;
+}
+
+/**
+ * Every rare skill that wild creatures can carry for this player now, of every class: those of the open steps, in the
+ * regions they may enter.
+ */
+export async function openRares(ctx: QueryCtx, player: Doc<"players">, regions: readonly Region[]): Promise<CreatureSkill[]> {
+  const isOpen = await regionsOpenTo(ctx, player);
+  const found = new Set<string>();
+  for (const table of encounterTables()) {
+    const region = regions.find(({ id }) => id === table.regionId);
+    const steps = rareStepsOf(table.regionId).length;
+    if (!region || steps === 0 || !isOpen(region)) continue;
+    for (const id of withRareSteps(table, await rareStepsOpen(ctx, player, table.regionId), steps).rareSkillIds) found.add(id);
+  }
+  return [...found].flatMap((id) => skillById().get(id) ?? []);
 }
 
 /** Call this first in anything a player does that is unlocked by total level, for example starting to breed. */

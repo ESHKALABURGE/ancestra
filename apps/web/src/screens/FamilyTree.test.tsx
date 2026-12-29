@@ -179,7 +179,7 @@ describe("which parts came down", () => {
 
   test("a mutation has its own spark, on the creature it changed", () => {
     const own = nodes(draw(view))[0]!;
-    expect(own).toContain('aria-label="New by mutation: tail"');
+    expect(own).toContain('aria-label="From neither parent: tail"');
     expect(own.match(/anc-bead--new/g)).toHaveLength(1);
   });
 });

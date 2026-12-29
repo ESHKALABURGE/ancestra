@@ -17,6 +17,11 @@ export const eggPreviewCss = `
 .anc-egg-get b { font: 800 1.25rem/1.1 var(--anc-font-body); font-variant-numeric: tabular-nums; }
 .anc-egg-get small { overflow: hidden; color: var(--anc-quiet); font: 600 0.88rem/1.2 var(--anc-font-body); text-overflow: ellipsis; white-space: nowrap; }
 .anc-egg-get[data-from="both"] { grid-column: 1 / 3; justify-self: center; }
+.anc-egg-row[data-fed] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 72px; }
+.anc-egg-fed { --anc-bead: 36; grid-column: 3; display: flex; gap: 8px; padding: 0 8px; }
+.anc-egg-fed > span { display: grid; justify-items: center; gap: 3px; }
+.anc-egg-fed b { font: 800 0.94rem/1 var(--anc-font-body); }
+.anc-egg-row[data-fed] .anc-egg-other { grid-column: 4; }
 .anc-egg-other { --anc-bead: 26; grid-column: 3; display: grid; justify-items: center; gap: 5px; }
 .anc-egg-other__pictures { position: relative; display: flex; }
 .anc-egg-other__pictures::after { content: ""; position: absolute; right: -9px; top: -10px; width: 18px; height: 18px; background: linear-gradient(#FFC23A, #E26A0C); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
@@ -35,6 +40,11 @@ export const eggPreviewCss = `
   .anc-egg-parts > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .anc-egg-parts h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anc-egg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 58px; min-height: 54px; padding: 6px 4px 6px 10px; }
+  .anc-egg-row[data-fed] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 44px; }
+  .anc-egg-row[data-fed] .anc-egg-get { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; }
+  .anc-egg-row[data-fed] .anc-egg-get .anc-bead { grid-row: auto; }
+  .anc-egg-row[data-fed] .anc-egg-get small { display: none; }
+  .anc-egg-fed { --anc-bead: 32; gap: 5px; padding: 0 4px; }
   .anc-egg-get { gap: 0 9px; }
   .anc-egg-get b { font-size: 1.12rem; }
   .anc-egg-get small { font-size: 0.8rem; }
