@@ -1,0 +1,47 @@
+{
+  "version": "1.2",
+  "date": "2026-12-29",
+  "title": "Feed the egg",
+  "notes": [
+    {
+      "kind": "new",
+      "title": "Feed the egg",
+      "text": "Feed up to 3 creatures to an egg to help the parts you choose. They are gone for good."
+    },
+    {
+      "kind": "new",
+      "title": "The rare roll",
+      "text": "Feed an egg and a rare skill may come with what hatches. Take it, or pass."
+    },
+    {
+      "kind": "new",
+      "title": "Rare skills in steps",
+      "text": "They open six at a time, one for every class: at 35 and 55, then at 60, 80 and 100 in Underglow."
+    },
+    {
+      "kind": "better",
+      "title": "Better boosts",
+      "text": "A boost helps much more when you try to catch a creature."
+    },
+    {
+      "kind": "better",
+      "title": "Sooner than before",
+      "text": "Breeding opens at total level 25, and Underglow at 60 once you have beaten the boss."
+    },
+    {
+      "kind": "balance",
+      "title": "Attacks cost more",
+      "text": "A skill that only attacks costs 1 more mana. A taunt, a shield or a stun is worth its place now."
+    },
+    {
+      "kind": "balance",
+      "title": "First quests at level 2",
+      "text": "The first quest of every real-life skill opens at level 2."
+    },
+    {
+      "kind": "balance",
+      "title": "How many come",
+      "text": "One wild creature in region 1, two or three in region 2, mostly three with EX skills in Underglow."
+    }
+  ]
+}

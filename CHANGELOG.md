@@ -2,6 +2,27 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 1.2: Feed the egg
+
+29 December 2026
+
+### New
+
+- **Feed the egg.** Feed up to 3 creatures to an egg to help the parts you choose. They are gone for good.
+- **The rare roll.** Feed an egg and a rare skill may come with what hatches. Take it, or pass.
+- **Rare skills in steps.** They open six at a time, one for every class: at 35 and 55, then at 60, 80 and 100 in Underglow.
+
+### Better
+
+- **Better boosts.** A boost helps much more when you try to catch a creature.
+- **Sooner than before.** Breeding opens at total level 25, and Underglow at 60 once you have beaten the boss.
+
+### Balance
+
+- **Attacks cost more.** A skill that only attacks costs 1 more mana. A taunt, a shield or a stun is worth its place now.
+- **First quests at level 2.** The first quest of every real-life skill opens at level 2.
+- **How many come.** One wild creature in region 1, two or three in region 2, mostly three with EX skills in Underglow.
+
 ## 1.1.3: A new practice boss
 
 29 December 2026
