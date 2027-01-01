@@ -29,7 +29,7 @@ import type { Starter } from "./CreatePlayerScreen";
 import { PART_NAMES } from "./CreatureDetails";
 import { OnboardingStyles } from "./onboardingStyles";
 import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
-import { costWords, fullWords, skillFacts, type SkillFact } from "./skillFacts";
+import { costWords, fullWords, shortWords, skillFacts, type SkillFact } from "./skillFacts";
 
 type SeasonAwareStarterSkill = Starter["skills"][number] & Partial<ServerSkillMetadata>;
 
@@ -42,7 +42,8 @@ export interface ResolvedStarterSkillCard {
   description: string;
   /** What it does, as small pictures with numbers. */
   facts: readonly SkillFact[];
-  /** The same in words, or nothing when the server did not say. */
+  /** The same in words, or nothing when the server did not say: short for the card, and with every number. */
+  short: string;
   full: string;
   originStory?: string;
   /** The mana it costs, when the server says it. */
@@ -162,6 +163,7 @@ export function resolveStarterSkillCards(starter: Starter): ResolvedStarterSkill
       name: skill.name,
       description: resolveStarterSkillDescription(skill),
       facts: skillFacts({ effects: skill.effects ?? [] }),
+      short: shortWords({ target: skill.target, effects: skill.effects ?? [] }),
       full: fullWords({ target: skill.target, effects: skill.effects ?? [] }),
       originStory,
       cost: skill.cost,
@@ -247,14 +249,13 @@ export function StarterScreen({ starter, onContinue }: { starter: Starter; onCon
                     skillId={card.skillId}
                     name={card.name}
                     facts={<SkillFacts facts={card.facts} />}
-                    description={card.description}
+                    description={card.short || card.description}
                     rootClassId={card.rootClassId}
                     partSlot={card.part}
                     rarity={card.rarity}
                     rare={card.rare}
                     artAssetKey={card.artAssetKey}
                     artUrl={card.artUrl}
-                    mode="lore"
                     size="inspector"
                     interactive={false}
                   />

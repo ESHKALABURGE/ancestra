@@ -82,13 +82,16 @@ export const onboardingCss = `
 .anc-sr-words .anc-button { justify-self: start; min-width: 240px; min-height: 56px; }
 .anc-sr-hand { display: grid; grid-template-columns: repeat(4, minmax(0, 192px)); justify-content: center; gap: var(--anc-gap); margin: 0; padding: 0; list-style: none; }
 .anc-sr-hand .anc-slot { width: 100%; height: auto; aspect-ratio: 192 / 262; }
-.anc-sr-hand .anc-slot__card > .anc-skill-card { min-height: 100%; }
 .anc-sr-hand .anc-slot[aria-pressed="true"] { transform: translateY(-8px); }
 .anc-sr-hand .anc-slot[aria-pressed="true"] .anc-skill-card { box-shadow: 0 0 0 4px var(--anc-color-sunlight), 0 0 22px #FFAB2E; }
 
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 779.98px) {
-  .anc-sr-hero .anc-fig { --anc-fig: 300; }
-  .anc-sr-hand { grid-template-columns: repeat(4, minmax(0, 156px)); }
+  .anc-sr-hero .anc-fig { --anc-fig: 235; }
+  .anc-sr-stage { padding: 16px 32px 22px; }
+  .anc-sr-words { gap: 8px; padding: 15px 24px 17px; }
+  .anc-sr-words h2 { font-size: 1.75rem; }
+  .anc-sr-says { min-height: 122px; }
+  .anc-sr-words .anc-button { min-height: 48px; }
   .anc-ob-six li { --anc-fig: 110; }
   .anc-ob-choice { --anc-fig: 140; }
 }
@@ -100,7 +103,8 @@ export const onboardingCss = `
   .anc-ob-who { grid-template-columns: minmax(0, 1fr); }
   .anc-ob-who > .anc-button { grid-column: 1; }
   .anc-sr-hero .anc-fig { --anc-fig: 300; }
-  .anc-sr-hand { grid-template-columns: repeat(4, minmax(0, 150px)); --anc-gap: 14px; }
+  .anc-sr-hand { --anc-gap: 14px; }
+  .anc-sr-hand .anc-slot { aspect-ratio: 192 / 284; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-ob-frame .anc-frame__status button { padding: 0 14px; }

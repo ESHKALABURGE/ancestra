@@ -50,6 +50,8 @@ export const now = internalQuery({
     return {
       since: Math.min(...players.map(({ _creationTime }) => _creationTime)),
       skillsInGame: inGame.size,
+      // Counted here and not in the action below: the world is opened for each function on its own (convex/theWorld.ts).
+      mapsInGame: regionList().reduce((total, { maps }) => total + maps.length, 0),
       players: [me, ...players.filter(({ _id }) => _id !== me._id)].map((player) => {
         const own = rows.filter(({ playerId }) => playerId === player._id);
         return {
@@ -106,7 +108,7 @@ export const all = action({
   handler: async (ctx): Promise<Progress | null> => {
     const seen = await ctx.runQuery(internal.progress.now, {});
     if (!seen) return null;
-    const { since, players, skillsInGame } = seen;
+    const { since, players, skillsInGame, mapsInGame } = seen;
     const parts = weeksSince(since);
     const days = (await each(parts, (week) => ctx.runQuery(internal.progress.xpIn, { week }))).flat();
     const creatures = (await each(parts, (week) => ctx.runQuery(internal.familyRecords.creaturesIn, { week }))).flat();
@@ -123,7 +125,7 @@ export const all = action({
     return {
       weeks,
       skillsInGame,
-      mapsInGame: sum(regionList().map(({ maps }) => maps.length)),
+      mapsInGame,
       players: players.map(({ id, name, total, lifeSkills, maps, skills }, place) => {
         const own = days.filter(({ playerId }) => playerId === id);
         const made = creatures.filter(({ playerId }) => playerId === id);

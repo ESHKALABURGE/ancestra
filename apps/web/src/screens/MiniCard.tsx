@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { CreatureSkill } from "../../../../packages/contracts/src/index.ts";
 import { Rarity, SkillMetricIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
+import { isLongName } from "../ui-kit/longName";
 import type { SkillFact } from "./skillFacts";
 
 /**
@@ -78,7 +79,7 @@ export function MiniCard({
       <Aim target={target} />
       <ManaCost cost={cost} />
       <Rarity level={level} />
-      <span className="anc-mini__name">{name}</span>
+      <span className="anc-mini__name" data-long={isLongName(name) || undefined}>{name}</span>
       <SkillFacts facts={facts} fresh={fresh} />
     </span>
   );
