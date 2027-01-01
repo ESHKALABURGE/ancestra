@@ -104,6 +104,7 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "players.me": [],
   "players.starterChoices": [],
   "presence.signal": [],
+  "progress.all": [],
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "skillMaps.everyone": [],

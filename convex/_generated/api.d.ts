@@ -64,6 +64,7 @@ import type * as players from "../players.js";
 import type * as presence from "../presence.js";
 import type * as presenceSettings from "../presenceSettings.js";
 import type * as presenceShape from "../presenceShape.js";
+import type * as progress from "../progress.js";
 import type * as record from "../record.js";
 import type * as recordSettings from "../recordSettings.js";
 import type * as reset from "../reset.js";
@@ -156,6 +157,7 @@ declare const fullApi: ApiFromModules<{
   presence: typeof presence;
   presenceSettings: typeof presenceSettings;
   presenceShape: typeof presenceShape;
+  progress: typeof progress;
   record: typeof record;
   recordSettings: typeof recordSettings;
   reset: typeof reset;

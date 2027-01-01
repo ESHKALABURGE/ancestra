@@ -336,6 +336,8 @@ export const coreScreenCss = `
 .anc-core-loader { display: grid; align-content: end; justify-items: center; gap: 26px; min-height: calc(100vh - 160px); min-height: calc(100dvh - 160px); padding-bottom: 6vh; }
 .anc-core-loader__sprite { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.45)); }
 .anc-core-loader .anc-loading { margin: 0; }
+/* the one title that is too long for a phone, next to the energy and the bell */
+@media (max-width: 480px) { .anc-pg-title { font-size: 0.94rem; letter-spacing: -0.02em; } }
 @media (prefers-reduced-motion: reduce) { .anc-core-loader .anc-loading { animation: none; } }
 `;
 
