@@ -1,21 +1,25 @@
 // @vitest-environment edge-runtime
 import { readFileSync } from "node:fs";
+import { sessionIdentity } from "@convex-dev/auth/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { BODY_PARTS, type BodyPart } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
 import { breedOffspring, rareOfferChance, STARTING_INHERITANCE_SETTINGS, type Genes, type Parent } from "../packages/game-rules/src/breeding/inheritance.ts";
 import { MOST_RARE_PARTS, MOST_ULTRA_PARTS, ULTRA_CLASS_ID } from "../packages/game-rules/src/creature/rare-parts.ts";
+import { STARTING_DISCOVERY_SETTINGS, whatIsKnown } from "../packages/game-rules/src/discovery/discovery.ts";
+import type { BossEncounter } from "../packages/game-rules/src/encounter/boss-encounter.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import { sameCell } from "../packages/game-rules/src/worldMap.ts";
 import { makeCandidate } from "../scripts/season/test.candidate";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { battleInMatch, MATCH_RULES } from "./matches";
+import { bossPictureFor, partLook, pictureLinks, skillLook } from "./pictures";
 import { newKey, seal, type SealedFile } from "./sealedFile.ts";
-import { sessionIdentity } from "@convex-dev/auth/test";
 import { chosenMove, MOST_TURNS, realPlayer, type Clock, type RealPlayer } from "./test.realPlayer";
 import { NO_PICTURE, pictureAt, picturesFor, SERVER, SITE, theSite } from "./test.screenPictures";
-import { emptyGame, PASSWORD } from "./test.setup";
-import { openWorld, sealedBosses, skillById, skillList } from "./theWorld";
+import { emptyGame, PASSWORD, signUp } from "./test.setup";
+import { gameClasses, openWorld, sealedBosses, skillById, skillList, startPosition, ultraClass } from "./theWorld";
 import { UNLOCKS } from "./unlocks";
 
 // Four players play Season 1 from the invite code to the tournament champion (#518, #605), through what a browser may
@@ -102,6 +106,19 @@ const refusal = (asked: Promise<unknown>): Promise<string | null> =>
     (error: unknown) => String((error as { data?: unknown }).data ?? error),
   );
 
+type Game = ReturnType<typeof emptyGame>;
+/** Every secret picture the open world names. Each drawing is only its own name, so a test can tell them apart. */
+async function storePictures(t: Game) {
+  await openWorld();
+  const bosses = (sealedBosses() ?? []) as Pick<BossEncounter, "picture" | "ownSkills">[];
+  const skills = [...skillList(), ...bosses.flatMap(({ ownSkills }) => ownSkills as CreatureSkill[])];
+  const names = [...skills.flatMap(({ rarePictures }) => Object.values(rarePictures ?? {})), ...bosses.flatMap(({ picture }) => picture ?? [])];
+  for (const name of new Set(names)) {
+    const storageId = await t.run((ctx) => (ctx as unknown as { storage: { store: (blob: Blob) => Promise<Id<"_storage">> } }).storage.store(new Blob([name], { type: "image/png" })));
+    await t.mutation(internal.pictures.keep, { name, storageId });
+  }
+}
+
 const WORLDS: [string, () => Promise<SealedFile | null>][] = realFile
   ? [["the sealed world", async () => JSON.parse(readFileSync(realFile, "utf8")) as SealedFile]]
   : [
@@ -130,11 +147,13 @@ test.each(WORLDS)("four players play a whole season in %s", async (world, file) 
 
   // ---- The pictures ----
   const opened = new Map<string, string>();
+  let picturesAreStored = false;
   const openPictures = async (answer: unknown) => {
     for (const address of picturesFor(answer)) {
       if (opened.has(address)) continue;
       const there = address === NO_PICTURE ? "nothing" : await pictureAt(t, address);
       must(there !== "nothing", `A picture is missing: ${address}`);
+      must(there === "picture" || (sealed && !picturesAreStored), "A stand-in is shown although the picture is there.");
       opened.set(address, there);
     }
   };
@@ -287,6 +306,16 @@ test.each(WORLDS)("four players play a whole season in %s", async (world, file) 
     must((await tala.person.query(api.family.tree, { creatureId: born.id })) !== null, "It has no family.");
   });
   const levelForBreeding = days();
+
+  if (sealed) {
+    await quietly("4b. until now the screens had stand-ins, and from here on the secret pictures are in the server", async () => {
+      await storePictures(t);
+      const { wanted, missing } = await t.query(internal.pictures.check, {});
+      must(wanted > 0 && missing === 0, "Some are still missing.");
+      opened.clear();
+      picturesAreStored = true;
+    });
+  }
 
   // ---- 5. The boss ----
   const lockedRegion = (await tala.world()).regions.find(({ open }) => !open)!;
@@ -559,7 +588,7 @@ test.each(WORLDS)("four players play a whole season in %s", async (world, file) 
   await quietly("8a. the four players play a tournament until there is a champion", async () => {
     await clock.sleep();
     await allOnline();
-    const { tournamentId } = await tala.person.mutation(api.tournaments.open, { size: 3 });
+    const { tournamentId } = await tala.person.mutation(api.tournaments.open, { size: 2 });
     for (const player of players.slice(1)) await player.person.mutation(api.tournaments.join, { tournamentId });
     await tala.person.mutation(api.tournaments.start, { tournamentId });
     for (;;) {
@@ -608,5 +637,82 @@ test.each(WORLDS)("four players play a whole season in %s", async (world, file) 
       `Pictures opened: ${opened.size}, ${[...opened.values()].filter((how) => how === "stand-in").length} of them stand-ins.`,
     ].join("\n"),
   );
-  void [openWorld, sealedBosses];
+});
+
+// The playthrough opens what comes its way. This opens all there is: every card, every body part and every boss. It puts
+// creatures with every skill into the database by hand, because nobody ever meets them all.
+test.each(WORLDS)("every card, body part and boss of %s has a picture", async (_, file) => {
+  slot.file = await file();
+  const sealed = slot.file !== null;
+  vi.stubEnv("SEALED_WORLD", sealed ? "on" : "off");
+  const t = emptyGame();
+  await openWorld();
+  const [owner, stranger] = await Promise.all(
+    ["tala", "luis"].map(async (displayName) => {
+      const person = await signUp(t, displayName);
+      await person.mutation(api.players.create, { displayName, resetTime: "03:00", timeZone: "Asia/Manila", classId: gameClasses()[0].id, inviteCode: CODE });
+      return { person, row: await t.run(async (ctx) => (await ctx.db.query("players").collect()).find((one) => one.displayName === displayName)!) };
+    }),
+  );
+  const genesOf = (skills: CreatureSkill[]) => Object.fromEntries(BODY_PARTS.map((part) => [part, { skillId: skills.find((one) => one.part === part)!.id, ex: false, exPoints: 0 }])) as Creature["genes"];
+  // One creature for each place a skill has among those of its class and part.
+  const all = [...gameClasses(), ultraClass()].flatMap(({ skills }) => {
+    const places = Math.max(...BODY_PARTS.map((part) => skills.filter((one) => one.part === part).length));
+    return Array.from({ length: places }, (_none, place) => genesOf(BODY_PARTS.map((part) => skills.filter((one) => one.part === part).at(place) ?? skills.find((one) => one.part === part)!)));
+  });
+  const bosses = (sealedBosses() ?? BOSS_ENCOUNTERS) as BossEncounter[];
+  const wild = all.map((genes, place) => ({ id: `wild-${place + 1}`, genes, style: "hunter" as const }));
+  const position = startPosition();
+  const fights = await t.run(async (ctx) => {
+    for (const genes of all) await ctx.db.insert("creatures", { ownerId: owner.row._id, genes, origin: "captured", parentIds: [], breedCount: 0, createdAt: 1 });
+    const fight = async (kind: "wild" | "boss", encounterRef: string, group: typeof wild) => {
+      const encounterId = await ctx.db.insert("encounters", { playerId: stranger.row._id, kind, encounterRef, position, teamIds: [], seed: 1, startedAt: 1 });
+      await ctx.db.insert("battles", { encounterId, playerId: stranger.row._id, wild: group, sharpness: 0, battle: { fighters: [] }, events: [], randomDraws: 0 });
+      return encounterId;
+    };
+    return { everybody: await fight("wild", "any", wild), bosses: await Promise.all(bosses.map(async (boss) => ({ boss, id: await fight("boss", boss.id, []) }))) };
+  });
+
+  const nobodyKnows = whatIsKnown([], [], STARTING_DISCOVERY_SETTINGS);
+  const wanted = async (): Promise<[string, unknown][]> => {
+    const links = await pictureLinks(stranger.row, skillList(), nobodyKnows, { kind: "fight", id: fights.everybody });
+    const ownSkills = bosses.flatMap((boss) => boss.ownSkills as CreatureSkill[]);
+    // Somebody who has seen a boss use its own skills can read them from then on.
+    const seen = ownSkills.map(({ id }) => ({ skillId: id, ex: false }));
+    await t.run((ctx) => ctx.db.patch(stranger.row._id, { discovered: seen }));
+    const cards = await pictureLinks(stranger.row, ownSkills, whatIsKnown(seen, [], STARTING_DISCOVERY_SETTINGS));
+    return [
+      ["a player's own creatures", await owner.person.query(api.creatures.list, {})],
+      ["the skill book", await owner.person.query(api.creatures.skillBook, {})],
+      ["wild creatures with undiscovered skills", all.map((genes) => ({ classId: gameClasses()[0].id, parts: Object.values(genes).map(({ skillId }) => partLook(skillById().get(skillId)!, links)) }))],
+      ["the cards of a boss", ownSkills.map((skill) => ({ skillId: skill.id, part: skill.part, skill: skillLook(skill, cards) }))],
+      ["a boss", await Promise.all(fights.bosses.map(async ({ boss, id }) => ({ picture: (await bossPictureFor(stranger.row, boss, id)) ?? "" })))],
+    ];
+  };
+  const look = async (expected: "picture" | "stand-in") => {
+    for (const [what, answer] of await wanted()) {
+      await quietly(`${what}: ${expected}`, async () => {
+        const addresses = picturesFor(answer);
+        must(addresses.length > 0, "Nothing is asked for.");
+        for (const address of addresses) {
+          const there = address === NO_PICTURE ? "nothing" : await pictureAt(t, address);
+          must(there === expected || (there === "picture" && address.startsWith("/")), `There is ${there} at ${address}`);
+        }
+      });
+    }
+  };
+  if (!sealed) return look("picture");
+  await look("stand-in");
+  await storePictures(t);
+  await look("picture");
+  // Each link gives the picture of its own skill, and not that of another one.
+  await quietly("the right picture", async () => {
+    const links = await pictureLinks(stranger.row, skillList(), nobodyKnows, { kind: "fight", id: fights.everybody });
+    for (const skill of skillList()) {
+      for (const kind of ["part", "left", "right"] as const) {
+        const link = links(skill, kind);
+        if (link) must((await (await t.fetch(link.slice(SERVER.length))).text()) === skill.rarePictures![kind], "It is another one.");
+      }
+    }
+  });
 });
