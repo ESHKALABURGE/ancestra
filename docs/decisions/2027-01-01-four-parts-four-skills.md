@@ -3,7 +3,7 @@ date: 2027-01-01
 owner: Justin
 status: accepted
 issues: [#605]
-replaces: 2026-12-27-five-body-parts.md, 2026-12-27-skills-per-class.md
+replaces: 2026-12-27-five-body-parts.md, 2026-12-27-skills-per-class.md, and in D-20, D-22 and D-23 only the number of parts (four, not five)
 title: A creature has four parts, and every class has four skills for each
 summary: The parts are the crown, the arms, the mantle and the tail. Each class has two common, one uncommon and one rare skill for each part, 96 skills in all. Three or four parts of one class make a creature that class, and two and two make a Wanderyn. At most two parts of a creature are rare. Every body keeps its own eyes.
 ---

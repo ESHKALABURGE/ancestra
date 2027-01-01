@@ -3,6 +3,7 @@ date: 2027-01-01
 owner: Justin
 status: accepted
 issues: [#605]
+replaces: D-09 (only that energy ends at the next daily reset)
 title: Energy lasts until the end of the next day
 summary: Energy no longer ends at the daily reset after it was earned, but at the one after that. Yesterday's is always spent first, and the header says how much ends and when. Replaces the use it or lose it part of D-09.
 ---
