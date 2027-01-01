@@ -10,6 +10,7 @@ import {
   type RootClassId,
 } from "./creatureRegistry";
 import { cx } from "./cx";
+import { isLongName } from "./longName";
 import { PixelIcon } from "./PixelIcon";
 import { ClassEmblemIcon, SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
 import { Rarity, rarityLevel, rarityName } from "./Rarity";
@@ -388,7 +389,7 @@ export function SkillCard({
       <span className="anc-skill-card__inner">
         <span className="anc-skill-card__header">
           <span className="anc-skill-card__title-group">
-            <span className="anc-skill-card__name" title={displayName}>
+            <span className="anc-skill-card__name" data-long={isLongName(displayName) || undefined} title={displayName}>
               {displayName}
             </span>
           </span>

@@ -2,6 +2,14 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 2.0.1: Cards that fit
+
+1 January 2027
+
+### Fixed
+
+- **Cards that fit.** All skill cards are the same size, and long names and texts fit. Press a card to read all of it.
+
 ## 2.0: Season 1
 
 1 January 2027

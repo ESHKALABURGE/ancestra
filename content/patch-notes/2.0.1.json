@@ -1,0 +1,12 @@
+{
+  "version": "2.0.1",
+  "date": "2027-01-01",
+  "title": "Cards that fit",
+  "notes": [
+    {
+      "kind": "fixed",
+      "title": "Cards that fit",
+      "text": "All skill cards are the same size, and long names and texts fit. Press a card to read all of it."
+    }
+  ]
+}
