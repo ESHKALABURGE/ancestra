@@ -46,6 +46,11 @@ export const LIMITS = {
    * the good team wins less often than it does there.
    */
   awakenedWins: [25, 42] as Range,
+  /**
+   * TRIAL. A middle team, with one rare part on each creature and half of everything EX, wins at least this often against
+   * the awakened boss. Without it a world could pass in which a player has to wait for a late team before trying at all.
+   */
+  leastAwakenedMiddleWins: 10,
 
   /** A helper of the first boss has one rare skill. TRIAL: one of the awakened boss has one or two. */
   helperRares: { first: [1, 1] as Range, awakened: [1, 2] as Range },
@@ -132,7 +137,7 @@ export const QUICK_BOSS_FIGHTS = 300;
  */
 export const LUCK = 3;
 
-/** The check never uses every core, so the computer stays usable. */
+/** The check never uses every core, so the computer stays usable. SEASON_CORES asks for fewer still. */
 export const CORES_LEFT_FREE = 3;
 /** How many fights one core is handed at a time. */
 export const FIGHTS_IN_ONE_GO = 40;

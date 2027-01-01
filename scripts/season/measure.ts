@@ -41,9 +41,10 @@ export type Job = { from: number; to: number } & (
 
 /**
  * Who fights a boss. The good team of docs/design/battle.md section 3.5 has common and uncommon skills and no EX. The
- * late one has as many rare skills as a creature can carry, and everything EX.
+ * middle one has one rare skill on each creature and half of everything EX, and the late one has as many rare skills as a
+ * creature can carry, and everything EX.
  */
-export type BossTeam = "good" | "late";
+export type BossTeam = "good" | "middle" | "late";
 
 /** By name, how many were won and how many were fought. */
 export type Tally = Record<string, [won: number, of: number]>;
@@ -151,7 +152,8 @@ export function measurer(world: MeasuredWorld) {
     /** The good team and the way it is played are written in docs/design/battle.md section 3.5. */
     boss: ({ which, team: kind }, number, random, tally) => {
       const boss = bosses[which];
-      const team = threeClasses(random).map((one) => ({ one, genes: pure(one, random, kind === "good" ? { levels: [1, 2] } : { rares: MOST_RARE_PARTS, ex: 1 }) }));
+      const skillsOf = { good: { levels: [1, 2] }, middle: { rares: 1, ex: EX_CHANCE }, late: { rares: MOST_RARE_PARTS, ex: 1 } };
+      const team = threeClasses(random).map((one) => ({ one, genes: pure(one, random, skillsOf[kind]) }));
       const regionId = regions.find(({ maps }) => maps.some((map) => map.boss?.bossRef === boss.id))!.id;
       const { won, uses } = against(team.map(({ genes }) => genes), bossGroup(boss), { regionId, sharpness: boss.sharpness, mind: THOUGHTFUL, boss }, number, random);
       add(tally, `boss ${which} ${kind}`, won);
