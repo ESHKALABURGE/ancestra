@@ -19,8 +19,8 @@ async function myFight(ctx: MutationCtx) {
 
 /**
  * Never ends a fight: a fight is won or lost only by playing its battle (convex/battles.ts). It used to win at
- * once, before there were battles. The world screen still has a button that calls it, for a fight with nothing
- * real to fight, so it stays until that button goes, and says why it cannot be done.
+ * once, before there were battles. No screen calls it any more, and a page that is still open from before is
+ * told why it cannot be done.
  */
 export const fight = mutation({
   args: {},

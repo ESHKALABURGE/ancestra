@@ -68,11 +68,6 @@ const MOVE_KEYS: Record<string, Direction> = {
   D: "right",
 };
 
-const RESULTS = {
-  win: "You won. You stay where you are.",
-  loss: "You lost, and woke up at an entrance of this map.",
-};
-
 export type WorldOverlay = "none" | "atlas" | "key";
 export type WorldOverlayKind = Exclude<WorldOverlay, "none">;
 
@@ -228,7 +223,6 @@ export interface OverworldViewportProps {
   /** Optional Season 1 Seed server-supplied map atmosphere metadata. */
   serverAtmosphere?: ServerMapAtmosphere;
   onMove: (direction: Direction) => void;
-  onFight: () => void;
   onRunAway: () => void;
   onBossFight: () => void;
   onToggleOverlay: (target: WorldOverlayKind) => void;
@@ -253,7 +247,6 @@ export function OverworldViewport({
   serverLandmarks,
   serverAtmosphere,
   onMove,
-  onFight,
   onRunAway,
   onBossFight,
   onToggleOverlay,
@@ -434,20 +427,7 @@ export function OverworldViewport({
               </Notice>
             )}
             {here.fight && (
-              <Notice
-                icon="pvp"
-                says="A wild creature appears!"
-                choices={
-                  <>
-                    <Button variant="primary" onClick={onFight}>
-                      Fight
-                    </Button>{" "}
-                    <Button onClick={onRunAway}>Run away</Button>
-                  </>
-                }
-              >
-                Battles are not built yet, so for now fighting always wins.
-              </Notice>
+              <Notice icon="pvp" says="A wild creature appears!" choices={<Button onClick={onRunAway}>Run away</Button>} />
             )}
             {here.bossOffer && !tired && (
               <Notice
@@ -589,8 +569,7 @@ export function OverworldViewport({
             })}
           </ul>
 
-          <p className="anc-legend-note">If you lose a fight, you wake up at an entrance.</p>
-          <p className="anc-legend-note anc-legend-note--keys">Arrow keys or WASD walk. M opens the map, K this key.</p>
+          <p className="anc-legend-note anc-legend-note--keys">Arrows or WASD to walk, M for the map, K for this.</p>
         </aside>
       )}
 
@@ -668,7 +647,6 @@ function MapCard({
       store.setQuery(api.walk.here, {}, { ...shown, position, bossOffer: null });
     }
   });
-  const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
   const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
@@ -800,10 +778,6 @@ function MapCard({
       serverLandmarks={serverLandmarks}
       serverAtmosphere={serverAtmosphere}
       onMove={handleMove}
-      onFight={() => {
-        playUiClick("confirm");
-        void run(async () => RESULTS[await fight()]);
-      }}
       onRunAway={() => {
         playBattleOutcome("escaped");
         void run(async () => (await runAway(), "You ran away."));

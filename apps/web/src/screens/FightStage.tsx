@@ -259,11 +259,11 @@ export function TurnOrder({
       </b>
       <span className="anc-sr-only">Turn order</span>
       <ol>
-        {order.map(({ id, round }, place) => {
+        {order.map(({ id }, place) => {
           const creature = creatures.find((each) => each.id === id);
           return (
             // The same creature can be in the list more than once, so its place is its key.
-            <li key={place} data-side={creature?.side} data-now={place === 0 || undefined} data-round={place > 0 && round !== order[place - 1].round ? round : undefined} title={nameOf(id)}>
+            <li key={place} data-side={creature?.side} data-now={place === 0 || undefined} title={nameOf(id)}>
               {creature && <FighterFace classId={creature.classId} parts={partsById.get(id) ?? []} />}
               <span className="anc-sr-only">
                 {nameOf(id)} {place === 0 && <span>Moving now</span>}
@@ -276,12 +276,13 @@ export function TurnOrder({
   );
 }
 
-/** How near sudden death is, and what it does once it is there. */
+/** How near sudden death is, once it is, and what it does when it is there. */
 export function SuddenDeath({ round, startsAfterRound, share }: { round: number; startsAfterRound: number; share: number }) {
   const left = startsAfterRound - round;
   const now = left < 0;
+  if (left > 2) return null;
   return (
-    <p className="anc-b-sudden" data-now={now || undefined} data-far={left > 2 || undefined}>
+    <p className="anc-b-sudden" data-now={now || undefined}>
       {!now && (
         <span aria-hidden="true">
           {Array.from({ length: startsAfterRound }, (_, place) => (

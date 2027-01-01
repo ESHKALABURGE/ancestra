@@ -4,7 +4,7 @@ import { breakpoints } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
 export const pvpHallCss = `
-.anc-pv { display: grid; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 980px; min-height: min(680px, 100%); margin: 0 auto; padding: 26px 40px 28px; overflow-wrap: break-word; }
+.anc-pv { display: grid; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 980px; margin: 0 auto; padding: 26px 40px 28px; overflow-wrap: break-word; }
 .anc-pv h2, .anc-pv h3 { min-width: 0; overflow-wrap: anywhere; }
 .anc-pv > .anc-tabs { max-width: 620px; width: 100%; margin: 0 auto; }
 .anc-pv-crest { display: grid; place-items: center; flex: none; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #A98AE0, var(--anc-color-plum) 52%, #33205C); box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -6px 10px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 5px #6E4517, 0 5px 8px rgba(0, 0, 0, 0.4); color: var(--anc-color-white); font: 800 1.7rem/1 var(--anc-font-heading); text-shadow: 0 2px 3px rgba(20, 8, 46, 0.8); }
@@ -199,7 +199,8 @@ export const pvpHallCss = `
   .anc-pv-reader__words { align-self: auto; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
-  .anc-pv { gap: 14px; min-height: 100%; padding: 14px 14px 6px; }
+  .anc-pv--draft { min-height: 100%; }
+  .anc-pv { gap: 14px; padding: 14px 14px 6px; }
   .anc-pv > .anc-tabs { gap: 7px; }
   .anc-pv > .anc-tabs > button { padding: 0 2px; font-size: 0.8rem; }
   .anc-pv-form { gap: 12px; }

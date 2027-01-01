@@ -8,7 +8,6 @@ import {
   endedWords,
   fixtureName,
   fixtureWords,
-  FORMAT_WORDS,
   joinedWords,
   namesWords,
   pastWords,
@@ -25,14 +24,6 @@ const DAN = { playerId: "player-dan" as typeof ADA.playerId, displayName: "Dan" 
 
 test("names are listed in plain words", () => {
   expect([[], [ADA], [ADA, BEA], [ADA, BEA, CAL]].map(namesWords)).toEqual(["", "Ada", "Ada and Bea", "Ada, Bea and Cal"]);
-});
-
-test("the format says everyone meets once, a win is a point, the top two play a final, nothing is wagered, and it counts on the record", () => {
-  expect(FORMAT_WORDS).toEqual([
-    "Everyone plays everyone once, and a win is worth one point. The top two then play one final for the title. With only two players there is just the final.",
-    "There is no energy wager and no deadline. Each match is an ordinary match with a fresh draft.",
-    "Every match also counts on both players' ordinary win and loss record, one that was conceded included.",
-  ]);
 });
 
 test("an open tournament says who opened it, its size, who has joined and how many are needed", () => {
@@ -102,8 +93,8 @@ test("conceding warns that it is a loss and cannot be taken back", () => {
 });
 
 test("the matches say what they are waiting for", () => {
-  expect(stageWords(running())).toBe("The final is added here once every group match is over.");
-  expect(stageWords(running({ groupStageComplete: true, needsCheck: true }))).toBe("The server is working out what comes next…");
+  expect(stageWords(running())).toBe("The top two play the final.");
+  expect(stageWords(running({ groupStageComplete: true, needsCheck: true }))).toBe("One moment…");
   expect(stageWords(running({ groupStageComplete: true }))).toBeNull();
   expect(stageWords(finished())).toBeNull();
 });
@@ -165,24 +156,20 @@ test("two ties at once are two sentences, in the server's order", () => {
 });
 
 test("the votes to cancel are shown against the number needed", () => {
-  expect(cancelWords({ votes: [], votesNeeded: 1 })).toBe(
-    "Any one of its players can cancel this tournament. A cancelled tournament has no champion. Nobody has voted to cancel.",
-  );
-  expect(cancelWords({ votes: [BEA, CAL], votesNeeded: 3 })).toBe(
-    "This tournament is cancelled as soon as 3 of its players vote for it, which is more than half. A cancelled tournament has no champion. Votes so far, 2 of 3: Bea and Cal.",
-  );
+  expect(cancelWords({ votes: [], votesNeeded: 1 })).toBe("0 of 1 vote to cancel. Nobody wins it then.");
+  expect(cancelWords({ votes: [BEA, CAL], votesNeeded: 3 })).toBe("2 of 3 votes to cancel: Bea and Cal. Nobody wins it then.");
 });
 
-test("how a tournament ended", () => {
-  expect(endedWords(finished())).toBe("Ada won the 3v3 tournament. It finished on 15 January 2027 at 14:03.");
-  expect(endedWords(running({ state: "cancelled", cancelledAt: NOW }))).toBe("This 3v3 tournament was cancelled on 15 January 2027 at 14:03. It has no champion.");
-  expect(endedWords(tournament({ state: "cancelled", cancelledAt: NOW }))).toContain("was cancelled before it started on 15 January 2027");
+test("a tournament that is over says its size and when, and leaves how it ended to its title", () => {
+  expect(endedWords(finished())).toBe("3v3, 15 January 2027 at 14:03");
+  expect(endedWords(running({ state: "cancelled", cancelledAt: NOW }))).toBe("3v3, 15 January 2027 at 14:03");
+  expect(endedWords(tournament({ state: "cancelled", cancelledAt: NOW }))).toBe("3v3, 15 January 2027 at 14:03");
   expect(endedWords(running())).toBe("");
 });
 
 test("a past tournament says its size, players, date and champion", () => {
-  expect(pastWords(pastOne())).toBe("2v2, played by Ada, Bea and Cal. Finished on 15 January 2027 at 14:03. Champion: Bea.");
-  expect(pastWords(pastOne({ state: "cancelled", champion: null }))).toBe("2v2, played by Ada, Bea and Cal. Cancelled on 15 January 2027 at 14:03, so it has no champion.");
+  expect(pastWords(pastOne())).toBe("Champion: Bea. 2v2 with Ada, Bea and Cal, 15 January 2027 at 14:03.");
+  expect(pastWords(pastOne({ state: "cancelled", champion: null }))).toBe("Cancelled. 2v2 with Ada, Bea and Cal, 15 January 2027 at 14:03.");
 });
 
 test("the Ready button says who is waiting for whom, and until when", () => {

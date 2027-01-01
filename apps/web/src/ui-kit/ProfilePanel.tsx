@@ -82,10 +82,10 @@ export function disputedSentence(disputed: DisputedView | null | undefined): str
   return `${formatCount(count)} of ${taskWords(counted)} ticked in ${windowWords(windowDays)} ${count === 1 ? "is" : "are"} disputed.`;
 }
 
-/** The cosmetic disputed percentage (D-12): what it counts, and a reminder that it changes nothing. */
+/** The cosmetic disputed percentage (D-12) as a sentence, for a screen reader. The number itself is among the facts. */
 function DisputedNote({ disputed }: { disputed: DisputedView | null | undefined }) {
   return (
-    <p className="anc-disputed" aria-busy={disputed === undefined || undefined}>
+    <p className="anc-sr-only" aria-busy={disputed === undefined || undefined}>
       {disputedSentence(disputed) ?? "Disputed percentage loading"} It is only for show and never changes XP or energy.
     </p>
   );

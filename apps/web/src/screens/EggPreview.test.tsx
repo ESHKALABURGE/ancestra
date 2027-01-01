@@ -62,9 +62,9 @@ test("what the player has not discovered stays a question mark without a name", 
 
 test("the chance of a mutation, and for each class its chance and its purity", () => {
   const words = read(draw(preview));
-  expect(words).toMatch(/Mutation: 10% ?chance that at least one part changes/);
+  expect(words).toMatch(/Mutation: 10% Alderling/);
   // The word is the one the page has said already.
-  expect(read(renderToStaticMarkup(<EggPreviewView first={first} second={second} preview={preview} mutation="Low" />))).toMatch(/Mutation: low\. ?10% ?chance/);
+  expect(read(renderToStaticMarkup(<EggPreviewView first={first} second={second} preview={preview} mutation="Low" />))).toMatch(/Mutation: low\. ?10% Alderling/);
   expect(words).toContain("Alderling 70% Purity 50 to 100%");
   // A single number when it can only be that.
   expect(words).toContain("Birchling 30% Purity 75%");

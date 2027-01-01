@@ -29,13 +29,6 @@ export function namesWords(players: readonly { displayName: string }[]): string 
 // The format, opening and joining (3.1 to 3.3)
 // ---------------------------------------------------------------------------------------------------------------
 
-/** How a tournament works. */
-export const FORMAT_WORDS = [
-  "Everyone plays everyone once, and a win is worth one point. The top two then play one final for the title. With only two players there is just the final.",
-  "There is no energy wager and no deadline. Each match is an ordinary match with a fresh draft.",
-  "Every match also counts on both players' ordinary win and loss record, one that was conceded included.",
-];
-
 export const OPENING_WORDS =
   "The size is used for every match. Only the sizes you own enough creatures for are listed. You are the first player in the tournament you open.";
 
@@ -130,8 +123,8 @@ export const concedeWarning = (opponent: string) =>
 /** What the group stage and the final are waiting for. Null when there is nothing to say. */
 export function stageWords(view: Pick<Tournament, "state" | "groupStageComplete" | "needsCheck">): string | null {
   if (view.state !== "running") return null;
-  if (view.needsCheck) return "The server is working out what comes next…";
-  return view.groupStageComplete ? null : "The final is added here once every group match is over.";
+  if (view.needsCheck) return "One moment…";
+  return view.groupStageComplete ? null : "The top two play the final.";
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -210,29 +203,22 @@ export function tieWords(standings: readonly StandingRow[], over: boolean, fixtu
 
 /** How many votes cancel the tournament, and who has given one. */
 export function cancelWords({ votes, votesNeeded }: Pick<Tournament["cancel"], "votesNeeded"> & { votes: readonly { displayName: string }[] }): string {
-  const needed =
-    votesNeeded === 1
-      ? "Any one of its players can cancel this tournament."
-      : `This tournament is cancelled as soon as ${votesNeeded} of its players vote for it, which is more than half.`;
-  const soFar = votes.length === 0 ? "Nobody has voted to cancel." : `Votes so far, ${votes.length} of ${votesNeeded}: ${namesWords(votes)}.`;
-  return `${needed} A cancelled tournament has no champion. ${soFar}`;
+  return `${votes.length} of ${votesNeeded} ${votesNeeded === 1 ? "vote" : "votes"} to cancel${votes.length === 0 ? "" : `: ${namesWords(votes)}`}. Nobody wins it then.`;
 }
 
 /** How a tournament ended. Empty while it has not. */
 export function endedWords(view: Pick<Tournament, "state" | "size" | "champion" | "startedAt" | "finishedAt" | "cancelledAt">): string {
   if (view.state === "finished" && view.finishedAt !== null) {
-    return `${view.champion?.displayName ?? "Nobody"} won the ${versus(view.size)} tournament. It finished on ${dayAndTime(view.finishedAt)}.`;
+    return `${versus(view.size)}, ${dayAndTime(view.finishedAt)}`;
   }
   if (view.state === "cancelled" && view.cancelledAt !== null) {
-    const when = view.startedAt === null ? " before it started" : "";
-    return `This ${versus(view.size)} tournament was cancelled${when} on ${dayAndTime(view.cancelledAt)}. It has no champion.`;
+    return `${versus(view.size)}, ${dayAndTime(view.cancelledAt)}`;
   }
   return "";
 }
 
 /** One past tournament: its date, size, players and champion. */
 export function pastWords(past: Pick<PastTournament, "state" | "size" | "entrants" | "champion" | "endedAt">): string {
-  const when = dayAndTime(past.endedAt);
-  const ended = past.state === "finished" ? `Finished on ${when}. Champion: ${past.champion?.displayName ?? "nobody"}.` : `Cancelled on ${when}, so it has no champion.`;
-  return `${versus(past.size)}, played by ${namesWords(past.entrants)}. ${ended}`;
+  const ended = past.state === "finished" ? `Champion: ${past.champion?.displayName ?? "nobody"}` : "Cancelled";
+  return `${ended}. ${versus(past.size)} with ${namesWords(past.entrants)}, ${dayAndTime(past.endedAt)}.`;
 }

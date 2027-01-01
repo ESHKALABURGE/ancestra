@@ -53,13 +53,13 @@ function Row({ entry, onOpen }: { entry: FeedEntry; onOpen: () => void }) {
   const { who, task, xp, removed, lifeSkillId, loggedAt, objections } = entry;
   const row = (
     <>
-      <SkillMedal id={lifeSkillId} off={removed} />
+      <span className="anc-fd-row__pic">
+        <FaceByName name={who} />
+        <SkillMedal id={lifeSkillId} off={removed} />
+      </span>
       <span className="anc-fd-row__task">{task}</span>
       <span className="anc-fd-row__who">
-        <FaceByName name={who} />
-        <span>
-          {who}, <Time at={loggedAt} />
-        </span>
+        {who}, <Time at={loggedAt} />
       </span>
       <span className="anc-fd-row__xp">{removed ? "Removed" : `+${xp} XP`}</span>
       <span className="anc-fd-row__more" aria-hidden="true">

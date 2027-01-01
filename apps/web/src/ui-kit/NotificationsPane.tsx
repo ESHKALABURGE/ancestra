@@ -199,7 +199,7 @@ export function NotificationsPane({
           Loading notifications…
         </p>
       ) : items.length === 0 ? (
-        <p className="anc-notifs__empty">Nothing new. Objections, replies and challenges show up here.</p>
+        <p className="anc-notifs__empty">Nothing new.</p>
       ) : (
         <ul className="anc-notifs__list">
           {sortNotifications(items).map((item) => (

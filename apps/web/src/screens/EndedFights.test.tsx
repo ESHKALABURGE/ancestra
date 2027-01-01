@@ -36,26 +36,25 @@ test("nothing is said while the server has not answered, or when nothing ended",
   expect(page()).toBe("");
 });
 
-test("a fight the daily reset ended says what, how, the energy and when", () => {
+test("a fight the daily reset ended says what, how, and the energy it cost when it cost any", () => {
   expect(words(fight())).toBe(
-    "Your wild fight ended It was still going at your daily reset, so it ended as a loss. You woke up at the entrance of the map you were on. " +
-      "Losing it cost you no energy. It ended on 15 January 2027 at 14:03. Close",
+    "Your wild fight ended It was still open when your day ended, so it counts as a loss. You woke up at an entrance. Close",
   );
   const boss = words(fight({ kind: "boss", entryEnergy: 20 }));
   expect(boss).toContain("Your boss fight ended");
-  expect(boss).toContain("Entering it cost you 20 energy, which is not given back.");
+  expect(boss).toContain("The 20 energy you paid to enter is gone.");
 });
 
 test("a match says who won, how, and what happened to the wagers", () => {
   const won = words(match({ matchId: null, how: "draftForfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "missedPick" }] }));
-  expect(won).toContain("Your match against Bea is over You won against Bea: 3v3, wager 10 energy each. Bea did not pick in time in the draft.");
-  expect(won).toContain("You took both wagers, 10 energy from each player.");
-  expect(words(match({ result: "loss" }))).toContain("Bea took both wagers, 10 energy from each player.");
-  expect(words(match({ wager: 0 }, true))).toContain("Your tournament match against Bea is over");
+  expect(won).toContain("Your match against Bea is over You won. Bea did not pick in time in the draft.");
+  expect(won).toContain("You took both wagers: 10 energy each.");
+  expect(words(match({ result: "loss" }))).toContain("Bea won. Bea took both wagers: 10 energy each.");
+  expect(words(match({ wager: 0 }, true))).toContain("Your tournament match against Bea is over You won.");
   // There is never a wager in a tournament, so nothing is said about one.
   expect(words(match({ wager: 0 }, true))).not.toMatch(/wager|energy/i);
   const both = [{ playerId: BEA.playerId, reason: "missedPick" as const }, { playerId: "player-ada" as typeof BEA.playerId, reason: "missedPick" as const }];
-  expect(words(match({ result: "loss", forfeitedBy: both }))).toContain("Each of you got your own 10 energy back.");
+  expect(words(match({ result: "loss", forfeitedBy: both }))).toContain("You both got your 10 energy back.");
 });
 
 test("an ending that was closed, or watched on its own screen, is not told again, and the others still are", () => {
@@ -73,7 +72,8 @@ test("an ending that was closed, or watched on its own screen, is not told again
 test("several matches of a tournament are one piece of news, and one press closes everything", () => {
   const over = (id: string) => ({ ...match({ wager: 0 }, true), id }) as EndedFight;
   const html = page(over("m1"), over("m2"), fight());
-  expect(read(html)).toContain("2 of your tournament matches are over");
+  // Each line says which match it is about.
+  expect(read(html)).toContain("2 of your tournament matches are over Bea: You won. Bea: You won.");
   expect(html.match(/<h2/g)).toHaveLength(2);
   expect(pressable(html)).toEqual(["Close"]);
 });

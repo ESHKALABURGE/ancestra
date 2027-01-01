@@ -2,14 +2,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { trySureWords, tryYesWords } from "./captureWords";
 import { ConfirmButton, GO_BACK } from "./ConfirmButton";
-import { sureWords } from "./pvpWords";
+import { forfeitWarning } from "./pvpWords";
 
+const QUESTION = `Are you sure? ${forfeitWarning("Giving up", 10, "Bea")}`;
 const page = (asking: boolean, disabled = false) =>
   renderToStaticMarkup(
     <ConfirmButton
       label="Give up"
       spokenName="Give up the match"
-      question={sureWords("Giving up")}
+      question={QUESTION}
       yes="Yes, give up"
       variant="danger"
       disabled={disabled}
@@ -28,7 +29,7 @@ test("it is one button until it is pressed, and asks nothing", () => {
 });
 
 test("once pressed it asks, says exactly what going ahead does, and can be called off", () => {
-  expect(page(true)).toContain("Are you sure? Giving up cannot be undone.");
+  expect(page(true)).toContain("Are you sure? Giving up is a loss, and Bea takes both wagers: 10 energy each.");
   expect(buttons(page(true))).toEqual([["Yes, give up", false], [GO_BACK, false]]);
 });
 
@@ -38,6 +39,6 @@ test("nothing can be pressed while a choice is being sent", () => {
 });
 
 test("a try to catch is asked about with the energy it takes", () => {
-  expect(trySureWords(15)).toBe("Are you sure? 15 energy is spent whether or not the capture works.");
+  expect(trySureWords(15)).toBe("15 energy is spent, caught or not.");
   expect(tryYesWords(15)).toBe("Yes, spend 15 energy");
 });

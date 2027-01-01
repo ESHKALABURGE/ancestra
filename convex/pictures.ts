@@ -271,7 +271,7 @@ export const find = internalQuery({
   },
 });
 
-const keptAs = (ctx: Pick<QueryCtx, "db">, name: string) =>
+export const keptAs = (ctx: Pick<QueryCtx, "db">, name: string) =>
   ctx.db
     .query("rarePictures")
     .withIndex("by_name", (q) => q.eq("name", name))

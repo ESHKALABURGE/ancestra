@@ -248,7 +248,7 @@ describe("Profile and saved errors on a phone (#174)", () => {
 
   test("everything to press is at least 44px high", () => {
     expect(MIN_TAP_TARGET).toBe(44);
-    expect(rule(profilePhoneCss, ".anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button")).toContain(`min-height: ${tapToken}`);
+    expect(rule(profilePhoneCss, ".anc-profile__tools .anc-button.anc-button")).toContain("min-height: 52px");
     expect(rule(profileScreenCss, ".anc-saved-errors__summary")).toContain(`min-height: ${tapToken}`);
   });
 });

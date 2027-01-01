@@ -13,12 +13,14 @@ export const feedScreenCss = `
 .anc-fd-row { display: grid; grid-template: "medal who task xp more" minmax(54px, auto) / 38px 240px minmax(0, 1fr) auto 30px; align-items: center; column-gap: 16px; width: 100%; margin: 0; padding: 0 6px; border: 0; border-radius: 14px; background: none; color: inherit; font: 700 1.12rem/1.3 var(--anc-font-body); text-align: left; }
 button.anc-fd-row { cursor: pointer; touch-action: manipulation; }
 button.anc-fd-row:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
-.anc-fd-row .anc-medal { grid-area: medal; width: 38px; height: 38px; padding: 2px; border-radius: 11px; }
-.anc-fd-row .anc-medal__in { border-radius: 9px; }
+/* who did it, with the skill in the corner */
+.anc-fd-row__pic { position: relative; grid-area: medal; width: 38px; height: 38px; }
+.anc-fd-row__pic .anc-who { width: 100%; height: 100%; font-size: 1.05rem; }
+.anc-fd-row__pic .anc-medal { position: absolute; right: -7px; bottom: -5px; width: 22px; height: 22px; padding: 1.5px; border-radius: 7px; }
+.anc-fd-row__pic .anc-medal__in { border-radius: 6px; }
 .anc-fd-row__task { grid-area: task; min-width: 0; overflow-wrap: anywhere; }
-.anc-fd-row__who { grid-area: who; display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--anc-quiet); }
-.anc-fd-row__who > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.anc-fd-row .anc-who { width: 30px; height: 30px; font-size: 0.9rem; }
+.anc-fd-row__who { grid-area: who; min-width: 0; overflow: hidden; color: var(--anc-quiet); text-overflow: ellipsis; white-space: nowrap; }
+.anc-fd-row__said .anc-who { width: 26px; height: 26px; font-size: 0.8rem; }
 .anc-fd-row__xp { grid-area: xp; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .anc-fd-row__more { grid-area: more; color: var(--anc-quiet); font-weight: 900; letter-spacing: 1px; text-align: right; }
 .anc-fd-row__said { grid-column: 3 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 10px; color: var(--anc-said); font-size: 1rem; }
@@ -102,10 +104,10 @@ button.anc-photo__frame:focus-visible { outline: 3px solid var(--anc-color-gold-
   .anc-fd { padding: 8px 14px 12px; }
   .anc-fd h2 { padding: 8px 0 6px; font-size: 1.12rem; }
   .anc-fd section + section h2 { padding-top: 12px; }
-  .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 16px; column-gap: 8px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
-  .anc-fd-row .anc-medal { width: 34px; height: 34px; }
-  .anc-fd-row .anc-who { width: 22px; height: 22px; font-size: 0.72rem; }
-  .anc-fd-row__who { gap: 6px; }
+  .anc-fd-row { grid-template: "medal task xp more" auto "medal who xp more" auto / 34px minmax(0, 1fr) auto 16px; column-gap: 13px; min-height: 50px; padding: 5px 0; align-content: center; font-size: 1rem; line-height: 1.2; }
+  .anc-fd-row__pic { width: 34px; height: 34px; }
+  .anc-fd-row__pic .anc-medal { width: 20px; height: 20px; }
+  .anc-fd-row__said .anc-who { width: 22px; height: 22px; font-size: 0.72rem; }
   .anc-fd li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; }
   .anc-fd li:has(.anc-fd-row__said) { align-items: start; }
   .anc-photo-mark { min-width: 40px; height: 50px; gap: 8px; padding-right: 3px; }

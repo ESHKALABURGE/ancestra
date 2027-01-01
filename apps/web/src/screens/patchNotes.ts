@@ -13,10 +13,18 @@ export interface News {
   marks: readonly string[];
 }
 
+/**
+ * The version Season 1 opens with. The releases before it are of Season 0: what they say about test tools, practice
+ * bosses and older rules is of no use in the season, so they are left out from the day this version is released.
+ */
+export const SEASON_STARTS = "2.0";
+
 /** Puts the files in order. `testing` is false on the live site, where only released notes show. */
 export function newsFrom(next: Record<string, PatchNote>, released: Record<string, Release>, testing: boolean): News {
   const waiting = testing ? inOrder(Object.entries(next).map(([path, note]) => ({ name: path.split("/").at(-1)!.replace(".json", ""), note }))) : [];
-  const releases = Object.values(released).sort((a, b) => compareVersions(b.version, a.version));
+  const all = Object.values(released).sort((a, b) => compareVersions(b.version, a.version));
+  const ofSeason = all.filter(({ version }) => compareVersions(version, SEASON_STARTS) >= 0);
+  const releases = ofSeason.length > 0 ? ofSeason : all;
   return {
     coming: waiting.map(({ note }) => note),
     releases,

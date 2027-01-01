@@ -43,14 +43,13 @@ const cellsIn = (html: string) => [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map(([,
 test("before the server has answered, the page says it is loading and offers nothing", () => {
   const html = page({ current: undefined, opening: undefined, past: undefined });
   expect(read(html)).toContain("Loading…");
-  expect(read(html)).toContain("Everyone plays everyone once");
   expect(buttonsIn(html)).toEqual([]);
 });
 
 test("with no tournament ever, one can be opened at the sizes the server allows", () => {
   const html = page({ current: null, opening: opening({ sizes: [1, 2] }) });
   expect(read(html)).toContain("There has not been a tournament yet.");
-  expect(read(html)).toContain("It can have 2 to 4 players.");
+  expect(read(html)).toContain("2 to 4 players");
   expect(pressable(html)).toEqual(["1v1", "2v2", "Open tournament"]);
   expect(read(html)).not.toContain("Past tournaments");
 });
@@ -58,7 +57,7 @@ test("with no tournament ever, one can be opened at the sizes the server allows"
 test("a player who cannot open one sees the server's reason and no form", () => {
   const reason = "A 1v1 tournament needs 1 creature that can fight and you have 0.";
   const html = page({ current: null, opening: opening({ open: no(reason), sizes: [] }) });
-  expect(read(html)).toContain(`You cannot open a tournament right now. ${reason}`);
+  expect(read(html)).toContain(reason);
   expect(buttonsIn(html)).toEqual([]);
 });
 
@@ -120,7 +119,7 @@ test("running, as a player: every match in order with its status, and buttons on
   expect(said).toContain("Conceding counts as a loss for you and a win for Bea, in this tournament and on your ordinary win and loss records.");
   expect(said).toContain("This match has already started.");
   expect(said).toContain("You can forfeit it in the draft or in the match.");
-  expect(said).toContain("The final is added here once every group match is over.");
+  expect(said).toContain("The top two play the final.");
   expect(said).toContain("Ready The match starts when you and Bea have both pressed Ready within 60 seconds of each other.");
 });
 
@@ -172,14 +171,14 @@ test("the votes to cancel are shown, and a player who voted can take it back", (
   const cancel = { votes: [{ ...ADA, at: NOW }], votesNeeded: 2 };
   const you = { ...running().you, voteToCancel: no("You have already voted to cancel this tournament."), takeBackVote: YES };
   const html = page({ current: running({ fixtures: [], cancel, you }) });
-  expect(read(html)).toContain("Votes so far, 1 of 2: Ada.");
+  expect(read(html)).toContain("1 of 2 votes to cancel: Ada.");
   expect(pressable(html)).toEqual(["Take back my vote"]);
 });
 
 test("finished: the champion and the final standings, nothing left to press in it, and a new one can be opened", () => {
   const html = page({ current: finished() });
   const said = read(html);
-  expect(said).toContain("Champion: Ada Ada won the 3v3 tournament. It finished on 15 January 2027 at 14:03.");
+  expect(said).toContain("Champion: Ada 3v3, 15 January 2027 at 14:03");
   expect(said).toContain("Match 4, the final: Bea against Ada.");
   expect(said).toContain("Final standings");
   expect(said).toContain("The final decided first and second place. Every number is from the group stage.");
@@ -189,20 +188,20 @@ test("finished: the champion and the final standings, nothing left to press in i
 
 test("cancelled: it says so, with no champion", () => {
   const html = page({ current: running({ state: "cancelled", cancelledAt: NOW }) });
-  expect(read(html)).toContain("The last tournament was cancelled This 3v3 tournament was cancelled on 15 January 2027 at 14:03. It has no champion.");
+  expect(read(html)).toContain("The last tournament was cancelled 3v3, 15 January 2027 at 14:03");
   expect(read(html)).toContain("It was not played.");
   expect(read(html)).not.toContain("Champion:");
   expect(pressable(html).filter((label) => !/^\dv\d$/.test(label))).toEqual(["Open tournament"]);
   const early = read(page({ current: tournament({ state: "cancelled", cancelledAt: NOW }) }));
-  expect(early).toContain("cancelled before it started");
+  expect(early).toContain("The last tournament was cancelled 3v3, 15 January 2027 at 14:03");
   expect(early).not.toContain("Standings");
 });
 
 test("past tournaments show their date, size, players, champion and final standings", () => {
   const cancelled = pastOne({ tournamentId: "tournament-9" as PastTournament["tournamentId"], state: "cancelled", champion: null, standings: [] });
   const html = page({ current: null, past: [pastOne(), cancelled] });
-  expect(read(html)).toContain("2v2, played by Ada, Bea and Cal. Finished on 15 January 2027 at 14:03. Champion: Bea.");
-  expect(read(html)).toContain("so it has no champion.");
+  expect(read(html)).toContain("Champion: Bea. 2v2 with Ada, Bea and Cal, 15 January 2027 at 14:03.");
+  expect(read(html)).toContain("Cancelled. 2v2 with Ada, Bea and Cal, 15 January 2027 at 14:03.");
   expect(cellsIn(html).slice(1).map((cells) => cells.slice(0, 2))).toEqual([["1", "Bea"], ["2", "Ada"], ["3", "Cal"]]);
 });
 
@@ -216,7 +215,7 @@ test("a check is owed only when the server says so, once for each step", () => {
   expect(checkDue({ ...due, cancel: { votes: [{ ...ADA, at: NOW }], votesNeeded: 2 } } as Tournament)).toBe(checkDue(due));
   // The next step, once the final is there, is a new one.
   expect(checkDue({ ...due, fixtures: [...due.fixtures, fixture(3, ADA, BEA, { stage: "final" })] })).not.toBe(checkDue(due));
-  expect(read(page({ current: due }))).toContain("The server is working out what comes next…");
+  expect(read(page({ current: due }))).toContain("One moment…");
 });
 
 test("the PvP destination has three pages, and shows the one that is open", () => {
@@ -230,8 +229,8 @@ test("the PvP destination has three pages, and shows the one that is open", () =
   };
   expect(pressable(shown("challenges"))).toEqual(["Challenge", "Tournament", "Record"]);
   expect(read(shown("challenges"))).toContain("The lobby");
-  expect(read(shown("challenges"))).not.toContain("How a tournament works");
-  expect(read(shown("tournament"))).toContain("How a tournament works");
+  expect(read(shown("challenges"))).not.toContain("There has not been a tournament yet.");
+  expect(read(shown("tournament"))).toContain("There has not been a tournament yet.");
   expect(read(shown("tournament"))).not.toContain("The lobby");
 });
 

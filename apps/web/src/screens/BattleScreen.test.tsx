@@ -192,9 +192,8 @@ test("running away is offered with what it costs", () => {
   expect(page(going()).match(/class="anc-b-cost"[\s\S]*?<\/svg>2</g)).toHaveLength(1);
 });
 
-test("a player who cannot pay to run away is not shown the button, and is told why and that they can fight on", () => {
-  const why =
-    "You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.";
+test("a player who cannot pay to run away is not shown the button, is told why, and can fight on", () => {
+  const why = "Running away costs 2 energy. You do not have that much.";
   const hasRunAway = (view: FightView, startWith?: WaitingMove) => buttons(view, startWith).some((button) => button.label === "Run away");
 
   const before = notStarted(true, CANNOT_RUN);
@@ -235,7 +234,7 @@ test("a boss fight that has not started says what entering costs, beside the Fig
 
 test("a player who cannot pay a boss's entry cost is told so, cannot press Fight, and can still run away", () => {
   const boss = bossNotStarted(false);
-  expect(words(boss)).toContain("It costs 20 energy. You do not have that much yet.");
+  expect(words(boss)).toContain("It costs 20 energy. You do not have that much.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -244,7 +243,7 @@ test("a player who cannot pay a boss's entry cost is told so, cannot press Fight
 
 test("a boss the player has already fought today says when it opens again, and Fight cannot be pressed", () => {
   const boss: Waiting = { ...bossNotStarted(true), entryCost: { energy: 20, canPay: true, opensAgainAt: "03:00" } };
-  expect(words(boss)).toContain("You fought this boss today. You can again from 03:00.");
+  expect(words(boss)).toContain("Again from 03:00.");
   expect(buttons(boss)).toEqual([
     { label: "Fight", disabled: true },
     { label: "Run away", disabled: false },
@@ -381,21 +380,22 @@ test("after a move that needs a target is picked, the targets the server allows 
 
 test("the upcoming turn order is always shown, in the server's order, with the creature moving now marked", () => {
   const text = words(going());
-  expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2 Your Alder 2 Wild Cedar 1 Your Alder 1 Wild Cedar 2 Sudden death after round 10 Your team");
+  expect(text).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2 Your Alder 2 Wild Cedar 1 Your Alder 1 Wild Cedar 2 Your team");
   expect(text.match(/Moving now/g)).toHaveLength(1);
   // It is also there while a target is being chosen.
   expect(words(going(), { creatureId: "mine-a", skillId: "made-up-lash" })).toContain("Turn order Your Alder 1 Moving now Wild Cedar 2");
 });
 
-test("the strip says which round it is and where the next one starts", () => {
+test("the strip says which round it is, and does not mark where the next one starts", () => {
   const html = page(going({ round: 4, upcomingTurns: ["mine-a", "wild-1", "mine-a"], upcomingRounds: [4, 4, 5] }));
   expect(html).toContain('<b class="anc-b-order__round"><span>Round </span>4</b>');
-  expect(html.match(/data-round="\d+"/g)).toEqual(['data-round="5"']);
+  expect(html).not.toContain("data-round=");
 });
 
-test("sudden death is announced before it starts, and then says what it takes", () => {
+test("sudden death is announced when at most 2 rounds are left before it, and then says what it takes", () => {
   const near = (round: number, share = 0) => words(going({ round, upcomingRounds: Array(6).fill(round), suddenDeath: { startsAfterRound: 10, share } }));
-  expect(near(3)).toContain("Sudden death after round 10");
+  expect(near(7)).not.toContain("Sudden death");
+  expect(near(8)).toContain("Sudden death after round 10");
   expect(near(10)).toContain("Sudden death next round");
   expect(near(12, 0.1)).toContain("Sudden death: everyone loses 10%");
 });
@@ -508,13 +508,8 @@ test("a fight that has only just begun opens with who goes first, and one that i
 const ENDINGS: [string, Battle["result"], Battle["endedBy"], string][] = [
   ["won", "win", "played", "Victory"],
   ["lost", "loss", "played", "You lost, and woke up at an entrance of this map."],
-  ["run from", "fled", "played", "You ran away. You stay where you are."],
-  [
-    "ended by the daily reset",
-    "loss",
-    "reset",
-    "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map.",
-  ],
+  ["run from", "fled", "played", "You ran away."],
+  ["ended by the daily reset", "loss", "reset", "It was still open when your day ended, so it counts as a loss. You woke up at an entrance."],
 ];
 
 test.each(ENDINGS)("a fight that was %s says so, and offers only the way back to the map", (_how, result, endedBy, sentence) => {

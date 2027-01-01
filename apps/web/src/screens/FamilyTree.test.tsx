@@ -130,7 +130,7 @@ describe("who a creature comes from", () => {
   });
 
   test("a creature that nobody bred says so", () => {
-    expect(reading(draw(viewOf("lone", { lone: { name: "Pickle" } })))).toContain("Caught in the wild Pickle A family can start here.");
+    expect(reading(draw(viewOf("lone", { lone: { name: "Pickle" } })))).toContain("Caught in the wild Pickle No children yet");
     expect(reading(draw(viewOf("lone", { lone: { origin: "starter" } })))).toContain("Your starter Wanderyn");
   });
 

@@ -15,8 +15,8 @@ type Entry = Pick<FeedEntry, "id" | "task" | "xp" | "energy">;
 /** Asked before an entry is removed: what goes, and that energy already spent is still owed. */
 export const removeSureWords = ({ xp, energy }: Pick<Entry, "xp" | "energy">) =>
   energy > 0
-    ? `Are you sure? You lose the ${xp} XP and ${energy} energy it gave. Any of that energy you already spent comes off what you earn next.`
-    : `Are you sure? You lose the ${xp} XP it gave.`;
+    ? `You lose the ${xp} XP and ${energy} energy it gave. What you already spent comes off what you earn next.`
+    : `You lose the ${xp} XP it gave.`;
 
 /** "Alder", "Alder and Birch", "Alder, Birch and Cedar". */
 const listed = new Intl.ListFormat("en-GB");
@@ -29,7 +29,7 @@ export function removalEffectsWords({ alsoRemoves = [], closes, locks, stopsEggs
   if (closes) {
     const { region, forMs, movesTo, afterFight } = closes;
     lines.push(
-      `You lose the level for ${region}, and you are in it. It closes to you for ${durationWords(forMs)}, until ${when.format(now + forMs)}, even if you earn the level back sooner.`,
+      `You lose the level for ${region}. It closes to you until ${when.format(now + forMs)}.`,
       `${afterFight ? "When your fight is over, you" : "You"} will be moved to map ${movesTo.map.x + 1}, ${movesTo.map.y + 1} of ${movesTo.region}.`,
     );
   }
@@ -37,7 +37,7 @@ export function removalEffectsWords({ alsoRemoves = [], closes, locks, stopsEggs
     const names = locks.filter((creature) => creature.level === level).map(creatureName);
     lines.push(`Locked until total level ${level}: ${listed.format(names)}.`);
   }
-  if (locks.length > 0) lines.push("A locked creature leaves your team and cannot fight or breed. You keep it, and everything about it.");
+  if (locks.length > 0) lines.push("You keep a locked creature, but it cannot fight or breed.");
   if (stopsEggs.length > 0) {
     const one = stopsEggs.length === 1;
     lines.push(

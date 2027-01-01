@@ -185,7 +185,7 @@ export function GameShellView({
     </NotificationsScreen>
   ) : (
     <section className="anc-pn anc-note">
-      <p>This screen is not built yet.</p>
+      <p>There is nothing here.</p>
       <Button variant="primary" onClick={() => onNavigate(DEFAULT_DESTINATION)}>
         Return to Tasks
       </Button>

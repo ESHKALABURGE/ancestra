@@ -42,6 +42,8 @@ export const weekWords = (weeks: readonly string[], index: number) =>
 
 /** The most weeks the chart has room for on a phone: one season. */
 const MOST_WEEKS = 13;
+/** A young season leaves room for this many, and from then on the chart is always full. */
+const FEWEST_WEEKS = 6;
 
 interface Layer {
   id: string;
@@ -57,7 +59,7 @@ function WeekChart({ weeks, layers }: { weeks: readonly string[]; layers: readon
   const first = Math.max(0, weeks.length - MOST_WEEKS);
   const totals = weeks.map((_, index) => sum(layers.map((layer) => xpOf(layer.weeks[index]!))));
   const most = Math.max(1, ...totals.slice(first));
-  const room = Math.max(0, MOST_WEEKS - weeks.length);
+  const room = Math.max(0, FEWEST_WEEKS - weeks.length);
   return (
     <div className="anc-pg-weeks">
       <p className="anc-pg-weeks__said" aria-live="polite">
@@ -77,7 +79,7 @@ function WeekChart({ weeks, layers }: { weeks: readonly string[]; layers: readon
             </button>
           );
         })}
-        {/* The weeks of the season that are still to come. */}
+        {/* So that the first weeks are columns and not walls. */}
         {Array.from({ length: room }, (_, index) => (
           <i key={index} className="anc-pg-weeks__ahead" aria-hidden="true" />
         ))}

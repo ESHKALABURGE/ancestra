@@ -81,7 +81,6 @@ test("the form offers only players who can be challenged, their sizes, and a wag
   expect(sizesIn(html)).toEqual(["1v1", "2v2", "3v3"]);
   expect(html).toMatch(/<input id="pvp-wager" type="number" min="0" max="20" step="1" value="0"\/>/);
   expect(read(html)).toContain("Wager up to 20");
-  expect(read(html)).toContain("Nothing is paid until Bea accepts.");
   expect(pressable(html)).toContain("Send challenge");
 });
 
@@ -128,27 +127,27 @@ test("while an offer is on the table there is only that, and without one there i
   expect(pressable(both)).toEqual(expect.arrayContaining(["Accept", "Withdraw"]));
 });
 
-test("a challenge received says who, the size, the wager and when it lapses, and can be accepted, declined or countered", () => {
+test("a challenge received says who, the size, the wager and how long is left, and can be accepted, declined or countered", () => {
   serverSays({ challengeable: TWO, mine: record() });
   const html = page(challenges({ incoming: offer() }));
   const said = read(html);
   expect(said).toContain("Bea challenges you. The offer is 3v3, wager 10 energy each. It is waiting for your answer.");
-  expect(said).toContain("It lapses at 14:03:42 if nobody answers: 42 seconds left.");
-  expect(said).toContain("If you accept, 10 energy is held from each of you at once, and the winner takes both. Once you accept, leaving the draft or the match is a forfeit.");
+  expect(said).toContain("42 seconds left to answer.");
+  expect(said).toContain("10 energy each, and the winner takes both. Leaving after you accept is a loss.");
   expect(said).toContain("Ask for another wager");
-  expect(said).toContain("You and Bea could agree at most 20 energy right now.");
+  expect(said).toContain("Up to 20 energy.");
   expect(html).toMatch(/<input id="pvp-counter-wager" type="number" min="0" max="20" step="1" value="10"\/>/);
   const answers = buttonsIn(html).filter((button) => ["Accept", "Decline", "Ask Bea", "Withdraw"].includes(button.label));
   // Asking for another wager waits until it is another one.
   expect(answers.map(({ label, disabled }) => [label, disabled])).toEqual([["Accept", false], ["Decline", false], ["Ask Bea", true]]);
 });
 
-test("a challenge sent says who, the size, the wager and when it lapses, and can only be withdrawn", () => {
+test("a challenge sent says who, the size, the wager and how long is left, and can only be withdrawn", () => {
   serverSays({ challengeable: TWO, mine: record() });
   const html = page(challenges({ outgoing: offer({ yourTurn: false, opponent: CAL, size: 1, wager: 0, answerBy: NOW + 5 * SECOND }) }));
   const said = read(html);
   expect(said).toContain("You challenged Cal. The offer is 1v1, wager 0 energy each. It is waiting for Cal's answer.");
-  expect(said).toContain("It lapses at 14:03:05 if nobody answers: 5 seconds left.");
+  expect(said).toContain("5 seconds left to answer.");
   const answers = buttonsIn(html).filter((button) => ["Accept", "Decline", "Ask Bea", "Withdraw"].includes(button.label));
   expect(answers.map((button) => button.label)).toEqual(["Withdraw"]);
 });
@@ -167,7 +166,7 @@ test("a counter-offer changes whose answer the offer waits for, whoever sent the
 test("an offer whose time has passed by this clock is shown as run out, with nothing to press", () => {
   serverSays({ challengeable: TWO, mine: record() });
   const html = page(challenges({ incoming: offer() }), undefined, NOW + 42 * SECOND);
-  expect(read(html)).toContain("This offer has run out of time. It cost nothing.");
+  expect(read(html)).toContain("This offer has run out.");
   const answers = buttonsIn(html).filter((button) => ["Accept", "Decline", "Ask Bea", "Withdraw"].includes(button.label));
   expect(answers).toEqual([]);
 });

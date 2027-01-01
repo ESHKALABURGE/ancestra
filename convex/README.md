@@ -59,6 +59,11 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
    npx convex run theWorld:check
    ```
 
+6. **Ask what is still left** before anybody signs up. It answers with everything that still belongs to trying the game out, such as test tools that are on, and with an empty list when nothing does:
+   ```bash
+   npx convex run seasonReady:check
+   ```
+
 **In code,** ask `convex/theWorld.ts` for skills, maps and wild creatures, and never import a content file. A function that uses neither `findPlayer` nor `requireUserId` calls `openWorld()` first. A skill goes to a browser only through `convex/discovery.ts`, and a picture that could give something away only through `convex/pictures.ts`.
 
 ## Sealed boss files
@@ -122,7 +127,7 @@ When the game breaks for a player, the error page tells the server, which saves 
 
 So that a few people can try everything without waiting: energy, levels, EX, the end of the day and starting over. They give no creature and lead to no boss: those are caught, bred and found, as in a season. They are in the game itself, under **Profile**, **Test tools**. **Make EX** is on the page of a skill, and **Rush hatch**, which makes an egg ready at once, is on the breeding page.
 
-**In Season 0, the days before Season 1, they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves.
+**In Season 0, the days before Season 1, they are on everywhere, the live site too, and nobody has to set anything** (`convex/testingHelp.ts`). They are off in the sealed world of a season, by themselves, unless `TESTING_HELP` says `on`.
 
 - **To switch them off on one server at once,** without new code. For the live server add `--prod`:
   ```bash

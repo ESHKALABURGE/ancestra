@@ -323,10 +323,10 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
 /** How a fight ended, in plain words. The server says how it ended and why; this only words it. */
 export function resultWords(result: EncounterResult | null, endedBy: "played" | "reset" | null): string {
   if (result === "win") return "You won.";
-  if (result === "fled") return "You ran away. You stay where you are.";
+  if (result === "fled") return "You ran away.";
   if (result === "loss") {
     return endedBy === "reset"
-      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map."
+      ? "It was still open when your day ended, so it counts as a loss. You woke up at an entrance."
       : "You lost, and woke up at an entrance of this map.";
   }
   return "The fight is over.";
@@ -342,7 +342,7 @@ export interface RunAwayToSay {
 export const runAwayWords = ({ offered, energy }: RunAwayToSay): string =>
   offered
     ? `Running away costs ${tidy(energy)} energy.`
-    : `You cannot run away: it costs ${tidy(energy)} energy, and you do not have enough. You can still fight on.`;
+    : `Running away costs ${tidy(energy)} energy. You do not have that much.`;
 
 /** What entering a boss fight costs, as the server reports it. */
 export interface EntryCostToSay {
@@ -361,10 +361,10 @@ export interface EntryCostToSay {
 export function entryCostWords({ energy, canPay, opensAgainAt, lockedReason }: EntryCostToSay): string {
   if (lockedReason !== undefined) return lockedReason;
   if (opensAgainAt !== undefined) {
-    return `You fought this boss today. You can again from ${opensAgainAt}.`;
+    return `Again from ${opensAgainAt}.`;
   }
   const cost = `It costs ${tidy(energy)} energy`;
-  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much yet.`;
+  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much.`;
 }
 
 /** What marks the boss among the wild creatures of a boss fight. */

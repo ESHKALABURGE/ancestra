@@ -32,16 +32,26 @@ export const profileScreenCss = `
 .anc-profile__facts dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .anc-disputed, .anc-profile__owed { margin: -8px 0 0; color: var(--anc-quiet); line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .anc-profile__owed { color: var(--anc-refused); font-weight: 700; }
-.anc-profile__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
-.anc-profile__tools > .anc-button { min-width: 220px; min-height: 52px; font-size: 1.05rem; }
+/* one strip, like the matches above it: the look, and then what can be pressed, in equal parts */
+.anc-profile__tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
+.anc-profile__tools:has(> .anc-button:nth-of-type(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.anc-profile__tools .anc-button.anc-button { width: 100%; min-width: 0; min-height: 58px; padding: 6px 8px; border: 0; border-radius: 0; background: none; box-shadow: 0 0 0 0.75px var(--anc-line); color: var(--anc-heading); font: 800 1.05rem/1.2 var(--anc-font-heading); text-shadow: none; transform: none; }
+.anc-profile__tools .anc-button.anc-button::before, .anc-profile__tools .anc-button.anc-button::after { display: none; }
+.anc-profile__tools .anc-button.anc-button:hover { background: rgba(226, 176, 74, 0.14); }
+.anc-profile__tools .anc-button.anc-button:active { background: rgba(226, 176, 74, 0.26); }
+.anc-profile__tools .anc-button.anc-button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: -4px; }
 /* below all the buttons, so that none of them moves away from the others */
-.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { order: 1; flex-basis: 100%; grid-column: 1 / -1; }
-.anc-look { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 18px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
-.anc-look > .anc-tabs { width: min(300px, 100%); }
+.anc-profile__tools > :is(.anc-report__said, .anc-report__text) { order: 1; grid-column: 1 / -1; margin: 12px 16px; }
+.anc-profile__tools > .anc-report__said:empty { display: none; }
+.anc-look { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 12px 10px 22px; color: var(--anc-heading); font: 800 1.05rem/1.3 var(--anc-font-heading); }
+.anc-look > .anc-tabs { width: min(260px, 70%); }
 
 .anc-profile__avatar--own { position: relative; padding: 0; border: 0; color: inherit; cursor: pointer; }
 .anc-profile__avatar--own:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 5px; }
 .anc-profile__avatar--own:disabled { opacity: 0.6; }
+.anc-face-sheet > :nth-child(2) { width: 150px; height: 150px; margin-bottom: 6px; }
+.anc-face-sheet { display: grid; justify-items: center; gap: 16px; max-width: 320px; padding: 34px 26px 28px; }
+.anc-face-sheet .anc-button { width: 200px; }
 .anc-profile__camera { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--anc-gold); box-shadow: 0 0 0 2px #2A180C, 0 2px 4px rgba(0, 0, 0, 0.6); color: var(--anc-rim); text-shadow: none; }
 .anc-profile__face-said { flex-basis: 100%; grid-column: 1 / -1; margin: 0; }
 
@@ -72,13 +82,11 @@ export const profileScreenCss = `
   .anc-profile__facts dt { font-size: 0.85rem; }
   .anc-profile__facts dd { font-size: 1.25rem; }
   .anc-disputed, .anc-profile__owed { margin-top: -4px; font-size: 0.85rem; }
-  .anc-profile__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 12px; }
+  .anc-profile__tools.anc-profile__tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .anc-profile__tools > .anc-phone-tools { display: contents; }
-  .anc-profile__tools > .anc-button:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
-  .anc-look { grid-column: 1 / -1; font-size: 0.94rem; }
-  .anc-look > .anc-tabs { flex: 1; }
-  .anc-profile__tools > .anc-button.anc-button, .anc-profile__tools > .anc-phone-tools > button { width: 100%; min-width: 0; min-height: ${tapTarget}; padding: 0 4px; font-size: 0.86rem; }
-  .anc-profile__tools > .anc-phone-tools > button > :not(.anc-sound-toggle__label):not(.anc-button__label) { display: none; }
+  .anc-look { padding: 7px 7px 7px 16px; font-size: 0.94rem; }
+  .anc-profile__tools .anc-button.anc-button { min-height: 52px; padding: 4px 6px; font-size: 0.86rem; }
+  .anc-profile__tools > .anc-phone-tools > button > svg { display: none; }
 }
 @media (max-width: 345px) { .anc-profile__skill-name { font-size: 0.86rem; letter-spacing: -0.02em; } }
 `;

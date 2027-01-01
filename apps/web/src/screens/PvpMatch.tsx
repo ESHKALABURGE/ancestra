@@ -44,13 +44,11 @@ import { battleNames, eventSentence, isHiddenCard } from "./matchWords";
 import { cannotPoint } from "./onPhone";
 import { countdownPercent, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
 import {
-  AFTER_MATCH,
   forfeitWarning,
   hasPassed,
   heldWagerWords,
   matchResultWords,
   secondsLeft,
-  sureWords,
   timedOutWords,
   turnTimeWords,
   turnWords,
@@ -455,7 +453,7 @@ export function PvpMatch({
       <ConfirmButton
         variant="danger"
         label="Give up"
-        question={`${sureWords("Giving up")} ${forfeitWarning("Giving up", view.wager, name)}`}
+        question={`Are you sure? ${forfeitWarning("Giving up", view.wager, name)}`}
         yes="Yes, give up"
         disabled={sending}
         onConfirm={() => send(() => giveUp())}
@@ -580,7 +578,6 @@ export function PvpMatch({
                 {place === 0 ? <strong>{line}</strong> : line}{" "}
               </p>
             ))}
-            <p className="anc-quiet">{AFTER_MATCH}</p>
             {onLeave && (
               <div className="anc-b-end__back">
                 <Button

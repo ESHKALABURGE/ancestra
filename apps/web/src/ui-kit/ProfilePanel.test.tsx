@@ -85,7 +85,8 @@ describe("the disputed percentage", () => {
   test("shows the server's percentage and what it counts", () => {
     const out = disputedOnProfile(example);
     expect(out).toContain("<dt>Disputed</dt><dd>5%</dd>");
-    expect(out).toContain("2 of 40 tasks ticked in the last 30 days are disputed.");
+    // The number is there to be seen, and the sentence about it only to be heard.
+    expect(out).toContain('<p class="anc-sr-only">2 of 40 tasks ticked in the last 30 days are disputed.');
     expect(out).not.toContain("aria-busy");
   });
 

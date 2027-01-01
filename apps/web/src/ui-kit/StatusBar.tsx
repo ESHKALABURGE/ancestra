@@ -103,8 +103,16 @@ export function StatusBar({
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
         </Badge>
         <span className="anc-status__reset" data-ends={energyEndsToday > 0 || undefined}>
-          <span>{energyEndsToday > 0 ? `${formatEnergy(energyEndsToday)} ${energyEndsToday === 1 ? "expires" : "expire"}` : "New day"}</span>{" "}
-          <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
+          {energyEndsToday > 0 ? (
+            <>
+              <span>{`${formatEnergy(energyEndsToday)} ${energyEndsToday === 1 ? "expires" : "expire"}`}</span> <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
+            </>
+          ) : (
+            <>
+              <span className="anc-status__label">New day in </span>
+              <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
+            </>
+          )}
         </span>
       </span>
       <StatusSoundToggle compact className="anc-status__sound" />

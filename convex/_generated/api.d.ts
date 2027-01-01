@@ -73,6 +73,7 @@ import type * as restore from "../restore.js";
 import type * as sealedFile from "../sealedFile.js";
 import type * as sealedWorld from "../sealedWorld.js";
 import type * as sealedWorldFile from "../sealedWorldFile.js";
+import type * as seasonReady from "../seasonReady.js";
 import type * as session from "../session.js";
 import type * as settings from "../settings.js";
 import type * as skillMaps from "../skillMaps.js";
@@ -168,6 +169,7 @@ declare const fullApi: ApiFromModules<{
   sealedFile: typeof sealedFile;
   sealedWorld: typeof sealedWorld;
   sealedWorldFile: typeof sealedWorldFile;
+  seasonReady: typeof seasonReady;
   session: typeof session;
   settings: typeof settings;
   skillMaps: typeof skillMaps;

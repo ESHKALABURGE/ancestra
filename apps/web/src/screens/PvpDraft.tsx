@@ -22,7 +22,6 @@ import {
   pickOrderWords,
   picksMadeWords,
   pickTimeWords,
-  sureWords,
   theyHaveLockedIn,
   versus,
   whosePickWords,
@@ -149,7 +148,7 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
       <ConfirmButton
         variant="danger"
         label="Leave the draft"
-        question={`${sureWords("Leaving the draft")} ${forfeitWarning("Leaving the draft", view.wager, name)}`}
+        question={`Are you sure? ${forfeitWarning("Leaving the draft", view.wager, name)}`}
         yes="Yes, leave the draft"
         disabled={sending}
         onConfirm={() => send(() => leave())}
@@ -254,7 +253,6 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
             {theirs}
           </div>
         )}
-        <p className="anc-pv-small">The match was not played. It still counts on both records.</p>
         {onLeave && (
           <div className="anc-pv-answers anc-pv-answers--one">
             <Button variant="primary" onClick={onLeave}>
@@ -318,17 +316,15 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
       )}
       {going && (
         <div className="anc-pv-foot">
-          <details className="anc-pv-more">
-            <summary>How it works</summary>
-            <ul>
-              <li>{coinFlipWords(view)}</li>
-              <li>{pickOrderWords(view)}</li>
-              <li>{picksMadeWords(view)}</li>
-              {view.pickBy !== null && <li>{pickTimeWords(view.pickBy, view.pickSeconds, now)}</li>}
-              <li>{terms}</li>
-              <li>{forfeitWarning("Leaving the draft", view.wager, name)}</li>
-            </ul>
-          </details>
+          {/* The page shows all of this. The rules are in How to play. */}
+          <ul className="anc-sr-only">
+            <li>{coinFlipWords(view)}</li>
+            <li>{pickOrderWords(view)}</li>
+            <li>{picksMadeWords(view)}</li>
+            {view.pickBy !== null && <li>{pickTimeWords(view.pickBy, view.pickSeconds, now)}</li>}
+            <li>{terms}</li>
+            <li>{forfeitWarning("Leaving the draft", view.wager, name)}</li>
+          </ul>
           {leaveChoice}
         </div>
       )}

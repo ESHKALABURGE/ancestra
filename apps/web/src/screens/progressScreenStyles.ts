@@ -14,13 +14,13 @@ export const progressScreenCss = `
 /* the road of the total level is narrower here than on Tasks, so a long name takes two lines */
 .anc-pg .anc-road__line li > span:not(.anc-sr-only) { width: 104px; white-space: normal; line-height: 1.15; text-align: center; }
 
-/* the weeks: as many places as a season has, so that the chart fills up as it goes on */
+/* the weeks, from one side to the other */
 .anc-pg-weeks { display: grid; gap: 12px; }
 .anc-pg-weeks__said { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 0; color: var(--anc-quiet); font-weight: 700; }
 .anc-pg-weeks__said b { color: var(--anc-win); font: 800 1.7rem/1.1 var(--anc-font-heading); font-variant-numeric: tabular-nums; }
 .anc-pg-weeks__bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; height: 170px; padding: 12px 12px 0; border-radius: 14px 14px 4px 4px; background: var(--anc-field); box-shadow: inset 0 -2px 0 var(--anc-line), inset 0 0 0 1.5px var(--anc-line); }
 .anc-pg-weeks__bars > button { display: flex; flex-direction: column; justify-content: end; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 8px 8px 0 0; background: none; cursor: pointer; }
-.anc-pg-weeks__bars > button > span { display: flex; flex-direction: column-reverse; gap: 2px; width: 100%; max-width: 44px; min-height: 3px; margin: 0 auto; overflow: hidden; border-radius: 6px 6px 0 0; background: var(--anc-line); opacity: 0.66; }
+.anc-pg-weeks__bars > button > span { display: flex; flex-direction: column-reverse; gap: 2px; width: 100%; max-width: 64px; min-height: 3px; margin: 0 auto; overflow: hidden; border-radius: 6px 6px 0 0; background: var(--anc-line); opacity: 0.66; }
 .anc-pg-weeks__bars > button[aria-pressed="true"] > span, .anc-pg-weeks__bars > button:hover > span { opacity: 1; }
 .anc-pg-weeks__bars > button[aria-pressed="true"] { background: linear-gradient(transparent, rgba(255, 210, 110, 0.16)); }
 .anc-pg-weeks__bars > button:focus-visible { outline: 3px solid var(--anc-color-gold-bright); outline-offset: 2px; }
@@ -29,7 +29,7 @@ export const progressScreenCss = `
 .anc-pg-weeks__bars button i[data-turn="1"] { --anc-who: var(--anc-color-ember); }
 .anc-pg-weeks__bars button i[data-turn="2"] { --anc-who: var(--anc-color-class-thalune); }
 .anc-pg-weeks__bars button i[data-turn="3"] { --anc-who: var(--anc-color-moss); }
-.anc-pg-weeks__ahead { align-self: end; justify-self: center; width: 100%; max-width: 44px; height: 3px; border-radius: 3px; background: var(--anc-line); opacity: 0.5; }
+.anc-pg-weeks__ahead { align-self: end; justify-self: center; width: 100%; max-width: 64px; height: 3px; border-radius: 3px; background: var(--anc-line); opacity: 0.5; }
 .anc-pg-weeks__who { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .anc-pg-weeks__who li { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
 .anc-pg-weeks__who .anc-who { width: 30px; height: 30px; font-size: 0.9rem; }

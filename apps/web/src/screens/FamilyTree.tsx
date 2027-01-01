@@ -438,7 +438,7 @@ function Alone({ member }: { member: Member }) {
     <>
       <span className="anc-kin__far">{member.mine && member.origin === "starter" ? "Your starter" : "Caught in the wild"}</span>
       <strong className="anc-kin__name">{nameOf(member)}</strong>
-      <span className="anc-kin__facts">A family can start here. Breed it, and its children grow from it.</span>
+      <span className="anc-kin__facts">No children yet</span>
     </>
   );
 }

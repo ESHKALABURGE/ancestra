@@ -71,16 +71,30 @@ export const howToPlayCss = `
 }
 
 /* ==========================================================================
-   How to play: one sheet, three tabs (the sheet and the tabs are the shared ones in softLook.ts)
+   How to play: one sheet with tabs (the sheet and the tabs are the shared ones in softLook.ts)
    ========================================================================== */
-.anc-guide { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 22px; max-width: 820px; max-height: calc(100dvh - 20px); padding: 26px 34px 28px; }
+.anc-guide { box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 22px; max-width: 820px; max-height: calc(100dvh - 20px); padding: 26px 34px 28px; }
 .anc-guide__tabs > button { min-height: var(--anc-tap); }
+/* the tabs next to each other, also on a phone */
+@media (max-width: 480px) { .anc-guide .anc-guide__tabs { grid-auto-columns: auto; gap: 6px; } .anc-guide .anc-guide__tabs > button { padding-inline: 9px; font-size: 0.82rem; white-space: nowrap; } }
 .anc-guide__panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .anc-guide__tips { display: grid; margin: 0; padding: 0; list-style: none; }
 .anc-guide__tips li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 92px; padding: 14px 4px; }
 .anc-guide__tips li + li { border-top: 1.5px solid var(--anc-line-soft); }
 .anc-guide__crest, .anc-guide__stone { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 26%, #7A5A3C, #2B190D 76%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 3px #C58F3B, 0 0 0 5px #3A2210, 0 5px 8px rgba(0, 0, 0, 0.4); color: #FFE3A0; }
 .anc-guide__tips p { font-size: 1.18rem; font-weight: 700; line-height: 1.35; }
+.anc-guide__crest > .anc-guide__mark { position: static; transform: none; }
+.anc-guide__crest > .anc-mana { --anc-mana: 40px; }
+.anc-guide__dots { display: grid; justify-items: center; gap: 5px; }
+.anc-guide__dots .anc-aim { position: static; transform: none; padding: 3.5px; }
+.anc-guide__dots .anc-aim > i { width: 8px; height: 8px; }
+.anc-guide__ex { padding: 2px 9px; border-radius: 8px; background: linear-gradient(#FFDC7A, #E59A25); color: #3A2010; font: 800 1rem/1.4 var(--anc-font-heading); }
+.anc-guide__gems { display: flex; gap: 4px; }
+.anc-guide__gems i { width: 10px; height: 10px; transform: rotate(45deg); background: #FFE88F; box-shadow: inset -2px -2px 0 #C47A12, 0 0 0 1.5px #3A2210; }
+.anc-guide__key { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 30px; margin-bottom: 10px; padding: 26px 24px 18px; border-radius: 22px; background: linear-gradient(#5B4028, #33200F); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6); color: #F6E3BC; }
+.anc-guide__key ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px 14px; margin: 0; padding: 0; list-style: none; font: 700 1rem/1.2 var(--anc-font-body); }
+.anc-guide__key li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; }
+.anc-guide__key li svg { width: 24px; height: 24px; }
 .anc-guide__q { font: 800 2rem/1 var(--anc-font-heading); }
 .anc-guide__crest img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .anc-guide__crest img[src$=".svg"] { width: 64%; height: 64%; object-fit: contain; }
@@ -103,6 +117,9 @@ export const howToPlayCss = `
 
 @media (max-width: ${breakpoints.tablet - 0.02}px) {
   .anc-guide { gap: 14px; padding: 18px 16px 18px; }
+  .anc-guide__key { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; padding: 24px 12px 14px; }
+  .anc-guide__card { width: 112px; }
+  .anc-guide__key ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; width: 100%; font-size: 0.94rem; }
   .anc-guide__tips li { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; min-height: 84px; padding: 9px 6px; }
   .anc-guide__crest, .anc-guide__stone { width: 42px; height: 42px; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px #C58F3B, 0 0 0 3.5px #3A2210; }
     .anc-guide__tips p { font-size: 1.06rem; }

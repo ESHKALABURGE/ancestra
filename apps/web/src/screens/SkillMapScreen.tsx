@@ -702,13 +702,12 @@ export function SkillMapView({ list: own, road: ownRoad, open, pick, tall, from,
             ) : (
               <>
                 <b>{person.displayName}</b>
-                <span>{tall ? "The small numbers are your levels." : "The pale line is how far you are."}</span>
               </>
             )
           ) : pick ? (
             <Reader list={list} road={road} pick={pick} />
           ) : (
-            <span>Press a skill to see its way.</span>
+            <span>Pick a skill.</span>
           )}
         </div>
         {skill && skills.length > 1 && (

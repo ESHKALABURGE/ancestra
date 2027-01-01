@@ -5,7 +5,7 @@ import { Button, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
 import { Crest, Pills } from "./PvpBits";
-import { hasPassed, secondsLeft, sureWords, versus, type ChallengeablePlayer } from "./pvpWords";
+import { hasPassed, secondsLeft, versus, type ChallengeablePlayer } from "./pvpWords";
 import {
   cancelWords,
   concedeWarning,
@@ -13,7 +13,6 @@ import {
   FINAL_ORDER,
   fixtureName,
   fixtureWords,
-  FORMAT_WORDS,
   GROUP_NUMBERS,
   joinedWords,
   NO_GROUP_STAGE,
@@ -147,7 +146,7 @@ function OpenOne({ opening, sending, send }: Sending & { opening: Opening | null
   const [chosen, setChosen] = useState<number>();
   const size = opening?.sizes.find((offered) => offered === chosen) ?? opening?.sizes[0];
   if (!opening) return null;
-  if (!opening.open.allowed) return <p className="anc-pv-small">You cannot open a tournament right now. {opening.open.reason}</p>;
+  if (!opening.open.allowed) return <p className="anc-pv-small">{opening.open.reason}</p>;
   if (size === undefined) return null;
   return (
     <section className="anc-pv-open" aria-label="Open a tournament">
@@ -156,7 +155,7 @@ function OpenOne({ opening, sending, send }: Sending & { opening: Opening | null
         Open tournament
       </Button>
       <p className="anc-pv-small">
-        It can have {opening.fewestEntrants} to {opening.mostEntrants} players.
+        {opening.fewestEntrants} to {opening.mostEntrants} players
       </p>
       <p className="anc-sr-only">{OPENING_WORDS}</p>
     </section>
@@ -197,7 +196,7 @@ function Joining({ view, sending, send }: Sending & { view: Tournament }) {
           <Choice label="Join" variant="primary" may={you.join} sending={sending} onChoose={() => send(() => join({ tournamentId }))} />
         )}
         {/* Whoever cannot start it does not have to read that each time they look. */}
-        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} quietly={openedIt ? undefined : "all"} />
+        <Choice label="Start the tournament" variant="primary" may={you.start} sending={sending} onChoose={() => send(() => start({ tournamentId }))} note={START_WORDS} quietly={openedIt ? "note" : "all"} />
       </div>
     </section>
   );
@@ -277,7 +276,7 @@ function Match({
             onChoose={() => send(() => concede(which))}
             note={concedeWarning(other)}
             quietly="all"
-            sure={{ question: `${sureWords("Conceding")} It counts as a loss for you and a win for ${other}.`, yes: "Yes, concede" }}
+            sure={{ question: `Are you sure? ${other} gets the win, and it counts as if you had lost every creature.`, yes: "Yes, concede" }}
           />
         </div>
       )}
@@ -392,13 +391,6 @@ export function PvpTournament({ now }: { now: number }) {
       {view?.state === "open" && <Joining view={view} sending={sending} send={send} />}
       {view && view.startedAt !== null && <Played view={view} now={now} sending={sending} send={send} />}
       <div className="anc-pv-mores">
-        <More title="How a tournament works">
-          <ul>
-            {FORMAT_WORDS.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </More>
         {view && active && <Cancelling view={view} sending={sending} send={send} />}
         <Past past={past} />
       </div>
