@@ -28,7 +28,8 @@ export type Play = (world: MeasuredWorld, jobs: Job[]) => Promise<Tally>;
 
 /** Starts one worker for each core we may use, hands the work out, and stops them all at the end, also after a failure. */
 export async function withCores<T>(use: (play: Play) => Promise<T>): Promise<T> {
-  const count = Math.max(1, availableParallelism() - CORES_LEFT_FREE);
+  const most = Math.max(1, availableParallelism() - CORES_LEFT_FREE);
+  const count = Math.min(most, Number(process.env.SEASON_CORES) || most);
   const workers = Array.from({ length: count }, () => new Worker(resolve(import.meta.dirname, "worker.ts"), { stdout: true, stderr: true }));
   const answer = (worker: Worker) =>
     new Promise<{ tally?: Tally; failed?: true }>((done, fail) => {

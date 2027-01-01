@@ -12,7 +12,7 @@ import { pictureOrders } from "./pictureList";
 import { RULES, type RuleName } from "./rules";
 import { suggestCombinations } from "./suggest";
 import { makeCandidate, PRACTICE } from "./test.candidate";
-import { MOST_TIMES, tune } from "./tune";
+import { asWritten, MOST_TIMES, rememberTuning, tune, type TunedNumbers } from "./tune";
 
 // The check of a new season's world (#518). Every rule is shown one world that breaks it, and has to notice.
 
@@ -113,7 +113,7 @@ describe("a world that breaks one rule fails, and the check names that rule", ()
 
 /** Counts as they are when every limit is kept. */
 const goodCounts = (): Tally => {
-  const tally: Tally = { "boss 0 good": [500, 1_500], "boss 1 good": [200, 1_500], "boss 1 late": [500, 1_500] };
+  const tally: Tally = { "boss 0 good": [500, 1_500], "boss 1 good": [200, 1_500], "boss 1 middle": [200, 1_500], "boss 1 late": [500, 1_500] };
   for (const { id } of withUltras(world)) tally[`works ${id}`] = [2, 2];
   const carried = world.bosses[0].creatures.flatMap(({ genes }) => Object.values(genes).map(({ skillId }) => skillId));
   for (const { id, tier } of allSkills(world)) {
@@ -138,6 +138,7 @@ const FIGHT_BREAKS: [RuleName, string, [number, number]][] = [
   ["boss-winnable", "boss 0 good", [900, 1_500]],
   ["awakened-winnable", "boss 1 late", [100, 1_500]],
   ["awakened-winnable", "boss 1 good", [550, 1_500]],
+  ["awakened-winnable", "boss 1 middle", [60, 1_500]],
   ["hidden-combinations", "combination 1", [500, 1_000]],
   ["strongest-team", "team 7", [297, 300]],
 ];
@@ -200,9 +201,9 @@ test("the same world always gives the same numbers, however the work is cut up",
 }, 30_000);
 
 test("a boss fight is played with the boss's own skills, and by both kinds of team", async () => {
-  const jobs = (["good", "late"] as const).map((team) => ({ kind: "boss", which: 1, team, from: 0, to: 2 }) as const);
+  const jobs = (["good", "middle", "late"] as const).map((team) => ({ kind: "boss", which: 1, team, from: 0, to: 2 }) as const);
   const tally = await play(world, [...jobs]);
-  expect([tally["boss 1 good"][1], tally["boss 1 late"][1]]).toEqual([2, 2]);
+  expect([tally["boss 1 good"][1], tally["boss 1 middle"][1], tally["boss 1 late"][1]]).toEqual([2, 2, 2]);
   // And it is counted for each of the three classes of the team.
   const withAClass = Object.entries(tally).filter(([name]) => name.startsWith("boss 1 good with "));
   expect(withAClass.reduce((sum, [, [, of]]) => sum + of, 0)).toBe(6);
@@ -278,7 +279,7 @@ test("a suggestion starts with the skill that hits harder, and the others make i
   for (const id of helpers) expect(burns).toContain(id);
 });
 
-test("tuning a class that is far too strong never takes a number far from the one that was written", async () => {
+test("tuning a class that is far too strong never takes a number far from the one that was written, however often it is tuned", async () => {
   const numbers = ({ classes }: Pick<Candidate, "classes">) =>
     classes.find(({ id }) => id === "thalune")!.skills.flatMap(({ effects }) => effects.map((effect) => ("strength" in effect ? effect.strength : 1)));
   const written = numbers(world);
@@ -288,12 +289,23 @@ test("tuning a class that is far too strong never takes a number far from the on
     const wins = Math.round(9_000 + 1_500 * Math.log(total(numbers(candidate as Candidate)) / total(written)));
     return { ...goodCounts(), "class thalune": [wins, 10_000] };
   };
-  const tuned = numbers(await tune(world, farTooStrong, () => {}));
-  expect(total(tuned)).toBeLessThan(total(written));
-  tuned.forEach((now, i) => {
-    expect(now).toBeGreaterThanOrEqual(Math.floor(written[i] / MOST_TIMES));
-    expect(now).toBeLessThanOrEqual(Math.ceil(written[i] * MOST_TIMES));
-  });
+  let last: TunedNumbers = {};
+  for (let time = 0; time < 3; time += 1) {
+    const first = asWritten(world.classes, last);
+    world = await tune(world, farTooStrong, () => {}, first);
+    last = rememberTuning(first, world.classes);
+    const tuned = numbers(world);
+    expect(total(tuned)).toBeLessThan(total(written));
+    tuned.forEach((now, i) => {
+      expect(now).toBeGreaterThanOrEqual(Math.floor(written[i] / MOST_TIMES));
+      expect(now).toBeLessThanOrEqual(Math.ceil(written[i] * MOST_TIMES));
+    });
+  }
+  // A number that somebody changes afterwards counts as written now, and the others do not.
+  const place = written.findIndex((number) => number !== 1);
+  const byHand = world.classes.find(({ id }) => id === "thalune")!.skills.flatMap(({ effects }) => effects)[place] as { strength: number };
+  byHand.strength += 40;
+  expect(numbers({ classes: asWritten(world.classes, last) })).toEqual(written.map((number, i) => (i === place ? byHand.strength : number)));
 });
 
 test("tuning never takes away what EX makes bigger on a common skill", async () => {

@@ -43,6 +43,7 @@ const everyJob = (world: Candidate, fights: FightCounts): Job[] => [
   ...world.classes.map(({ id }): Job => ({ kind: "starter", classId: id, from: 0, to: fights.starter })),
   { kind: "boss", which: 0, team: "good", from: 0, to: fights.boss },
   { kind: "boss", which: 1, team: "good", from: 0, to: fights.boss },
+  { kind: "boss", which: 1, team: "middle", from: 0, to: fights.boss },
   { kind: "boss", which: 1, team: "late", from: 0, to: fights.boss },
   ...BODY_PARTS.map((part): Job => ({ kind: "ultra", part, from: 0, to: fights.ultra })),
   ...world.combinations.map((_, which): Job => ({ kind: "combination", which, from: 0, to: fights.combination })),
@@ -109,6 +110,7 @@ export function fightFindings(world: Candidate, tally: Tally): Finding[] {
   const [first, awakened] = [0, 1].map((which) => share(tally, `boss ${which} good`).wins);
   inside("boss-winnable", "a good team", first, LIMITS.bossWins);
   inside("awakened-winnable", "a late team", share(tally, "boss 1 late").wins, LIMITS.awakenedWins);
+  surelyInside("awakened-winnable", "a middle team", "boss 1 middle", [LIMITS.leastAwakenedMiddleWins, 100]);
   if (awakened >= first) say("awakened-winnable", `a good team beats it ${awakened.toFixed(1)} times in 100, and the first boss ${first.toFixed(1)} times: it should be harder`);
   const strongest = [...rareStep(world, "region-2", 1)].sort((a, b) => share(tally, `skill ${b}`).wins - share(tally, `skill ${a}`).wins).slice(0, LIMITS.strongestNotOnHelpers);
   for (const id of helperRares(world, world.bosses[0]).flat()) if (strongest.includes(id)) say("helper-rares", `${id} is on a helper, and is one of the ${LIMITS.strongestNotOnHelpers} strongest of its step`);

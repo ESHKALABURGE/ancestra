@@ -33,7 +33,29 @@ What the commands below print is always safe: "pass", "fail" and the names of ru
 npm run season start ~/season-secret
 ```
 
-Everything that stays the same is filled in: the classes, 96 empty places for skills with their level, body part and pictures, the four ultra ones, the 27 maps with their main entrance, and the fixed values of the wild creatures. Fill in the rest and leave those as they are.
+Everything that stays the same is filled in: the classes, 96 empty places for skills with their level, body part and pictures, the four ultra ones, the 27 maps with their main entrance, and the fixed values of the wild creatures. Leave those as they are.
+
+The rest you write as plain text in a folder `plan` inside the secret folder, and this puts it into the files. A file you have not written yet is skipped, so do it after every step:
+
+```bash
+npm run season fill ~/season-secret
+```
+
+Change the plan and not the files, because the next `fill` writes them again. Only the costs and strengths of the six classes stay as they are in the files, so words can change after the tuning: change those numbers in `classes/<class>.json`. A skill that now does something else gets its numbers from the plan, and `npm run season fill ~/season-secret numbers` takes all of them from there. In every file the parts of a line are divided by `|`, and a line that starts with `# ` is a note.
+
+| File in `plan/` | Its lines |
+|---|---|
+| `<class>.txt`, `ultras.txt` | One skill: `crown 1 \| name \| 3 oneEnemy \| effects \| EX \| combo \| description \| EX description \| story \| picture`. The first part is the body part and the level, the third the cost and the target. `ultras.txt` also has `theme \| <one sentence>` |
+| `<region>.txt` | 45 rows of 45 tiles, then `<kind> \| 31,7 \| <label>` for each landmark, and `boss \| 7,20`. Places are counted over the whole region, from 0 |
+| `boss.txt`, `awakened-boss.txt` | `name`, `tile line`, `class`, `style`, `sharpness` and `mana`, each as `name \| <value>`; `picture` for the first boss; its four skills, with the body part they look like in place of the level (`crown cliff-horns`); and two helpers: `helper \| guardian \| <its four skills by name, divided by \|>` |
+| `wild.txt` | For each region: `region-1 \| 0,0 \| emberoth gravorn` for who lives on a map, `region-1 \| emberoth \| 2 hunter` for how common a class is and its style, `region-2 \| rare \| <twelve names, divided by commas>` and `region-2 \| favours \| emberoth` |
+
+- **Effects** are divided by commas: `strike 30`, `sweep 20`, `flurry 12x3`, `heal 25`, `mana 1`, `stun`, `cleanse`, `invisible`, `provoke /2`, and with a strength over so many rounds `shield 20/2`, `recovery`, `burn`, `poison`, `thorns`, `speedUp`, `speedDown`, `empower` and `expose`.
+- **EX** says what changes: `burn` makes its burn a little bigger, `longer shield` gives its shield a round more, and `expose 15/2` adds that.
+- **A combo** is who, what it has, what gets stronger, and by how many percent: `target burn hit 40`. Leave it empty when there is none.
+- Which skill is at home on which map of its class is drawn by `fill`. Only `combinations.json` is written by hand.
+
+This is what the files hold in the end:
 
 | File | What you write |
 |---|---|
@@ -57,7 +79,6 @@ Everything that stays the same is filled in: the classes, 96 empty places for sk
 - **A combo needs a partner:** another skill of the same class, on another body part, that makes it true. Say it in the description with "if", "when", "while", "already" or "from hiding".
 - **A hit on one enemy is always stronger than the plain attack,** which is free and has a strength of 10 (`docs/design/creatures.md` section 4.3).
 - **Words:** no digits and no long dashes. A very plain description ("Shields you.") is often one of today's already, so say how it does it. How long a story may be is in `limits.ts`. Do not write every EX line in the same way ("it is bigger, so it does more"), nor every story.
-- **Keep the plan and the words in one plain file for each class,** and let a small script fill in the JSON. Later you will change words without touching the numbers that step 7 tuned.
 - **The picture follows the skill.** Every skill gets a new card, so never fit a skill to a card of today.
 - **A common or uncommon skill keeps one of today's body parts,** and that is what a creature wears. So the skill has to make sense for it: open `apps/web/public/assets/creatures/<class>/<part>/<artAssetKey>.png` and look. Two ordinary skills of the same class and place may trade. A sheet with the 12 of a class is quicker to look at than 12 files.
 - A rare skill has something new about it, and is not only stronger. Do not change the names of the pictures: they are random on purpose.
@@ -70,17 +91,25 @@ Describe the boss as one whole creature. Both fights show the same picture.
 
 **Step 4. The maps.** Draw each region as one piece of land of 45 by 45 tiles, and then cut it into nine. Then add the safe path, the boss and the landmarks. `docs/design/world.md` section 6 has the rules. These are easy to miss:
 
-- **Both sides of a cut need the same open and closed tiles.** One drawing alone does not give you that: check the rows and columns 14 and 15, and 29 and 30.
-- **Inside each map,** every open tile can be reached from the middle tile, in four directions. So a river or a stream of lava needs a way across on every map it cuts in two.
+- **Give every map one idea of its own** before you draw: a lagoon inside a hook of sand, ledges with the way up at the other end, a lake with an island in it. Give the region one thing that runs through it, like a river. A script that draws round shapes, lines and rings with slightly rough edges, and adds wild growth beside trees, water and lava, is quicker and looks better than typing rows.
+- **Both sides of a cut need the same open and closed tiles.** One drawing alone does not give you that: check the rows and columns 14 and 15, and 29 and 30. Let the script close the open side, and then look for two neighbours with no way left between them.
+- **Inside each map,** every open tile can be reached from the middle tile, in four directions. So a river or a stream of lava needs a way across on every map it cuts in two, and so does a wall. Close small pockets that nobody can reach.
 - **Regions join only in the middle map of the side they share.** All other outer edges are closed.
-- **The safe path** never touches an edge or an entrance. In region 1 the start map has the most of it, then the four maps beside it, then the corners, and every map has some. Region 2 has only loose pieces, and far less than region 1. The locked region has none. The numbers are in `limits.ts`.
+- **The safe path** never lies on the edge of a map, and so not on a side entrance. It may run over the middle tile, and in the start map it begins there. In region 1 the start map has the most of it, then the four maps beside it, then the corners, and every map has some. Region 2 has only loose pieces, and far less than region 1. The locked region has none. The numbers are in `limits.ts`.
 - **The boss** stands in a map of region 2, close to its middle tile but not on it: `"boss": { "tile": { "x": 7, "y": 5 }, "bossRef": "<the id in boss.json>" }`. The awakened one stands on a map of the locked region in the same way, with the id in `awakened-boss.json`.
-- **Landmarks:** how many a map has is in `limits.ts`. Each is `{ "x": 3, "y": 4, "kind": "...", "label": "..." }`. The label is a few words, without numbers. This lists the kinds, and the ground each may stand on:
+- **Landmarks:** how many a map has is in `limits.ts`. Each is `{ "x": 3, "y": 4, "kind": "...", "label": "..." }`. The label is a few words, without numbers. One on rock, trees, deep water or lava looks best right beside an open tile, so a player can walk up to it: a lantern by the road, a dock on the shore. Put them at least three tiles apart, and not two of a kind on one map. This lists the kinds, and the ground each may stand on:
   ```bash
   npm run season landmarks
   ```
 
-Make a picture of each region, with a colour for each tile type, and look at it. A map can pass every rule and still not look like a place.
+Then look at all of it. This draws your maps with the game's own pictures into `maps.html` in the secret folder, and the practice maps into `maps-today.html` to compare with. A pink square is a boss:
+
+```bash
+npm run season look ~/season-secret
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --window-size=1440,4420 --screenshot="$HOME/season-secret/maps.png" "file://$HOME/season-secret/maps.html"
+```
+
+Cut the picture into its three regions before you look, or it is too small. A map can pass every rule and still not look like a place. Ask of each: can I tell which one it is, is there something to walk to, and is there a choice of ways? Count on three or four rounds of drawing and looking.
 
 **Step 5. The wild creatures and the bosses.** Both bosses fit the public limits in `docs/design/battle.md` section 3.5.
 
@@ -118,7 +147,7 @@ When most are close, let the computer do the rest. It changes only the strengths
 npm run season tune ~/season-secret
 ```
 
-Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? Is a shield on one creature not half of its Health? No rule looks for that. If a number ran far away from what you wrote, give the skill another cost, write a sensible number again, and play the fights once more. That is quicker than tuning again.
+Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? Is a shield on one creature not half of its Health? No rule looks for that. Tuning again counts from the numbers you wrote, which it keeps in `tuning.json`, so it never drifts. If a number ran far away from what you wrote, give the skill another cost, write a sensible number again, and play the fights once more. That is quicker than tuning again.
 
 Now choose which rare skills open first. In each region the first six are at most a few wins apart, and the two best ones of the second six of region 2 may not be on a helper, so leave some room there.
 
@@ -136,7 +165,7 @@ Pick from them or make your own, and put them in `combinations.json`. Prefer two
 npm run season bosses ~/season-secret
 ```
 
-`numbers` also says how often a team with each class won (`boss 0 good with <class>`), and how often the boss used each of its own skills in a hundred fights (`boss 0 good uses <id>`). No class should win far more or less than the others. The big move should come about once a fight, and a skill that the boss hardly ever uses should do something else. Then check everything. This takes five to ten minutes, most of it for the two bosses.
+`numbers` also says how often a team with each class won (`boss 0 good with <class>`), and how often the boss used each of its own skills in a hundred fights (`boss 0 good uses <id>`). No class should win far more or less than the others. The awakened boss also meets a middle team (`boss 1 middle`), with one rare part on each creature and half of everything EX. How often it has to win at least is in `limits.ts`: a player who has just reached its level should win now and then. The big move should come about once a fight, and a skill that the boss hardly ever uses should do something else. Then check everything. This takes five to ten minutes, most of it for the two bosses. With `SEASON_CORES=3` in front, any of these commands uses at most three cores, and takes longer.
 
 ```bash
 npm run season check ~/season-secret
@@ -172,7 +201,7 @@ SEASON_FILE=content/season/season-1.sealed.json BOSS_FILE_KEY="$(npx convex env 
 
 ## 4. When a rule fails
 
-Open `notes.json` in the secret folder. `toRepair` says what is wrong and where. After a check with fights, `numbers` holds how often everything won, also when it passed.
+Open `notes.json` in the secret folder. `toRepair` says what is wrong and where. After a check with fights, `numbers` holds how often everything won, also when it passed. They stay there until the next fights, so after a change they may be old.
 
 | Rule | What usually helps |
 |---|---|
@@ -187,7 +216,7 @@ Open `notes.json` in the secret folder. `toRepair` says what is wrong and where.
 | `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
 | `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
 | `file-boss`, after tuning | A boss's own skill may never have a bigger number than any skill of a player, and tuning can make those smaller. Make the boss's number smaller too |
-| `boss-winnable`, `awakened-winnable` | Play only the bosses (step 9). First the boss's sharpness, then the strength of its own skills, always inside the public limits. Two points on a hit that reaches the whole team move the result by about ten wins. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
+| `boss-winnable`, `awakened-winnable` | Play only the bosses (step 9). If only the middle team wins too seldom, the boss leans on something that only EX or a second rare part answers: make that one skill weaker, and look at the late team again. First the boss's sharpness, then the strength of its own skills, always inside the public limits. Two points on a hit that reaches the whole team move the result by about ten wins. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
 | `skill-strength`, for a skill that only stuns, hides or cleanses | Tuning cannot help, because there is no number. Make its other effect smaller, or give it another one |
 | `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
 | `strongest-team` | Look at the skills the strongest teams share, and weaken the one that carries them |

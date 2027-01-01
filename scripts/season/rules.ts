@@ -68,7 +68,7 @@ export const RULES = {
   "first-rares": "The six rare skills that open first in a region are about equally strong, and better than ordinary ones.",
   "starters": "The game can be played with a first creature of any class.",
   "boss-winnable": "A good team beats the boss about one time in three.",
-  "awakened-winnable": "The awakened boss is harder than the first one, and a late team can still beat it.",
+  "awakened-winnable": "The awakened boss is harder than the first one, a late team can still beat it, and a middle team wins now and then.",
   "helper-rares": "No helper of the first boss carries one of the two strongest rare skills of its step.",
   "hidden-combinations": "There are a few hidden combinations, and they are strong but not too strong.",
   "strongest-team": "No team the computer tried wins almost always.",
