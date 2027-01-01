@@ -2,6 +2,43 @@
 
 Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand.
 
+## 2.0: Season 1
+
+1 January 2027
+
+### New
+
+- **A world nobody knows.** Everyone starts fresh. Every skill, map, wild creature and boss is new, and nobody has seen them.
+- **Every map has its own creatures.** Two classes live on each map, with skills of their own. The world map shows which.
+- **Fights run in rounds.** Everyone acts, then the round ends. Burns, healing and effects all count down at that moment.
+- **Four parts, four skills.** Creatures have a crown, arms, mantle and tail. Every skill matters more.
+- **Tap your glasses of water.** Tap a glass on the Tasks screen each time you drink one. The 8th logs itself. Same on phone and laptop.
+- **Gold parts.** A creature has up to 2 rare parts. In breeding you choose which parts can hatch rare.
+- **Put your face on it.** Press the round letter on your Profile and choose a photo. It shows wherever your name does.
+- **See how far everyone is.** A Progress page for you and for the family: XP by week, levels side by side, and everyone's skill tree.
+- **The boss can wake up.** Beat it once more, deeper in the world, and breed for a skill nobody has seen. Opens at total level 65.
+- **When it was taken.** Open a photo in the Feed and see when it was taken. The place is never read or sent.
+
+### Better
+
+- **New paintings.** Your real-life skills are painted anew, and water and wind creatures now have their own colours.
+- **Energy lasts two days.** What you earn today is still there tomorrow. The top of the screen shows what expires and when.
+- **Hills and intervals sooner.** Hill runs and intervals open at Running level 10 instead of 25.
+- **Less to read, more to see.** Pages say less. How to play now holds the rules, and has a page on how to read a card.
+- **A bigger map on your phone.** The map fills the screen and follows you.
+- **Calmer fights.** Four cards with more art, small Attack and Rest buttons, and bigger creatures that stand in neat lines.
+- **Know who you are up against.** In a PvP draft you see every creature the other player can pick, with its stats and skills.
+- **Stay signed in.** Visit at least once in 90 days and you stay signed in, for up to 180 days.
+
+### Balance
+
+- **Sudden death after round 10.** From round 11 everyone loses Health when a round ends: 5%, then 10%, then 15%. No endless fights.
+
+### Fixed
+
+- **Music stays in the game.** Leave the game or lock your phone, and the sound stops. Come back, and it goes on.
+- **Old battles stay in the past.** The end of a fight or a match is told once, and not again when you sign in somewhere else.
+
 ## 1.2: Feed the egg
 
 29 December 2026

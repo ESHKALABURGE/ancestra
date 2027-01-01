@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { AddPhoto } from "../photo/EntryPhoto";
-import { Button, Chevron, Loading, PixelIcon } from "../ui-kit";
+import { Button, Chevron, Loading, PixelIcon, picture } from "../ui-kit";
 import { OPENED_TODAY } from "../../../../packages/game-rules/src/taskLimits.ts";
 import { cx } from "../ui-kit/cx";
 import { CorePixelIcon } from "./coreScreenStyles";
@@ -115,40 +115,16 @@ function Plate({ item, picked, week, onPress }: PlateProps) {
   );
 }
 
-/** The colours of every glass in a row, once. */
-const GlassPaint = () => (
-  <svg className="anc-tk-paint" aria-hidden="true">
-    <defs>
-      <linearGradient id="anc-glass-water" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#8FDCEB" />
-        <stop offset="0.45" stopColor="#3C93B8" />
-        <stop offset="1" stopColor="#1A4E74" />
-      </linearGradient>
-      <linearGradient id="anc-glass-gold" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#8A5A1C" />
-        <stop offset="0.3" stopColor="#FFE9A0" />
-        <stop offset="0.6" stopColor="#E3A02C" />
-        <stop offset="1" stopColor="#7A4A10" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
-
-/** A small glass with a rim and a foot of gold, full or empty. */
+/** A painted Daylight Shrine glass with a gilded rim and foot, full or empty. */
 const Glass = ({ full }: { full: boolean }) => (
-  <svg viewBox="0 0 30 38" aria-hidden="true">
-    <path className="anc-glass__body" d="M4 5 6.6 33Q6.9 36 9.6 36H20.4Q23.1 36 23.4 33L26 5Z" />
-    {full && (
-      <>
-        <path d="M5 11.5 6.9 32.6Q7 34.4 9.6 34.4H20.4Q23 34.4 23.1 32.6L25 11.5Z" fill="url(#anc-glass-water)" />
-        <ellipse cx="15" cy="11.5" rx="10" ry="2" fill="#C9F2F7" />
-      </>
-    )}
-    <path d="M7.6 13 9 30" stroke="#FFF" strokeWidth="1.8" strokeLinecap="round" opacity={full ? 0.6 : 0.3} />
-    <path d="M6.6 32.4 6.7 33.4Q7 36 9.6 36H20.4Q23 36 23.3 33.4L23.4 32.4Q15 34.6 6.6 32.4Z" fill="url(#anc-glass-gold)" />
-    <ellipse className="anc-glass__rim" cx="15" cy="5" rx="11" ry="2.6" />
-    <path className="anc-glass__line" d="M4 5 6.6 33Q6.9 36 9.6 36H20.4Q23.1 36 23.4 33L26 5" />
-  </svg>
+  <img
+    className="anc-glass"
+    src={picture(full ? "/assets/ui/water-glass-full.png" : "/assets/ui/water-glass-empty.png")}
+    alt=""
+    width={30}
+    height={38}
+    aria-hidden="true"
+  />
 );
 
 interface CountPlateProps {
@@ -184,7 +160,6 @@ function CountPlate({ item, onTap }: CountPlateProps) {
         </small>
       </span>
       <span className="anc-tk-row">
-        <GlassPaint />
         {full > 1 && (
           <span key="before" style={{ flexGrow: full - 1 }}>
             {row(0, full - 1)}
