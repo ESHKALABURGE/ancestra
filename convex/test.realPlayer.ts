@@ -33,7 +33,7 @@ export function chosenMove(battle: Battle, rules: BattleRules, thinkingAhead = f
 const mind = seededRandom(1);
 
 /** How good a creature looks in the collection: its stats, and what its four skills say they do. */
-function strengthOf({ stats, parts }: Mine): number {
+export function strengthOf({ stats, parts }: Mine): number {
   const skills = parts.reduce(
     (sum, { skill }) =>
       sum +
@@ -119,12 +119,12 @@ export async function realPlayer(t: Game, clock: Clock, { name, classId, inviteC
    * Ticks everything in their real-life skills that can be ticked today, the biggest of each activity: a very good day.
    * With `upTo` they stop as soon as they have that total level.
    */
-  async function tickToday(upTo = Infinity): Promise<number> {
+  async function tickToday(upTo = Infinity, skills = practises): Promise<number> {
     let ticked = 0;
     for (;;) {
       const { tasks } = (await person.query(api.tasks.list, {}))!;
       const open = tasks
-        .filter(({ done, whyNot, tickedInstead, lifeSkillId }) => !done && !whyNot && !tickedInstead && practises.includes(lifeSkillId))
+        .filter(({ done, whyNot, tickedInstead, lifeSkillId }) => !done && !whyNot && !tickedInstead && skills.includes(lifeSkillId))
         .sort((a, b) => b.xp - a.xp);
       // One of each activity: a smaller one of the same activity is refused once a bigger one is ticked.
       const biggest = open.filter((task, at) => open.findIndex((one) => one.lifeSkillId === task.lifeSkillId && one.activity === task.activity && one.rhythm === task.rhythm) === at);

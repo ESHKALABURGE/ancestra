@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { sessionIdentity } from "@convex-dev/auth/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
+import { BODY_PARTS, type BodyPart, type Creature, type CreatureSkill, type LifeSkillId } from "../packages/contracts/src/index.ts";
 import { breedOffspring, rareOfferChance, STARTING_INHERITANCE_SETTINGS, type Genes, type Parent } from "../packages/game-rules/src/breeding/inheritance.ts";
 import { MOST_RARE_PARTS, MOST_ULTRA_PARTS, ULTRA_CLASS_ID } from "../packages/game-rules/src/creature/rare-parts.ts";
 import { STARTING_DISCOVERY_SETTINGS, whatIsKnown } from "../packages/game-rules/src/discovery/discovery.ts";
@@ -16,7 +16,7 @@ import { BOSS_ENCOUNTERS } from "./bossEncounters";
 import { battleInMatch, MATCH_RULES } from "./matches";
 import { bossPictureFor, partLook, pictureLinks, skillLook } from "./pictures";
 import { newKey, seal, type SealedFile } from "./sealedFile.ts";
-import { chosenMove, MOST_TURNS, realPlayer, type Clock, type RealPlayer } from "./test.realPlayer";
+import { chosenMove, strengthOf, MOST_TURNS, realPlayer, type Clock, type RealPlayer } from "./test.realPlayer";
 import { NO_PICTURE, pictureAt, picturesFor, SERVER, SITE, theSite } from "./test.screenPictures";
 import { emptyGame, PASSWORD, signUp } from "./test.setup";
 import { gameClasses, openWorld, sealedBosses, skillById, skillList, startPosition, ultraClass } from "./theWorld";
@@ -31,9 +31,11 @@ import { UNLOCKS } from "./unlocks";
 // same every time (DICE=2 gives others). The one egg with a rare skill gets dice that are looked for (`luckyDice`),
 // because its chance is 6 in 100.
 //
-// It plays the practice world and a stand-in of a sealed one. The secret session plays the real sealed file with it:
+// It plays a stand-in of a sealed world, because that is how a season runs. WORLDS=all plays the practice world as well,
+// and WEEKS=13 only ticks tasks for that many weeks and says on which day each level was reached. Both take longer.
+// The secret session plays the real sealed file with it:
 //   SEASON_FILE=content/season/<name>.sealed.json BOSS_FILE_KEY=... npx vitest run convex/seasonPlaythrough.test.ts
-// A FAILURE NEVER SHOWS ANYTHING OF THAT WORLD: `quietly` gives only the step. For the other two, SHOW_WHY=yes shows the
+// A FAILURE NEVER SHOWS ANYTHING OF THAT WORLD: `quietly` gives only the step. For the other worlds, SHOW_WHY=yes shows the
 // reason as well. With SEASON_FILE it does nothing.
 
 vi.setConfig({ testTimeout: 600_000 });
@@ -119,14 +121,13 @@ async function storePictures(t: Game) {
   }
 }
 
-const WORLDS: [string, () => Promise<SealedFile | null>][] = realFile
-  ? [["the sealed world", async () => JSON.parse(readFileSync(realFile, "utf8")) as SealedFile]]
-  : [
-      ["the practice world", async () => null],
-      ["a stand-in of a sealed world", () => seal(makeCandidate(), standInKey)],
-    ];
+type WorldToPlay = [string, () => Promise<SealedFile | null>];
+const PRACTICE: WorldToPlay = ["the practice world", async () => null];
+const STAND_IN: WorldToPlay = ["a stand-in of a sealed world", () => seal(makeCandidate(), standInKey)];
+const BOTH = [PRACTICE, STAND_IN];
+const WORLDS: WorldToPlay[] = realFile ? [["the sealed world", async () => JSON.parse(readFileSync(realFile, "utf8")) as SealedFile]] : BOTH;
 
-test.each(WORLDS)("four players play a whole season in %s", async (world, file) => {
+test.each(realFile || process.env.WORLDS === "all" ? WORLDS : [STAND_IN])("four players play a whole season in %s", async (world, file) => {
   slot.file = await file();
   const sealed = slot.file !== null;
   vi.stubEnv("SEALED_WORLD", sealed ? "on" : "off");
@@ -383,16 +384,29 @@ test.each(WORLDS)("four players play a whole season in %s", async (world, file) 
   let awakenedTries = 0;
   let echoesUsed = 0;
   const ultrasBred: { id: Id<"creatures">; part: BodyPart }[] = [];
+  /** What somebody does between two tries: they collect what has hatched, and breed the two best they may still breed. */
+  const breedTheBest = async () => {
+    const { nests, creatures } = (await tala.person.query(api.breeding.nests, {}))!;
+    for (const { egg } of nests) if (egg && egg.hatchesAt <= Date.now()) await tala.person.mutation(api.breeding.collect, { eggId: egg.id });
+    const best = (await tala.creatures())
+      .filter(({ id, parts }) => !parts.some(isUltra) && creatures.some((one) => one.id === id && one.breedsLeft > 0))
+      .sort((a, b) => strengthOf(b) - strengthOf(a));
+    const [first, second] = best;
+    const pair = second && (await tala.person.query(api.breeding.pair, { firstId: first.id, secondId: second.id }));
+    if (pair?.mayBreed) await startEgg(tala, { firstId: first.id, secondId: second.id });
+  };
   const beatTheAwakenedOne = async () => {
     for (let losses = 0; ; losses += 1) {
       must(losses < MOST_BOSS_TRIES, "The awakened boss cannot be beaten.");
       if (losses > 0 && losses % 3 === 0) must(await tala.hunt(3, MOST_DAYS_TO_A_TEAM), "They caught nothing for days.");
+      if (losses > 0) await breedTheBest();
       await clock.sleep();
       await tala.chooseTeam(losses % 3);
       awakenedTries += 1;
       const ended = await tala.fightBoss(isLockedOne);
       // One try a day, won or lost.
       if (ended === "win") await tala.capture();
+      if (ended !== "win" && losses > 0) continue;
       const back = await tala.goTo(({ region }, _, boss) => boss && isLockedOne(region));
       const offer = back && (await tala.walkTo((await tala.here()).boss!, await tala.here()))?.bossOffer;
       if (offer) must(offer.opensAgainAt !== undefined && (await refusal(tala.person.mutation(api.bossTile.fight, {}))) !== null, "There is a second try on one day.");
@@ -715,4 +729,46 @@ test.each(WORLDS)("every card, body part and boss of %s has a picture", async (_
       }
     }
   });
+});
+
+/** On which weekdays somebody does something for a skill in an average week (docs/design/economy.md section 3). */
+const AVERAGE_WEEK: Record<LifeSkillId, number[]> = { running: [1, 3, 6], tennis: [2, 4, 6], golf: [3, 6, 0], survival: [0, 1, 2, 3, 4, 5, 6], cooking: [0, 2, 4, 5], strength: [1, 3, 5] };
+
+// A season of real life, ticked one by one through the real functions, without any walking or fighting. On its days a
+// skill is ticked as far as it goes that day, so somebody who does less is slower than this.
+test.runIf(process.env.WEEKS)("weeks of real life, and the day each level was reached", async () => {
+  slot.file = null;
+  vi.stubEnv("SEALED_WORLD", "off");
+  const t = emptyGame();
+  const wait = async (time: number) => void vi.advanceTimersByTime(time);
+  const clock: Clock = { wait: (seconds) => wait(seconds * SECOND), sleep: () => wait(DAY) };
+  const levels = [...new Set(Object.values(UNLOCKS).map(({ level }) => level))].sort((a, b) => a - b);
+  const classId = (await t.query(api.players.starterChoices, {}))[0].id;
+  const habits: [string, LifeSkillId[], number][] = [
+    ["six skills, always", ["running", "tennis", "golf", "survival", "cooking", "strength"], 1],
+    ["three skills, 4 days in 5", ["running", "survival", "strength"], 0.8],
+    ["two skills, 4 days in 5", ["running", "survival"], 0.8],
+    ["two skills, 3 days in 5", ["running", "survival"], 0.6],
+    ["one skill, always", ["survival"], 1],
+    ["one skill, 4 days in 5", ["strength"], 0.8],
+  ];
+  const dice = seededRandom(DICE);
+  const people = [];
+  for (const [habit, practises, often] of habits) people.push({ habit, often, practises, reached: new Map<number, number>(), earned: 0, player: await realPlayer(t, clock, { name: `p${people.length}`, classId, inviteCode: CODE, practises }) });
+  for (let day = 1; day <= 7 * Number(process.env.WEEKS); day += 1) {
+    const weekday = new Date(Date.now() + 5 * 60 * MINUTE).getUTCDay();
+    for (const one of people) {
+      if (dice() >= one.often) continue;
+      const before = (await one.player.me()).energy;
+      await one.player.tickToday(Infinity, one.practises.filter((skill) => AVERAGE_WEEK[skill].includes(weekday)));
+      const now = await one.player.me();
+      one.earned += now.energy - before;
+      for (const level of levels) if (now.totalLevel >= level && !one.reached.has(level)) one.reached.set(level, day);
+    }
+    await clock.sleep();
+  }
+  for (const { habit, reached, earned, player } of people) {
+    console.info(`${habit}: ${levels.map((level) => `level ${level} on day ${reached.get(level) ?? "-"}`).join(", ")}. In the end level ${(await player.me()).totalLevel}, and ${Math.round(earned / 7 / Number(process.env.WEEKS))} energy a day.`);
+  }
+  expect([...people[0].reached.keys()]).toEqual(levels);
 });
