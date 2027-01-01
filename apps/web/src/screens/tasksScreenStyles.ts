@@ -220,7 +220,7 @@ export const tasksScreenCss = `
 .anc-road__line li { position: absolute; top: 50%; display: grid; justify-items: center; transform: translate(-50%, -26px); white-space: nowrap; font-weight: 700; }
 .anc-road__line li b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(#D8C7A2, #A58A5C); box-shadow: 0 0 0 2px #2A180C, 0 3px 5px rgba(0, 0, 0, 0.6); color: var(--anc-rim); font: 800 1.12rem/1 var(--anc-font-heading); }
 .anc-road__line li[data-reached] b { background: var(--anc-gold); }
-.anc-road__line li span:not(.anc-sr-only) { margin-top: 4px; font-size: 0.94rem; line-height: 1.2; }
+.anc-road__line li span:not(.anc-sr-only) { max-width: 104px; margin-top: 4px; font-size: 0.94rem; line-height: 1.15; text-align: center; white-space: normal; }
 /* A narrow laptop or a tablet has no room for every name, so only the next stop says what it is. */
 @media (max-width: 1339px) {
   .anc-road__line li { transform: translate(-50%, -20px); }
