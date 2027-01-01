@@ -1077,12 +1077,16 @@ test("parseEventCastBeats wires each cast beat to its generic battle effectType 
   ]);
 });
 
-test("fighters keep their size next to each other: each class by its story, and the boss larger, standing on their feet", () => {
-  for (const [who, scale] of Object.entries({ gravorn: 1.24, briaroth: 1.18, emberoth: 1.15, noctharn: 0.98, thalune: 0.92, zephyrn: 0.85, wanderyn: 0.82 })) {
+test("fighters are about as tall as each other, so nobody is tiny, and the boss is larger, standing on their feet", () => {
+  for (const [who, scale] of Object.entries({ gravorn: 1.04, briaroth: 1.15, emberoth: 1.08, noctharn: 1.05, thalune: 1.08, zephyrn: 1.2, wanderyn: 1.2 })) {
     expect(fightScreenCss).toContain(`.anc-b-figure--${who} { --anc-class-scale: ${scale}; }`);
   }
-  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.35;");
-  expect(cssRule(".anc-b-figure")).toContain("--scale: calc(var(--anc-class-scale, 1) * var(--anc-boss-scale, 1));");
+  expect(fightScreenCss).toContain(".anc-b-figure--boss { --anc-class-scale: 1; --anc-boss-scale: 1.25;");
+  // A tall crown stays under the bars.
+  expect(cssRule(".anc-b-figure")).toContain("--scale: calc(min(var(--anc-class-scale, 1), 1 / max(0.5, var(--anc-reach, 1))) * var(--anc-boss-scale, 1));");
+  // Both sides are one diagonal that mirrors the other.
+  expect(cssRule(".anc-b-figure--player")).toContain("left: var(--in);");
+  expect(cssRule(".anc-b-figure--wild")).toContain("right: var(--in);");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform: scale(var(--fit, 1));");
   expect(cssRule(".anc-b-figure__sprite")).toContain("transform-origin: center bottom;");
 });

@@ -474,21 +474,21 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     // The two buttons look small, and can be pressed a little outside their edge.
     const tall = Number(/height: (\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button"))![1]);
-    const around = Number(/inset: -(\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button::after"))![1]);
-    expect(tall + 2 * around).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+    const [, above, aside] = /inset: -(\d+)px -(\d+)px/.exec(rule(phoneCss, ".anc-b-act.anc-button::after"))!.map(Number);
+    expect(tall + 2 * above!).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
     // Not so far that a press on one lands on the other.
-    for (const css of [phoneCss, shortPhoneCss]) expect(Number(/[; ]gap: (\d+)px/.exec(rule(css, ".anc-b-acts"))![1])).toBeGreaterThanOrEqual(2 * around);
+    expect(Number(/[; ]gap: (\d+)px/.exec(rule(phoneCss, ".anc-b-acts"))![1])).toBeGreaterThanOrEqual(2 * aside!);
     expect(rule(phoneCss, ".anc-b-deck")).not.toContain("overflow");
     // On a phone a move is its picture and its name. The words are above the hand, in a place that keeps its height.
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 102px");
-    // Nothing of them is cut off, also where a name or the words take one line more.
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
-    // The smallest phones get smaller pictures instead of a scrolling page.
-    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 68px");
+    // One thin line over the cards, and nothing else: the height is for the cards, and grows with the phone.
+    expect(rule(phoneCss, ".anc-b-whose")).toContain("height: 36px");
+    expect(rule(phoneCss, ".anc-b-shell")).toMatch(/--card-tall: clamp\(84px, .*dvh.*, 160px\)/);
+    expect(rule(phoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: var(--card-tall)");
+    // What a picked skill does comes up over the stage, and a press goes through it.
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say--picked")).toContain("pointer-events: none");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {

@@ -608,6 +608,10 @@ export function Hand({
       aria-hidden={over || undefined}
       data-command-dock={actor.id}
     >
+      {/* On a phone: whose turn it is, on one line with the two small buttons. The words below say it to those who listen. */}
+      <span className="anc-b-whose" aria-hidden="true">
+        {over ? "" : waitingFor !== undefined ? `Waiting for ${waitingFor}` : soon ? `${shortName(actor)} is next` : `${shortName(actor)}'s turn`}
+      </span>
       {reading ? (
         <div className="anc-b-say anc-b-say--picked" role="status">
           <h2>{reading.card.name}</h2>{" "}
