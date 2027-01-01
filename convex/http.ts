@@ -28,9 +28,11 @@ http.route({
     }
     // The site answers a file it does not have with its front page, so what comes back is checked.
     if (!picture?.type.startsWith("image/")) return notFound();
-    // Nothing about where it came from is passed on. The player's own browser may keep it for an hour.
+    // Nothing about where it came from is passed on. The player's own browser may keep it for an hour, and a stand-in
+    // for a minute, because the real one can come at any time.
+    const seconds = "standIn" in found && found.standIn ? 60 : 3600;
     return new Response(picture, {
-      headers: { "Content-Type": picture.type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" },
+      headers: { "Content-Type": picture.type, "Cache-Control": `private, max-age=${seconds}`, "X-Content-Type-Options": "nosniff" },
     });
   }),
 });

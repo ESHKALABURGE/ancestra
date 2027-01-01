@@ -345,8 +345,11 @@ export interface CreaturePartSpec {
   whole?: string;
 }
 
-/** The creature in one picture, as its parts. `name` is a file in public/assets/bosses. */
-export const drawnWhole = (classId: string, name: string): CreaturePartSpec[] => [{ skillId: name, classId, part: "crown", whole: `/assets/bosses/${name}.png` }];
+/** Where the picture of a boss is. The server sends a link to it, or the name of a file in public/assets/bosses. */
+export const bossPictureSrc = (sent: string): string => (/^https?:\/\//.test(sent) ? sent : `/assets/bosses/${sent}.png`);
+
+/** The creature in one picture, as its parts. `sent` is a boss's picture as the server sends it. */
+export const drawnWhole = (classId: string, sent: string): CreaturePartSpec[] => [{ skillId: "whole", classId, part: "crown", whole: bossPictureSrc(sent) }];
 
 export const wholePicture = (parts: readonly CreaturePartSpec[]): string | null => parts.find(({ whole }) => whole)?.whole ?? null;
 

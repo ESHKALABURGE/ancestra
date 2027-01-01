@@ -172,10 +172,13 @@ export function tableOnMap(table: EncounterTable, place: MapPlace): EncounterTab
 
 /**
  * The table for a player who has reached `open` of the `steps` in which its rare skills open (world.md 6.2): it keeps
- * the rare skills of those steps. A skill of a later step is an ordinary one of the same class and part until then.
+ * the rare skills of those steps, and no map hides another one. A skill of a later step is an ordinary one of the same
+ * class and part until then.
  */
 export function withRareSteps(table: EncounterTable, open: number, steps: number): EncounterTable {
-  return { ...table, rareSkillIds: table.rareSkillIds.slice(0, Math.ceil((table.rareSkillIds.length * open) / steps)) };
+  const rareSkillIds = table.rareSkillIds.slice(0, Math.ceil((table.rareSkillIds.length * open) / steps));
+  const homes = table.homes?.map((home) => ({ ...home, rareSkillIds: home.rareSkillIds.filter((id) => rareSkillIds.includes(id)) }));
+  return { ...table, rareSkillIds, ...(homes && { homes }) };
 }
 
 /** Who lives on this map. Undefined where the table does not say. */

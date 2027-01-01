@@ -37,17 +37,22 @@ The same code runs two worlds (`docs/design/season-seed.md` section 4). The **pr
 |---|---|
 | `SEALED_WORLD` | `on` runs the sealed world. `off`, or nothing, runs the practice world. Anything else stops the server, so a typing mistake never starts the wrong world |
 | `BOSS_FILE_KEY` | Opens every sealed file. Picture links are made with it too |
-| `SITE_ADDRESS` | Only for the practice world: the address of the site, such as `https://example.com`, where the pictures of its body parts are. It needs `BOSS_FILE_KEY` as well. Without both, an undiscovered part is drawn as an ordinary part of its class |
+| `SITE_ADDRESS` | The address of the site, such as `https://example.com`. The practice world reads the pictures of its body parts there, and needs `BOSS_FILE_KEY` as well: without both, an undiscovered part is drawn as an ordinary part of its class. A sealed world takes the stand-ins for missing pictures from there |
 
-1. **Write the readable file** outside this folder: `{ "classes": [], "regions": [], "encounterTables": [], "bosses": [] }`. Each list holds what the practice world has in a file of its own. Every boss has the `bossRef` of its map as its `id`. Two things are new on a skill (`packages/contracts/src/creatures.ts`):
-   - an ordinary skill has `artAssetKey`, the practice picture it uses. It may not be the skill's own id;
-   - a rare skill has `rarePictures`, a name for each of its pictures: `card`, `part`, and for arms also `left` and `right`. The names say nothing about the skill, such as `p017`.
+For a real season, one secret AI session makes the world, checks it and seals it with `npm run season` ([docs/process/season-session.md](../docs/process/season-session.md)). It takes the place of steps 1 and 2 below, which seal a world made in another way.
+
+1. **Write the readable file** outside this folder: `{ "classes": [], "ultras": {}, "regions": [], "encounterTables": [], "bosses": [] }`. Each list holds what the practice world has in a file of its own. Every boss has the `bossRef` of its map as its `id`. Two things are new on a skill (`packages/contracts/src/creatures.ts`):
+   - every skill has `rarePictures`, with a name for its secret card: `card`. The names say nothing about the skill, such as `p017`;
+   - a rare or ultra skill also has names for its body part there: `part`, and for arms `left` and `right`;
+   - an ordinary skill, and a skill of a boss's own, has `artAssetKey` instead, the practice body part it uses. It may not be the skill's own id.
+
+   A boss may have a secret picture of its own, under the name in its `picture`.
 2. **Seal it** with the key of the server it is for ("Sealed boss files", below). For the live one, write `BOSS_FILE_KEY --prod` inside the brackets here, and add `--prod` to every command in steps 4 and 5. The tool checks the file first. If something is wrong it says only which part, such as "regions".
    ```bash
    BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npm run boss seal-world ~/season.json content/season/season-1.sealed.json
    ```
 3. **Delete the readable file**, and put the sealed one in `convex/sealedWorldFile.ts`.
-4. **Upload the rare pictures** to the private file storage of that deployment. For each one, ask for an address, send the picture to it, and keep it under its name. The daily backup has to include stored files.
+4. **Upload the secret pictures** to the private file storage of that deployment. For each one, ask for an address, send the picture to it, and keep it under its name. The daily backup has to include stored files. `pictures:check` says how many are still missing. Until a picture is there, players see a stand-in, so the world can be opened before the last one is ready, and a picture can be added at any time.
    ```bash
    npx convex run pictures:uploadAddress
    npx convex run pictures:keep '{"name": "p017", "storageId": "<what the upload answered>"}'

@@ -52,7 +52,7 @@ import {
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
-import { pictureLinks, skillLook, skillsOn, type PartLook, type PictureLinks } from "./pictures";
+import { bossPictureFor, pictureLinks, skillLook, skillsOn, type PartLook, type PictureLinks } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { teamOf } from "./team";
@@ -627,7 +627,7 @@ export type BattleView =
       kind: Fight["kind"];
       /** In a boss fight, the id of the wild creature that is the boss: one of `creatures`. Left out for a wild fight. */
       bossId?: string;
-      /** The file name of the boss's own picture, when it has one (`BossEncounter.picture`). */
+      /** The boss's own picture, when it has one: a file name, or a link in a sealed world (`bossPictureFor`). */
       bossPicture?: string;
       /** True when it is the awakened boss: it is drawn with a glow of its own. */
       bossAwakened?: true;
@@ -763,6 +763,7 @@ export const view = query({
     if (saved.bossId !== undefined && bossName !== undefined) names.set(saved.bossId as Id<"creatures">, bossName);
     const skills = battle.fighters.flatMap((fighter) => fighter.skills);
     const links = await pictureLinks(player, skills, known, { kind: "fight", id: fight._id });
+    const bossPicture = await bossPictureFor(player, boss, fight._id);
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
     // over even though nobody won the battle.
     const going = fight.outcome === undefined && battle.winner === null && battle.actorId !== null;
@@ -775,7 +776,7 @@ export const view = query({
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      ...(boss?.picture ? { bossPicture: boss.picture } : {}),
+      ...(bossPicture ? { bossPicture } : {}),
       ...(boss?.awakened ? { bossAwakened: true as const, ...(fight.outcome?.result === "win" && { echoWon: true as const }) } : {}),
       creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
