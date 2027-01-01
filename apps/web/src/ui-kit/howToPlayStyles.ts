@@ -76,7 +76,8 @@ export const howToPlayCss = `
 .anc-guide { box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 22px; max-width: 820px; max-height: calc(100dvh - 20px); padding: 26px 34px 28px; }
 .anc-guide__tabs > button { min-height: var(--anc-tap); }
 /* the tabs next to each other, also on a phone */
-@media (max-width: 480px) { .anc-guide .anc-guide__tabs { grid-auto-columns: auto; gap: 6px; } .anc-guide .anc-guide__tabs > button { padding-inline: 9px; font-size: 0.82rem; white-space: nowrap; } }
+@media (max-width: 480px) { .anc-guide .anc-guide__tabs { grid-auto-columns: auto; gap: 5px; } .anc-guide .anc-guide__tabs > button { padding-inline: 7px; font-size: 0.8rem; white-space: nowrap; } }
+@media (max-width: 379px) { .anc-guide .anc-guide__tabs { gap: 3px; } .anc-guide .anc-guide__tabs > button { padding-inline: 5px; font-size: 0.72rem; } }
 .anc-guide__panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .anc-guide__tips { display: grid; margin: 0; padding: 0; list-style: none; }
 .anc-guide__tips li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 92px; padding: 14px 4px; }
