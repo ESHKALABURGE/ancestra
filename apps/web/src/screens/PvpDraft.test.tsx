@@ -134,7 +134,7 @@ test("a draft the other player forfeited says who, why, and that you took the wa
   const said = words(draftForfeited([{ playerId: BEA.playerId, reason: "left" }], ADA));
   expect(said).toContain("The draft against Bea was forfeited");
   expect(said).toContain("Bea left the draft. That is a forfeit, so you won.");
-  expect(said).toContain("You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.");
+  expect(said).toContain("You took both wagers, 10 energy from each player. It is gone at your next daily reset.");
   expect(said).toContain("The match was not played. It still counts on both records.");
 });
 

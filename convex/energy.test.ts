@@ -100,3 +100,39 @@ test("a debt charged in the middle of a day is still owed when that day's own ta
   await remove("cooking", "2026-12-28");
   expect(await energy()).toBe(-RUN);
 });
+
+test("energy lasts until the end of the next day, and the player sees how much of it ends", async () => {
+  const { t, tala, tick, spend } = await start();
+  const now = async () => {
+    await t.mutation(internal.reset.endFinishedDays, {});
+    const { energy, energyEndsToday } = (await tala.query(api.players.me, {}))!;
+    return [energy, energyEndsToday];
+  };
+  await tick("running");
+  expect(await now()).toEqual([RUN, 0]);
+  at("2026-12-28T12:00:00");
+  expect(await now()).toEqual([RUN, RUN]);
+  await tick("cooking");
+  await spend(10); // from yesterday's
+  expect(await now()).toEqual([RUN + COOK - 10, RUN - 10]);
+  at("2026-12-29T12:00:00");
+  expect(await now()).toEqual([COOK, COOK]);
+  at("2026-12-30T12:00:00");
+  expect(await now()).toEqual([0, 0]);
+});
+
+test("a player who was away for two days comes back to nothing", async () => {
+  const { energy, tick } = await start();
+  await tick("running");
+  at("2026-12-29T12:00:00");
+  expect(await energy()).toBe(0);
+});
+
+test("removing yesterday's task also takes what came over from it", async () => {
+  const { energy, tick, spend, remove } = await start();
+  await tick("running");
+  at("2026-12-28T12:00:00");
+  await spend(20);
+  await remove("running", "2026-12-27");
+  expect(await energy()).toBe(-20);
+});

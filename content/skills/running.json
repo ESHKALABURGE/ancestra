@@ -16,7 +16,7 @@
     { "id": "running-race-10km", "lifeSkillId": "running", "activity": "Run", "branch": "Race", "label": "Ran a race of 10 km or more", "rhythm": "daily", "opensAtLevel": 25, "perWeek": 1 },
     { "id": "running-race-15km", "lifeSkillId": "running", "activity": "Run", "branch": "Race", "label": "Ran a race of 15 km or more", "rhythm": "daily", "opensAtLevel": 30, "perWeek": 1 },
     { "id": "running-race-21km", "lifeSkillId": "running", "activity": "Run", "branch": "Race", "label": "Ran a race of 21 km or more", "rhythm": "daily", "opensAtLevel": 40, "perWeek": 1 },
-    { "id": "running-intervals", "lifeSkillId": "running", "activity": "Run", "branch": "Hills or intervals", "label": "Hill runs or intervals, 30 minutes", "rhythm": "daily", "opensAtLevel": 25, "perWeek": 1 },
+    { "id": "running-intervals", "lifeSkillId": "running", "activity": "Run", "branch": "Hills or intervals", "label": "Hill runs or intervals, 30 minutes", "rhythm": "daily", "opensAtLevel": 10, "perWeek": 1 },
     { "id": "running-week-3", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Run on 3 days this week", "rhythm": "weekly", "opensAtLevel": 1, "days": 3 },
     { "id": "running-week-4", "lifeSkillId": "running", "activity": "Weekly goal", "label": "Run on 4 days this week", "rhythm": "weekly", "opensAtLevel": 20, "days": 4 },
     { "id": "running-month-12", "lifeSkillId": "running", "activity": "Monthly goal", "label": "Run on 12 days this month", "rhythm": "monthly", "opensAtLevel": 1, "days": 12 },

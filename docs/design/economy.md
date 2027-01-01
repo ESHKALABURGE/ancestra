@@ -8,10 +8,11 @@
 ## 1. Daily Energy Rule — No Hard Daily Cap (`D-59` — Settles `#12`)
 
 - **No hard daily energy maximum (`MAX_DAILY_ENERGY = null` / uncapped).** Players earn Energy for every real-life daily task they complete without hitting an artificial daily ceiling.
-- Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
+- **Energy lasts until the end of the next day** (`docs/decisions/2027-01-01-energy-lasts-two-days.md`, which replaces use it or lose it in `D-09`). What is left of yesterday's is spent first and ends at the next reset. The header says how much ends and when.
+- **Energy won in a match is as old as yesterday's,** so it ends at the next reset. Otherwise two players could pass it to each other and keep it for ever.
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. There is no welcome gift: earn it (`D-09`).
 - **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
@@ -197,12 +198,12 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Run | Race | 25 | Ran a race of 10 km or more | 550 | 165 | 1 a week |
 | Run | Race | 30 | Ran a race of 15 km or more | 690 | 180 | 1 a week |
 | Run | Race | 40 | Ran a race of 21 km or more | 910 | 200 | 1 a week |
-| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
+| Run | Hills or intervals | 10 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
 
 - A distance can be one run or several on the same day. From 21 km on it is one go.
 - **A long run counts on 2 days a week, and a race and hills or intervals on 1.** Easy runs count every day.
 - **A race** is a run where somebody else set the time and the place. It pays about 20% more XP than the same distance alone.
-- Hills or intervals open at level 25, so nobody starts them too early.
+- Hills or intervals open at level 10 (Justin, 1 January 2027: 25 was too late for people who already train).
 - A treadmill, run and walk in turns, and rolling in a wheelchair all count.
 - Stretching is not a task, and strength exercises belong to Strength.
 

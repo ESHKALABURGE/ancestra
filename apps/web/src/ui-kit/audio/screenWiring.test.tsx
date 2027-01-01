@@ -502,6 +502,7 @@ const SAMPLE_ME: NonNullable<FunctionReturnType<typeof api.players.me>> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 120,
+  energyEndsToday: 0,
   resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 14,
 };

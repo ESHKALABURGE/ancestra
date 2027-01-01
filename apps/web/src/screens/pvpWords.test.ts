@@ -180,7 +180,7 @@ test("a held wager, and the warning beside a button that forfeits, say what is a
 
 test("what happened to the wagers follows who the server says won", () => {
   expect(wagerOutcomeWords(10, "you", "Bea")).toBe(
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
+    "You took both wagers, 10 energy from each player. It is gone at your next daily reset.",
   );
   expect(wagerOutcomeWords(10, "them", "Bea")).toBe("Bea took both wagers, 10 energy from each player.");
   expect(wagerOutcomeWords(10, null, "Bea")).toBe("Each of you got your own 10 energy back.");
@@ -250,7 +250,7 @@ test("a draft forfeited by the other player says who, why, that you won, and tha
   expect(draftForfeitWords(draft, forfeit([{ playerId: BEA.playerId, reason: "left" }], YOU))).toEqual([
     "Bea left the draft.",
     "That is a forfeit, so you won.",
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
+    "You took both wagers, 10 energy from each player. It is gone at your next daily reset.",
   ]);
 });
 
@@ -321,7 +321,7 @@ const ended = (details: Partial<MatchResult>): MatchResult => ({
 test("a match played to the end says who won and what happened to the wagers", () => {
   expect(matchResultWords(match, ended({}))).toEqual([
     "You won. Every one of Bea's creatures was defeated.",
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
+    "You took both wagers, 10 energy from each player. It is gone at your next daily reset.",
   ]);
   expect(matchResultWords(match, ended({ winnerId: BEA.playerId, loserId: YOU, youWon: false }))).toEqual([
     "Bea won. Every one of your creatures was defeated.",

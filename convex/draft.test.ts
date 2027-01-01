@@ -558,10 +558,10 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
   // Either player's screen saves it. Here it is the winner's.
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
 
-  // Luis put in 20 and takes both wagers: 40 back, written down as earned. Tala's 20 stays spent.
+  // Luis put in 20 and takes both wagers: 40 back, which is not written down as earned. Tala's 20 stays spent.
   expect(await energyBook(t)).toEqual({
     tala: { energy: 30, earned: ONE_TASK, spent: 20 },
-    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK, spent: 20 },
     mira: UNTOUCHED,
   });
   // The accepted challenge is ended. The draft is kept as the record of who forfeited.
@@ -584,7 +584,7 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
   expect(await tala.person.mutation(api.draft.leave, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
   await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK, spent: 20 });
   expect(await allDrafts(t)).toEqual([saved]);
 
   // Both are free to challenge again, each other included.
@@ -610,7 +610,7 @@ test("in a later turn it is the player whose pick it is who forfeits, whoever sa
   await expect(pick(luis.person, luis.creatures[1])).rejects.toThrow(RAN_OUT);
   // Here the player who forfeited saves it himself.
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
 
   // The picks that were made stay on the record and stay visible to both.
   expect((await allDrafts(t))[0].picks).toHaveLength(2);
@@ -626,7 +626,7 @@ test("in 1v1 the player who did not pick in time forfeits, and their opponent's 
   vi.setSystemTime(TOO_LATE);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(RAN_OUT);
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
 
   expect(await view(luis.person)).toMatchObject({ state: "forfeited", picksMade: { A: 0, B: 1 }, theirPicks: [], forfeit: { winnerId: tala.id } });
   const text = await sentTo(luis.person);
@@ -645,7 +645,7 @@ test("in 1v1 when neither picks in time both forfeit, and each gets their own wa
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id, luis.id] });
 
   // Each takes the other's 20: both end where they were before the challenge, with the 20 back written as earned.
-  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK, spent: 20 };
   expect(await energyBook(t)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(t)).toEqual([]);
   await mira.person.mutation(api.challenges.send, { playerId: tala.id, size: 1, wager: 0 });
@@ -662,7 +662,7 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
 
   expect(await energyBook(t)).toEqual({
     tala: { energy: 30, earned: ONE_TASK, spent: 20 },
-    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK, spent: 20 },
     mira: UNTOUCHED,
   });
   expect(await allChallenges(t)).toEqual([]);
@@ -677,7 +677,7 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
   expect(await tala.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK, spent: 20 });
 
   // After the forfeit both can send a new challenge.
   await luis.person.mutation(api.challenges.send, { playerId: mira.id, size: 1, wager: 0 });
@@ -694,7 +694,7 @@ test("a player can leave from the moment the challenge is accepted, before anyon
   expect(await allDrafts(t)).toEqual([]);
 
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
   expect(await allChallenges(t)).toEqual([]);
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited", forfeit: { by: [{ reason: "left" }] } }]);
 });
@@ -705,7 +705,7 @@ test("a player who leaves after the other's time ran out does not forfeit: the m
 
   vi.setSystemTime(TOO_LATE);
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ side: "A", reason: "missedPick" }] } }]);
 });
 
@@ -733,11 +733,11 @@ test("a forfeit saved after the winner's daily reset pays the wagers into their 
   const everyone = await players(t);
   const days = await t.run((ctx) => ctx.db.query("playerDays").collect());
   const luisNow = everyone.find((player) => player._id === luis.id)!;
-  // Yesterday's energy is gone, as at any reset. The 40 is today's, written down as earned today.
-  expect(luisNow.energy).toBe(40);
+  // What was left of yesterday's energy is still there. The 40 joins it, so a wager never makes energy last longer.
+  expect(luisNow).toMatchObject({ energy: 70, energyEndsToday: 70 });
   expect(days.filter((day) => day.playerId === luis.id).map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))).toEqual([
     { day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 20 },
-    { day: luisNow.day, energyEarned: 40, energySpent: 0 },
+    { day: luisNow.day, energyEarned: 0, energySpent: 0 },
   ]);
   expect(luisNow.day).toBe("2026-12-28");
   // Tala, who forfeited, gets nothing and has nothing new written down.
@@ -762,7 +762,7 @@ test("a player who releases a creature they picked can no longer bring a full te
   expect(await t.run((ctx) => draftedMatchOf(ctx, luis.id))).toBeNull();
 
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
   expect(await allChallenges(t)).toEqual([]);
   // Luis is still shown the creature she had picked.
   expect(ids((await view(luis.person)).theirPicks)).toEqual([tala.creatures[0]]);
@@ -857,14 +857,14 @@ test("a player whose creatures the game cannot read cannot bring a team, and for
   const t = emptyGame();
   const { tala, luis } = await accepted(t, { size: 3, luisGenes: UNKNOWN_GENES });
   expect(await tala.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ reason: "cannotField" }] } }]);
 
   // When neither can, both forfeit and each gets their own wager back.
   const u = emptyGame();
   const neither = await accepted(u, { size: 3, talaGenes: UNKNOWN_GENES, luisGenes: UNKNOWN_GENES });
   expect(await neither.luis.person.mutation(api.draft.check, {})).toMatchObject({ forfeitedBy: [neither.tala.id, neither.luis.id] });
-  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK, spent: 20 };
   expect(await energyBook(u)).toMatchObject({ tala: back, luis: back });
   expect(await allChallenges(u)).toEqual([]);
 });
@@ -962,14 +962,14 @@ test("a forfeit and a pick at once, and two saves at once, pay the wagers exactl
   // Whichever came first, Tala left: the draft is forfeited and Luis was paid once.
   expect(results[0].status).toBe("fulfilled");
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited" }]);
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
 
   const u = emptyGame();
   const second = await begun(u, { size: 2, playerA: "tala" });
   vi.setSystemTime(TOO_LATE);
   const saves = await Promise.all([second.tala.person.mutation(api.draft.check, {}), second.luis.person.mutation(api.draft.check, {})]);
   expect(saves[0]).toEqual(saves[1]);
-  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
 });
 
 test("a saved draft says when its next pick is due while going, has every pick once complete, and who forfeited once forfeited", () => {

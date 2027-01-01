@@ -656,11 +656,11 @@ test("energy spent or a creature released after the offer stops it being accepte
 test("energy that expired at a reset between the offer and the answer cannot be wagered (2.6)", async () => {
   const t = emptyGame();
   const { tala, luis, luisId } = await threePlayers(t);
-  // Both reset at 03:00. The offer is made half a minute before and answered ten seconds after.
-  vi.setSystemTime(Date.parse("2026-12-28T02:59:30+08:00"));
+  // Both reset at 03:00. The offer is made half a minute before the second reset and answered ten seconds after.
+  vi.setSystemTime(Date.parse("2026-12-29T02:59:30+08:00"));
   const { challengeId } = await send(tala, luisId, 1, 20);
 
-  vi.setSystemTime(Date.parse("2026-12-28T03:00:10+08:00"));
+  vi.setSystemTime(Date.parse("2026-12-29T03:00:10+08:00"));
   await expect(luis.mutation(api.challenges.accept, { challengeId, wager: 20 })).rejects.toThrow("You cannot wager 20 energy. You have 0.");
   await luis.mutation(api.challenges.counter, { challengeId, wager: 0 });
   await tala.mutation(api.challenges.accept, { challengeId, wager: 0 });

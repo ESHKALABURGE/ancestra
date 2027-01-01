@@ -1225,7 +1225,7 @@ test("ordinary challenges stay possible while a tournament runs, and a player wh
 
   // The ordinary match is not one of the tournament's: when it ends the standings do not move.
   await mira.person.mutation(api.draft.leave, {});
-  expect((await energyBook(t)).noel).toEqual({ energy: 60, earned: ONE_TASK + 20, spent: 10 });
+  expect((await energyBook(t)).noel).toEqual({ energy: 60, earned: ONE_TASK, spent: 10 });
   const standing = await current(ines);
   expect(standing.standings.every((row) => row.played === 0 && row.points === 0)).toBe(true);
   expect(standing.fixtures.filter((each) => each.status !== "notStarted").map((each) => each.players.map((player) => player.displayName))).toEqual([["tala", "luis"]]);

@@ -410,11 +410,13 @@ test("two quick presses with energy for one egg make one egg", async () => {
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy: 0 });
 });
 
-test("energy from a day that has ended cannot pay for an egg", async () => {
+test("energy still pays for an egg on the next day, and not on the one after", async () => {
   const t = emptyGame();
   const { person: tala, pair } = await breeder(t, "tala");
 
   vi.setSystemTime(NOON + 24 * HOUR);
+  expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: true });
+  vi.setSystemTime(NOON + 48 * HOUR);
   const refused = `Breeding costs ${COST} energy and you have 0.`;
   expect(await tala.query(api.breeding.pair, pair)).toMatchObject({ mayBreed: false, reason: refused });
   await expect(tala.mutation(api.breeding.start, pair)).rejects.toThrow(refused);

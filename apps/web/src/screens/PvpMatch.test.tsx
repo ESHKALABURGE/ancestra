@@ -182,7 +182,7 @@ test("a match you won by playing it out says so, what happened to the wagers, an
   expect(html).toContain('aria-label="Your match against Bea is over"');
   expect(said).toContain("Victory");
   expect(said).toContain("You won. Every one of Bea's creatures was defeated.");
-  expect(said).toContain("You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.");
+  expect(said).toContain("You took both wagers, 10 energy from each player. It is gone at your next daily reset.");
   expect(said).toContain("Every creature is back at full Health. A PvP match gives no EX and no capture.");
   expect(choices(html)).toEqual([{ label: "Back to the lobby", disabled: false }]);
   expect(said).not.toContain("Choose a move.");

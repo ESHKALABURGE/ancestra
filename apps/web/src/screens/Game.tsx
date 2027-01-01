@@ -114,7 +114,7 @@ export interface GameShellViewProps {
   /** The page of PvP to open on. */
   pvpPage?: PvpPage;
   pvpVisit?: number;
-  me: { energy: number; resetInMs?: number; displayName: string };
+  me: { energy: number; energyEndsToday?: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
   /** Where the player is in the world, for the painting behind the page. */
@@ -201,6 +201,7 @@ export function GameShellView({
       place={place}
       status={{
         energy: me.energy,
+        energyEndsToday: me.energyEndsToday,
         resetInMs: me.resetInMs,
         displayName: me.displayName,
         unreadCount: unreadCount > 0 ? unreadCount : undefined,

@@ -244,7 +244,7 @@ export async function settleHeldWagers(
     // A day of theirs that ended since the challenge was accepted is closed first, so the energy lands today.
     const player = await moveToToday(ctx, saved);
     await ctx.db.patch(player._id, { energy: player.energy + payout[side] });
-    await recordEnergy(ctx, player, { earned: payout[side] });
+    await recordEnergy(ctx, player, { won: payout[side] });
   }
   if (await ctx.db.get(held.challengeId)) await ctx.db.delete(held.challengeId);
 }

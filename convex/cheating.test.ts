@@ -539,8 +539,8 @@ describe("made-up XP or energy", () => {
     await expectRefused(t, () => tick("running-5km", "2026-12-27"), "on the day you did it");
     await tick("running-5km");
     expect(await entries()).toEqual([entry("2026-12-27", "running-1km"), entry("2026-12-28", "running-5km")]);
-    // Yesterday's energy is gone, and only today's tick paid new energy.
-    expect((await t.run((ctx) => ctx.db.get(tala.id)))!.energy).toBe(findTask("running-5km")!.energy);
+    // Yesterday's energy lasts today, and today's tick paid its own in full.
+    expect((await t.run((ctx) => ctx.db.get(tala.id)))!.energy).toBe(findTask("running-1km")!.energy + findTask("running-5km")!.energy);
   });
 
   test("changing a tick cannot clear energy that is owed, shake off an objection or open a closed region", async () => {

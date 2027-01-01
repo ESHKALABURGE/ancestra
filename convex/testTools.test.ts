@@ -125,14 +125,15 @@ test("ending the day opens a boss that was fought again, and until then it stays
   await tala.mutation(api.bossTile.fight, {});
 });
 
-test("ending the day clears energy, opens the daily tasks again and leaves the day as it was", async () => {
+test("ending the day makes energy a day older, opens the daily tasks again and leaves the day as it was", async () => {
   const { t, tala } = await game();
   const tick = () => tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   const entryId = await tick();
   await expect(tick()).rejects.toThrow();
   const { day } = await playerCalled(t, "tala");
   await tala.mutation(tools.endDay, {});
-  expect(await playerCalled(t, "tala")).toMatchObject({ day, energy: 0 });
+  const paid = (await t.run((ctx) => ctx.db.get(entryId)))!.energy;
+  expect(await playerCalled(t, "tala")).toMatchObject({ day, energy: paid, energyEndsToday: paid });
   expect(await t.run((ctx) => ctx.db.get(entryId))).toMatchObject({ day: "2026-12-28", period: "2026-12-28" });
   await tala.mutation(api.tasks.fill, { taskId: "survival-water-8", place: 1, full: true });
   const glasses = async () => (await tala.query(api.tasks.list, {}))!.tasks.find(({ id }) => id === "survival-water-8")!.full;
@@ -143,7 +144,8 @@ test("ending the day clears energy, opens the daily tasks again and leaves the d
   expect(await glasses()).toBe(0);
   await tala.mutation(api.tasks.remove, { entryId });
   expect((await rows(t, "playerDays")).map(({ day: each }) => each).sort()).toEqual(["2026-12-27", "2026-12-28"]);
-  expect((await playerCalled(t, "tala")).energy).toBe(0);
+  // That energy had ended unused, and the second tick's is still there.
+  expect((await playerCalled(t, "tala")).energy).toBe(paid);
 });
 
 describe("against another player", () => {

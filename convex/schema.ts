@@ -32,6 +32,8 @@ export default defineSchema({
     timeZone: v.string(),
     day: v.string(),
     energy: v.number(),
+    // How much of it is left from the day before, and ends with this one. Left out means none.
+    energyEndsToday: v.optional(v.number()),
     // Not used any more (#372). It marks a player saved before the change of energy scale, and
     // `energyScale:switchOver` takes it away. Remove this line once that has run on every database.
     movesLeft: v.optional(v.number()),
@@ -52,6 +54,8 @@ export default defineSchema({
     energyEarned: v.number(),
     energySpent: v.number(),
     energyOwed: v.optional(v.number()),
+    // What was left of the energy of the day before, and what was won in a match.
+    energyFromBefore: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
   // Where each rare picture of a sealed world is in the private file storage (#520, convex/pictures.ts). `name` is the

@@ -24,8 +24,10 @@ test("two players with different reset times each get their own new day", async 
     const open = await Promise.all(both.map(async (p) => !(await p.query(api.tasks.list, {}))!.tasks[0].done));
     return saved.map((player, i) => ({ energy: player.energy, open: open[i] }));
   };
-  const fresh = { energy: 0, open: true };
-  const used = { energy: findTask("running-1km")!.energy, open: false };
+  const earned = findTask("running-1km")!.energy;
+  const used = { energy: earned, open: false };
+  const fresh = { energy: earned, open: true }; // it lasts one more day
+  const gone = { energy: 0, open: true };
 
   at("2026-12-28T02:59:00"); // after midnight, but nobody's day has ended
   expect(await state()).toEqual([used, used]);
@@ -33,9 +35,13 @@ test("two players with different reset times each get their own new day", async 
   expect(await state()).toEqual([fresh, used]);
   at("2026-12-28T06:00:00");
   expect(await state()).toEqual([fresh, fresh]);
+  at("2026-12-29T03:00:00");
+  expect(await state()).toEqual([gone, fresh]);
+  at("2026-12-29T06:00:00");
+  expect(await state()).toEqual([gone, gone]);
 });
 
-test("a new day clears energy that is left, but not energy that is owed (D-68)", async () => {
+test("energy that is owed never ends with a day (D-68)", async () => {
   start();
   at("2026-12-27T20:00:00");
   const t = emptyGame();

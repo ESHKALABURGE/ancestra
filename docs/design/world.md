@@ -202,8 +202,8 @@ Regions lock and unlock as a whole, so this is always a map in another region. C
 
 - Unspent energy from the task is removed straight away.
 - Any part already spent is **owed**, and comes off the energy the player earns next.
-- Exactly: owed energy is what the player spent on the day of that task, minus what they still earned that day after the removal, never below zero. This also covers removing a task from an earlier day.
-- Energy already owed at the start of that day counts as spent on it. Otherwise, removing the task that paid off a debt would wipe the debt.
+- Exactly: the player ends up with what they would have without that task. This also covers removing a task from an earlier day, and what came over from it to the next day (`packages/game-rules/src/energyDays.ts`).
+- Energy already owed at the start of that day is counted too. Otherwise, removing the task that paid off a debt would wipe the debt.
 - Energy owed stays until it is paid, so a player can start the next day below zero, and skipping a day does not clear it.
 - Justin is fine with it carrying over. He also answers for the energy side since 28 December (`docs/decisions/2026-12-28-real-life-side-moves-to-justin.md`).
 

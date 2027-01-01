@@ -16,7 +16,9 @@ export interface Me {
   displayName: string;
   day: string;
   energy: number;
-  /** When their energy resets (#528). The screen only counts down to it. */
+  /** How much of it is from the day before, and ends at `resetsAt`. */
+  energyEndsToday: number;
+  /** When their next day begins (#528). The screen only counts down to it. */
   resetsAt: number;
   totalLevel: number;
   /**
@@ -34,9 +36,9 @@ export const me = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const now = Date.now();
-    const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
+    const { displayName, day, energy, energyEndsToday = 0, timeZone, resetTime } = asOfToday(saved, now);
     const resetsAt = nextReset(now, timeZone, resetTime, day);
-    return { displayName, day, energy, resetsAt, now, timeZone, totalLevel: await totalLevelOf(ctx, saved) };
+    return { displayName, day, energy, energyEndsToday, resetsAt, now, timeZone, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 
