@@ -1,4 +1,4 @@
-// What's new: one sheet with a large picture, a picture for each note, and the earlier versions. The look itself is in ui-kit/softLook.ts.
+// What's new: one sheet with a large picture, the notes with a picture, the other notes as lines, and the earlier versions. The look itself is in ui-kit/softLook.ts.
 import { createElement } from "react";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
@@ -23,6 +23,12 @@ export const whatsNewCss = `
 .anc-wn-kind[data-kind="better"] { background: var(--anc-color-moss); color: var(--anc-color-white); }
 .anc-wn-kind[data-kind="balance"] { background: var(--anc-color-plum); color: var(--anc-color-white); }
 .anc-wn-kind[data-kind="fixed"] { background: var(--anc-color-timber); color: var(--anc-color-white); }
+.anc-wn__notes:empty { display: none; }
+.anc-wn__lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; padding: 4px 32px 0; }
+.anc-wn__lines li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 3px 10px; }
+.anc-wn__lines h3 { margin: 0; color: var(--anc-heading); font: 800 1.06rem/1.3 var(--anc-font-heading); }
+.anc-wn__lines p { grid-column: 1 / -1; margin: 0; }
+.anc-wn__lines .anc-wn-kind { position: static; transform: none; }
 
 .anc-wn__earlier { padding: 6px 32px 0; }
 .anc-wn__earlier .anc-orn { margin-bottom: 6px; font-size: 1.12rem; }
@@ -42,6 +48,7 @@ export const whatsNewCss = `
   .anc-wn { gap: 18px; padding-bottom: 22px; font-size: 1rem; }
   .anc-wn__top { height: 170px; }
   .anc-wn > header, .anc-wn__notes { padding: 0 16px; }
+  .anc-wn__lines { grid-template-columns: minmax(0, 1fr); padding: 0 16px; }
   .anc-wn__earlier { padding: 6px 16px 0; }
   .anc-over .anc-wn h2 { font-size: 1.25rem; }
   .anc-wn__notes { gap: 26px; }
