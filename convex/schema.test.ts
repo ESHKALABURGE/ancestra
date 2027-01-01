@@ -1,6 +1,6 @@
 import type { WithoutSystemFields } from "convex/server";
 import { expect, test } from "vitest";
-import type { ActivityLog, Creature, Encounter, Objection, Player, PlayerDay, SavedError } from "../packages/contracts/src/index.ts";
+import type { ActivityLog, Creature, DayCount, Encounter, Objection, Player, PlayerDay, SavedError } from "../packages/contracts/src/index.ts";
 import type { Doc, TableNames } from "./_generated/dataModel";
 import type { SavedBattle } from "./battleShape";
 import type { SavedCaptureAttempt } from "./captureShape";
@@ -24,6 +24,7 @@ const inStep: {
   players: Matches<Omit<Saved<"players">, "userId">, Player>;
   playerDays: Matches<Saved<"playerDays">, PlayerDay>;
   activityLogs: Matches<Saved<"activityLogs">, ActivityLog>;
+  dayCounts: Matches<Saved<"dayCounts">, DayCount>;
   objections: Matches<Saved<"objections">, Objection>;
   // The database cannot say "no parents or two", so the parents are compared one id at a time.
   creatures: Matches<Omit<Saved<"creatures">, "parentIds">, Omit<Creature, "parentIds">>;
@@ -52,6 +53,7 @@ const inStep: {
   players: true,
   playerDays: true,
   activityLogs: true,
+  dayCounts: true,
   objections: true,
   creatures: true,
   creatureParents: true,

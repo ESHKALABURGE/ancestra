@@ -32,6 +32,8 @@ export default defineSchema({
     timeZone: v.string(),
     day: v.string(),
     energy: v.number(),
+    // How much of it is left from the day before, and ends with this one. Left out means none.
+    energyEndsToday: v.optional(v.number()),
     // Not used any more (#372). It marks a player saved before the change of energy scale, and
     // `energyScale:switchOver` takes it away. Remove this line once that has run on every database.
     movesLeft: v.optional(v.number()),
@@ -52,6 +54,8 @@ export default defineSchema({
     energyEarned: v.number(),
     energySpent: v.number(),
     energyOwed: v.optional(v.number()),
+    // What was left of the energy of the day before, and what was won in a match.
+    energyFromBefore: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
   // Where each rare picture of a sealed world is in the private file storage (#520, convex/pictures.ts). `name` is the
@@ -95,9 +99,10 @@ export default defineSchema({
     swaps: v.optional(v.array(v.object({ at: v.number(), xp: v.number() }))),
     removedAt: v.optional(v.number()),
     // The one photo its owner added as proof (convex/photos.ts). Left out when there is none, or not any more.
-    photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
+    // `takenAt` is when it was taken, as the browser read it in the file. Anybody can make it up, so it is only shown.
+    photo: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number(), takenAt: v.optional(v.number()) })),
     // A second one next to it, such as a selfie and the screen of a running app. Either can be there without the other.
-    secondPhoto: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number() })),
+    secondPhoto: v.optional(v.object({ storageId: v.id("_storage"), addedAt: v.number(), takenAt: v.optional(v.number()) })),
   })
     .index("by_player_task_period", ["playerId", "taskId", "period"])
     // For the limits on tasks (convex/tasks.ts), which look at one day, week or month.
@@ -107,6 +112,14 @@ export default defineSchema({
     // For deleting photos once they are old enough.
     .index("by_photo", ["photo.addedAt"])
     .index("by_second_photo", ["secondPhoto.addedAt"]),
+
+  // How far a player is with a task that is counted through the day, such as glasses of water (convex/tasks.ts).
+  dayCounts: defineTable({
+    playerId: v.id("players"),
+    taskId: v.string(),
+    day: v.string(),
+    count: v.number(),
+  }).index("by_player_task", ["playerId", "taskId"]),
 
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
@@ -132,7 +145,18 @@ export default defineSchema({
     hatchesAt: v.number(),
     // The creatures that were fed to it, and a rare skill its owner may take when it hatches. Left out without them.
     fedIds: v.optional(v.array(v.id("creatures"))),
+    // The echo that was its other parent. Both parents are then the same creature, the player's own.
+    echoId: v.optional(v.id("echoes")),
     offer: v.optional(rareOffer),
+  }).index("by_owner", ["ownerId"]),
+
+  // An echo: what a win against the awakened boss leaves behind (docs/decisions/2027-01-01-the-awakened-boss.md). It is no
+  // creature, so it can never fight, be fed or be released. It gives a few eggs an ultra skill, and is used up with the last.
+  echoes: defineTable({
+    ownerId: v.id("players"),
+    // The fight it was won in. One fight gives one echo.
+    encounterId: v.id("encounters"),
+    eggsLeft: v.number(),
   }).index("by_owner", ["ownerId"]),
 
   // One battle the server holds for one fight (card #103). It is kept after the fight ends, for the capture and
