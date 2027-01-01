@@ -2,7 +2,7 @@
 date: 2027-01-01
 owner: Justin
 status: accepted
-issues: [#267]
+issues: [#605]
 title: The boss comes back awakened, and every win leaves an echo
 summary: At total level 65 a stronger version of the season's boss waits in Underglow, with one try a day. Every win leaves one echo, good for three eggs. The player picks one of four secret ultra rare skills, one for each part, and each egg has a 50% chance to hatch it. A creature has at most one ultra. Full rules in docs/design/battle.md section 3.6 and docs/design/breeding-ex.md section 1.8.
 ---

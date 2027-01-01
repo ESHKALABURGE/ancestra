@@ -2,7 +2,7 @@
 date: 2027-01-01
 owner: Justin
 status: accepted
-issues: [#267]
+issues: [#605]
 replaces: 2026-12-27-two-turn-limit-counts-per-cycle.md (only what happens when a cycle ends)
 title: A fight runs in rounds, and sudden death starts after round 10
 summary: A round is over once every creature still standing has had a turn. Burn, poison, healing over time and every effect timer work at that one moment, for everybody together. Every round after the tenth also takes 5%, then 10%, then 15% and so on of everybody's full Health, so no fight goes on for ever. Full rules in docs/design/battle.md sections 1.2, 7.3 and 7.4.
