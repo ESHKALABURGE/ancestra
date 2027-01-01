@@ -551,24 +551,24 @@ test("after a win, the result says what each gene earned toward EX", () => {
   expect(text).toContain("Your Alder 1's Tail skill earned 10 EX points and is now EX.");
 });
 
-test("a wild creature lists its five body parts: a skill the player has not discovered is its part and a ?", () => {
+test("a wild creature lists its four body parts: a skill the player has not discovered is its part and a ?", () => {
   const bite = skill("Bite", { cost: 2 });
   const gust = skill("Gust", { part: "tail", ex: true, target: "allEnemies", effects: [{ effect: "sweep", strength: 18 }], cost: 2 });
   const view = going({
     creatures: [
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE, MEND, SHELL, HUSH] }),
       creature("wild-1", "wild", "Cedar", {
-        skills: [hidden("wild-1", "crown"), hidden("wild-1", "eyes"), bite, hidden("wild-1", "mantle"), gust],
+        skills: [hidden("wild-1", "crown"), bite, hidden("wild-1", "mantle"), gust],
       }),
-      creature("wild-2", "wild", "Cedar", { skills: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => hidden("wild-2", part)) }),
+      creature("wild-2", "wild", "Cedar", { skills: (["crown", "arms", "mantle", "tail"] as const).map((part) => hidden("wild-2", part)) }),
     ],
   });
   const text = words(view);
   expect(text).toContain(
-    "Wild Cedar 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: Made-up Bite. Strike, strength 30. Target: one enemy. Costs 2 mana. " +
+    "Wild Cedar 1 Health 110 / 110 Nothing on it. Crown: ? Arms: Made-up Bite. Strike, strength 30. Target: one enemy. Costs 2 mana. " +
       "Mantle: ? Tail: Made-up Gust (EX). Sweep, strength 18. Target: all enemies. Costs 2 mana.",
   );
-  expect(text).toContain("Wild Cedar 2 Health 110 / 110 Nothing on it. Crown: ? Eyes: ? Arms: ? Mantle: ? Tail: ? ");
+  expect(text).toContain("Wild Cedar 2 Health 110 / 110 Nothing on it. Crown: ? Arms: ? Mantle: ? Tail: ? ");
   // A "?" card has no name to show and nothing to press, and nothing about it is on the page but its part.
   expect(text).not.toMatch(/undefined|null|NaN|hidden:/);
   expect(page(view)).not.toContain("hidden:");
@@ -625,7 +625,7 @@ test("the bottom command dock shows only the active attacking creature's skills,
       creature("mine-b", "player", "Birch", { skills: [flare, MEND] }),
       creature("mine-c", "player", "Elm", { skills: [SHELL] }),
       creature("wild-1", "wild", "Cedar", { skills: [fang, hidden("wild-1", "crown")] }),
-      creature("wild-2", "wild", "Cedar", { skills: [hidden("wild-2", "eyes")] }),
+      creature("wild-2", "wild", "Cedar", { skills: [hidden("wild-2", "mantle")] }),
       creature("wild-3", "wild", "Dune", { skills: [hidden("wild-3", "tail")] }),
     ],
     turn: {
@@ -664,10 +664,10 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
       creature("mine-a", "player", "Alder", { skills: [LASH, WAVE] }),
       creature("mine-b", "player", "Birch", { skills: [MEND, SHELL] }),
       creature("wild-1", "wild", "Cedar", {
-        skills: [hidden("wild-1", "crown"), hidden("wild-1", "eyes"), bite, hidden("wild-1", "mantle"), gust],
+        skills: [hidden("wild-1", "crown"), bite, hidden("wild-1", "mantle"), gust],
       }),
       creature("wild-2", "wild", "Cedar", {
-        skills: [hidden("wild-2", "crown"), hidden("wild-2", "eyes"), hidden("wild-2", "arms"), hidden("wild-2", "mantle"), hidden("wild-2", "tail")],
+        skills: [hidden("wild-2", "crown"), hidden("wild-2", "arms"), hidden("wild-2", "mantle"), hidden("wild-2", "tail")],
       }),
     ],
   });
@@ -677,12 +677,12 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
   expect(afterFighterPress("wild-2", null, "wild-1")).toEqual({ inspect: "wild-2" });
   expect(afterFighterPress("wild-2", null, "wild-2")).toEqual({ inspect: null });
 
-  // Enemy 1 inspected: displays revealed Bite & Gust (EX) cards alongside 3 MysterySkillCard "?" cards.
+  // Enemy 1 inspected: displays revealed Bite & Gust (EX) cards alongside 2 MysterySkillCard "?" cards.
   const inspectWild1 = page(view, undefined, "wild-1");
   expect(inspectWild1).toContain('data-inspector="enemy" data-inspected-id="wild-1"');
   expect(inspectWild1).toContain('data-inspect-skill="made-up-bite"');
   expect(inspectWild1).toContain('data-inspect-skill="made-up-gust"');
-  expect(inspectWild1.match(/data-mystery="true"/g)).toHaveLength(3);
+  expect(inspectWild1.match(/data-mystery="true"/g)).toHaveLength(2);
   expect(inspectWild1).toMatch(/role="dialog" aria-modal="true" aria-label="Wild Cedar 1"/);
   expect(heardButtons(inspectWild1)).toContainEqual({ label: "Close", disabled: false });
   // What a skill does is written out, and a "?" says only that nobody has seen it.
@@ -690,11 +690,11 @@ test("clicking an enemy figure opens the Enemy Skill Inspector with revealed ski
   expect(read(inspectWild1)).toContain("Not seen yet");
   expect(inspectWild1).not.toContain("hidden:");
 
-  // Switching to Enemy 2 replaces the inspector with Enemy 2's 5 MysterySkillCard "?" cards.
+  // Switching to Enemy 2 replaces the inspector with Enemy 2's 4 MysterySkillCard "?" cards.
   const inspectWild2 = page(view, undefined, "wild-2");
   expect(inspectWild2).toContain('data-inspector="enemy" data-inspected-id="wild-2"');
   expect(inspectWild2).not.toContain('data-inspect-skill="made-up-bite"');
-  expect(inspectWild2.match(/data-mystery="true"/g)).toHaveLength(5);
+  expect(inspectWild2.match(/data-mystery="true"/g)).toHaveLength(4);
 
   // One of the player's own creatures opens the same way, with the skills it cannot use on this turn.
   const inspectAlly = page(view, undefined, "mine-b");
@@ -797,9 +797,9 @@ test("active battle renders zero-scroll viewport container, painted region backd
     effects: [{ effect: "sweep", strength: 25 }],
     target: "allEnemies",
   });
-  const flameWhip = skill("Flame Whip", {
-    skillId: "flame-whip",
-    name: "Flame Whip",
+  const emberClaws = skill("Ember Claws", {
+    skillId: "ember-claws",
+    name: "Ember Claws",
     part: "arms",
     effects: [{ effect: "strike", strength: 30 }],
   });
@@ -816,14 +816,14 @@ test("active battle renders zero-scroll viewport container, painted region backd
     creatures: [
       creature("mine-a", "player", "Emberoth", {
         classId: "emberoth",
-        skills: [sunfire, flameWhip, oceanMantle],
+        skills: [sunfire, emberClaws, oceanMantle],
       }),
       creature("wild-1", "wild", "Thalune", { classId: "thalune" }),
     ],
     turn: {
       creatureId: "mine-a",
       rest: { gives: 2 },
-      moves: [asMove(sunfire, null), asMove(flameWhip, ["wild-1"]), PLAIN],
+      moves: [asMove(sunfire, null), asMove(emberClaws, ["wild-1"]), PLAIN],
     },
   });
 
@@ -841,7 +841,7 @@ test("active battle renders zero-scroll viewport container, painted region backd
   expect(html).toContain("anc-b-card-hand");
   expect(html).toContain('data-skill-card="true"');
   expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
-  expect(html).toContain('src="/assets/skill-cards/emberoth/flame-whip.png"');
+  expect(html).toContain('src="/assets/skill-cards/emberoth/ember-claws.png"');
   expect(html).toContain('src="/assets/skill-cards/thalune/ocean-mantle.png"');
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain("anc-skill-card--ex");
@@ -892,7 +892,7 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
       creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [LASH] }),
       creature("wild-1", "wild", "Noctharn", {
         classId: "noctharn",
-        skills: [eclipse, hidden("wild-1", "eyes"), hidden("wild-1", "arms"), hidden("wild-1", "mantle"), hidden("wild-1", "tail")],
+        skills: [eclipse, hidden("wild-1", "arms"), hidden("wild-1", "mantle"), hidden("wild-1", "tail")],
       }),
     ],
   });
@@ -906,8 +906,8 @@ test("Enemy Skill Inspector renders matching collectible SkillCard art and Myste
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain("anc-skill-card--ex");
   expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-crown.png"');
-  expect(html.match(/anc-skill-card--mystery/g)).toHaveLength(4);
-  expect(html.match(/data-mystery="true"/g)).toHaveLength(4);
+  expect(html.match(/anc-skill-card--mystery/g)).toHaveLength(3);
+  expect(html.match(/data-mystery="true"/g)).toHaveLength(3);
   expect(html).toContain(">?<");
   expect(html).not.toContain("hidden:");
   expect(read(html)).not.toContain("\u2014");
@@ -968,9 +968,9 @@ test("skillEffectsToMetrics and targetShortLabel convert every SkillEffect varia
 });
 
 test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/metrics, and Inspector metrics cleanly with zero em dashes", () => {
-  const furnaceHorns = skill("Furnace Horns", {
-    skillId: "furnace-horns",
-    name: "Furnace Horns",
+  const flameCrest = skill("Flame Crest", {
+    skillId: "flame-crest",
+    name: "Flame Crest",
     part: "crown",
     target: "allEnemies",
     effects: [
@@ -978,9 +978,9 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
       { effect: "damageOverTime", strength: 14, turns: 2 },
     ],
   });
-  const venomClaws = skill("Venom Claws", {
-    skillId: "venom-claws",
-    name: "Venom Claws",
+  const midnightBlades = skill("Midnight Blades", {
+    skillId: "midnight-blades",
+    name: "Midnight Blades",
     part: "arms",
     target: "oneEnemy",
     effects: [
@@ -992,16 +992,16 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
 
   const view = going({
     creatures: [
-      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [furnaceHorns] }),
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [flameCrest] }),
       creature("wild-1", "wild", "Noctharn", {
         classId: "noctharn",
-        skills: [venomClaws, hidden("wild-1", "tail")],
+        skills: [midnightBlades, hidden("wild-1", "tail")],
       }),
     ],
     turn: {
       creatureId: "mine-a",
       rest: { gives: 2 },
-      moves: [asMove(furnaceHorns, null), PLAIN],
+      moves: [asMove(flameCrest, null), PLAIN],
     },
   });
 
@@ -1027,12 +1027,12 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(read(html)).not.toContain("\u2014");
 
   // Active PvE fights (both dock cards and large inspector cards + "?" mystery cards) NEVER show origin stories (#501, D-75)
-  const furnaceOrigin = emberothClass.skills.find((s) => s.id === "furnace-horns")!.originStory;
-  const venomOrigin = noctharnClass.skills.find((s) => s.id === "venom-claws")!.originStory;
+  const flameOrigin = emberothClass.skills.find((s) => s.id === "flame-crest")!.originStory;
+  const midnightOrigin = noctharnClass.skills.find((s) => s.id === "midnight-blades")!.originStory;
   expect(html).not.toContain('data-skill-origin="true"');
   expect(html).not.toContain("anc-skill-card__origin");
-  expect(html).not.toContain(furnaceOrigin);
-  expect(html).not.toContain(venomOrigin);
+  expect(html).not.toContain(flameOrigin);
+  expect(html).not.toContain(midnightOrigin);
 });
 
 test("parseEventCastBeats wires each cast beat to its generic battle effectType and effectKind cleanly", () => {
@@ -1138,23 +1138,23 @@ test("BattleScreen marks each battlefield figure with its class modifier for lor
 });
 
 test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena shake, canvas VFX, and floating damage/heal popups from server events (#565)", () => {
-  const flameWhip = skill("Flame Whip", {
-    skillId: "flame-whip",
-    name: "Flame Whip",
+  const emberClaws = skill("Ember Claws", {
+    skillId: "ember-claws",
+    name: "Ember Claws",
     part: "arms",
     target: "allEnemies",
     effects: [{ effect: "sweep", strength: 20 }],
   });
-  const dewEyes = skill("Dew Eyes", {
-    skillId: "dew-eyes",
-    name: "Dew Eyes",
-    part: "eyes",
+  const dewDrops = skill("Dew Drops", {
+    skillId: "dew-drops",
+    name: "Dew Drops",
+    part: "crown",
     target: "oneAlly",
     effects: [{ effect: "heal", strength: 28 }],
   });
   const view = going({
     creatures: [
-      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [flameWhip, dewEyes] }),
+      creature("mine-a", "player", "Emberoth", { classId: "emberoth", skills: [emberClaws, dewDrops] }),
       creature("mine-b", "player", "Thalune", { classId: "thalune" }),
       creature("wild-1", "wild", "Gravorn", { classId: "gravorn" }),
     ],
@@ -1163,11 +1163,11 @@ test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena s
   let seq = 0;
   const beats = parseEventCastBeats(
     [
-      { type: "skillUsed", byId: "mine-a", skillId: "flame-whip", ex: false, targetId: "wild-1" },
+      { type: "skillUsed", byId: "mine-a", skillId: "ember-claws", ex: false, targetId: "wild-1" },
       {
         type: "damage",
         byId: "mine-a",
-        skillId: "flame-whip",
+        skillId: "ember-claws",
         targetId: "wild-1",
         amount: 34.4,
         lucky: false,
@@ -1176,9 +1176,9 @@ test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena s
         healthLeft: 75.6,
         defeated: false,
       },
-      { type: "effectApplied", byId: "mine-a", skillId: "flame-whip", targetId: "wild-1", effect: "burn", size: 12, turns: 2 },
-      { type: "skillUsed", byId: "mine-a", skillId: "dew-eyes", ex: false, targetId: "mine-b" },
-      { type: "heal", byId: "mine-a", skillId: "dew-eyes", targetId: "mine-b", amount: 28, healthLeft: 110 },
+      { type: "effectApplied", byId: "mine-a", skillId: "ember-claws", targetId: "wild-1", effect: "burn", size: 12, turns: 2 },
+      { type: "skillUsed", byId: "mine-a", skillId: "dew-drops", ex: false, targetId: "mine-b" },
+      { type: "heal", byId: "mine-a", skillId: "dew-drops", targetId: "mine-b", amount: 28, healthLeft: 110 },
     ],
     view.creatures,
     names,
@@ -1189,7 +1189,7 @@ test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena s
   );
 
   expect(beats).toHaveLength(2);
-  expect(beats[0]?.skillId).toBe("flame-whip");
+  expect(beats[0]?.skillId).toBe("ember-claws");
   expect(beats[0]?.partSlot).toBe("arms");
   expect(beats[0]?.popups["wild-1"]).toEqual([
     { text: "-34", tone: "damage" },
@@ -1207,12 +1207,12 @@ test("BattleScreen wires casting lunge, hit-impact / buff-impact recoil, arena s
   expect(damageHtml).toContain("anc-float-pop anc-float-pop--status");
   expect(damageHtml).toContain(">BURN!<");
   expect(damageHtml).toContain('<canvas class="anc-vfx-canvas"');
-  expect(damageHtml).toContain('data-vfx-recipe="flame-whip"');
+  expect(damageHtml).toContain('data-vfx-recipe="ember-claws"');
 
   const healHtml = page(view, undefined, null, null, beats[1]);
   expect(healHtml).toContain("anc-b-figure--casting");
   expect(healHtml).toContain("anc-b-figure--buff-impact");
   expect(healHtml).toContain("anc-float-pop anc-float-pop--heal");
   expect(healHtml).toContain(">+28<");
-  expect(healHtml).toContain('data-vfx-recipe="dew-eyes"');
+  expect(healHtml).toContain('data-vfx-recipe="dew-drops"');
 });

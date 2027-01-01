@@ -21,12 +21,12 @@ import {
   type CreatureSpritePart,
 } from "./index";
 import { BODY_FIT } from "./creatureFit";
+import { withBodyEyes } from "./creatureRegistry";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 
 const SAMPLE_PARTS: readonly CreatureSpritePart[] = [
   { skillId: "sunfire-halo", classId: "emberoth", part: "crown", ex: true },
-  { skillId: "tide-gaze", classId: "thalune", part: "eyes" },
   { skillId: "granite-fists", classId: "gravorn", part: "arms" },
   { skillId: "shadow-cloak", classId: "noctharn", part: "mantle", hasBackLayer: true },
   { skillId: "vine-whip", classId: "briaroth", part: "tail" },
@@ -122,7 +122,7 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
   });
 
   test("buildCreatureLayers orders the layers from the ground shadow to the crown, with a halo behind the head", () => {
-    const layers = buildCreatureLayers("emberoth", SAMPLE_PARTS, { includeShadow: true, facing: "right" });
+    const layers = buildCreatureLayers("emberoth", withBodyEyes("emberoth", SAMPLE_PARTS), { includeShadow: true, facing: "right" });
     expect(layers.map((l) => l.id)).toEqual([
       "shadow",
       "tail-vine-whip",
@@ -132,8 +132,8 @@ describe("creatureRegistry & cel-shaded sockets (#523)", () => {
       "body",
       "armLeft-granite-fists",
       "armRight-granite-fists",
-      "eyesSkin0-tide-gaze",
-      "eyes-tide-gaze",
+      "eyesSkin0-ember-gaze",
+      "eyes-ember-gaze",
     ]);
     expect(layers.find((l) => l.id === "body")?.src).toBe("/assets/creatures/emberoth/body.png");
     expect(layers.find((l) => l.id === "mantle-shadow-cloak")?.zIndex).toBe(14);
@@ -229,7 +229,7 @@ describe("CreatureSprite", () => {
     expect(out).toContain('src="/assets/creatures/gravorn/arms/granite-fists-left.png"');
     expect(out).toContain('src="/assets/creatures/gravorn/arms/granite-fists-right.png"');
     expect(out).toContain('data-fallback-src="/assets/creatures/gravorn/arms/granite-fists.png"');
-    expect(out).toContain('aria-label="Thalune creature with 5 parts (1 EX)"');
+    expect(out).toContain('aria-label="Thalune creature with 4 parts (1 EX)"');
 
     // Confirm mantle renders behind body, and both split arms render after body in DOM order
     const mantleIdx = out.indexOf('data-layer="mantle-shadow-cloak"');

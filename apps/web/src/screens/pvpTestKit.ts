@@ -101,7 +101,7 @@ export const draftCreature = (id: string, className: string | null, parts: Parti
   id: id as DraftCreature["id"],
   classId: className && `made-up-${className.toLowerCase()}`,
   className,
-  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part): DraftPart => {
+  parts: (["crown", "arms", "mantle", "tail"] as const).map((part): DraftPart => {
     const change = parts[part];
     if (change && "hidden" in change && change.hidden) return change;
     return {
@@ -196,7 +196,7 @@ export const skill = (name: string, details: Partial<MatchSkill> = {}): MatchSki
 export const LASH = skill("Lash");
 export const WAVE = skill("Wave", { part: "tail", target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }], ex: true });
 export const SHELL = skill("Shell", { part: "mantle", target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], cost: 8 });
-export const HUSH = skill("Hush", { part: "eyes", effects: [{ effect: "stun" }], cost: 2 });
+export const HUSH = skill("Hush", { part: "mantle", effects: [{ effect: "stun" }], cost: 2 });
 export const asMove = (card: MatchSkill, targets: string[] | null): TurnMove => ({ ...card, targets });
 export const PLAIN: TurnMove = {
   skillId: "plain-attack",

@@ -185,7 +185,7 @@ test("a skill the server sends as a hidden card is drawn as its part and a quest
   const birch = draftCreature("b1", "Birch");
   const withHidden = { ...birch, parts: [hiddenCard("b1", "crown"), ...birch.parts.slice(1)] } as unknown as DraftCreature;
   const said = words(draftGoing({ theirPicks: [withHidden] }));
-  expect(said).toContain("Bea's team so far Birch Crown: ? Eyes: Made-up Birch eyes. Strike, strength 30.");
+  expect(said).toContain("Bea's team so far Birch Crown: ? Arms: Made-up Birch arms. Strike, strength 30.");
   expect(said).not.toContain("Made-up Birch crown");
 });
 

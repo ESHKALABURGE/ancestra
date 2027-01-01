@@ -19,13 +19,13 @@ const called = (name: string, more: object = {}, tier = 1, ex = false) =>
     readable: true,
     classId: "made-up",
     className: "Alderling",
-    matchingParts: 5,
+    matchingParts: 4,
     purity: 1,
     stats: { health: 110, attack: 10, defense: 10, speed: 20, luck: 0.1 },
     teamHealingShare: 0,
     locked: null,
     teamPosition: null,
-    parts: BODY_PARTS.map((part) => ({ part, skillId: `${name}-${part}`, skill: skill(`${name} ${part}`, part === "tail" ? tier : 1), ex: ex && part === "eyes", exPoints: 0, exPointsNeeded: 100 })),
+    parts: BODY_PARTS.map((part) => ({ part, skillId: `${name}-${part}`, skill: skill(`${name} ${part}`, part === "tail" ? tier : 1), ex: ex && part === "mantle", exPoints: 0, exPointsNeeded: 100 })),
     ...more,
   }) as unknown as OwnCreature;
 const [mum, dad, fern, moss] = [called("Mum"), called("Dad"), called("Fern"), called("Moss")];
@@ -35,6 +35,7 @@ const draw = (food: Food, rareParts: string[] = ["crown"]) => {
     parts: BODY_PARTS.map((part) => ({ part, parents: [{ skillId: `Fern-${part}`, name: "x", look: {}, from: "fed", percent: 19 }], other: null })),
     mutationPercent: 5,
     rare: { parts: rareParts, percent: 2 },
+    gold: { parts: [], choices: [], most: 2 },
     classes: [],
   } as unknown as Preview);
   return renderToStaticMarkup(<FeedEgg first={mum!} second={dad!} creatures={[mum!, dad!, fern!, moss!]} food={food} onFood={() => {}} onClose={() => {}} />);
@@ -55,7 +56,7 @@ describe("feeding an egg", () => {
     expect(read(html)).toContain("19%");
     expect(read(html)).toMatch(/Rare roll 2%/);
     // Only a part with an open rare skill can be chosen.
-    expect(html.match(/<button type="button" disabled=""/g)).toHaveLength(4);
+    expect(html.match(/<button type="button" disabled=""/g)).toHaveLength(3);
     expect(read(draw({ fed: [{ id: fern!.id, part: "arms" }] }, []))).toContain("no rare skills open yet");
   });
 

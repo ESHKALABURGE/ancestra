@@ -39,7 +39,7 @@ export interface CreatureLayer {
 
 export interface CreatureLayersProps {
   layers: readonly CreatureLayer[];
-  /** What the creature is, for screen readers, e.g. "Creature: class body with five parts". */
+  /** What the creature is, for screen readers, e.g. "Creature: class body with four parts". */
   label: string;
   /** Integer display scale: 1, 2, 3 or 4. Anything else snaps to the nearest allowed value. */
   scale?: number;

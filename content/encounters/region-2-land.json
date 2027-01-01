@@ -6,19 +6,52 @@
   "exValue": 8,
   "exGenes": 0,
   "favouredClassId": "emberoth",
-  "skillTiers": [1, 2],
+  "skillTiers": [
+    1,
+    2
+  ],
   "mixedPartChance": 0.12,
   "groupSizes": [
-    { "size": 2, "weight": 1 },
-    { "size": 3, "weight": 1 }
+    {
+      "size": 2,
+      "weight": 1
+    },
+    {
+      "size": 3,
+      "weight": 1
+    }
   ],
   "creatures": [
-    { "classId": "briaroth", "style": "disruptor", "weight": 1 },
-    { "classId": "emberoth", "style": "hunter", "weight": 3 },
-    { "classId": "gravorn", "style": "guardian", "weight": 2 },
-    { "classId": "noctharn", "style": "hunter", "weight": 1 },
-    { "classId": "thalune", "style": "guardian", "weight": 1 },
-    { "classId": "zephyrn", "style": "hunter", "weight": 1 }
+    {
+      "classId": "briaroth",
+      "style": "disruptor",
+      "weight": 1
+    },
+    {
+      "classId": "emberoth",
+      "style": "hunter",
+      "weight": 3
+    },
+    {
+      "classId": "gravorn",
+      "style": "guardian",
+      "weight": 2
+    },
+    {
+      "classId": "noctharn",
+      "style": "hunter",
+      "weight": 1
+    },
+    {
+      "classId": "thalune",
+      "style": "guardian",
+      "weight": 1
+    },
+    {
+      "classId": "zephyrn",
+      "style": "hunter",
+      "weight": 1
+    }
   ],
   "rareSkillIds": [
     "elderwood-bark",
@@ -33,5 +66,16 @@
     "eclipse-scythes",
     "ocean-swell",
     "storm-talons"
+  ],
+  "homes": [
+    {"map": {"x": 0, "y": 0}, "classIds": ["emberoth", "zephyrn"], "skillIds": ["flame-cape", "comet-tail", "gust-slicers", "gale-whirl"], "rareSkillIds": ["sunrise-wings"]},
+    {"map": {"x": 1, "y": 0}, "classIds": ["gravorn", "noctharn"], "skillIds": ["cliff-wall", "cliff-horns", "venom-barb", "midnight-plume"], "rareSkillIds": ["mountain-quake"]},
+    {"map": {"x": 2, "y": 0}, "classIds": ["noctharn", "briaroth"], "skillIds": ["midnight-blades", "bramble-grips", "vine-tail"], "rareSkillIds": ["eclipse-scythes", "elderwood-bark"]},
+    {"map": {"x": 0, "y": 1}, "classIds": ["thalune", "noctharn"], "skillIds": ["tide-crushers", "river-robe", "midnight-cape"], "rareSkillIds": ["ocean-mantle", "eclipse-veil"]},
+    {"map": {"x": 1, "y": 1}, "classIds": ["gravorn", "briaroth"], "skillIds": ["boulder-fists", "bramble-horns"], "rareSkillIds": ["mountain-crown", "elderwood-antlers"]},
+    {"map": {"x": 2, "y": 1}, "classIds": ["zephyrn", "briaroth"], "skillIds": ["gust-crest", "vine-drape"], "rareSkillIds": ["storm-crown", "storm-talons"]},
+    {"map": {"x": 0, "y": 2}, "classIds": ["emberoth", "gravorn"], "skillIds": ["flame-crest", "boulder-flail"], "rareSkillIds": []},
+    {"map": {"x": 1, "y": 2}, "classIds": ["thalune", "zephyrn"], "skillIds": ["river-bend", "gust-wings"], "rareSkillIds": ["ocean-swell"]},
+    {"map": {"x": 2, "y": 2}, "classIds": ["emberoth", "thalune"], "skillIds": ["furnace-hammers", "tide-crown"], "rareSkillIds": ["sunforged-blades"]}
   ]
 }

@@ -6,6 +6,8 @@ import { cardOf, seenCard, type CardFacts, type SkillBook } from "./skillCardOf"
 
 /** Places across and down: a grid is never smaller than this, so both stay the same size as they fill up. */
 export const ACROSS = 5;
+/** How many skills: a body part of a class has this many. */
+export const SKILLS_ACROSS = 4;
 
 /** A skill the player has on at least one creature. */
 export interface OwnSkill {
@@ -52,7 +54,7 @@ export function ownSkills(creatures: readonly OwnCreature[]): OwnSkill[] {
 export type SkillPlace = ({ kind: "own" } & OwnSkill) | { kind: "seen"; id: string; part: BodyPart; card: CardFacts } | { kind: "hidden"; id: string; part: BodyPart };
 
 /**
- * The skills of one class in rows of five, a row for each body part (more if a part has more), with null for an empty
+ * The skills of one class in rows of four, a row for each body part (more if a part has more), with null for an empty
  * place. Those that are not discovered come last, so their places say nothing about them. The server only tells how
  * many there are. Until it has, nothing stands there.
  */
@@ -66,13 +68,13 @@ export function skillRows(skills: readonly OwnSkill[], classId: RootClassId, boo
       ...seen.map((one) => ({ kind: "seen" as const, id: one.skillId, part, card: seenCard(one) })),
       ...Array.from({ length: hidden }, (_, index) => ({ kind: "hidden" as const, id: `${part} ${index}`, part })),
     ];
-    return fill(row, ACROSS);
+    return fill(row, SKILLS_ACROSS, SKILLS_ACROSS);
   });
 }
 
 /** Adds empty places until the last row is full and there are at least `least` places. */
-export function fill<T>(items: readonly T[], least: number): (T | null)[] {
-  const places = Math.max(least, Math.ceil(items.length / ACROSS) * ACROSS);
+export function fill<T>(items: readonly T[], least: number, across = ACROSS): (T | null)[] {
+  const places = Math.max(least, Math.ceil(items.length / across) * across);
   return [...items, ...Array.from({ length: places - items.length }, () => null)];
 }
 

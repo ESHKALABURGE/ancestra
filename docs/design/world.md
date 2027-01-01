@@ -381,7 +381,9 @@ The safe path was added on 28 December (#367), after the [merge review of round 
 
 Each region has two encounter tables: one for **land** (open ground and wild growth) and one for **shallow water**. A table is named after its region and its creatures: `region-1-land` and `region-1-shallow-water`, for example. The tile only points to a table. The shallow-water tables of regions 2 and 3 are not used by any tile now (section 1.5). What is inside the table is Justin's (#67), including how a table holds one class only.
 
-**Rare skills open in steps, by total level.** Each region has its own steps: two in region 2 and three in the locked region (`rareSkillSteps` in `content/economy.json`). Every step opens one rare skill of each class. A part that would have carried a rare skill of a later step carries an ordinary one of the same class and part.
+**Every map is home to two classes, with skills of its own** (`docs/decisions/2027-01-01-every-map-has-its-own-creatures.md`). Three creatures in four are of those two classes. A skill turns up much more often where it is at home, and a rare skill hides on one map: 3.5 creatures in 100 have it there. The world map shows the two classes of every map in an open region, and never says that a rare skill is there.
+
+**Rare skills open in steps, by total level.** Each region has its own steps: two in region 2 and two in the locked region (`rareSkillSteps` in `content/economy.json`). Every step opens one rare skill of each class. A part that would have carried a rare skill of a later step carries an ordinary one of the same class and part.
 
 - **Which rare skill is in which step is fixed for the season and the same for every player.** The encounter table lists them in that order. Chance only decides which creature somebody meets and whether it carries one.
 - The server checks the steps once, when the encounter appears, because the player sees the wild creatures from then on. XP gained or lost after that never changes them.

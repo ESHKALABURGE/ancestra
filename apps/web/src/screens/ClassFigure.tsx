@@ -1,6 +1,6 @@
 import { CreatureSprite, DEFAULT_CLASS_PARTS, isRootClassId } from "../ui-kit";
 
-/** One of the six classes as it looks with its own five parts. Its size comes from the page, as `--anc-fig`. */
+/** One of the six classes as it looks with its own four parts. Its size comes from the page, as `--anc-fig`. */
 export function ClassFigure({ classId, name, still }: { classId: string; name: string; still?: boolean }) {
   return (
     <span className="anc-fig">

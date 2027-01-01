@@ -23,6 +23,9 @@ export interface Food {
 }
 export const NO_FOOD: Food = { fed: [] };
 
+/** What the server is asked about an egg: the pair, and what is fed and which parts are gold when there is any. */
+export const eggAsked = (firstId: CreatureId, secondId: CreatureId, food: Food, gold: BodyPart[]) => ({ firstId, secondId, ...(food.fed.length > 0 && food), ...(gold.length > 0 && { gold }) });
+
 /** The food without anybody who left, became a parent or joined the team, and without a rare roll when nobody is left. */
 export function foodThatCan(food: Food, creatures: readonly OwnCreature[], parents: readonly CreatureId[]): Food {
   const fed = food.fed.filter(({ id }) => {
@@ -44,8 +47,8 @@ export function dearIn(creature: OwnCreature): string | null {
 }
 
 /** Choosing who is fed, the part each of them helps, and the part for the rare roll. */
-export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { first: OwnCreature; second: OwnCreature; creatures: readonly OwnCreature[]; food: Food; onFood: (food: Food) => void; onClose: () => void }) {
-  const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id, fed: food.fed, rarePart: food.rarePart });
+export function FeedEgg({ first, second, creatures, food, gold = [], onFood, onClose }: { first: OwnCreature; second: OwnCreature; creatures: readonly OwnCreature[]; food: Food; gold?: BodyPart[]; onFood: (food: Food) => void; onClose: () => void }) {
+  const preview = useQuery(api.breeding.preview, { firstId: first.id, secondId: second.id, fed: food.fed, rarePart: food.rarePart, ...(gold.length > 0 && { gold }) });
   const [refused, setRefused] = useState<string | null>(null);
   const could = creatures.filter(({ id }) => id !== first.id && id !== second.id);
   const isFed = (id: CreatureId) => food.fed.some((one) => one.id === id);
@@ -118,6 +121,7 @@ export function FeedEgg({ first, second, creatures, food, onFood, onClose }: { f
               ))}
             </div>
           )}
+          {preview.gold.choices.length > 0 && <p>Choose the {preview.gold.most} gold parts under Chances.</p>}
         </section>
       )}
       <div className="anc-five anc-feed__creatures">

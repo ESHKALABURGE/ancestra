@@ -5,6 +5,8 @@ export const breedingScreenCss = `
 .anc-breed { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; margin-top: 30px; }
 .anc-breed__pair { display: grid; grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 12px 0; overflow: clip; text-align: center; }
 .anc-parent { --anc-fig: 330; display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: 700 1.06rem/1.3 var(--anc-font-body); cursor: pointer; }
+/* On a smaller laptop the figure is as wide as its place, so neither parent is cut off. */
+@media (max-width: 1480px) { .anc-parent { --anc-fig: 228; } }
 .anc-parent > b { max-width: 100%; overflow: hidden; color: var(--anc-heading); font: 800 1.5rem/1.3 var(--anc-font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .anc-parent > .anc-fig { position: relative; }
 .anc-parent > .anc-fig::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 1%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, rgba(36, 21, 12, 0.55), transparent); }

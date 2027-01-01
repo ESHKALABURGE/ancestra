@@ -1,6 +1,6 @@
 // Shared types for the 60fps canvas battle VFX engine (BattleVfxCanvas), its recipe catalog and resolver.
 // Pure data shapes only: no game rules, no DOM. Painted sprites live in apps/web/public/assets/vfx/.
-import type { CreaturePartSlot, RootClassId } from "../creatureRegistry";
+import type { BodyPartSlot, RootClassId } from "../creatureRegistry";
 
 /** The 24 painted 320x320 RGBA FX sprites, four per root class. */
 export const VFX_SPRITE_IDS = [
@@ -125,8 +125,8 @@ export interface VfxRecipe {
   readonly trailStyle?: VfxTrailStyle;
   /** Overall size multiplier; rare ultimates use 1.32. */
   readonly scale?: number;
-  /** Body part the cast leaves from (eyes beams leave the eyes, tail lashes leave the tail). */
-  readonly originPart?: CreaturePartSlot;
+  /** Body part the cast leaves from (crown beams leave the head, tail lashes leave the tail). */
+  readonly originPart?: BodyPartSlot;
   readonly rare?: boolean;
   /** Short plain description of the motif, for QA tooling and tests. */
   readonly motifLabel: string;
@@ -144,7 +144,7 @@ export interface ResolveAaaSkillVfxInput {
   readonly skillId?: string | null;
   readonly artKey?: string | null;
   readonly rootClassId?: RootClassId | string | null;
-  readonly partSlot?: CreaturePartSlot | string | null;
+  readonly partSlot?: BodyPartSlot | string | null;
   readonly rare?: boolean | null;
   readonly effectType?: string | null;
   readonly effectKind?: string | null;

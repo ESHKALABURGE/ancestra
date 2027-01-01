@@ -151,7 +151,7 @@ test("both sides are shown with Health, what is on each creature, and their skil
   expect(said).toContain("Bea's team Bea's Birch 1 Health 110 / 110 Nothing on it.");
   expect(said).toContain("Bea's Birch 2 Defeated Health 0 / 110");
   expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 rounds. Target: itself. Costs 8 mana.");
-  expect(said).toContain("Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(said).toContain("Mantle: Made-up Hush. Stun. Target: one enemy.");
   expect(html).toContain('aria-label="Bea&#x27;s Birch 1 Health"');
 });
 
@@ -254,7 +254,7 @@ test("each move, and each skill of both sides that may be read, says what it doe
   expect(said).toContain("Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana. It rains. Plain attack");
   // The creature whose turn it is says its skills in the hand, and in its team while somebody else moves.
   expect(words({ ...view, turn: matchOnTheirTurn().turn } as MatchView)).toContain("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains. Costs 2 mana.");
-  expect(said).toContain("Eyes: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
+  expect(said).toContain("Mantle: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
 });
 
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
@@ -264,7 +264,7 @@ test("a skill the server sends as a hidden card is drawn as its part and a quest
     events: [{ type: "skillUsed", byId: "b1", skillId: "hidden:b1:crown", ex: false, targetId: "a1" }],
   });
   const said = words(view);
-  expect(said).toContain("Bea's Birch 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(said).toContain("Bea's Birch 1 Health 110 / 110 Nothing on it. Crown: ? Mantle: Made-up Hush. Stun. Target: one enemy.");
   expect(happened(view)).toContain("Bea's Birch 1 used a skill on Your Alder 1.");
 });
 
@@ -422,7 +422,7 @@ test("PvP SkillCard metric conversion covers all battle effects and MysteryBattl
     creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
   });
   const closedHtml = page(view);
-  expect(heard(closedHtml)).toContain("Crown: ? Eyes: Made-up Hush.");
+  expect(heard(closedHtml)).toContain("Crown: ? Mantle: Made-up Hush.");
   expect(closedHtml).not.toContain("data-inspector=");
 
   // A closer look at an enemy shows its known skills as cards and the others as a "?".
@@ -565,10 +565,10 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
 });
 
 test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX, and floating damage/heal/shield popups from server events (#565)", () => {
-  const flameWhip: MatchSkill = {
+  const emberClaws: MatchSkill = {
     ...LASH,
-    skillId: "flame-whip",
-    name: "Flame Whip",
+    skillId: "ember-claws",
+    name: "Ember Claws",
     part: "arms",
     target: "allEnemies",
     effects: [{ effect: "sweep", strength: 20 }],
@@ -583,7 +583,7 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   };
   const view = matchGoing({
     creatures: [
-      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [flameWhip] }),
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [emberClaws] }),
       matchCreature("a2", "A", "Thalune", { classId: "thalune", skills: [dewVeil] }),
       matchCreature("b1", "B", "Gravorn", { classId: "gravorn" }),
     ],
@@ -592,11 +592,11 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   let seq = 0;
   const beats = parsePvpCastBeats(
     [
-      { type: "skillUsed", byId: "a1", skillId: "flame-whip", ex: false, targetId: "b1" },
+      { type: "skillUsed", byId: "a1", skillId: "ember-claws", ex: false, targetId: "b1" },
       {
         type: "damage",
         byId: "a1",
-        skillId: "flame-whip",
+        skillId: "ember-claws",
         targetId: "b1",
         amount: 42,
         lucky: false,
@@ -632,7 +632,7 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   expect(attackHtml).toContain("anc-float-pop anc-float-pop--damage");
   expect(attackHtml).toContain(">-42<");
   expect(attackHtml).toContain('<canvas class="anc-vfx-canvas"');
-  expect(attackHtml).toContain('data-vfx-recipe="flame-whip"');
+  expect(attackHtml).toContain('data-vfx-recipe="ember-claws"');
 
   const supportHtml = page(view, undefined, undefined, null, beats[1]);
   expect(supportHtml).toContain("anc-b-figure--casting");

@@ -25,7 +25,7 @@ import {
   useZoneMusic,
   VFX_PLAYBACK_PACE,
   type BattleEffectType,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type RootClassId,
   type ServerSkillMetadata,
   type SoundEffect,
@@ -139,7 +139,7 @@ export interface CastBeat {
   key: number;
   skillId: string;
   artKey?: string | null;
-  partSlot?: CreaturePartSlot | null;
+  partSlot?: BodyPartSlot | null;
   attackerId: string;
   targetIds: string[];
   rootClassId: RootClassId;

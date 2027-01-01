@@ -134,3 +134,24 @@ test("fire creatures hit harder in the volcano, in every fight there, and nobody
   expect(hitBy("thalune")).toBe(0);
   for (const region of ["region-1", "locked-region"]) expect(fightIn(region)).toBe(STARTING_BATTLE_RULES);
 });
+
+describe("who lives on each map (docs/decisions/2027-01-01-every-map-has-its-own-creatures.md)", () => {
+  const land = ENCOUNTER_TABLES.filter(({ id }) => id.endsWith("-land"));
+
+  test.each(land.map((table) => [table.id, table] as const))("%s: every map is home to two classes, and every class has three maps", (_, table) => {
+    const homes = table.homes!;
+    expect(homes).toHaveLength(9);
+    for (const { classIds } of homes) expect(new Set(classIds).size).toBe(2);
+    for (const { id } of CLASSES) expect(homes.filter(({ classIds }) => classIds.includes(id))).toHaveLength(3);
+    // A skill is at home with its own class.
+    const classOf = new Map(CLASSES.flatMap(({ skills }) => skills).map(({ id, classId }) => [id, classId]));
+    for (const { classIds, skillIds, rareSkillIds } of homes) for (const id of [...skillIds, ...rareSkillIds]) expect(classIds).toContain(classOf.get(id));
+  });
+
+  test("each rare skill hides on one map only", () => {
+    for (const table of land) {
+      const hidden = table.homes!.flatMap(({ rareSkillIds }) => rareSkillIds);
+      expect([...hidden].sort()).toEqual([...table.rareSkillIds].sort());
+    }
+  });
+});

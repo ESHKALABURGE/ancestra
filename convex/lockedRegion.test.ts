@@ -113,6 +113,8 @@ test("the region stays closed for 1 day from the removal, even with the level ba
   // The test database's own clock can run a moment ahead of the test's clock.
   expect(Math.abs(until - (Date.now() + REGION_CLOSURE_MS))).toBeLessThan(1000);
   expect(await region3(tala)).toMatchObject({ open: false, closedUntil: until });
+  // Nobody is told who lives in a region that is closed to them.
+  expect((await region3(tala)).maps.flatMap(({ classIds }) => classIds)).toEqual([]);
 
   // Ticking it again and removing it again, now from outside, neither shortens the closure nor starts a new one.
   vi.setSystemTime(Date.now() + 60_000);

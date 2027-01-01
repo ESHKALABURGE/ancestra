@@ -5,19 +5,52 @@
   "captureModifier": 0,
   "exValue": 10,
   "exGenes": 4,
-  "skillTiers": [1, 2],
+  "skillTiers": [
+    1,
+    2
+  ],
   "mixedPartChance": 0.35,
   "groupSizes": [
-    { "size": 2, "weight": 1 },
-    { "size": 3, "weight": 4 }
+    {
+      "size": 2,
+      "weight": 1
+    },
+    {
+      "size": 3,
+      "weight": 4
+    }
   ],
   "creatures": [
-    { "classId": "briaroth", "style": "disruptor", "weight": 1 },
-    { "classId": "emberoth", "style": "hunter", "weight": 2 },
-    { "classId": "gravorn", "style": "guardian", "weight": 2 },
-    { "classId": "noctharn", "style": "hunter", "weight": 3 },
-    { "classId": "thalune", "style": "guardian", "weight": 1 },
-    { "classId": "zephyrn", "style": "hunter", "weight": 1 }
+    {
+      "classId": "briaroth",
+      "style": "disruptor",
+      "weight": 1
+    },
+    {
+      "classId": "emberoth",
+      "style": "hunter",
+      "weight": 2
+    },
+    {
+      "classId": "gravorn",
+      "style": "guardian",
+      "weight": 2
+    },
+    {
+      "classId": "noctharn",
+      "style": "hunter",
+      "weight": 3
+    },
+    {
+      "classId": "thalune",
+      "style": "guardian",
+      "weight": 1
+    },
+    {
+      "classId": "zephyrn",
+      "style": "hunter",
+      "weight": 1
+    }
   ],
   "rareSkillIds": [
     "elderwood-roots",
@@ -32,5 +65,16 @@
     "eclipse-tail",
     "ocean-hands",
     "storm-spiral"
+  ],
+  "homes": [
+    {"map": {"x": 0, "y": 0}, "classIds": ["gravorn", "noctharn"], "skillIds": ["slate-blades", "cliff-horns", "slate-tail", "pebble-knuckles", "dusk-tail", "dusk-claws", "dusk-ears", "midnight-cape"], "rareSkillIds": ["mountain-hammers"]},
+    {"map": {"x": 1, "y": 0}, "classIds": ["gravorn", "briaroth"], "skillIds": ["boulder-flail", "pebble-rattle", "pebble-coat", "boulder-fists", "seed-husk", "seed-cap", "sprout-leaves", "sprout-cloak"], "rareSkillIds": ["mountain-back", "elderwood-roots"]},
+    {"map": {"x": 2, "y": 0}, "classIds": ["zephyrn", "briaroth"], "skillIds": ["breath-ribbon", "breeze-feathers", "breeze-streamer", "breath-plume", "sprout-fists", "sprout-tail", "bramble-grips", "seed-rattle"], "rareSkillIds": ["storm-spiral", "elderwood-tail"]},
+    {"map": {"x": 0, "y": 1}, "classIds": ["noctharn", "briaroth"], "skillIds": ["midnight-plume", "shadow-shroud", "venom-barb", "shadow-horns", "seed-slingers", "bramble-horns", "vine-drape", "vine-tail"], "rareSkillIds": ["eclipse-crown"]},
+    {"map": {"x": 1, "y": 1}, "classIds": ["emberoth", "gravorn"], "skillIds": ["flame-crest", "ember-lash", "furnace-hammers", "ember-claws", "slate-plates", "pebble-ring", "cliff-wall", "slate-visor"], "rareSkillIds": ["sunstreak"]},
+    {"map": {"x": 2, "y": 1}, "classIds": ["emberoth", "thalune"], "skillIds": ["flame-cape", "smoke-cloak", "fiery-fists", "spark-trail", "stream-darts", "dew-trail", "dew-veil", "tide-crown"], "rareSkillIds": ["sunfire-halo"]},
+    {"map": {"x": 0, "y": 2}, "classIds": ["thalune", "zephyrn"], "skillIds": ["stream-fins", "river-robe", "tide-crushers", "dew-ribbons", "breath-fins", "gust-crest", "breeze-scarf", "gale-whirl"], "rareSkillIds": ["ocean-halo"]},
+    {"map": {"x": 1, "y": 2}, "classIds": ["thalune", "noctharn"], "skillIds": ["stream-cloak", "river-bend", "dew-drops", "stream-tail", "shadow-trail", "midnight-blades", "dusk-cloak", "shadow-needles"], "rareSkillIds": ["ocean-hands", "eclipse-tail"]},
+    {"map": {"x": 2, "y": 2}, "classIds": ["emberoth", "zephyrn"], "skillIds": ["comet-tail", "ash-coat", "spark-tuft", "ember-circlet", "breeze-blades", "gust-slicers", "breath-wisps", "gust-wings"], "rareSkillIds": ["storm-wings"]}
   ]
 }

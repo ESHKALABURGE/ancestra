@@ -12,7 +12,7 @@ export const madeUpPart = (name: OwnPart["part"], details: Partial<OwnPart> = {}
 });
 
 export const madeUpParts = (details: Partial<Record<OwnPart["part"], Partial<OwnPart>>> = {}): OwnPart[] =>
-  (["crown", "eyes", "arms", "mantle", "tail"] as const).map((name) => madeUpPart(name, details[name]));
+  (["crown", "arms", "mantle", "tail"] as const).map((name) => madeUpPart(name, details[name]));
 
 export const madeUpCreature: Extract<OwnCreature, { readable: true }> = {
   id: "creature-1" as OwnCreature["id"],

@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   CLASS_META,
   CREATURE_CLASS_IDS,
-  CREATURE_PART_SLOTS,
+  BODY_PART_SLOTS,
   ClassBadge,
   MysterySkillCard,
   RegionModifierBanner,
@@ -33,7 +33,7 @@ function contrast(a: string, b: string): number {
 
 describe("MysterySkillCard (#196, D-75)", () => {
   test("renders dark-plum & gilded ? card for every body part slot while hiding skill info", () => {
-    for (const part of CREATURE_PART_SLOTS) {
+    for (const part of BODY_PART_SLOTS) {
       const out = html(<MysterySkillCard part={part} />);
       expect(out).toContain('data-mystery="true"');
       expect(out).toContain(`data-part="${part}"`);

@@ -54,6 +54,7 @@ const serverSays = (answers: Answers) =>
     if (name === "breeding:nests") return answers.nests;
     if (name === "creatures:list") return answers.creatures;
     if (name === "breeding:pair") return answers.pair;
+    if (name === "breeding:preview") return undefined;
     throw new Error(`Unexpected query in phone test: ${name}`);
   }) as typeof useQuery);
 
@@ -77,7 +78,7 @@ const makeCreature = (
   teamHealingShare: 0,
   locked: null,
   teamPosition: null,
-  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => ({
+  parts: (["crown", "arms", "mantle", "tail"] as const).map((part) => ({
     part,
     skillId: `made-up-${classId}-${part}`,
     skill: { name: `Made-up ${part} skill`, effects: [{ effect: "strike", strength: 30 }] },

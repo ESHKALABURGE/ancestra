@@ -176,7 +176,7 @@ describe("Season 1 Seed server-first skillLookup & visual asset decoupling (#522
         skillId="s1-unknown-id"
         name="Cinder Omen"
         rootClassId="emberoth"
-        partSlot="eyes"
+        partSlot="mantle"
         rarity="rare"
         mode="lore"
         size="inspector"

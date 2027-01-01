@@ -69,7 +69,7 @@ function RareOffer({ creature }: { creature: OwnCreature }) {
   );
 }
 
-/** The new creature, with its five parts and the place for its name. */
+/** The new creature, with its four parts and the place for its name. */
 export function WhoHatched({ creature, onFamily, onClose }: { creature: OwnCreature; onFamily: () => void; onClose: () => void }) {
   const rename = useMutation(api.creatures.rename);
   const { message, sending, send } = useSending();

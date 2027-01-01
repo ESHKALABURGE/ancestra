@@ -65,7 +65,7 @@ describe("the Team page", () => {
   test("the numbers are the server's own", () => {
     serverSays([called("Alder", 1)]);
     expect(read(page())).toContain("110 Health 10 Attack 10 Defense 20 Speed 10% Luck");
-    expect(page()).toContain('aria-label="4 of 5 parts"');
+    expect(page()).toContain('aria-label="4 of 4 parts"');
   });
 
   test("every card can be pressed and says its part, name and what it does", () => {
@@ -75,7 +75,7 @@ describe("the Team page", () => {
       }),
     ]);
     const html = page();
-    expect(html.match(/class="anc-slot[ "]/g)).toHaveLength(5);
+    expect(html.match(/class="anc-slot[ "]/g)).toHaveLength(4);
     expect(html).toContain('aria-label="Crown: Made-up crown skill. Hits 1 enemy for 30."');
     expect(html).toContain('aria-label="Arms: Made-up arms skill, EX. Hits 1 enemy for 30."');
     expect(html).toContain('aria-label="Mantle: Shell. Shields itself from 25 for 2 rounds."');
@@ -199,11 +199,11 @@ describe("what a skill does, in words", () => {
 describe("about a creature", () => {
 test("one place says why its numbers are not those of the same skill on another creature, and nothing when they are the same", () => {
   const said = (ownNumbers: unknown, attack = 136.5) =>
-    read(details({ creature: { ...madeUpCreature, className: "Emberoth", matchingParts: 5, stats: { ...madeUpCreature.stats, attack }, ownNumbers } as never }));
-  expect(said({ attackBonus: 30, example: { from: 10, to: 14 } })).toContain("Emberoth parts 5 of 5: +30% attack. With 136.5 attack, 10 on a skill becomes 14.");
+    read(details({ creature: { ...madeUpCreature, className: "Emberoth", matchingParts: 4, stats: { ...madeUpCreature.stats, attack }, ownNumbers } as never }));
+  expect(said({ attackBonus: 30, example: { from: 10, to: 14 } })).toContain("Emberoth parts 4 of 4: +30% attack. With 136.5 attack, 10 on a skill becomes 14.");
   const soft = said({ attackBonus: 0, example: { from: 10, to: 9 } }, 90);
   expect(soft).toContain("With 90 attack, 10 on a skill becomes 9.");
-  expect(soft).not.toContain("parts 5 of 5: +");
+  expect(soft).not.toContain("parts 4 of 4: +");
   expect(said({ attackBonus: 0, example: null }, 100)).not.toContain("on a skill becomes");
 });
 

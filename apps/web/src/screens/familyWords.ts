@@ -64,7 +64,7 @@ export function sharedWith(child: Member, parent: Member): BodyPart[] {
   return side === null ? [] : BODY_PARTS.filter((part) => child.from![part] === side);
 }
 
-/** The parts neither parent has: a mutation brought them. */
+/** The parts neither parent has: a mutation brought them, or they took the place of a rare skill on a part that was not gold. */
 export const newParts = (child: Member): BodyPart[] => (child.mine && child.from ? BODY_PARTS.filter((part) => child.from![part] === "new") : []);
 
 /** The parts that are the same on everybody along a line, and that came down that line at every step. */

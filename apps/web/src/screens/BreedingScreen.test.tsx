@@ -18,6 +18,8 @@ interface Answers {
   nests?: View;
   creatures?: Creatures;
   pair?: Pair;
+  /** The chances of the egg. Left out, the server has not answered yet. */
+  preview?: FunctionReturnType<typeof api.breeding.preview>;
 }
 
 /** What the screen asked about a pair: the two creatures, or "skip" when it did not ask. */
@@ -30,6 +32,7 @@ const serverSays = (answers: Answers) =>
     if (name === "breeding:nests") return answers.nests;
     if (name === "creatures:list") return answers.creatures;
     if (name === "breeding:pair") return answers.pair;
+    if (name === "breeding:preview") return answers.preview;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
 
@@ -79,7 +82,7 @@ const called = (className: string, details: Partial<Extract<Creature, { readable
   teamHealingShare: 0,
   locked: null,
   teamPosition: null,
-  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part) => ({
+  parts: (["crown", "arms", "mantle", "tail"] as const).map((part) => ({
     part,
     skillId: `made-up-${part}`,
     skill: { name: `Made-up ${part} skill`, effects: [{ effect: "strike", strength: 30 }] },
@@ -249,6 +252,16 @@ test("the cost, the hatch time and the mutation word are the server's, whatever 
   expect(breed(picks).label).toBe("Breed 150");
   expect(words(picks)).toContain("1 d 15 h Mutation: high");
   expect(page(picks)).toContain('title="1 day 14 hours 24 minutes"');
+});
+
+test("with more than two parts that could hatch rare, the button asks for the gold parts first", () => {
+  const ready = { nests: view([], twoCounts), creatures: twoCreatures, pair: mayBreed };
+  const preview = (parts: ("arms" | "tail")[]) => ({ gold: { parts, choices: ["arms", "mantle", "tail"], most: 2 } }) as unknown as NonNullable<Answers["preview"]>;
+  const picked = [id("Alder"), id("Birch")];
+  serverSays({ ...ready, preview: preview(["arms"]) });
+  expect(breed(picked)).toEqual({ label: "Choose gold parts", disabled: false });
+  serverSays({ ...ready, preview: preview(["arms", "tail"]) });
+  expect(breed(picked).label).toMatch(/^Breed/);
 });
 
 test("two picked that may not breed: the server's reason in its own words, and Breed switched off", () => {

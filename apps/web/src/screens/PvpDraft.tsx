@@ -77,7 +77,7 @@ function smallCard(creature: DraftCreature, part: DraftCreature["parts"][number]
   return { card: <MiniCard art={look.artUrl ?? null} name={name} facts={facts} cost={part.skill.cost} level={level} ex={part.ex} target={part.skill.target} />, name, words: full, cost: part.skill.cost, own };
 }
 
-/** A creature to press. What its five skills are is read out right after it. */
+/** A creature to press. What its four skills are is read out right after it. */
 function CreatureTile({ creature, chosen, locked, onPress }: { creature: DraftCreature; chosen: boolean; locked?: boolean; onPress: () => void }) {
   return (
     <>
@@ -94,7 +94,7 @@ function CreatureTile({ creature, chosen, locked, onPress }: { creature: DraftCr
   );
 }
 
-/** One creature to read: its five skills as cards, the words of one of them, and what can be done with it. */
+/** One creature to read: its four skills as cards, the words of one of them, and what can be done with it. */
 function Reader({ shown: { creature, reason }, children }: { shown: Shown; children?: ReactNode }) {
   const [read, setRead] = useState(0);
   const cards = creature.parts.map((part) => smallCard(creature, part));

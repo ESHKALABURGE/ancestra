@@ -118,8 +118,8 @@ const OCEAN_MANTLE = makeSkill("ocean-mantle", "Ocean Mantle", {
   effects: [{ effect: "shield", strength: 26, turns: 2 }],
   cost: 8,
 });
-const SPARK_GLANCE = makeSkill("spark-glance", "Spark Glance", {
-  part: "eyes",
+const EMBER_LASH = makeSkill("ember-lash", "Ember Lash", {
+  part: "tail",
   target: "oneEnemy",
   effects: [{ effect: "strike", strength: 18 }],
 });
@@ -161,15 +161,14 @@ const ACTIVE_3V3_BATTLE: Battle = {
   kind: "wild",
   creatures: [
     makeFighter("mine-a", "player", "emberoth", "Emberoth", {
-      skills: [SUNFIRE, SPARK_GLANCE, FLAME_WHIP, OCEAN_MANTLE],
+      skills: [SUNFIRE, EMBER_LASH, FLAME_WHIP, OCEAN_MANTLE],
       effects: [{ kind: "empower", size: 20, turnsLeft: 2 }],
     }),
     makeFighter("mine-b", "player", "gravorn", "Gravorn", { skills: [OCEAN_MANTLE] }),
-    makeFighter("mine-c", "player", "thalune", "Thalune", { skills: [SPARK_GLANCE] }),
+    makeFighter("mine-c", "player", "thalune", "Thalune", { skills: [EMBER_LASH] }),
     makeFighter("wild-1", "wild", "noctharn", "Noctharn", {
       skills: [
         makeHidden("wild-1", "crown"),
-        makeHidden("wild-1", "eyes"),
         FLAME_WHIP,
         makeHidden("wild-1", "mantle"),
         makeHidden("wild-1", "tail"),
@@ -187,7 +186,7 @@ const ACTIVE_3V3_BATTLE: Battle = {
     rest: { gives: 2 },
     moves: [
       asMove(SUNFIRE, null),
-      asMove(SPARK_GLANCE, ["wild-1", "wild-2", "wild-3"]),
+      asMove(EMBER_LASH, ["wild-1", "wild-2", "wild-3"]),
       asMove(FLAME_WHIP, ["wild-1", "wild-2", "wild-3"]),
       PLAIN_MOVE,
     ],
@@ -345,7 +344,6 @@ const SAMPLE_COLLECTION: Collection = [
           ...({ originStory: "First kindled above the high shrine stones." } as object),
         } as NonNullable<CollectionPart["skill"]>,
       }),
-      makeCollectionPart("eyes", { skillId: "spark-glance" }),
       makeCollectionPart("arms", { skillId: "flame-whip" }),
       makeCollectionPart("mantle", { skillId: "ember-cloak" }),
       makeCollectionPart("tail", { skillId: "cinder-lash" }),
@@ -357,13 +355,13 @@ const SAMPLE_COLLECTION: Collection = [
     readable: true,
     classId: "thalune",
     className: "Thalune",
-    matchingParts: 4,
-    purity: 0.8,
+    matchingParts: 3,
+    purity: 0.75,
     stats: { health: 115, attack: 14, defense: 14, speed: 15, luck: 0.1 },
     teamHealingShare: 0.12,
     locked: null,
     teamPosition: 2,
-    parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
+    parts: (["crown", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
   },
   {
     id: "col-3" as CollectionCreature["id"],
@@ -377,7 +375,7 @@ const SAMPLE_COLLECTION: Collection = [
     teamHealingShare: 0,
     locked: "This creature is locked. You can use it again at total level 30.",
     teamPosition: null,
-    parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
+    parts: (["crown", "arms", "mantle", "tail"] as const).map((slot) => makeCollectionPart(slot)),
   },
 ];
 

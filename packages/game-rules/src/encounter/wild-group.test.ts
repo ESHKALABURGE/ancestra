@@ -455,11 +455,11 @@ describe("a table that cannot be used is refused with a plain error", () => {
 
 describe("settings", () => {
   test.each([
-    { mixedPartChance: -0.1, rareSkillChance: 0.1 },
-    { mixedPartChance: 1.1, rareSkillChance: 0.1 },
-    { mixedPartChance: 0.2, rareSkillChance: -0.1 },
-    { mixedPartChance: 0.2, rareSkillChance: 1.1 },
-    { mixedPartChance: Number.NaN, rareSkillChance: 0.1 },
+    { ...settings, mixedPartChance: -0.1, rareSkillChance: 0.1 },
+    { ...settings, mixedPartChance: 1.1, rareSkillChance: 0.1 },
+    { ...settings, mixedPartChance: 0.2, rareSkillChance: -0.1 },
+    { ...settings, mixedPartChance: 0.2, rareSkillChance: 1.1 },
+    { ...settings, mixedPartChance: Number.NaN, rareSkillChance: 0.1 },
   ])("a setting outside 0 to 1 is refused: %o", (broken) => {
     expect(() => makeWildGroup(table, classes, broken, seededRandom(1))).toThrow(
       "Every wild group setting must be from 0 to 1.",
@@ -467,7 +467,14 @@ describe("settings", () => {
   });
 
   test("the starting settings are the stand-in numbers", () => {
-    expect(settings).toEqual({ mixedPartChance: 0.2, rareSkillChance: 0.08 });
+    expect(settings).toEqual({
+      mixedPartChance: 0.2,
+      rareSkillChance: 0.08,
+      homeClassChance: 0.75,
+      awaySkillWeight: { 1: 0.35, 2: 0.12 },
+      homeRareChance: 0.035,
+      strayRareChance: 0.007,
+    });
   });
 });
 
@@ -506,5 +513,70 @@ describe("the first map", () => {
   test("every other map uses the table as it is, also the same map of another region", () => {
     expect(tableOnMap(table, { ...START_MAP, map: { x: 0, y: 1 } })).toBe(table);
     expect(tableOnMap(table, { ...START_MAP, region: { x: 2, y: 1 } })).toBe(table);
+  });
+});
+
+describe("who lives on a map (every-map-has-its-own-creatures)", () => {
+  const classIds = ["placeholder-red", "placeholder-blue", "placeholder-green"];
+  const everything = classes.flatMap(({ skills }) => skills);
+  const rareOf = (classId: string) => everything.filter((skill) => skill.rare && skill.classId === classId).map(({ id }) => id);
+  const ordinary = (classId: string) => everything.filter((skill) => !skill.rare && skill.classId === classId).map(({ id }) => id);
+  const atRed = { map: { x: 0, y: 0 }, classIds: ["placeholder-red"], skillIds: ordinary("placeholder-red").filter((id) => id.endsWith("-1")), rareSkillIds: rareOf("placeholder-red").slice(0, 1) };
+  const rest = {
+    map: { x: 1, y: 0 },
+    classIds: ["placeholder-blue", "placeholder-green"],
+    skillIds: classIds.flatMap(ordinary).filter((id) => !atRed.skillIds.includes(id)),
+    rareSkillIds: classIds.flatMap(rareOf).filter((id) => !atRed.rareSkillIds.includes(id)),
+  };
+  const withHomes: EncounterTable = { ...table, rareSkillIds: classIds.flatMap(rareOf), homes: [atRed, rest] };
+  const wild = (home: typeof atRed, using = settings, from = withHomes) =>
+    Array.from({ length: 4000 }, (_, seed) => makeWildGroup(from, classes, using, seededRandom(seed + 1), home)).flat();
+  const skillsOf = (creatures: ReturnType<typeof wild>) => creatures.flatMap(({ genes }) => BODY_PARTS.map((part) => genes[part].skillId));
+  const often = (creatures: ReturnType<typeof wild>, test: (id: string) => boolean) => share(skillsOf(creatures).filter(test).length, creatures.length);
+
+  test("most creatures are of the classes that live there, and some of every other", () => {
+    const here = wild(atRed).map((creature) => classOf(creature).classId);
+    expect(share(here.filter((id) => id === "placeholder-red").length, here.length)).toBeGreaterThan(0.6);
+    for (const classId of classIds) expect(here).toContain(classId);
+  });
+
+  test("a skill turns up more where it is at home", () => {
+    const home = (id: string) => atRed.skillIds.includes(id);
+    const away = (id: string) => ordinary("placeholder-red").includes(id) && !home(id);
+    const here = wild(atRed);
+    expect(often(here, home)).toBeGreaterThan(often(here, away));
+    expect(often(here, away)).toBeGreaterThan(0);
+  });
+
+  test("a rare skill is found where it hides, and hardly ever anywhere else", () => {
+    const hidden = (id: string) => id === atRed.rareSkillIds[0];
+    const [there, elsewhere] = [often(wild(atRed), hidden), often(wild(rest), hidden)];
+    expect(Math.abs(there - settings.homeRareChance)).toBeLessThan(0.012);
+    expect(elsewhere).toBeLessThan(settings.strayRareChance);
+    // On the class it belongs to, so that what a player meets there is worth catching.
+    for (const creature of wild(atRed).filter((one) => skillsOf([one]).some(hidden))) expect(BODY_PARTS.filter((part) => creature.genes[part].skillId.includes("red")).length).toBeGreaterThan(0);
+  });
+
+  test("never more than two rare parts, however lucky", () => {
+    const rares = new Set(classIds.flatMap(rareOf));
+    for (const creature of wild(rest, { ...settings, homeRareChance: 1, strayRareChance: 1 })) expect(skillsOf([creature]).filter((id) => rares.has(id)).length).toBeLessThanOrEqual(2);
+  });
+
+  test("before a rare skill is open to a player it is not there, and the rest of the creature is the same", () => {
+    const luck = { ...settings, homeRareChance: 0.5 };
+    const closed = wild(atRed, { ...luck, rareSkillChance: 0 });
+    expect(often(closed, (id) => classIds.flatMap(rareOf).includes(id))).toBe(0);
+    const open = wild(atRed, luck);
+    expect(open).toHaveLength(closed.length);
+    expect(often(open, (id) => atRed.rareSkillIds.includes(id))).toBeGreaterThan(0.4);
+  });
+
+  test.each([
+    ["a rare skill that hides nowhere", { homes: [atRed, { ...rest, rareSkillIds: rest.rareSkillIds.slice(1) }] }, "hides on no map"],
+    ["a skill that is at home nowhere", { homes: [atRed, { ...rest, skillIds: [] }] }, "at home on no map"],
+    ["a rare skill among the ordinary ones", { homes: [{ ...atRed, skillIds: atRed.rareSkillIds }, rest] }, "not an ordinary skill"],
+    ["two homes for one map", { homes: [atRed, { ...rest, map: atRed.map }] }, "two homes"],
+  ])("a table with %s is refused", (_, more, message) => {
+    expect(() => checkEncounterTable({ ...withHomes, ...more }, classes)).toThrow(message);
   });
 });

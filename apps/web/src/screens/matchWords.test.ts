@@ -16,7 +16,7 @@ import {
 } from "./matchWords";
 
 // MADE-UP TEST CONTENT, in the shape the server sends. Player A is the one reading, and Bea is player B.
-const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" } as const;
+const PARTS = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" } as const;
 const SIDES = { A: "Your", B: "Bea's" };
 const HIDDEN: HiddenCard = { hidden: true, key: "hidden:b1:crown", part: "crown" };
 const lash = { skillId: "made-up-lash", name: "Made-up Lash" };

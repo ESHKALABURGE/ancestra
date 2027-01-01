@@ -17,7 +17,7 @@ import {
   type Shown,
   type SkillPlace,
 } from "./collectionView";
-import { CreatureDetails, FiveSkills, PART_NAMES } from "./CreatureDetails";
+import { CreatureDetails, ItsSkills, PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { oneGrid } from "./onPhone";
@@ -46,7 +46,7 @@ export interface CollectionViewProps {
   onDetails: () => void;
   /** Opens its family tree. */
   onFamily: () => void;
-  /** Opens a card: one of the pressed creature's five, the pressed skill, or one that was only seen. */
+  /** Opens a card: one of the pressed creature's four, the pressed skill, or one that was only seen. */
   onCard: (skillId: string) => void;
   /** The player came here to fill an empty place in the team. */
   picking?: boolean;
@@ -150,7 +150,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
           <h2>{creature ? "Its skills" : getClassMeta(shown.classId).name}</h2>
           {creature ? (
             <>
-              <FiveSkills creature={creature} onCard={onCard} />
+              <ItsSkills creature={creature} onCard={onCard} />
             </>
           ) : (
             <>
@@ -165,7 +165,7 @@ export function CollectionView({ creatures, book, shown, onShown, onDetails, onF
             </>
           )}
         </header>
-        <div className="anc-five">
+        <div className="anc-five anc-five--skills">
           {places.map((one, place) =>
             one?.kind === "hidden" ? (
               <HiddenSkill key={`${shown.classId} ${one.id}`} place={one} />

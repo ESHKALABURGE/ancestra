@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   CREATURE_CLASS_IDS,
-  CREATURE_PART_SLOTS,
+  BODY_PART_SLOTS,
   ClassEmblemIcon,
   MysteryBattleCard,
   PART_SLOT_META,
@@ -84,9 +84,9 @@ describe("skillCardArtSrc", () => {
     expect(skillCardArtSrc("sunfire-halo")).toBe("/assets/skill-cards/emberoth/sunfire-halo.png");
   });
 
-  test("resolves all 150 registered skills to /assets/skill-cards/<rootClass>/<skillId>.png", () => {
+  test("resolves all 96 registered skills to /assets/skill-cards/<rootClass>/<skillId>.png", () => {
     const entries = Object.values(SKILL_VISUAL_LOOKUP);
-    expect(entries).toHaveLength(150);
+    expect(entries).toHaveLength(96);
     for (const info of entries) {
       expect(skillCardArtSrc(info.skillId)).toBe(`/assets/skill-cards/${info.classId}/${info.skillId}.png`);
     }
@@ -256,8 +256,8 @@ describe("SkillCard", () => {
     }
   });
 
-  test("renders all 5 body-part slot tags cleanly", () => {
-    for (const partSlot of CREATURE_PART_SLOTS) {
+  test("renders all 4 body-part slot tags cleanly", () => {
+    for (const partSlot of BODY_PART_SLOTS) {
       const out = html(<SkillCard name="Test Move" rootClassId="thalune" partSlot={partSlot} />);
       expect(out, partSlot).toContain(`data-part-slot="${partSlot}"`);
       expect(out, partSlot).toContain(PART_SLOT_META[partSlot].label);
@@ -317,27 +317,27 @@ describe("SkillCard", () => {
 
     const selectedOut = html(
       <SkillCard
-        skillId="flame-whip"
-        name="Flame Whip"
+        skillId="ember-claws"
+        name="Ember Claws"
         description="Lashes one enemy with fire."
         interactive
         selected
         onClick={onClick}
-        ariaLabel="Choose Flame Whip"
+        ariaLabel="Choose Ember Claws"
       />,
     );
     expect(selectedOut).toContain('<button type="button"');
     expect(selectedOut).toContain("anc-skill-card--interactive");
     expect(selectedOut).toContain("anc-skill-card--selected");
     expect(selectedOut).toContain('aria-pressed="true"');
-    expect(selectedOut).toContain('aria-label="Choose Flame Whip"');
+    expect(selectedOut).toContain('aria-label="Choose Ember Claws"');
     expect(selectedOut).toContain('data-selected="true"');
     expect(selectedOut).not.toContain('disabled=""');
 
     const disabledOut = html(
       <SkillCard
-        skillId="flame-whip"
-        name="Flame Whip"
+        skillId="ember-claws"
+        name="Ember Claws"
         description="Lashes one enemy with fire."
         interactive
         disabled
@@ -619,7 +619,7 @@ describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () 
   });
 
   test("renders dynamic specular foil glint layer inside shimmer clip for standard, rare, and EX cards", () => {
-    const standardOut = html(<SkillCard skillId="flame-whip" name="Flame Whip" interactive />);
+    const standardOut = html(<SkillCard skillId="ember-claws" name="Ember Claws" interactive />);
     expect(standardOut).toContain("anc-skill-card__shimmer-clip");
     expect(standardOut).toContain("anc-skill-card__foil-glint");
     expect(standardOut).not.toContain("anc-skill-card__ex-shimmer");
@@ -823,8 +823,8 @@ describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () 
     });
 
     const el = renderSkillCardElement({
-      skillId: "flame-whip",
-      name: "Flame Whip",
+      skillId: "ember-claws",
+      name: "Ember Claws",
       hoverIndex: 1,
       ex: true,
       interactive: true,

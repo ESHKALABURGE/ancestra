@@ -99,7 +99,7 @@ export const pvpHallCss = `
 .anc-pv-reader__who { display: grid; grid-row: 1 / -1; justify-items: center; gap: 10px; }
 .anc-pv-reader h3 { margin: 0; color: var(--anc-heading); font: 800 1.2rem/1.2 var(--anc-font-heading); text-align: center; overflow-wrap: anywhere; }
 .anc-pv-reader h3 small { display: block; color: var(--anc-quiet); font: 600 0.92rem/1.3 var(--anc-font-body); }
-.anc-pv-reader__cards { display: grid; grid-row: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
+.anc-pv-reader__cards { display: grid; grid-row: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
 .anc-pv-reader__words { align-self: end; min-height: 5.6em; margin: 0; font-weight: 600; line-height: 1.4; }
 .anc-pv-reader__words b { display: block; color: var(--anc-heading); font: 800 1.15rem/1.3 var(--anc-font-heading); }
 .anc-pv-reader__do { min-height: 54px; }

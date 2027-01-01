@@ -380,7 +380,7 @@ test("when running away is not offered, the screen says why and that the player 
   expect(runAwayWords({ offered: false, energy: 2 })).toBe("You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.");
 });
 
-const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
+const PARTS = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" };
 
 test("a skill card the player may read says its part, its name, what it does and who it is aimed at", () => {
   const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };

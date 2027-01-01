@@ -10,7 +10,7 @@ export const feedEggCss = `
 .anc-feed__fed, .anc-feed__lose { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .anc-feed__fed > li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 58px; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
 .anc-feed__fed .anc-facebtn { width: 60px; height: 60px; --anc-face: 60; }
-.anc-feed__parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.anc-feed__parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .anc-feed__parts button { display: grid; justify-items: center; gap: 4px; min-height: 48px; padding: 4px 0; border: 0; background: none; color: var(--anc-quiet); font: 700 0.82rem/1.1 var(--anc-font-body); cursor: pointer; opacity: 0.6; }
 .anc-feed__parts button[aria-pressed="true"] { color: inherit; opacity: 1; }
 .anc-feed__parts button[aria-pressed="true"] .anc-bead { box-shadow: 0 0 0 4px #FFD35A, 0 0 14px #FFAB2E; }

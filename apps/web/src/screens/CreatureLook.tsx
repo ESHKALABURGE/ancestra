@@ -85,7 +85,7 @@ export function Dots({ lit, label }: { lit: number; label: string }) {
   );
 }
 
-/** A creature's class with its emblem, and how many of its five parts come from it. */
+/** A creature's class with its emblem, and how many of its four parts come from it. */
 export function ClassLine({ creature }: { creature: OwnCreature }) {
   if (!creature.readable) return null;
   return (

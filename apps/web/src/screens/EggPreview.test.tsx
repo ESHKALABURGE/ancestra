@@ -1,9 +1,9 @@
 import { useQuery } from "convex/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { BODY_PARTS } from "../../../../packages/contracts/src/index.ts";
 import { called } from "./creature.testkit";
-import { EggPreview, EggPreviewView, otherWords, partWords, type Preview } from "./EggPreview";
+import { EggPreview, EggPreviewView, goldAfterPress, mustChooseGold, otherWords, partWords, type Preview } from "./EggPreview";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 beforeEach(() => {
@@ -26,9 +26,10 @@ const row = (more: Partial<Row> = {}): Row => ({
 const preview: Preview = {
   parts: BODY_PARTS.map((part) => row({ part })),
   rare: { parts: [], percent: 0 },
+  gold: { parts: [], choices: [], most: 2 },
   mutationPercent: 10,
   classes: [
-    { classId: "made-up-a", className: "Alderling", percent: 70, fewestParts: 3, mostParts: 5 },
+    { classId: "made-up-a", className: "Alderling", percent: 70, fewestParts: 2, mostParts: 4 },
     { classId: "made-up-b", className: "Birchling", percent: 30, fewestParts: 3, mostParts: 3 },
   ],
 };
@@ -64,9 +65,9 @@ test("the chance of a mutation, and for each class its chance and its purity", (
   expect(words).toMatch(/Mutation: 10% ?chance that at least one part changes/);
   // The word is the one the page has said already.
   expect(read(renderToStaticMarkup(<EggPreviewView first={first} second={second} preview={preview} mutation="Low" />))).toMatch(/Mutation: low\. ?10% ?chance/);
-  expect(words).toContain("Alderling 70% Purity 60 to 100%");
+  expect(words).toContain("Alderling 70% Purity 50 to 100%");
   // A single number when it can only be that.
-  expect(words).toContain("Birchling 30% Purity 60%");
+  expect(words).toContain("Birchling 30% Purity 75%");
 });
 
 test("it waits for the server, and says when these two have no chances", () => {
@@ -77,4 +78,29 @@ test("it waits for the server, and says when these two have no chances", () => {
   expect(sheet()).toContain("cannot be shown");
   vi.mocked(useQuery).mockReturnValue(preview);
   expect(sheet()).toContain("What could hatch");
+});
+
+describe("gold parts", () => {
+  const gold = (parts: Preview["gold"]["parts"]): Preview => ({ ...preview, gold: { parts, choices: ["arms", "mantle", "tail"], most: 2 } });
+  const buttons = (shown: Preview) => [...draw(shown).matchAll(/<button type="button"( disabled="")? aria-pressed="(\w+)">(\w+)</g)].map(([, off, on, name]) => `${name}${on === "true" ? " gold" : off !== undefined ? " off" : ""}`);
+
+  test("nothing is asked when two or fewer parts could hatch rare", () => {
+    expect(draw(preview)).not.toContain("gold part");
+    expect(draw({ ...preview, gold: { parts: ["arms"], choices: [], most: 2 } })).not.toContain("data-gold");
+    expect(mustChooseGold(preview)).toBe(false);
+  });
+
+  test("with more, the player chooses two, and only a part that could hatch rare can be one", () => {
+    expect(buttons(gold(["arms"]))).toEqual(["Crown off", "Arms gold", "Mantle", "Tail"]);
+    expect(buttons(gold(["arms", "tail"]))).toEqual(["Crown off", "Arms gold", "Mantle off", "Tail gold"]);
+    expect(draw(gold(["arms", "tail"])).match(/data-gold/g)).toHaveLength(2);
+    expect(mustChooseGold(gold(["arms"]))).toBe(true);
+    expect(mustChooseGold(gold(["arms", "tail"]))).toBe(false);
+  });
+
+  test("a press makes a part gold, a second press frees it, and a third part has to wait", () => {
+    expect(goldAfterPress([], "arms", 2)).toEqual(["arms"]);
+    expect(goldAfterPress(["arms", "tail"], "arms", 2)).toEqual(["tail"]);
+    expect(goldAfterPress(["arms", "tail"], "mantle", 2)).toEqual(["arms", "tail"]);
+  });
 });

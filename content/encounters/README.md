@@ -14,6 +14,7 @@ One file for each kind of ground in each region, named after both: `region-2-lan
 | `skillTiers` | Which ordinary skills appear: 1 is common, 2 is uncommon. |
 | `rareSkillIds` | Each rare skill that can appear, in the order in which they open. Every rare skill is in one region only. They open in steps, at the total levels in `rareSkillSteps` in `content/economy.json`: the first step takes its share from the top of the list, and so on. Every step has one rare skill of each class. |
 | `mixedPartChance` | The chance that a part comes from another class, so how pure the creatures are. Low in region 1 and 2, high in region 3 (`docs/decisions/2026-12-29-regions-1-and-2-are-mostly-pure.md`). |
+| `homes` | Who lives on each map: its two classes (`classIds`), the ordinary skills at home there (`skillIds`) and the rare skills that hide there (`rareSkillIds`). Every uncommon and every rare skill needs a home (`docs/decisions/2027-01-01-every-map-has-its-own-creatures.md`). |
 | `groupSizes`, `creatures` | How many at once, and which. A `weight` of 2 comes up twice as often as a weight of 1. |
 
 `npm test` checks every table against Jason's real classes.

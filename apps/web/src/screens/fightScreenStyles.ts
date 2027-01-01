@@ -188,7 +188,7 @@ export const fightScreenCss = `
 .anc-b-look .anc-b-mana { width: 100%; margin-top: 0; border-radius: 8px; }
 .anc-b-look__effects { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 16px 0 0; padding: 0; list-style: none; font-weight: 700; }
 .anc-b-look__effects li { display: flex; align-items: center; gap: 8px; }
-.anc-b-look__cards { display: grid; grid-template-columns: repeat(5, 186px); justify-content: space-between; margin: 34px 0 0; padding: 0; list-style: none; }
+.anc-b-look__cards { display: grid; grid-template-columns: repeat(4, 186px); justify-content: space-evenly; margin: 34px 0 0; padding: 0; list-style: none; }
 .anc-b-look__cards .anc-slot { width: 186px; height: 254px; }
 .anc-b-look__cards .anc-tip { bottom: auto; top: calc(100% - 60px); width: 260px; margin-left: -130px; }
 
@@ -241,7 +241,7 @@ export const fightScreenCss = `
 .anc-cap__one[data-state="caught"] { --anc-quiet: var(--anc-quiet-raised); background: var(--anc-caught); box-shadow: inset 0 0 0 2.5px #D99A2B, 0 0 22px rgba(255, 180, 50, 0.5); }
 .anc-cap__mark { display: inline-block; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: #5A4632; color: #F6E3BC; font-size: 0.94rem; }
 .anc-cap__one[data-state="caught"] .anc-cap__mark { background: linear-gradient(#5F9F45, #336B22); color: var(--anc-color-white); }
-.anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(5, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.anc-cap-skills { --anc-gem-size: 6px; display: grid; grid-template-columns: repeat(4, 32px); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
 .anc-cap-skills li { position: relative; height: 32px; }
 .anc-cap-skills button { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .anc-cap-skills button::after { content: ""; position: absolute; inset: -6px -2.5px; }
@@ -466,7 +466,7 @@ export const fightScreenCss = `
   .anc-cap__one { grid-template-columns: 76px minmax(0, 1fr); gap: 8px 12px; padding: 10px 12px; }
   .anc-cap__one > .anc-fig { --anc-fig: 76; }
   .anc-cap__one h3 { font-size: 1rem; }
-  .anc-cap-skills { grid-template-columns: repeat(5, 30px); margin-top: 5px; }
+  .anc-cap-skills { grid-template-columns: repeat(4, 30px); margin-top: 5px; }
   .anc-cap-skills li { height: 30px; }
   .anc-cap__choices { gap: 9px; min-height: 68px; }
   .anc-cap__choice > .anc-button { height: 68px; border-radius: 16px; }

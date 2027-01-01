@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
+import type { BodyPart } from "../../../../packages/contracts/src/index.ts";
 import { Button, Loading, PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { BreedingScreenStyles } from "./breedingScreenStyles";
@@ -11,8 +12,8 @@ import { CorePixelIcon } from "./coreScreenStyles";
 import { creatureName } from "./creatureName";
 import { HatchedCreature, WhoHatched } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
-import { EggPreview } from "./EggPreview";
-import { FeedEgg, foodThatCan, LoseThem, NO_FOOD } from "./FeedEgg";
+import { EggPreview, mustChooseGold } from "./EggPreview";
+import { eggAsked, FeedEgg, foodThatCan, LoseThem, NO_FOOD } from "./FeedEgg";
 import { FeedEggStyles } from "./feedEggStyles";
 import { Egg } from "./moments/MomentShapes";
 import { TreeButton } from "./TreeButton";
@@ -113,6 +114,8 @@ export function BreedingScreen({
   const [chances, setChances] = useState(false);
   /** Who is fed to the egg. Nothing is taken before the egg is made. */
   const [chosenFood, setFood] = useState(NO_FOOD);
+  /** The parts that may hatch rare, when the player has to choose them. */
+  const [gold, setGold] = useState<BodyPart[]>([]);
   const [feeding, setFeeding] = useState(false);
   const [losing, setLosing] = useState(false);
   // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
@@ -120,6 +123,8 @@ export function BreedingScreen({
   const [firstId, secondId] = picked;
   const food = foodThatCan(chosenFood, creatures ?? [], picked);
   const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
+  const preview = useQuery(api.breeding.preview, firstId && secondId && pair?.mayBreed ? eggAsked(firstId, secondId, food, gold) : "skip");
+  const choosing = Boolean(preview && mustChooseGold(preview));
   const startBreeding = useMutation(api.breeding.start);
   const collectEgg = useMutation(api.breeding.collect);
   const rushEgg = useMutation(api.breeding.rushHatch);
@@ -147,8 +152,9 @@ export function BreedingScreen({
     if (!firstId || !secondId) return;
     setLosing(false);
     send(async () => {
-      const egg = await startBreeding({ firstId, secondId, ...(food.fed.length > 0 && food) });
+      const egg = await startBreeding(eggAsked(firstId, secondId, food, gold));
       setPicks([]);
+      setGold([]);
       setFood(NO_FOOD);
       setOpen(egg.nest);
       return `Breeding has started. The egg is in nest ${egg.nest}.`;
@@ -175,7 +181,9 @@ export function BreedingScreen({
   const press = (creature: OwnCreature) => {
     const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
     setRefused(reason);
-    if (reason === null) setPicks(picksAfterPress(picked, creature.id));
+    if (reason !== null) return;
+    setPicks(picksAfterPress(picked, creature.id));
+    setGold([]);
   };
   const [first, second] = picked.map((id) => creatures.find((creature) => creature.id === id));
   const full = picked.length >= PARENTS;
@@ -226,11 +234,13 @@ export function BreedingScreen({
           <p className="anc-breed__say" role="status">
             {view.locked ? message : (refused ?? message ?? next)}
           </p>
-          <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={() => (food.fed.length > 0 ? setLosing(true) : start())}>
+          <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={() => (choosing ? setChances(true) : food.fed.length > 0 ? setLosing(true) : start())}>
             {view.locked ? (
               <>
                 <CorePixelIcon name="lock" scale={1} /> {view.locked.replace(/\.$/, "")}
               </>
+            ) : choosing ? (
+              "Choose gold parts"
             ) : (
               <>
                 Breed <PixelIcon name="energy" scale={1} /> <span className="anc-breed__cost">{pair?.energyCost ?? view.energyCost}</span>
@@ -301,8 +311,8 @@ export function BreedingScreen({
         </section>
       </div>
       {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
-      {chances && first && second && <EggPreview first={first} second={second} food={food} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
-      {feeding && first && second && <FeedEgg first={first} second={second} creatures={creatures} food={food} onFood={setFood} onClose={() => setFeeding(false)} />}
+      {chances && first && second && <EggPreview first={first} second={second} food={food} gold={gold} onGold={setGold} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
+      {feeding && first && second && <FeedEgg first={first} second={second} creatures={creatures} food={food} gold={gold} onFood={setFood} onClose={() => setFeeding(false)} />}
       {losing && first && second && <LoseThem food={food} creatures={creatures} sending={sending} onYes={start} onClose={() => setLosing(false)} />}
       {asked && !hatched && <WhoHatched key={asked.id} creature={asked} onFamily={() => onFamily(asked.id)} onClose={() => setAsked(null)} />}
     </>
