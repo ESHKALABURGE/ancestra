@@ -2,11 +2,12 @@
 // picture and a short sentence or two each. What needs explaining is explained here, and the pages themselves only show it.
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Button } from "./Button";
-import { MiniCard } from "../screens/MiniCard";
+import { Aim, ManaCost, SkillFacts } from "../screens/MiniCard";
 import { CLASS_META, type RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { picture } from "./pictures";
+import { SkillCard } from "./SkillCard";
 import { SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
 
 export type GuideTabId = "daily" | "combat" | "cards" | "team" | "pvp";
@@ -134,13 +135,31 @@ export const CARD_SYMBOLS: readonly (readonly [SkillMetricKind, string])[] = [
 /** The one card that no season changes. */
 const CARD_ART = "/assets/skill-cards/common/plain-attack.png";
 
-/** A card with all its marks, and what its symbols mean. */
+/** A whole card with all its marks, large enough to read. */
+function WholeCard() {
+  return (
+    <div className="anc-guide__card" aria-hidden="true">
+      <SkillCard
+        name="Your skill"
+        facts={<SkillFacts facts={[{ icon: "strike", number: "20", trend: null }, { icon: "burn", number: "14", trend: null }]} />}
+        description="Hits an enemy and sets it on fire."
+        artUrl={CARD_ART}
+        rarity="uncommon"
+        ex
+        mode="lore"
+        size="inspector"
+        interactive={false}
+      />
+      <Aim target="oneEnemy" />
+      <ManaCost cost={2} />
+    </div>
+  );
+}
+
+/** What the symbols on a card mean. */
 function CardKey() {
   return (
     <div className="anc-guide__key">
-      <div className="anc-guide__card" aria-hidden="true">
-        <MiniCard art={CARD_ART} name="Skill" facts={[{ icon: "strike", number: "20", trend: null }, { icon: "burn", number: "14", trend: null }]} cost={2} level={2} ex target="oneEnemy" />
-      </div>
       <ul aria-label="Symbols">
         {CARD_SYMBOLS.map(([kind, words]) => (
           <li key={kind} data-symbol={kind}>
@@ -385,7 +404,7 @@ export function HowToPlayGuide({
         </div>
 
         <div className="anc-guide__panel" role="tabpanel" id={`anc-guide-panel-${activeTab.id}`} aria-labelledby={`anc-guide-tab-${activeTab.id}`}>
-          {activeTab.id === "cards" && <CardKey />}
+          {activeTab.id === "cards" && <WholeCard />}
           <ul className="anc-guide__tips">
             {activeTab.tips.map((tip) => (
               <li key={tip.id} data-guide-tip={tip.id}>
@@ -397,6 +416,7 @@ export function HowToPlayGuide({
             ))}
           </ul>
 
+          {activeTab.id === "cards" && <CardKey />}
           {activeTab.id === "team" && (
             <div className="anc-guide__circle">
               <ol>

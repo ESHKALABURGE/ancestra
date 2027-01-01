@@ -10,8 +10,9 @@ export const familyRecordsCss = `
 .anc-recs__plates { display: grid; gap: 16px; }
 .anc-recs__plates--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .anc-recs__plates--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.anc-recs__plates--six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
-.anc-rec { display: grid; align-content: start; justify-items: center; gap: 8px; min-width: 0; padding: 18px 10px 14px; border-radius: 18px; background: var(--anc-plate); box-shadow: var(--anc-plate-edge); text-align: center; --anc-quiet: var(--anc-quiet-raised); }
+.anc-rec { display: grid; align-content: start; justify-items: center; gap: 7px; min-width: 0; padding: 16px 10px 14px; border-radius: 18px; background: var(--anc-plate); box-shadow: var(--anc-plate-edge); text-align: center; --anc-quiet: var(--anc-quiet-raised); }
 .anc-rec--open { background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
 .anc-rec__emblem { width: 72px; height: 72px; border-radius: 20px; }
 .anc-rec__emblem .anc-medal__in { display: grid; place-items: center; border-radius: 17px; color: var(--anc-color-gold-bright); }
@@ -22,61 +23,46 @@ export const familyRecordsCss = `
 .anc-rec--open .anc-rec__emblem { background: linear-gradient(#A79A83, #5D5140); }
 .anc-rec--open .anc-rec__emblem .anc-medal__in { filter: grayscale(1) brightness(0.62) contrast(0.9); }
 .anc-rec h3 { margin: 0; color: var(--anc-heading); font: 800 1.06rem/1.25 var(--anc-font-heading); }
-.anc-rec h3 small { display: block; margin-top: 2px; color: var(--anc-quiet); font: 600 0.88rem/1.3 var(--anc-font-body); }
-.anc-rec__value { color: var(--anc-win); font: 800 1.9rem/1.1 var(--anc-font-heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.anc-rec__who { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; font-weight: 800; }
+.anc-rec__value { color: var(--anc-win); font: 800 1.7rem/1.1 var(--anc-font-heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.anc-recs__plates--six .anc-rec__value { font-size: 1.4rem; }
+.anc-rec__who { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; font-weight: 700; }
 .anc-rec__faces { display: inline-flex; flex: none; }
-.anc-rec__faces .anc-who { width: 32px; height: 32px; font-size: 0.94rem; }
+.anc-rec__faces .anc-who { width: 30px; height: 30px; font-size: 0.94rem; }
 .anc-rec__faces .anc-who + .anc-who { margin-left: -10px; }
-.anc-rec__names { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
-.anc-rec__yours, .anc-rec__nobody { color: var(--anc-quiet); font-size: 0.94rem; font-weight: 600; }
-
-/* the skills side by side, each with its two records under it */
-.anc-recs__skills { display: grid; grid-template: auto auto auto / 116px repeat(6, minmax(0, 1fr)); grid-auto-flow: column; gap: 10px 8px; padding: 14px 12px; border-radius: 18px; background: var(--anc-field); box-shadow: inset 0 0 0 1.5px var(--anc-line); }
-.anc-recs__skills > li { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; justify-items: center; min-width: 0; }
-.anc-recs__heads { align-items: center; color: var(--anc-heading); font: 800 1rem/1.25 var(--anc-font-heading); }
-.anc-recs__heads > span { justify-self: start; }
-.anc-recs__skill { display: grid; justify-items: center; gap: 6px; min-width: 0; }
-.anc-recs__skill-name { font: 800 0.94rem/1.2 var(--anc-font-heading); }
-.anc-rec-cell { display: grid; align-content: start; justify-items: center; gap: 6px; width: 100%; padding-top: 10px; background: linear-gradient(90deg, transparent, var(--anc-line) 14% 86%, transparent) top / 100% 1px no-repeat; text-align: center; line-height: 1.25; }
-.anc-rec-cell b { display: block; color: var(--anc-win); font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
-.anc-rec-cell .anc-rec__names { display: block; font-size: 0.94rem; font-weight: 700; }
-.anc-rec-cell .anc-rec__yours { display: block; font-size: 0.88rem; }
+.anc-rec__names { min-width: 0; overflow: hidden; line-height: 1.25; text-overflow: ellipsis; }
+.anc-recs__plates--six .anc-rec__names { white-space: nowrap; }
+.anc-rec__nobody { color: var(--anc-quiet); font-size: 0.94rem; font-weight: 600; }
 
 @media (max-width: ${breakpoints.laptop - 0.02}px) and (min-width: ${breakpoints.tablet}px) {
-  .anc-recs__plates--five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .anc-recs__skills { grid-template-columns: 84px repeat(6, minmax(0, 1fr)); }
+  .anc-recs__plates--five, .anc-recs__plates--six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
-  .anc-recs { gap: 12px; padding: 14px 12px 16px; }
+  .anc-recs { gap: 14px; padding: 18px 14px 20px; }
+  .anc-recs > h2:not(:first-of-type) { margin-top: 10px; }
   .anc-recs__back { left: 10px; top: 8px; width: 38px; height: 38px; }
-  .anc-recs__plates, .anc-recs__plates--three, .anc-recs__plates--five { grid-template-columns: minmax(0, 1fr); gap: 11px; }
-  /* one line each: the emblem, what it is and who holds it, and the number */
-  .anc-rec { grid-template: "emblem title value" auto "emblem who yours" auto / 50px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 4px 11px; padding: 8px 12px 9px 9px; border-radius: 15px; text-align: left; }
-  .anc-rec__emblem { grid-area: emblem; width: 50px; height: 50px; border-radius: 14px; }
-  .anc-rec__emblem .anc-medal__in { border-radius: 12px; }
-  .anc-rec__emblem .anc-egg, .anc-rec__emblem .anc-rec__walker { width: 34px; height: 34px; }
-  .anc-rec__emblem .anc-icon { width: 27px; height: 27px; }
-  .anc-rec__emblem .anc-fig { --anc-fig: 52; }
-  .anc-rec h3 { grid-area: title; font-size: 0.94rem; }
-  .anc-rec h3 small { font-size: 0.82rem; }
-  .anc-rec__value { grid-area: value; justify-self: end; font-size: 1.2rem; }
-  .anc-rec__who, .anc-rec > .anc-rec__nobody { grid-area: who; font-size: 0.94rem; }
-  .anc-rec__faces .anc-who { width: 26px; height: 26px; font-size: 0.8rem; }
-  .anc-rec > .anc-rec__yours { grid-area: yours; justify-self: end; font-size: 0.88rem; }
-  /* the skills below each other */
-  .anc-recs__skills { grid-template: none / 48px repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 0 8px; padding: 10px 10px 4px; }
-  .anc-recs__skills > li { grid-row: auto; grid-column: 1 / -1; grid-template: auto / subgrid; align-items: center; padding: 8px 0; }
-  .anc-recs__skills > li + li { background: linear-gradient(90deg, transparent, var(--anc-line) 6% 94%, transparent) top / 100% 1px no-repeat; }
-  .anc-recs__heads { padding-top: 0; font-size: 0.88rem; }
-  .anc-recs__skill { gap: 3px; }
-  .anc-recs__skill .anc-medal { width: 42px; height: 42px; }
-  .anc-recs__skill-name { display: none; }
-  .anc-rec-cell { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px; padding: 0; background: none; text-align: left; }
-  .anc-rec-cell.anc-rec__nobody { padding-left: 10px; }
-  .anc-rec-cell b { font-size: 1rem; }
-  .anc-rec-cell .anc-rec__names { font-size: 0.86rem; }
-  .anc-rec-cell .anc-rec__yours { font-size: 0.8rem; }
+  /* one line each, all on one sheet: the picture, what it is and who holds it, and the number */
+  .anc-recs__plates--three, .anc-recs__plates--five { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) > .anc-rec { grid-template: "emblem title value" auto "emblem who value" auto / 54px minmax(0, 1fr) auto; align-items: center; align-content: center; justify-items: start; gap: 3px 14px; min-height: 78px; padding: 10px 4px; border-radius: 0; background: none; box-shadow: none; text-align: left; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) > .anc-rec + .anc-rec { background: linear-gradient(var(--anc-line-soft), var(--anc-line-soft)) top / 100% 1.5px no-repeat; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) .anc-rec__emblem { grid-area: emblem; width: 54px; height: 54px; border-radius: 15px; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) .anc-rec__emblem .anc-medal__in { border-radius: 13px; }
+  .anc-rec__emblem .anc-egg, .anc-rec__emblem .anc-rec__walker { width: 36px; height: 36px; }
+  .anc-rec__emblem .anc-icon { width: 29px; height: 29px; }
+  .anc-rec__emblem .anc-fig { --anc-fig: 56; }
+  .anc-rec h3 { font-size: 0.94rem; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) h3 { grid-area: title; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) .anc-rec__value { grid-area: value; justify-self: end; font-size: 1.35rem; }
+  :is(.anc-recs__plates--three, .anc-recs__plates--five) > .anc-rec > :is(.anc-rec__who, .anc-rec__nobody) { grid-area: who; }
+  .anc-rec__who { gap: 7px; font-size: 0.94rem; }
+  .anc-rec__faces .anc-who { width: 24px; height: 24px; font-size: 0.78rem; }
+  /* the six skills, three next to each other */
+  .anc-recs__plates--six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; }
+  .anc-recs__plates--six > .anc-rec { gap: 4px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  .anc-recs__plates--six .anc-rec__emblem { width: 62px; height: 62px; border-radius: 18px; }
+  .anc-recs__plates--six .anc-rec__emblem .anc-medal__in { border-radius: 15px; }
+  .anc-recs__plates--six h3 { margin-top: 3px; font-size: 0.88rem; }
+  .anc-recs__plates--six .anc-rec__value { font-size: 1.2rem; }
+  .anc-recs__plates--six .anc-rec__who { font-size: 0.86rem; }
 }
 `;
 

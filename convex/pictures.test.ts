@@ -175,7 +175,7 @@ test("the server checks again each time: a request made up by hand for what is n
   }
 });
 
-test("in a 1v1 draft the other player's pick stays unseen until both have picked, its picture too", async () => {
+test("in a draft the pictures of what the other can pick open, whatever they picked, and afterwards only those of the picks", async () => {
   const t = emptyGame();
   const [tala, luis] = [await aPlayer(t, "tala"), await aPlayer(t, "luis")];
   const skill = rareMantle();
@@ -188,8 +188,16 @@ test("in a 1v1 draft the other player's pick stays unseen until both have picked
     return ctx.db.insert("drafts", { challengeId, playerAId: tala.id, playerBId: luis.id, size: 1, wager: 0, picks, state: "going", beganAt: 1 });
   });
   const link = (await linkFor(tala, skill, "part", { kind: "draft", id }))!;
+  const setTo = (change: Record<string, unknown>) => t.run((ctx) => ctx.db.patch(id, change));
+  const both = [...picks, { side: "A" as const, creatureId: hers, pickedAt: 2 }];
+  // The same answer before and after he picked it, so that it does not say so.
+  expect((await open(t, link)).status).toBe(200);
+  await setTo({ picks: [] });
+  expect((await open(t, link)).status).toBe(200);
+  // Once the draft is over, only what was picked is shown.
+  await setTo({ state: "complete", pickBy: undefined });
   expect((await open(t, link)).status).toBe(404);
-  await t.run((ctx) => ctx.db.patch(id, { picks: [...picks, { side: "A", creatureId: hers, pickedAt: 2 }] }));
+  await setTo({ picks: both });
   expect((await open(t, link)).status).toBe(200);
 
   // In the match that follows, both teams stand in front of both players. A third player is in neither.

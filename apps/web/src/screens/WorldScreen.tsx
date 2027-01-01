@@ -286,7 +286,7 @@ export function OverworldViewport({
       <WorldScreenStyles />
 
       {/* Full-viewport edge-to-edge 15x15 connected autotiled world stage */}
-      <div className="anc-world-stage">
+      <div className="anc-world-stage" style={{ "--anc-at-x": tile.x, "--anc-at-y": tile.y } as CSSProperties}>
         <div className="anc-world-board">
           <div className="anc-world-board__inner" style={boardInnerStyle}>
             <Grid
@@ -400,49 +400,49 @@ export function OverworldViewport({
               <PlayerToken className="anc-tile__player-sprite" />
             </span>
           </div>
-          <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
-            <p role="status" className="anc-world-message">
-              {tired ? null : message}
+        </div>
+        <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
+          <p role="status" className="anc-world-message">
+            {tired ? null : message}
+          </p>
+          {tired && (
+            <Notice
+              icon="energy"
+              says="You are out of energy."
+              choices={
+                <Button variant="primary" onClick={onTasks}>
+                  Earn energy
+                </Button>
+              }
+            />
+          )}
+          {firstWalk && canStepTiles && !message && !here.bossOffer && here.tiles[tile.y]?.[tile.x] !== "*" && (
+            <p className="anc-world-message anc-world-hint">
+              Creatures hide here: <TerrainTileSwatch biome={biome} symbol="*" className="anc-legend__thumb" />
             </p>
-            {tired && (
-              <Notice
-                icon="energy"
-                says="You are out of energy."
-                choices={
-                  <Button variant="primary" onClick={onTasks}>
-                    Earn energy
-                  </Button>
-                }
-              />
-            )}
-            {firstWalk && canStepTiles && !message && !here.bossOffer && here.tiles[tile.y]?.[tile.x] !== "*" && (
-              <p className="anc-world-message anc-world-hint">
-                Creatures hide here: <TerrainTileSwatch biome={biome} symbol="*" className="anc-legend__thumb" />
-              </p>
-            )}
-            {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
-            {!here.contest && here.needsTeam && (
-              <Notice icon="team" says={here.needsTeam}>
-                You can do that on the Team page.
-              </Notice>
-            )}
-            {here.fight && (
-              <Notice icon="pvp" says="A wild creature appears!" choices={<Button onClick={onRunAway}>Run away</Button>} />
-            )}
-            {here.bossOffer && !tired && (
-              <Notice
-                icon="crown"
-                says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
-                choices={
-                  <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined || here.bossOffer.lockedReason !== undefined} onClick={onBossFight}>
-                    Fight
-                  </Button>
-                }
-              >
-                {here.bossOffer.tileLine} {entryCostWords(here.bossOffer)}
-              </Notice>
-            )}
-          </div>
+          )}
+          {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
+          {!here.contest && here.needsTeam && (
+            <Notice icon="team" says={here.needsTeam}>
+              You can do that on the Team page.
+            </Notice>
+          )}
+          {here.fight && (
+            <Notice icon="pvp" says="A wild creature appears!" choices={<Button onClick={onRunAway}>Run away</Button>} />
+          )}
+          {here.bossOffer && !tired && (
+            <Notice
+              icon="crown"
+              says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
+              choices={
+                <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined || here.bossOffer.lockedReason !== undefined} onClick={onBossFight}>
+                  Fight
+                </Button>
+              }
+            >
+              {here.bossOffer.tileLine} {entryCostWords(here.bossOffer)}
+            </Notice>
+          )}
         </div>
       </div>
 

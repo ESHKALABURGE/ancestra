@@ -133,14 +133,14 @@ export function ProfileScreenView({ profile, energy, onSignOut, testTools, onPro
             <p className="anc-profile__owed">You owe {formatCount(-energy)} energy. It comes off what you earn next.</p>
           )}
           <div className="anc-profile__tools">
-            <LookSwitch />
-            <PhoneTools />
             {onProgress && (
               <Button size="small" onClick={onProgress}>
                 Progress
               </Button>
             )}
             <WhatsNewButton />
+            <PhoneTools />
+            <LookSwitch />
             {testTools}
             <ReportButton />
             {onSignOut && (
