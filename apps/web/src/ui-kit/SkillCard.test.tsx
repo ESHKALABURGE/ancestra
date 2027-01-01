@@ -400,8 +400,8 @@ describe("SkillCard", () => {
     expect(kitCss).toContain("#1A112B");
     expect(kitCss).toContain("#33140F");
     expect(kitCss).toContain("#2A2420");
-    expect(kitCss).toContain("#0F283A");
-    expect(kitCss).toContain("#10302B");
+    expect(kitCss).toContain("#0B1F4A");
+    expect(kitCss).toContain("#2E220B");
     expect(kitCss).toContain("#142E19");
     expect(kitCss).toContain(".anc-skill-card__emblem");
     expect(kitCss).toContain(".anc-skill-card__metrics");

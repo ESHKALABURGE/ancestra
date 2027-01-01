@@ -1,5 +1,4 @@
-# Placeholder paintings of the skills
+# Real-life skill paintings (Season 1 art, #606 / #610)
 
-These are example pictures to show the layout, not final art. Jasper decides what each skill looks like.
-To replace one, put a `.webp` with the name of the skill's id here. To drop them all, delete the pictures: a skill
-without a painting shows its pixel icon instead (`SkillPicture.tsx`).
+Final 720x540 Daylight Shrine paintings for all six real-life skills (Cooking, Golf, Running, Strength, Survival, Tennis), imported by `SkillPicture.tsx` for Tasks, Profile, Feed, Family Records, and Skill Trees.
+To replace a painting, put a `.webp` matching the skill's id here. Any skill without a painting falls back to its pixel icon (`SkillPicture.tsx`).
