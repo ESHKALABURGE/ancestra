@@ -55,10 +55,10 @@ test("a choice says how many boosts, the word for the chance and what it costs",
 test("why a try costs what it costs is a few marks, and a ? is only ever counted", () => {
   const price = { energy: 45, newSkills: 2, unknownSkills: 1, rareSkills: 3 };
   expect(priceMarks(price)).toEqual(["2 new", "1 ?", "3 rare"]);
-  expect(priceWords(price)).toBe("A try costs 45 energy: 2 new, 1 unknown, 3 rare.");
+  expect(priceWords(price)).toBe("A try costs 45 energy. Its skills: 2 new, 1 unknown, 3 rare.");
   const known = { energy: 5, newSkills: 0, unknownSkills: 0, rareSkills: 0 };
   expect(priceMarks(known)).toEqual(["nothing new"]);
-  expect(priceWords(known)).toBe("A try costs 5 energy: nothing new.");
+  expect(priceWords(known)).toBe("A try costs 5 energy. Its skills: nothing new.");
   expect(TOO_LITTLE_ENERGY).toBe("Not enough energy.");
 });
 

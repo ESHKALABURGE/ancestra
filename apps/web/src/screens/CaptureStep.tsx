@@ -84,7 +84,7 @@ function WildSkills({ skills, classId }: { skills: readonly FightSkill[]; classI
   );
 }
 
-/** What a try costs and why, in marks: the price, then how many skills are new, unknown and rare. */
+/** What a try costs and what the creature has, in marks: the price, then how many skills are new, unknown and rare. */
 function Price({ price }: { price: CapturePrice }) {
   return (
     <span className="anc-cap__why">

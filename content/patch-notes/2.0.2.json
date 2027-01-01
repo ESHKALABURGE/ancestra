@@ -9,6 +9,11 @@
       "text": "Press a map to see the skills that live there. A card shows its maps. Of rare skills, nothing is said."
     },
     {
+      "kind": "balance",
+      "title": "Cheaper catches",
+      "text": "A try at an ordinary creature costs 5 energy, no longer up to 15. Each rare skill you see still adds 10."
+    },
+    {
       "kind": "better",
       "title": "When your energy expires",
       "text": "The top of the screen says \"New day\" before the countdown while none of your energy is about to expire."

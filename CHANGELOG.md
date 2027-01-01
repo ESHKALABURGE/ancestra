@@ -14,6 +14,10 @@ Written by `npm run release` from `content/patch-notes/`. Do not edit it by hand
 
 - **When your energy expires.** The top of the screen says "New day" before the countdown while none of your energy is about to expire.
 
+### Balance
+
+- **Cheaper catches.** A try at an ordinary creature costs 5 energy, no longer up to 15. Each rare skill you see still adds 10.
+
 ### Fixed
 
 - **Long names on a phone.** Long skill names fit on the small cards of the Team page too.

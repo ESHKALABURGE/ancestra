@@ -12,7 +12,7 @@ export type CaptureCreature = CaptureView["creatures"][number];
 export type CaptureChoice = NonNullable<CaptureCreature["choices"]>[number];
 /** What happened when a creature was tried. */
 export type CaptureResult = NonNullable<CaptureCreature["attempt"]>;
-/** What a try costs before boosts, and why (7). */
+/** What a try costs before boosts, and what the player can see of the creature (7). */
 export type CapturePrice = NonNullable<CaptureCreature["price"]>;
 type Hint = CaptureChoice["hint"];
 
@@ -20,13 +20,13 @@ type Hint = CaptureChoice["hint"];
 export const captureLead = (beaten: number): string => (beaten === 1 ? "Catch it?" : "Catch them?");
 /** Over the choices for one creature: what the words on them are. */
 export const YOUR_CHANCE = "Your chance";
-/** Why a try costs what it costs, as the small marks next to the price: "2 new", "1 ?", "1 rare" (7). */
+/** What speaks for a try, as the small marks next to its price: "2 new", "1 ?", "1 rare" (7). */
 export const priceMarks = ({ newSkills, unknownSkills, rareSkills }: CapturePrice): string[] => {
   const marks = [newSkills > 0 && `${newSkills} new`, unknownSkills > 0 && `${unknownSkills} ?`, rareSkills > 0 && `${rareSkills} rare`].filter((mark) => mark !== false);
   return marks.length > 0 ? marks : ["nothing new"];
 };
 /** The same for a screen reader. */
-export const priceWords = (price: CapturePrice) => `A try costs ${price.energy} energy: ${priceMarks(price).join(", ").replace("?", "unknown")}.`;
+export const priceWords = (price: CapturePrice) => `A try costs ${price.energy} energy. Its skills: ${priceMarks(price).join(", ").replace("?", "unknown")}.`;
 /** Said when not even a try without boosts can be paid for. */
 export const TOO_LITTLE_ENERGY = "Not enough energy.";
 /** Try, or leave it (1). */

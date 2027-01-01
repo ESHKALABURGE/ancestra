@@ -56,25 +56,23 @@ Whether a new player gets special treatment is the first-day decision (#52), and
 
 ## 7. What costs energy
 
-**Every try costs energy, caught or not** (`docs/decisions/2026-12-29-every-capture-try-costs-energy.md`). Before boosts, a try costs:
+**Every try costs energy, caught or not** (`docs/decisions/2026-12-29-every-capture-try-costs-energy.md`, and the amounts in `docs/decisions/2027-01-02-an-ordinary-catch-costs-five.md`). Before boosts, a try costs:
 
 | What the player sees | Energy |
 | :--- | :---: |
 | Any creature | 5 |
-| 1 to 3 skills that are new or still a "?" | + 5 |
-| 4 or 5 of them | + 10 |
 | Each rare skill they can see | + 10 |
 
 - **New** means that none of the creatures the player has now has that skill. If they release the only one that did, it is new again.
-- **A "?" always counts as one new skill,** whatever is under it. A rare or EX skill that is still a "?" adds nothing extra, so the price can never give it away. Two creatures that look the same to a player cost that player the same.
-- **The price only changes when something the player can see changes.** Catching the first creature of a group can make the next one cheaper, because its skills are not new any more.
-- A rare skill counts whether the player has it or not. A rare skill that is new counts for both.
+- **New skills and "?"s add nothing to the price.** They are still marked next to it, because they are a reason to try. A rare or EX skill that is still a "?" adds nothing either, so the price can never give it away. Two creatures that look the same to a player cost that player the same.
+- **The price only changes when something the player can see changes.**
+- A rare skill counts whether the player has it or not.
 - EX, class, purity and the map change nothing. A captured creature arrives without EX, and the map already changes the chance (section 2).
 - A boss's helpers follow the same rule.
 
 **The boosts come on top:** three prices, each higher than the last. All amounts are Justin's, in `content/economy.json` under `energyCosts` (`captureTry` and `captureBoosts`).
 
-**On the page:** the price stands next to small marks that say why, such as "3 new", "2 ?" and "1 rare". Every button shows the whole price with its boosts.
+**On the page:** the price stands next to small marks that say what the player can see of the creature, such as "3 new", "2 ?" and "1 rare". Every button shows the whole price with its boosts.
 
 **Too little energy:** the choices that cost too much cannot be pressed, and if that is all of them the page says "Not enough energy". The player can earn some and come back the same day, or leave. Somebody who owes energy (`D-68`) cannot try until it is paid off.
 

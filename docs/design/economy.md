@@ -27,7 +27,7 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
-| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
+| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5` for any creature, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). What it does to a season is in 1.3. |
 | **Capture boosts (up to 3, additive, on top of the try)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
@@ -79,6 +79,8 @@ These are from before every try to catch cost energy. With it, play is a little 
 | Wagers, 100 and 250 | Nobody can win more than 250 a day from the others, because the cap counts what they stake themselves. |
 
 ### 1.3 What a try to catch does to a season (`#587`)
+
+**Since 2 January 2027 new skills add nothing** (`docs/decisions/2027-01-02-an-ordinary-catch-costs-five.md`), so an ordinary try is 5 instead of 10 or 15. The table was played with the older prices. With the number of tries in it, the change saves at most about a tenth of a season's energy.
 
 Decision: `docs/decisions/2026-12-29-every-capture-try-costs-energy.md`. 100 seasons of 90 days for each row, in average weeks, with the real maps, tasks, wild creatures, catch chances and prices. **Before**, a try was free, so the player tries everything. **After**, they leave a creature that has nothing new and nothing rare. Three skills are Survival, Running and Strength.
 
