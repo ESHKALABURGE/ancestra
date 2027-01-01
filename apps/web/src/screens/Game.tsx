@@ -39,6 +39,7 @@ import { ObjectionCall } from "./ObjectionCall";
 import { destinationForNotification, notificationsFromChallenges, notificationsFromObjections } from "./notifications";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { NEWS, seenNews } from "./patchNotes";
+import type { ProgressTab } from "./ProgressScreen";
 import type { PvpPage } from "./PvpPages";
 import { ReportButton } from "./ReportButton";
 import { heardServerTimeOnce, serverNow, useServerNow } from "./serverTime";
@@ -53,9 +54,9 @@ const SCREENS = {
   tasks: page(() => import("./TasksScreen").then((code) => code.TasksScreen)),
   team: page(() => import("./TeamScreen").then((code) => code.TeamScreen)),
   pvp: page<{ startOn?: PvpPage }>(() => import("./PvpScreen").then((code) => code.PvpScreen)),
-  feed: page<{ onRecords?: () => void }>(() => import("./FeedScreen").then((code) => code.FeedScreen)),
-  profile: page<{ onRecords?: () => void }>(() => import("./ProfileScreen").then((code) => code.ProfileScreen)),
-  records: page(() => import("./FamilyRecords").then((code) => code.FamilyRecords)),
+  feed: page<{ onProgress?: () => void }>(() => import("./FeedScreen").then((code) => code.FeedScreen)),
+  profile: page<{ onProgress?: () => void }>(() => import("./ProfileScreen").then((code) => code.ProfileScreen)),
+  progress: page<{ startOn?: ProgressTab; onBack: () => void }>(() => import("./ProgressScreen").then((code) => code.ProgressScreen)),
 };
 export const SignInScreen = page(() => import("./SignInScreen").then((code) => code.SignInScreen), ShrineLoadingScreen);
 const CreatePlayerScreen = page(() => import("./CreatePlayerScreen").then((code) => code.CreatePlayerScreen), ShrineLoadingScreen);
@@ -69,8 +70,8 @@ const NEXT_PAGES = Object.values(SCREENS);
 /** Every page there is. A test that draws the whole game waits for this first. */
 export const loadEveryPage = () => Promise.all([...NEXT_PAGES, Celebrations, SignInScreen, CreatePlayerScreen, StarterScreen].map((one) => one.load()));
 
-/** The family records are a page of their own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
-const RECORDS = "records";
+/** Everybody's progress is a page of its own, opened from the Feed or from Profile. In the menu it belongs to the Feed. */
+const PROGRESS = "progress";
 
 /** The first thing seen, until the server knows who is playing: the place itself, with somebody already waiting there. */
 export function ShrineLoadingScreen() {
@@ -159,15 +160,15 @@ export function GameShellView({
   const report = <ReportButton />;
   const Screen = Object.hasOwn(SCREENS, screen) ? (SCREENS[screen as keyof typeof SCREENS] as ComponentType<object>) : null;
   const activeView = screen === "feed" ? (
-    <SCREENS.feed onRecords={() => onNavigate(RECORDS)} />
+    <SCREENS.feed onProgress={() => onNavigate(PROGRESS)} />
   ) : screen === "profile" ? (
-    <SCREENS.profile onRecords={() => onNavigate(RECORDS)} />
+    <SCREENS.profile onProgress={() => onNavigate(PROGRESS)} />
   ) : screen === "world" ? (
     <SCREENS.world onTasks={() => onNavigate("tasks")} />
   ) : screen === "pvp" ? (
     <SCREENS.pvp key={pvpVisit} startOn={pvpPage} />
-  ) : screen === RECORDS ? (
-    <SCREENS.records onBack={() => onNavigate(cameFrom)} />
+  ) : screen === PROGRESS ? (
+    <SCREENS.progress startOn={cameFrom === "feed" ? "family" : "me"} onBack={() => onNavigate(cameFrom)} />
   ) : Screen ? (
     <Screen key={screen} />
   ) : screen === HOME_DESTINATION ? (
@@ -192,11 +193,11 @@ export function GameShellView({
 
   return (
     <AppShell
-      activeId={screen === RECORDS ? "feed" : screen}
+      activeId={screen === PROGRESS ? "feed" : screen}
       onNavigate={onNavigate}
       onOpenNotifications={onOpenNotifications}
       notificationsOpen={notificationsOpen}
-      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === RECORDS ? "Records" : undefined}
+      title={screen === HOME_DESTINATION ? (placeName ?? "Home") : screen === PROGRESS ? <span className="anc-pg-title">Progress</span> : undefined}
       fullBleed={screen === "world" || screen === HOME_DESTINATION}
       place={place}
       status={{
@@ -343,7 +344,7 @@ export function Game({
     }
     setNotificationsOpen(false);
     if (nextScreen !== screen && updateOnTheWay(nextScreen)) return;
-    if (nextScreen === RECORDS) setCameFrom(screen);
+    if (nextScreen === PROGRESS) setCameFrom(screen);
     setPvpPage(pvpOn);
     setScreen(nextScreen);
   };

@@ -790,8 +790,8 @@ export function SkillMapScreen({ list, from, onLeave, visit }: SkillMapScreenPro
   );
 }
 
-/** Somebody's skill map, opened from where they are shown, such as the Feed. */
-export function VisitMap({ playerId, onLeave }: { playerId: string; onLeave: () => void }) {
+/** Somebody's skill map, opened from where they are shown, such as the Feed. Without a player it is your own. */
+export function VisitMap({ playerId, onLeave }: { playerId?: string; onLeave: () => void }) {
   const list = useQuery(api.tasks.list);
   return list ? <SkillMapScreen list={list} from={null} visit={playerId} onLeave={onLeave} /> : <Loading />;
 }
