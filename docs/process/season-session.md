@@ -39,7 +39,7 @@ Everything that stays the same is filled in: the classes, 96 empty places for sk
 |---|---|
 | `classes/<class>.json` | 16 skills: two common, one uncommon and one rare for each of the four parts. The words, `cost`, `target`, `effects`, `exEffects`, and `strongerIf` on a few |
 | `ultras.json` | The four ultra skills, one for each part. They are of no class, and only the awakened boss gives them |
-| `regions/<region>.json` | `tiles` and `landmarks` of nine maps, and the boss on one map of region 2. A side entrance may be left out: it is then marked by itself |
+| `regions/<region>.json` | `tiles` and `landmarks` of nine maps, the boss on one map of region 2, and its awakened version on one map of the locked region. A side entrance may be left out: it is then marked by itself |
 | `encounters/<list>.json` | How common each class is (`weight`), its `style`, the rare skills, who lives on each map (`homes`), and which class region 2 favours |
 | `boss.json`, `awakened-boss.json` | The boss and its helpers, and its awakened version with other helpers, as `docs/design/battle.md` section 3 says |
 | `combinations.json` | The strong combinations you put in on purpose. For each one, a list of skills for each of up to three creatures: `[[["a"], ["b"], ["c"]]]` |
@@ -73,7 +73,7 @@ Describe the boss as one whole creature. Both fights show the same picture.
 - **Inside each map,** every open tile can be reached from the middle tile, in four directions. So a river or a stream of lava needs a way across on every map it cuts in two.
 - **Regions join only in the middle map of the side they share.** All other outer edges are closed.
 - **The safe path** never touches an edge or an entrance. In region 1 the start map has the most of it, then the four maps beside it, then the corners, and every map has some. Region 2 has only loose pieces, and far less than region 1. The locked region has none. The numbers are in `limits.ts`.
-- **The boss** stands in a map of region 2, close to its middle tile but not on it: `"boss": { "tile": { "x": 7, "y": 5 }, "bossRef": "<the id in boss.json>" }`.
+- **The boss** stands in a map of region 2, close to its middle tile but not on it: `"boss": { "tile": { "x": 7, "y": 5 }, "bossRef": "<the id in boss.json>" }`. The awakened one stands on a map of the locked region in the same way, with the id in `awakened-boss.json`.
 - **Landmarks:** how many a map has is in `limits.ts`. Each is `{ "x": 3, "y": 4, "kind": "...", "label": "..." }`. The label is a few words, without numbers. This lists the kinds, and the ground each may stand on:
   ```bash
   npm run season landmarks
