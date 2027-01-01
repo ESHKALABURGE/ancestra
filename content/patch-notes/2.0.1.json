@@ -1,8 +1,13 @@
 {
   "version": "2.0.1",
   "date": "2027-01-01",
-  "title": "Cards that fit",
+  "title": "Progress and cards fixed",
   "notes": [
+    {
+      "kind": "fixed",
+      "title": "Progress opens again",
+      "text": "The Progress page crashed for everybody. It works again, and nothing you did was lost."
+    },
     {
       "kind": "fixed",
       "title": "Cards that fit",
