@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { PatchNote, Release } from "../../../../packages/contracts/src/index.ts";
 import { Game, loadEveryPage } from "./Game";
-import { NEWS, newsFrom, releaseDate } from "./patchNotes";
+import { NEWS, newsFrom, releaseDate, SEASON_STARTS } from "./patchNotes";
 import { read } from "./pvpTestKit";
 import { WhatsNewOnce, WhatsNewSheet } from "./WhatsNew";
 
@@ -66,7 +66,8 @@ test("the live site shows only what is released, the newest large", () => {
   expect(liveSite.marks).toEqual(["1.10"]);
   // In these tests nothing says that this is the test site, so it counts as the live one.
   expect(NEWS.coming).toEqual([]);
-  expect(NEWS.releases.at(-1)?.version).toBe("1.0");
+  // The season has begun, so the real list ends with the version it opened with.
+  expect(NEWS.releases.at(-1)?.version).toBe(SEASON_STARTS);
 });
 
 test("it is a dialog with a name and a way out, and its pictures are not read aloud", () => {
