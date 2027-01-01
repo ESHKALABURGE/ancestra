@@ -123,14 +123,16 @@ export const fightMomentsCss = `
   .anc-b-open__first { --anc-face: 84; top: -46px; }
   .anc-b-open ol { --anc-face: 36; gap: 13px; }
 
-  .anc-b-call { --anc-face: 34; top: calc(61px + env(safe-area-inset-top, 0px)); gap: 3px; padding: 5px 9px; border-radius: 15px; }
+  /* Between the two rows, where it covers no bar. */
+  .anc-b-call { --anc-face: 34; grid-area: 2 / 1 / 3 / 2; top: 46%; gap: 3px; padding: 5px 9px; border-radius: 15px; }
   .anc-b-call > b { max-width: 184px; overflow: hidden; font-size: 0.82rem; text-overflow: ellipsis; }
   .anc-b-call__row { gap: 7px; }
   .anc-b-call__on[data-many] { --anc-face: 30; }
   .anc-b-call__on[data-many] > span + span { margin-left: -12px; }
   .anc-b-call .anc-b-used { width: 46px; height: 34px; }
   .anc-b-call .anc-b-arrow { width: 11px; height: 14px; }
-  .anc-b-shell:has(.anc-b-call) .anc-b-clock, .anc-b-shell:has(.anc-b-call) .anc-b-missed { transform: translateX(-50%); }
+  .anc-b-shell:has(.anc-b-call) .anc-b-clock { transform: none; }
+  .anc-b-shell:has(.anc-b-call) .anc-b-missed { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .anc-b-wilds li, .anc-b-open, .anc-b-open__sign, .anc-b-open li, .anc-b-call, .anc-b-shell--opening .anc-b-team .anc-b-figure, .anc-b-shell--opening .anc-b-plate { animation: none; }

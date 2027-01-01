@@ -3,7 +3,7 @@
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import type { api } from "../../../../convex/_generated/api";
-import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
+import { PLAIN_ATTACK_ID, type BattleEvent, type EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
   Button,
   CREATURE_NATIVE_SIZE,
@@ -597,6 +597,9 @@ export function Hand({
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
   const fresh = useFreshNumbers(actor.id, cards);
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
+  // Only its four skills are cards. What every creature can do is a small button: the plain attack, and resting.
+  const skills = cards.filter(({ choice }) => choice.skill.skillId !== PLAIN_ATTACK_ID);
+  const plain = cards.find(({ choice }) => choice.skill.skillId === PLAIN_ATTACK_ID);
   const lookAt = (event: SyntheticEvent) => onLook?.((event.target as Element).closest<HTMLElement>("[data-dock-skill]")?.dataset.dockSkill ?? null);
   return (
     <section
@@ -633,7 +636,7 @@ export function Hand({
         onFocus={lookAt}
         onBlur={() => onLook?.(null)}
       >
-        {cards.map(({ choice, card }, index) => {
+        {skills.map(({ choice, card }, index) => {
           const { skill, move } = choice;
           const tooMuch = !move && waitingFor === undefined;
           return (
@@ -652,26 +655,41 @@ export function Hand({
                 .filter(Boolean)
                 .join(" ")}
               data-dock-skill={skill.skillId}
-              style={{ "--anc-at": index - (cards.length - 1) / 2 } as CSSProperties}
+              style={{ "--anc-at": index - (skills.length - 1) / 2 } as CSSProperties}
               onClick={() => move && onPress(move)}
             >
               <CardFaces card={card} fresh={fresh.get(skill.skillId)} />
             </button>
           );
         })}
-        {rest && !over && (
-          // With a full bar it gives nothing, so it is only there for a creature that can do nothing else.
-          <Button className="anc-b-rest" disabled={disabled || (rest.gives === 0 && choices.some(({ move }) => move))} aria-label={restWords(rest.gives)} onClick={onRest}>
-            <span>Rest</span>
-            {rest.gives > 0 ? (
-              <span className="anc-b-rest__gives" aria-hidden="true">
-                +{rest.gives}
-              </span>
-            ) : (
-              <small aria-hidden="true">Mana is full</small>
-            )}
-          </Button>
-        )}
+        <div className="anc-b-acts">
+          {plain && rest && !over && (
+            <Button
+              className={cx("anc-b-act", plain.choice.skill.skillId === picked && "anc-b-act--on")}
+              disabled={disabled || !plain.choice.move}
+              aria-pressed={plain.choice.skill.skillId === picked}
+              aria-label={[`${plain.choice.skill.name}.`, `${skillPhrase(plain.choice.skill.effects)}. Target: ${TARGET_WORDS[plain.choice.skill.target]}. ${costWords(plain.choice.skill.cost)}`, ...plain.card.causes.map(({ words }) => `${words}.`)].join(" ")}
+              data-dock-skill={plain.choice.skill.skillId}
+              onClick={() => plain.choice.move && onPress(plain.choice.move)}
+            >
+              <span>Attack</span>
+              <SkillFacts facts={plain.card.facts} fresh={fresh.get(plain.choice.skill.skillId)} />
+            </Button>
+          )}
+          {rest && !over && (
+            // With a full bar it gives nothing, so it is only there for a creature that can do nothing else.
+            <Button className="anc-b-act anc-b-rest" disabled={disabled || (rest.gives === 0 && choices.some(({ move }) => move))} aria-label={restWords(rest.gives)} onClick={onRest}>
+              <span>Rest</span>
+              {rest.gives > 0 ? (
+                <span className="anc-b-rest__gives" aria-hidden="true">
+                  +{rest.gives}
+                </span>
+              ) : (
+                <small aria-hidden="true">Mana is full</small>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

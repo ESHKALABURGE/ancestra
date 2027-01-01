@@ -845,7 +845,9 @@ test("active battle renders zero-scroll viewport container, painted region backd
   expect(html).toContain('src="/assets/skill-cards/thalune/ocean-mantle.png"');
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain("anc-skill-card--ex");
-  expect(html).toContain("anc-skill-card--plain");
+  // The plain attack is no card: it is a button next to Rest, with its number.
+  expect(html).not.toContain("anc-skill-card--plain");
+  expect(html).toMatch(/anc-b-act[\s\S]*?<span>Attack<\/span>/);
 
   // Floating collapsed top-right Log (N) drawer out of vertical flow
   expect(html).toContain('data-log-drawer="true" data-log-open="false"');
@@ -1013,7 +1015,6 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(dock).toMatch(/data-metric-icon="\w+"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>22<\/b>/);
   expect(dock).toMatch(/data-metric-icon="strike"[^>]*>(?:<path[^>]*>(?:<\/path>)?)*<\/svg><b>20<\/b>/);
   expect(dock).toContain("Hits all enemies");
-  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
 
   // A closer look at a wild creature shows the same cards, and a ? for what nobody has seen.
   expect(inspector).toContain('data-class-emblem-badge="noctharn"');
@@ -1022,7 +1023,6 @@ test("BattleScreen wires visual metric icons, class emblems, Plain Attack art/me
   expect(inspector).toContain('data-mystery="true"');
 
   // Plain Attack uses neutral wanderyn emblem matching its sunlit parchment theme rather than the attacker's class emblem
-  expect(html).toContain('data-class-emblem-badge="wanderyn"');
 
   expect(read(html)).not.toContain("\u2014");
 
@@ -1109,7 +1109,7 @@ test("a phone on its side is asked to be turned, while a fight goes on and nowhe
 });
 
 test("every card in the hand has the same size, whatever its words", () => {
-  expect(cssRule(".anc-b-hand")).toContain("repeat(auto-fit, var(--card))");
+  expect(cssRule(".anc-b-hand")).toContain("repeat(4, var(--card))");
   expect(cssRule(".anc-b-hand .anc-slot")).toMatch(/width: var\(--card\); height: calc\(var\(--card\) \* 1\.365\);/);
 });
 

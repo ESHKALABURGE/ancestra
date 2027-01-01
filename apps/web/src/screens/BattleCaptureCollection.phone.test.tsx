@@ -23,7 +23,7 @@ import { teamScreenCss } from "./teamScreenStyles";
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 const PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH})`;
-const SHORT_PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 620px)`;
+const SHORT_PHONE_QUERY = `@media (max-width: ${PHONE_MAX_WIDTH}) and (max-height: 700px)`;
 const EM_DASH = "\u2014";
 
 /** Extracts the body of the first `@media` block whose header starts with `query` and `{`. */
@@ -445,18 +445,20 @@ describe("What holds for the whole fight on a phone (#172)", () => {
 });
 
 describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
-  test("three against three stand on the painting without touching, and their Health can be read", () => {
-    const at = (slot: number) => {
-      const body = rule(phoneCss, `.anc-b-team[data-team-size="3"] > [data-slot="${slot}"]`);
-      return { x: Number(/--in: ([\d.]+)cqw/.exec(body)![1]), y: Number(/--up: (?:calc\()?([\d.]+)cqh/.exec(body)![1]) };
-    };
-    const places = [0, 1, 2].map(at);
-    // Each is at most 30% wide, so one side ends before the middle of the screen.
-    expect(rule(phoneCss, ".anc-b-figure")).toContain("--fighter: min(30cqw, 29cqh)");
-    for (const { x } of places) expect(x + 30).toBeLessThanOrEqual(50);
-    // They stand above each other, each with room for a whole figure.
-    expect(places[0].y - places[1].y).toBeGreaterThanOrEqual(29);
-    expect(places[1].y - places[2].y).toBeGreaterThanOrEqual(29);
+  test("three against three stand in two rows, with every Health bar of a side in one line", () => {
+    // A third of the width each, side by side, and theirs above yours.
+    expect(rule(phoneCss, ".anc-b-arena")).toContain("--side: min(33.333cqw, 150px)");
+    const body = rule(phoneCss, ".anc-b-team > .anc-b-figure.anc-b-figure");
+    expect(body).toContain("left: calc(50cqw + var(--at) * var(--side) - var(--fighter) / 2)");
+    expect(body).toContain("--up: 38px");
+    expect(rule(phoneCss, ".anc-b-team--wild > .anc-b-figure.anc-b-figure")).toContain("--up: var(--row)");
+    const at = (slot: number) => Number(/--at: (-?[\d.]+)/.exec(rule(phoneCss, `.anc-b-team[data-team-size="3"] > .anc-b-figure[data-slot="${slot}"]`))![1]);
+    expect([at(0), at(2)]).toEqual([-1, 1]); // and the second one in the middle
+    // Nobody is wider than a third, and heads stay under the bars on a low phone.
+    expect(rule(phoneCss, ".anc-b-figure")).toContain("--fighter: min(33cqw, 100cqh - var(--row) - 24px - var(--bars), 150px)");
+    // The bars do not follow the heads: theirs are along the top, yours along the bottom.
+    expect(rule(phoneCss, ".anc-b-figure .anc-b-plate")).toContain("bottom: -32px");
+    expect(rule(phoneCss, ".anc-b-figure--wild .anc-b-plate")).toContain("top: calc(var(--fighter) + var(--row) - 100cqh + var(--bars))");
     // Every class is as tall as the others, by how tall its body is painted, so that nobody is tiny.
     expect(rule(phoneCss, ".anc-b-figure")).toContain("--scale: calc(var(--anc-even, 1)");
     const painted = { gravorn: 460, briaroth: 368, emberoth: 409, noctharn: 419, thalune: 388, zephyrn: 327, wanderyn: 306 };
@@ -468,19 +470,21 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(rule(phoneCss, ".anc-b-hp > b")).toContain("font-size: 0.8rem");
   });
 
-  test("the six moves are two rows of three equal cards, with nothing to swipe or scroll", () => {
-    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+  test("the four skills are one row of equal cards over the two buttons, with nothing to swipe or scroll", () => {
+    expect(rule(phoneCss, ".anc-b-hand")).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
+    expect(rule(phoneCss, ".anc-b-acts")).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    for (const css of [phoneCss, shortPhoneCss]) expect(Number(/height: (\d+)px/.exec(rule(css, ".anc-b-act.anc-button"))![1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
     expect(rule(phoneCss, ".anc-b-deck")).not.toContain("overflow");
     // On a phone a move is its picture and its name. The words are above the hand, in a place that keeps its height.
     const kitPhone = mediaBlock(creatureLookCss, PHONE_QUERY);
     expect(rule(kitPhone, ".anc-slot__card")).toContain("display: none");
     expect(rule(kitPhone, ".anc-slot__mini")).toContain("display: block");
-    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 104px");
+    expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("min-height: 84px");
     // Nothing of them is cut off, also where a name or the words take one line more.
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("height: auto");
     expect(rule(phoneCss, ".anc-b-deck .anc-b-say")).toContain("overflow: visible");
     // The smallest phones get smaller pictures instead of a scrolling page.
-    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 34px");
+    expect(rule(shortPhoneCss, ".anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none")).toContain("height: 46px");
   });
 
   test("renders pre-battle boss shrine, active 3v3 battle with layered sprites, targeting, and skill inspector inside mobile AppShell", () => {
@@ -509,7 +513,7 @@ describe("Screen 1: BattleScreen on mobile phone (390x844)", () => {
     expect(activeHtml).toContain("anc-creature-sprite");
     expect(activeHtml).toContain("anc-creature__layer");
     expect(activeHtml).toContain("anc-b-card-hand");
-    expect(activeHtml.match(/class="anc-slot anc-b-move/g)).toHaveLength(5);
+    expect(activeHtml.match(/class="anc-slot anc-b-move/g)).toHaveLength(4);
     expect(heardButtons(activeHtml).map(({ label }) => label)).toEqual(expect.arrayContaining(["Run away", "What happened"]));
     expect(renderToStaticMarkup(<BattleScreen view={ACTIVE_3V3_BATTLE} onLeave={() => {}} />)).not.toContain(EM_DASH);
 

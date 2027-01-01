@@ -350,7 +350,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   expect(html).toContain("anc-skill-card--emberoth");
   expect(html).toContain("anc-skill-card--noctharn");
   expect(html).toContain("anc-skill-card--thalune");
-  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("<span>Attack</span>");
   expect(html).toContain("anc-skill-card--ex");
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain('data-class-emblem="emberoth"');
@@ -359,7 +359,6 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
   expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-scythes.png"');
   expect(html).toContain('src="/assets/skill-cards/thalune/ocean-halo.png"');
-  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
   // The words a card has room for, the numbers on its badge, and everything it does for those who listen or point.
   expect(html).toContain("<b>28</b>");
   const said = heard(html);
