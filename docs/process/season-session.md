@@ -2,7 +2,7 @@
 
 **For the AI session that makes the world.** One session follows this page from top to bottom. A person only starts it and reads "pass" or "fail". What may be made, and why it is secret, is in [the season seed](../design/season-seed.md). This page only says how.
 
-**Status:** every limit in [`scripts/season/limits.ts`](../../scripts/season/limits.ts) is a trial value until all four agree on it in #507. Until then this page is only used for a throwaway world.
+**Status:** Justin decided alone, on 1 January 2027, to make the world of Season 1 with the limits that are in [`scripts/season/limits.ts`](../../scripts/season/limits.ts) now. The other three have not answered on them yet (#507, and item 9 of the meeting agenda). If a rule changes after that, the world is made again.
 
 ## 1. Keeping it a secret
 
@@ -19,7 +19,7 @@ What the commands below print is always safe: "pass", "fail" and the names of ru
 
 ## 2. Before you start
 
-- Every line marked Seed in [`SEASON_1_READY.md`](../SEASON_1_READY.md) is true. For a throwaway world this does not matter.
+- Every line marked Seed in [`SEASON_1_READY.md`](../SEASON_1_READY.md) is true, or the status above says that somebody went ahead without it. For a throwaway world this does not matter.
 - Two private settings are on the server, each made with `npm run boss new-key` by whoever looks after it (`D-71`). They must differ:
   - `BOSS_FILE_KEY` opens the world;
   - `PICTURE_LIST_KEY` opens only the list of pictures, for the picture session.
@@ -186,6 +186,8 @@ Repair what fails (section 4) and check again, until it says "pass". If you chan
 ```bash
 BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season seal ~/season-secret content/season/season-1
 ```
+
+When the keys of the live server cannot be read on this computer, make two new ones with `npm run -s boss new-key` and save them in a folder of their own outside this repository, readable by its owner only. Whoever looks after the server gets them privately and puts them on it before the release.
 
 A throwaway world is sealed outside the repository. Then make two keys with `npm run boss new-key`, use those, and give `<folder>/season-1` as the second name, in a folder that is not the secret one. Use the same path in step 11.
 
