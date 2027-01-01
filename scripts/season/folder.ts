@@ -6,6 +6,7 @@ import { withSideEntrances } from "../test.entrances";
 import { ULTRA_CLASS_ID } from "../../packages/game-rules/src/creature/rare-parts";
 import { allSkills, REGION_FILES, type Candidate, type Practice } from "./candidate";
 import { CLASSES_AT_HOME } from "./limits";
+import type { TunedNumbers } from "./tune";
 import { waterHomes } from "./wildRules";
 
 // The secret folder: where the session keeps a world while it makes it. It is always outside the repository.
@@ -142,5 +143,16 @@ export function writeFolder(root: string, folder: string, world: Candidate): voi
 export const saveClasses = (folder: string, classes: Candidate["classes"]) => {
   for (const one of classes) save(join(folder, "classes", `${one.id}.json`), one);
 };
+/** What the last tuning changed, for the next one (scripts/season/tune.ts). Nothing was tuned yet when it is not there. */
+export function readTuning(folder: string): TunedNumbers {
+  const path = join(folder, "tuning.json");
+  if (!existsSync(path)) return {};
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    throw new SafeMessage("tuning.json is not valid JSON. The tuning writes it, so nobody should change it.");
+  }
+}
+export const saveTuning = (folder: string, numbers: TunedNumbers) => save(join(folder, "tuning.json"), numbers);
 /** What to repair, for the secret session only. */
 export const saveNotes = (folder: string, notes: unknown) => save(join(folder, "notes.json"), notes);

@@ -89,6 +89,12 @@ export async function checkSeason(world: Candidate, practice: Practice, play: Pl
   return { findings: fightFindings(world, tally), tally };
 }
 
+/** Only the fights against the two bosses, as many as in the whole check, for trying one group after another. */
+export async function checkBoss(world: Candidate, play: Play, fights: FightCounts): Promise<{ findings: Finding[]; tally: Tally }> {
+  const tally = await play(world, fightJobs(world, fights).filter(({ kind }) => kind === "boss"));
+  return { findings: fightFindings(world, tally).filter(({ rule }) => rule === "boss-winnable" || rule === "awakened-winnable"), tally };
+}
+
 /** The only thing that may be shown: the names of the broken rules, in the order of the list. */
 export const brokenRules = (findings: readonly Finding[]): RuleName[] => {
   const broken = new Set(findings.map(({ rule }) => rule));

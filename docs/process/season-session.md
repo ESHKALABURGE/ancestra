@@ -105,7 +105,7 @@ npm run season read ~/season-secret
 npm run season tune ~/season-secret
 ```
 
-Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? No rule looks for numbers that are too small to notice. If a kind of effect became too small, make it bigger again by hand for that class, make its hits a little smaller, and check. That is quicker than tuning again.
+Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? No rule looks for numbers that are too small to notice. If a kind of effect became too small, make it bigger again by hand for that class, make its hits a little smaller, and check. That is quicker than tuning again. You may tune as often as you like: a number never ends up more than 1.7 times bigger or smaller than the one you wrote. `tuning.json` remembers those first numbers, so leave that file alone. A number you change by hand afterwards counts as written by you.
 
 **Step 8. The combinations.** They use skills that are already there, and depend on how strong those are, so they come after the tuning. This looks for good ones and writes them in `notes.json`:
 
@@ -115,7 +115,13 @@ npm run season suggest ~/season-secret
 
 Pick from them or make your own, and put them in `combinations.json`. Prefer two or three creatures that help each other. If you tune again later, look again.
 
-**Step 9. Check everything.** This takes about ten minutes, most of it for the two bosses. They are only fought here, so expect to try a few groups.
+**Step 9. Check everything.** Start with the two bosses, because they usually take a few tries. This lets good teams fight only them. `numbers` in `notes.json` says how often the teams won:
+
+```bash
+npm run season boss ~/season-secret
+```
+
+Then everything together, which takes about ten minutes:
 
 ```bash
 npm run season check ~/season-secret
@@ -131,10 +137,10 @@ BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" PICTURE_LIST_KEY="$(npx conv
 
 A throwaway world is sealed outside the repository. Then make two keys with `npm run boss new-key`, use those, and give `<folder>/season-1` as the second name, in a folder that is not the secret one. Use the same path in step 11.
 
-**Step 11. Let the server open it.** A failure names only the step.
+**Step 11. Let the server open it, and play it once from start to end.** The second of these two tests signs up four players who walk, fight, catch and breed, lose to the boss and beat it on another day, beat the awakened boss, use its echo, and play a match and a tournament. It also opens every picture a screen asks for. A failure names only the step.
 
 ```bash
-SEASON_FILE=content/season/season-1.sealed.json BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npx vitest run convex/seasonWorld.test.ts
+SEASON_FILE=content/season/season-1.sealed.json BOSS_FILE_KEY="$(npx convex env get BOSS_FILE_KEY)" npx vitest run --reporter=default convex/seasonWorld.test.ts convex/seasonPlaythrough.test.ts
 ```
 
 **Step 12. Hand it over.** Put the sealed world in `convex/sealedWorldFile.ts`, as `convex/README.md` says. Open a pull request with the two sealed files, that change, and the word "pass". Say nothing else about the world in it.

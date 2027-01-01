@@ -17,6 +17,7 @@ import { mostGrown } from "./skillRules";
 //
 // It never moves a number far from the one that was written. Without that it once made the classes even by letting
 // a class of healers heal 2 points: a world can be even and no fun. If it cannot get there, a skill has to do something else.
+// Tuning again counts from the same written numbers (`asWritten`), so ten tunings move a number no further than one.
 
 /** The kinds of numbers that are changed together for a whole class. */
 const FAMILIES = [["strike", "sweep", "flurry"], ["damageOverTime"], ["heal", "recovery"], ["shield"], ["speed", "empowerExpose"]];
@@ -31,7 +32,7 @@ const mostPercent = (effect: SkillEffect, ex: boolean) => {
   if (effect.effect === "speed" && effect.direction === "down") return ex ? 50 : 42;
   return effect.effect === "speed" || effect.effect === "empowerExpose" ? (ex ? 90 : 75) : Infinity;
 };
-/** How many times bigger or smaller than it was written a number may become. */
+/** How many times bigger or smaller than it was written a number may become, over all tunings together. */
 export const MOST_TIMES = 1.7;
 
 /** Multiplies the numbers of a skill, and keeps its EX version bigger wherever it was bigger. */
@@ -91,6 +92,38 @@ function keepNear(written: CreatureClass[], classes: CreatureClass[]): CreatureC
   }));
 }
 
+/** Every strength a tuning has changed, by skill and effect: the number somebody wrote, and what the tuning made of it. */
+export type TunedNumbers = Record<string, { written: number; tuned: number }>;
+
+/** Goes through every strength of every skill, and puts there what `next` gives. */
+function eachStrength(classes: CreatureClass[], next: (name: string, strength: number) => number): CreatureClass[] {
+  const through = (effects: readonly SkillEffect[], id: string, version: string) =>
+    effects.map((effect) => ("strength" in effect ? { ...effect, strength: next(`${id} ${version} ${kindOf(effect)}`, effect.strength) } : effect));
+  return classes.map((one) => ({
+    ...one,
+    skills: one.skills.map((skill) => ({
+      ...skill,
+      effects: through(skill.effects, skill.id, "normal") as CreatureSkill["effects"],
+      exEffects: through(skill.exEffects, skill.id, "ex") as CreatureSkill["exEffects"],
+    })),
+  }));
+}
+
+/**
+ * The classes with the strengths that somebody wrote, before any tuning. A strength that is no longer what the last
+ * tuning made of it was changed by hand since, so that one counts as written now.
+ */
+export const asWritten = (classes: CreatureClass[], last: TunedNumbers): CreatureClass[] =>
+  eachStrength(classes, (name, strength) => (last[name]?.tuned === strength ? last[name].written : strength));
+
+/** What the next tuning has to remember of this one. */
+export function rememberTuning(written: CreatureClass[], tuned: CreatureClass[]): TunedNumbers {
+  const numbers: TunedNumbers = {};
+  eachStrength(written, (name, strength) => (numbers[name] = { written: strength, tuned: strength }).written);
+  eachStrength(tuned, (name, strength) => (numbers[name].tuned = strength));
+  return numbers;
+}
+
 /** Solves for the small changes that bring every miss closest to nothing without changing much. */
 function smallestStep(slopes: number[][], misses: number[], alreadyChanged: number[]): number[] {
   const [keepNearStart, keepStepSmall] = [0.1, 1.2];
@@ -119,7 +152,8 @@ const FEW_MIXED = 1_800;
 /** How often one round changes whole classes before it tries again what each change does. */
 const STEPS_A_ROUND = 3;
 
-export async function tune(world: Candidate, play: Play, tell: (done: number, of: number) => void): Promise<Candidate> {
+/** `written` is the world's classes as somebody wrote them. No number ever ends up far from those (`asWritten`). */
+export async function tune(world: Candidate, play: Play, tell: (done: number, of: number) => void, written = world.classes): Promise<Candidate> {
   const ids = world.classes.map(({ id }) => id);
   const knobs = ids.flatMap((classId) => FAMILIES.map((_, family) => ({ classId, family })));
   const fights = (mixed: number, circle: number): Job[] => [
@@ -154,7 +188,7 @@ export async function tune(world: Candidate, play: Play, tell: (done: number, of
   let tally = await play(now, MANY);
   let best = { world: now, trouble: troubleOf(tally) };
   const look = async (next: Candidate) => {
-    now = { ...next, classes: keepNear(world.classes, next.classes) };
+    now = { ...next, classes: keepNear(written, next.classes) };
     tally = await play(now, MANY);
     const trouble = troubleOf(tally);
     if (trouble < best.trouble) best = { world: now, trouble };
