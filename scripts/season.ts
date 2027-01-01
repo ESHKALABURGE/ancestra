@@ -17,7 +17,7 @@ const [command = "", first = "", second = ""] = process.argv.slice(2);
 const load = async <T>(path: string) => (await runnerImport<T>(resolve(root, path), { configFile: false, root, logLevel: "silent" })).module;
 
 const { readPractice } = await load<typeof import("./season/candidate")>("scripts/season/candidate.ts");
-const { mustBeOutside, readFolder, SafeMessage, saveClasses, saveNotes, startFolder, writeFolder } = await load<typeof import("./season/folder")>("scripts/season/folder.ts");
+const { mustBeOutside, readFolder, readNotes, readTuning, SafeMessage, saveClasses, saveNotes, saveTuning, saveWorld, startFolder, writeFolder } = await load<typeof import("./season/folder")>("scripts/season/folder.ts");
 const { descriptionsIn, pictureOrders, pictureProblems } = await load<typeof import("./season/pictureList")>("scripts/season/pictureList.ts");
 const practice = readPractice(root);
 
@@ -26,7 +26,10 @@ const HELP = [
   "npm run season rules                                       lists every rule",
   "npm run season landmarks                                   lists the kinds of landmarks, and where each may stand",
   "npm run season start <secret folder>                       lays out an empty world",
+  "npm run season fill <secret folder>                        writes the world from the plain text in its folder plan",
+  "npm run season fill <secret folder> numbers                the same, and every cost and strength is written again",
   "npm run season read <secret folder>                        checks every rule that needs no fights, in a few seconds",
+  "npm run season look <secret folder>                        draws the maps as the game does, into maps.html",
   "npm run season tune <secret folder>                        repairs how strong the skills are, in a few minutes up to half an hour",
   "npm run season suggest <secret folder>                     looks for strong combinations, in some minutes",
   "npm run season skills <secret folder>                      checks the fights that are not against a boss, in a minute or two",
@@ -48,11 +51,16 @@ async function check(folder: string, withFights: boolean, { notYet, part }: { no
   const { brokenRules, checkSeason, readingFindings } = await load<typeof import("./season/check")>("scripts/season/check.ts");
   const world = readFolder(root, folder, practice);
   let findings: Finding[] = readingFindings(world, practice).filter(({ rule }) => rule !== notYet);
-  let numbers = {};
+  // A check without fights keeps the numbers of the last ones, and so does a part of the check for the other part.
+  const before = readNotes(folder).numbers as object | undefined;
+  let numbers = before ?? {};
   if (withFights && findings.length === 0) {
     const checked = await withCores((play) => checkSeason(world, practice, play, part === "bosses" ? { ...FIGHTS, boss: QUICK_BOSS_FIGHTS } : FIGHTS, part));
     findings = checked.findings;
-    numbers = Object.fromEntries(Object.entries(checked.tally).map(([name, [won, of]]) => [name, { [name.includes(" uses ") ? "timesInAHundredFights" : "winsInAHundred"]: Number(((100 * won) / of).toFixed(1)), fights: of }]));
+    numbers = {
+      ...(part ? before : {}),
+      ...Object.fromEntries(Object.entries(checked.tally).map(([name, [won, of]]) => [name, { [name.includes(" uses ") ? "timesInAHundredFights" : "winsInAHundred"]: Number(((100 * won) / of).toFixed(1)), fights: of }])),
+    };
   }
   saveNotes(folder, { toRepair: findings, numbers });
   const broken = brokenRules(findings);
@@ -118,6 +126,23 @@ async function run(): Promise<boolean> {
     console.log("Laid out an empty world.");
     return true;
   }
+  if (command === "fill") {
+    const { fillFromPlan } = await load<typeof import("./season/plan")>("scripts/season/plan.ts");
+    const world = fillFromPlan(first, readFolder(root, first, practice), second === "numbers");
+    // What follows from the rest is left out, so it is worked out anew each time the folder is read.
+    for (const map of world.regions.flatMap(({ maps }) => maps)) delete (map as { sideEntrances?: unknown }).sideEntrances;
+    for (const table of world.encounterTables) if (table.id.endsWith("-shallow-water")) delete table.homes;
+    saveWorld(first, world);
+    console.log("Filled in the world from the plan.");
+    return true;
+  }
+  if (command === "look") {
+    const { mapPicture } = await load<typeof import("./season/mapPicture")>("scripts/season/mapPicture.ts");
+    writeFileSync(join(first, "maps.html"), mapPicture(readFolder(root, first, practice).regions));
+    writeFileSync(join(first, "maps-today.html"), mapPicture(practice.regions));
+    console.log("The pictures are in maps.html, and today's maps in maps-today.html.");
+    return true;
+  }
   if (command === "read" || command === "check") return check(first, command === "check");
   // One part of the check, for a session that is changing only that.
   if (command === "skills" || command === "bosses") return check(first, true, { part: command });
@@ -133,15 +158,17 @@ async function run(): Promise<boolean> {
     return true;
   }
   if (command === "tune") {
-    const { tune } = await load<typeof import("./season/tune")>("scripts/season/tune.ts");
+    const { asWritten, rememberTuning, tune } = await load<typeof import("./season/tune")>("scripts/season/tune.ts");
     const world = readFolder(root, first, practice);
     // The best so far is saved after every round, so it can be stopped at any time and nothing is lost.
-    await withCores((play) =>
-      tune(world, play, (done, of, best) => {
-        saveClasses(first, best.classes);
-        console.log(`${done} of ${of} rounds`);
-      }),
-    );
+    const written = asWritten(world.classes, readTuning(first));
+    const tell = (done: number, of: number, best: Candidate) => {
+      // In this order, so that stopping it in between never loses the written numbers.
+      saveTuning(first, rememberTuning(written, best.classes));
+      saveClasses(first, best.classes);
+      console.log(`${done} of ${of} rounds`);
+    };
+    await withCores((play) => tune(world, play, tell, written));
     return true;
   }
   if (command === "seal" && second) return sealFolder(first, second);
@@ -164,8 +191,8 @@ try {
   process.exitCode = (await run()) ? 0 : 1;
 } catch (error) {
   // Any other error text can quote the world, so it is kept in the secret folder instead of shown.
-  console.error(error instanceof SafeMessage ? error.message : "Something went wrong. The reason is not shown, because it can hold a secret. If there is a secret folder, it is in its error.txt.");
+  console.error((error as { isSafe?: true }).isSafe ? (error as Error).message : "Something went wrong. The reason is not shown, because it can hold a secret. If there is a secret folder, it is in its error.txt.");
   const folder = [first, second].find((path) => path && existsSync(join(path, "classes")));
-  if (!(error instanceof SafeMessage) && folder) writeFileSync(join(folder, "error.txt"), String((error as Error)?.stack ?? error));
+  if (!((error as { isSafe?: true }).isSafe) && folder) writeFileSync(join(folder, "error.txt"), String((error as Error)?.stack ?? error));
   process.exitCode = 1;
 }

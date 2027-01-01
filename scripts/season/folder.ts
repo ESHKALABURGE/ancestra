@@ -6,13 +6,17 @@ import { withSideEntrances } from "../test.entrances";
 import { ULTRA_CLASS_ID } from "../../packages/game-rules/src/creature/rare-parts";
 import { allSkills, REGION_FILES, type Candidate, type Practice } from "./candidate";
 import { CLASSES_AT_HOME } from "./limits";
+import type { TunedNumbers } from "./tune";
 import { waterHomes } from "./wildRules";
 
 // The secret folder: where the session keeps a world while it makes it. It is always outside the repository.
 // Nothing here ever prints what is in it.
 
 /** A message that is safe to show to anybody. Every other error is kept inside the secret folder. */
-export class SafeMessage extends Error {}
+export class SafeMessage extends Error {
+  /** Each part of the tool is loaded by itself, with a class of its own, so this tells one from another error. */
+  readonly isSafe = true;
+}
 
 export function mustBeOutside(root: string, folder: string): void {
   // A folder that does not exist yet is judged by the closest one that does, with every shortcut followed.
@@ -130,6 +134,11 @@ export function readFolder(root: string, folder: string, practice: Practice): Ca
 /** The other way round: writes a world into an empty secret folder, so that something in it can be changed. */
 export function writeFolder(root: string, folder: string, world: Candidate): void {
   makeFolder(root, folder);
+  saveWorld(folder, world);
+}
+
+/** Writes a whole world into a folder that is already laid out. */
+export function saveWorld(folder: string, world: Candidate): void {
   saveClasses(folder, world.classes);
   save(join(folder, "ultras.json"), world.ultras);
   for (const region of world.regions) save(join(folder, "regions", `${region.id}.json`), region);
@@ -142,5 +151,17 @@ export function writeFolder(root: string, folder: string, world: Candidate): voi
 export const saveClasses = (folder: string, classes: Candidate["classes"]) => {
   for (const one of classes) save(join(folder, "classes", `${one.id}.json`), one);
 };
-/** What to repair, for the secret session only. */
-export const saveNotes = (folder: string, notes: unknown) => save(join(folder, "notes.json"), notes);
+/** What the last tuning changed, for the next one (scripts/season/tune.ts). Nothing was tuned yet when it is not there. */
+export function readTuning(folder: string): TunedNumbers {
+  const path = join(folder, "tuning.json");
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+}
+export const saveTuning = (folder: string, numbers: TunedNumbers) => save(join(folder, "tuning.json"), numbers);
+/** What to repair, for the secret session only. What is not told now stays from before. */
+export function saveNotes(folder: string, notes: Record<string, unknown>): void {
+  save(join(folder, "notes.json"), { ...readNotes(folder), ...notes });
+}
+export function readNotes(folder: string): Record<string, unknown> {
+  const path = join(folder, "notes.json");
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+}

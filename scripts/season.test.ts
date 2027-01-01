@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { newKey, seal } from "../convex/sealedFile.ts";
 import { allSkills, type Candidate } from "./season/candidate";
 import { RULES } from "./season/rules";
@@ -77,6 +77,92 @@ test("who lives in the shallow water of a map follows from its land", () => {
   for (const table of world.encounterTables) if (table.id.endsWith("-shallow-water")) delete table.homes;
   saveWorld();
   expect(season("read", outside).said).toBe("pass");
+});
+
+test("a check without fights, and one that fails, keep the numbers of the last fights", () => {
+  saveWorld();
+  save("notes.json", { toRepair: [], numbers: { "class emberoth": { winsInAHundred: 50, fights: 100 } } });
+  world.classes[0].skills[0].description = "Stand-in, for 30 damage.";
+  saveWorld();
+  expect(season("read", outside).status).toBe(1);
+  expect(JSON.parse(notes())).toMatchObject({ toRepair: [{ rule: "words" }], numbers: { "class emberoth": { fights: 100 } } });
+});
+
+describe("a world from a plain text", () => {
+  const plan = (name: string, lines: string[]) => {
+    mkdirSync(join(outside, "plan"), { recursive: true });
+    writeFileSync(join(outside, "plan", `${name}.txt`), lines.join("\n"));
+  };
+  const read = (path: string) => JSON.parse(readFileSync(join(outside, path), "utf8"));
+  const line = (name: string, effects = "strike 30, burn 20/2", ex = "strike, longer burn") =>
+    `crown 1 | ${name} | 3 oneEnemy | ${effects} | ${ex} | target burn hit 40 | Hits if it burns. | Burns longer. | A story. | A picture of it.`;
+
+  test("a line becomes a skill, and keeps its tuned numbers until they are asked for again", () => {
+    saveWorld();
+    plan("emberoth", ["# the first one", line("Stand-in's Fire")]);
+    expect(season("fill", outside)).toEqual({ status: 0, said: "Filled in the world from the plan." });
+    const skillNow = () => read("classes/emberoth.json").skills.find(({ id }: { id: string }) => id === "stand-ins-fire");
+    const burn = (strength: number, turns: number) => ({ effect: "damageOverTime", kind: "burn", strength, turns });
+    expect(skillNow()).toMatchObject({ cost: 3, target: "oneEnemy", effects: [{ effect: "strike", strength: 30 }, burn(20, 2)], exEffects: [{ effect: "strike", strength: 32 }, burn(20, 3)], strongerIf: { who: "target", has: "burn", makes: "hit", byPercent: 40 } });
+    expect(read("pictures.json")["stand-ins-fire"]).toBe("A picture of it.");
+    plan("emberoth", [line("Stand-in's Fire", "strike 40, burn 20/2").replace("A story.", "Another story.")]);
+    season("fill", outside);
+    expect(skillNow()).toMatchObject({ originStory: "Another story.", effects: [{ strength: 30 }, {}] });
+    season("fill", outside, "numbers");
+    expect(skillNow().effects[0].strength).toBe(40);
+  });
+
+  test("a region is one drawing, with its landmarks and its boss counted over the whole of it", () => {
+    saveWorld();
+    const region = world.regions[1];
+    const rows = Array.from({ length: 45 }, (_, y) => [0, 1, 2].map((x) => region.maps.find(({ map }) => map.x === x && map.y === Math.floor(y / 15))!.tiles[y % 15]).join(""));
+    const placed = region.maps.flatMap(({ map, landmarks, boss }) => [
+      ...landmarks!.map(({ x, y, kind, label }) => `${kind} | ${map.x * 15 + x},${map.y * 15 + y} | ${label}`),
+      ...(boss ? [`boss | ${map.x * 15 + boss.tile.x},${map.y * 15 + boss.tile.y}`] : []),
+    ]);
+    plan(region.id, [...rows, ...placed]);
+    season("fill", outside);
+    const byPlace = (maps: typeof region.maps) => maps.map(({ map, tiles, landmarks, boss }) => ({ map, tiles, landmarks, boss }));
+    expect(byPlace(read(`regions/${region.id}.json`).maps)).toEqual(byPlace(region.maps));
+    expect(season("read", outside).said).toBe("pass");
+    plan(region.id, rows.slice(1));
+    expect(season("fill", outside).said).toBe("plan/region-2.txt line 44: a region begins with 45 rows of 45 tiles.");
+  });
+
+  test("the bosses and the wild creatures", () => {
+    saveWorld();
+    plan("boss", ["name | Stand-in Lord", "tile line | Stand-in place.", "class | gravorn", "style | hunter", "sharpness | 0.8", "mana | 2",
+      ...["crown", "arms", "mantle", "tail"].map((part) => line(`Stand-in ${part}`).replace("crown 1", `${part} sun-${part}`)), "helper | guardian | One Crown | Two Arms | Three Mantle | Four Tail"]);
+    const rares = world.encounterTables.find(({ id }) => id === "region-2-land")!.rareSkillIds!;
+    const nameOf = (id: string) => allSkills(world).find((skill) => skill.id === id)!.name;
+    const maps = ["emberoth gravorn", "gravorn zephyrn", "zephyrn thalune", "thalune noctharn", "noctharn briaroth", "briaroth emberoth", "emberoth thalune", "gravorn noctharn", "zephyrn briaroth"];
+    plan("wild", [...maps.map((who, i) => `region-2 | ${i % 3},${Math.floor(i / 3)} | ${who}`), ...world.classes.map(({ id }) => `region-2 | ${id} | 2 hunter`), `region-2 | rare | ${rares.map(nameOf).join(", ")}`, "region-2 | favours | thalune"]);
+    season("fill", outside);
+    const boss = read("boss.json");
+    expect(boss).toMatchObject({ name: "Stand-in Lord", manaGain: 2, ownSkills: [{ id: "boss-stand-in-crown", classId: "gravorn", artAssetKey: "sun-crown" }, {}, {}, {}] });
+    expect(boss.creatures).toMatchObject([{ role: "boss", genes: { tail: { skillId: "boss-stand-in-tail", ex: false } } }, { role: "escort", style: "guardian", genes: { arms: { skillId: "two-arms", ex: true } } }]);
+    const land = read("encounters/region-2-land.json");
+    expect(land).toMatchObject({ favouredClassId: "thalune", rareSkillIds: rares });
+    expect(land.creatures.every(({ weight, style }: { weight: number; style: string }) => weight === 2 && style === "hunter")).toBe(true);
+    expect(land.homes.flatMap(({ rareSkillIds }: { rareSkillIds: string[] }) => rareSkillIds).sort()).toEqual([...rares].sort());
+    // Every uncommon skill has one home, and no map has all of a class.
+    expect(land.homes.flatMap(({ skillIds }: { skillIds: string[] }) => skillIds)).toHaveLength(24);
+  });
+
+  test("a line that cannot be read is told by its number only", () => {
+    saveWorld();
+    plan("gravorn", ["", line("Stand-in", "stand-in 3")]);
+    expect(season("fill", outside)).toEqual({ status: 1, said: "plan/gravorn.txt line 2: the effects cannot be read." });
+  });
+});
+
+test("the maps are drawn with the game's own pieces, each with its landmarks", () => {
+  saveWorld();
+  expect(season("look", outside).status).toBe(0);
+  const page = readFileSync(join(outside, "maps.html"), "utf8");
+  expect(page.match(/class="map"/g)).toHaveLength(27);
+  expect(page.match(/class="landmark"/g)).toHaveLength(world.regions.flatMap(({ maps }) => maps.flatMap(({ landmarks }) => landmarks)).length);
+  expect(page.match(/class="boss"/g)).toHaveLength(2);
 });
 
 test("a broken file is named, and nothing in it is shown", () => {
