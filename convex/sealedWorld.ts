@@ -132,8 +132,9 @@ export function readWorld(content: unknown): World {
     own.forEach(checkPictures);
     const names = [...readWith.flatMap(({ skills }) => skills), ...own].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
     must(new Set(names).size === names.length);
-    // Both fights are with the same boss, so they may share its picture, but a skill never does.
-    must(!all.some(({ picture }) => picture !== undefined && names.includes(picture)));
+    // Both fights are with the same boss, so they may share its picture, but a skill never does. A boss without one would
+    // stand in its fight as nothing at all.
+    must(all.every(({ picture }) => picture !== undefined && picture !== "" && !names.includes(picture)));
   });
   const start = { ...START_MAP, tile: findMap(regions, START_MAP).entrance };
   return { classes, ultras, readWith, regions, encounterTables, bosses, start, skillById: skillsById(readWith) };

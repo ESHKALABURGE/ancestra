@@ -127,6 +127,7 @@ describe("which world runs", () => {
       // Every skill has a card of its own, and only a rare one a body part.
       ["pictures", change([{ ...skill, rarePictures: undefined }, ...rest])],
       ["pictures", change([{ ...skill, rarePictures: { ...skill.rarePictures, part: "p0-part" } }, ...rest])],
+      ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: undefined }] }],
       ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: rare.rarePictures!.card }] }],
       // Its own id as the name of its picture would give the skill away before it is discovered.
       ["pictures", change([{ ...skill, artAssetKey: skill.id }, ...rest])],
