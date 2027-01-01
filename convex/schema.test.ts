@@ -32,6 +32,8 @@ const inStep: {
   // The agreed shapes have no egg yet, so the table is compared with its stand-in in convex/eggShape.ts.
   eggs: Matches<Omit<Saved<"eggs">, "parentIds">, Omit<Egg, "parentIds">>;
   eggParents: Matches<{ id: Saved<"eggs">["parentIds"][number] }, { id: Egg["parentIds"][number] }>;
+  // The agreed shapes have no echo yet, so the table is compared with what it has to hold.
+  echoes: Matches<Saved<"echoes">, { ownerId: string; encounterId: string; eggsLeft: number }>;
   // The agreed shapes have nothing on who is online yet, so both tables are compared with convex/presenceShape.ts.
   presence: Matches<Saved<"presence">, Presence>;
   heartbeats: Matches<Saved<"heartbeats">, Heartbeat>;
@@ -59,6 +61,7 @@ const inStep: {
   creatureParents: true,
   eggs: true,
   eggParents: true,
+  echoes: true,
   presence: true,
   heartbeats: true,
   challenges: true,

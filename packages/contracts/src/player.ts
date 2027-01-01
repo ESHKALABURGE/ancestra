@@ -13,6 +13,7 @@ export const playerSchema = z.object({
   energy: z.number(),
   /** Not used any more (#372). It marks a player saved before the energy scale changed (convex/energyScale.ts). */
   movesLeft: z.number().optional(),
+  /** The part of `energy` that is from the day before, and ends at the next reset. Missing means none. */
   energyEndsToday: z.number().optional(),
   /** Moves left before a fight can start again. */
   quietMovesLeft: z.number().int().min(0),
@@ -42,6 +43,7 @@ export const playerDaySchema = z.object({
   energySpent: z.number(),
   /** Energy owed from earlier days that this day had to pay first. Missing means none. */
   energyOwed: z.number().optional(),
+  /** Energy that was still there from the day before when this day began. Missing means none. */
   energyFromBefore: z.number().optional(),
 });
 export type PlayerDay = z.infer<typeof playerDaySchema>;
