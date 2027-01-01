@@ -24,11 +24,16 @@ afterEach(() => vi.unstubAllEnvs());
 
 const ask = (t: ReturnType<typeof emptyGame>) => t.query(internal.seasonReady.check, {});
 
-/** As if every secret picture was uploaded. */
-async function withPictures() {
+type Drawn = { rarePictures?: Record<string, string> };
+const ofSkills = (skills: unknown) => (skills as Drawn[]).flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
+const bosses = MADE_UP_WORLD.bosses as unknown as { picture: string; ownSkills: Drawn[] }[];
+
+/** As if every secret picture was uploaded, but for the ones left out. */
+async function withPictures(leftOut: string[] = []) {
   const t = emptyGame();
-  const names = [...MADE_UP_WORLD.classes, MADE_UP_WORLD.ultras].flatMap(({ skills }) => skills as { rarePictures?: Record<string, string> }[]).flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
+  const names = new Set([...[...MADE_UP_WORLD.classes, MADE_UP_WORLD.ultras].flatMap(({ skills }) => ofSkills(skills)), ...bosses.flatMap(({ picture, ownSkills }) => [picture, ...ofSkills(ownSkills)])]);
   for (const name of names) {
+    if (leftOut.includes(name)) continue;
     const storageId = await t.run((ctx) => ctx.storage.store(new Blob(["picture"])));
     await t.mutation(internal.pictures.keep, { name, storageId });
   }
@@ -38,6 +43,14 @@ async function withPictures() {
 test("a server with nothing left of trying the game out has nothing to change", async () => {
   const { t } = await withPictures();
   expect(await ask(t)).toEqual([]);
+});
+
+test("a season is not ready while the boss, or a card of its own, has no picture", async () => {
+  const { picture, ownSkills } = bosses[0];
+  for (const name of [picture, ofSkills(ownSkills)[0]]) {
+    const { t } = await withPictures([name]);
+    expect(await ask(t)).toEqual([expect.stringMatching(/^1 of \d+ secret pictures are missing\.$/)]);
+  }
 });
 
 test("it names everything that is left, one line for each", async () => {

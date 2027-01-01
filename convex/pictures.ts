@@ -361,11 +361,16 @@ export const check = internalQuery({
   args: {},
   handler: async (ctx): Promise<{ wanted: number; missing: number }> => {
     await openWorld();
-    const ofBosses = ((sealedBosses() ?? []) as Pick<BossEncounter, "ownSkills">[]).flatMap(({ ownSkills }) => ownSkills);
-    const ofSkills = [...skillById().values(), ...ofBosses].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
-    // The awakened boss has the same picture as the first one.
-    const names = [...new Set([...ofSkills, ...bossPictures().values()])];
-    const kept = await Promise.all(names.map((name) => keptAs(ctx, name)));
-    return { wanted: names.length, missing: kept.filter((row) => row === null).length };
+    return countSecretPictures(ctx);
   },
 });
+
+/** Every secret picture of the open world, the bosses and the cards of their own skills too, and how many are not here yet. */
+export async function countSecretPictures(ctx: QueryCtx): Promise<{ wanted: number; missing: number }> {
+  const ofBosses = ((sealedBosses() ?? []) as Pick<BossEncounter, "ownSkills">[]).flatMap(({ ownSkills }) => ownSkills);
+  const ofSkills = [...skillById().values(), ...ofBosses].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
+  // The awakened boss has the same picture as the first one.
+  const names = [...new Set([...ofSkills, ...bossPictures().values()])];
+  const kept = await Promise.all(names.map((name) => keptAs(ctx, name)));
+  return { wanted: names.length, missing: kept.filter((row) => row === null).length };
+}

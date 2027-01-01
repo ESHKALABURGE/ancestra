@@ -1,9 +1,9 @@
 import { internalQuery } from "./_generated/server";
 import { errorReaders, errorsMayName } from "./errorSettings";
 import { joining } from "./invites";
-import { keptAs } from "./pictures";
+import { countSecretPictures } from "./pictures";
 import { testingHelpOn } from "./testingHelp";
-import { isSealed, openWorld, skillById } from "./theWorld";
+import { isSealed, openWorld } from "./theWorld";
 
 /**
  * Everything that still has to change before a season can open on this server, in plain words, and an empty list when
@@ -21,10 +21,8 @@ export const check = internalQuery({
     );
     if (!opens) left.push("The sealed world does not open. Is BOSS_FILE_KEY the key it was sealed with?");
     if (opens && isSealed()) {
-      const names = [...skillById().values()].flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
-      const kept = await Promise.all(names.map((name) => keptAs(ctx, name)));
-      const missing = kept.filter((row) => row === null).length;
-      if (missing > 0) left.push(`${missing} of ${names.length} secret pictures are missing.`);
+      const { wanted, missing } = await countSecretPictures(ctx);
+      if (missing > 0) left.push(`${missing} of ${wanted} secret pictures are missing.`);
     }
     if (testingHelpOn()) left.push("The test tools are on. Take TESTING_HELP away.");
     if (errorsMayName()) left.push("Saved errors may name skills and maps. Take ERROR_NAMES away.");
