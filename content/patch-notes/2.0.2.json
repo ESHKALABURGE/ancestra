@@ -1,0 +1,27 @@
+{
+  "version": "2.0.2",
+  "date": "2027-01-02",
+  "title": "See what lives where",
+  "notes": [
+    {
+      "kind": "new",
+      "title": "See what lives where",
+      "text": "Press a map to see the skills that live there. A card shows its maps. Of rare skills, nothing is said."
+    },
+    {
+      "kind": "balance",
+      "title": "Cheaper catches",
+      "text": "A try at an ordinary creature costs 5 energy, no longer up to 15. Each rare skill you see still adds 10."
+    },
+    {
+      "kind": "better",
+      "title": "When your energy expires",
+      "text": "The top of the screen says \"New day\" before the countdown while none of your energy is about to expire."
+    },
+    {
+      "kind": "fixed",
+      "title": "Long names on a phone",
+      "text": "Long skill names fit on the small cards of the Team page too."
+    }
+  ]
+}

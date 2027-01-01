@@ -1500,6 +1500,26 @@ svg.anc-region-tile__bg {
 
 .anc-region-tile__home { position: absolute; z-index: 3; top: 5px; right: 5px; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(27, 15, 8, 0.78); box-shadow: 0 0 0 1px rgba(245, 194, 66, 0.5); }
 .anc-region-tile__home svg { display: block; }
+/* What lives on the map that was pressed: the cards that were found, and a dark one for each that was not */
+button.anc-region-tile { font: inherit; cursor: pointer; }
+.anc-region-tile[data-looked] { outline: 3px solid var(--anc-color-sunlight); outline-offset: 1px; }
+.anc-lives { display: grid; gap: 8px; min-width: 0; }
+.anc-lives > p { min-height: 2.7em; }
+.anc-lives + .anc-atlas-legend { display: none; }
+.anc-lives h4 { margin: 0; color: var(--anc-heading); font: 800 1.12rem/1.3 var(--anc-font-heading); }
+.anc-lives__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding: 8px 4px 2px 2px; }
+.anc-lives__row .anc-minibtn { min-width: 0; }
+.anc-lives__dark { display: grid; place-items: center; min-height: 118px; border-radius: 14px; background: #1A100B; box-shadow: inset 0 0 0 2px rgba(240, 190, 90, 0.28), 0 0 0 2px var(--anc-color-ink); }
+.anc-lives__dark svg { opacity: 0.5; }
+@media (min-width: ${breakpoints.laptop}px) {
+  .anc-region-view:has(.anc-lives) { grid-template-columns: minmax(0, 1fr) 312px; gap: 14px 22px; }
+  .anc-region-view:has(.anc-lives) > .anc-region-view__topbar { grid-column: 1 / -1; }
+  .anc-region-view:has(.anc-lives) > .anc-region-view__footer { align-content: start; }
+  .anc-region-view:has(.anc-lives) .anc-region-grid { height: 100%; }
+  .anc-world-atlas-panel:has(.anc-lives) { width: min(1040px, 100%); }
+  .anc-region-view:has(.anc-lives) .anc-travel-confirm { grid-template-columns: minmax(0, 1fr); }
+  .anc-region-view:has(.anc-lives) .anc-travel-confirm__actions { grid-auto-columns: minmax(0, 1fr); }
+}
 .anc-region-tile__boss-badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #D3513D, #7D1C10); color: var(--anc-color-gold-bright); box-shadow: 0 0 0 2px #3B2514, 0 0 0 4px #F5C242; }
 .anc-region-tile__footer { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 2px 12px; border-radius: 999px; background: linear-gradient(#FDF6E3, #EFE0BC); color: #3B2514; box-shadow: 0 0 0 1.5px #3B2514; font-weight: 800; line-height: 1.15; }
 .anc-region-tile--mist { justify-content: center; }
@@ -1764,6 +1784,13 @@ button.anc-region-tile--travel {
   .anc-region-tile__footer { padding: 2px 9px; font-size: 0.94rem; }
   .anc-region-tile__footer--current { display: none; }
   .anc-region-view:has(.anc-travel-confirm) .anc-region-tile { min-height: 80px; }
+  .anc-region-view:has(.anc-lives) .anc-region-tile { min-height: 62px; }
+  .anc-lives__row .anc-mini img { aspect-ratio: 1.25; }
+  .anc-region-view:has(.anc-lives) .anc-region-tile__center { min-height: 0; }
+  .anc-region-tile--mist .anc-region-tile__home { top: 50%; right: 50%; transform: translate(50%, -50%); }
+  .anc-region-view:has(.anc-lives) .anc-region-tile__q { display: none; }
+  .anc-lives__row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px 8px; }
+  .anc-lives__dark { min-height: 88px; }
   .anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center { min-height: 0; }
 }
 

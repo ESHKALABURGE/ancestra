@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { TILE_TYPES, tileAt, WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
+import { TILE_TYPES, tileAt, WORLD_SIZE, type Cell } from "../../../../packages/contracts/src/index.ts";
 import { MapLight } from "./MapLight";
 import { neighbour, tilesBeside, type Direction } from "../../../../packages/game-rules/src/walking.ts";
 import { mapKey, sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
@@ -83,6 +83,8 @@ export interface WorldScreenProps {
   initialOverlay?: WorldOverlay;
   /** Optional initial zoomed region id inside the Island Atlas overlay. Defaults to null (World Overmap). */
   initialAtlasRegionId?: string | null;
+  /** The map of that region whose skills are shown first. Left out, the one the player is on. */
+  initialAtlasLook?: Cell;
   /**
    * Optional Season 1 Seed server-supplied landmark placements for the current map (docs/design/season-seed.md §5).
    * When provided (or when `api.walk.here` attaches server placements via `landmarks` / `map.landmarks`),
@@ -142,6 +144,7 @@ export function resolveWorldKeyIntent(
 export function WorldScreen({
   initialOverlay = "none",
   initialAtlasRegionId = null,
+  initialAtlasLook,
   serverLandmarks,
   serverAtmosphere,
   onTasks,
@@ -153,6 +156,7 @@ export function WorldScreen({
       onBossFight={show}
       initialOverlay={initialOverlay}
       initialAtlasRegionId={initialAtlasRegionId}
+      initialAtlasLook={initialAtlasLook}
       serverLandmarks={serverLandmarks}
       serverAtmosphere={serverAtmosphere}
       onTasks={onTasks}
@@ -213,6 +217,7 @@ export interface OverworldViewportProps {
   message: string | null;
   overlay: WorldOverlay;
   atlasRegionId?: string | null;
+  atlasLook?: Cell;
   /** Optional memoized autotile cells for 60fps movement inside the same map. */
   autotileCells?: readonly AutotileCell[];
   /**
@@ -243,6 +248,7 @@ export function OverworldViewport({
   message,
   overlay,
   atlasRegionId = null,
+  atlasLook,
   autotileCells,
   serverLandmarks,
   serverAtmosphere,
@@ -608,6 +614,7 @@ export function OverworldViewport({
                 onTraveled={onCloseOverlay}
                 zoomedRegionId={onAtlasRegionChange ? atlasRegionId : undefined}
                 onZoomRegionChange={onAtlasRegionChange}
+                initialLook={atlasLook}
               />
             </div>
           </div>
@@ -622,12 +629,14 @@ function MapCard({
   onBossFight,
   initialOverlay,
   initialAtlasRegionId,
+  initialAtlasLook,
   serverLandmarks,
   serverAtmosphere,
   onTasks,
 }: {
   initialOverlay: WorldOverlay;
   initialAtlasRegionId: string | null;
+  initialAtlasLook?: Cell;
   serverLandmarks?: readonly MapLandmarkPlacement[];
   serverAtmosphere?: ServerMapAtmosphere;
   onBossFight: (encounterId: FightView["encounterId"]) => void;
@@ -774,6 +783,7 @@ function MapCard({
       message={message}
       overlay={overlay}
       atlasRegionId={atlasRegionId}
+      atlasLook={initialAtlasLook}
       autotileCells={autotileCells}
       serverLandmarks={serverLandmarks}
       serverAtmosphere={serverAtmosphere}

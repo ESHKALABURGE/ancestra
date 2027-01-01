@@ -21,6 +21,7 @@ import { CreatureDetails, ItsSkills, PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { oneGrid } from "./onPhone";
+import { LivesOn } from "./livesOn";
 import { SkillPage } from "./SkillPage";
 import { ManaCost } from "./MiniCard";
 import { cardLabel, cardOf, seenCard, type SkillBook } from "./skillCardOf";
@@ -273,6 +274,7 @@ export function CollectionScreen({ onFamily, onPicked }: { onFamily: (id: OwnCre
           onOpen={(index) => setCard(cards[index]?.part.skillId ?? null)}
           onClose={() => setCard(null)}
           tool={<MakeEx creatures={creature ? [creature] : creatures} skillId={card} />}
+          where={<LivesOn card={cards.find(({ part }) => part.skillId === card)} />}
         />
       )}
     </>

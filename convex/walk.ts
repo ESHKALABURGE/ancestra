@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { tileAt } from "../packages/contracts/src/index.ts";
+import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { mapsAway } from "../packages/game-rules/src/travel.ts";
 import { DIRECTIONS, neighbour, takeStep, type Refusal } from "../packages/game-rules/src/walking.ts";
 import { homeOn } from "../packages/game-rules/src/encounter/wild-group.ts";
@@ -9,6 +10,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import { bossOfferFor } from "./bossTile";
 import { captureWaiting } from "./capture";
 import { contestOf } from "./contest";
+import { knownTo } from "./discovery";
 import { CHOOSE_A_TEAM, mustChooseTeam, usableTeamOf } from "./creatureLock";
 import { ENERGY_COSTS } from "./economy";
 import { recordEnergy } from "./energy";
@@ -16,7 +18,7 @@ import { openFight } from "./fightEnd";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { closedUntil, gateOf, regionsOpenTo } from "./unlocks";
-import { encounterTables, regionList } from "./theWorld";
+import { encounterTables, regionList, skillById } from "./theWorld";
 import { newWildFightSeed } from "./wildGroup";
 
 /** The map the signed-in player stands on. */
@@ -64,6 +66,8 @@ export const worldMap = query({
     if (!player) return null;
     const isOpen = await regionsOpenTo(ctx, player);
     const away = mapsAway(player.position, regionList(), isOpen);
+    const known = await knownTo(ctx, player);
+    const isFound = (skillId: string) => [false, true].some((ex) => !isHidden({ skillId, ex }, known));
     return {
       at: { region: player.position.region, map: player.position.map },
       regions: regionList().map((region) => ({
@@ -77,6 +81,7 @@ export const worldMap = query({
         maps: region.maps.map(({ map, boss }) => {
           // The land of a map says who lives there. Only for a region that is open, so a closed one keeps its secrets.
           const land = isOpen(region) ? encounterTables().find(({ id }) => id === encounterTableId(region, "land")) : undefined;
+          const home = land && homeOn(land, { region: region.cell, map });
           const key = mapKey({ region: region.cell, map });
           const visited = player.visitedMaps.includes(key);
           const distance = away.get(key);
@@ -85,8 +90,16 @@ export const worldMap = query({
             /** Whether the boss is here. Always false for a map they have not been to, so nobody is told where it is. */
             boss: visited && boss !== undefined,
             visited,
-            /** The classes most wild creatures here are of. Which skills are at home here, and whether a rare one hides here, is never said. */
-            classIds: [...((land && homeOn(land, { region: region.cell, map }))?.classIds ?? [])],
+            /** The classes most wild creatures here are of. */
+            classIds: [...(home?.classIds ?? [])],
+            /**
+             * The common and uncommon skills that live here: the ids of those the player has discovered, and only the
+             * class of each other one. That a rare skill hides here is never said, not even as one more to find.
+             */
+            lives: {
+              found: (home?.skillIds ?? []).filter(isFound),
+              notFound: (home?.skillIds ?? []).filter((id) => !isFound(id)).map((id) => skillById().get(id)!.classId).sort(),
+            },
             /** What travelling there costs. Null when you cannot: not visited, locked away, or already there. */
             travelCost: visited && distance ? distance * ENERGY_COSTS.fastTravelPerMap : null,
           };

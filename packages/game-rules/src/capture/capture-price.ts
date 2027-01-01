@@ -16,7 +16,7 @@ export interface CapturePriceSettings {
   perRareSkill: number;
 }
 
-/** The price of a try without boosts, and the three things the player is told about why. */
+/** The price of a try without boosts, and the three things the player is told about the creature next to it. */
 export interface CapturePrice {
   energy: number;
   /** Skills the player can read and has on none of their creatures. */

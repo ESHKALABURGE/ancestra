@@ -6,6 +6,7 @@ import { tileAt } from "../packages/contracts/src/index.ts";
 import { findMap } from "../packages/game-rules/src/worldMap.ts";
 import { emptyGame, newPlayer } from "./test.setup";
 import { START, WORLD } from "./world";
+import { encounterTables, skillById } from "./theWorld";
 
 // No step in this file starts a fight. Those are tested in fights.test.ts.
 beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.99));
@@ -95,6 +96,28 @@ test("the world map tells open regions from locked ones and marks the maps you h
   ]);
   const visited = regions.flatMap((r) => r.maps.filter((m) => m.visited).map((m) => [r.label, m.map]));
   expect(visited).toEqual([["Wakeshore", { x: 1, y: 1 }]]);
+});
+
+test("the world map names the skills that live on a map once the player has found them, and never a rare one", async () => {
+  const t = emptyGame();
+  const tala = await newPlayer(t, "tala");
+  const own = (await tala.query(api.creatures.list, {}))!.flatMap(({ parts }) => parts.map(({ skillId }) => skillId));
+  const home = (region: string, { x, y }: { x: number; y: number }) => encounterTables().find(({ id }) => id === `${region}-land`)!.homes!.find(({ map }) => map.x === x && map.y === y)!;
+  const maps = async () => (await tala.query(api.walk.worldMap, {}))!.regions.flatMap(({ id, open, maps }) => maps.map((one) => ({ ...one, id, open })));
+
+  for (const { id, open, map, lives } of await maps()) {
+    const { skillIds } = home(id, map);
+    expect(lives.found).toEqual(open ? skillIds.filter((skill) => own.includes(skill)) : []);
+    // Of the others only the class is told, and of a region that is closed nothing at all.
+    expect(lives.notFound).toEqual(open ? skillIds.filter((skill) => !own.includes(skill)).map((skill) => skillById().get(skill)!.classId).sort() : []);
+  }
+
+  // Somebody who has found every skill there is still hears nothing of the rare ones.
+  await setPlayer(t, { discovered: [...skillById().keys()].map((skillId) => ({ skillId, ex: false })) });
+  for (const { id, open, map, lives } of await maps()) {
+    expect(lives).toEqual({ found: open ? [...home(id, map).skillIds] : [], notFound: [] });
+    expect(lives.found.some((skill) => skillById().get(skill)!.rare)).toBe(false);
+  }
 });
 
 const middle = { x: 1, y: 1 };
