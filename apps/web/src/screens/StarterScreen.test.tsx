@@ -131,7 +131,8 @@ describe("StarterScreen (#487)", () => {
 
     expect(html.match(/data-skill-card="true"/g)).toHaveLength(4);
     expect(html.match(/data-size="inspector"/g)).toHaveLength(4);
-    expect(html.match(/data-card-mode="lore"/g)).toHaveLength(4);
+    // The tall kind of card grows with its words, so four of them would stand there in different sizes.
+    expect(html).not.toContain('data-card-mode="lore"');
     expect(html.match(/anc-skill-card--emberoth/g)).toHaveLength(4);
     expect(html.match(/class="anc-skill-card__desc"/g)).toHaveLength(4);
     expect(html.match(/class="anc-slot" aria-pressed="false"/g)).toHaveLength(4);
@@ -148,6 +149,19 @@ describe("StarterScreen (#487)", () => {
       expect(words).toContain(skill.description);
       expect(html).toContain(`${skill.name}. ${escapeHtml(skill.description ?? "")}"`);
     }
+  });
+
+  test("a card says in short what the skill does, however long its own words are, and a long name is written smaller", () => {
+    const long = "A flat stone skips across one enemy, hit after hit, and it hits harder when that enemy is already slowed.";
+    const [first, ...others] = EMBEROTH_STARTER.skills;
+    const starter: Starter = { ...EMBEROTH_STARTER, skills: [{ ...first!, name: "Overflowing Riverkeepers", description: long, target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }] }, ...others] };
+    const html = renderToStaticMarkup(<StarterScreen starter={starter} onContinue={() => {}} />);
+
+    expect(html).toMatch(/class="anc-skill-card__desc"[^>]*>Hits 1 enemy\.</);
+    expect(html).not.toContain(`>${long}<`);
+    expect(html).toContain(`${long}"`); // for a screen reader, and in the panel once the card is pressed
+    expect(html.match(/class="anc-skill-card__name" data-long="true"/g)).toHaveLength(1);
+    expect(html.match(/class="anc-mini__name" data-long="true"/g)).toHaveLength(1);
   });
 
   test("prioritizes server skill description when provided and falls back to the part slot hint when blank", () => {

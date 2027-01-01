@@ -432,6 +432,7 @@ export const fightScreenCss = `
   .anc-b-hand .anc-mini img, .anc-b-hand .anc-mini__none { height: var(--card-tall); aspect-ratio: auto; border-radius: 14px; }
   .anc-b-hand .anc-mini::before { content: ""; position: absolute; z-index: 2; inset: auto 0 0; height: 66px; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, rgba(24, 9, 6, 0.82) 48%, rgba(24, 9, 6, 0.94)); pointer-events: none; }
   .anc-b-hand .anc-mini__name { position: absolute; z-index: 4; left: 10px; right: 8px; bottom: 25px; display: block; height: auto; font-size: min(0.94rem, 8.4cqw); line-height: 1.2; text-align: left; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  .anc-b-hand .anc-mini .anc-mini__name[data-long] { font-size: min(0.74rem, 6.9cqw); line-height: 1.5; }
   .anc-b-hand .anc-mini .anc-facts.anc-facts { position: absolute; z-index: 4; left: 9px; bottom: 5px; justify-content: start; gap: 0.6em; height: 19px; margin: 0; font-size: 0.9rem; text-shadow: 0 1px 2px #000; }
   .anc-b-hand .anc-mini .anc-facts.anc-facts > .anc-fact { display: inline-flex; }
   .anc-b-hand .anc-mini .anc-facts.anc-facts:has(> :nth-child(3)) { gap: 0.4em; font-size: min(0.9rem, 7.4cqw); }

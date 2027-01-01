@@ -58,6 +58,7 @@ export const creatureLookCss = `
 .anc-mini img, .anc-mini__none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .anc-mini__none { display: grid; place-items: center; background: var(--anc-hole); color: var(--anc-line); font: 800 1.5rem/1 var(--anc-font-heading); }
 .anc-mini__name { display: grid; place-items: center; height: var(--anc-mini-name, 34px); font: 800 0.82rem/1.1 var(--anc-font-body); text-align: center; overflow-wrap: anywhere; }
+.anc-mini .anc-mini__name[data-long] { font-size: 0.68rem; line-height: 1.04; letter-spacing: -0.03em; }
 /* The numbers give way to a narrow card, and three of them to each other. */
 .anc-mini .anc-facts { justify-content: center; height: 19px; margin: 0 -4px; font-size: min(0.88rem, 12.6cqw); }
 .anc-mini .anc-facts:has(> :nth-child(3)) { gap: 0.3em; font-size: min(0.88rem, 10cqw); }
@@ -106,6 +107,7 @@ export const creatureLookCss = `
 .anc-slot .anc-skill-card__inner { height: 100%; }
 .anc-slot .anc-skill-card__header { height: 34px; padding: 2px 36px 2px 10px; border-radius: 12px; }
 .anc-slot .anc-skill-card__name { display: -webkit-box; font-size: 0.82rem; line-height: 1.12; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.anc-slot .anc-skill-card__name[data-long] { font-size: 0.72rem; line-height: 1.1; letter-spacing: -0.01em; }
 /* The crystal stands where the class emblem was: the class is the color of the card. */
 .anc-slot .anc-skill-card__slot, .anc-slot .anc-skill-card__emblem, .anc-slot .anc-skill-card__art-emblem { display: none; }
 .anc-slot .anc-skill-card__art { aspect-ratio: 180 / 102; border-radius: 12px; }
