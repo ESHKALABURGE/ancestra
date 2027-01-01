@@ -139,7 +139,7 @@ describe("StatusBar", () => {
     expect(out).toContain('role="group" aria-label="Player status"');
     expect(out).toContain("anc-badge--energy");
     expect(out).toContain('<span class="anc-status__num">40</span>');
-    expect(out).toContain('<span class="anc-status__label">New day in </span><span class="anc-status__num">4h 05m</span>');
+    expect(out).toContain('<span>New day</span> <span class="anc-status__num">in 4h 05m</span>');
     expect(html(<StatusBar energy={40} energyEndsToday={25} resetInMs={4 * HOUR} />)).toContain('<span>25 expire</span> <span class="anc-status__num">in 4h 00m</span>');
     expect(out).toContain('aria-label="Notifications, 3 unread"');
     expect(out).toContain('<span class="anc-iconbtn__count" aria-hidden="true">3</span>');
