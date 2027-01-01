@@ -1,4 +1,5 @@
 // @vitest-environment edge-runtime
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Creature, CreatureSkill } from "../packages/contracts/src/index.ts";
 import { STARTING_DISCOVERY_SETTINGS, whatIsKnown } from "../packages/game-rules/src/discovery/discovery.ts";
@@ -10,7 +11,7 @@ import { newKey, seal } from "./sealedFile.ts";
 import { readWorld } from "./sealedWorld";
 import { MADE_UP_WORLD, SECRET, sealedGenes, sealedSkill } from "./test.sealedWorld";
 import { emptyGame, signUp } from "./test.setup";
-import { openWorld, sealedBosses, skillById } from "./theWorld";
+import { openWorld, sealedBosses, skillById, ultraClass } from "./theWorld";
 import { fightRandom } from "./wildGroup";
 
 // Who may open which picture (#520, docs/design/season-seed.md sections 2.3 and 4). The world and its pictures are made
@@ -373,4 +374,20 @@ test("in the practice world a hidden part's picture comes through this server, b
   // A site that does not have the file answers with its front page, which is no picture.
   site.type = "text/html";
   expect((await open(t, link)).status).toBe(404);
+});
+
+test("in the practice world an ultra part the player has not discovered has a picture too: the one it borrows", async () => {
+  vi.stubEnv("SEALED_WORLD", undefined);
+  vi.stubEnv("SITE_ADDRESS", "https://site.invalid");
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (address: URL) => {
+    asked.push(address.pathname);
+    return new Response(new Blob(["borrowed"], { type: "image/png" }), { headers: { "Content-Type": "image/png" } });
+  });
+  const t = emptyGame();
+  const tala = await aPlayer(t, "tala", "emberoth");
+  const arms = ultraClass().skills.find(({ part }) => part === "arms")!;
+  const where = await meet(t, tala.id, { ...sealedGenes("blue"), arms: { skillId: arms.id, ex: false, exPoints: 0 } });
+  for (const hand of ["part", "left", "right"] as const) expect((await open(t, (await linkFor(tala, arms, hand, where))!)).status).toBe(200);
+  expect(asked.filter((path) => !existsSync(new URL(`../apps/web/public${path}`, import.meta.url)))).toEqual([]);
 });

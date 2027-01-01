@@ -101,9 +101,11 @@ export async function openTicket(text: string): Promise<Ticket | null> {
   }
 }
 
-/** The file on the public site with the practice world's picture of this part. */
-const practiceFile = ({ id, classId, part }: CreatureSkill, hand: PictureKind) =>
-  `/assets/creatures/${classId}/${part}/${id}${hand === "left" || hand === "right" ? `-${hand}` : ""}.png`;
+/** The file on the public site with the practice world's picture of this part. An ultra skill borrows the one of another skill. */
+function practiceFile({ id, classId, part, artAssetKey }: CreatureSkill, hand: PictureKind): string {
+  const lender = artAssetKey === undefined ? undefined : skillById().get(artAssetKey);
+  return `/assets/creatures/${lender?.classId ?? classId}/${part}/${lender?.id ?? id}${hand === "left" || hand === "right" ? `-${hand}` : ""}.png`;
+}
 
 /** Every skill that can have a secret picture: those a player can have, and those only a boss of the sealed world carries. */
 const secretSkill = (id: string): CreatureSkill | undefined =>
