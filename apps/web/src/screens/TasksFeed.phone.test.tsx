@@ -12,7 +12,8 @@ import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 import { AskText } from "./AskText";
 import { coreScreenCss, CoreScreenStyles } from "./coreScreenStyles";
 import { feedScreenCss } from "./feedScreenStyles";
-import { FeedScreen, RemoveEntry, type FeedEntry } from "./FeedScreen";
+import { FeedScreen, type FeedEntry } from "./FeedScreen";
+import { RemoveEntry } from "./RemoveEntry";
 import { TasksScreen } from "./TasksScreen";
 import { tasksScreenCss } from "./tasksScreenStyles";
 
@@ -319,4 +320,10 @@ describe("clean SSR rendering of TasksScreen and FeedScreen inside mobile AppShe
 test("after the first of two photos, what was logged keeps its room beside the button", () => {
   const phone = mediaBlock(tasksScreenCss, `@media (max-width: ${PHONE_MAX_WIDTH})`);
   expect(rule(phone, ".anc-photo-added:not(:last-child) > span")).toContain("width: 1px");
+});
+
+test("the glasses share the width of the phone and are a finger high, so the row never scrolls sideways", () => {
+  expect(Number(/height: (\d+)px/.exec(rule(tasksScreenCss, ".anc-tk-row"))?.[1])).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
+  expect(rule(tasksScreenCss, ".anc-tk-row > span, .anc-tk-row > button")).toContain("min-width: 0");
+  expect(tasksScreenCss).toMatch(/^\.anc-tk-row > button \{[^}]*touch-action: manipulation/m);
 });

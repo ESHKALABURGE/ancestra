@@ -107,6 +107,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "record.mine": [],
   "record.ofPlayer": ["playerId"],
   "skillMaps.everyone": [],
+  // One glass at a time, on the player's own day, and the last one is an ordinary tick. It takes no count and no day.
+  "tasks.fill": ["full", "place", "taskId"],
   "tasks.list": [],
   "tasks.removalEffects": ["entryId"],
   "tasks.remove": ["entryId"],
@@ -284,6 +286,7 @@ async function busyGame() {
     firstId: tala.creatures[0],
     fed: [],
     fixture: 0,
+    full: true,
     inviteCode: "a-code",
     kind: "TypeError",
     levels: 1,
@@ -472,6 +475,53 @@ describe("made-up XP or energy", () => {
     expect(await taken([["running-1km"], ["running-5km"], ["running-10km"]])).toEqual(once);
     expect(await taken([["running-10km"], ["running-5km"], ["running-1km"]])).toEqual(once);
     expect(await taken([["running-1km", "running-10km", "running-5km"]])).toEqual(once);
+  });
+
+  test("a task counted through the day pays once, with its last glass, however the taps are sent", async () => {
+    const t = emptyGame();
+    const tala = await contender(t, "tala");
+    const luis = await contender(t, "luis");
+    const taskId = "survival-water-8";
+    const { xp, energy, throughTheDay } = findTask(taskId)!;
+    const { times } = throughTheDay!;
+    const fill = (place: number, full = true, who = tala) => who.person.mutation(api.tasks.fill, { taskId, place, full });
+    const has = async ({ id }: Contender) => {
+      const rows = await t.run((ctx) => ctx.db.query("playerLifeSkills").collect());
+      const skill = rows.find((row) => row.playerId === id && row.lifeSkillId === "survival");
+      return { energy: (await t.run((ctx) => ctx.db.get(id)))!.energy, xp: skill?.xp ?? 0 };
+    };
+    const entries = () => t.run((ctx) => ctx.db.query("activityLogs").collect());
+
+    // Not with a plain tick, not with the last glass first, and not for a glass or a task that is not there.
+    await expectRefused(t, () => tala.person.mutation(api.tasks.tick, { taskId }), "Tap each glass");
+    for (const place of [times, 2, 0, times + 1, ...STRANGE_NUMBERS]) await expectRefused(t, () => fill(place), "You have 0 of 8 glasses", `glass ${place}`);
+    for (const other of ["running-1km", "survival-week-water", "", "__proto__"]) {
+      await expectRefused(t, () => tala.person.mutation(api.tasks.fill, { taskId: other, place: 1, full: true }), "not counted", `task "${other}"`);
+    }
+
+    for (let place = 1; place < times; place += 1) await Promise.all([fill(place), fill(place), fill(place)]);
+    expect(await entries()).toEqual([]);
+    expect(await has(tala)).toEqual({ energy: 100, xp: 0 });
+    // Sent many times at once, the last one still pays once.
+    const ids = await Promise.all([fill(times), fill(times), fill(times)]);
+    expect(new Set(ids).size).toBe(1);
+    expect(await entries()).toHaveLength(1);
+    expect(await has(tala)).toEqual({ energy: 100 + energy, xp });
+    await expectRefused(t, () => fill(times + 1), "You have 8 of 8");
+    await expectRefused(t, () => fill(times, false), "Remove the log");
+    // The glasses of one player are never those of another.
+    expect(await has(luis)).toEqual({ energy: 100, xp: 0 });
+    await expectRefused(t, () => fill(times, true, luis), "You have 0 of 8 glasses");
+    await expectRefused(t, () => luis.person.mutation(api.tasks.remove, { entryId: ids[0]! }), "Only the player who ticked");
+
+    // Taking the last one back and filling it again never leaves more than one pays, spent energy included.
+    await tala.setEnergy(0);
+    for (let time = 0; time < 3; time += 1) {
+      await tala.person.mutation(api.tasks.remove, { entryId: (await entries()).at(-1)!._id });
+      expect(await has(tala)).toEqual({ energy: -energy, xp: 0 });
+      await fill(times);
+      expect(await has(tala)).toEqual({ energy: 0, xp });
+    }
   });
 
   test("a tick cannot be changed to a bigger one after the day is over: that starts a new entry for the new day", async () => {

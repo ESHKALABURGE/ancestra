@@ -42,6 +42,7 @@ export function taskProblems(skills: { path: string; data: LifeSkillFile }[], ec
       const isDaily = task.rhythm === "daily";
       if (!isDaily && task.branch !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have a branch`);
       if (!isDaily && task.perWeek !== undefined) problems.push(`${path}: task "${task.id}": only a daily task can have perWeek`);
+      if (!isDaily && task.throughTheDay) problems.push(`${path}: task "${task.id}": only a daily task can have throughTheDay`);
       // The limit is one for the whole branch, so its tasks cannot say different things.
       const first = data.tasks.find((other) => other.rhythm === "daily" && sameBranch(other, task))!;
       if (isDaily && first.perWeek !== task.perWeek) {

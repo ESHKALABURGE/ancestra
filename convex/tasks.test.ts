@@ -13,6 +13,13 @@ const SKILLS = LIFE_SKILL_IDS.length;
 afterEach(() => vi.useRealTimers());
 const running = { taskId: "running-1km" };
 
+/** Does a task the way a player does: with one tick, or glass by glass when it is counted through the day. */
+async function doTask(person: Awaited<ReturnType<typeof newPlayer>>, taskId: string) {
+  const { times } = findTask(taskId)?.throughTheDay ?? {};
+  if (!times) return void (await person.mutation(api.tasks.tick, { taskId }));
+  for (let place = 1; place <= times; place += 1) await person.mutation(api.tasks.fill, { taskId, place, full: true });
+}
+
 test("a tick adds the XP and energy the server says, and a second tick that day is refused", async () => {
   const t = emptyGame();
   const tala = await newPlayer(t, "tala");
@@ -36,7 +43,7 @@ test("there is no daily cap: every different activity pays (D-59)", async () => 
   const tala = await newPlayer(t, "tala");
   const { tasks } = (await tala.query(api.tasks.list, {}))!;
   const first = new Map(tasks.filter((x) => x.rhythm === "daily" && !x.locked).map((task) => [`${task.lifeSkillId} ${task.activity}`, task.id]));
-  for (const taskId of first.values()) await tala.mutation(api.tasks.tick, { taskId });
+  for (const taskId of first.values()) await doTask(tala, taskId);
   const energy = [...first.values()].reduce((sum, taskId) => sum + findTask(taskId)!.energy, 0);
   expect(first.size).toBeGreaterThan(SKILLS);
   expect(await tala.query(api.players.me, {})).toMatchObject({ energy });
@@ -313,12 +320,12 @@ test("the four big goals that the log can answer come by themselves, and never b
   await tick("golf-broke-90");
 
   await loggedOn(t, ["2026-12-21", "2026-12-22", "2026-12-23"], "survival-sleep-8", "survival-water-8", "survival-steps-10000", "survival-healthy-day");
-  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000", "survival-healthy-day"]) await tick(habit);
+  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000", "survival-healthy-day"]) await doTask(tala, habit);
   expect(await quest("survival-goal-all-four")).toMatchObject({ done: false, daysDone: 4 });
 
   at("2026-12-25T12:00:00");
   await tick("strength-full");
-  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000"]) await tick(habit);
+  for (const habit of ["survival-sleep-8", "survival-water-8", "survival-steps-10000"]) await doTask(tala, habit);
   expect((await quest("survival-goal-all-four")).done).toBe(false);
   await tick("survival-healthy-day");
   for (const id of Object.keys(QUESTS_FROM_LOGS)) expect((await quest(id)).done, id).toBe(true);

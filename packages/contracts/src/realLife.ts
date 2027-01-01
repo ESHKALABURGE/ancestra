@@ -36,6 +36,11 @@ export const taskSchema = z.object({
    */
   perWeek: z.number().int().min(1).max(6).optional(),
   label: z.string().min(1),
+  /**
+   * Daily tasks only: it is done bit by bit, such as 8 glasses of water. The player taps each one, and the task logs
+   * itself with the last. `one` and `many` are the words for it: "glass" and "glasses". More than 8 do not fit in a row on a phone.
+   */
+  throughTheDay: z.object({ times: z.number().int().min(2).max(8), one: z.string().min(1), many: z.string().min(1) }).optional(),
   rhythm,
   /** The level in this life skill that opens the task. It never closes again. Left out: open from level 1. */
   opensAtLevel: z.number().int().min(1).max(99).optional(),
@@ -104,6 +109,20 @@ export const activityLogSchema = z.object({
   secondPhoto: z.object({ storageId: z.string(), addedAt: z.number(), takenAt: z.number().optional() }).optional(),
 });
 export type ActivityLog = z.infer<typeof activityLogSchema>;
+
+/**
+ * How far a player is with one task that is counted through the day. One row for each player and task, used again every
+ * day: on another `day` than the player's own it counts as 0. The last one is never saved here, because it is the entry
+ * in the activity log. So removing that entry leaves all but one.
+ */
+export const dayCountSchema = z.object({
+  playerId: z.string(),
+  taskId: z.string(),
+  /** The player's own day it was counted on, as YYYY-MM-DD (D-78). */
+  day: z.iso.date(),
+  count: z.number().int().min(0),
+});
+export type DayCount = z.infer<typeof dayCountSchema>;
 
 /**
  * One player's objection to another player's tick (D-11, docs/design/honesty.md). It is open until it is withdrawn.

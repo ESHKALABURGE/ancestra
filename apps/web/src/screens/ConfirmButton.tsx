@@ -10,7 +10,7 @@ export const GO_BACK = "No, go back";
  * press, of the button that says exactly what will happen, and "No, go back" changes nothing. A double tap only asks.
  *
  * `question` is what is asked, and `yes` what the second button says. `onAsk` is told about the first press, for a
- * question that has to be looked up, and while `waiting` the second button cannot be pressed. `asking` starts it already asking, for
+ * question that has to be looked up, `onGoBack` when they decide against it, and while `waiting` the second button cannot be pressed. `asking` starts it already asking, for
  * the tests.
  */
 export function ConfirmButton({
@@ -24,6 +24,7 @@ export function ConfirmButton({
   waiting = false,
   onAsk,
   onConfirm,
+  onGoBack,
   asking: startAsking = false,
 }: {
   label: ReactNode;
@@ -37,6 +38,7 @@ export function ConfirmButton({
   waiting?: boolean;
   onAsk?: () => void;
   onConfirm: () => void;
+  onGoBack?: () => void;
   asking?: boolean;
 }) {
   const [asking, setAsking] = useState(startAsking);
@@ -72,7 +74,14 @@ export function ConfirmButton({
         >
           {yes}
         </Button>{" "}
-        <Button disabled={disabled} onClick={() => settled() && setAsking(false)}>
+        <Button
+          disabled={disabled}
+          onClick={() => {
+            if (!settled()) return;
+            setAsking(false);
+            onGoBack?.();
+          }}
+        >
           {GO_BACK}
         </Button>
       </span>
