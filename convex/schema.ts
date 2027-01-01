@@ -58,8 +58,8 @@ export default defineSchema({
     energyFromBefore: v.optional(v.number()),
   }).index("by_player_day", ["playerId", "day"]),
 
-  // Where each rare picture of a sealed world is in the private file storage (#520, convex/pictures.ts). `name` is the
-  // one the sealed world gives the picture, and says nothing about the skill.
+  // Where each secret picture of a sealed world is in the private file storage (#520, convex/pictures.ts): every card,
+  // the body parts of the rare skills, and the boss. `name` is the one the sealed world gives it, and says nothing.
   rarePictures: defineTable({ name: v.string(), storageId: v.id("_storage") }).index("by_name", ["name"]),
 
   // A creature's class, purity and stats are worked out from its genes and never saved.

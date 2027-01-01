@@ -18,6 +18,7 @@ import {
   type FightView,
   type WaitingMove,
 } from "./BattleScreen";
+import { drawnWhole } from "../ui-kit";
 import { kitCss } from "../ui-kit/styles";
 import { battleNames } from "./battleWords";
 import { fightScreenCss } from "./fightScreenStyles";
@@ -1096,6 +1097,8 @@ test("a boss with a picture of its own is that one picture, and its helpers are 
   expect(html).toContain("/bosses/boss-region-2.");
   expect(html.match(/anc-b-figure--boss/g)!.length).toBeGreaterThan(0);
   expect(html).toContain("anc-b-figure--gravorn");
+  // In a sealed world its picture is a link to the server.
+  expect(drawnWhole("emberoth", "https://server.invalid/picture/abc")[0].whole).toBe("https://server.invalid/picture/abc");
 });
 
 test("a card says with dots whether its skill lands on one or on all, and on whose side", () => {

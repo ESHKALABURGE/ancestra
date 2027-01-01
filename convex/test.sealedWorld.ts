@@ -18,13 +18,13 @@ import { TEST_CLASSES } from "./test.classes";
 /** The word in everything of this world that a player has to find first. */
 export const SECRET = /hushed/i;
 
-/** The names of the pictures an ordinary skill reuses. They look like the practice world's: real words, but not the skill's. */
+/** The names of the body parts an ordinary skill reuses. They look like the practice world's: real words, but not the skill's. */
 const pictureOf = ({ classId, part, id }: CreatureSkill) => `old-${classId.split("-")[1]}-${part}-${id.split("-").at(-1)}`;
 
 let made = 0;
 const withPicture = (skill: CreatureSkill): CreatureSkill => {
-  if (!skill.rare) return { ...skill, artAssetKey: pictureOf(skill) };
   const name = (what: string) => `p${(made += 1)}-${what}`;
+  if (!skill.rare) return { ...skill, artAssetKey: pictureOf(skill), rarePictures: { card: name("a") } };
   return { ...skill, rarePictures: { card: name("a"), part: name("b"), ...(skill.part === "arms" ? { left: name("c"), right: name("d") } : {}) } };
 };
 
@@ -72,17 +72,16 @@ const regions = [region1, region2, lockedRegion].map((region) => ({
 const boss: BossEncounter = {
   ...PLACEHOLDER_BOSS,
   id: BOSS_REF,
+  picture: "p0-boss",
   exValue: 8,
   creatures: PLACEHOLDER_BOSS.creatures.map((creature) =>
     creature.role === "boss"
       ? creature
       : { ...creature, genes: Object.fromEntries(BODY_PARTS.map((part) => [part, { ...creature.genes[part], ex: true }])) as Creature["genes"] },
   ),
-  ownSkills: PLACEHOLDER_BOSS.ownSkills.map((skill) => ({
-    ...skill,
-    effects: [{ effect: "sweep", strength: 15 }],
-    exEffects: [{ effect: "sweep", strength: 18 }],
-  })),
+  ownSkills: PLACEHOLDER_BOSS.ownSkills.map((skill) =>
+    withPicture({ ...skill, rare: false, effects: [{ effect: "sweep", strength: 15 }], exEffects: [{ effect: "sweep", strength: 18 }] }),
+  ),
 };
 
 /** One ultra skill for each part, made from the rare skills above. */

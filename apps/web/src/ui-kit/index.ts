@@ -117,6 +117,7 @@ export {
   resolveCreatureMantleBackPath,
   buildCreatureLayers,
   creatureReach,
+  bossPictureSrc,
   drawnWhole,
   wholePicture,
   type RootClassId,

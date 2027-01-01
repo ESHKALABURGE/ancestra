@@ -1,12 +1,14 @@
 // Fights the computer plays to measure a world (#518). Nothing here says anything about a world: it hands back counts.
 //
-// A wild creature is played exactly as the game plays it. A player is played by `carefulMove`: it tries every move it
-// may make and takes the one that leaves its side best off. It is far quicker than thinking many turns ahead, so
-// thousands of fights fit in a minute, and unlike "always hit the weakest" it does use heals, shields and slows.
+// A wild creature is played exactly as the game plays it. In most fights a player is played by `carefulMove`: it tries
+// every move it may make, Rest too, and takes the one that leaves its side best off. It is far quicker than thinking many
+// turns ahead, so thousands of fights fit in a minute, and unlike "always hit the weakest" it does use heals, shields and
+// slows. Against a boss a player thinks ahead (`thoughtfulMove`), as docs/design/battle.md section 3.5 asks.
 import { BODY_PARTS, type BodyPart, type Creature, type CreatureClass, type CreatureSkill } from "../../packages/contracts/src/index.ts";
 import {
   legalMoves,
   playMove,
+  REST_ID,
   startBattleWithEvents,
   type Battle,
   type BattleCreature,
@@ -18,9 +20,16 @@ import {
 import { pickWildMove, type WildStyle } from "../../packages/game-rules/src/battle/wild-picker";
 import { classAndStats, STARTING_CREATURE_STAT_SETTINGS } from "../../packages/game-rules/src/creature/class-and-stats";
 import type { Random } from "../../packages/game-rules/src/random";
+import { thoughtfulMove } from "../enemyFights";
 
 /** What an ordinary hit takes, as a share of a creature's Health. The other values are told in ordinary hits. */
 const HIT = 0.3;
+
+/**
+ * What one mana is worth, as a share of a creature's Health. A skill is worth 5 points more for each mana it costs
+ * (content/classes/README.md), and an ordinary hit is 30 points.
+ */
+const MANA = (5 / 30) * HIT;
 
 /** How well off one creature is, in shares of its full Health. */
 function worth(fighter: Fighter): number {
@@ -41,17 +50,18 @@ function worth(fighter: Fighter): number {
     else if (kind === "invisible") extra += 0.12;
     else if (kind === "provoke") extra += 0.04;
   }
-  return 0.35 + Math.max(0.02, health / full) + extra;
+  return 0.35 + Math.max(0.02, health / full) + extra + fighter.mana * MANA;
 }
 
 const standing = (battle: Battle, side: string) =>
   battle.fighters.reduce((sum, fighter) => sum + (fighter.side === side ? worth(fighter) : -worth(fighter)), 0);
 
-/** Every move the creature whose turn it is may make, each with one target. */
+/** Every move the creature whose turn it is may make, each with one target, and Rest. */
 export function everyMove(battle: Battle, rules: BattleRules): Move[] {
-  return legalMoves(battle, rules).flatMap(({ skillId, targets }): Move[] =>
+  const moves = legalMoves(battle, rules).flatMap(({ skillId, targets }): Move[] =>
     targets === null ? [{ skillId }] : targets.map((targetId) => ({ skillId, targetId })),
   );
+  return [...moves, { skillId: REST_ID }];
 }
 
 /** The move that leaves the mover's side best off, judged by trying each one once. */
@@ -82,8 +92,8 @@ export function battler(id: string, side: string, genes: Genes, classes: readonl
   };
 }
 
-/** How the creatures of one side choose: carefully, or as the game plays wild creatures. */
-export type Mind = { kind: "careful" } | { kind: "wild"; sharpness: number; styles: Record<string, WildStyle> };
+/** How the creatures of one side choose: carefully, thinking ahead, or as the game plays wild creatures. */
+export type Mind = { kind: "careful" } | { kind: "thoughtful" } | { kind: "wild"; sharpness: number; styles: Record<string, WildStyle> };
 
 /** Plays one fight to its end and says which side won. */
 export function fight(creatures: BattleCreature[], minds: Record<string, Mind>, rules: BattleRules, random: Random, mind: Random): { winner: string; turns: number } {
@@ -96,7 +106,7 @@ export function fight(creatures: BattleCreature[], minds: Record<string, Mind>, 
     const move =
       how.kind === "wild"
         ? pickWildMove(battle, rules, { style: how.styles[actor.id], sharpness: how.sharpness }, random, { eventsSoFar: events })
-        : carefulMove(battle, rules, mind);
+        : (how.kind === "thoughtful" ? thoughtfulMove : carefulMove)(battle, rules, mind);
     const played = playMove(battle, move, rules, random);
     battle = played.battle;
     if (wild) events = [...events, ...played.events];
