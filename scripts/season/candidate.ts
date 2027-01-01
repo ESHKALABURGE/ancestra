@@ -25,6 +25,7 @@ export interface Practice {
   ultras: CreatureClass;
   regions: Region[];
   encounterTables: EncounterTable[];
+  bosses: BossEncounter[];
 }
 
 /** The regions from easy to hard, the order the game needs them in. */
@@ -42,6 +43,7 @@ export function readPractice(root: string): Practice {
     ultras: read("ultras.json"),
     regions: REGION_FILES.map((name) => read(`regions/${name}.json`)),
     encounterTables: all("encounters").filter((table) => "regionId" in table),
+    bosses: all("encounters").filter((table) => "ownSkills" in table),
   };
 }
 

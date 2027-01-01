@@ -22,8 +22,8 @@ What the commands below print is always safe: "pass", "fail" and the names of ru
 - Every line marked Seed in [`SEASON_1_READY.md`](../SEASON_1_READY.md) is true. For a throwaway world this does not matter.
 - Two private settings are on the server, each made with `npm run boss new-key` by whoever looks after it (`D-71`). They must differ:
   - `BOSS_FILE_KEY` opens the world;
-  - `PICTURE_LIST_KEY` opens only the list of rare pictures, for the picture session.
-- Read these, in this order: the season seed; `content/classes/README.md`; `docs/design/creatures.md` sections 1 to 4 and 8; `docs/design/battle.md` sections 2, 3 and 7; `docs/design/world.md` sections 1 and 6; `docs/design/rare-art-recipe.md` section 3; `scripts/season/limits.ts`. Then read today's skills and maps in `content/`, as the example for the tone and the shape. Nothing of them may be used again.
+  - `PICTURE_LIST_KEY` opens only the list of pictures, for the picture session.
+- Read these, in this order: the season seed; `content/classes/README.md`; `docs/design/creatures.md` sections 1 to 4 and 8; `docs/design/battle.md` sections 2, 3 and 7; `docs/design/world.md` sections 1 and 6; the decisions of 1 January 2027 in `docs/decisions/`; `scripts/season/limits.ts`. Then read today's skills and maps in `content/`, as the example for the tone and the shape. Nothing of them may be used again.
 
 ## 3. The steps
 
@@ -33,30 +33,39 @@ What the commands below print is always safe: "pass", "fail" and the names of ru
 npm run season start ~/season-secret
 ```
 
-Everything that stays the same is filled in: the classes, 150 empty places for skills with their level, body part and picture, the 27 maps with their main entrance, and the fixed values of the wild creatures. Fill in the rest and leave those as they are.
+Everything that stays the same is filled in: the classes, 96 empty places for skills with their level, body part and pictures, the four ultra ones, the 27 maps with their main entrance, and the fixed values of the wild creatures. Fill in the rest and leave those as they are.
 
 | File | What you write |
 |---|---|
-| `classes/<class>.json` | 25 skills. The words, `target`, `effects`, `exEffects`, and `strongerIf` on a few |
+| `classes/<class>.json` | 16 skills: two common, one uncommon and one rare for each of the four parts. The words, `cost`, `target`, `effects`, `exEffects`, and `strongerIf` on a few |
+| `ultras.json` | The four ultra skills, one for each part. They are of no class, and only the awakened boss gives them |
 | `regions/<region>.json` | `tiles` and `landmarks` of nine maps, and the boss on one map of region 2. A side entrance may be left out: it is then marked by itself |
-| `encounters/<list>.json` | How common each class is (`weight`), its `style`, the rare skills, and which class region 2 favours |
-| `boss.json` | The boss and its helpers, as `docs/design/battle.md` section 3 says |
+| `encounters/<list>.json` | How common each class is (`weight`), its `style`, the rare skills, who lives on each map (`homes`), and which class region 2 favours |
+| `boss.json`, `awakened-boss.json` | The boss and its helpers, and its awakened version with other helpers, as `docs/design/battle.md` section 3 says |
 | `combinations.json` | The strong combinations you put in on purpose. For each one, a list of skills for each of up to three creatures: `[[["a"], ["b"], ["c"]]]` |
-| `pictures.json` | For each rare skill, its id and what its picture shows |
+| `pictures.json` | What each secret picture shows, by id: for the 96 skills, the four ultra ones, the eight of the two bosses, and the first boss itself |
 
-**Step 2. The skills.** Plan all 150 before you write one: for each, only whom it hits and which effects it has. No two may be the same, and that is hard to repair later. Then write one class at a time.
+**Step 2. The skills.** Plan all 100 before you write one: for each, only whom it hits and which effects it has. No two may be the same, and that is hard to repair later. Then write one class at a time.
 
 - **What counts as the same:** the same target and the same kinds of effects. Speed up and speed down are two kinds. So are burn, poison and thorns, and so are empower and expose. Numbers, turns and combos do not make a difference.
-- **EX changes exactly one effect.** An ordinary skill has at most two effects, in EX too. So a skill that has two already can only make one of them bigger, and Stun, Cleanse and Invisible have nothing that can grow. Two of those three together cannot have an EX version.
+- **EX is the same skill with something more.** It keeps its name, cost, target and every effect, and nothing gets weaker. An ordinary skill has at most two effects, in EX too.
+  - *Common:* only bigger numbers, at most 15 in 100 more. A very small number may grow by 1. So a common skill needs a number that can grow: one that only stuns, hides, cleanses or gives mana has no EX version.
+  - *Uncommon:* its numbers may grow by the same, and it gets exactly one small extra: one more round, 1 or 2 mana, one Cleanse, or a small percent (at most 15 in 100, for at most two rounds). If it has two effects already, only the extra round is left, so one of the two has to last.
+  - *Rare and ultra:* an effect it did not have. It works together with another skill of its class, and no two rare skills of one class get the same one.
+  - The EX description names the extra.
+- **Every class has an answer to a boss.** At least two of its uncommon skills provoke, stun, cleanse, shield or hide, in at least two kinds. Plan this together with what the two bosses do: three classes can answer each thing they do.
 - **A combo needs a partner:** another skill of the same class, on another body part, that makes it true. Say it in the description with "if", "when", "while", "already" or "from hiding".
 - **Words:** no digits and no long dashes. How long a story may be is in `limits.ts`. Do not write every EX line in the same way ("it is bigger, so it does more"), nor every story.
 - **Keep the plan and the words in one plain file for each class,** and let a small script fill in the JSON. Later you will change words without touching the numbers that step 7 tuned.
-- A sheet with the 20 ordinary pictures of a class is much quicker to look at than 20 files.
-- An ordinary skill suits its picture. Open `apps/web/public/assets/skill-cards/<class>/<artAssetKey>.png` and look at it. Two ordinary skills of the same class and body part may trade pictures. Never use one of today's 30 rare pictures.
-- A rare skill has something new about it, and is not only stronger. Do not change the names of its pictures: they are random on purpose.
+- **The picture follows the skill.** Every skill gets a new card, so never fit a skill to a card of today.
+- **A common or uncommon skill keeps one of today's body parts,** and that is what a creature wears. So the skill has to make sense for it: open `apps/web/public/assets/creatures/<class>/<part>/<artAssetKey>.png` and look. Two ordinary skills of the same class and place may trade. A sheet with the 12 of a class is quicker to look at than 12 files.
+- A rare skill has something new about it, and is not only stronger. Do not change the names of the pictures: they are random on purpose.
+- An ultra skill is worth the hardest fight of the season. No page says how strong it may be, and only its number is in `notes.json`.
 - Begin with strengths like today's. Step 7 tunes them, but it never moves a number far from the one you wrote.
 
-**Step 3. The pictures.** For each rare skill, write what an artist needs: what the thing is, its shape, what it is made of and what glows. The class, its colours and the body part are added by the recipe. Leave out the numbers and what the skill does.
+**Step 3. The pictures.** For each skill, write what an artist needs: what happens in the picture, where it is, and the one thing that no other card has. For a rare or ultra one also the body part: its shape, what it is made of and what glows. The list adds the name, the class, the body part, the story and what the skill does by itself. Leave out the numbers.
+
+Describe the boss as one whole creature. Both fights show the same picture.
 
 **Step 4. The maps.** Draw each region as one piece of land of 45 by 45 tiles, and then cut it into nine. Then add the safe path, the boss and the landmarks. `docs/design/world.md` section 6 has the rules. These are easy to miss:
 
@@ -72,12 +81,17 @@ Everything that stays the same is filled in: the classes, 150 empty places for s
 
 Make a picture of each region, with a colour for each tile type, and look at it. A map can pass every rule and still not look like a place.
 
-**Step 5. The wild creatures and the boss.** The boss fits the public limits in `docs/design/battle.md` section 3.5.
+**Step 5. The wild creatures and the bosses.** Both bosses fit the public limits in `docs/design/battle.md` section 3.5.
 
 - A style is `hunter`, `guardian`, `disruptor` or `erratic`.
-- In `rareSkillIds`, region 2 and the locked region share the rare skills of each class (`docs/design/season-seed.md` section 2 says how many each gets), and region 1 has none. The list for shallow water has the Thalune ones of the same region.
+- In `rareSkillIds`, region 2 and the locked region have 12 rare skills each, and region 1 has none. They open in the order of the list: the first six open first, then the next six. **Each six has one skill of every class.** The six that open first in a region are about equally strong. The list for shallow water has the Thalune ones of the same region, in the same order.
+- In `homes`, each map is home to two classes. Give each uncommon and each rare skill one map of its region, and in region 1 each common one. Shallow water follows from the land, so leave `homes` out there.
 - Both lists of region 2 name the same `favouredClassId`.
-- `boss.json` has the shape of `content/encounters/region-2-practice-boss.json`. A skill of the boss's own is written like any other, in `ownSkills`, with an ordinary picture of the same body part as its `artAssetKey`.
+- `boss.json` has the shape of `content/encounters/region-2-practice-boss.json`, and `awakened-boss.json` that of `locked-region-practice-boss.json`. The skills of a boss's own are written like any other, in `ownSkills`, with an ordinary body part of the same place as their `artAssetKey`, and a secret card. Each of the two has four.
+- **Make it strong by what it does, not by its numbers.** Its skills work together, a team can see the big move coming, and there is more than one right answer.
+- **The helpers.** The two of the first boss are of two different classes. Each has exactly one rare skill, of the second six of region 2, and not one of the two strongest of those. The awakened boss's two may have one or two rare skills of the locked region.
+- **The awakened boss** is the same boss, harder, with the same picture, and with its own skills. Its name holds the name of the first.
+- **The name.** It must hold up next to a boss from Final Fantasy XIV, Old School RuneScape or Summoners War: a proper name, or a title with weight. Never a description of what it does, a pun, or anything cute. Write ten, throw out the weak ones and keep the best. Nobody is told the list. The `tileLine` is one line about the place, and gives nothing away.
 
 **Step 6. Check everything but the fights.** Do this after each step above too. It takes a few seconds. The parts are read in this order: skills, maps, wild creatures, boss. A part you have not written yet fails, and hides the rules about the parts after it.
 
@@ -85,7 +99,7 @@ Make a picture of each region, with a colour for each tile type, and look at it.
 npm run season read ~/season-secret
 ```
 
-**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes five to ten minutes. Keep a copy of the folder first.
+**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes up to half an hour. Keep a copy of the folder first.
 
 ```bash
 npm run season tune ~/season-secret
@@ -101,13 +115,13 @@ npm run season suggest ~/season-secret
 
 Pick from them or make your own, and put them in `combinations.json`. Prefer two or three creatures that help each other. If you tune again later, look again.
 
-**Step 9. Check everything.** This takes about a minute. The boss is only fought here, so expect to try a few groups.
+**Step 9. Check everything.** This takes about ten minutes, most of it for the two bosses. They are only fought here, so expect to try a few groups.
 
 ```bash
 npm run season check ~/season-secret
 ```
 
-Repair what fails (section 4) and check again, until it says "pass". Then read all 150 skills once more, from start to end, and look at the maps. The check cannot tell whether a world is fun.
+Repair what fails (section 4) and check again, until it says "pass". Then read all 108 skills once more, from start to end, and look at the maps. The check cannot tell whether a world is fun.
 
 **Step 10. Seal it.** This checks once more, and then saves two sealed files. Neither can be read without its key.
 
@@ -134,12 +148,16 @@ Open `notes.json` in the secret folder. `toRepair` says what is wrong and where.
 | Rule | What usually helps |
 |---|---|
 | `skill-twins` | Another target or another second effect. Another number does not count |
-| `ex-extension` | EX changes one effect: one that grows, or one that is new |
+| `ex-common`, `ex-uncommon`, `ex-rare` | Step 2 says what the EX of each level may add |
+| `class-answers` | Give an uncommon skill of that class another effect, or give the boss another trick |
+| `homes`, `rare-places` | Every rare skill is on one map of its region, and every six of a list have all six classes |
 | `classes-even`, `class-circle`, `level-strength`, `skill-strength` | Tune again. If it still fails, change what one or two skills of that class do, and tune again |
-| `ex-strength` | Make the one extension of that skill smaller |
+| `ex-strength` | Make what EX adds to that skill smaller, or bigger |
+| `first-rares` | Trade a rare skill that is too strong or too weak with the other one of its class in that region |
+| `helper-rares` | Give the helper another rare skill of that step |
 | `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
 | `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
-| `boss-winnable` | First the boss's sharpness, then its skills, always inside the public limits. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
+| `boss-winnable`, `awakened-winnable` | First the boss's sharpness, then its skills, always inside the public limits. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
 | `skill-strength`, for a skill that only stuns, hides or cleanses | Tuning cannot help, because there is no number. Make its other effect smaller, or give it another one |
 | `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
 | `strongest-team` | Look at the skills the strongest teams share, and weaken the one that carries them |
@@ -149,14 +167,20 @@ The computer plays the same fights every time, so the same world always gets the
 
 ## 5. The picture session
 
-It runs on Jasper's computer after step 10, and follows [the recipe](../design/rare-art-recipe.md). It never gets the key of the world. The rules of section 1 count for it too.
+It runs on Jasper's computer after step 10. It never gets the key of the world. The rules of section 1 count for it too. This is what it gets and what has to come back. How the pictures are made is up to that session.
 
-1. Open the list. It holds the name, class, body part and description of each rare skill, and the names its files must have.
+| Pictures | How many | Size |
+|---|---|---|
+| Cards: 48 common, 24 uncommon, 24 rare, 4 ultra, and 8 for the skills that only the boss has | 108 | 560 by 420, or larger in the same shape |
+| Body parts of the 24 rare and the 4 ultra skills. Arms also come as a left and a right hand | 28, in 42 files | 256 by 256 |
+| The boss as one whole creature, on a see-through background | 1 | 512 by 512, or 1024 by 1024 |
+
+1. Open the list. It has 137 entries in the order in which to make them, with the cards of the common skills first. Each says what to make (`what`), what it shows (`description`), the names of its files (`files`), and for a skill its name, class, level, body part and story, and what it does.
    ```bash
    PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season open-pictures content/season/season-1-pictures.sealed.json ~/pictures-secret
    ```
-2. Make the 72 files by the recipe. Each is called `<name>.png`, after the name in the list.
-3. Check them. It says "pass", or "fail" and which check of the recipe failed.
+2. Make the 151 files. Each is called `<name>.png`, after the name in the list.
+3. Check them. It says "pass", or "fail" and which check failed.
    ```bash
    PICTURE_LIST_KEY="$(npx convex env get PICTURE_LIST_KEY)" npm run season check-pictures content/season/season-1-pictures.sealed.json ~/pictures-secret
    ```

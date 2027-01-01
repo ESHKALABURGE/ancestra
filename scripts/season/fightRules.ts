@@ -1,6 +1,8 @@
-import { allSkills, type Candidate } from "./candidate";
+import { BODY_PARTS } from "../../packages/contracts/src/index.ts";
+import { helperRares, rareStep } from "./bossRules";
+import { allSkills, withUltras, type Candidate } from "./candidate";
 import type { Play } from "./cores";
-import { FIGHTS, LIMITS, LUCK, type Range } from "./limits";
+import { FIGHTS, LIMITS, LUCK, RARE_STEPS, type Range } from "./limits";
 import { within } from "./mapRules";
 import { CIRCLE, type Job, type Tally } from "./measure";
 import type { Finding, RuleName } from "./rules";
@@ -13,13 +15,25 @@ export function share(tally: Tally, name: string) {
 }
 export type FightCounts = typeof FIGHTS;
 
+/** How many more fights in 100 these skills win together with EX than without, and how far luck alone moves that. */
+export function exGain(tally: Tally, ids: readonly string[]) {
+  const [ex, normal] = ["true", "false"].map((version) => {
+    const rows = ids.map((id) => tally[`ex ${version} ${id}`] ?? [0, 0]);
+    return share({ all: [rows.reduce((sum, [won]) => sum + won, 0), rows.reduce((sum, [, of]) => sum + of, 0)] }, "all");
+  });
+  return { gain: ex.wins - normal.wins, luck: Math.hypot(ex.luck, normal.luck) };
+}
+
 /** All the fights except the search for the strongest team, which needs a second round. */
 export const fightJobs = (world: Candidate, fights: FightCounts): Job[] => [
-  { kind: "effects", from: 0, to: allSkills(world).length },
+  { kind: "effects", from: 0, to: withUltras(world).length },
   { kind: "mixed", from: 0, to: fights.mixed },
   ...CIRCLE.map((pair): Job => ({ kind: "circle", ...pair, from: 0, to: fights.circle })),
   ...world.classes.map(({ id }): Job => ({ kind: "starter", classId: id, from: 0, to: fights.starter })),
-  { kind: "boss", from: 0, to: fights.boss },
+  { kind: "boss", which: 0, team: "good", from: 0, to: fights.boss },
+  { kind: "boss", which: 1, team: "good", from: 0, to: fights.boss },
+  { kind: "boss", which: 1, team: "late", from: 0, to: fights.boss },
+  ...BODY_PARTS.map((part): Job => ({ kind: "ultra", part, from: 0, to: fights.ultra })),
   ...world.combinations.map((_, which): Job => ({ kind: "combination", which, from: 0, to: fights.combination })),
 ];
 
@@ -48,7 +62,7 @@ export function fightFindings(world: Candidate, tally: Tally): Finding[] {
   };
   const skills = allSkills(world);
 
-  for (const { id } of skills) if (tally[`works ${id}`]?.[0] !== 2) say("skills-work", `${id}: one of its effects never happens, normally or in EX`);
+  for (const { id } of withUltras(world)) if (tally[`works ${id}`]?.[0] !== 2) say("skills-work", `${id}: one of its effects never happens, normally or in EX`);
   for (const { id } of world.classes) inside("classes-even", id, share(tally, `class ${id}`).wins, LIMITS.classWins);
   for (const { strong, weak } of CIRCLE) inside("class-circle", `${strong} against ${weak}`, share(tally, `circle ${strong}`).wins, LIMITS.strongClassWins);
 
@@ -58,16 +72,35 @@ export function fightFindings(world: Candidate, tally: Tally): Finding[] {
   }
   for (const { id } of skills) surelyInside("skill-strength", id, `skill ${id}`, LIMITS.skillWins);
 
-  const more = share(tally, "ex true").wins - share(tally, "ex false").wins;
-  if (!within(more, LIMITS.exWinsMore)) say("ex-strength", `EX wins ${more.toFixed(1)} more in 100 on average, and should win ${LIMITS.exWinsMore.join(" to ")} more`);
-  for (const { id } of skills) {
-    const [ex, normal] = [share(tally, `ex true ${id}`), share(tally, `ex false ${id}`)];
-    const gain = ex.wins - normal.wins;
-    if (gain - LUCK * Math.hypot(ex.luck, normal.luck) > LIMITS.mostExWinsMore) say("ex-strength", `${id}: its EX wins ${gain.toFixed(1)} more in 100, and should win at most ${LIMITS.mostExWinsMore} more`);
+  for (const [level, [least, most]] of Object.entries(LIMITS.exWinsMore)) {
+    const ofLevel = skills.filter(({ tier }) => tier === Number(level)).map(({ id }) => ({ id, ...exGain(tally, [id]) }));
+    const { gain, luck } = exGain(tally, ofLevel.map(({ id }) => id));
+    if (gain + luck < least || gain - luck > most) say("ex-strength", `EX on a part of level ${level} wins ${gain.toFixed(1)} more in 100 on average, and should win ${least} to ${most} more`);
+    for (const one of ofLevel) if (one.gain - LUCK * one.luck > most) say("ex-strength", `${one.id}: its EX wins ${one.gain.toFixed(1)} more in 100, and should win at most ${most} more`);
+  }
+
+  for (const regionId of Object.keys(RARE_STEPS)) {
+    const opensFirst = RARE_STEPS[regionId] > 0 ? rareStep(world, regionId, 0) : [];
+    const rares = opensFirst.map((id) => ({ id, ...share(tally, `skill ${id}`) })).sort((a, b) => b.wins - a.wins);
+    if (rares.length === 0) continue;
+    const [best, worst] = [rares[0], rares[rares.length - 1]];
+    const { mostApart, leastOverOrdinary } = LIMITS.firstStep;
+    if (best.wins - worst.wins - LUCK * Math.hypot(best.luck, worst.luck) > mostApart) say("first-rares", `${regionId}: ${best.id} wins ${(best.wins - worst.wins).toFixed(1)} more in 100 than ${worst.id}, and should win at most ${mostApart} more`);
+    const average = (ids: string[]) => ids.reduce((sum, id) => sum + share(tally, `skill ${id}`).wins, 0) / Math.max(1, ids.length);
+    const over = average(rares.map(({ id }) => id)) - average(rares.flatMap(({ id }) => {
+      const rare = skills.find((skill) => skill.id === id)!;
+      return skills.filter((skill) => !skill.rare && skill.classId === rare.classId && skill.part === rare.part).map((skill) => skill.id);
+    }));
+    if (over < leastOverOrdinary) say("first-rares", `${regionId}: its first rare skills win ${over.toFixed(1)} more in 100 than the ordinary ones in their place, and should win at least ${leastOverOrdinary} more`);
   }
 
   for (const { id } of world.classes) surelyInside("starters", `a first creature of ${id}`, `starter ${id}`, [LIMITS.leastStarterWins, 100]);
-  inside("boss-winnable", "a good team", share(tally, "boss").wins, LIMITS.bossWins);
+  const [first, awakened] = [0, 1].map((which) => share(tally, `boss ${which} good`).wins);
+  inside("boss-winnable", "a good team", first, LIMITS.bossWins);
+  inside("awakened-winnable", "a late team", share(tally, "boss 1 late").wins, LIMITS.awakenedWins);
+  if (awakened >= first) say("awakened-winnable", `a good team beats it ${awakened.toFixed(1)} times in 100, and the first boss ${first.toFixed(1)} times: it should be harder`);
+  const strongest = [...rareStep(world, "region-2", 1)].sort((a, b) => share(tally, `skill ${b}`).wins - share(tally, `skill ${a}`).wins).slice(0, LIMITS.strongestNotOnHelpers);
+  for (const id of helperRares(world, world.bosses[0]).flat()) if (strongest.includes(id)) say("helper-rares", `${id} is on a helper, and is one of the ${LIMITS.strongestNotOnHelpers} strongest of its step`);
 
   const { howMany, skills: size, wins } = LIMITS.combinations;
   if (!within(world.combinations.length, howMany)) say("hidden-combinations", `there are ${world.combinations.length}, and should be ${howMany.join(" to ")}`);

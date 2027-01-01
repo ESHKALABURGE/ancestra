@@ -1,12 +1,13 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import type { CreatureSkill, Region } from "../../packages/contracts/src/index.ts";
-import { allSkills, type Candidate } from "./candidate";
+import economy from "../../content/economy.json";
+import { allSkills, withUltras, type Candidate } from "./candidate";
 import { brokenRules, readingFindings } from "./check";
 import { addUp, type Play } from "./cores";
 import { fightFindings, fightJobs, share } from "./fightRules";
-import { FIGHTS, LIMITS } from "./limits";
+import { FIGHTS, LIMITS, RARE_STEPS } from "./limits";
 import { CIRCLE, measurer, type Tally } from "./measure";
+import { pictureOrders } from "./pictureList";
 import { RULES, type RuleName } from "./rules";
 import { suggestCombinations } from "./suggest";
 import { makeCandidate, PRACTICE } from "./test.candidate";
@@ -25,7 +26,7 @@ const skill = (classId: string, part: string, tier: number, place = 0): Creature
   world.classes.find(({ id }) => id === classId)!.skills.filter((one) => one.part === part && one.tier === tier)[place];
 const region = (id: string): Region => world.regions.find((one) => one.id === id)!;
 const mapAt = (id: string, x: number, y: number) => region(id).maps.find(({ map }) => map.x === x && map.y === y)!;
-const table = (id: string) => world.encounterTables.find((one) => one.id === id)! as unknown as Record<string, unknown> & { creatures: { classId: string }[]; rareSkillIds: string[] };
+const table = (id: string) => world.encounterTables.find((one) => one.id === id)! as unknown as Record<string, unknown> & { creatures: { classId: string }[]; rareSkillIds: string[]; homes: { classIds: string[]; skillIds: string[]; rareSkillIds: string[] }[] };
 const draw = (id: string, map: [number, number], x: number, y: number, tile: string) => {
   const { tiles } = mapAt(id, ...map);
   tiles[y] = tiles[y].slice(0, x) + tile + tiles[y].slice(x + 1);
@@ -41,6 +42,7 @@ test("a world that keeps every rule passes", () => {
 /** For each rule that needs no fights, one way to break it. */
 const BREAKS: Partial<Record<RuleName, () => void>> = {
   "file-classes": () => { world.classes[0].skills = []; },
+  "file-ultras": () => { world.ultras.skills.pop(); },
   "file-pictures": () => { delete skill("emberoth", "arms", 3).rarePictures!.left; },
   "file-regions": () => { region("region-1").maps.pop(); },
   "file-wild": () => { table("region-1-land").sharpness = 7; },
@@ -57,13 +59,18 @@ const BREAKS: Partial<Record<RuleName, () => void>> = {
     const burning = allSkills(world).find(({ classId, effects }) => classId === "emberoth" && effects.some(({ effect }) => effect === "damageOverTime"))!;
     for (const effect of [...burning.effects, ...burning.exEffects]) if (effect.effect === "damageOverTime") effect.kind = "poison";
   },
-  "ex-extension": () => { const one = skill("emberoth", "arms", 1); one.exEffects = structuredClone(one.effects); },
+  "ex-same": () => { const one = skill("emberoth", "arms", 1); one.exEffects = [one.effects[0]]; },
+  "ex-common": () => { const one = skill("emberoth", "arms", 1); one.exEffects = structuredClone(one.effects); },
+  "ex-uncommon": () => { const one = skill("emberoth", "arms", 2); one.exEffects = structuredClone(one.effects); },
+  "ex-rare": () => { const one = skill("emberoth", "arms", 3); one.exEffects = structuredClone(one.effects); },
+  "ex-words": () => { skill("emberoth", "arms", 3).exDescription = "It does more."; },
   "combos": () => { skill("emberoth", "arms", 1).strongerIf = { who: "self", has: "poison", makes: "hit", byPercent: 50 }; },
   "rare-special": () => { for (const one of allSkills(world)) if (one.rare && one.target === "allEnemies") one.target = "oneEnemy"; },
   "words": () => { skill("emberoth", "arms", 1).description = "Hits one enemy for 30 damage."; },
-  "ordinary-pictures": () => { skill("emberoth", "arms", 1).artAssetKey = allSkills(PRACTICE).find(({ rare }) => rare)!.id; },
-  "rare-picture-names": () => { skill("emberoth", "arms", 3).rarePictures!.card = "sun-arms"; },
-  "rare-picture-descriptions": () => { delete world.pictureDescriptions[skill("emberoth", "arms", 3).id]; },
+  "ordinary-parts": () => { skill("emberoth", "arms", 1).artAssetKey = allSkills(PRACTICE).find(({ rare }) => rare)!.id; },
+  "picture-names": () => { skill("emberoth", "arms", 1).rarePictures!.card = "sun-arms"; },
+  "picture-descriptions": () => { delete world.pictureDescriptions[skill("emberoth", "arms", 1).id]; },
+  "class-answers": () => { const one = skill("emberoth", "mantle", 2); Object.assign(one, { target: "self", effects: [{ effect: "heal", strength: 20 }] }); },
   "regions-same": () => { region("region-1").label = "Elsewhere"; },
   "map-drawing": () => { draw("region-1", [1, 1], 3, 3, "?"); },
   "map-reach": () => { for (const [x, y] of [[6, 6], [7, 6], [8, 6], [6, 7], [8, 7], [6, 8], [7, 8], [8, 8]]) draw("region-1", [1, 1], x, y, "#"); },
@@ -77,7 +84,9 @@ const BREAKS: Partial<Record<RuleName, () => void>> = {
   "landmarks": () => { mapAt("region-1", 1, 1).landmarks![0].kind = "crystal_spire"; },
   "wild-fixed": () => { table("region-1-land").captureModifier = 0.9; },
   "wild-classes": () => { table("region-1-land").creatures.pop(); },
-  "rare-places": () => { table("region-2-land").rareSkillIds.pop(); },
+  // Every rare skill is still there, but the second step has two of one class and none of another.
+  "rare-places": () => { const list = table("region-2-land").rareSkillIds; [list[0], list[7]] = [list[7], list[0]]; },
+  "homes": () => { table("region-2-land").homes[0].classIds = ["emberoth"]; },
   "favoured-class": () => { delete table("region-2-land").favouredClassId; },
   "boss-place": () => { region("region-2").maps.find(({ boss }) => boss)!.boss!.tile = { x: 7, y: 12 }; },
   "boss-distance": () => {
@@ -86,11 +95,10 @@ const BREAKS: Partial<Record<RuleName, () => void>> = {
     near.boss = { ...far.boss!, tile: { x: 7, y: 8 } };
     delete far.boss;
   },
-  "boss-pictures": () => {
-    const own = { ...structuredClone(skill("emberoth", "arms", 2)), id: "boss-only", name: "Boss Only", artAssetKey: undefined };
-    world.bosses[0] = { ...world.bosses[0], ownSkills: [own] };
-    world.bosses[0].creatures[0].genes.arms = { skillId: own.id, ex: false, exPoints: 0 };
-  },
+  "boss-names": () => { world.bosses[0].name = "Poison Crab"; },
+  "boss-pictures": () => { world.bosses[1].picture = "p-00000000"; },
+  "boss-helpers": () => { world.bosses[0].creatures[1].genes.tail.skillId = skill("gravorn", "tail", 3).id; },
+  "awakened-boss": () => { delete world.bosses[1].awakened; },
   "fights-a-day": () => { everywhere("region-2", ".", "*"); },
   "hidden-combinations": () => { world.combinations[0] = [["no-such-skill"]]; },
 };
@@ -104,12 +112,14 @@ describe("a world that breaks one rule fails, and the check names that rule", ()
 
 /** Counts as they are when every limit is kept. */
 const goodCounts = (): Tally => {
-  const tally: Tally = { "ex true": [51_000, 100_000], "ex false": [49_000, 100_000], "boss": [500, 1_500] };
+  const tally: Tally = { "boss 0 good": [500, 1_500], "boss 1 good": [200, 1_500], "boss 1 late": [500, 1_500] };
+  for (const { id } of withUltras(world)) tally[`works ${id}`] = [2, 2];
+  const carried = world.bosses[0].creatures.flatMap(({ genes }) => Object.values(genes).map(({ skillId }) => skillId));
   for (const { id, tier } of allSkills(world)) {
-    tally[`skill ${id}`] = [[4_800, 5_000, 5_300][tier - 1], 10_000];
-    tally[`ex true ${id}`] = [2_550, 5_000];
-    tally[`ex false ${id}`] = [2_450, 5_000];
-    tally[`works ${id}`] = [2, 2];
+    // The rare skills on the helpers are a little weaker than the others of their step.
+    tally[`skill ${id}`] = [[4_800, 5_000, 5_300][tier - 1] - (carried.includes(id) && tier === 3 ? 20 : 0), 10_000];
+    tally[`ex true ${id}`] = [[2_525, 2_550, 2_600][tier - 1], 5_000];
+    tally[`ex false ${id}`] = [[2_500, 2_450, 2_430][tier - 1], 5_000];
   }
   for (const { id } of world.classes) Object.assign(tally, { [`class ${id}`]: [5_000, 10_000], [`starter ${id}`]: [600, 1_000] });
   for (const { strong } of CIRCLE) tally[`circle ${strong}`] = [900, 1_000];
@@ -123,9 +133,10 @@ const FIGHT_BREAKS: [RuleName, string, [number, number]][] = [
   ["class-circle", "circle emberoth", [700, 1_000]],
   ["skill-strength", "skill ID", [6_500, 10_000]],
   ["ex-strength", "ex true ID", [3_300, 5_000]],
-  ["ex-strength", "ex true", [55_000, 100_000]],
   ["starters", "starter thalune", [200, 1_000]],
-  ["boss-winnable", "boss", [900, 1_500]],
+  ["boss-winnable", "boss 0 good", [900, 1_500]],
+  ["awakened-winnable", "boss 1 late", [100, 1_500]],
+  ["awakened-winnable", "boss 1 good", [550, 1_500]],
   ["hidden-combinations", "combination 1", [500, 1_000]],
   ["strongest-team", "team 7", [297, 300]],
 ];
@@ -138,10 +149,26 @@ describe("the numbers the fights give are held against the limits", () => {
     const tally = { ...goodCounts(), [name.replace("ID", allSkills(world)[0].id)]: counts };
     expect(brokenRules(fightFindings(world, tally))).toEqual([rule]);
   });
-  test("level-strength: rare skills that win as often as common ones", () => {
+  test("level-strength and first-rares: rare skills that win as often as common ones", () => {
     const tally = goodCounts();
     for (const { id, rare } of allSkills(world)) if (rare) tally[`skill ${id}`] = [4_800, 10_000];
-    expect(brokenRules(fightFindings(world, tally))).toEqual(["level-strength"]);
+    for (const id of table("region-2-land").rareSkillIds.slice(6, 8)) tally[`skill ${id}`] = [4_850, 10_000];
+    expect(brokenRules(fightFindings(world, tally)).filter((rule) => rule !== "helper-rares")).toEqual(["level-strength", "first-rares"]);
+  });
+  test("first-rares: one of the six that open first is much better than another", () => {
+    const [one, other] = table("region-2-land").rareSkillIds;
+    const tally = { ...goodCounts(), [`skill ${one}`]: [5_750, 10_000] as [number, number], [`skill ${other}`]: [4_850, 10_000] as [number, number] };
+    expect(brokenRules(fightFindings(world, tally))).toEqual(["first-rares"]);
+  });
+  test("helper-rares: a helper carries one of the two strongest of its step", () => {
+    const rare = skill("gravorn", "crown", 3).id;
+    expect(world.bosses[0].creatures.some(({ genes }) => genes.crown.skillId === rare)).toBe(true);
+    expect(brokenRules(fightFindings(world, { ...goodCounts(), [`skill ${rare}`]: [5_400, 10_000] }))).toEqual(["helper-rares"]);
+  });
+  test("ex-strength: EX on rare skills that is worth no more than on common ones", () => {
+    const tally = goodCounts();
+    for (const { id, rare } of allSkills(world)) if (rare) tally[`ex true ${id}`] = [2_440, 5_000];
+    expect(brokenRules(fightFindings(world, tally))).toEqual(["ex-strength"]);
   });
   test("one result just outside a limit is luck, and does not fail a single skill", () => {
     const { id } = allSkills(world)[0];
@@ -150,13 +177,13 @@ describe("the numbers the fights give are held against the limits", () => {
 });
 
 test("every rule has a test here that breaks it", () => {
-  const tested = new Set<string>([...Object.keys(BREAKS), ...FIGHT_BREAKS.map(([rule]) => rule), "level-strength"]);
+  const tested = new Set<string>([...Object.keys(BREAKS), ...FIGHT_BREAKS.map(([rule]) => rule), "level-strength", "first-rares", "helper-rares"]);
   expect(Object.keys(RULES).filter((rule) => !tested.has(rule))).toEqual([]);
 });
 
 /** Plays on one core, without starting workers. */
 const play: Play = async (candidate, jobs) => addUp(jobs.map(measurer(candidate)));
-const few = { ...FIGHTS, mixed: 300, circle: 20, starter: 20, boss: 20, combination: 20 };
+const few = { ...FIGHTS, mixed: 300, circle: 20, starter: 20, boss: 2, combination: 20, ultra: 20 };
 
 test("the fights are really played: a class made far too strong is found by them", async () => {
   for (const { effects, exEffects } of world.classes.find(({ id }) => id === "zephyrn")!.skills) {
@@ -171,13 +198,52 @@ test("the same world always gives the same numbers, however the work is cut up",
   expect(await play(world, [{ kind: "mixed", from: 17, to: 30 }, { kind: "mixed", from: 0, to: 17 }])).toEqual(whole);
 }, 30_000);
 
-test("the practice boss is as hard as a boss should be (docs/design/battle.md section 3.5)", async () => {
-  const boss = JSON.parse(readFileSync("content/encounters/region-2-practice-boss.json", "utf8"));
-  const tally = await play({ ...world, ...PRACTICE, bosses: [boss] }, [{ kind: "boss", from: 0, to: FIGHTS.boss }]);
-  const wins = share(tally, "boss").wins;
-  expect(wins).toBeGreaterThanOrEqual(LIMITS.bossWins[0]);
-  expect(wins).toBeLessThanOrEqual(LIMITS.bossWins[1]);
+test("a boss fight is played with the boss's own skills, and by both kinds of team", async () => {
+  const jobs = (["good", "late"] as const).map((team) => ({ kind: "boss", which: 1, team, from: 0, to: 2 }) as const);
+  expect(Object.entries(await play(world, [...jobs])).map(([name, [, of]]) => [name, of])).toEqual([["boss 1 good", 2], ["boss 1 late", 2]]);
 }, 60_000);
+
+test("rare skills open in as many steps as the levels in content/economy.json say", () => {
+  const { rareSkillSteps } = economy.totalLevelUnlocks as { rareSkillSteps: Record<string, number[]> };
+  expect(Object.fromEntries(Object.keys(RARE_STEPS).map((id) => [id, (rareSkillSteps[id] ?? []).length]))).toEqual(RARE_STEPS);
+});
+
+describe("EX follows the level of the skill", () => {
+  const only = (part: string, tier: number, effects: object[], exEffects: object[], exDescription = "It also lasts longer.") => {
+    const one = skill("emberoth", part, tier);
+    Object.assign(one, { target: "oneEnemy", effects, exEffects, exDescription });
+    return readingFindings(world, PRACTICE).some(({ rule, detail }) => rule.startsWith("ex-") && detail.startsWith(one.id));
+  };
+  const strike = (strength: number) => ({ effect: "strike", strength });
+  const slow = (strength: number, turns: number) => ({ effect: "speed", direction: "down", strength, turns });
+  test.each([
+    ["a common hit that grows by 15 in 100", 1, [strike(20)], [strike(23)], false],
+    ["a common hit that grows by more", 1, [strike(20)], [strike(24)], true],
+    ["a very small number that grows by 1", 1, [strike(4)], [strike(5)], false],
+    ["a common skill that lasts longer", 1, [slow(20, 2)], [slow(22, 3)], true],
+    ["an uncommon one that lasts one round longer, and grows a little", 2, [slow(20, 2)], [slow(23, 3)], false],
+    ["an uncommon one that lasts two rounds longer", 2, [slow(20, 2)], [slow(20, 4)], true],
+    ["an uncommon one that only grows", 2, [slow(20, 2)], [slow(23, 2)], true],
+    ["an uncommon one that slows a little for a short time", 2, [strike(20)], [strike(20), slow(15, 2)], false, "It slows too."],
+    ["an uncommon one that slows a lot", 2, [strike(20)], [strike(20), slow(30, 2)], true, "It slows too."],
+    ["a rare one with a new effect", 3, [strike(40)], [strike(50), slow(30, 3)], false, "It slows too."],
+    ["a rare one with only bigger numbers", 3, [strike(40)], [strike(50)], true],
+  ] as [string, number, object[], object[], boolean, string?][])("%s", (_what, tier, effects, exEffects, isWrong, words) => {
+    expect(only("mantle", tier, effects, exEffects, words)).toBe(isWrong);
+  });
+});
+
+test("the locked list has 108 cards, 28 body parts and the boss, and the common cards come first", () => {
+  const orders = pictureOrders(world);
+  const count = (is: (order: (typeof orders)[number]) => boolean) => orders.filter(is).length;
+  expect([orders.length, count(({ what }) => what === "card"), count(({ what }) => what === "part"), count(({ what }) => what === "boss")]).toEqual([137, 108, 28, 1]);
+  expect(orders.map(({ number }) => number)).toEqual(orders.map((_, i) => i + 1));
+  expect(orders.slice(0, 48).every(({ level, what }) => level === "common" && what === "card")).toBe(true);
+  expect([...new Set(orders.map(({ level }) => level))]).toEqual(["common", "uncommon", "rare", "ultra", "boss", undefined]);
+  const files = orders.flatMap((order) => Object.values(order.files));
+  expect([files.length, new Set(files).size]).toEqual([151, 151]);
+  for (const { what, does, description, effects } of orders) expect(Boolean(description) && (what === "boss" || Boolean(does && effects))).toBe(true);
+});
 
 test("a suggestion starts with the skill that hits harder, and the others make it true", async () => {
   // Made-up results: everything wins 70, so what is suggested depends only on what is tried.
@@ -185,6 +251,8 @@ test("a suggestion starts with the skill that hits harder, and the others make i
   const payoff = skill("emberoth", "arms", 1);
   payoff.strongerIf = { who: "target", has: "burn", makes: "hit", byPercent: 40 };
   for (const one of allSkills(world)) if (one !== payoff) delete one.strongerIf;
+  // One other skill of its class sets enemies on fire, and can stand on the same creature.
+  Object.assign(skill("emberoth", "tail", 1), { target: "oneEnemy", effects: [{ effect: "damageOverTime", kind: "burn", strength: 10, turns: 3 }] });
   const suggested = await suggestCombinations(world, seventy);
   expect(suggested.map(({ combination }) => combination[0][0])).toEqual([payoff.id]);
   expect(suggested[0].winsInAHundred).toBe(70);

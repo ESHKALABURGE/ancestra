@@ -2,7 +2,7 @@ import type { Region } from "../../packages/contracts/src/index.ts";
 
 // Every limit the season check (#518) holds a new world against. It is the only file with these numbers in it.
 //
-// The rules themselves are in docs/design/season-seed.md. The numbers are agreed by all four in #507, so until then:
+// The rules themselves are in docs/design/season-seed.md, and in docs/process/season-session.md section 2. The numbers are agreed by all four in #507, so until then:
 //
 //   EVERY VALUE MARKED "TRIAL" IS A STARTING POINT, NOT A DECISION. #507 may change any of them, here and nowhere else.
 //
@@ -27,20 +27,36 @@ export const LIMITS = {
   /** TRIAL. Any single skill, whatever its level. In the practice world they are between 42 and 58. */
   skillWins: [40, 60] as Range,
 
-  /** TRIAL. How many more fights EX wins, on average. content/classes/README.md says about 2. */
-  exWinsMore: [0.5, 3.5] as Range,
+  /** TRIAL. How many more fights EX on one part wins, for each level of skill. The smallest and the most, on average. */
+  exWinsMore: { 1: [0, 1], 2: [1, 3], 3: [2, 5] } as Record<number, Range>,
 
-  /** From content/classes/README.md: EX on one skill never wins more than about this many more. */
-  mostExWinsMore: 4,
-
-  /** From content/classes/README.md: EX is the same skill with one extension. */
-  exExtensions: 1,
+  /** EX makes the number of a common or uncommon skill at most this many times as big. A very small one may grow by 1. */
+  exNumberTimes: 1.15,
+  /** The one small extra of an uncommon EX: a round longer, a little mana, one Cleanse, or a small percent for a short time. */
+  exSmallExtra: { rounds: 1, mana: 2, percent: 15, percentRounds: 2 },
 
   /** TRIAL. A new player's first creature, alone, against the wild creatures of region 1. The practice world: 49 to 76. */
   leastStarterWins: 40,
 
   /** From docs/design/battle.md section 3.5, which also says what a good team is and how it is played. */
   bossWins: [25, 42] as Range,
+  /**
+   * TRIAL. The awakened boss is a harder fight (docs/design/battle.md section 3.6), and no page says how hard. Here a late
+   * team, with two rare parts on each creature and everything EX, wins as often as a good team beats the first boss, and
+   * the good team wins less often than it does there.
+   */
+  awakenedWins: [25, 42] as Range,
+
+  /** A helper of the first boss has one rare skill. TRIAL: one of the awakened boss has one or two. */
+  helperRares: { first: [1, 1] as Range, awakened: [1, 2] as Range },
+  /** None of the strongest skills of that step is on a helper of the first boss. */
+  strongestNotOnHelpers: 2,
+
+  /** What a class has against a boss: this many uncommon skills, of this many kinds. And how many classes can answer each of its tricks. */
+  answers: { skills: 2, kinds: 2, classesForATrick: 3 },
+
+  /** The six rare skills of the first step of a region: how far apart they may be, and how much better than an ordinary one. */
+  firstStep: { mostApart: 6, leastOverOrdinary: 2 },
 
   /** TRIAL. The strong combinations that are put in on purpose. */
   combinations: {
@@ -54,8 +70,8 @@ export const LIMITS = {
   /** TRIAL. The strongest of many random teams, against ordinary teams. In the practice world it wins about 88. */
   mostWinsOfAnyTeam: 93,
 
-  /** TRIAL. How many of the 30 rare skills reach a whole team. "Usually" in content/classes/README.md; today 26. */
-  leastRareOnWholeTeam: 16,
+  /** TRIAL. How many of the 24 rare skills reach a whole team. "Usually" in content/classes/README.md; today 20. */
+  leastRareOnWholeTeam: 13,
 
   /** TRIAL. How far the boss is from the start, against the practice world. docs/design/season-seed.md: "about as far". */
   bossMapsAway: [3, 5] as Range,
@@ -78,16 +94,21 @@ export const LIMITS = {
   /** A story is one or two short sentences (docs/design/creatures.md section 1.6). The longest today has 157 letters. */
   story: { mostSentences: 2, mostLetters: 200 },
 
-  /** TRIAL. What Jasper's recipe needs to know about a rare picture, in letters (docs/design/rare-art-recipe.md). */
+  /** TRIAL. What an artist needs to know about a picture, in letters. */
   pictureDescription: [40, 600] as Range,
 } as const;
 
-/** What each region may and may not have (docs/design/season-seed.md section 2, battle.md and creatures.md). */
-export const RARE_SKILLS_OF_EACH_CLASS: Record<Region["id"], number> = { "region-1": 0, "region-2": 2, "locked-region": 3 };
+/**
+ * In how many steps the rare skills of each region open. Every step has six, one of each class (docs/design/world.md
+ * section 6.2). The levels are in content/economy.json.
+ */
+export const RARE_STEPS: Record<Region["id"], number> = { "region-1": 0, "region-2": 2, "locked-region": 2 };
+/** How many classes live on a map (docs/decisions/2027-01-01-every-map-has-its-own-creatures.md). */
+export const CLASSES_AT_HOME = 2;
 
 /**
- * How many fights the computer plays. More fights are surer and slower. With these the whole check takes about a
- * minute on five cores.
+ * How many fights the computer plays. More fights are surer and slower. With these the whole check takes some minutes
+ * on five cores. Most of that is the boss, because a player thinks ahead there.
  */
 export const FIGHTS = {
   mixed: 16_000,
@@ -96,6 +117,8 @@ export const FIGHTS = {
   /** Never fewer: docs/design/battle.md section 3.5. */
   boss: 1_500,
   combination: 1_000,
+  /** For each of the four ultra skills. */
+  ultra: 1_000,
   /** Many random teams play a few fights each, and the best of them play many more. */
   teams: { howMany: 400, first: 20, best: 20, then: 300 },
 };

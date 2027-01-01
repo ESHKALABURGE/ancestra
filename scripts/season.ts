@@ -10,7 +10,6 @@ import type { Candidate } from "./season/candidate";
 import { withCores } from "./season/cores.ts";
 import { FIGHTS } from "./season/limits.ts";
 import { RULES, type Finding, type RuleName } from "./season/rules.ts";
-import { validatePngFile } from "./validate-creature-art.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const [command = "", first = "", second = ""] = process.argv.slice(2);
@@ -18,6 +17,7 @@ const load = async <T>(path: string) => (await runnerImport<T>(resolve(root, pat
 
 const { readPractice } = await load<typeof import("./season/candidate")>("scripts/season/candidate.ts");
 const { mustBeOutside, readFolder, SafeMessage, saveClasses, saveNotes, startFolder, writeFolder } = await load<typeof import("./season/folder")>("scripts/season/folder.ts");
+const { descriptionsIn, pictureOrders, pictureProblems } = await load<typeof import("./season/pictureList")>("scripts/season/pictureList.ts");
 const practice = readPractice(root);
 
 const HELP = [
@@ -26,9 +26,9 @@ const HELP = [
   "npm run season landmarks                                   lists the kinds of landmarks, and where each may stand",
   "npm run season start <secret folder>                       lays out an empty world",
   "npm run season read <secret folder>                        checks every rule that needs no fights, in a few seconds",
-  "npm run season tune <secret folder>                        repairs how strong the skills are, in a few minutes",
-  "npm run season suggest <secret folder>                     looks for strong combinations, in under a minute",
-  "npm run season check <secret folder>                       checks every rule, in about a minute",
+  "npm run season tune <secret folder>                        repairs how strong the skills are, in up to half an hour",
+  "npm run season suggest <secret folder>                     looks for strong combinations, in some minutes",
+  "npm run season check <secret folder>                       checks every rule, in some minutes",
   "npm run season seal <secret folder> content/season/<name>  checks once more, and seals the world and the list of pictures",
   "npm run season open content/season/<name> <secret folder>  opens a sealed world again, to change something in it",
   "npm run season open-pictures <name>-pictures.sealed.json <secret folder>     opens the list for the picture session",
@@ -58,15 +58,6 @@ async function check(folder: string, withFights: boolean, notYet?: RuleName): Pr
   return broken.length === 0;
 }
 
-/** One entry of the list that goes to the picture session. */
-interface PictureOrder {
-  skillName: string;
-  classId: "emberoth" | "gravorn" | "thalune" | "zephyrn" | "noctharn" | "briaroth";
-  part: string;
-  description: string;
-  pictures: { card: string; part: string; left?: string; right?: string };
-}
-
 async function sealFolder(secret: string, name: string): Promise<boolean> {
   const target = resolve(name);
   const season = resolve(root, "content/season");
@@ -82,11 +73,7 @@ async function sealFolder(secret: string, name: string): Promise<boolean> {
   if (worldKey === listKey) throw new SafeMessage("The two keys have to differ, or the picture session could open the world.");
   if (!(await check(secret, true))) return false;
   const { pictureDescriptions, ...world } = readFolder(root, secret, practice);
-  const orders: PictureOrder[] = world.classes.flatMap((one) =>
-    one.skills.flatMap(({ id, name, part, rarePictures }) =>
-      rarePictures ? [{ skillName: name, classId: one.id as PictureOrder["classId"], part, description: pictureDescriptions[id], pictures: rarePictures }] : [],
-    ),
-  );
+  const orders = pictureOrders({ ...world, pictureDescriptions });
   const save = async (file: string, content: unknown, key: string) => writeFileSync(file, `${JSON.stringify(await seal(content, key), null, 2)}\n`);
   if (inPlace) mkdirSync(season, { recursive: true });
   await save(`${target}.sealed.json`, world, worldKey);
@@ -96,26 +83,17 @@ async function sealFolder(secret: string, name: string): Promise<boolean> {
 }
 
 const open = async (file: string, keyName: string) => unseal(JSON.parse(readFileSync(file, "utf8")), keyFrom(keyName));
-const openOrders = async (file: string) => (await open(file, "PICTURE_LIST_KEY")) as PictureOrder[];
+const openOrders = async (file: string) => (await open(file, "PICTURE_LIST_KEY")) as ReturnType<typeof pictureOrders>;
 
 async function openAgain(name: string, folder: string): Promise<void> {
   const world = (await open(`${name}.sealed.json`, "BOSS_FILE_KEY")) as Omit<Candidate, "pictureDescriptions">;
   const orders = await openOrders(`${name}-pictures.sealed.json`);
-  const about = new Map(orders.map(({ pictures, description }) => [pictures.card, description]));
-  const rare = world.classes.flatMap(({ skills }) => skills).filter((skill) => skill.rarePictures);
-  writeFolder(root, folder, { ...world, pictureDescriptions: Object.fromEntries(rare.map(({ id, rarePictures }) => [id, about.get(rarePictures!.card)!])) });
+  writeFolder(root, folder, { ...world, pictureDescriptions: descriptionsIn(world, orders) });
 }
 
 async function checkPictures(file: string, folder: string): Promise<boolean> {
   mustBeOutside(root, folder);
-  const failed = new Set<string>();
-  for (const { classId, pictures } of await openOrders(file)) {
-    for (const [what, name] of Object.entries(pictures)) {
-      const path = join(folder, `${name}.png`);
-      if (!existsSync(path)) failed.add("missing");
-      else for (const id of validatePngFile(path, { type: what === "card" ? "card" : "part", classId }).failedChecks) failed.add(id);
-    }
-  }
+  const failed = new Set((await openOrders(file)).flatMap((order) => pictureProblems(order, folder)));
   console.log(failed.size === 0 ? "pass" : ["fail", ...[...failed].sort().map((id) => `- ${id}`)].join("\n"));
   return failed.size === 0;
 }

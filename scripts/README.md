@@ -90,10 +90,11 @@ Every day a job copies the whole live game out of Convex: every table, the accou
 | `season.ts` | The commands. What they print is always safe to show: "pass", "fail" and the names of rules |
 | `season/limits.ts` | Every limit, in one place. Those marked TRIAL are settled in #507 |
 | `season/rules.ts` | The name of every rule, and what it asks |
-| `season/skillRules.ts`, `mapRules.ts`, `wildRules.ts` | The rules that only need reading |
+| `season/skillRules.ts`, `mapRules.ts`, `wildRules.ts`, `bossRules.ts` | The rules that only need reading |
 | `season/measure.ts`, `fights.ts`, `fightRules.ts` | The fights the computer plays, and the rules they decide |
 | `season/tune.ts` | Changes the strengths until the fights come out right |
 | `season/suggest.ts` | Looks for strong combinations |
+| `season/pictureList.ts` | The locked list of the 137 secret pictures, and the check of the finished ones |
 | `season/cores.ts`, `worker.ts` | Share the fights over the processor's cores, and leave three of them free |
 
 The fights always start from the same numbers, so the same world always gets the same answer.

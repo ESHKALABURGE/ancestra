@@ -6,11 +6,13 @@ import { BODY_PARTS, type BodyPart, type CreatureClass, type CreatureSkill, type
 import { STARTING_BATTLE_RULES, type BattleRules } from "../../packages/game-rules/src/battle/battle";
 import { STARTING_CLASS_CIRCLE_SETTINGS } from "../../packages/game-rules/src/battle/class-circle";
 import { REGION_FAVOUR_PERCENT, rulesForWildFight } from "../../packages/game-rules/src/battle/region-modifier";
-import { bossGroup, classesForBoss, type BossEncounter } from "../../packages/game-rules/src/encounter/boss-encounter";
+import { MOST_RARE_PARTS } from "../../packages/game-rules/src/creature/rare-parts";
+import { bossGroup, bossPlace, classesForBoss, type BossEncounter } from "../../packages/game-rules/src/encounter/boss-encounter";
 import { makeWildGroup, STARTING_WILD_GROUP_SETTINGS, type EncounterTable, type WildCreature } from "../../packages/game-rules/src/encounter/wild-group";
 import { seededRandom, shuffled, type Random } from "../../packages/game-rules/src/random";
 import { drawStarter } from "../../packages/game-rules/src/starter";
 import { battler, fight, genesOf, type Genes, type Mind, type Skills } from "./fights";
+import type { BattleCreature } from "../../packages/game-rules/src/battle/battle";
 import { effectsThatNeverHappen } from "./effectsHappen";
 
 /** Skills that are strong together: for each creature of a team, the skills it has. The rest of the team is free. */
@@ -18,6 +20,7 @@ export type Combination = string[][];
 
 export interface MeasuredWorld {
   classes: CreatureClass[];
+  ultras: CreatureClass;
   regions: Region[];
   encounterTables: EncounterTable[];
   bosses: BossEncounter[];
@@ -29,11 +32,18 @@ export type Job = { from: number; to: number } & (
   | { kind: "mixed" }
   | { kind: "circle"; strong: string; weak: string }
   | { kind: "starter"; classId: string }
-  | { kind: "boss" }
+  | { kind: "boss"; which: number; team: BossTeam }
+  | { kind: "ultra"; part: BodyPart }
   | { kind: "combination"; which: number }
   | { kind: "team"; teams: number[] }
   | { kind: "effects" }
 );
+
+/**
+ * Who fights a boss. The good team of docs/design/battle.md section 3.5 has common and uncommon skills and no EX. The
+ * late one has as many rare skills as a creature can carry, and everything EX.
+ */
+export type BossTeam = "good" | "late";
 
 /** By name, how many were won and how many were fought. */
 export type Tally = Record<string, [won: number, of: number]>;
@@ -44,20 +54,36 @@ export const add = (tally: Tally, name: string, won: number, of = 1) => {
 };
 
 const CAREFUL: Mind = { kind: "careful" };
+const THOUGHTFUL: Mind = { kind: "thoughtful" };
 const EX_CHANCE = 0.5;
 const pick = <T>(items: readonly T[], random: Random): T => items[Math.floor(random() * items.length)];
 const three = [0, 1, 2];
 
 export function measurer(world: MeasuredWorld) {
-  const { classes, encounterTables, regions, bosses, combinations } = world;
+  const { classes, ultras, encounterTables, regions, bosses, combinations } = world;
   const skills: Skills = new Map(classes.flatMap((one) => one.skills).map((skill) => [skill.id, skill]));
+  const withUltras = [...classes, ultras];
+  const allSkills: Skills = new Map(withUltras.flatMap((one) => one.skills).map((skill) => [skill.id, skill]));
   const classById = (id: string) => classes.find((one) => one.id === id)!;
   const options = (one: CreatureClass, part: BodyPart, levels?: readonly number[]) =>
     one.skills.filter((skill) => skill.part === part && (!levels || levels.includes(skill.tier)));
 
-  /** A creature with every part of one class, each skill equally likely. */
-  const pure = (one: CreatureClass, random: Random, { ex = 0, levels }: { ex?: number; levels?: readonly number[] } = {}): Genes =>
-    genesOf(Object.fromEntries(BODY_PARTS.map((part) => [part, pick(options(one, part, levels), random)])) as Record<BodyPart, CreatureSkill>, () => random() < ex);
+  /**
+   * A creature with every part of one class, each skill equally likely, and never more rare parts than one can have.
+   * `wanted` are skills it has in any case. `rares` asks for exactly so many rare parts.
+   */
+  const pure = (one: CreatureClass, random: Random, { ex = 0, levels, wanted = [], rares }: { ex?: number; levels?: readonly number[]; wanted?: readonly CreatureSkill[]; rares?: number } = {}): Genes => {
+    const chosen = Object.fromEntries(wanted.map((skill) => [skill.part, skill])) as Record<BodyPart, CreatureSkill>;
+    let rareParts = wanted.filter(({ rare }) => rare).length;
+    for (const part of shuffled(BODY_PARTS, random)) {
+      if (chosen[part]) continue;
+      const all = options(one, part, levels);
+      const allowed = all.filter(({ rare }) => (rares === undefined ? !rare || rareParts < MOST_RARE_PARTS : rare === rareParts < rares));
+      chosen[part] = pick(allowed, random);
+      rareParts += +chosen[part].rare;
+    }
+    return genesOf(chosen, () => random() < ex);
+  };
 
   const rulesIn = (regionId: string): BattleRules => {
     const classId = encounterTables.find((table) => table.regionId === regionId && table.favouredClassId)?.favouredClassId;
@@ -67,18 +93,22 @@ export function measurer(world: MeasuredWorld) {
 
   /** Two teams, both played carefully. The team that is listed first changes from fight to fight. */
   const duel = (left: Genes[], right: Genes[], number: number, random: Random): boolean => {
-    const teams = [left.map((genes, i) => battler(`left-${i}`, "left", genes, classes, skills)), right.map((genes, i) => battler(`right-${i}`, "right", genes, classes, skills))];
+    const teams = [left.map((genes, i) => battler(`left-${i}`, "left", genes, withUltras, allSkills)), right.map((genes, i) => battler(`right-${i}`, "right", genes, withUltras, allSkills))];
     if (number % 2) teams.reverse();
     return fight(teams.flat(), { left: CAREFUL, right: CAREFUL }, STARTING_BATTLE_RULES, random, seededRandom(number + 500_000_000)).winner === "left";
   };
 
   /** A team of the player's against wild creatures or a boss, by the rules of that region. */
-  const against = (team: Genes[], wild: WildCreature[], how: { regionId: string; sharpness: number; mind: Mind; wildClasses?: CreatureClass[] }, number: number, random: Random): boolean => {
-    const wildSkills: Skills = how.wildClasses ? new Map(how.wildClasses.flatMap((one) => one.skills).map((skill) => [skill.id, skill])) : skills;
-    const creatures = [
-      ...team.map((genes, i) => battler(`player-${i}`, "player", genes, classes, skills)),
-      ...wild.map(({ genes }, i) => battler(`wild-${i}`, "wild", genes, how.wildClasses ?? classes, wildSkills)),
-    ];
+  const against = (team: Genes[], wild: WildCreature[], how: { regionId: string; sharpness: number; mind: Mind; boss?: BossEncounter }, number: number, random: Random): boolean => {
+    const { boss } = how;
+    /** Only the boss itself has its own skills and its own mana. Its helpers are creatures like any other. */
+    const wildCreature = (genes: Genes, i: number): BattleCreature => {
+      if (!boss || i !== bossPlace(boss)) return battler(`wild-${i}`, "wild", genes, classes, skills);
+      const withOwn = classesForBoss(classes, boss);
+      const made = battler(`wild-${i}`, "wild", genes, withOwn, new Map(withOwn.flatMap((one) => one.skills).map((skill) => [skill.id, skill])));
+      return boss.manaGain === undefined ? made : { ...made, manaGain: boss.manaGain };
+    };
+    const creatures = [...team.map((genes, i) => battler(`player-${i}`, "player", genes, classes, skills)), ...wild.map(({ genes }, i) => wildCreature(genes, i))];
     const styles = Object.fromEntries(wild.map(({ style }, i) => [`wild-${i}`, style]));
     const minds = { player: how.mind, wild: { kind: "wild", sharpness: how.sharpness, styles } as const };
     return fight(creatures, minds, rulesIn(how.regionId), random, seededRandom(number + 500_000_000)).winner === "player";
@@ -118,20 +148,26 @@ export function measurer(world: MeasuredWorld) {
       add(tally, `starter ${classId}`, +against([starter], wild, { regionId: table.regionId, sharpness: table.sharpness, mind: CAREFUL }, number, random));
     },
     /** The good team and the way it is played are written in docs/design/battle.md section 3.5. */
-    boss: (_job, number, random, tally) => {
-      const boss = bosses[0];
-      const team = threeClasses(random).map((one) => pure(one, random, { levels: [1, 2] }));
+    boss: ({ which, team: kind }, number, random, tally) => {
+      const boss = bosses[which];
+      const team = threeClasses(random).map((one) => pure(one, random, kind === "good" ? { levels: [1, 2] } : { rares: MOST_RARE_PARTS, ex: 1 }));
       const regionId = regions.find(({ maps }) => maps.some((map) => map.boss?.bossRef === boss.id))!.id;
-      const how = { regionId, sharpness: boss.sharpness, mind: CAREFUL, wildClasses: classesForBoss(classes, boss) };
-      add(tally, "boss", +against(team, bossGroup(boss), how, number, random));
+      add(tally, `boss ${which} ${kind}`, +against(team, bossGroup(boss), { regionId, sharpness: boss.sharpness, mind: THOUGHTFUL, boss }, number, random));
+    },
+    /** A team whose first creature has an ultra skill, against the same team with that creature's rare skill there. */
+    ultra: ({ part }, number, random, tally) => {
+      const [first, ...others] = threeClasses(random);
+      const rare = options(first, part, [3])[0];
+      const team = [pure(first, random, { wanted: [rare], ex: EX_CHANCE }), ...others.map((one) => pure(one, random, { ex: EX_CHANCE }))];
+      const ultra = ultras.skills.find((skill) => skill.part === part)!;
+      const withIt = [{ ...team[0], [part]: { ...team[0][part], skillId: ultra.id } }, ...team.slice(1)];
+      add(tally, `ultra ${part}`, +duel(withIt, team, number, random));
     },
     combination: ({ which }, number, random, tally) => {
       const wanted = combinations[which];
       const withIt = three.map((place): Genes => {
         const own = (wanted[place] ?? []).map((id) => skills.get(id)!);
-        const genes = pure(own.length ? classById(own[0].classId) : pick(classes, random), random);
-        for (const skill of own) genes[skill.part] = { ...genes[skill.part], skillId: skill.id };
-        return genes;
+        return pure(own.length ? classById(own[0].classId) : pick(classes, random), random, { wanted: own });
       });
       // The same three creatures, with other skills of the same classes and levels in place of the combination.
       const without = withIt.map((genes, place) => {
@@ -150,7 +186,8 @@ export function measurer(world: MeasuredWorld) {
       for (const team of teams) add(tally, `team ${team}`, +duel(teamNumber(team), others, number, random));
     },
     effects: (_job, number, _random, tally) => {
-      const all = classes.flatMap((one) => one.skills.map((skill) => ({ one, skill })));
+      // An ultra skill is of no class, so here it is on a creature of the first one.
+      const all = withUltras.flatMap((one) => one.skills.map((skill) => ({ one: one === ultras ? classes[0] : one, skill })));
       const { one, skill } = all[number];
       for (const ex of [false, true]) add(tally, `works ${skill.id}`, +(effectsThatNeverHappen(classes, one, skill, ex).length === 0));
     },

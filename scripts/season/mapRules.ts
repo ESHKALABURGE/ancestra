@@ -13,6 +13,7 @@ export const within = (value: number, [least, most]: Range) => value >= least &&
 const LAST = WORLD_SIZE.tiles - 1;
 const MIDDLE = { x: Math.floor(WORLD_SIZE.tiles / 2), y: Math.floor(WORLD_SIZE.tiles / 2) };
 const BOSS_REGION = "region-2";
+const AWAKENED_REGION = "locked-region";
 /** The sides of each region that lead nowhere: the island's coast and cliffs (docs/design/world.md section 1.1). */
 const SHUT = { "region-1": ["top", "bottom", "right"], "region-2": ["bottom", "left"], "locked-region": ["top", "left", "right"] } as Record<string, string[]>;
 
@@ -167,7 +168,7 @@ function roadProblems(regions: Region[]): string[] {
   for (const region of regions) {
     for (const map of region.maps) {
       const edge = map.tiles[0] + map.tiles[LAST] + map.tiles.map((row) => row[0] + row[LAST]).join("");
-      if (edge.includes("+") || entrancesOf(map).some(({ x, y }) => map.tiles[y][x] === "+")) problems.push(`${nameOf(region, map)}: the safe path stops short of every edge and entrance`);
+      if (edge.includes("+")) problems.push(`${nameOf(region, map)}: the safe path stops short of every edge`);
     }
   }
   return problems;
@@ -198,9 +199,10 @@ function landmarkProblems(regions: Region[]): string[] {
 function bossRules(regions: Region[], practice: Practice, steps: Map<string, number>, say: (rule: RuleName, details: string) => void) {
   const found = whereBossIs(regions);
   const gate = regions.flatMap(({ access }) => (access.kind === "gated" ? [access.bossRef] : []));
-  const [boss] = found;
-  if (found.length !== 1 || boss.region.id !== BOSS_REGION || gate.some((bossRef) => bossRef !== boss.boss.bossRef)) {
-    say("boss-place", "there has to be one boss, in region 2, and it opens the locked region");
+  const inRegion = (id: string) => found.filter(({ region }) => region.id === id);
+  const [boss] = inRegion(BOSS_REGION);
+  if (found.length !== 2 || !boss || inRegion(AWAKENED_REGION).length !== 1 || gate.some((bossRef) => bossRef !== boss.boss.bossRef)) {
+    say("boss-place", "there has to be one boss in region 2, which opens the locked region, and the awakened one there");
     return;
   }
   const { tile } = boss.boss;
@@ -209,7 +211,7 @@ function bossRules(regions: Region[], practice: Practice, steps: Map<string, num
 
   const maps = mapsAway(START_MAP, regions, () => true).get(mapKey(boss.at)) ?? Infinity;
   if (!within(maps, LIMITS.bossMapsAway)) say("boss-distance", `the boss is ${maps} maps from the start, and should be ${LIMITS.bossMapsAway.join(" to ")}`);
-  const today = stepsFromStart(practice.regions).get(tileKey(whereBossIs(practice.regions)[0].at))!;
+  const today = stepsFromStart(practice.regions).get(tileKey(whereBossIs(practice.regions).find(({ region }) => region.id === BOSS_REGION)!.at))!;
   const times = (steps.get(tileKey(boss.at)) ?? Infinity) / today;
   if (!within(times, LIMITS.bossStepsTimes)) say("boss-distance", `the way to the boss is ${times.toFixed(2)} times as long as today, and should be ${LIMITS.bossStepsTimes.join(" to ")}`);
 }

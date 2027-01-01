@@ -1,10 +1,11 @@
 import type { CreatureClass, CreatureSkill, SkillEffect } from "../../packages/contracts/src/index.ts";
 import { allSkills, type Candidate } from "./candidate";
 import type { Play } from "./cores";
-import { share } from "./fightRules";
+import { exGain, share } from "./fightRules";
 import { FIGHTS, LIMITS, LUCK, type Range } from "./limits";
 import { kindOf } from "./effectsHappen";
 import { CIRCLE, type Job, type Tally } from "./measure";
+import { mostGrown } from "./skillRules";
 
 // Repairs how strong things are, so the secret session does not have to guess hundreds of numbers (#518). It changes
 // only the `strength` of effects: never what a skill does, whom it hits, for how many turns, or any word.
@@ -50,9 +51,23 @@ function multiply(classes: CreatureClass[], timesFor: (classId: string, skillId:
         if (ex.strength === before.strength) return { ...now, strength: after.strength };
         return now.strength > after.strength ? now : { ...now, strength: after.strength + 1 };
       });
-      return { ...skill, effects: effects as CreatureSkill["effects"], exEffects: exEffects as CreatureSkill["exEffects"] };
+      return keepExSmall({ ...skill, effects: effects as CreatureSkill["effects"], exEffects: exEffects as CreatureSkill["exEffects"] });
     }),
   }));
+}
+
+/** On a common or uncommon skill EX makes a number only a little bigger, however the numbers were changed. */
+function keepExSmall(skill: CreatureSkill): CreatureSkill {
+  if (skill.rare) return skill;
+  const normal = new Map(skill.effects.map((effect) => [kindOf(effect), effect]));
+  const exEffects = skill.exEffects.map((ex) => {
+    if (!("strength" in ex)) return ex;
+    const before = normal.get(kindOf(ex));
+    if (before && "strength" in before) return { ...ex, strength: Math.max(before.strength, Math.min(mostGrown(before.strength), ex.strength)) };
+    // An effect that only EX has is its one small extra.
+    return ex.effect === "speed" || ex.effect === "empowerExpose" ? { ...ex, strength: Math.min(LIMITS.exSmallExtra.percent, ex.strength) } : ex;
+  });
+  return { ...skill, exEffects: exEffects as CreatureSkill["exEffects"] };
 }
 
 /** Brings every number back that has moved too far from the one that was written. */
@@ -66,11 +81,13 @@ function keepNear(written: CreatureClass[], classes: CreatureClass[]): CreatureC
     });
   return classes.map((one) => ({
     ...one,
-    skills: one.skills.map((skill) => ({
-      ...skill,
-      effects: near(skill.effects, was.get(skill.id)!.effects) as CreatureSkill["effects"],
-      exEffects: near(skill.exEffects, was.get(skill.id)!.exEffects) as CreatureSkill["exEffects"],
-    })),
+    skills: one.skills.map((skill) =>
+      keepExSmall({
+        ...skill,
+        effects: near(skill.effects, was.get(skill.id)!.effects) as CreatureSkill["effects"],
+        exEffects: near(skill.exEffects, was.get(skill.id)!.exEffects) as CreatureSkill["exEffects"],
+      }),
+    ),
   }));
 }
 
@@ -183,11 +200,11 @@ function changeSkills(world: Candidate, tally: Tally): CreatureClass[] {
   const change = new Map(wishes.map(({ id, group, by }) => [`${id} ${group}`, by - average(group)]));
   const classes = multiply(world.classes, (classId, skillId, family) => Math.exp(change.get(`${skillId} ${classId} ${family}`) ?? 0));
 
-  const tooMuch = (id: string) => {
-    const [ex, normal] = [share(tally, `ex true ${id}`), share(tally, `ex false ${id}`)];
-    return ex.wins - normal.wins - 2 * Math.hypot(ex.luck, normal.luck) > LIMITS.mostExWinsMore;
+  const tooMuch = ({ id, tier }: CreatureSkill) => {
+    const { gain, luck } = exGain(tally, [id]);
+    return gain - 2 * luck > LIMITS.exWinsMore[tier][1];
   };
-  return classes.map((one) => ({ ...one, skills: one.skills.map((skill) => (tooMuch(skill.id) ? { ...skill, exEffects: smallerExtension(skill) } : skill)) }));
+  return classes.map((one) => ({ ...one, skills: one.skills.map((skill) => (tooMuch(skill) ? { ...skill, exEffects: smallerExtension(skill) } : skill)) }));
 }
 
 /** Halves what EX adds: the extra strength of an effect the skill already has, or the strength of an extra effect. */

@@ -15,6 +15,7 @@ const shows = (event: BattleEvent, effect: SkillEffect) => {
   if (event.type === "damage") return ["strike", "sweep", "flurry"].includes(effect.effect);
   if (event.type === "heal") return effect.effect === "heal";
   if (event.type === "effectRemoved") return effect.effect === "cleanse";
+  if (event.type === "manaGained") return effect.effect === "mana";
   return (event.type === "effectApplied" || event.type === "effectRefreshed") && event.effect === kindOf(effect);
 };
 
