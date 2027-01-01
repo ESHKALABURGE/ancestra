@@ -38,29 +38,30 @@ Everything that stays the same is filled in: the classes, 96 empty places for sk
 | File | What you write |
 |---|---|
 | `classes/<class>.json` | 16 skills: two common, one uncommon and one rare for each of the four parts. The words, `cost`, `target`, `effects`, `exEffects`, and `strongerIf` on a few |
-| `ultras.json` | The four ultra skills, one for each part. They are of no class, and only the awakened boss gives them |
+| `ultras.json` | The four ultra skills, one for each part. They are of no class, and only the awakened boss gives them. `theme` needs one sentence too |
 | `regions/<region>.json` | `tiles` and `landmarks` of nine maps, the boss on one map of region 2, and its awakened version on one map of the locked region. A side entrance may be left out: it is then marked by itself |
 | `encounters/<list>.json` | How common each class is (`weight`), its `style`, the rare skills, who lives on each map (`homes`), and which class region 2 favours |
 | `boss.json`, `awakened-boss.json` | The boss and its helpers, and its awakened version with other helpers, as `docs/design/battle.md` section 3 says |
 | `combinations.json` | The strong combinations you put in on purpose. For each one, a list of skills for each of up to three creatures: `[[["a"], ["b"], ["c"]]]` |
 | `pictures.json` | What each secret picture shows, by id: for the 96 skills, the four ultra ones, the eight of the two bosses, and the first boss itself |
 
-**Step 2. The skills.** Plan all 100 before you write one: for each, only whom it hits and which effects it has. No two may be the same, and that is hard to repair later. Then write one class at a time.
+**Step 2. The skills.** Plan all 100 before you write one: for each, only whom it hits and which effects it has. No two may be the same, and that is hard to repair later. Then write one class at a time. Give every skill its cost and strength with the points in `content/classes/README.md`: the closer they are now, the less there is to tune.
 
 - **What counts as the same:** the same target and the same kinds of effects. Speed up and speed down are two kinds. So are burn, poison and thorns, and so are empower and expose. Numbers, turns and combos do not make a difference.
 - **EX is the same skill with something more.** It keeps its name, cost, target and every effect, and nothing gets weaker. An ordinary skill has at most two effects, in EX too.
   - *Common:* only bigger numbers, at most 15 in 100 more. A very small number may grow by 1. So a common skill needs a number that can grow: one that only stuns, hides, cleanses or gives mana has no EX version.
-  - *Uncommon:* its numbers may grow by the same, and it gets exactly one small extra: one more round, 1 or 2 mana, one Cleanse, or a small percent (at most 15 in 100, for at most two rounds). If it has two effects already, only the extra round is left, so one of the two has to last.
+  - *Uncommon:* its numbers may grow by the same, and it gets exactly one small extra: one more round, 1 or 2 mana, one Cleanse, or a small percent (at most 15 in 100, for at most two rounds). If it has two effects already, only the extra round is left, so one of the two has to last. Burn, poison, thorns and healing over time share their strength over their rounds, so for them a longer effect is hardly better. Give the round to a shield, a slow or an Expose, or write a skill with one effect.
   - *Rare and ultra:* an effect it did not have. It works together with another skill of its class, and no two rare skills of one class get the same one.
   - The EX description names the extra.
 - **Every class has an answer to a boss.** At least two of its uncommon skills provoke, stun, cleanse, shield or hide, in at least two kinds. Plan this together with what the two bosses do: three classes can answer each thing they do.
 - **A combo needs a partner:** another skill of the same class, on another body part, that makes it true. Say it in the description with "if", "when", "while", "already" or "from hiding".
-- **Words:** no digits and no long dashes. How long a story may be is in `limits.ts`. Do not write every EX line in the same way ("it is bigger, so it does more"), nor every story.
+- **A hit on one enemy is always stronger than the plain attack,** which is free and has a strength of 10 (`docs/design/creatures.md` section 4.3).
+- **Words:** no digits and no long dashes. A very plain description ("Shields you.") is often one of today's already, so say how it does it. How long a story may be is in `limits.ts`. Do not write every EX line in the same way ("it is bigger, so it does more"), nor every story.
 - **Keep the plan and the words in one plain file for each class,** and let a small script fill in the JSON. Later you will change words without touching the numbers that step 7 tuned.
 - **The picture follows the skill.** Every skill gets a new card, so never fit a skill to a card of today.
 - **A common or uncommon skill keeps one of today's body parts,** and that is what a creature wears. So the skill has to make sense for it: open `apps/web/public/assets/creatures/<class>/<part>/<artAssetKey>.png` and look. Two ordinary skills of the same class and place may trade. A sheet with the 12 of a class is quicker to look at than 12 files.
 - A rare skill has something new about it, and is not only stronger. Do not change the names of the pictures: they are random on purpose.
-- An ultra skill is worth the hardest fight of the season. No page says how strong it may be, and only its number is in `notes.json`.
+- An ultra skill is worth the hardest fight of the season. No page says how strong it may be, and only its number is in `notes.json` (`ultra <part>`). That is how often a team wins with it against the same team with a rare skill in its place, so below 50 nobody would want it. Its cost moves that number the most.
 - Begin with strengths like today's. Step 7 tunes them, but it never moves a number far from the one you wrote.
 
 **Step 3. The pictures.** For each skill, write what an artist needs: what happens in the picture, where it is, and the one thing that no other card has. For a rare or ultra one also the body part: its shape, what it is made of and what glows. The list adds the name, the class, the body part, the story and what the skill does by itself. Leave out the numbers.
@@ -87,7 +88,7 @@ Make a picture of each region, with a colour for each tile type, and look at it.
 - In `rareSkillIds`, region 2 and the locked region have 12 rare skills each, and region 1 has none. They open in the order of the list: the first six open first, then the next six. **Each six has one skill of every class.** The six that open first in a region are about equally strong. The list for shallow water has the Thalune ones of the same region, in the same order.
 - In `homes`, each map is home to two classes. Give each uncommon and each rare skill one map of its region, and in region 1 each common one. Shallow water follows from the land, so leave `homes` out there.
 - Both lists of region 2 name the same `favouredClassId`.
-- `boss.json` has the shape of `content/encounters/region-2-practice-boss.json`, and `awakened-boss.json` that of `locked-region-practice-boss.json`. The skills of a boss's own are written like any other, in `ownSkills`, with an ordinary body part of the same place as their `artAssetKey`, and a secret card. Each of the two has four.
+- `boss.json` has the shape of `content/encounters/region-2-practice-boss.json`, and `awakened-boss.json` that of `locked-region-practice-boss.json`. The skills of a boss's own are written like any other, in `ownSkills`, with an ordinary body part of the same place as their `artAssetKey`, and a secret card. Each of the two has four. They count as ordinary skills, so each has at most two effects, and no number on one is bigger than the biggest of a player's skill for that effect.
 - **Make it strong by what it does, not by its numbers.** Its skills work together, a team can see the big move coming, and there is more than one right answer.
 - **The helpers.** The two of the first boss are of two different classes. Each has exactly one rare skill, of the second six of region 2, and not one of the two strongest of those. The awakened boss's two may have one or two rare skills of the locked region.
 - **The awakened boss** is the same boss, harder, with the same picture, and with its own skills. Its name holds the name of the first.
@@ -99,13 +100,27 @@ Make a picture of each region, with a colour for each tile type, and look at it.
 npm run season read ~/season-secret
 ```
 
-**Step 7. Tune.** This plays many fights and changes only the strengths, so that classes and skills come out even. It takes up to half an hour. Keep a copy of the folder first.
+**Step 7. Even out the skills.** First play the fights that are not against a boss. It takes about half a minute, so do it after every change:
+
+```bash
+npm run season skills ~/season-secret
+```
+
+`numbers` in `notes.json` then holds how often a team with each skill won (`skill <id>`), and with and without its EX (`ex true <id>`, `ex false <id>`). Repair the worst ones by hand, in this order:
+
+1. **The cost.** One mana more or less does more than a third on the strength. Also look at 5: a skill that costs 5 can be used on the first turn, and one that costs 6 cannot.
+2. **What it does.** A skill that stays weak whatever its numbers are needs another effect. One that only stuns should be cheap.
+3. **Its strength.**
+
+When most are close, let the computer do the rest. It changes only the strengths, and takes a few minutes, or up to half an hour when much is wrong. Keep a copy of the folder first. The best world so far is saved after every round, so you may stop it.
 
 ```bash
 npm run season tune ~/season-secret
 ```
 
-Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? No rule looks for numbers that are too small to notice. If a kind of effect became too small, make it bigger again by hand for that class, make its hits a little smaller, and check. That is quicker than tuning again. You may tune as often as you like: a number never ends up more than 1.7 times bigger or smaller than the one you wrote. `tuning.json` remembers those first numbers, so leave that file alone. A number you change by hand afterwards counts as written by you.
+Then read the new strengths as a player would. Does a healer still heal, and does poison still hurt? Is a shield on one creature not half of its Health? No rule looks for that. If a number ran far away from what you wrote, give the skill another cost, write a sensible number again, and play the fights once more. That is quicker than tuning again.
+
+Now choose which rare skills open first. In each region the first six are at most a few wins apart, and the two best ones of the second six of region 2 may not be on a helper, so leave some room there.
 
 **Step 8. The combinations.** They use skills that are already there, and depend on how strong those are, so they come after the tuning. This looks for good ones and writes them in `notes.json`:
 
@@ -115,13 +130,13 @@ npm run season suggest ~/season-secret
 
 Pick from them or make your own, and put them in `combinations.json`. Prefer two or three creatures that help each other. If you tune again later, look again.
 
-**Step 9. Check everything.** Start with the two bosses, because they usually take a few tries. This lets good teams fight only them. `numbers` in `notes.json` says how often the teams won:
+**Step 9. The bosses, and then everything.** While you change a boss, play only the two bosses. That takes about a minute, and plays fewer fights than the full check, so aim for the middle of the limit:
 
 ```bash
-npm run season boss ~/season-secret
+npm run season bosses ~/season-secret
 ```
 
-Then everything together, which takes about ten minutes:
+`numbers` also says how often a team with each class won (`boss 0 good with <class>`), and how often the boss used each of its own skills in a hundred fights (`boss 0 good uses <id>`). No class should win far more or less than the others. The big move should come about once a fight, and a skill that the boss hardly ever uses should do something else. Then check everything. This takes five to ten minutes, most of it for the two bosses.
 
 ```bash
 npm run season check ~/season-secret
@@ -166,13 +181,13 @@ Open `notes.json` in the secret folder. `toRepair` says what is wrong and where.
 | `class-answers` | Give an uncommon skill of that class another effect, or give the boss another trick |
 | `homes`, `rare-places` | Every rare skill is on one map of its region, and every six of a list have all six classes |
 | `classes-even`, `class-circle`, `level-strength`, `skill-strength` | Tune again. If it still fails, change what one or two skills of that class do, and tune again |
-| `ex-strength` | Make what EX adds to that skill smaller, or bigger |
+| `ex-strength` | Make what EX adds to that skill smaller, or bigger. Mana and a round more on a shield for the whole team are worth a lot. Provoke on a creature that heals or shields itself is worth too much |
 | `first-rares` | Trade a rare skill that is too strong or too weak with the other one of its class in that region |
 | `helper-rares` | Give the helper another rare skill of that step |
 | `skills-work` | An effect that never happens usually asks for something that cannot be there. Change the effect |
 | `starters` | Make the common skills of that class a little stronger, and its rare ones a little weaker |
 | `file-boss`, after tuning | A boss's own skill may never have a bigger number than any skill of a player, and tuning can make those smaller. Make the boss's number smaller too |
-| `boss-winnable`, `awakened-winnable` | First the boss's sharpness, then its skills, always inside the public limits. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
+| `boss-winnable`, `awakened-winnable` | Play only the bosses (step 9). First the boss's sharpness, then the strength of its own skills, always inside the public limits. Two points on a hit that reaches the whole team move the result by about ten wins. Which three creatures stand together changes the most: skills that reach a whole team, and a helper that keeps the others standing, make a group much harder |
 | `skill-strength`, for a skill that only stuns, hides or cleanses | Tuning cannot help, because there is no number. Make its other effect smaller, or give it another one |
 | `hidden-combinations` | Pick other skills, or change `byPercent` of the skill it is about |
 | `strongest-team` | Look at the skills the strongest teams share, and weaken the one that carries them |

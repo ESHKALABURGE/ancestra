@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import type { CreatureSkill, Region } from "../../packages/contracts/src/index.ts";
+import { STARTING_BATTLE_SETTINGS } from "../../packages/game-rules/src/battle/settings";
 import economy from "../../content/economy.json";
 import { allSkills, withUltras, type Candidate } from "./candidate";
-import { brokenRules, checkBoss, readingFindings } from "./check";
+import { brokenRules, readingFindings } from "./check";
 import { addUp, type Play } from "./cores";
-import { fightFindings, fightJobs, share } from "./fightRules";
+import { fightFindings, fightJobs, findingsOf, share } from "./fightRules";
 import { FIGHTS, LIMITS, RARE_STEPS } from "./limits";
 import { CIRCLE, measurer, type Tally } from "./measure";
 import { pictureOrders } from "./pictureList";
 import { RULES, type RuleName } from "./rules";
 import { suggestCombinations } from "./suggest";
 import { makeCandidate, PRACTICE } from "./test.candidate";
-import { asWritten, MOST_TIMES, rememberTuning, tune, type TunedNumbers } from "./tune";
+import { MOST_TIMES, tune } from "./tune";
 
 // The check of a new season's world (#518). Every rule is shown one world that breaks it, and has to notice.
 
@@ -200,8 +201,23 @@ test("the same world always gives the same numbers, however the work is cut up",
 
 test("a boss fight is played with the boss's own skills, and by both kinds of team", async () => {
   const jobs = (["good", "late"] as const).map((team) => ({ kind: "boss", which: 1, team, from: 0, to: 2 }) as const);
-  expect(Object.entries(await play(world, [...jobs])).map(([name, [, of]]) => [name, of])).toEqual([["boss 1 good", 2], ["boss 1 late", 2]]);
+  const tally = await play(world, [...jobs]);
+  expect([tally["boss 1 good"][1], tally["boss 1 late"][1]]).toEqual([2, 2]);
+  // And it is counted for each of the three classes of the team.
+  const withAClass = Object.entries(tally).filter(([name]) => name.startsWith("boss 1 good with "));
+  expect(withAClass.reduce((sum, [, [, of]]) => sum + of, 0)).toBe(6);
 }, 60_000);
+
+test("one part of the fights can be played alone, and says nothing about the other", async () => {
+  const kinds = (part?: "skills" | "bosses") => new Set(fightJobs(world, few, part).map(({ kind }) => kind));
+  expect([...kinds("bosses")]).toEqual(["boss"]);
+  expect(kinds("skills").has("boss")).toBe(false);
+  expect(new Set([...kinds("bosses"), ...kinds("skills")])).toEqual(kinds());
+  // Nothing was won, so every rule about a fight is broken.
+  const rules = (part?: "skills" | "bosses") => brokenRules(findingsOf(part, fightFindings(world, {})));
+  expect(rules("bosses")).toEqual(["boss-winnable", "awakened-winnable"]);
+  expect([...rules("skills"), ...rules("bosses")].sort()).toEqual([...rules()].sort());
+});
 
 test("rare skills open in as many steps as the levels in content/economy.json say", () => {
   const { rareSkillSteps } = economy.totalLevelUnlocks as { rareSkillSteps: Record<string, number[]> };
@@ -262,45 +278,46 @@ test("a suggestion starts with the skill that hits harder, and the others make i
   for (const id of helpers) expect(burns).toContain(id);
 });
 
-describe("tuning a class that is far too strong", () => {
+test("tuning a class that is far too strong never takes a number far from the one that was written", async () => {
   const numbers = ({ classes }: Pick<Candidate, "classes">) =>
     classes.find(({ id }) => id === "thalune")!.skills.flatMap(({ effects }) => effects.map((effect) => ("strength" in effect ? effect.strength : 1)));
+  const written = numbers(world);
   const total = (list: number[]) => list.reduce((sum, one) => sum + one, 0);
   // Made-up results: Thalune wins 90 in 100, and only a very big change would bring that down.
-  const farTooStrong = (written: number[]): Play => async (candidate) => {
+  const farTooStrong: Play = async (candidate) => {
     const wins = Math.round(9_000 + 1_500 * Math.log(total(numbers(candidate as Candidate)) / total(written)));
     return { ...goodCounts(), "class thalune": [wins, 10_000] };
   };
-  const expectNear = (tuned: number[], written: number[]) =>
-    tuned.forEach((now, i) => {
-      expect(now).toBeGreaterThanOrEqual(Math.floor(written[i] / MOST_TIMES));
-      expect(now).toBeLessThanOrEqual(Math.ceil(written[i] * MOST_TIMES));
-    });
-
-  test("never takes a number far from the one that was written, however often it is tuned", async () => {
-    const written = numbers(world);
-    let last: TunedNumbers = {};
-    for (let time = 0; time < 3; time += 1) {
-      const first = asWritten(world.classes, last);
-      const tuned = await tune(world, farTooStrong(written), () => {}, first);
-      last = rememberTuning(first, tuned.classes);
-      world = { ...world, classes: tuned.classes };
-      expect(total(numbers(world))).toBeLessThan(total(written));
-      expectNear(numbers(world), written);
-    }
+  const tuned = numbers(await tune(world, farTooStrong, () => {}));
+  expect(total(tuned)).toBeLessThan(total(written));
+  tuned.forEach((now, i) => {
+    expect(now).toBeGreaterThanOrEqual(Math.floor(written[i] / MOST_TIMES));
+    expect(now).toBeLessThanOrEqual(Math.ceil(written[i] * MOST_TIMES));
   });
+});
 
-  test("counts a number that was changed by hand afterwards as written now, and leaves the others as they were", async () => {
-    const written = numbers(world);
-    const tuned = await tune(world, farTooStrong(written), () => {});
-    const last = rememberTuning(world.classes, tuned.classes);
-    const thalune = tuned.classes.find(({ id }) => id === "thalune")!;
-    const place = thalune.skills.flatMap(({ effects }) => effects).findIndex((effect) => "strength" in effect);
-    const byHand = thalune.skills.flatMap(({ effects }) => effects)[place] as { strength: number };
-    byHand.strength += 40;
-    const expected = written.map((number, i) => (i === place ? byHand.strength : number));
-    expect(numbers({ classes: asWritten(tuned.classes, last) })).toEqual(expected);
-  });
+test("tuning never takes away what EX makes bigger on a common skill", async () => {
+  const common = allSkills(world).filter(({ classId, tier }) => classId === "thalune" && tier === 1);
+  // So small that both numbers stop at the same bound.
+  for (const one of common) {
+    one.effects = [{ effect: "heal", strength: 12 }];
+    one.exEffects = [{ effect: "heal", strength: 13 }];
+  }
+  const farTooStrong: Play = async () => ({ ...goodCounts(), "class thalune": [9_000, 10_000], ...Object.fromEntries(common.map(({ id }) => [`skill ${id}`, [9_000, 10_000]])) });
+  const tuned = allSkills(await tune(world, farTooStrong, () => {})).filter(({ id }) => common.some((one) => one.id === id));
+  for (const { effects, exEffects } of tuned) expect((exEffects[0] as { strength: number }).strength).toBeGreaterThan((effects[0] as { strength: number }).strength);
+});
+
+test("tuning never makes a hit on one enemy weaker than the plain attack", async () => {
+  const hits = allSkills(world).filter(({ classId, rare }) => classId === "thalune" && !rare);
+  for (const one of hits) {
+    one.target = "oneEnemy";
+    one.effects = [{ effect: "strike", strength: 14 }];
+    one.exEffects = [{ effect: "strike", strength: 16 }];
+  }
+  const farTooStrong: Play = async () => ({ ...goodCounts(), "class thalune": [9_000, 10_000], ...Object.fromEntries(hits.map(({ id }) => [`skill ${id}`, [9_000, 10_000]])) });
+  const tuned = allSkills(await tune(world, farTooStrong, () => {})).filter(({ id }) => hits.some((one) => one.id === id));
+  for (const { effects } of tuned) expect((effects[0] as { strength: number }).strength).toBeGreaterThan(STARTING_BATTLE_SETTINGS.plainAttackStrength);
 });
 
 test("a suggested partner can reach the creature the combo looks at", async () => {
@@ -329,17 +346,4 @@ test("two skills that each help the other are suggested once", async () => {
   Object.assign(hits, { target: "oneEnemy", effects: [{ effect: "strike", strength: 20 }, recovery], strongerIf: { who: "self", has: "recovery", makes: "hit", byPercent: 40 } });
   Object.assign(heals, { target: "allAllies", effects: [{ effect: "heal", strength: 10 }, recovery], strongerIf: { who: "target", has: "recovery", makes: "heal", byPercent: 40 } });
   expect(await suggestCombinations(world, pairsWin)).toHaveLength(1);
-});
-
-test("the bosses alone: only their own fights are played, and only their own rules are held against them", async () => {
-  const asked: string[] = [];
-  const gives = (first: number, good: number, late: number): Play => async (_candidate, jobs) => {
-    asked.push(...jobs.map(({ kind }) => kind));
-    return { "boss 0 good": [first, 1_500], "boss 1 good": [good, 1_500], "boss 1 late": [late, 1_500] };
-  };
-  const broken = async (play: Play) => brokenRules((await checkBoss(world, play, FIGHTS)).findings);
-  expect(await broken(gives(500, 300, 500))).toEqual([]);
-  expect(await broken(gives(900, 300, 500))).toEqual(["boss-winnable"]);
-  expect(await broken(gives(500, 300, 900))).toEqual(["awakened-winnable"]);
-  expect(new Set(asked)).toEqual(new Set(["boss"]));
 });

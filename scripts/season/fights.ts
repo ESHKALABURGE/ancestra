@@ -95,10 +95,11 @@ export function battler(id: string, side: string, genes: Genes, classes: readonl
 /** How the creatures of one side choose: carefully, thinking ahead, or as the game plays wild creatures. */
 export type Mind = { kind: "careful" } | { kind: "thoughtful" } | { kind: "wild"; sharpness: number; styles: Record<string, WildStyle> };
 
-/** Plays one fight to its end and says which side won. */
-export function fight(creatures: BattleCreature[], minds: Record<string, Mind>, rules: BattleRules, random: Random, mind: Random): { winner: string; turns: number } {
+/** Plays one fight to its end and says which side won. `uses` counts how often each creature used each of its skills. */
+export function fight(creatures: BattleCreature[], minds: Record<string, Mind>, rules: BattleRules, random: Random, mind: Random): { winner: string; turns: number; uses: Map<string, number> } {
   let { battle, events }: { battle: Battle; events: BattleEvent[] } = startBattleWithEvents(creatures, rules, random);
   const wild = Object.values(minds).some(({ kind }) => kind === "wild");
+  const uses = new Map<string, number>();
   let turns = 0;
   while (battle.winner === null) {
     const actor = battle.fighters.find(({ id }) => id === battle.actorId)!;
@@ -107,10 +108,12 @@ export function fight(creatures: BattleCreature[], minds: Record<string, Mind>, 
       how.kind === "wild"
         ? pickWildMove(battle, rules, { style: how.styles[actor.id], sharpness: how.sharpness }, random, { eventsSoFar: events })
         : (how.kind === "thoughtful" ? thoughtfulMove : carefulMove)(battle, rules, mind);
+    const use = `${actor.id} ${move.skillId}`;
+    uses.set(use, (uses.get(use) ?? 0) + 1);
     const played = playMove(battle, move, rules, random);
     battle = played.battle;
     if (wild) events = [...events, ...played.events];
     turns += 1;
   }
-  return { winner: battle.winner, turns };
+  return { winner: battle.winner, turns, uses };
 }

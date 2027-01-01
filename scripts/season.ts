@@ -8,7 +8,8 @@ import { runnerImport } from "vite";
 import { seal, unseal } from "../convex/sealedFile.ts";
 import type { Candidate } from "./season/candidate";
 import { withCores } from "./season/cores.ts";
-import { FIGHTS } from "./season/limits.ts";
+import type { FightPart } from "./season/fightRules";
+import { FIGHTS, QUICK_BOSS_FIGHTS } from "./season/limits.ts";
 import { RULES, type Finding, type RuleName } from "./season/rules.ts";
 
 const root = resolve(import.meta.dirname, "..");
@@ -16,7 +17,7 @@ const [command = "", first = "", second = ""] = process.argv.slice(2);
 const load = async <T>(path: string) => (await runnerImport<T>(resolve(root, path), { configFile: false, root, logLevel: "silent" })).module;
 
 const { readPractice } = await load<typeof import("./season/candidate")>("scripts/season/candidate.ts");
-const { mustBeOutside, readFolder, readTuning, SafeMessage, saveClasses, saveNotes, saveTuning, startFolder, writeFolder } = await load<typeof import("./season/folder")>("scripts/season/folder.ts");
+const { mustBeOutside, readFolder, SafeMessage, saveClasses, saveNotes, startFolder, writeFolder } = await load<typeof import("./season/folder")>("scripts/season/folder.ts");
 const { descriptionsIn, pictureOrders, pictureProblems } = await load<typeof import("./season/pictureList")>("scripts/season/pictureList.ts");
 const practice = readPractice(root);
 
@@ -26,9 +27,10 @@ const HELP = [
   "npm run season landmarks                                   lists the kinds of landmarks, and where each may stand",
   "npm run season start <secret folder>                       lays out an empty world",
   "npm run season read <secret folder>                        checks every rule that needs no fights, in a few seconds",
-  "npm run season tune <secret folder>                        repairs how strong the skills are, in up to half an hour",
+  "npm run season tune <secret folder>                        repairs how strong the skills are, in a few minutes up to half an hour",
   "npm run season suggest <secret folder>                     looks for strong combinations, in some minutes",
-  "npm run season boss <secret folder>                        lets good teams fight only the two bosses, in some minutes",
+  "npm run season skills <secret folder>                      checks the fights that are not against a boss, in a minute or two",
+  "npm run season bosses <secret folder>                      a quick look at the two bosses only, with fewer fights",
   "npm run season check <secret folder>                       checks every rule, in some minutes",
   "npm run season seal <secret folder> content/season/<name>  checks once more, and seals the world and the list of pictures",
   "npm run season open content/season/<name> <secret folder>  opens a sealed world again, to change something in it",
@@ -42,19 +44,19 @@ const keyFrom = (name: string): string => {
   return key;
 };
 
-async function check(folder: string, fights: "none" | "boss" | "all", notYet?: RuleName): Promise<boolean> {
-  const { brokenRules, checkBoss, checkSeason, readingFindings } = await load<typeof import("./season/check")>("scripts/season/check.ts");
+async function check(folder: string, withFights: boolean, { notYet, part }: { notYet?: RuleName; part?: FightPart } = {}): Promise<boolean> {
+  const { brokenRules, checkSeason, readingFindings } = await load<typeof import("./season/check")>("scripts/season/check.ts");
   const world = readFolder(root, folder, practice);
   let findings: Finding[] = readingFindings(world, practice).filter(({ rule }) => rule !== notYet);
   let numbers = {};
-  if (fights !== "none" && findings.length === 0) {
-    const checked = await withCores((play) => (fights === "boss" ? checkBoss(world, play, FIGHTS) : checkSeason(world, practice, play, FIGHTS)));
+  if (withFights && findings.length === 0) {
+    const checked = await withCores((play) => checkSeason(world, practice, play, part === "bosses" ? { ...FIGHTS, boss: QUICK_BOSS_FIGHTS } : FIGHTS, part));
     findings = checked.findings;
-    numbers = Object.fromEntries(Object.entries(checked.tally).map(([name, [won, of]]) => [name, { winsInAHundred: Number(((100 * won) / of).toFixed(1)), fights: of }]));
+    numbers = Object.fromEntries(Object.entries(checked.tally).map(([name, [won, of]]) => [name, { [name.includes(" uses ") ? "timesInAHundredFights" : "winsInAHundred"]: Number(((100 * won) / of).toFixed(1)), fights: of }]));
   }
   saveNotes(folder, { toRepair: findings, numbers });
   const broken = brokenRules(findings);
-  // A world with something still left out, or not tried, has not passed, so then "pass" is not said.
+  // A world with something still left out has not passed, so then nothing is said.
   if (broken.length > 0 || !notYet) console.log(broken.length === 0 ? "pass" : ["fail", ...broken.map((rule) => `- ${rule}`)].join("\n"));
   return broken.length === 0;
 }
@@ -72,7 +74,7 @@ async function sealFolder(secret: string, name: string): Promise<boolean> {
   }
   const [worldKey, listKey] = [keyFrom("BOSS_FILE_KEY"), keyFrom("PICTURE_LIST_KEY")];
   if (worldKey === listKey) throw new SafeMessage("The two keys have to differ, or the picture session could open the world.");
-  if (!(await check(secret, "all"))) return false;
+  if (!(await check(secret, true))) return false;
   const { pictureDescriptions, ...world } = readFolder(root, secret, practice);
   const orders = pictureOrders({ ...world, pictureDescriptions });
   const save = async (file: string, content: unknown, key: string) => writeFileSync(file, `${JSON.stringify(await seal(content, key), null, 2)}\n`);
@@ -116,15 +118,12 @@ async function run(): Promise<boolean> {
     console.log("Laid out an empty world.");
     return true;
   }
-  if (command === "read" || command === "check") return check(first, command === "check" ? "all" : "none");
-  if (command === "boss") {
-    if (!(await check(first, "boss", "hidden-combinations"))) return false;
-    console.log("Both bosses are as hard as they should be. Nothing else was fought.");
-    return true;
-  }
+  if (command === "read" || command === "check") return check(first, command === "check");
+  // One part of the check, for a session that is changing only that.
+  if (command === "skills" || command === "bosses") return check(first, true, { part: command });
   // The combinations depend on how strong the skills are, so these two run before they are chosen.
   if (command === "tune" || command === "suggest") {
-    if (!(await check(first, "none", "hidden-combinations"))) return false;
+    if (!(await check(first, false, { notYet: "hidden-combinations" }))) return false;
   }
   if (command === "suggest") {
     const { suggestCombinations } = await load<typeof import("./season/suggest")>("scripts/season/suggest.ts");
@@ -134,13 +133,15 @@ async function run(): Promise<boolean> {
     return true;
   }
   if (command === "tune") {
-    const { asWritten, rememberTuning, tune } = await load<typeof import("./season/tune")>("scripts/season/tune.ts");
+    const { tune } = await load<typeof import("./season/tune")>("scripts/season/tune.ts");
     const world = readFolder(root, first, practice);
-    const written = asWritten(world.classes, readTuning(first));
-    const tuned = await withCores((play) => tune(world, play, (done, of) => console.log(`${done} of ${of} rounds`), written));
-    // In this order, so that a program stopped in between never loses the first numbers.
-    saveTuning(first, rememberTuning(written, tuned.classes));
-    saveClasses(first, tuned.classes);
+    // The best so far is saved after every round, so it can be stopped at any time and nothing is lost.
+    await withCores((play) =>
+      tune(world, play, (done, of, best) => {
+        saveClasses(first, best.classes);
+        console.log(`${done} of ${of} rounds`);
+      }),
+    );
     return true;
   }
   if (command === "seal" && second) return sealFolder(first, second);

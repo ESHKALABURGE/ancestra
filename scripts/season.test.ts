@@ -120,13 +120,6 @@ test("maps that are not drawn yet do not hide what is wrong with the skills", ()
   expect(season("read", outside)).toEqual({ status: 1, said: "fail\n- file-regions\n- words\n- map-drawing" });
 });
 
-test("the boss alone is tried only once the rest can be read, and before the combinations are chosen", () => {
-  world.combinations = [];
-  world.bosses[0].sharpness = 2;
-  saveWorld();
-  expect(season("boss", outside)).toEqual({ status: 1, said: "fail\n- file-boss" });
-});
-
 test("a folder that cannot be made is said plainly", () => {
   writeFileSync(join(outside, "a-file"), "");
   expect(season("start", join(outside, "a-file", "new"))).toEqual({ status: 1, said: "That folder cannot be made. Look at its path." });
@@ -146,7 +139,7 @@ test("a sealed world goes to one place in this repository, or outside it for a t
 });
 
 test("a secret folder inside this repository is refused, for every command that writes or reads one", () => {
-  for (const command of ["start", "read", "boss", "check", "tune", "suggest"]) {
+  for (const command of ["start", "read", "check", "tune", "suggest"]) {
     expect(season(command, "scripts/season-secret").said).toContain("outside this repository");
   }
   expect(existsSync("scripts/season-secret")).toBe(false);
