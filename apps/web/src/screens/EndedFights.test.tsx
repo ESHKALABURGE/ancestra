@@ -5,7 +5,7 @@ import { EndedFights, type EndedFight } from "./EndedFights";
 import { closedEndings, watchedEndings } from "./keptIds";
 import { BEA, contest, NOW, pressable, read } from "./pvpTestKit";
 
-vi.mock("convex/react", () => ({ useQuery: vi.fn() }));
+vi.mock("convex/react", () => ({ useQuery: vi.fn(), useMutation: vi.fn() }));
 
 /** The browser's own small store, empty before each test. */
 let kept: Map<string, string>;
@@ -65,7 +65,7 @@ test("an ending that was closed, or watched on its own screen, is not told again
   expect(words(fight(), match())).toContain("against Bea");
   watchedEndings.add("match-1");
   expect(page(fight(), match())).toBe("");
-  // It is the browser's store that remembers, so it holds after the app is closed and opened.
+  // The browser's store remembers at once, and the server for every other one (convex/fights.test.ts).
   expect([...kept.values()].map((ids) => ids.trim())).toEqual(["fight-1", "match-1"]);
   expect(words(fight({ id: "fight-2" }))).toContain("Your wild fight ended");
 });

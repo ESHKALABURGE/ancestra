@@ -1,13 +1,14 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "../ui-kit";
 import { closedEndings, watchedEndings } from "./keptIds";
 import { contestWords, dayAndTime, energy, wagerOutcomeWords } from "./pvpWords";
 
 // Tells a player once about a fight or a match that ended while they were not watching. The server says what
-// ended and how. The browser only remembers which endings it has shown (keptIds.ts).
+// ended and how, and remembers what was told (convex/toldEndings.ts). The browser remembers it too (keptIds.ts), so a
+// message goes at once.
 
 export type EndedFight = NonNullable<FunctionReturnType<typeof api.fights.endedWithoutYou>>[number];
 
@@ -38,6 +39,13 @@ export function endedWords(ended: EndedFight): string[] {
 export function useUntoldEndings(): EndedFight[] | undefined {
   const ended = useQuery(api.fights.endedWithoutYou);
   const told = [...watchedEndings.useIds(), ...closedEndings.useIds()];
+  const tell = useMutation(api.toldEndings.add);
+  // What was watched or closed here is told to the server, so that no other phone or browser tells it again.
+  const toSave = (ended ?? []).map(({ id }) => id).filter((id) => told.includes(id)).join(" ");
+  useEffect(() => {
+    // Without a connection it is sent again the next time the app is opened here.
+    if (toSave) tell({ ids: toSave.split(" ") }).catch(() => {});
+  }, [toSave, tell]);
   return ended?.filter(({ id }) => !told.includes(id));
 }
 

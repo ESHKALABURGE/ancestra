@@ -129,6 +129,10 @@ export default defineSchema({
     addedAt: v.number(),
   }).index("by_player", ["playerId"]),
 
+  // Which fights and matches a player has been told the end of (convex/toldEndings.ts), newest last. At most one row for
+  // each player.
+  toldEndings: defineTable({ playerId: v.id("players"), ids: v.array(v.string()) }).index("by_player", ["playerId"]),
+
   // One player's objection to another player's tick (docs/design/honesty.md). The row is always kept.
   objections: defineTable({
     logId: v.id("activityLogs"),

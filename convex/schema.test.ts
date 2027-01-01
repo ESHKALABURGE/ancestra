@@ -36,6 +36,8 @@ const inStep: {
   echoes: Matches<Saved<"echoes">, { ownerId: string; encounterId: string; eggsLeft: number }>;
   // The agreed shapes have no picture of a player, because only the page that shows it reads it.
   faces: Matches<Saved<"faces">, { playerId: string; picture: ArrayBuffer; addedAt: number }>;
+  // The agreed shapes have nothing on what a player has been told, because only the server asks.
+  toldEndings: Matches<Saved<"toldEndings">, { playerId: string; ids: string[] }>;
   // The agreed shapes have nothing on who is online yet, so both tables are compared with convex/presenceShape.ts.
   presence: Matches<Saved<"presence">, Presence>;
   heartbeats: Matches<Saved<"heartbeats">, Heartbeat>;
@@ -63,6 +65,7 @@ const inStep: {
   creatureParents: true,
   eggs: true,
   eggParents: true,
+  toldEndings: true,
   echoes: true,
   faces: true,
   presence: true,

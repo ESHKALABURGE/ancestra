@@ -143,6 +143,9 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "tournaments.startMatch": ["fixture", "tournamentId"],
   "tournaments.takeBackVote": ["tournamentId"],
   "tournaments.voteToCancel": ["tournamentId"],
+  // Only what the player themself is told again (convex/toldEndings.test.ts).
+  "toldEndings.add": ["ids"],
+  "toldEndings.mine": [],
   "unlocks.list": [],
   "walk.here": [],
   "walk.move": ["direction"],
@@ -292,6 +295,7 @@ async function busyGame() {
     fed: [],
     fixture: 0,
     full: true,
+    ids: [matchId],
     inviteCode: "a-code",
     kind: "TypeError",
     levels: 1,

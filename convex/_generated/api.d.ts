@@ -87,6 +87,7 @@ import type * as tournamentSettings from "../tournamentSettings.js";
 import type * as tournamentShape from "../tournamentShape.js";
 import type * as tournaments from "../tournaments.js";
 import type * as theWorld from "../theWorld.js";
+import type * as toldEndings from "../toldEndings.js";
 import type * as unlocks from "../unlocks.js";
 import type * as users from "../users.js";
 import type * as wagerCaps from "../wagerCaps.js";
@@ -181,6 +182,7 @@ declare const fullApi: ApiFromModules<{
   tournamentShape: typeof tournamentShape;
   tournaments: typeof tournaments;
   theWorld: typeof theWorld;
+  toldEndings: typeof toldEndings;
   unlocks: typeof unlocks;
   users: typeof users;
   wagerCaps: typeof wagerCaps;
