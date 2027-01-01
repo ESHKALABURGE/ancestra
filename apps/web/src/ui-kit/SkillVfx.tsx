@@ -68,6 +68,8 @@ export interface SkillVfxProps {
   skillName?: string;
   /** Rare (tier 3) skill: selects the class + body-part rare ultimate recipe and golden grandeur. */
   rare?: boolean;
+  /** Classless mythic ultra skill: selects the celestial ultra body-part recipe and imperial gold starlight aura. */
+  ultra?: boolean;
   /** EX gene skill: adds crisp golden sparkle burst and gilded callout flare. */
   ex?: boolean;
   /** Permanent common skill id or "plain-attack" for bespoke AAA canvas animation lookup. */
@@ -451,6 +453,7 @@ export function SkillVfx({
   effectKind,
   skillName,
   rare = false,
+  ultra = false,
   ex = false,
   skillId,
   artKey,
@@ -463,14 +466,16 @@ export function SkillVfx({
 }: SkillVfxProps) {
   const cfg = ELEMENT_VFX_CONFIG[rootClassId] ?? ELEMENT_VFX_CONFIG.emberoth;
   const resolved = normalizeEffectProps(effectType, effectKind);
+  const isRare = rare || ultra;
   const recipe = resolveAaaSkillVfx({
     skillId,
     artKey,
-    rootClassId: cfg.id,
+    rootClassId: ultra ? "ultra" : cfg.id,
     partSlot,
-    rare,
-    effectType: resolved.effectType,
-    effectKind: resolved.effectKind,
+    rare: isRare,
+    ultra,
+    effectType: effectType !== undefined ? resolved.effectType : undefined,
+    effectKind: effectType !== undefined ? resolved.effectKind : undefined,
   });
 
   return (
@@ -482,18 +487,20 @@ export function SkillVfx({
         `anc-vfx--effect-${resolved.effectType}`,
         resolved.effectKind && `anc-vfx--kind-${resolved.effectKind}`,
         active && "anc-vfx--active",
-        rare && "anc-vfx--rare",
+        isRare && "anc-vfx--rare",
+        ultra && "anc-vfx--ultra",
         ex && "anc-vfx--ex",
         className,
       )}
-      data-vfx-class={cfg.id}
+      data-vfx-class={ultra ? "ultra" : cfg.id}
       data-vfx-motif={recipe.archetype}
       data-vfx-recipe={recipe.id}
       data-vfx-active={active ? "true" : "false"}
       data-vfx-direction={direction}
       data-effect-type={resolved.effectType}
       data-effect-kind={resolved.effectKind}
-      data-vfx-rare={rare ? "true" : undefined}
+      data-vfx-rare={isRare ? "true" : undefined}
+      data-vfx-ultra={ultra ? "true" : undefined}
       data-vfx-ex={ex ? "true" : undefined}
       aria-hidden={!active || !skillName}
     >
@@ -505,7 +512,8 @@ export function SkillVfx({
           targets={targets}
           direction={direction}
           ex={ex}
-          rare={rare}
+          rare={isRare}
+          ultra={ultra}
           scrubProgress={scrubProgress}
           seed={skillName ?? skillId ?? recipe.id}
           onComplete={onComplete}
@@ -513,7 +521,7 @@ export function SkillVfx({
       )}
       {active && skillName && (
         <div className="anc-vfx__banner" role="status" aria-live="polite">
-          <PixelIcon name={cfg.id} scale={1} className="anc-vfx__banner-icon" />
+          <PixelIcon name={ultra ? "sparkle" : cfg.id} scale={1} className="anc-vfx__banner-icon" />
           <span className="anc-vfx__banner-name">{skillName}</span>
           {ex && <span className="anc-vfx__banner-ex">EX</span>}
         </div>

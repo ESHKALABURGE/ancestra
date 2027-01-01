@@ -150,6 +150,7 @@ export interface CastBeat {
   effects?: readonly SoundEffect[];
   skillName: string;
   rare: boolean;
+  ultra?: boolean;
   ex: boolean;
   shake: "none" | "light" | "medium" | "heavy";
   impactMs: number;
@@ -179,7 +180,7 @@ export function parseEventCastBeats(
         matchedCard && !matchedCard.hidden
           ? { ...(matchedCard as Partial<ServerSkillMetadata>), skillId: event.skillId, name: matchedCard.name }
           : { skillId: event.skillId };
-      const { rootClassId, rare } = resolveSkillVfxMeta(event.skillId, attacker?.classId ?? "gravorn", serverSkill);
+      const { rootClassId, rare, ultra } = resolveSkillVfxMeta(event.skillId, attacker?.classId ?? "gravorn", serverSkill);
       const visual = resolveSkillCardVisual(serverSkill, attacker?.classId);
       const direction: VfxDirection = attacker?.side === "wild" ? "to-left" : "to-right";
       const resolvedEffect =
@@ -207,6 +208,7 @@ export function parseEventCastBeats(
         rootClassId,
         partSlot,
         rare,
+        ultra,
         effectType: resolvedEffect.effectType,
         effectKind: resolvedEffect.effectKind,
       });
@@ -224,6 +226,7 @@ export function parseEventCastBeats(
         ...(matchedCard && !matchedCard.hidden && { effects: soundEffects(matchedCard.effects) }),
         skillName,
         rare,
+        ...(ultra ? { ultra: true } : {}),
         ex: event.ex,
         shake: recipe.shake,
         impactMs: Math.round(recipe.impactMs * VFX_PLAYBACK_PACE),

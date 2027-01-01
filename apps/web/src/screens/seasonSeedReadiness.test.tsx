@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { api } from "../../../../convex/_generated/api";
 import { buildCreatureLayers, SKILL_VISUAL_LOOKUP } from "../ui-kit";
-import { BattleScreen, type FightView } from "./BattleScreen";
+import { BattleScreen, parseEventCastBeats, type FightView } from "./BattleScreen";
 import {
   resolveBattleCreatureParts,
   resolveCollectionCreatureParts,
@@ -18,7 +18,7 @@ import { firstShown } from "./collectionView";
 import type { Starter } from "./CreatePlayerScreen";
 import { cardOf } from "./skillCardOf";
 import { SkillPage } from "./SkillPage";
-import { PvpMatch } from "./PvpMatch";
+import { PvpMatch, parsePvpCastBeats } from "./PvpMatch";
 import { partsForDraftCreature, partsForMatchCreature, resolveSkillElement } from "./pvpLooks";
 import { resolveStarterParts, resolveStarterSkillCards, SkillWords, StarterScreen } from "./StarterScreen";
 
@@ -69,6 +69,46 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
       rarity: "common",
     });
     expect(demotedVfx).toEqual({ rootClassId: "thalune", rare: false });
+
+    // Classless Season 1 ultra skills (classId="ultra" or rootClassId="ultra") resolve rare + ultra cleanly.
+    const ultraByClass = resolveSkillVfxMeta("s1-ultra-crown", "thalune", {
+      classId: "ultra",
+      rarity: "rare",
+    });
+    expect(ultraByClass).toEqual({ rootClassId: "thalune", rare: true, ultra: true });
+
+    const ultraByRoot = resolveSkillVfxMeta("s1-ultra-tail", "wanderyn", {
+      rootClassId: "ultra",
+    });
+    expect(ultraByRoot).toEqual({ rootClassId: "gravorn", rare: true, ultra: true });
+
+    // BattleScreen and PvpMatch event parsers thread ultra: true into CastBeat / PvpCastBeat for classId="ultra".
+    const ultraCard = {
+      skillId: "s1-ultra-arms",
+      name: "Mythic Arms",
+      part: "arms" as const,
+      ex: false,
+      target: "allEnemies" as const,
+      effects: [{ effect: "sweep" as const, strength: 45 }],
+      cost: 3,
+      classId: "ultra",
+      rarity: "rare",
+    };
+    const pveBeats = parseEventCastBeats(
+      [{ type: "skillUsed", byId: "p1", skillId: "s1-ultra-arms", ex: false, targetId: "w1" } as never],
+      [{ id: "p1", side: "player", classId: "emberoth", skills: [ultraCard] } as never],
+      { creature: (id: string) => id, skill: () => "Mythic Arms" },
+      () => 1,
+    );
+    expect(pveBeats[0]).toMatchObject({ skillId: "s1-ultra-arms", partSlot: "arms", rare: true, ultra: true });
+
+    const pvpBeats = parsePvpCastBeats(
+      [{ type: "skillUsed", byId: "a1", skillId: "s1-ultra-arms", ex: false, targetId: "b1" } as never],
+      [{ id: "a1", side: "A", classId: "thalune", skills: [ultraCard] } as never],
+      "A",
+      () => 1,
+    );
+    expect(pvpBeats[0]).toMatchObject({ skillId: "s1-ultra-arms", partSlot: "arms", rare: true, ultra: true });
 
     const serverBattleParts = resolveBattleCreatureParts("gravorn", [
       {
@@ -175,6 +215,14 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     // Active fights render mode="battle" cards and never show origin stories (#501, #538).
     expect(html).not.toContain("Lit only once beneath the caldera.");
     expect(html).not.toContain("\u2014");
+
+    // Rendering an active ultra CastBeat threads ultra: true through FightStage into SkillVfx.
+    const ultraBattleHtml = renderToStaticMarkup(
+      <BattleScreen view={view} onLeave={() => {}} initialActiveFx={pveBeats[0]!} />,
+    );
+    expect(ultraBattleHtml).toContain('data-vfx-recipe="ultra:arms"');
+    expect(ultraBattleHtml).toContain('data-vfx-ultra="true"');
+    expect(ultraBattleHtml).toContain("anc-vfx--ultra");
   });
 
   test("CollectionScreen strictly prefers Season 1 server skill metadata and rare art URLs", () => {

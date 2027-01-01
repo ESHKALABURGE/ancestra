@@ -297,6 +297,42 @@ describe("SkillVfx AAA canvas component (#565)", () => {
     }
   });
 
+  test("renders celestial mythic ultra styling and ultra:<part> recipe when ultra is true", () => {
+    const ultraCast = html(
+      <SkillVfx
+        rootClassId="emberoth"
+        active
+        partSlot="crown"
+        effectType="sweep"
+        skillName="Mythic Cast"
+        ultra
+        ex
+      />,
+    );
+    expect(ultraCast).toContain('<canvas class="anc-vfx-canvas"');
+    expect(ultraCast).toContain('data-vfx-recipe="ultra:crown"');
+    expect(ultraCast).toContain('data-vfx-archetype="halo-bloom"');
+    expect(ultraCast).toContain('data-vfx-class="ultra"');
+    expect(ultraCast).toContain('data-vfx-ultra="true"');
+    expect(ultraCast).toContain('data-vfx-rare="true"');
+    expect(ultraCast).toContain("anc-vfx--ultra");
+    expect(ultraCast).toContain("anc-vfx--rare");
+    expect(ultraCast).toContain("Mythic Cast");
+    expect(ultraCast).toContain('<span class="anc-vfx__banner-ex">EX</span>');
+    expect(kitCss).toContain(".anc-vfx--ultra .anc-vfx__banner");
+
+    for (const [part, expectedArchetype] of [
+      ["crown", "halo-bloom"],
+      ["arms", "twin-cross-slash"],
+      ["mantle", "wing-unfurl"],
+      ["tail", "cyclone-vortex"],
+    ] as const) {
+      const rendered = html(<SkillVfx rootClassId="gravorn" active partSlot={part} ultra />);
+      expect(rendered).toContain(`data-vfx-recipe="ultra:${part}"`);
+      expect(rendered).toContain(`data-vfx-archetype="${expectedArchetype}"`);
+    }
+  });
+
   test("hides canvas and skill banner when inactive", () => {
     const out = html(<SkillVfx rootClassId="emberoth" active={false} skillId="ember-lash" skillName="Ember Lash" />);
     expect(out).toContain('data-vfx-active="false"');

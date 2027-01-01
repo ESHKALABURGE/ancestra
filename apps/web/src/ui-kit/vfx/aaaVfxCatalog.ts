@@ -1,7 +1,8 @@
-// Lore-faithful VFX recipes for the plain attack, every common skill in content/classes/*.json (12 per class)
-// and the 24 rare body-part slots. Rare skills are keyed only as "rare:<class>:<part>": no rare skill id or
-// name is ever written here. Recipes are built from compact rows plus per-family palettes (the four common
-// families of each class follow the order of the parts in the class file: two tier-1, then one tier-2, which wears either of the last two).
+// Lore-faithful VFX recipes for the plain attack, every common skill in content/classes/*.json (12 per class),
+// the 24 rare body-part slots, and the 4 classless celestial ultra slots. Rare and ultra skills are keyed only
+// as "rare:<class>:<part>" and "ultra:<part>": no secret skill id or name is ever written here. Recipes are built
+// from compact rows plus per-family palettes (the four common families of each class follow the order of the parts
+// in the class file: two tier-1, then one tier-2, which wears either of the last two).
 import {
   BODY_PART_SLOTS,
   ROOT_CLASS_IDS,
@@ -92,6 +93,9 @@ const RARE_PAL: Readonly<Record<RootClassId, Pal>> = {
   zephyrn: ["#6E52F2", "#7FF7FF", "#FFFFFF"],
   briaroth: ["#348A36", "#E8C25A", "#FFFBE6"],
 };
+
+/** Celestial palette for the four classless ultra skills: imperial gold, cosmic sapphire-violet, starlight ivory. */
+const ULTRA_PAL: Pal = ["#F5C242", "#9A7BFF", "#FFFDF5"];
 
 const GOLD: Pal = ["#E8A93A", "#FFE9A8", "#FFFDF2"];
 const WARM_HEAL: Pal = ["#F28A4B", "#FFD27A", "#FFF8E6"];
@@ -312,6 +316,17 @@ const RARE_ROWS: Readonly<Record<RootClassId, Readonly<Record<BodyPartSlot, Body
   },
 };
 
+// ---------------------------------------------------------------------------------------------------------
+// Classless ultra skills: keyed strictly as "ultra:<part>" with celestial starburst, astral arc, starlight
+// wings, and cosmic vortex motifs (1450 ms, 220 particles, scale 1.4). Zero secret names or IDs.
+// ---------------------------------------------------------------------------------------------------------
+const ULTRA_ROWS: Readonly<Record<BodyPartSlot, Body>> = {
+  crown: ["halo-bloom", "ultra-halo", "ultra-vortex", "all-enemies", 1, "star", null, "Celestial starburst sigil descends", { dur: 1450, count: 220, scale: 1.4, shake: "heavy" }],
+  arms: ["twin-cross-slash", "ultra-slash", "ultra-halo", "all-enemies", 2, "star", null, "Prismatic astral twin arcs cleave", { dur: 1450, count: 220, scale: 1.4, shake: "heavy" }],
+  mantle: ["wing-unfurl", "ultra-wings", "ultra-halo", "all-allies", 1, "feather", "shield", "Pearlescent starlight wings unfurl in ward", { dur: 1450, count: 220, scale: 1.4, shake: "light" }],
+  tail: ["cyclone-vortex", "ultra-vortex", "ultra-halo", "all-enemies", 1, "rune", null, "Cosmic golden-violet galaxy vortex sweeps", { dur: 1450, count: 220, scale: 1.4, shake: "heavy" }],
+};
+
 /** Crisp kinetic golden cross-slash with a shockwave and sparks. */
 export const PLAIN_ATTACK_VFX: VfxRecipe = build(
   ["plain-attack", "twin-cross-slash", "gravorn-quake", null, "single-enemy", 1, "spark", null, "Kinetic golden cross-slash", { dur: 1080, impact: 420, shake: "light", count: 96, pal: GOLD }],
@@ -327,6 +342,7 @@ interface RecipeHome {
 
 const common: Record<string, VfxRecipe> = {};
 const rareRecipes: Record<string, VfxRecipe> = {};
+const ultraRecipes: Record<string, VfxRecipe> = {};
 const homes = new Map<string, RecipeHome>();
 const byClass = new Map<RootClassId, VfxRecipe[]>();
 
@@ -348,10 +364,17 @@ for (const classId of ROOT_CLASS_IDS) {
   byClass.set(classId, list);
 }
 
+for (const part of BODY_PART_SLOTS) {
+  const key = `ultra:${part}`;
+  ultraRecipes[key] = { ...build([key, ...ULTRA_ROWS[part]] as Row, ULTRA_PAL, part, 3), ultra: true };
+}
+
 /** Every common skill recipe, keyed by its skill id (72 entries). */
 export const AAA_COMMON_VFX: Readonly<Record<string, VfxRecipe>> = common;
 /** The 24 rare ultimates, keyed strictly as "rare:<class>:<part>". */
 export const AAA_RARE_VFX: Readonly<Record<string, VfxRecipe>> = rareRecipes;
+/** The 4 classless mythic ultra recipes, keyed strictly as "ultra:<part>". */
+export const AAA_ULTRA_VFX: Readonly<Record<string, VfxRecipe>> = ultraRecipes;
 
 /** Class and part a catalog recipe belongs to (undefined for the plain attack and generic fallbacks). */
 export const aaaRecipeHome = (recipeId: string): RecipeHome | undefined => homes.get(recipeId);
@@ -401,7 +424,7 @@ function bestFit(pool: readonly VfxRecipe[], part: BodyPartSlot | undefined, key
   let bestScore = -1;
   for (const r of pool) {
     const enemyMode = r.targetMode === "single-enemy" || r.targetMode === "all-enemies";
-    let s = part && homes.get(r.id)?.part === part ? 5 : 0;
+    let s = part && (homes.get(r.id)?.part ?? r.originPart) === part ? 5 : 0;
     s += ENEMY_EFFECTS.has(key) === enemyMode ? 3 : 0;
     if (key === "sweep" && r.targetMode === "all-enemies") s += 2;
     if (key === "flurry" && r.hitCount >= 3) s += 2;
@@ -419,10 +442,10 @@ const clean = (v?: string | null) => (typeof v === "string" ? v.trim().toLowerCa
 const tokensOf = (v: string) => v.split(/[^a-z0-9]+/).filter(Boolean);
 
 /**
- * Resolves the VFX recipe for a cast. Order: plain attack, exact common skill (by id or art key), rare slot
- * (rare flag + class + part, from the caller or the existing visual lookup), best common fit for the class and
- * part, then a classless effect fallback. Works for practice-world ids and for sealed Season 1 casts that only
- * carry a class, part, rare flag or effect.
+ * Resolves the VFX recipe for a cast. Order: plain attack, classless ultra slot (ultra flag or rootClassId "ultra"
+ * + part), exact common skill (by id or art key), rare slot (rare flag + class + part, from the caller or the
+ * existing visual lookup), best common fit for the class and part, then a classless effect fallback. Works for
+ * practice-world ids and for sealed Season 1 casts that only carry a class, part, rare/ultra flag or effect.
  */
 export function resolveAaaSkillVfx(input: ResolveAaaSkillVfxInput): VfxRecipe {
   const skillId = clean(input.skillId);
@@ -431,20 +454,34 @@ export function resolveAaaSkillVfx(input: ResolveAaaSkillVfxInput): VfxRecipe {
   // "/assets/creatures/emberoth/arms/fiery-fists-left.png" -> "fiery-fists"
   const artBase = (artKey.split("/").pop() ?? "").replace(/\.(png|webp|jpe?g|svg)$/, "").replace(/-(left|right|back)$/, "");
   if (skillId === "plain-attack" || artBase === "plain-attack") return PLAIN_ATTACK_VFX;
-  const direct = common[skillId] ?? common[artBase];
-  if (direct) return direct;
 
-  const known = (skillId && lookupSkillVisual(skillId)) || (artBase && lookupSkillVisual(artBase)) || undefined;
   const classRaw = clean(input.rootClassId);
   const partRaw = clean(input.partSlot);
-  const classId: RootClassId | undefined = isRootClassId(classRaw)
-    ? classRaw
-    : (known?.classId ?? (artTokens.find((t) => isRootClassId(t)) as RootClassId | undefined));
+  const known = (skillId && lookupSkillVisual(skillId)) || (artBase && lookupSkillVisual(artBase)) || undefined;
   const part = ((BODY_PART_SLOTS as readonly string[]).includes(partRaw) ? partRaw : (known?.part ?? artTokens.find((t) => (BODY_PART_SLOTS as readonly string[]).includes(t)))) as
     | BodyPartSlot
     | undefined;
-  const rare = Boolean(input.rare ?? known?.rare);
   const key = effectKey(input.effectType, input.effectKind);
+
+  if (Boolean(input.ultra) || classRaw === "ultra") {
+    const base = (part ? ultraRecipes[`ultra:${part}`] : undefined) ?? bestFit(Object.values(ultraRecipes), undefined, key) ?? ultraRecipes["ultra:crown"]!;
+    if (input.effectType) {
+      const targetMode: VfxTargetMode = ENEMY_EFFECTS.has(key) ? "all-enemies" : "all-allies";
+      const statusAccent = ACCENT_FOR[key] ?? base.statusAccent;
+      if (targetMode !== base.targetMode || statusAccent !== base.statusAccent) {
+        return { ...base, targetMode, statusAccent };
+      }
+    }
+    return base;
+  }
+
+  const direct = common[skillId] ?? common[artBase];
+  if (direct) return direct;
+
+  const classId: RootClassId | undefined = isRootClassId(classRaw)
+    ? classRaw
+    : (known?.classId ?? (artTokens.find((t) => isRootClassId(t)) as RootClassId | undefined));
+  const rare = Boolean(input.rare ?? known?.rare);
 
   if (rare && classId) {
     const slot = part ? rareRecipes[`rare:${classId}:${part}`] : undefined;

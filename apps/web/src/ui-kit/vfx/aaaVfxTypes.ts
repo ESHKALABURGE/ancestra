@@ -2,7 +2,7 @@
 // Pure data shapes only: no game rules, no DOM. Painted sprites live in apps/web/public/assets/vfx/.
 import type { BodyPartSlot, RootClassId } from "../creatureRegistry";
 
-/** The 24 painted 320x320 RGBA FX sprites, four per root class. */
+/** The 28 painted 320x320 RGBA FX sprites: four per root class plus four celestial ultra motifs. */
 export const VFX_SPRITE_IDS = [
   "emberoth-slash",
   "emberoth-wings",
@@ -28,6 +28,10 @@ export const VFX_SPRITE_IDS = [
   "briaroth-bloom",
   "briaroth-roots",
   "briaroth-ward",
+  "ultra-halo",
+  "ultra-slash",
+  "ultra-wings",
+  "ultra-vortex",
 ] as const;
 
 export type VfxSpriteId = (typeof VFX_SPRITE_IDS)[number];
@@ -101,7 +105,7 @@ export type VfxStatusAccent =
 export type VfxTrailStyle = "ribbon" | "sparks" | "smoke" | "droplets" | "leaves" | "feathers" | "shards" | "none";
 
 export interface VfxRecipe {
-  /** Catalog key: a common skill id, "plain-attack", "rare:<class>:<part>" or "generic:<effect>". */
+  /** Catalog key: a common skill id, "plain-attack", "rare:<class>:<part>", "ultra:<part>" or "generic:<effect>". */
   readonly id: string;
   readonly spritePrimary: VfxSpriteId;
   readonly spriteSecondary?: VfxSpriteId;
@@ -123,11 +127,12 @@ export interface VfxRecipe {
   /** Beam thickness in CSS px at scale 1 (volumetric-beam only). */
   readonly beamWidth?: number;
   readonly trailStyle?: VfxTrailStyle;
-  /** Overall size multiplier; rare ultimates use 1.32. */
+  /** Overall size multiplier; rare ultimates use 1.32 and ultra skills use 1.4. */
   readonly scale?: number;
   /** Body part the cast leaves from (crown beams leave the head, tail lashes leave the tail). */
   readonly originPart?: BodyPartSlot;
   readonly rare?: boolean;
+  readonly ultra?: boolean;
   /** Short plain description of the motif, for QA tooling and tests. */
   readonly motifLabel: string;
 }
@@ -146,6 +151,7 @@ export interface ResolveAaaSkillVfxInput {
   readonly rootClassId?: RootClassId | string | null;
   readonly partSlot?: BodyPartSlot | string | null;
   readonly rare?: boolean | null;
+  readonly ultra?: boolean | null;
   readonly effectType?: string | null;
   readonly effectKind?: string | null;
 }

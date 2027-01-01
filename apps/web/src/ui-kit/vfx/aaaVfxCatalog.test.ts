@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { BODY_PART_SLOTS, ROOT_CLASS_IDS, type BodyPartSlot, type RootClassId } from "../creatureRegistry";
 import { BATTLE_EFFECT_TYPES } from "../SkillVfx";
-import { AAA_COMMON_VFX, AAA_RARE_VFX, PLAIN_ATTACK_VFX, resolveAaaSkillVfx } from "./aaaVfxCatalog";
+import { AAA_COMMON_VFX, AAA_RARE_VFX, AAA_ULTRA_VFX, PLAIN_ATTACK_VFX, resolveAaaSkillVfx } from "./aaaVfxCatalog";
 import { VFX_DURATION_RANGE, VFX_PARTICLE_RANGE, VFX_SPRITE_IDS } from "./aaaVfxTypes";
 
 interface ClassSkillJson {
@@ -87,6 +87,57 @@ describe("AAA 96-skill battle VFX catalog (#565)", () => {
     }
   });
 
+  test("covers all 4 classless ultra slots (ultra:<part>) and resolves without any secret skillId", () => {
+    expect(Object.keys(AAA_ULTRA_VFX)).toHaveLength(4);
+    const expectedByPart = {
+      crown: { archetype: "halo-bloom", spritePrimary: "ultra-halo" },
+      arms: { archetype: "twin-cross-slash", spritePrimary: "ultra-slash" },
+      mantle: { archetype: "wing-unfurl", spritePrimary: "ultra-wings" },
+      tail: { archetype: "cyclone-vortex", spritePrimary: "ultra-vortex" },
+    } as const;
+
+    for (const part of BODY_PART_SLOTS) {
+      const key = `ultra:${part}`;
+      const entry = AAA_ULTRA_VFX[key];
+      expect(entry, `Missing AAA_ULTRA_VFX entry for ${key}`).toBeDefined();
+      expect(entry.id).toBe(key);
+      expect(entry.rare).toBe(true);
+      expect(entry.ultra).toBe(true);
+      expect(entry.originPart).toBe(part);
+      expect(entry.durationMs).toBe(1450);
+      expect(entry.particleCount).toBe(220);
+      expect(entry.scale).toBe(1.4);
+      expect(entry.archetype).toBe(expectedByPart[part].archetype);
+      expect(entry.spritePrimary).toBe(expectedByPart[part].spritePrimary);
+      expect([entry.primaryColor, entry.secondaryColor, entry.coreColor]).toEqual(["#F5C242", "#9A7BFF", "#FFFDF5"]);
+
+      const byClass = resolveAaaSkillVfx({ rootClassId: "ultra", partSlot: part });
+      expect(byClass.id).toBe(key);
+      expect(byClass.ultra).toBe(true);
+      expect(byClass.rare).toBe(true);
+
+      const byFlag = resolveAaaSkillVfx({ ultra: true, rootClassId: "emberoth", partSlot: part });
+      expect(byFlag.id).toBe(key);
+      expect(byFlag.ultra).toBe(true);
+    }
+
+    // Missing partSlot still resolves cleanly via bestFit among the four ultra recipes.
+    const fallbackShield = resolveAaaSkillVfx({ rootClassId: "ultra", effectType: "shield" });
+    expect(fallbackShield.id).toBe("ultra:mantle");
+    expect(fallbackShield.targetMode).toBe("all-allies");
+    expect(fallbackShield.statusAccent).toBe("shield");
+
+    // Adapts target side and status accent to the cast's actual effect when provided.
+    const ultraHeal = resolveAaaSkillVfx({ ultra: true, partSlot: "crown", effectType: "heal" });
+    expect(ultraHeal.id).toBe("ultra:crown");
+    expect(ultraHeal.targetMode).toBe("all-allies");
+    expect(ultraHeal.statusAccent).toBe("heal");
+
+    const ultraStrikeMantle = resolveAaaSkillVfx({ ultra: true, partSlot: "mantle", effectType: "strike" });
+    expect(ultraStrikeMantle.id).toBe("ultra:mantle");
+    expect(ultraStrikeMantle.targetMode).toBe("all-enemies");
+  });
+
   test("contains ZERO rare skill IDs or rare skill names anywhere inside apps/web/src/ui-kit/vfx/", () => {
     const classFiles = loadAllClassFiles();
     const rareSkills = classFiles.flatMap((cls) => cls.skills.filter((s) => s.rare));
@@ -111,17 +162,22 @@ describe("AAA 96-skill battle VFX catalog (#565)", () => {
     }
   });
 
-  test("all 24 referenced painted FX PNGs exist on disk under apps/web/public/assets/vfx/ and stay under 5 MB", () => {
-    expect(VFX_SPRITE_IDS).toHaveLength(24);
+  test("all 28 referenced painted FX PNGs exist on disk under apps/web/public/assets/vfx/ and stay under 5 MB", () => {
+    expect(VFX_SPRITE_IDS).toHaveLength(28);
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
     const referencedIds = new Set<string>(VFX_SPRITE_IDS);
-    for (const recipe of [PLAIN_ATTACK_VFX, ...Object.values(AAA_COMMON_VFX), ...Object.values(AAA_RARE_VFX)]) {
+    for (const recipe of [
+      PLAIN_ATTACK_VFX,
+      ...Object.values(AAA_COMMON_VFX),
+      ...Object.values(AAA_RARE_VFX),
+      ...Object.values(AAA_ULTRA_VFX),
+    ]) {
       referencedIds.add(recipe.spritePrimary);
       if (recipe.spriteSecondary) referencedIds.add(recipe.spriteSecondary);
     }
 
-    expect(referencedIds.size).toBe(24);
+    expect(referencedIds.size).toBe(28);
 
     for (const spriteId of referencedIds) {
       const filePath = path.join(VFX_ASSETS_DIR, `${spriteId}.png`);

@@ -24,7 +24,7 @@ import { resolveSkillVfxMeta } from "./battleScreenStyles";
 import type { ManaGain, Playable, Ticks } from "./fightPlayback";
 
 /** What the sound of a move needs of it. */
-export type SoundingBeat = Pick<CastBeat, "key" | "skillId" | "artKey" | "partSlot" | "attackerId" | "targetIds" | "rootClassId" | "effectType" | "effectKind" | "rare" | "ex" | "popups"> & {
+export type SoundingBeat = Pick<CastBeat, "key" | "skillId" | "artKey" | "partSlot" | "attackerId" | "targetIds" | "rootClassId" | "effectType" | "effectKind" | "rare" | "ultra" | "ex" | "popups"> & {
   /** Everything the skill does, when its card can be read. */
   effects?: readonly SoundEffect[];
 };
@@ -60,16 +60,17 @@ export function moveOfBeat(beat: Omit<SoundingBeat, "key" | "targetIds" | "popup
     part: beat.partSlot ?? null,
     effects: beat.effects?.length ? beat.effects : soundEffects([{ effect: beat.effectType, kind: beat.effectKind }]),
     rare: beat.rare,
+    ...(beat.ultra ? { ultra: true } : {}),
     ex: beat.ex,
   };
 }
 
 /** The sound of a skill on a creature's card, the same one its move will have. Null for a card that cannot be read. */
-function moveOfCard(card: object, creatureClass: string): Move | null {
+export function moveOfCard(card: object, creatureClass: string): Move | null {
   if (isUndiscoveredSkillCard(card as { hidden?: boolean }) || !("skillId" in card) || !("effects" in card)) return null;
   const { skillId, part = null, ex = false, effects } = card as { skillId: string; part?: SoundPart | null; ex?: boolean; effects: Parameters<typeof soundEffects>[0] };
-  const { rootClassId, rare } = resolveSkillVfxMeta(skillId, creatureClass, card as ServerSkillMetadata);
-  return moveOfBeat({ skillId, partSlot: part, rootClassId, rare, ex, effects: soundEffects(effects), effectType: "strike" }, undefined);
+  const { rootClassId, rare, ultra } = resolveSkillVfxMeta(skillId, creatureClass, card as ServerSkillMetadata);
+  return moveOfBeat({ skillId, partSlot: part, rootClassId, rare, ...(ultra ? { ultra: true } : {}), ex, effects: soundEffects(effects), effectType: "strike" }, undefined);
 }
 
 /** How often a move really hits one creature. */
@@ -77,7 +78,7 @@ const hitsOf = (popups: SoundingBeat["popups"]) => Math.max(1, ...Object.values(
 
 /** When the hits of a move land, on the same clock as the picture. */
 export const hitTimesOf = (beat: Omit<SoundingBeat, "key" | "targetIds" | "attackerId">): number[] =>
-  vfxHitTimes(resolveAaaSkillVfx({ skillId: beat.skillId, artKey: beat.artKey, rootClassId: beat.rootClassId, partSlot: beat.partSlot, rare: beat.rare, effectType: beat.effectType, effectKind: beat.effectKind }), hitsOf(beat.popups));
+  vfxHitTimes(resolveAaaSkillVfx({ skillId: beat.skillId, artKey: beat.artKey, rootClassId: beat.rootClassId, partSlot: beat.partSlot, rare: beat.rare, ultra: beat.ultra, effectType: beat.effectType, effectKind: beat.effectKind }), hitsOf(beat.popups));
 
 /** Milliseconds between two creatures that the same move strikes: as the picture has it. */
 const NEXT_TARGET = 74;

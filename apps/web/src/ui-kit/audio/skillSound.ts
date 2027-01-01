@@ -1,7 +1,7 @@
 // A sound for every skill, made of what the skill is (#567): its class says what it is made of, the body part how it
 // moves, and its effects what stays behind. Small differences come from its id, so each one is its own and always the
 // same. No skill is named here: a new one sounds right the day it exists.
-import { air, clip, creak, dice, finish, grains, pluck, ring, room, seedOf, SYNTH_RATE, tone, type Clip, type Dice } from "./synth";
+import { air, clip, creak, dice, finish, grains, peak, pluck, ring, room, seedOf, SYNTH_RATE, tone, type Clip, type Dice } from "./synth";
 import type { AudioClassId } from "./types";
 
 export type SoundPart = "crown" | "arms" | "mantle" | "tail";
@@ -34,6 +34,7 @@ export interface SkillSoundOf {
   part: SoundPart | null;
   effects: readonly SoundEffect[];
   rare?: boolean;
+  ultra?: boolean;
   ex?: boolean;
 }
 /** The three pieces of a skill's sound. They are played apart, so that the hit lands with the picture and can be repeated. */
@@ -59,6 +60,9 @@ export const NOTES: Readonly<Record<AudioClassId, readonly number[]>> = {
   briaroth: [196, 220, 246.94, 293.66, 329.63, 392],
   wanderyn: [261.63, 293.66, 329.63, 392, 440, 523.25],
 };
+
+/** Celestial harmonic scale for the four classless ultra skills (D major ninth voicing, harmonizes with every class). */
+export const ULTRA_NOTES: readonly number[] = [293.66, 369.99, 440, 554.37, 587.33, 739.99, 880];
 
 /** What is different from one skill to the next of the same class and part. */
 interface Own {
@@ -144,6 +148,101 @@ function windupOf(classId: AudioClassId, part: SoundPart | null, own: Own): Clip
   if (classId === "briaroth") creak(into, roll, { at: end * 0.15, dur: end * 0.8, gain: 0.3, rate: [roll.in(24, 40), roll.in(60, 110)], hz: 260 * bright });
   if (classId === "wanderyn") ring(into, { at: end * 0.45, hz: first * 2, gain: 0.1, of: "wood" });
   return finish(into, LEVELS.windup * (0.9 + 0.2 * long), LEVELS.most);
+}
+
+/** Celestial windup for classless ultra casts: ethereal breath swell, crystal shimmer, and part-specific motion. */
+function ultraWindupOf(part: SoundPart | null, own: Own): Clip {
+  const { roll, first, second, bright } = own;
+  const moves = part ?? "crown";
+  const end = WINDUPS[moves] * roll.in(0.92, 1.06);
+  const into = clip(end + 0.04);
+  const airHz = 820 * bright;
+
+  if (moves === "crown") {
+    // Ascending celestial choir harmonics gathering overhead with starlight sparkle.
+    air(into, roll, { at: 0, dur: end + 0.03, gain: 0.26, rise: end * 0.85, fall: 7, q: 1.5, hz: [airHz * 0.65, airHz * 2.1], flutter: [roll.in(8, 13), 0.35] });
+    tone(into, { at: end * 0.06, dur: end * 0.94, gain: 0.22, rise: end * 0.72, fall: 4, hz: first * 0.75, to: first * 1.5, shape: "round", tremble: [6, 0.008] });
+    tone(into, { at: end * 0.14, dur: end * 0.86, gain: 0.16, rise: end * 0.65, fall: 4, hz: first * 1.125, to: first * 2.25, shape: "sine" });
+    ring(into, { at: end * 0.28, hz: second * 2, gain: 0.14, of: "glass", long: 0.5, rise: 0.015 });
+  } else if (moves === "arms") {
+    // Crisp prismatic astral draw: rapid upward crystalline edge and paired glass glint.
+    const dur = end * roll.in(0.8, 0.98);
+    air(into, roll, { at: end - dur, dur: dur + 0.03, gain: 0.42, rise: dur * 0.8, fall: 9, q: 2.0, hz: [airHz * 0.75, airHz * 1.5, airHz * 3.1] });
+    ring(into, { at: end * 0.22, hz: first * 2, gain: 0.16, of: "glass", long: 0.42, rise: 0.005 });
+    ring(into, { at: end * 0.55, hz: second * 2.5, gain: 0.18, of: "glass", long: 0.4, rise: 0.004 });
+  } else if (moves === "mantle") {
+    // Pearlescent wing unfurl: three warm rising silk swells and a soft bronze halo.
+    for (let n = 0; n < 3; n += 1) {
+      const at = (end / 3) * n * 0.88;
+      air(into, roll, { at, dur: (end / 3) * 1.3, gain: 0.22 + 0.1 * n, rise: (end / 3) * 0.55, fall: 5, q: 0.9, kind: "low", hz: [airHz * 0.7, airHz * 1.6, airHz * 0.9] });
+    }
+    ring(into, { at: end * 0.16, hz: first, gain: 0.18, of: "bronze", long: 0.45, rise: 0.02 });
+    tone(into, { at: end * 0.2, dur: end * 0.8, gain: 0.14, rise: end * 0.55, fall: 4, hz: second, shape: "round", tremble: [5.5, 0.007] });
+  } else {
+    // Cosmic galaxy vortex intake: orbital spiral air sweep and chiming harmonic swirl.
+    air(into, roll, { at: 0, dur: end * 0.46, gain: 0.22, rise: end * 0.22, fall: 3, q: 1.6, hz: [airHz * 1.5, airHz * 0.65] });
+    air(into, roll, { at: end * 0.36, dur: end * 0.64 + 0.03, gain: 0.44, rise: end * 0.52, fall: 8, q: 2.2, hz: [airHz * 0.6, airHz * 1.3, airHz * 2.9], flutter: [roll.in(11, 16), 0.4] });
+    tone(into, { at: end * 0.12, dur: end * 0.86, gain: 0.16, rise: end * 0.6, fall: 4, hz: first, to: second * 1.5, bell: [2.0, 0.8] });
+  }
+
+  grains(into, roll, { at: end * 0.15, dur: end * 0.8, count: 6, gain: 0.16, hz: [1800, 4200], of: "spark", lean: 0.65 });
+  return finish(room(into, 0.24, 0.09), LEVELS.windup * 1.12, LEVELS.most);
+}
+
+/** Mythic hit synthesis for classless ultra skills: golden bell resonance, cosmic chord, and part-distinct signature. */
+function ultraHit(into: Clip, part: SoundPart | null, own: Own, blow: boolean, hurts: boolean): void {
+  const { roll, first, second, third, long, bright, thick, beats, figure: which } = own;
+  const moves = part ?? "crown";
+  const strike = blow || hurts;
+
+  // Part-specific celestial sonic signature so crown, arms, mantle, and tail each own a distinct acoustic register.
+  if (moves === "crown") {
+    // Descending imperial starburst: radiant high crystal cascade, open cathedral halo, bright starlight shimmer.
+    tone(into, { dur: 0.56, gain: 0.28, rise: 0.014, fall: 3.4, hz: 293.66, shape: "round" });
+    tone(into, { at: 0.015, dur: 0.54 * long, gain: 0.24, rise: 0.02, fall: 3.0, hz: 587.33, shape: "round", tremble: [5.8, 0.007] });
+    const chord = [first * 2, second * 2, third * 2].sort((a, b) => a - b);
+    chord.forEach((hz, n) => {
+      ring(into, { at: 0.01 + n * 0.055, hz, gain: 0.34 - n * 0.03, of: "glass", long: 0.92, rise: 0.003 });
+      tone(into, { at: 0.01 + n * 0.055, dur: 0.44, gain: 0.16, rise: 0.014, fall: 3.4, hz: hz * 0.5, shape: "sine" });
+    });
+    ring(into, { at: 0.02, hz: first, gain: 0.26, of: "bronze", long: 0.85 * long, rise: 0.005 });
+    air(into, roll, { at: 0.008, dur: 0.42, gain: 0.28, rise: 0.025, fall: 4.0, q: 1.2, hz: [1400 * bright, 3400 * bright, 1800] });
+    grains(into, roll, { at: 0.03, dur: 0.58, count: Math.round(14 * thick), gain: 0.26, hz: [2400, 4800], of: "spark", lean: 1.05 });
+  } else if (moves === "arms") {
+    // Twin prismatic astral cleave: two rapid razor-crisp crystal slashes, punchy impact, and glass shards.
+    for (const [at, mul] of [[0, 1], [0.088, 1.28]] as const) {
+      air(into, roll, { at, dur: 0.068, gain: 0.72, rise: 0.001, fall: 5.8, q: 1.4, hz: [3100 * bright * mul, 920 * bright] });
+      ring(into, { at: at + 0.005, hz: first * 2 * mul, gain: 0.32, of: "glass", long: 0.5, rise: 0.0018 });
+      tone(into, { at, dur: 0.13, gain: 0.52, rise: 0.002, fall: 6.4, hz: 260 * mul, to: 88, by: 0.52, shape: "round" });
+    }
+    ring(into, { at: 0.02, hz: second, gain: 0.22, of: "bronze", long: 0.65 * long, rise: 0.002 });
+    grains(into, roll, { at: 0.025, dur: 0.36, count: Math.round(12 * thick), gain: 0.3, hz: [2200, 4900], of: "spark", lean: 1.6 });
+  } else if (moves === "mantle") {
+    // Pearlescent starlight wings and ward: deep warm cathedral bronze sanctuary chord and billowing silk swell.
+    tone(into, { dur: 0.72, gain: 0.38, rise: 0.032, fall: 2.8, hz: 146.83, shape: "round" });
+    tone(into, { at: 0.02, dur: 0.68, gain: 0.28, rise: 0.04, fall: 2.8, hz: 220, shape: "round", tremble: [4.6, 0.007] });
+    ring(into, { at: 0.012, hz: 293.66, gain: 0.44, of: "bronze", long: 1.12, rise: 0.016 });
+    ring(into, { at: 0.085, hz: 440, gain: 0.36, of: "bronze", long: 1.04, rise: 0.018 });
+    ring(into, { at: 0.16, hz: 554.37, gain: 0.28, of: "glass", long: 0.96, rise: 0.014 });
+    air(into, roll, { at: 0.015, dur: 0.58, gain: 0.38, rise: 0.1, fall: 3.0, q: 0.8, kind: "low", hz: [520 * bright, 1280 * bright, 420], flutter: [roll.in(8, 12), 0.45] });
+  } else {
+    // Cosmic galaxy vortex: deep sub-cosmic gravity drop, swirling narrow-Q orbital wind, and orbiting FM bell spiral.
+    tone(into, { dur: 0.68, gain: strike ? 0.56 : 0.42, rise: strike ? 0.005 : 0.022, fall: 3.2, hz: 123.47, to: 65.41, by: 0.75, shape: "round" });
+    air(into, roll, { at: 0, dur: 0.64, gain: 0.58, rise: 0.02, fall: 3.0, q: 3.4, hz: [1850 * bright, 520 * bright, 1600 * bright], flutter: [roll.in(15, 22), 0.62] });
+    tone(into, { at: 0.012, dur: 0.58, gain: 0.42, rise: 0.008, fall: 3.1, hz: first * 1.1, to: second * 0.55, bell: [2.76, 2.3] });
+    tone(into, { at: 0.12, dur: 0.52, gain: 0.32, rise: 0.016, fall: 3.0, hz: second * 0.75, to: third * 1.25, bell: [1.62, 1.7] });
+    grains(into, roll, { at: 0.04, dur: 0.54, count: Math.round(10 * thick), gain: 0.2, hz: [1100, 3200], of: "spark", lean: 1.2 });
+  }
+
+  // Deterministic per-skill melodic motif in crystalline overtones so distinct seeds never sound identical.
+  const [soon, late] = beats;
+  const motif = (at: number, hz: number, loud = 1) => ring(into, { at, hz: hz < 500 ? hz * 2 : hz, gain: 0.15 * loud, of: "glass", long: 0.6, rise: 0.004 });
+  if (which === 0) motif(late + 0.04, third);
+  if (which === 1) (motif(0.02, third, 0.9), motif(soon + 0.04, third * 1.5, 0.85));
+  if (which === 2) [0, 1, 2].forEach((n) => motif(late * 0.65 * (n + 1), first * 1.5, 0.95 - n * 0.25));
+  if (which === 3) [first, second, third].sort((a, b) => a - b).forEach((hz, n) => motif(soon * (n + 0.5), hz * 1.5, 0.85));
+  if (which === 4) [first, second, third].sort((a, b) => b - a).forEach((hz, n) => motif(soon * (n + 0.5), hz * 1.5, 0.85));
+  if (which === 5) (motif(0.02, second, 1.05), motif(late + 0.05, third * 1.25, 0.9));
 }
 
 /* ---------- what a class is made of: the hit ---------- */
@@ -355,50 +454,69 @@ function shimmer({ roll }: Own, high: readonly number[], rare: boolean): Clip {
 }
 
 /** Everything a skill sounds like. The same skill always gives the same three pieces. */
-export function skillSound({ seed, classId, part, effects, rare = false, ex = false }: SkillSoundOf): SkillSound {
+export function skillSound({ seed, classId, part, effects, rare = false, ultra = false, ex = false }: SkillSoundOf): SkillSound {
   const number = typeof seed === "number" ? seed : seedOf(seed);
-  const own = ownOf(number, NOTES[classId]);
-  const high = chimes(NOTES[classId]);
-  const big = rare ? 1.35 : 1;
+  const notes = ultra ? ULTRA_NOTES : NOTES[classId];
+  const own = ownOf(number, notes);
+  const high = chimes(notes);
+  const isRare = rare || ultra;
+  const big = isRare ? 1.35 : 1;
   const hurts = effects.length === 0 || effects.some((effect) => HURTS.has(effect));
   const blow = effects.length === 0 || effects.some((effect) => BLOWS.has(effect));
-  const windup = windupOf(classId, part, own);
+  const windup = ultra ? ultraWindupOf(part, own) : windupOf(classId, part, own);
 
-  let hit = clip(0.75 * big);
-  MATTER[classId](hit, own, blow || hurts, big);
-  touch(hit, part, own, blow);
-  figure(hit, classId, own, blow || hurts);
-  // A blow on everybody is wider, one of many is short.
-  if (effects.includes("sweep")) air(hit, own.roll, { at: 0.02, dur: 0.36, gain: 0.3, rise: 0.05, fall: 4, q: 0.8, hz: [1300, 700, 350] });
-  if (effects.includes("flurry")) for (let i = 0; i < hit.length; i += 1) hit[i]! *= Math.exp((-7 * i) / hit.length);
-  if (rare) {
-    // Grander: its class once more, lower and slower, a chord of its notes, and a wide place around it.
-    const deep = NOTES[classId][0]!;
-    tone(hit, { dur: 0.55, gain: 0.22, rise: 0.01, fall: 4, hz: deep > 200 ? deep / 2 : deep, to: (deep > 200 ? deep / 2 : deep) * 0.7, shape: "round" });
-    MATTER[classId](hit, { ...own, bright: own.bright * 0.7, long: own.long * 1.5, first: own.third }, false, big);
-    [0, 2, 4].forEach((note, n) => NOTE[classId](hit, own.roll, 0.06 + n * 0.07, NOTES[classId][note]!, 0.26));
-    hit = room(hit, 0.42, 0.55);
-  } else hit = room(hit, 0.16, 0.2);
-  finish(hit, rare ? LEVELS.rareHit : blow || hurts ? LEVELS.hit : LEVELS.soft, LEVELS.most);
+  let hit = clip(ultra ? 0.94 : 0.75 * big);
+  if (ultra) {
+    ultraHit(hit, part, own, blow, hurts);
+    if (effects.includes("sweep")) air(hit, own.roll, { at: 0.02, dur: 0.4, gain: 0.28, rise: 0.05, fall: 3.8, q: 0.85, hz: [1700, 900, 460] });
+    if (effects.includes("flurry")) for (let i = 0; i < hit.length; i += 1) hit[i]! *= Math.exp((-4.5 * i) / hit.length);
+    hit = room(hit, 0.48, 0.56);
+    finish(hit, LEVELS.rareHit, LEVELS.most);
+  } else {
+    MATTER[classId](hit, own, blow || hurts, big);
+    touch(hit, part, own, blow);
+    figure(hit, classId, own, blow || hurts);
+    // A blow on everybody is wider, one of many is short.
+    if (effects.includes("sweep")) air(hit, own.roll, { at: 0.02, dur: 0.36, gain: 0.3, rise: 0.05, fall: 4, q: 0.8, hz: [1300, 700, 350] });
+    if (effects.includes("flurry")) for (let i = 0; i < hit.length; i += 1) hit[i]! *= Math.exp((-7 * i) / hit.length);
+    if (rare) {
+      // Grander: its class once more, lower and slower, a chord of its notes, and a wide place around it.
+      const deep = NOTES[classId][0]!;
+      tone(hit, { dur: 0.55, gain: 0.22, rise: 0.01, fall: 4, hz: deep > 200 ? deep / 2 : deep, to: (deep > 200 ? deep / 2 : deep) * 0.7, shape: "round" });
+      MATTER[classId](hit, { ...own, bright: own.bright * 0.7, long: own.long * 1.5, first: own.third }, false, big);
+      [0, 2, 4].forEach((note, n) => NOTE[classId](hit, own.roll, 0.06 + n * 0.07, NOTES[classId][note]!, 0.26));
+      hit = room(hit, 0.42, 0.55);
+    } else hit = room(hit, 0.16, 0.2);
+    finish(hit, rare ? LEVELS.rareHit : blow || hurts ? LEVELS.hit : LEVELS.soft, LEVELS.most);
+  }
 
   const traces = effects.filter((effect) => TRACES[effect]).slice(0, 3);
-  let tail = clip(traces.length > 0 ? 1.05 + 0.12 * Math.max(0, traces.length - 1) : 0.02);
+  let tail = clip(traces.length > 0 ? 1.05 + 0.12 * Math.max(0, traces.length - 1) : ultra ? 0.78 : 0.02);
   traces.forEach((effect, n) => TRACES[effect]!(tail, n * 0.12, own, high));
-  if (traces.length > 0) {
+  if (ultra) {
+    // Lingering celestial starlight resonance so ultra casts fade with unmistakable grandeur.
+    ring(tail, { at: 0.04, hz: high[4]! * 2, gain: 0.14, of: "glass", long: 0.72, rise: 0.012 });
+    grains(tail, own.roll, { at: 0.08, dur: 0.52, count: 6, gain: 0.11, hz: [2100, 4400], of: "spark", lean: 1.1 });
+    tail = room(tail, 0.44, 0.46);
+    finish(tail, traces.length > 0 ? (blow ? LEVELS.tail : LEVELS.tail * 1.2) : LEVELS.small * 1.15, LEVELS.most);
+  } else if (traces.length > 0) {
     tail = room(tail, rare ? 0.4 : 0.22, rare ? 0.5 : 0.28);
     // Under a blow it stays behind it. In a skill that only helps it is what is heard.
     finish(tail, blow ? LEVELS.tail : LEVELS.tail * 1.2, LEVELS.most);
   }
   if (ex) {
-    const light = shimmer(own, high, rare);
-    // Behind a rare skill it waits until the great sound is going away, or nobody would hear it.
-    const late = Math.round(SYNTH_RATE * (rare ? 0.3 : traces.length > 0 ? 0.12 : 0.03));
+    const light = shimmer(own, high, isRare);
+    // Behind a rare or ultra skill it waits until the great sound is going away, or nobody would hear it.
+    const late = Math.round(SYNTH_RATE * (isRare ? 0.3 : traces.length > 0 ? 0.12 : 0.03));
     if (tail.length < light.length + late) {
       const longer = clip((light.length + late) / SYNTH_RATE);
       longer.set(tail);
       tail = longer;
     }
     light.forEach((value, i) => (tail[i + late]! += value));
+    if (peak(tail) > LEVELS.most) {
+      for (let i = 0; i < tail.length; i += 1) tail[i] = LEVELS.most * Math.tanh(tail[i]! / LEVELS.most);
+    }
   }
   return { windup, hit, tail };
 }

@@ -373,7 +373,10 @@ export const TurnUpright = () => (
 );
 
 export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId, aiming, spends, gains, ticks, resting, inspectedId, disabled, onFighter, fx, anchors, onFxDone, arenaRef }: ArenaProps) {
-  const classes = [...new Set(creatures.map((creature) => creature.classId))].sort().join(" ");
+  const hasUltra = creatures.some((creature) =>
+    creature.skills.some((card) => !isHidden(card) && (card as Partial<ServerSkillMetadata>).classId?.trim().toLowerCase() === "ultra"),
+  );
+  const classes = [...new Set([...creatures.map((creature) => creature.classId), ...(hasUltra ? ["ultra"] : [])])].sort().join(" ");
   useEffect(() => warmVfxSprites(classes.split(" "), picturesDone), [classes]);
   return (
     <div
@@ -494,6 +497,7 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
           origin={anchors.origin}
           targets={anchors.targets}
           rare={fx?.rare ?? false}
+          ultra={fx?.ultra ?? false}
           ex={fx?.ex ?? false}
           onComplete={onFxDone}
         />

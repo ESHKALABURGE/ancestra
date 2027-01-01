@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { CLASSES } from "../../../../../convex/classes";
+import { moveKey } from "./fightSounds";
 import { momentSound, MOMENT_SOUNDS } from "./momentSound";
-import { fallSound, fightSound, FIGHT_SOUNDS, hurtSound, LEVELS, NOTES, plainSound, skillSound, soundEffects, type SkillSound, type SkillSoundOf } from "./skillSound";
+import { fallSound, fightSound, FIGHT_SOUNDS, hurtSound, LEVELS, NOTES, plainSound, skillSound, soundEffects, ULTRA_NOTES, type SkillSound, type SkillSoundOf, type SoundPart } from "./skillSound";
 import { loudness, peak, SYNTH_RATE, type Clip } from "./synth";
 import type { AudioClassId } from "./types";
 
@@ -88,6 +89,79 @@ describe("the sound of a skill", () => {
   test("a skill of a later season sounds like its class, its part and what it does, whatever it is called", () => {
     for (const classId of classes) for (const part of ["crown", "arms", "mantle", "tail", null] as const) expectClean(skillSound({ seed: `made up ${part}`, classId, part, effects: ["strike", "burn", "mana"] }).hit, `${classId} ${part}`);
     expect(skillSound({ seed: 5, classId: "wanderyn", part: null, effects: [] }).hit.length).toBeGreaterThan(0);
+  });
+
+  test("ultra skills produce distinct, non-silent, properly leveled mythic clips for all four body parts", () => {
+    const parts: readonly SoundPart[] = ["crown", "arms", "mantle", "tail"];
+    expect(ULTRA_NOTES.length).toBeGreaterThanOrEqual(6);
+
+    const ultraClips = parts.map((part) => ({
+      part,
+      sound: skillSound({
+        seed: `s1-ultra-${part}`,
+        classId: "emberoth",
+        part,
+        effects: part === "mantle" ? ["shield", "heal"] : ["sweep"],
+        rare: true,
+        ultra: true,
+      }),
+    }));
+
+    for (const { part, sound } of ultraClips) {
+      for (const [piece, samples] of Object.entries(sound)) expectClean(samples as Clip, `ultra ${part} ${piece}`);
+      expect(sound.windup.length / SYNTH_RATE, `ultra ${part} windup`).toBeLessThan(0.6);
+      expect(sound.hit.length / SYNTH_RATE, `ultra ${part} hit`).toBeLessThan(1.7);
+      expect(sound.tail.length / SYNTH_RATE, `ultra ${part} tail`).toBeLessThan(2);
+      expect(loudness(sound.hit), `ultra ${part} hit loudness`).toBeGreaterThan(LEVELS.soft * 0.8);
+      expect(loudness(sound.hit), `ultra ${part} hit loudness`).toBeLessThan(LEVELS.rareHit * 1.1);
+      expect(loudness(sound.windup), `ultra ${part} windup quieter than hit`).toBeLessThan(loudness(sound.hit));
+      expect(loudness(sound.tail), `ultra ${part} tail non-silent`).toBeGreaterThan(0.01);
+
+      // Deterministic for the exact same input.
+      const replay = skillSound({
+        seed: `s1-ultra-${part}`,
+        classId: "emberoth",
+        part,
+        effects: part === "mantle" ? ["shield", "heal"] : ["sweep"],
+        rare: true,
+        ultra: true,
+      });
+      expect(Buffer.from(replay.hit.buffer).equals(Buffer.from(sound.hit.buffer)), `ultra ${part} deterministic`).toBe(true);
+
+      // EX variant stays cleanly leveled below LEVELS.most with shimmer added.
+      const exUltra = skillSound({
+        seed: `s1-ultra-${part}`,
+        classId: "emberoth",
+        part,
+        effects: part === "mantle" ? ["shield", "heal"] : ["sweep", "burn"],
+        rare: true,
+        ultra: true,
+        ex: true,
+      });
+      for (const [piece, samples] of Object.entries(exUltra)) expectClean(samples as Clip, `ultra ex ${part} ${piece}`);
+    }
+
+    // All four ultra body parts sound distinctly different from one another even with the same seed and effects.
+    const sameSeedUltra = parts.map((part) =>
+      outline(skillSound({ seed: "shared-ultra-seed", classId: "gravorn", part, effects: ["strike"], rare: true, ultra: true })),
+    );
+    for (let i = 0; i < sameSeedUltra.length; i += 1) {
+      for (let j = 0; j < i; j += 1) {
+        expect(apart(sameSeedUltra[i]!, sameSeedUltra[j]!), `ultra ${parts[i]} vs ${parts[j]}`).toBeGreaterThan(1.5);
+      }
+    }
+
+    // Ultra sounds distinctly different from a regular rare skill sharing the same seed, class, part, and effects.
+    const regularRare = skillSound({ seed: "shared-ultra-seed", classId: "gravorn", part: "crown", effects: ["strike"], rare: true });
+    const mythicUltra = skillSound({ seed: "shared-ultra-seed", classId: "gravorn", part: "crown", effects: ["strike"], rare: true, ultra: true });
+    expect(apart(outline(regularRare), outline(mythicUltra))).toBeGreaterThan(1.5);
+
+    // Move cache key keeps ultra distinct from non-ultra so cached clips never collide.
+    expect(
+      moveKey({ seed: "shared-ultra-seed", classId: "gravorn", part: "crown", effects: ["strike"], rare: true, ultra: true }),
+    ).not.toBe(
+      moveKey({ seed: "shared-ultra-seed", classId: "gravorn", part: "crown", effects: ["strike"], rare: true }),
+    );
   });
 
   test("reads the effects of a skill file and of a fight, and leaves out what it does not know", () => {
