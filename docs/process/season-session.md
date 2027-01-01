@@ -127,7 +127,15 @@ Then everything together, which takes about ten minutes:
 npm run season check ~/season-secret
 ```
 
-Repair what fails (section 4) and check again, until it says "pass". Then read all 108 skills once more, from start to end, and look at the maps. The check cannot tell whether a world is fun.
+Repair what fails (section 4) and check again, until it says "pass". If you change the strengths after that, try the bosses again too.
+
+**Then a second pass over the words.** The check cannot tell whether a world is fun, and the first words an AI writes tend to follow one pattern. Words change nothing in the fights, so the numbers stay. Do this:
+
+1. Read all 108 skills from start to end, as a player would, and look at the maps.
+2. Write down which sentence shapes come back most, for the EX lines and for the stories, and count them.
+3. Take one class at a time. Rewrite only the lines that follow a pattern, and keep the ones you like. Give a class several shapes: a small scene, a question, a piece of advice, one plain short sentence. An EX line still has to say what it adds.
+4. Count again over all six classes. One pattern is easily replaced by another. No shape should have more than about a third of the lines.
+5. Run `npm run season read` for the rules about words.
 
 **Step 10. Seal it.** This checks once more, and then saves two sealed files. Neither can be read without its key.
 

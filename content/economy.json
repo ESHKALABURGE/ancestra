@@ -7,7 +7,7 @@
     "typicalActiveDayBenchmark": 500,
     "morningResetEnergy": 0,
     "newAccountOneTimeWelcomeEnergy": 0,
-    "notes": "typicalActiveDayBenchmark is the yardstick for the prices, and every price stays below it (D-10). A typical day brings less: about 195 energy with Survival and Running, and 425 with all six skills. No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). What a day pays differs per skill and per task, so playing heavily requires multiple real-life skills."
+    "notes": "typicalActiveDayBenchmark is the yardstick for the prices, and every price stays below it (D-10). A typical day brings less: about 195 energy with Survival and Running, and 425 with all six skills. No daily earning cap (D-59). Energy lasts until the end of the next day (docs/decisions/2027-01-01-energy-lasts-two-days.md), and there is no welcome gift (D-09). What a day pays differs per skill and per task, so playing heavily requires multiple real-life skills."
   },
   "energyCosts": {
     "walkStep": 1,

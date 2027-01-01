@@ -441,8 +441,8 @@ Every skill is built from a short menu of effects that the battle rules know how
 | Damage | **Flurry** | Several small hits in a row. |
 | Survival | **Heal** | Restores an ally's health at once. |
 | Survival | **Shield** | Absorbs damage for a few turns. |
-| Survival | **Recovery** | Restores a little health at the start of each of the creature's turns. |
-| Lingering | **Damage over time** | Hurts a creature at the start of each of its turns. A skill may say that it is **burn** or **poison** (section 7.3). |
+| Survival | **Recovery** | Restores a little health at the end of every round. |
+| Lingering | **Damage over time** | Hurts a creature at the end of every round. A skill may say that it is **burn** or **poison** (section 7.3). |
 | Control | **Stun** | The target loses its next turn. |
 | Control | **Provoke** | For a few turns, enemies that choose a single target must choose this creature. |
 | Tempo | **Speed up or down** | Raises or lowers a creature's Speed for a few turns. |
