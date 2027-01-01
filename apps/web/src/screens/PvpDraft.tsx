@@ -30,7 +30,7 @@ import {
 } from "./pvpWords";
 import { MiniCard } from "./MiniCard";
 import { MISSING_SKILL } from "./skillCardOf";
-import { costWords } from "./skillFacts";
+import { conditionIn, costWords } from "./skillFacts";
 import { useDraftCheck } from "./useDraftCheck";
 import { useSending } from "./useSending";
 import { useSettled } from "./useSettled";
@@ -117,7 +117,7 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
       {card && (
         <p className="anc-pv-reader__words" aria-live="polite">
           <b>{card.name}</b> {card.words} {card.cost !== undefined && <span className="anc-sr-only">{costWords(card.cost)} </span>}
-          {card.own && <span className="anc-quiet">{card.own}</span>}
+          {conditionIn(card.own) && <span className="anc-if">{card.own}</span>}
         </p>
       )}
       <div className="anc-pv-reader__do">{reason ? <p>{reason}</p> : children}</div>

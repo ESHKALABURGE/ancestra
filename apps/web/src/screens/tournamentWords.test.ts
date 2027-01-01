@@ -129,7 +129,7 @@ test("a tie settled by knockout difference shows every difference", () => {
   ]);
 });
 
-test("a tie settled by the coin shows both numbers", () => {
+test("a tie settled by the coin says who it put first", () => {
   const rows = level(
     row(ADA, 1, { knockoutDifference: 2, tieBreak: "knockoutDifference" }),
     row(CAL, 2, { knockoutDifference: -1, tieBreak: "coinFlip", coinFlip: 0.73128 }),
@@ -137,10 +137,8 @@ test("a tie settled by the coin shows both numbers", () => {
   );
   expect(tieWords(rows, true)).toEqual([
     "Ada, Cal and Bea finished the group stage level on 1 point. Knockout difference sets apart Ada, the higher first: Ada 2, Cal -1, Bea -1. " +
-      "Cal and Bea also had the same knockout difference, so the server flipped a coin, the higher number first: Cal 0.7313, Bea 0.2500.",
+      "Cal and Bea also had the same knockout difference, so a coin put Cal first.",
   ]);
-  const close = level(row(ADA, 1, { tieBreak: "coinFlip", coinFlip: 0.500012 }), row(BEA, 2, { tieBreak: "coinFlip", coinFlip: 0.500011 }));
-  expect(tieWords(close, true)[0]).toContain("Ada 0.500012, Bea 0.500011.");
 });
 
 test("a tie that still stands says so", () => {

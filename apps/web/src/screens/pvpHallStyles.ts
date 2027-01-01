@@ -100,7 +100,7 @@ export const pvpHallCss = `
 .anc-pv-reader h3 { margin: 0; color: var(--anc-heading); font: 800 1.2rem/1.2 var(--anc-font-heading); text-align: center; overflow-wrap: anywhere; }
 .anc-pv-reader h3 small { display: block; color: var(--anc-quiet); font: 600 0.92rem/1.3 var(--anc-font-body); }
 .anc-pv-reader__cards { display: grid; grid-row: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
-.anc-pv-reader__words { align-self: end; min-height: 5.6em; margin: 0; font-weight: 600; line-height: 1.4; }
+.anc-pv-reader__words { align-self: end; min-height: 4.2em; margin: 0; font-weight: 600; line-height: 1.4; }
 .anc-pv-reader__words b { display: block; color: var(--anc-heading); font: 800 1.15rem/1.3 var(--anc-font-heading); }
 .anc-pv-reader__do { min-height: 54px; }
 .anc-pv-reader__do p { margin: 0; font-weight: 700; }
@@ -199,7 +199,6 @@ export const pvpHallCss = `
   .anc-pv-reader__words { align-self: auto; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
-  .anc-pv--draft { min-height: 100%; }
   .anc-pv { gap: 14px; padding: 14px 14px 6px; }
   .anc-pv > .anc-tabs { gap: 7px; }
   .anc-pv > .anc-tabs > button { padding: 0 2px; font-size: 0.8rem; }
@@ -231,7 +230,7 @@ export const pvpHallCss = `
   .anc-frame:has(.anc-pv--draft[data-state="going"]) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "header" "main"; }
   .anc-frame:has(.anc-pv--draft[data-state="going"]) .anc-frame__nav { display: none; }
   .anc-frame .anc-frame__main:has(> .anc-pv--draft[data-state="going"]) { padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .anc-pv--draft { gap: 8px; padding: 10px 14px 4px; }
+  .anc-pv--draft { gap: 8px; padding: 10px 14px 14px; }
   .anc-pv--draft .anc-pv-answers--one { grid-template-columns: minmax(0, 1fr); }
   .anc-pv--draft > h2 { font-size: 1.25rem; }
   .anc-pv-teams { gap: 8px; }
@@ -259,11 +258,11 @@ export const pvpHallCss = `
   .anc-pv-reader h3 small { display: inline; margin-left: 8px; }
   .anc-pv-reader__cards { gap: 7px; padding-top: 6px; }
   .anc-pv-reader .anc-mini__name { font-size: 0.7rem; }
-  .anc-pv-reader__words { min-height: 4.2em; font-size: 0.92rem; line-height: 1.35; }
+  .anc-pv-reader__words { min-height: 2.9em; font-size: 0.92rem; line-height: 1.35; }
   .anc-pv-reader__words b { font-size: 1rem; }
   .anc-pv-reader__do { min-height: 48px; }
   .anc-pv-reader__do .anc-button { height: 48px; font-size: 1.1rem; }
-  .anc-pv-foot { gap: 10px; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
+  .anc-pv-foot { gap: 10px; flex-wrap: wrap; margin-top: 4px; }
   .anc-pv-leave .anc-button { font-size: 0.95rem; }
   .anc-pv-tourney { gap: 14px; }
   .anc-pv-tourney h2, .anc-pv-champion h2 { font-size: 1.35rem; }
