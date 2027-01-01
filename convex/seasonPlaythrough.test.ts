@@ -562,7 +562,10 @@ test.each(realFile || process.env.WORLDS === "all" ? WORLDS : [STAND_IN])("four 
     await luis.person.mutation(api.challenges.counter, { challengeId, wager: 20 });
     await tala.person.mutation(api.challenges.accept, { challengeId, wager: 20 });
     must((await energies([tala, luis])).every(({ energy }, at) => energy === before[at].energy - 20), "The wagers are not held.");
-    must((await refusal(tala.person.mutation(api.walk.move, { direction: "up" }))) !== null, "They can walk away from a match.");
+    // Walking stops when the draft begins, which is the first time one of them opens it. The reason is checked, because a
+    // step can be refused for a wall too, and that would say nothing about the match.
+    await tala.person.mutation(api.draft.check, {});
+    for (const { person } of [tala, luis]) must(/^You are in a draft/.test((await refusal(person.mutation(api.walk.move, { direction: "up" }))) ?? ""), "They can walk away from a match.");
     await playMatch([tala, luis]);
     const after = (await energies([tala, luis])).map(({ energy }, at) => energy - before[at].energy);
     must(after.sort((a, b) => a - b).join() === "-20,20", "The winner did not take both wagers.");
