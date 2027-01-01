@@ -1,6 +1,6 @@
 ---
 date: 2027-01-01
-owner: Justin
+owner: Justin. Signing in is Kristian's area, and Kristian has not answered yet
 status: accepted
 issues: [#604]
 title: A player stays signed in for 90 days after their last visit
