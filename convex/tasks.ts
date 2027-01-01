@@ -4,6 +4,7 @@ import { levelFromXp } from "../packages/game-rules/src/levels.ts";
 import { periodOf } from "../packages/game-rules/src/period.ts";
 import { cameByItself, questDays, QUESTS_FROM_LOGS, questIsMet } from "../packages/game-rules/src/questsFromLogs.ts";
 import { levelToOpen, questRefusal, taskState, ticksLostWith } from "../packages/game-rules/src/taskLimits.ts";
+import { fullAfter } from "../packages/game-rules/src/throughTheDay.ts";
 import { dayToTick } from "../packages/game-rules/src/ticking.ts";
 import { findRegion } from "../packages/game-rules/src/worldMap.ts";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -35,6 +36,16 @@ const skillRow = (ctx: QueryCtx, playerId: Id<"players">, lifeSkillId: LifeSkill
     .query("playerLifeSkills")
     .withIndex("by_player_skill", (q) => q.eq("playerId", playerId).eq("lifeSkillId", lifeSkillId))
     .unique();
+
+const countRow = (ctx: QueryCtx, playerId: Id<"players">, taskId: string) =>
+  ctx.db
+    .query("dayCounts")
+    .withIndex("by_player_task", (q) => q.eq("playerId", playerId).eq("taskId", taskId))
+    .unique();
+
+/** How many of a task that is counted through the day are done. All of them means that it is logged. */
+const fullToday = ({ times }: { times: number }, row: Doc<"dayCounts"> | null | undefined, day: string, logged: boolean) =>
+  logged ? times : row?.day === day ? Math.min(row.count, times - 1) : 0;
 
 /** `xp` is what the player has in the skill of this task. What they earned in it today opens nothing today. */
 const stateOf = (task: PaidTask, ticks: Doc<"activityLogs">[], day: string, xp: number) =>
@@ -97,6 +108,10 @@ export type TaskView = PaidTask & {
   tickedInstead?: string;
   /** Why it cannot be ticked now, in plain words. Left out when it can. */
   whyNot?: string;
+  /** Only for a task with `throughTheDay`: how many are done today. */
+  full?: number;
+  /** The same, once it is logged: its entry, for taking the last one back. */
+  entry?: { id: Id<"activityLogs">; xp: number; energy: number };
 };
 
 const comesByItself = (days: number, daysDone: number) => `This comes by itself, after ${days} ${days === 1 ? "day" : "days"}. You have ${daysDone} so far.`;
@@ -119,6 +134,10 @@ export const list = query({
     });
     const levelIn = (id: LifeSkillId) => lifeSkills.find((skill) => skill.id === id)!.level;
     const ticks = await ticksAround(ctx, player._id, player.day);
+    const counts = await ctx.db
+      .query("dayCounts")
+      .withIndex("by_player_task", (q) => q.eq("playerId", player._id))
+      .collect();
     const tasks = TASKS.map((task): TaskView => {
       const level = levelIn(task.lifeSkillId);
       const { done, other, daysDone, usedThisWeek, refusal } = stateOf(task, ticks, player.day, lifeSkills.find((skill) => skill.id === task.lifeSkillId)!.xp);
@@ -130,6 +149,10 @@ export const list = query({
         usedThisWeek,
         tickedInstead: other?.taskId,
         whyNot: refusal ?? undefined,
+        ...(task.throughTheDay && {
+          full: fullToday(task.throughTheDay, counts.find((row) => row.taskId === task.id), player.day, done !== undefined),
+          entry: done && { id: done._id, xp: done.xp, energy: done.energy },
+        }),
       };
     });
     const quests = await Promise.all(
@@ -190,46 +213,81 @@ async function finishGoals(ctx: MutationCtx, playerId: Id<"players">, lifeSkillI
  * Goals whose days are now there come with it (`finishGoals`).
  * It answers with the entry, so that a screen can offer to add a photo to it straight away (convex/photos.ts).
  */
+async function logTask(ctx: MutationCtx, player: Doc<"players">, args: { taskId: string; day?: string }): Promise<Id<"activityLogs">> {
+  const task = findTask(args.taskId);
+  const quest = findQuest(args.taskId);
+  const ticked = task ?? quest;
+  if (!ticked) throw new ConvexError("That task does not exist.");
+  const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
+  if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
+  const { id: taskId, lifeSkillId, xp } = ticked;
+  const { rhythm, energy } = task ?? { rhythm: "once" as const, energy: 0 };
+  const skill = await skillRow(ctx, player._id, lifeSkillId);
+  const { level } = levelFromXp(skill?.xp ?? 0);
+  const { other, refusal } = task
+    ? stateOf(task, await ticksAround(ctx, player._id, day), day, skill?.xp ?? 0)
+    : { other: undefined, refusal: questRefusal(quest!, { done: await questDone(ctx, player._id, taskId), level, skillName: skillName(lifeSkillId) }) };
+  if (refusal) throw new ConvexError(refusal);
+  const fromLogs = QUESTS_FROM_LOGS[taskId];
+  if (fromLogs && !questIsMet(fromLogs, await ticksOf(ctx, player._id, fromLogs.each.flat()), ROLLOVER)) throw new ConvexError("This comes by itself, once your days are there.");
+
+  const now = Date.now();
+  const moreXp = xp - (other?.xp ?? 0);
+  if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + moreXp });
+  else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
+  if (other) {
+    // In another branch a bigger task may pay less energy. What the player has may be spent, so nothing is taken back.
+    const moreEnergy = Math.max(0, energy - other.energy);
+    await ctx.db.patch(player._id, { energy: player.energy + moreEnergy });
+    await recordEnergy(ctx, player, { earned: moreEnergy });
+    await ctx.db.patch(other._id, { taskId, xp, energy: other.energy + moreEnergy, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
+    await finishGoals(ctx, player._id, lifeSkillId, day, now);
+    return other._id;
+  }
+  const period = periodOf(day, rhythm, ROLLOVER);
+  const entryId = await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
+  await ctx.db.patch(player._id, { energy: player.energy + energy });
+  await recordEnergy(ctx, player, { earned: energy });
+  await finishGoals(ctx, player._id, lifeSkillId, day, now);
+  return entryId;
+}
+
 export const tick = mutation({
   args: { taskId: v.string(), day: v.optional(v.string()) },
   handler: async (ctx, args): Promise<Id<"activityLogs">> => {
     const player = await playerForChange(ctx);
-    const task = findTask(args.taskId);
-    const quest = findQuest(args.taskId);
-    const ticked = task ?? quest;
-    if (!ticked) throw new ConvexError("That task does not exist.");
-    const day = dayToTick(player.day, args.day, SAME_DAY_ONLY);
-    if (!day) throw new ConvexError("A task can only be ticked on the day you did it.");
-    const { id: taskId, lifeSkillId, xp } = ticked;
-    const { rhythm, energy } = task ?? { rhythm: "once" as const, energy: 0 };
-    const skill = await skillRow(ctx, player._id, lifeSkillId);
-    const { level } = levelFromXp(skill?.xp ?? 0);
-    const { other, refusal } = task
-      ? stateOf(task, await ticksAround(ctx, player._id, day), day, skill?.xp ?? 0)
-      : { other: undefined, refusal: questRefusal(quest!, { done: await questDone(ctx, player._id, taskId), level, skillName: skillName(lifeSkillId) }) };
-    if (refusal) throw new ConvexError(refusal);
-    const fromLogs = QUESTS_FROM_LOGS[taskId];
-    if (fromLogs && !questIsMet(fromLogs, await ticksOf(ctx, player._id, fromLogs.each.flat()), ROLLOVER)) throw new ConvexError("This comes by itself, once your days are there.");
+    const counted = findTask(args.taskId)?.throughTheDay;
+    if (counted) throw new ConvexError(`Tap each ${counted.one} on the Tasks screen. This logs itself with the last one.`);
+    return logTask(ctx, player, args);
+  },
+});
 
-    const now = Date.now();
-    const moreXp = xp - (other?.xp ?? 0);
-    if (skill) await ctx.db.patch(skill._id, { xp: skill.xp + moreXp });
-    else await ctx.db.insert("playerLifeSkills", { playerId: player._id, lifeSkillId, xp: moreXp });
-    if (other) {
-      // In another branch a bigger task may pay less energy. What the player has may be spent, so nothing is taken back.
-      const moreEnergy = Math.max(0, energy - other.energy);
-      await ctx.db.patch(player._id, { energy: player.energy + moreEnergy });
-      await recordEnergy(ctx, player, { earned: moreEnergy });
-      await ctx.db.patch(other._id, { taskId, xp, energy: other.energy + moreEnergy, swaps: [...(other.swaps ?? []), { at: now, xp: moreXp }] });
-      await finishGoals(ctx, player._id, lifeSkillId, day, now);
-      return other._id;
-    }
-    const period = periodOf(day, rhythm, ROLLOVER);
-    const entryId = await ctx.db.insert("activityLogs", { playerId: player._id, taskId, lifeSkillId, rhythm, day, period, xp, energy, loggedAt: now });
-    await ctx.db.patch(player._id, { energy: player.energy + energy });
-    await recordEnergy(ctx, player, { earned: energy });
-    await finishGoals(ctx, player._id, lifeSkillId, day, now);
-    return entryId;
+/**
+ * Fills or empties one glass of a task that is counted through the day, always on the player's own day. Nothing is paid
+ * before the last one, which logs the task like any other tick and answers with its entry. Taking that one back is
+ * removing the entry (`remove`), with everything that comes with it.
+ */
+export const fill = mutation({
+  args: { taskId: v.string(), place: v.number(), full: v.boolean() },
+  handler: async (ctx, { taskId, ...tap }): Promise<Id<"activityLogs"> | null> => {
+    const player = await playerForChange(ctx);
+    const { day } = player;
+    const task = findTask(taskId);
+    if (!task?.throughTheDay) throw new ConvexError("That is not counted through the day.");
+    const { times, one, many } = task.throughTheDay;
+    const skill = await skillRow(ctx, player._id, task.lifeSkillId);
+    const { done, refusal } = stateOf(task, await ticksAround(ctx, player._id, day), day, skill?.xp ?? 0);
+    const row = await countRow(ctx, player._id, taskId);
+    const before = fullToday(task.throughTheDay, row, day, done !== undefined);
+    const count = fullAfter(before, tap, times);
+    if (count === null) throw new ConvexError(`You have ${before} of ${times} ${many} today. Only the next ${one} can be filled, or the last one emptied.`);
+    if (count === before) return done?._id ?? null;
+    if (done) throw new ConvexError("This is logged. Remove the log to take the last one back.");
+    if (tap.full && refusal) throw new ConvexError(refusal);
+    if (count === times) return logTask(ctx, player, { taskId });
+    if (row) await ctx.db.patch(row._id, { day, count });
+    else await ctx.db.insert("dayCounts", { playerId: player._id, taskId, day, count });
+    return null;
   },
 });
 

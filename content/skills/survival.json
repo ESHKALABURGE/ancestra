@@ -4,7 +4,7 @@
   "tasks": [
     { "id": "survival-sleep-6", "lifeSkillId": "survival", "activity": "Sleep", "label": "Slept 6 hours", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "survival-sleep-8", "lifeSkillId": "survival", "activity": "Sleep", "label": "Slept 8 hours", "rhythm": "daily", "opensAtLevel": 1 },
-    { "id": "survival-water-8", "lifeSkillId": "survival", "activity": "Water", "label": "Drank 8 glasses of water", "rhythm": "daily", "opensAtLevel": 1 },
+    { "id": "survival-water-8", "lifeSkillId": "survival", "activity": "Water", "label": "Drank 8 glasses of water", "rhythm": "daily", "opensAtLevel": 1, "throughTheDay": { "times": 8, "one": "glass", "many": "glasses" } },
     { "id": "survival-healthy-meal", "lifeSkillId": "survival", "activity": "Food", "label": "Ate one healthy meal", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "survival-healthy-day", "lifeSkillId": "survival", "activity": "Food", "label": "Ate healthy all day", "rhythm": "daily", "opensAtLevel": 1 },
     { "id": "survival-steps-5000", "lifeSkillId": "survival", "activity": "Steps", "label": "Walked 5,000 steps", "rhythm": "daily", "opensAtLevel": 1 },

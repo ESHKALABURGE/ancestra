@@ -2,6 +2,7 @@
 // Pure client-side procedural synthesis bus: zero external dependencies, SSR/jsdom safe.
 
 import { useSyncExternalStore } from "react";
+import { isPageHidden, watchPageSight } from "./pageSight";
 import type { AmbientSceneId, AudioBus, AudioStateSnapshot } from "./types";
 
 export const AUDIO_STORAGE_KEY = "ancestra_audio_v1";
@@ -394,8 +395,14 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
 
       if (typeof created.addEventListener === "function") {
         created.addEventListener("statechange", () => {
+          if (ctx !== created) return;
           if (created.state === "running") {
+            // It is back after a while of silence, in which nothing could start. So everyone is told again.
+            if (snapshot.unlocked) notify();
             markUnlocked();
+          } else if (created.state !== "closed" && snapshot.unlocked && !isPageHidden()) {
+            // A phone call takes the sound away. An iPhone gives it back with the next touch.
+            wakeOnTouch();
           }
         });
       }
@@ -414,8 +421,42 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
     }
   }
 
+  let stopWaiting: (() => void) | null = null;
+  /** Wakes the sound with the next touch, for a phone that does not let it come back by itself. */
+  function wakeOnTouch(): void {
+    if (stopWaiting || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+    const onTouch = (): void => {
+      if (ctx?.state === "running") return stopWaiting?.();
+      if (!snapshot.muted && !isPageHidden()) ensureContext();
+    };
+    for (const gesture of UNLOCK_GESTURES) window.addEventListener(gesture, onTouch, { capture: true, passive: true });
+    stopWaiting = () => {
+      stopWaiting = null;
+      for (const gesture of UNLOCK_GESTURES) window.removeEventListener(gesture, onTouch, true);
+    };
+  }
+
+  /** Out of sight the whole desk stands still. Back in sight it goes on, if the player had sound before. */
+  function onPageSight(hidden: boolean): void {
+    if (ctx && ctx.state !== "closed") {
+      try {
+        if (hidden) {
+          void ctx.suspend?.().catch(() => {});
+        } else if (snapshot.unlocked && !snapshot.muted) {
+          // Asked for even when it says "running": falling asleep may still be on its way.
+          void ctx.resume().catch(() => {});
+          wakeOnTouch();
+        }
+      } catch {
+        // Then the next touch wakes it.
+      }
+    }
+    // Before the first touch there is nothing to bring back.
+    if (hidden || snapshot.unlocked) notify();
+  }
+
   function ensureContext(): AudioContext | null {
-    if (snapshot.muted) return null;
+    if (snapshot.muted || isPageHidden()) return null;
     const activeCtx = buildGraph();
     if (!activeCtx) return null;
 
@@ -424,7 +465,7 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
   }
 
   function getMasterNode(): GainNode | null {
-    if (snapshot.muted) return null;
+    if (snapshot.muted || isPageHidden()) return null;
     if (!ctx || ctx.state === "closed" || !sfxGain) {
       ensureContext();
     }
@@ -432,7 +473,7 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
   }
 
   function getAmbientNode(): GainNode | null {
-    if (snapshot.muted) return null;
+    if (snapshot.muted || isPageHidden()) return null;
     if (!ctx || ctx.state === "closed" || !ambientGain) {
       ensureContext();
     }
@@ -440,11 +481,11 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
   }
 
   function canPlaySfx(): boolean {
-    return !snapshot.muted && getAudioContextCtor() !== null;
+    return !snapshot.muted && !isPageHidden() && getAudioContextCtor() !== null;
   }
 
   function canPlayAmbient(): boolean {
-    return !snapshot.muted && snapshot.ambientEnabled && getAudioContextCtor() !== null;
+    return !snapshot.muted && !isPageHidden() && snapshot.ambientEnabled && getAudioContextCtor() !== null;
   }
 
   function getState(): AudioStateSnapshot {
@@ -461,7 +502,7 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
     if (ctx && ctx.state !== "closed" && masterGain) {
       const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
       setParamSmooth(masterGain.gain, nextMuted ? 0 : snapshot.volume, now, 0.008);
-      if (!nextMuted) {
+      if (!nextMuted && !isPageHidden()) {
         safeResumeContext(ctx, markUnlocked);
       }
     } else if (!nextMuted) {
@@ -548,6 +589,8 @@ export function createAudioBus(options: CreateAudioBusOptions = {}): AudioBus {
       // Ignore restricted event target environments.
     }
   }
+
+  watchPageSight(onPageSight);
 
   const bus: AudioBus = {
     ensureContext,

@@ -7,7 +7,8 @@ import { ROLLOVER } from "./calendar";
 import { emptyGame, signUp } from "./test.setup";
 
 // Changing the clock or the time zone of a phone or a laptop gives nothing. The server never hears what time a device
-// thinks it is: only three things about time can be sent at all, and each is looked at here. Everything else (energy,
+// thinks it is: only four things about time can be sent at all. Three are looked at here. The fourth is when a photo was
+// taken, which is only shown and never changes what an entry gave (convex/photos.test.ts). Everything else (energy,
 // eggs, offers, turns, boss fights, objections, photos) counts from the server's own clock, which the tests of those
 // files move. That no function takes anything it did not ask for, a time included, is in convex/cheating.test.ts.
 
@@ -26,7 +27,7 @@ async function playerIn(t: ReturnType<typeof emptyGame>, name: string, zone: { r
   return person;
 }
 
-test("only three things about time can be sent to the server: the day of a tick, and once ever a reset time and a zone", () => {
+test("only four things about time can be sent: the day of a tick, when a photo was taken, and once ever a reset time and a zone", () => {
   const files = import.meta.glob<Record<string, { isPublic?: boolean; exportArgs?: () => string } | undefined>>(
     ["./*.ts", "!./*.test.ts", "!./test.*.ts", "!./convex.config.ts"],
     { eager: true },
@@ -37,7 +38,7 @@ test("only three things about time can be sent to the server: the day of a tick,
       found?.isPublic ? Object.keys(JSON.parse(found.exportArgs!()).value ?? {}).filter((arg) => aboutTime.test(arg)).map((arg) => `${path.slice(2, -3)}.${name} ${arg}`) : [],
     ),
   );
-  expect(sent.sort()).toEqual(["players.create resetTime", "players.create timeZone", "tasks.tick day"]);
+  expect(sent.sort()).toEqual(["photos.add takenAt", "players.create resetTime", "players.create timeZone", "tasks.tick day"]);
 });
 
 test("a tick counts for the server's day, whatever day the device says it is", async () => {

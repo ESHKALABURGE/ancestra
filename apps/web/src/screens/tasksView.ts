@@ -1,6 +1,7 @@
 // How the Tasks screen puts the server's list in order. What may be ticked, and why not, always comes from the server.
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../../convex/_generated/api";
+import { fullAfter, type Tap } from "../../../../packages/game-rules/src/throughTheDay.ts";
 
 export type TaskListView = NonNullable<FunctionReturnType<typeof api.tasks.list>>;
 /** A task as the server sends it. */
@@ -46,6 +47,8 @@ export const firstBranch = (branches: readonly Activity[]): string =>
 export interface SkillView {
   skill: SkillItem;
   today: Activity[];
+  /** What is tapped through the day, such as glasses of water, and has no other task beside it in its activity. */
+  counted: TaskItem[];
   /** The one goal of the skill. It shows from the start, so the player knows what the skill leads to. */
   goal: QuestItem | undefined;
   /** Quests the player can finish now. Each pays once ever, so a finished one is gone. */
@@ -79,6 +82,7 @@ export function skillView(list: TaskListView, skill: SkillItem): SkillView {
   return {
     skill,
     today,
+    counted: today.flatMap((activity) => (activity.tasks.length === 1 ? activity.tasks : [])).filter((task) => task.throughTheDay),
     goal,
     quests: quests.filter((quest) => !quest.locked && !quest.done),
     goals: tasks.filter((task) => task.rhythm !== "daily" && !task.locked),
@@ -131,3 +135,11 @@ export function finishedSince(before: TaskListView, now: TaskListView): Loggable
 
 /** Goals whose days are all there and that are not finished yet. */
 export const readyGoals = (list: TaskListView): Loggable[] => goalsOf(list).filter((goal) => !goal.done && !goal.locked && goal.whyNot === undefined);
+
+/** The list as it is after a tap on one glass, shown until the server has answered. Whether it is logged only the server says. */
+export const afterTap = (list: TaskListView, { taskId, ...tap }: Tap & { taskId: string }): TaskListView => ({
+  ...list,
+  tasks: list.tasks.map((task) =>
+    task.id === taskId && task.throughTheDay ? { ...task, full: fullAfter(task.full ?? 0, tap, task.throughTheDay.times) ?? task.full } : task,
+  ),
+});

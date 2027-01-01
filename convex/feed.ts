@@ -39,6 +39,9 @@ async function entriesOf(ctx: QueryCtx, me: Doc<"players">, logs: Log[]) {
       /** When each of its photos was added, if it has them. A photo itself comes from `photos.open`, once a player asks for it. */
       ...(log.photo ? { photoAddedAt: log.photo.addedAt } : {}),
       ...(log.secondPhoto ? { secondPhotoAddedAt: log.secondPhoto.addedAt } : {}),
+      /** When each was taken, as the browser of its owner said. Left out when it did not say. */
+      ...(log.photo?.takenAt === undefined ? {} : { photoTakenAt: log.photo.takenAt }),
+      ...(log.secondPhoto?.takenAt === undefined ? {} : { secondPhotoTakenAt: log.secondPhoto.takenAt }),
       /** Only the player who ticked it can remove it. */
       mine: log.playerId === me._id,
       removed: log.removedAt !== undefined,
