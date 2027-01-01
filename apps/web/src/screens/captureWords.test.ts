@@ -27,8 +27,8 @@ test("the step opens by saying what can be done: try each creature once, or leav
   expect(TRY_OR_LEAVE).toBe("Each one gets one try.");
 });
 
-test("before the player pays, the step says that every try costs energy whatever comes of it, what makes it dearer, and that a boost is never certain", () => {
-  expect(GAMBLE_RULES).toBe("Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain.");
+test("before the player pays, the step says that every try costs energy whatever comes of it", () => {
+  expect(GAMBLE_RULES).toBe("Every try costs energy, caught or not.");
 });
 
 test("the four words for the chance are explained in their order, lowest first", () => {
@@ -97,9 +97,9 @@ test("no sentence has a number for the chance", () => {
   expect(said).not.toMatch(/\d|%|percent/);
 });
 
-test("leaving the rest asks first, and names what is being left", () => {
-  expect(leaveRestSureWords(["Wild Cedar 1"])).toBe("Are you sure? You cannot try Wild Cedar 1 later.");
-  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2"])).toBe("Are you sure? You cannot try Wild Cedar 1 or Wild Cedar 2 later.");
-  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2", "Wild Dune 1"])).toBe("Are you sure? You cannot try Wild Cedar 1, Wild Cedar 2 or Wild Dune 1 later.");
+test("leaving the rest says first that it is for good, and names what is being left", () => {
+  expect(leaveRestSureWords(["Wild Cedar 1"])).toBe("You cannot try Wild Cedar 1 later.");
+  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2"])).toBe("You cannot try Wild Cedar 1 or Wild Cedar 2 later.");
+  expect(leaveRestSureWords(["Wild Cedar 1", "Wild Cedar 2", "Wild Dune 1"])).toBe("You cannot try Wild Cedar 1, Wild Cedar 2 or Wild Dune 1 later.");
   expect(leftWords("Wild Dune 1")).toBe("You left Wild Dune 1.");
 });

@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
+import awakenedBoss from "../content/encounters/locked-region-practice-boss.json";
 import lockedRegion from "../content/regions/locked-region.json";
 import region2 from "../content/regions/region-2.json";
 import { BODY_PARTS, type BodyPart, type Creature } from "../packages/contracts/src/index.ts";
@@ -20,6 +21,7 @@ import { ENCOUNTER_TABLES } from "./encounterTables";
 import { newKey, seal } from "./sealedFile.ts";
 import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
 import { openWorld } from "./theWorld";
+import { ULTRAS } from "./ultras";
 import { UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
@@ -48,7 +50,7 @@ afterEach(() => {
 });
 
 test("the practice world has it as its boss: it answers to the name on the map, and fits the public limits", async () => {
-  expect(BOSS_ENCOUNTERS).toEqual([practiceBoss]);
+  expect(BOSS_ENCOUNTERS).toEqual([practiceBoss, awakenedBoss]);
   expect(await bossEncounterFor({ kind: "boss", encounterRef: "region-2-boss" })).toEqual(practiceBoss);
   const onTheMap = region2.maps.flatMap((map) => ("boss" in map && map.boss ? [map.boss.bossRef] : []));
   expect(onTheMap).toEqual([boss.id]);
@@ -83,7 +85,7 @@ test("its own skills are on the boss alone, with words and a picture, and its he
   expect(boss.exValue).toBe(ENCOUNTER_TABLES.find((table) => table.id === "region-2-land")!.exValue);
 });
 
-/** Five genes of one real class: on each part one of its skills up to this level, chosen by the dice. */
+/** Four genes of one real class: on each part one of its skills up to this level, chosen by the dice. */
 function genesOf(classId: string, most: number, random: () => number): Creature["genes"] {
   const { skills } = CLASSES.find((creatureClass) => creatureClass.id === classId)!;
   const gene = (part: BodyPart) => {
@@ -131,9 +133,9 @@ test("a team without rare skills can beat it, and is never sure to, however well
 
 /** A team at the end of a long road: every skill is EX. Even simple play wins with it about 9 times in 10. */
 const STRONG_TEAM = [
-  ["ember-circlet", "burning-stare", "ember-claws", "furnace-shell", "comet-tail"],
-  ["ember-circlet", "spark-glance", "furnace-hammers", "sunrise-wings", "sunstreak"],
-  ["elderwood-antlers", "sprout-gaze", "bramble-grips", "elderwood-bark", "bramble-tail"],
+  ["ember-circlet", "ember-claws", "flame-cape", "comet-tail"],
+  ["ember-circlet", "furnace-hammers", "sunrise-wings", "sunstreak"],
+  ["elderwood-antlers", "bramble-grips", "elderwood-bark", "vine-tail"],
 ].map((ids) => Object.fromEntries(BODY_PARTS.map((part, place) => [part, { skillId: ids[place], ex: true, exPoints: 0 }])) as Creature["genes"]);
 
 test("beating it on its tile, with total level 60, opens the locked region, and either one alone does not", async () => {
@@ -215,29 +217,31 @@ test("beating it on its tile, with total level 60, opens the locked region, and 
 test("a sealed world never uses it, even when its own boss has the same name and the practice boss would fit", async () => {
   // The practice world's own classes, maps and wild creatures, sealed, with another boss. So the only thing that keeps
   // the practice boss out is that it is not the sealed one.
-  const classes = CLASSES.map((creatureClass) => ({
+  const [classes, [ultras]] = [CLASSES, [ULTRAS]].map((list) => list.map((creatureClass) => ({
     ...creatureClass,
     skills: creatureClass.skills.map((skill) =>
       skill.rare
-        ? { ...skill, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
-        : { ...skill, artAssetKey: `picture-of-${skill.id}` },
+        ? { ...skill, artAssetKey: undefined, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
+        : { ...skill, artAssetKey: `picture-of-${skill.id}`, rarePictures: { card: `${skill.id}-a` } },
     ),
-  }));
+  })));
   expect(checkBossEncounter(practiceBoss, classes)).toMatchObject({ passes: true });
   const [first, ...helpers] = boss.creatures;
-  const own = { ...boss, sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
+  const withCards = <B extends Pick<BossEncounter, "ownSkills">>(one: B): B => ({ ...one, ownSkills: one.ownSkills.map((skill) => ({ ...skill, rarePictures: { card: `${skill.id}-a` } })) });
+  const awake = withCards(awakenedBoss as unknown as BossEncounter);
+  const own = { ...withCards(boss), sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
   const key = newKey();
   vi.stubEnv("BOSS_FILE_KEY", key);
   vi.stubEnv("SEALED_WORLD", "on");
   const bossOf = async (bossRef: string) => bossEncounterFor({ kind: "boss", encounterRef: bossRef });
 
-  sealed.world = await seal({ classes, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own] }, key);
+  sealed.world = await seal({ classes, ultras, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own, awake] }, key);
   await openWorld();
   expect(await bossOf(boss.id)).toEqual(own);
 
   // Nor does it step in for a name the sealed world does not have.
   const renamed = JSON.parse(JSON.stringify(WORLD).replaceAll(boss.id, "another-boss"));
-  sealed.world = await seal({ classes, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }] }, key);
+  sealed.world = await seal({ classes, ultras, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }, awake] }, key);
   await openWorld();
   expect(await bossOf("another-boss")).not.toBeNull();
   expect(await bossOf(boss.id)).toBeNull();

@@ -61,6 +61,9 @@ const fight = (result: Battle["result"]): Battle => ({
   creatures: [fighter("mine-a", "player", "Alder"), fighter("wild-1", "wild", "Cedar"), fighter("wild-2", "wild", "Cedar"), fighter("wild-3", "wild", "Dune")],
   turn: null,
   upcomingTurns: [],
+  upcomingRounds: [],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["wild-1", "mine-a", "wild-2", "wild-3"],
   eventsFrom: 0,
   events: [],
@@ -113,14 +116,14 @@ const capture = (creatures: CaptureCreature[], details: Partial<CaptureView> = {
   creatures,
   ...details,
 });
-const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy, resetsAt: Date.parse("2026-01-02T03:00:00Z"), totalLevel: 5 });
+const me = (energy: number): Me => ({ displayName: "Made-up player", day: "2026-01-01", energy, energyEndsToday: 0, resetsAt: Date.parse("2026-01-02T03:00:00Z"), totalLevel: 5 });
 
 const TWO_TO_TRY = capture([
   toTry("wild-1", "Cedar", ["Fair", "Good", "Good", "Strong"], 20),
   toTry("wild-2", "Cedar", ["Slim", "Slim", "Fair", "Fair"], 20),
 ]);
 
-test("after a win the result says what can be done, what a boost is, and how much energy the player has", () => {
+test("after a win the result says what can be done, what a try costs, and how much energy the player has", () => {
   serverSays({ capture: TWO_TO_TRY, me: me(20) });
   const html = page();
   const text = read(resultBox(html));
@@ -128,7 +131,7 @@ test("after a win the result says what can be done, what a boost is, and how muc
   // The rules are one press away, so the creatures and the choices come first on a phone.
   const [, rules] = /<details><summary>How it works<\/summary>([\s\S]*?)<\/details>/.exec(html)!;
   expect(read(rules)).toBe(
-    "Each one gets one try. Every try costs energy, caught or not. New and rare skills cost more. A boost can raise the chance, but is never certain. " +
+    "Each one gets one try. Every try costs energy, caught or not. " +
       "From the lowest chance to the highest: Slim, Fair, Good, Strong.",
   );
   expect(askedAboutCapture).toEqual([{ encounterId }]);

@@ -82,32 +82,32 @@ describe("which sharpness is allowed", () => {
 
 describe("how strong the group may be in total", () => {
   test("strength is counted in tier points: each gene's tier, more for EX, and a set amount for an own skill", () => {
-    // The boss: four tier 1 skills and one own skill. Each escort: four tier 1 skills and one rare tier 3 skill,
-    // and all five are EX.
-    const escort = 4 + 3 + 5 * limits.exGenePoints;
-    expect(bossGroupStrength(boss, classes, limits)).toBe(4 + limits.ownSkillPoints + escort + escort);
+    // The boss: three tier 1 skills and one own skill. Each escort: three tier 1 skills and one rare tier 3 skill,
+    // and all four are EX.
+    const escort = 3 + 3 + 4 * limits.exGenePoints;
+    expect(bossGroupStrength(boss, classes, limits)).toBe(3 + limits.ownSkillPoints + escort + escort);
     // The tier an own skill writes for itself counts for nothing.
     expect(bossGroupStrength(withOwnSkill({ tier: 1 }), classes, limits)).toBe(bossGroupStrength(boss, classes, limits));
     expect(bossGroupStrength(withOwnSkill({ tier: 99 }), classes, limits)).toBe(bossGroupStrength(boss, classes, limits));
-    // Every EX gene adds its points: five more when all the boss's genes are EX.
+    // Every EX gene adds its points: four more when all the boss's genes are EX.
     expect(bossGroupStrength(withCreature(0, allEx(theBoss)), classes, limits)).toBe(
-      bossGroupStrength(boss, classes, limits) + 5 * limits.exGenePoints,
+      bossGroupStrength(boss, classes, limits) + 4 * limits.exGenePoints,
     );
     // A smaller group is worth less.
-    expect(bossGroupStrength({ ...boss, creatures: [theBoss, greenEscort] }, classes, limits)).toBe(4 + limits.ownSkillPoints + escort);
+    expect(bossGroupStrength({ ...boss, creatures: [theBoss, greenEscort] }, classes, limits)).toBe(3 + limits.ownSkillPoints + escort);
   });
 
   test("a group worth less or more than the limits is refused, and told how the points are counted", () => {
     const strength = bossGroupStrength(boss, classes, limits);
-    expect(strength).toBe(37);
-    expect(problemsOf(boss, { ...limits, leastGroupStrength: 37, mostGroupStrength: 37 })).toEqual([]);
+    expect(strength).toBe(32);
+    expect(problemsOf(boss, { ...limits, leastGroupStrength: 32, mostGroupStrength: 32 })).toEqual([]);
     const counted = "Every gene counts its skill's tier, 1 more when it is EX, and 9 in place of the tier for one of the boss's own skills.";
-    expect(problemsOf(boss, { ...limits, mostGroupStrength: 36 })).toEqual([`The group is worth 37 tier points. A boss group's worth is from 35 to 36. ${counted}`]);
-    expect(problemsOf(boss, { ...limits, leastGroupStrength: 38 })).toEqual([`The group is worth 37 tier points. A boss group's worth is from 38 to 80. ${counted}`]);
+    expect(problemsOf(boss, { ...limits, mostGroupStrength: 31 })).toEqual([`The group is worth 32 tier points. A boss group's worth is from 28 to 31. ${counted}`]);
+    expect(problemsOf(boss, { ...limits, leastGroupStrength: 33 })).toEqual([`The group is worth 32 tier points. A boss group's worth is from 33 to 64. ${counted}`]);
   });
 
   test("making genes EX can take a group over the limit", () => {
-    expect(problemsOf(withCreature(0, allEx(theBoss)), { ...limits, mostGroupStrength: 41 })[0]).toContain("The group is worth 42 tier points.");
+    expect(problemsOf(withCreature(0, allEx(theBoss)), { ...limits, mostGroupStrength: 35 })[0]).toContain("The group is worth 36 tier points.");
   });
 });
 
@@ -174,8 +174,8 @@ describe("which effects the boss's own skills may use", () => {
 
 describe("what the entry gives, which nobody reads either", () => {
   test("the EX value is the one of any wild win in region 2", () => {
-    expect(problemsOf({ ...boss, exValue: 50 })).toEqual(["The EX value is 50. A boss's EX value must be 8."]);
-    expect(problemsOf({ ...boss, exValue: 0 })).toEqual(["The EX value is 0. A boss's EX value must be 8."]);
+    expect(problemsOf({ ...boss, exValue: 50 })).toEqual(["The EX value is 50. A boss's EX value is from 8 to 10."]);
+    expect(problemsOf({ ...boss, exValue: 0 })).toEqual(["The EX value is 0. A boss's EX value is from 8 to 10."]);
   });
 
   test("the capture modifier stays inside its limits", () => {

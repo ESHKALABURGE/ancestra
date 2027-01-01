@@ -3,7 +3,7 @@
 // browser autoplay gesture unlock, seamless World <-> Battle continuity, and SSR/jsdom safety.
 
 import { useEffect, useSyncExternalStore } from "react";
-import { ancestraAudio } from "./audioEngine";
+import { ancestraAudio, UNLOCK_GESTURES } from "./audioEngine";
 import {
   isRegionMusicZoneId,
   MUSIC_PLAYLISTS,
@@ -11,6 +11,7 @@ import {
   type MusicZoneId,
   type RegionMusicZoneId,
 } from "./musicTracks";
+import { isPageHidden, watchPageSight } from "./pageSight";
 import type { AudioBus, AudioStateSnapshot } from "./types";
 import { picture } from "../pictures";
 
@@ -164,6 +165,8 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
   let loadedSrc: string | null = null;
   let unlockAttached = false;
   let disposed = false;
+  /** Whether a song was ever heard since the page was opened. Before that, only a touch may start one. */
+  let wasHeard = false;
 
   function notify(): void {
     const current = snapshot;
@@ -234,8 +237,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
       return;
     }
     safeCall(() => {
-      window.removeEventListener("pointerdown", handleUnlockGesture, true);
-      window.removeEventListener("keydown", handleUnlockGesture, true);
+      for (const gesture of UNLOCK_GESTURES) window.removeEventListener(gesture, handleUnlockGesture, true);
     });
   }
 
@@ -246,8 +248,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     }
     unlockAttached = true;
     safeCall(() => {
-      window.addEventListener("pointerdown", handleUnlockGesture, { capture: true, passive: true });
-      window.addEventListener("keydown", handleUnlockGesture, { capture: true, passive: true });
+      for (const gesture of UNLOCK_GESTURES) window.addEventListener(gesture, handleUnlockGesture, { capture: true, passive: true });
     });
   }
 
@@ -275,6 +276,11 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     updateSnapshot({ playing: false });
   };
 
+  /** The play button on a locked phone can start the song as well. Out of sight it stays silent. */
+  const handlePlay = (): void => {
+    if (isPageHidden()) safeCall(() => audioEl?.pause());
+  };
+
   function releaseAudioElement(): void {
     if (!audioEl) return;
     const current = audioEl;
@@ -283,6 +289,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     safeCall(() => {
       current.removeEventListener("ended", handleTrackEnded);
       current.removeEventListener("error", handleTrackError);
+      current.removeEventListener("play", handlePlay);
       current.pause();
     });
     safeCall(() => {
@@ -301,6 +308,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     safeCall(() => {
       created.addEventListener("ended", handleTrackEnded);
       created.addEventListener("error", handleTrackError);
+      created.addEventListener("play", handlePlay);
     });
     return created;
   }
@@ -312,6 +320,13 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
 
     if (busState.muted) {
       updateSnapshot({ muted: true, playing: false, awaitingGesture: false, volume: vol });
+      return;
+    }
+
+    if (isPageHidden()) {
+      // The song comes when the page is back, or with the first touch if there was none yet.
+      updateSnapshot({ muted: false, playing: false, awaitingGesture: !wasHeard, volume: vol });
+      if (!wasHeard) attachUnlockListeners();
       return;
     }
 
@@ -359,6 +374,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
               return;
             }
             detachUnlockListeners();
+            wasHeard = true;
             updateSnapshot({ muted: false, playing: true, awaitingGesture: false, volume: vol });
           },
           () => {
@@ -371,6 +387,7 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
         );
       } else {
         detachUnlockListeners();
+        wasHeard = true;
         updateSnapshot({ muted: false, playing: true, awaitingGesture: false, volume: vol });
       }
     } catch {
@@ -567,9 +584,23 @@ export function createMusicPlayer(options: CreateMusicPlayerOptions = {}): Music
     }
   });
 
+  /** Out of sight the song stops where it is. Back in sight it goes on from there, if it was on. */
+  const stopWatchingPage = watchPageSight((hidden) => {
+    if (disposed) return;
+    if (hidden) {
+      // A song that was just asked for must not start now either.
+      playAttemptId += 1;
+      safeCall(() => audioEl?.pause());
+      updateSnapshot({ playing: false });
+    } else if (snapshot.zone && snapshot.track && !snapshot.playing && !snapshot.awaitingGesture) {
+      attemptPlay();
+    }
+  });
+
   function dispose(): void {
     if (disposed) return;
     disposed = true;
+    stopWatchingPage();
     claims.length = 0;
     unsubscribeBus?.();
     unsubscribeBus = null;

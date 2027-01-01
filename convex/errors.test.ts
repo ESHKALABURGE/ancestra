@@ -80,7 +80,7 @@ test("names of skills and maps are saved only while the setting says trial", asy
   await luis.mutation(api.errors.save, { ...ERROR, serverFunction: "walk:on" });
   const { names } = (await rows(t)).at(-1)!;
   expect(names).toMatchObject({ words: "x is not a function", map: expect.stringContaining(", map 1,1, tile ") });
-  expect(names!.skillIds).toHaveLength(5);
+  expect(names!.skillIds).toHaveLength(4);
 });
 
 test("once names are off again, the next time the same error comes its names go too", async () => {

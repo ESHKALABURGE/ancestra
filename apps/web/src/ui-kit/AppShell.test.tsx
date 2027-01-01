@@ -139,7 +139,8 @@ describe("StatusBar", () => {
     expect(out).toContain('role="group" aria-label="Player status"');
     expect(out).toContain("anc-badge--energy");
     expect(out).toContain('<span class="anc-status__num">40</span>');
-    expect(out).toContain('<span class="anc-status__num">4h 05m</span>');
+    expect(out).toContain('<span class="anc-status__label">New day in </span><span class="anc-status__num">4h 05m</span>');
+    expect(html(<StatusBar energy={40} energyEndsToday={25} resetInMs={4 * HOUR} />)).toContain('<span>25 expire</span> <span class="anc-status__num">in 4h 00m</span>');
     expect(out).toContain('aria-label="Notifications, 3 unread"');
     expect(out).toContain('<span class="anc-iconbtn__count" aria-hidden="true">3</span>');
     expect(out).toContain('aria-label="Profile, Kristian"');
@@ -149,7 +150,7 @@ describe("StatusBar", () => {
 
   test("with nothing passed, shows dashes and no unread badge", () => {
     const out = html(<StatusBar />);
-    expect(out.match(new RegExp(`anc-status__num">${MISSING_VALUE}<`, "g"))).toHaveLength(2);
+    expect(out.match(new RegExp(`anc-status__num">(in )?${MISSING_VALUE}<`, "g"))).toHaveLength(2);
     expect(out).toContain('aria-label="Notifications"');
     expect(out).not.toContain("anc-iconbtn__count");
     expect(out).toContain('aria-label="Profile"');

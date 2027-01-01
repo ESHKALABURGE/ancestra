@@ -26,5 +26,5 @@ export const PLACEHOLDER_ENCOUNTER_TABLE: EncounterTable = {
     { classId: "placeholder-green", style: "erratic", weight: 1 },
   ],
   // The placeholder classes have three rare skills. This table allows one of them.
-  rareSkillIds: ["placeholder-blue-eyes-3"],
+  rareSkillIds: ["placeholder-blue-mantle-5"],
 };

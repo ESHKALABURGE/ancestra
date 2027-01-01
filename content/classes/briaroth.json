@@ -3,7 +3,7 @@
   "name": "Briaroth",
   "theme": "Seed. Briaroth planted a few seeds every day in the bare ground, long before anything grew. Their descendants still have that patience: they trap enemies by slowing them or costing them a turn.",
   "bonus": {
-    "health": 10
+    "health": 15
   },
   "skills": [
     {
@@ -19,11 +19,11 @@
       "exDescription": "Slows more.",
       "originStory": "Briaroth carried seeds in their cap, and some always stuck to whoever walked by. That is how the first burrs got around.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 4 },
         { "effect": "recovery", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 },
         { "effect": "recovery", "strength": 15, "turns": 3 }
       ]
     },
@@ -49,27 +49,6 @@
       ]
     },
     {
-      "id": "vine-crown",
-      "classId": "briaroth",
-      "part": "crown",
-      "name": "Vine Crown",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Stuns an enemy and slows it.",
-      "exDescription": "Slows more.",
-      "originStory": "Briaroth took a nap under a young vine and woke up wearing it. It took all afternoon to get loose, and they were very proud of it.",
-      "effects": [
-        { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 }
-      ]
-    },
-    {
       "id": "bramble-horns",
       "classId": "briaroth",
       "part": "crown",
@@ -82,12 +61,12 @@
       "exDescription": "Slows more.",
       "originStory": "Briaroth ducked through the brambles every morning to reach the garden. One day the brambles came along, and nobody has pushed past Briaroth since.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 4 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -105,113 +84,12 @@
       "effects": [
         { "effect": "strike", "strength": 30 },
         { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "strike", "strength": 35 },
         { "effect": "stun" },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
-      "id": "seed-eyes",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Seed Eyes",
-      "tier": 1,
-      "rare": false,
-      "cost": 1,
-      "target": "self",
-      "description": "Heals you over time and makes you hit harder.",
-      "exDescription": "Makes you hit even harder.",
-      "originStory": "Briaroth watched the bare ground every day, long before there was anything to see. The sun shone on them both, and both of them grew.",
-      "effects": [
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 25, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "recovery", "strength": 10, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
-      ]
-    },
-    {
-      "id": "sprout-gaze",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Sprout Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 2,
-      "target": "oneAlly",
-      "description": "Heals a friend.",
-      "exDescription": "Heals more.",
-      "originStory": "The first green shoot looked ready to give up, so Briaroth wished it good morning. It grew a new leaf that same day.",
-      "effects": [
-        { "effect": "heal", "strength": 20 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 25 }
-      ]
-    },
-    {
-      "id": "vine-stare",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Vine Stare",
-      "tier": 2,
-      "rare": false,
-      "cost": 2,
-      "target": "oneEnemy",
-      "description": "Slows an enemy.",
-      "exDescription": "Slows more.",
-      "originStory": "A weak vine climbs by leaning on a strong one. Briaroth noticed that, and told a tired friend to lean.",
-      "effects": [
-        { "effect": "speed", "direction": "down", "strength": 40, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 45, "turns": 3 }
-      ]
-    },
-    {
-      "id": "bramble-glare",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Bramble Glare",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Pricks an enemy with thorns and makes it take more damage.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Something kept stealing berries from the garden. Briaroth gave it a look it never got over, and then ate the berries themself.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 35, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
-      ]
-    },
-    {
-      "id": "elderwood-gaze",
-      "classId": "briaroth",
-      "part": "eyes",
-      "name": "Elderwood Gaze",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "allAllies",
-      "description": "Heals your whole team and makes them hit harder.",
-      "exDescription": "Heals more.",
-      "originStory": "The oldest tree has seen every morning since Briaroth planted it. They say it still looks out for anyone who rests in its shade.",
-      "effects": [
-        { "effect": "heal", "strength": 20 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 25 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 20, "turns": 2 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
       ]
     },
     {
@@ -255,27 +133,6 @@
       "strongerIf": { "who": "target", "has": "speedDown", "makes": "hit", "byPercent": 50 }
     },
     {
-      "id": "vine-snares",
-      "classId": "briaroth",
-      "part": "arms",
-      "name": "Vine Snares",
-      "tier": 2,
-      "rare": false,
-      "cost": 3,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and slows it.",
-      "exDescription": "Hits harder.",
-      "originStory": "Briaroth tied young vines to poles to help them climb. A vine that has learned to hold on will hold on to anything.",
-      "effects": [
-        { "effect": "strike", "strength": 20 },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 25 },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
-      ]
-    },
-    {
       "id": "bramble-grips",
       "classId": "briaroth",
       "part": "arms",
@@ -309,12 +166,12 @@
       "originStory": "They say the oldest tree never stopped growing downward. Its roots run under everything now, and they come up when Briaroth's family calls.",
       "effects": [
         { "effect": "sweep", "strength": 25 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 },
         { "effect": "damageOverTime", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "sweep", "strength": 30 },
-        { "effect": "speed", "direction": "down", "strength": 10, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 10, "turns": 4 },
         { "effect": "damageOverTime", "strength": 10, "turns": 3 }
       ]
     },
@@ -352,12 +209,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "On a cold spring night, Briaroth covered a friend with leaves, just as they covered the seedlings. Both stood taller in the morning.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 },
+        { "effect": "empowerExpose", "kind": "empower", "strength": 15, "turns": 3 }
       ]
     },
     {
@@ -373,33 +230,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "Briaroth hung a curtain of vines around a sick friend's bed. It let the light in and pulled the bad air out.",
       "effects": [
-        { "effect": "shield", "strength": 25, "turns": 2 },
+        { "effect": "shield", "strength": 25, "turns": 3 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 30, "turns": 2 },
+        { "effect": "shield", "strength": 30, "turns": 3 },
         { "effect": "cleanse" }
-      ]
-    },
-    {
-      "id": "bramble-coat",
-      "classId": "briaroth",
-      "part": "mantle",
-      "name": "Bramble Coat",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Pricks all enemies with thorns and shields you.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Briaroth planted brambles around the garden to keep it safe. Nobody stepped on the seedlings after that, so they planted some around themself too.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 }
       ]
     },
     {
@@ -416,12 +252,12 @@
       "originStory": "When the travelers were worn out, they leaned against the oldest tree. They say its bark grew over them for a night, and they all stood up well.",
       "effects": [
         { "effect": "heal", "strength": 20 },
-        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 3 },
         { "effect": "cleanse" }
       ],
       "exEffects": [
         { "effect": "heal", "strength": 25 },
-        { "effect": "shield", "strength": 10, "turns": 2 },
+        { "effect": "shield", "strength": 10, "turns": 3 },
         { "effect": "cleanse" }
       ]
     },
@@ -438,11 +274,11 @@
       "exDescription": "Slows more.",
       "originStory": "Briaroth shook the dry pods to hear whether the seeds were ready. The birds tilted their heads at the sound and forgot to steal any.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 2 },
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ]
     },
@@ -459,11 +295,11 @@
       "exDescription": "Slows more.",
       "originStory": "One spring, the sprouts came up so fast that they caught people by the ankles. Briaroth had already learned to hop.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 },
         { "effect": "damageOverTime", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 4 },
         { "effect": "damageOverTime", "strength": 15, "turns": 3 }
       ]
     },
@@ -480,31 +316,10 @@
       "exDescription": "Slows more.",
       "originStory": "Briaroth left the garden alone for a week. When they came back, the vines had tied up the gate, the tools and the path.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 30, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 30, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 35, "turns": 3 }
-      ]
-    },
-    {
-      "id": "bramble-tail",
-      "classId": "briaroth",
-      "part": "tail",
-      "name": "Bramble Tail",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Pricks all enemies with thorns and heals you over time.",
-      "exDescription": "The thorns are sharper.",
-      "originStory": "Briaroth dragged cut brambles home to mend the fence, humming all the way. Nobody walked close behind them.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "recovery", "strength": 15, "turns": 3 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 3 },
-        { "effect": "recovery", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 35, "turns": 4 }
       ]
     },
     {
@@ -520,17 +335,17 @@
       "exDescription": "Slows more.",
       "originStory": "They say a root of the oldest tree followed Briaroth home, and a fence of thorns came up wherever it rested. They never needed a door again.",
       "effects": [
-        { "effect": "speed", "direction": "down", "strength": 15, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 15, "turns": 4 },
         { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ],
       "exEffects": [
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 },
         { "effect": "damageOverTime", "strength": 15, "turns": 3 },
-        { "effect": "shield", "strength": 15, "turns": 2 },
+        { "effect": "shield", "strength": 15, "turns": 3 },
         { "effect": "mana", "strength": 1 }
       ]
     }
-  ]
+      ]
 }

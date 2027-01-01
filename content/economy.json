@@ -7,7 +7,7 @@
     "typicalActiveDayBenchmark": 500,
     "morningResetEnergy": 0,
     "newAccountOneTimeWelcomeEnergy": 0,
-    "notes": "typicalActiveDayBenchmark is the yardstick for the prices, and every price stays below it (D-10). A typical day brings less: about 195 energy with Survival and Running, and 425 with all six skills. No daily earning cap (D-59). Every day resets to 0 Energy with no welcome gift (D-09, Round #359). What a day pays differs per skill and per task, so playing heavily requires multiple real-life skills."
+    "notes": "typicalActiveDayBenchmark is the yardstick for the prices, and every price stays below it (D-10). A typical day brings less: about 195 energy with Survival and Running, and 425 with all six skills. No daily earning cap (D-59). Energy lasts until the end of the next day (docs/decisions/2027-01-01-energy-lasts-two-days.md), and there is no welcome gift (D-09). What a day pays differs per skill and per task, so playing heavily requires multiple real-life skills."
   },
   "energyCosts": {
     "walkStep": 1,
@@ -17,7 +17,7 @@
     "fastTravelMin": 5,
     "captureTry": {
       "start": 5,
-      "byNewSkills": [0, 5, 5, 5, 10, 10],
+      "byNewSkills": [0, 5, 5, 5, 10],
       "perRareSkill": 10
     },
     "captureBoosts": [
@@ -29,7 +29,7 @@
     "bossAttempt": 75,
     "pvpWagerCapPerMatch": 100,
     "pvpWagerCapPerDay": 250,
-    "notes": "captureTry is what one try at a creature costs before boosts: start, plus byNewSkills for 0 to 5 new or unknown skills, plus perRareSkill for each rare skill the player can see. Single source of truth for movement and action prices: walkStep = 1 Energy/step, runAway = 2 Energy (2x step cost, D-67), wildBattle = 0 (D-44). With zero quiet steps (settled in Kristian's #365 / PR #383), a 500-Energy benchmark day yields ~50 fights on Open ground/Shallow water (10%, 10 Energy/fight), ~100 fights in Wild growth (20%, 5 Energy/fight), or ~61 fights when travelling around (~8.2 Energy/fight, measured in #380). Fast travel (5 Energy/map via 8-direction mapsAway() from Start 1,1/1,1): Start to Region 2 Boss map (0,1/0,1, 4 maps) = 20 Energy; Start to Region 3 (locked-region 0,0/*, 3-5 maps) = 15-25 Energy (15 to entrance map 1,2; 20 to mid maps; 25 to far row)."
+    "notes": "captureTry is what one try at a creature costs before boosts: start, plus byNewSkills for 0 to 4 new or unknown skills, plus perRareSkill for each rare skill the player can see. Single source of truth for movement and action prices: walkStep = 1 Energy/step, runAway = 2 Energy (2x step cost, D-67), wildBattle = 0 (D-44). With zero quiet steps (settled in Kristian's #365 / PR #383), a 500-Energy benchmark day yields ~50 fights on Open ground/Shallow water (10%, 10 Energy/fight), ~100 fights in Wild growth (20%, 5 Energy/fight), or ~61 fights when travelling around (~8.2 Energy/fight, measured in #380). Fast travel (5 Energy/map via 8-direction mapsAway() from Start 1,1/1,1): Start to Region 2 Boss map (0,1/0,1, 4 maps) = 20 Energy; Start to Region 3 (locked-region 0,0/*, 3-5 maps) = 15-25 Energy (15 to entrance map 1,2; 20 to mid maps; 25 to far row)."
   },
   "bossCadence": {
     "attemptsPerDayBeforeFirstWin": null,
@@ -181,9 +181,10 @@
     "region2OpenFromDay1": true,
     "breeding": 25,
     "firstLockedRegion": 60,
+    "awakenedBoss": 65,
     "rareSkillSteps": {
-      "region-2": [35, 55],
-      "locked-region": [60, 80, 100]
+      "region-2": [35, 50],
+      "locked-region": [60, 70]
     },
     "firstLockedRegionRequiresBossWin": true
   },

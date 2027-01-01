@@ -37,7 +37,7 @@ export function useFeedChoice() {
  * One shelf of round buttons: the players, the real-life skills, only with a photo, and the order. Pressing what is
  * chosen lets it go again. On a phone the skills are behind one button, and take the shelf until one is chosen.
  */
-export function FeedFilter({ people, choice, onChoose, onRecords }: { people: readonly Person[]; choice: FeedChoice; onChoose: (choice: FeedChoice) => void; onRecords?: () => void }) {
+export function FeedFilter({ people, choice, onChoose, onProgress }: { people: readonly Person[]; choice: FeedChoice; onChoose: (choice: FeedChoice) => void; onProgress?: () => void }) {
   const [skillsOpen, setSkillsOpen] = useState(false);
   const { playerId, lifeSkillId, withPhoto = false, oldestFirst = false } = choice;
   return (
@@ -95,8 +95,8 @@ export function FeedFilter({ people, choice, onChoose, onRecords }: { people: re
           <CorePixelIcon name="order" scale={2} />
         </span>
       </button>
-      {onRecords && (
-        <button type="button" className="anc-round" aria-label="Family records" title="Family records" onClick={onRecords}>
+      {onProgress && (
+        <button type="button" className="anc-round" aria-label="Family progress" title="Family progress" onClick={onProgress}>
           <CorePixelIcon name="trophy" scale={2} />
         </button>
       )}

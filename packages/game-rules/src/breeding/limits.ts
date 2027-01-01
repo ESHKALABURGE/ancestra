@@ -10,9 +10,9 @@ export interface BreedingSettings {
   breedsPerCreature: number;
   /** How many nests a player has. Each holds one egg (3.3). */
   nests: number;
-  /** How long an egg takes when all ten of the parents' genes are of the commonest level, in hours (3.4). */
+  /** How long an egg takes when all eight of the parents' genes are of the commonest level, in hours (3.4). */
   hatchHoursCommonest: number;
-  /** How long an egg takes when all ten of the parents' genes are of the rarest level, in hours (3.4). */
+  /** How long an egg takes when all eight of the parents' genes are of the rarest level, in hours (3.4). */
   hatchHoursRarest: number;
   /** The number of the rarest level, where 1 is the commonest (3.4). */
   rarestLevel: number;
@@ -88,7 +88,7 @@ export function breedRefusal(
 /**
  * How many hours an egg takes to hatch (3.4).
  *
- * `parentGeneLevels` is the rarity level of each of the two parents' ten genes, where 1 is the commonest.
+ * `parentGeneLevels` is the rarity level of each of the two parents' eight genes, where 1 is the commonest.
  * All commonest gives the shortest time, all rarest the longest, and in between it is in proportion.
  * It reads only the parents' genes, which the player can see, so the timer never gives away the egg.
  */

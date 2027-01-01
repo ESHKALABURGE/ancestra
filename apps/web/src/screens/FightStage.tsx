@@ -3,7 +3,7 @@
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import type { api } from "../../../../convex/_generated/api";
-import type { BattleEvent, EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
+import { PLAIN_ATTACK_ID, type BattleEvent, type EffectKind } from "../../../../packages/game-rules/src/battle/state.ts";
 import {
   Button,
   CREATURE_NATIVE_SIZE,
@@ -34,12 +34,12 @@ import { classColorKey } from "./battleScreenStyles";
 import { BOSS_WORD, causeWords, effectOnCreature, effectsOnCreature, skillCardWords, TARGET_WORDS, tidy } from "./battleWords";
 import { FaceFrame, shortName } from "./CreatureLook";
 import { actOf, stanceOf } from "./fightMoves";
-import type { ManaGain, Ticks } from "./fightPlayback";
+import type { ManaGain, RoundStarts, Ticks } from "./fightPlayback";
 import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
 import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
-import { costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
+import { conditionIn, costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -117,7 +117,7 @@ function CardFaces({ card, fresh }: { card: FightCard; fresh?: ReadonlySet<numbe
         <b>{card.name}</b>
         <span>{card.full}</span>
         <Causes causes={card.causes} />
-        {card.own && <span className="anc-quiet">{card.own}</span>}
+        {conditionIn(card.own) && <span className="anc-if">{card.own}</span>}
       </span>
     </>
   );
@@ -229,13 +229,23 @@ export function FighterFace({ classId, parts, className }: { classId: string; pa
 
 /* ---------- who comes next ---------- */
 
+/** A turn in the strip: whose it is, and the round it is in. */
+export interface OrderedTurn {
+  id: string;
+  round: number;
+}
+
+/** What the server says comes next, each turn with its round. */
+export const turnsToCome = (view: { upcomingTurns: readonly string[]; upcomingRounds: readonly number[] }): OrderedTurn[] =>
+  view.upcomingTurns.map((id, place) => ({ id, round: view.upcomingRounds[place] }));
+
 export function TurnOrder({
   order,
   creatures,
   partsById,
   nameOf,
 }: {
-  order: readonly string[];
+  order: readonly OrderedTurn[];
   creatures: readonly Fighter[];
   partsById: ReadonlyMap<string, readonly CreatureSpritePart[]>;
   nameOf: (id: string) => string;
@@ -243,9 +253,13 @@ export function TurnOrder({
   if (order.length === 0) return null;
   return (
     <div className="anc-b-order">
+      <b className="anc-b-order__round">
+        <span>Round </span>
+        {order[0].round}
+      </b>
       <span className="anc-sr-only">Turn order</span>
       <ol>
-        {order.map((id, place) => {
+        {order.map(({ id }, place) => {
           const creature = creatures.find((each) => each.id === id);
           return (
             // The same creature can be in the list more than once, so its place is its key.
@@ -259,6 +273,35 @@ export function TurnOrder({
         })}
       </ol>
     </div>
+  );
+}
+
+/** How near sudden death is, once it is, and what it does when it is there. */
+export function SuddenDeath({ round, startsAfterRound, share }: { round: number; startsAfterRound: number; share: number }) {
+  const left = startsAfterRound - round;
+  const now = left < 0;
+  if (left > 2) return null;
+  return (
+    <p className="anc-b-sudden" data-now={now || undefined}>
+      {!now && (
+        <span aria-hidden="true">
+          {Array.from({ length: startsAfterRound }, (_, place) => (
+            <i key={place} data-on={place < round || undefined} />
+          ))}
+        </span>
+      )}
+      {now ? `Sudden death: everyone loses ${Math.round(share * 100)}%` : left === 0 ? "Sudden death next round" : `Sudden death after round ${startsAfterRound}`}
+    </p>
+  );
+}
+
+/** Says once that a round starts. */
+export function RoundSign({ starts, startsAfterRound }: { starts: RoundStarts | null; startsAfterRound: number }) {
+  if (!starts) return null;
+  return (
+    <p key={starts.key} className="anc-b-roundsign" aria-hidden="true">
+      {starts.round === startsAfterRound + 1 ? "Sudden death" : `Round ${starts.round}`}
+    </p>
   );
 }
 
@@ -405,7 +448,8 @@ export function Arena({ creatures, partsById, nameOf, theirTitle, turnId, bossId
                     <span className="anc-b-figure__ring" aria-hidden="true" />
                     {(ticks?.[creature.id]?.list ?? []).map((tick, index) => (
                       <span key={`${ticks![creature.id].key}-${index}`} className="anc-float-pop anc-float-pop--damage anc-b-tick" style={{ top: `${6 - index * 26}px` }}>
-                        {`${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
+                        {/* The red line over the stage says that it is sudden death. */}
+                        {tick.kind === "suddenDeath" ? `−${Math.round(tick.amount)}` : `${TICK_NAMES[tick.kind ?? "damageOverTime"]} ${Math.round(tick.amount)}`}
                       </span>
                     ))}
                     {fx &&
@@ -554,6 +598,9 @@ export function Hand({
   const cards = choices.map((choice) => ({ choice, card: fightCardOf(choice.skill, actor.classId) }));
   const fresh = useFreshNumbers(actor.id, cards);
   const reading = cards.find(({ choice }) => choice.skill.skillId === picked);
+  // Only its four skills are cards. What every creature can do is a small button: the plain attack, and resting.
+  const skills = cards.filter(({ choice }) => choice.skill.skillId !== PLAIN_ATTACK_ID);
+  const plain = cards.find(({ choice }) => choice.skill.skillId === PLAIN_ATTACK_ID);
   const lookAt = (event: SyntheticEvent) => onLook?.((event.target as Element).closest<HTMLElement>("[data-dock-skill]")?.dataset.dockSkill ?? null);
   return (
     <section
@@ -562,12 +609,16 @@ export function Hand({
       aria-hidden={over || undefined}
       data-command-dock={actor.id}
     >
+      {/* On a phone: whose turn it is, on one line with the two small buttons. The words below say it to those who listen. */}
+      <span className="anc-b-whose" aria-hidden="true">
+        {over ? "" : waitingFor !== undefined ? `Waiting for ${waitingFor}` : soon ? `${shortName(actor)} is next` : `${shortName(actor)}'s turn`}
+      </span>
       {reading ? (
         <div className="anc-b-say anc-b-say--picked" role="status">
           <h2>{reading.card.name}</h2>{" "}
           <p>
             <span>
-              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{reading.card.own}</span>
+              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{conditionIn(reading.card.own)}</span>
             </span>{" "}
             <strong>{NEXT[reading.choice.skill.target]}</strong>
           </p>
@@ -590,7 +641,7 @@ export function Hand({
         onFocus={lookAt}
         onBlur={() => onLook?.(null)}
       >
-        {cards.map(({ choice, card }, index) => {
+        {skills.map(({ choice, card }, index) => {
           const { skill, move } = choice;
           const tooMuch = !move && waitingFor === undefined;
           return (
@@ -609,26 +660,41 @@ export function Hand({
                 .filter(Boolean)
                 .join(" ")}
               data-dock-skill={skill.skillId}
-              style={{ "--anc-at": index - (cards.length - 1) / 2 } as CSSProperties}
+              style={{ "--anc-at": index - (skills.length - 1) / 2 } as CSSProperties}
               onClick={() => move && onPress(move)}
             >
               <CardFaces card={card} fresh={fresh.get(skill.skillId)} />
             </button>
           );
         })}
-        {rest && !over && (
-          // With a full bar it gives nothing, so it is only there for a creature that can do nothing else.
-          <Button className="anc-b-rest" disabled={disabled || (rest.gives === 0 && choices.some(({ move }) => move))} aria-label={restWords(rest.gives)} onClick={onRest}>
-            <span>Rest</span>
-            {rest.gives > 0 ? (
-              <span className="anc-b-rest__gives" aria-hidden="true">
-                +{rest.gives}
-              </span>
-            ) : (
-              <small aria-hidden="true">Mana is full</small>
-            )}
-          </Button>
-        )}
+        <div className="anc-b-acts">
+          {plain && rest && !over && (
+            <Button
+              className={cx("anc-b-act", plain.choice.skill.skillId === picked && "anc-b-act--on")}
+              disabled={disabled || !plain.choice.move}
+              aria-pressed={plain.choice.skill.skillId === picked}
+              aria-label={[`${plain.choice.skill.name}.`, `${skillPhrase(plain.choice.skill.effects)}. Target: ${TARGET_WORDS[plain.choice.skill.target]}. ${costWords(plain.choice.skill.cost)}`, ...plain.card.causes.map(({ words }) => `${words}.`)].join(" ")}
+              data-dock-skill={plain.choice.skill.skillId}
+              onClick={() => plain.choice.move && onPress(plain.choice.move)}
+            >
+              <span>Attack</span>
+              <SkillFacts facts={plain.card.facts} fresh={fresh.get(plain.choice.skill.skillId)} />
+            </Button>
+          )}
+          {rest && !over && (
+            // With a full bar it gives nothing, so it is only there for a creature that can do nothing else.
+            <Button className="anc-b-act anc-b-rest" disabled={disabled || (rest.gives === 0 && choices.some(({ move }) => move))} aria-label={restWords(rest.gives)} onClick={onRest}>
+              <span>Rest</span>
+              {rest.gives > 0 ? (
+                <span className="anc-b-rest__gives" aria-hidden="true">
+                  +{rest.gives}
+                </span>
+              ) : (
+                <small aria-hidden="true">Mana is full</small>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

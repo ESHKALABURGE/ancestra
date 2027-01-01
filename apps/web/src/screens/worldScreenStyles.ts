@@ -1,5 +1,6 @@
 import { dayLightCss } from "./dayLightStyles";
 import { createElement } from "react";
+import { WORLD_SIZE } from "../../../../packages/contracts/src/index.ts";
 import { breakpoints } from "../ui-kit/tokens";
 
 // Daylight Shrine Overworld & Cartographer's Atlas styles and biome helpers (#95, #171, #294, D-82, D-83).
@@ -1497,6 +1498,8 @@ svg.anc-region-tile__bg {
   animation: anc-traveler-bob 1.1s steps(2) infinite;
 }
 
+.anc-region-tile__home { position: absolute; z-index: 3; top: 5px; right: 5px; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(27, 15, 8, 0.78); box-shadow: 0 0 0 1px rgba(245, 194, 66, 0.5); }
+.anc-region-tile__home svg { display: block; }
 .anc-region-tile__boss-badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #D3513D, #7D1C10); color: var(--anc-color-gold-bright); box-shadow: 0 0 0 2px #3B2514, 0 0 0 4px #F5C242; }
 .anc-region-tile__footer { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 2px 12px; border-radius: 999px; background: linear-gradient(#FDF6E3, #EFE0BC); color: #3B2514; box-shadow: 0 0 0 1.5px #3B2514; font-weight: 800; line-height: 1.15; }
 .anc-region-tile--mist { justify-content: center; }
@@ -1763,6 +1766,33 @@ button.anc-region-tile--travel {
   .anc-region-view:has(.anc-travel-confirm) .anc-region-tile { min-height: 80px; }
   .anc-region-view:has(.anc-travel-confirm) .anc-region-tile__center { min-height: 0; }
 }
+
+/* A screen that stands up: the map is as tall as the page, wider than it, and follows the player. What you press floats
+   over it. The map leaves room above for where you are and below for the arrows, so the player is never behind either. */
+@media (max-width: ${breakpoints.laptop - 0.02}px) and (min-height: 500.02px) {
+  .anc-frame .anc-world-viewport.anc-world-viewport { position: relative; }
+  .anc-world-stage { --anc-map: max(100cqw, 100cqh); position: absolute; inset: 0; display: block; }
+  .anc-world-stage > .anc-world-board {
+    width: var(--anc-map); max-width: none; height: var(--anc-map); max-height: none; padding: 0; border: 0;
+    box-shadow: 0 0 0 3px var(--anc-rim-gold), 0 0 0 6px var(--anc-rim-dark), 0 0 40px rgba(0, 0, 0, 0.7);
+    transform: translate(
+      clamp(100cqw - var(--anc-map), 50cqw - (var(--anc-at-x) + 0.5) * var(--anc-map) / ${WORLD_SIZE.tiles}, 0px),
+      clamp(100cqh - var(--anc-map) - 184px, 50cqh - (var(--anc-at-y) + 0.5) * var(--anc-map) / ${WORLD_SIZE.tiles}, 84px)
+    );
+    transition: transform 170ms linear;
+  }
+  .anc-world-board > .anc-world-board__inner { border: 0; }
+  .anc-world-says { bottom: 192px; }
+  .anc-world-says[data-end="top"] { top: 92px; }
+  .anc-world-bar { display: contents; }
+  .anc-world-where, .anc-world-dock, .anc-world-bar .anc-world-pad-dock { position: absolute; }
+  .anc-world-where { left: 14px; top: 10px; max-width: calc(100% - 28px); pointer-events: none; }
+  .anc-world-where > * { pointer-events: auto; }
+  .anc-world-dock { left: 18px; right: auto; top: auto; bottom: 28px; padding: 0; }
+  .anc-world-bar .anc-world-pad-dock { right: 8px; bottom: 12px; }
+  .anc-world-bar .anc-compass--floating { border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+}
+@media (max-width: ${breakpoints.laptop - 0.02}px) and (min-height: 500.02px) and (prefers-reduced-motion: reduce) { .anc-world-stage > .anc-world-board { transition: none; } }
 
 /* a phone on its side: the bar stands beside the map */
 @media (max-width: ${breakpoints.laptop - 0.02}px) and (max-height: 500px) {

@@ -17,6 +17,7 @@
     "boss": "node scripts/boss.ts",
     "enemies": "node scripts/enemies.ts",
     "backup": "node scripts/backup.ts",
+    "season": "node scripts/season.ts",
     "decisions:check": "node scripts/build-decisions-index.mjs --check",
     "decisions:build": "node scripts/build-decisions-index.mjs"
   },

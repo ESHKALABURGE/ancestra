@@ -65,12 +65,12 @@ const choices = (html: string) => heardButtons(html).filter(({ label }) => !/^(L
 const pressable = (html: string) => choices(html).filter(({ disabled }) => !disabled).map(({ label }) => label.replace(/(, EX)?\..*$/, ""));
 /** What the list of what happened says once it is opened. */
 const happened = (view: MatchView) => heard(page(view, undefined, undefined, null, null, true));
-const GIVE_UP_WARNING = "Giving up forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.";
+const GIVE_UP_WARNING = "Giving up is a loss, and Bea takes both wagers: 10 energy each.";
 
 test("a match that has not started shows the wager, a Start button, and Give up with what it costs", () => {
   const said = words(MATCH_NOT_STARTED);
   expect(said).toContain("You against Bea");
-  expect(said).toContain("2v2. Wager: 10 energy each, already held from both of you. The winner takes both.");
+  expect(said).toContain("2v2. Wager: 10 energy each.");
   expect(said).toContain(GIVE_UP_WARNING);
   expect(pressable(page(MATCH_NOT_STARTED))).toEqual(["Start the match", "Give up"]);
 });
@@ -89,12 +89,12 @@ test("on your turn every skill is listed with what it does, and only the moves t
   expect(said).toContain("Choose a move.");
   expect(said).toContain("Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana.");
   expect(said).toContain("Made-up Wave, EX. Sweep, strength 15. Target: all enemies. Costs 2 mana.");
-  expect(said).toContain("Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.");
+  expect(said).toContain("Made-up Shell. Shield 25 for 2 rounds. Target: itself. Not enough mana. It costs 8.");
   expect(said).toContain("Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.");
   expect(choices(html)).toEqual([
     { label: "Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana.", disabled: false },
     { label: "Made-up Wave, EX. Sweep, strength 15. Target: all enemies. Costs 2 mana.", disabled: false },
-    { label: "Made-up Shell. Shield 25 for 2 turns. Target: itself. Not enough mana. It costs 8.", disabled: true },
+    { label: "Made-up Shell. Shield 25 for 2 rounds. Target: itself. Not enough mana. It costs 8.", disabled: true },
     { label: "Plain attack. Strike, strength 20. Target: one enemy. Costs 0 mana.", disabled: false },
     { label: "Rest. Gives 2 more mana.", disabled: false },
     { label: "Give up", disabled: false },
@@ -147,11 +147,11 @@ test("both sides are shown with Health, what is on each creature, and their skil
   const html = page(matchGoing());
   const said = heard(html);
   expect(said).toContain("Your team Your Alder 1 Health 110 / 110 Nothing on it.");
-  expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 turns left.");
+  expect(said).toContain("Your Alder 2 Health 40.5 / 110 On it: Shield 20, 2 rounds left.");
   expect(said).toContain("Bea's team Bea's Birch 1 Health 110 / 110 Nothing on it.");
   expect(said).toContain("Bea's Birch 2 Defeated Health 0 / 110");
-  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 turns. Target: itself. Costs 8 mana.");
-  expect(said).toContain("Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(said).toContain("Mantle: Made-up Shell. Shield 25 for 2 rounds. Target: itself. Costs 8 mana.");
+  expect(said).toContain("Mantle: Made-up Hush. Stun. Target: one enemy.");
   expect(html).toContain('aria-label="Bea&#x27;s Birch 1 Health"');
 });
 
@@ -176,37 +176,40 @@ test("what happened is a row for every turn, newest first, a turn skipped becaus
   expect(happened(matchGoing())).toContain("What happened Nothing yet.");
 });
 
-test("a match you won by playing it out says so, what happened to the wagers, and what a match never gives", () => {
+test("a match you won by playing it out says so with its title, and what happened to the wagers", () => {
   const html = page(matchOver(), undefined, () => {});
   const said = heard(html);
   expect(html).toContain('aria-label="Your match against Bea is over"');
-  expect(said).toContain("Victory");
-  expect(said).toContain("You won. Every one of Bea's creatures was defeated.");
-  expect(said).toContain("You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.");
-  expect(said).toContain("Every creature is back at full Health. A PvP match gives no EX and no capture.");
+  expect(said).toContain("Victory You took both wagers: 10 energy each. Back to the lobby");
   expect(choices(html)).toEqual([{ label: "Back to the lobby", disabled: false }]);
   expect(said).not.toContain("Choose a move.");
   expect(said).not.toContain("Turn order");
 });
 
+test("a match with no wager that was played out says only who won, with no empty line", () => {
+  const html = page(matchOver({}, { wager: 0 }), undefined, () => {});
+  expect(heard(html)).toContain("Victory Back to the lobby");
+  expect(html).not.toMatch(/<p>\s*(<strong><\/strong>)?\s*<\/p>/);
+});
+
 test("a match you lost by playing it out says the other player took the wagers", () => {
   const said = words(matchOver({ winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false }));
-  expect(said).toContain("Bea won. Every one of your creatures was defeated. Bea took both wagers, 10 energy from each player.");
+  expect(said).toContain("Defeat Bea took both wagers: 10 energy each.");
 });
 
 test("a match that ended because a player gave up says who", () => {
   const lost = { how: "forfeited", winnerId: BEA.playerId, loserId: ADA.playerId, youWon: false } as const;
   expect(words(matchOver({ ...lost, forfeitedBy: [{ playerId: ADA.playerId, reason: "gaveUp" }] }))).toContain(
-    "You gave up. That is a forfeit, so Bea won. Bea took both wagers, 10 energy from each player.",
+    "You gave up. Bea won. Bea took both wagers: 10 energy each.",
   );
   expect(words(matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "gaveUp" }] }))).toContain(
-    "Bea gave up. That is a forfeit, so you won. You took both wagers, 10 energy from each player.",
+    "Bea gave up. You won. You took both wagers: 10 energy each.",
   );
 });
 
 test("a match that ended because a player's turns timed out says so with the server's number", () => {
   const view = matchOver({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "timedOut" }] });
-  expect(words(view)).toContain("Bea let 3 turns in a row run out of time. That is a forfeit, so you won.");
+  expect(words(view)).toContain("Bea let 3 turns in a row run out of time. You won.");
   expect(words({ ...view, timedOutTurnsToForfeit: 4 })).toContain("Bea let 4 turns in a row run out of time.");
 });
 
@@ -217,7 +220,7 @@ test("a match that ended before its first turn, because a player could not field
   );
   const html = page(view);
   const said = heard(html);
-  expect(said).toContain("You could not field a full team when the match was to start. That is a forfeit, so Bea won.");
+  expect(said).toContain("You could not field a full team when the match was to start. Bea won.");
   expect(happened(view)).toContain("What happened No turn was played.");
   expect(html).not.toContain("data-fighter-id");
 });
@@ -235,7 +238,7 @@ test("a match both players forfeited says nobody won and each got their own wage
   );
   expect(words(view)).toContain(
     "You could not field a full team when the match was to start. Bea could not field a full team when the match was to start. " +
-      "Both of you forfeited at the same moment, so nobody won. Each of you got your own 10 energy back.",
+      "Nobody won. You both got your 10 energy back.",
   );
 });
 
@@ -254,7 +257,7 @@ test("each move, and each skill of both sides that may be read, says what it doe
   expect(said).toContain("Made-up Lash. Strike, strength 30. Target: one enemy. Costs 2 mana. It rains. Plain attack");
   // The creature whose turn it is says its skills in the hand, and in its team while somebody else moves.
   expect(words({ ...view, turn: matchOnTheirTurn().turn } as MatchView)).toContain("Arms: Made-up Lash. Strike, strength 30. Target: one enemy. It rains. Costs 2 mana.");
-  expect(said).toContain("Eyes: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
+  expect(said).toContain("Mantle: Made-up Hush (EX). Stun. Target: one enemy. It pours. EX: It floods.");
 });
 
 test("a skill the server sends as a hidden card is drawn as its part and a question mark, and nothing breaks", () => {
@@ -264,7 +267,7 @@ test("a skill the server sends as a hidden card is drawn as its part and a quest
     events: [{ type: "skillUsed", byId: "b1", skillId: "hidden:b1:crown", ex: false, targetId: "a1" }],
   });
   const said = words(view);
-  expect(said).toContain("Bea's Birch 1 Health 110 / 110 Nothing on it. Crown: ? Eyes: Made-up Hush. Stun. Target: one enemy.");
+  expect(said).toContain("Bea's Birch 1 Health 110 / 110 Nothing on it. Crown: ? Mantle: Made-up Hush. Stun. Target: one enemy.");
   expect(happened(view)).toContain("Bea's Birch 1 used a skill on Your Alder 1.");
 });
 
@@ -279,7 +282,7 @@ test("every number on the match is the server's: the size, the wager, the second
   expect(said).toContain("3v3. Wager: 4 energy each");
   expect(said).toContain("Each turn has 20 seconds.");
   expect(said).toContain("you 0 of 5, Bea 4 of 5. A player who lets 5 turns in a row run out forfeits the match.");
-  expect(said).toContain("Bea takes both wagers, 4 energy from each player.");
+  expect(said).toContain("Bea takes both wagers: 4 energy each.");
   expect(said).not.toContain("30 seconds");
 });
 
@@ -350,7 +353,7 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   expect(html).toContain("anc-skill-card--emberoth");
   expect(html).toContain("anc-skill-card--noctharn");
   expect(html).toContain("anc-skill-card--thalune");
-  expect(html).toContain("anc-skill-card--plain");
+  expect(html).toContain("<span>Attack</span>");
   expect(html).toContain("anc-skill-card--ex");
   expect(html).toContain("anc-skill-card--rare");
   expect(html).toContain('data-class-emblem="emberoth"');
@@ -359,12 +362,11 @@ test("on your turn moves render collectible root-class SkillCards with emblems, 
   expect(html).toContain('src="/assets/skill-cards/emberoth/sunfire-halo.png"');
   expect(html).toContain('src="/assets/skill-cards/noctharn/eclipse-scythes.png"');
   expect(html).toContain('src="/assets/skill-cards/thalune/ocean-halo.png"');
-  expect(html).toContain('src="/assets/skill-cards/common/plain-attack.png"');
   // The words a card has room for, the numbers on its badge, and everything it does for those who listen or point.
   expect(html).toContain("<b>28</b>");
   const said = heard(html);
-  expect(said).toContain("Sunfire Halo, rare, EX. Strike, strength 28 plus Burn, strength 18 shared over 2 turns. Target: one enemy. Costs 2 mana. Scorches one foe with radiant fire.");
-  expect(said).toContain("Eclipse Scythes, rare. Sweep, strength 16 plus Poison, strength 24 shared over 3 turns. Target: all enemies.");
+  expect(said).toContain("Sunfire Halo, rare, EX. Strike, strength 28 plus Burn, strength 18 shared over 2 rounds. Target: one enemy. Costs 2 mana. Scorches one foe with radiant fire.");
+  expect(said).toContain("Eclipse Scythes, rare. Sweep, strength 16 plus Poison, strength 24 shared over 3 rounds. Target: all enemies.");
   expect(said).toContain("Not enough mana. It costs 8.");
   expect(html).not.toContain("\u2014");
 });
@@ -403,18 +405,18 @@ test("PvP SkillCard metric conversion covers all battle effects and MysteryBattl
     { kind: "sweep", value: "18", sub: "ALL" },
     { kind: "flurry", value: "24", sub: "3x" },
     { kind: "heal", value: "+22", sub: undefined },
-    { kind: "shield", value: "25", sub: "2T" },
-    { kind: "recovery", value: "+18", sub: "3T" },
-    { kind: "burn", value: "15", sub: "2T" },
-    { kind: "poison", value: "20", sub: "3T" },
+    { kind: "shield", value: "25", sub: "2R" },
+    { kind: "recovery", value: "+18", sub: "3R" },
+    { kind: "burn", value: "15", sub: "2R" },
+    { kind: "poison", value: "20", sub: "3R" },
     { kind: "stun", value: "STUN", sub: undefined },
-    { kind: "provoke", value: "TAUNT", sub: "2T" },
-    { kind: "speedUp", value: "+20%", sub: "2T" },
-    { kind: "speedDown", value: "-15%", sub: "2T" },
+    { kind: "provoke", value: "TAUNT", sub: "2R" },
+    { kind: "speedUp", value: "+20%", sub: "2R" },
+    { kind: "speedDown", value: "-15%", sub: "2R" },
     { kind: "invisible", value: "STEALTH", sub: undefined },
     { kind: "cleanse", value: "CLEANSE", sub: undefined },
-    { kind: "empower", value: "+25%", sub: "2T" },
-    { kind: "expose", value: "-20%", sub: "2T" },
+    { kind: "empower", value: "+25%", sub: "2R" },
+    { kind: "expose", value: "-20%", sub: "2R" },
   ]);
 
   const hidden = hiddenCard("b1", "crown") as unknown as MatchSkill;
@@ -422,7 +424,7 @@ test("PvP SkillCard metric conversion covers all battle effects and MysteryBattl
     creatures: [matchCreature("a1", "A", "Alder"), matchCreature("b1", "B", "Birch", { skills: [hidden, HUSH] })],
   });
   const closedHtml = page(view);
-  expect(heard(closedHtml)).toContain("Crown: ? Eyes: Made-up Hush.");
+  expect(heard(closedHtml)).toContain("Crown: ? Mantle: Made-up Hush.");
   expect(closedHtml).not.toContain("data-inspector=");
 
   // A closer look at an enemy shows its known skills as cards and the others as a "?".
@@ -565,10 +567,10 @@ test("live PvP fights show zero skill origins on both dock cards and large inspe
 });
 
 test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX, and floating damage/heal/shield popups from server events (#565)", () => {
-  const flameWhip: MatchSkill = {
+  const emberClaws: MatchSkill = {
     ...LASH,
-    skillId: "flame-whip",
-    name: "Flame Whip",
+    skillId: "ember-claws",
+    name: "Ember Claws",
     part: "arms",
     target: "allEnemies",
     effects: [{ effect: "sweep", strength: 20 }],
@@ -583,7 +585,7 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   };
   const view = matchGoing({
     creatures: [
-      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [flameWhip] }),
+      matchCreature("a1", "A", "Emberoth", { classId: "emberoth", skills: [emberClaws] }),
       matchCreature("a2", "A", "Thalune", { classId: "thalune", skills: [dewVeil] }),
       matchCreature("b1", "B", "Gravorn", { classId: "gravorn" }),
     ],
@@ -592,11 +594,11 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   let seq = 0;
   const beats = parsePvpCastBeats(
     [
-      { type: "skillUsed", byId: "a1", skillId: "flame-whip", ex: false, targetId: "b1" },
+      { type: "skillUsed", byId: "a1", skillId: "ember-claws", ex: false, targetId: "b1" },
       {
         type: "damage",
         byId: "a1",
-        skillId: "flame-whip",
+        skillId: "ember-claws",
         targetId: "b1",
         amount: 42,
         lucky: false,
@@ -632,7 +634,7 @@ test("PvpMatch wires casting lunge, hit/buff recoil, arena shake, AAA canvas VFX
   expect(attackHtml).toContain("anc-float-pop anc-float-pop--damage");
   expect(attackHtml).toContain(">-42<");
   expect(attackHtml).toContain('<canvas class="anc-vfx-canvas"');
-  expect(attackHtml).toContain('data-vfx-recipe="flame-whip"');
+  expect(attackHtml).toContain('data-vfx-recipe="ember-claws"');
 
   const supportHtml = page(view, undefined, undefined, null, beats[1]);
   expect(supportHtml).toContain("anc-b-figure--casting");

@@ -1,4 +1,6 @@
 import { isValidElement, type ReactElement } from "react";
+import { CARD_SYMBOLS } from "./HowToPlayGuide";
+import { SKILL_METRIC_KINDS } from "./SkillCardIcons";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { AppShellProps } from "./AppShell";
@@ -39,6 +41,9 @@ vi.mock("react", async (importOriginal) => {
     useCallback<T extends (...args: never[]) => unknown>(fn: T, deps: readonly unknown[]) {
       if (!hookState.active) return actual.useCallback(fn, deps);
       return fn;
+    },
+    useRef<T>(initial: T) {
+      return hookState.active ? { current: initial } : actual.useRef(initial);
     },
     useEffect(effect: () => (() => void) | void, deps?: readonly unknown[]) {
       if (!hookState.active) return actual.useEffect(effect, deps);
@@ -183,7 +188,7 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     expect(html(<HowToPlayGuide open={false} />)).toBe("");
   });
 
-  test("renders accessible ARIA dialog, 3 tabs, and Daylight Shrine title when open", () => {
+  test("renders accessible ARIA dialog, 5 tabs, and Daylight Shrine title when open", () => {
     const out = html(<HowToPlayGuide open onClose={() => {}} />);
     expect(out).toContain('role="dialog"');
     expect(out).toContain('aria-modal="true"');
@@ -192,28 +197,40 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     expect(out).toContain('role="tablist"');
     expect(out).toContain('role="tabpanel"');
     expect(out).toContain('aria-label="Close How to Play guide"');
-    expect(out).toContain(">Your day<");
+    expect(out).toContain(">Day<");
     expect(out).toContain(">Fights<");
+    expect(out).toContain(">Cards<");
     expect(out).toContain(">Creatures<");
+    expect(out).toContain(">PvP<");
     // One button leads on: to the next tab, and out after the last one.
     expect(out).toContain(">Next</button>");
-    expect(html(<HowToPlayGuide open defaultTab="team" onClose={() => {}} />)).toContain(">Got it</button>");
+    expect(html(<HowToPlayGuide open defaultTab="pvp" onClose={() => {}} />)).toContain(">Got it</button>");
   });
 
-  test("includes all 8 agreed Round #359 beginner tips across the 3 tabs with zero em dashes", () => {
+  test("includes all 8 agreed Round #359 beginner tips how to read a card and the rules of PvP across the 5 tabs with zero em dashes", () => {
     const expectedTips = [
       "Do something real and tick it. You get XP and energy.",
-      "Walking costs energy. What is left is gone tomorrow.",
+      "Walking costs energy. It lasts until the end of the next day.",
       "Creatures hide in wild growth. Paths are safe.",
-      "The blue number is what a skill costs. Rest to get mana.",
+      "Lose, and you wake up at an entrance of the map.",
+      "A fight that drags on ends in sudden death: everyone loses Health every round.",
+      "What it costs in mana. Rest to get more.",
+      "Red hits enemies, green helps your side. One dot is one of them, three are all.",
+      "EX is the stronger version of a skill. Win against wild creatures to get there.",
+      "Gems show how rare it is: one is common, two uncommon, three rare.",
       "A ? is a skill you have not seen yet.",
       "Beat it, then try to catch it. A try costs energy, and you get one.",
       "Take three of different classes. Each beats the next:",
       "Two parents make an egg. The baby takes after them.",
+      "Both pay the wager, and the winner takes both. What you win ends with your day.",
+      "Draft your team, then take turns. A missed pick is a loss, and so are too many missed turns in a row.",
+      "In a tournament everyone meets once, without wagers. The top two play the final. Every match counts on your record.",
+      "Level on points? The match between you decides, then knockouts minus losses, then a coin.",
+      "Creatures are healed after a match. PvP gives no EX.",
     ];
 
-    expect(GUIDE_TABS).toHaveLength(3);
-    expect(GUIDE_TABS.flatMap((tab) => tab.tips)).toHaveLength(8);
+    expect(GUIDE_TABS).toHaveLength(5);
+    expect(GUIDE_TABS.flatMap((tab) => tab.tips)).toHaveLength(18);
 
     const renderedTabs = GUIDE_TABS.map((tab) => html(<HowToPlayGuide open activeTab={tab.id} onClose={() => {}} />));
     const allRenderedText = renderedTabs.map(stripTags).join(" ");
@@ -228,9 +245,9 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     }
   });
 
-  test("shows the ? as a card on Combat, and which class beats which on Team", () => {
-    const combatHtml = html(<HowToPlayGuide open activeTab="combat" />);
-    expect(combatHtml).toContain('<span class="anc-guide__q">?</span>');
+  test("shows the ? as a card on Cards, and which class beats which on Team", () => {
+    const cardsHtml = html(<HowToPlayGuide open activeTab="cards" />);
+    expect(cardsHtml).toContain('<span class="anc-guide__q">?</span>');
 
     const teamHtml = html(<HowToPlayGuide open activeTab="team" />);
     expect(CLASS_ADVANTAGE_CIRCLE).toEqual(["thalune", "emberoth", "briaroth", "gravorn", "zephyrn", "noctharn"]);
@@ -239,14 +256,25 @@ describe("HowToPlayGuide content and SSR semantics (#526)", () => {
     }
   });
 
+  test("the key names every symbol a card can have", () => {
+    // No card shows `target`: the dots say it.
+    expect(CARD_SYMBOLS.map(([kind]) => kind).sort()).toEqual(SKILL_METRIC_KINDS.filter((kind) => kind !== "target").sort());
+    const cards = stripTags(html(<HowToPlayGuide open activeTab="cards" />));
+    for (const [, words] of CARD_SYMBOLS) expect(cards).toContain(words);
+  });
+
   test("tab helper functions cycle cleanly forward and backward", () => {
     expect(nextGuideTabId("daily")).toBe("combat");
-    expect(nextGuideTabId("combat")).toBe("team");
-    expect(nextGuideTabId("team")).toBe("daily");
+    expect(nextGuideTabId("combat")).toBe("cards");
+    expect(nextGuideTabId("cards")).toBe("team");
+    expect(nextGuideTabId("team")).toBe("pvp");
+    expect(nextGuideTabId("pvp")).toBe("daily");
 
-    expect(prevGuideTabId("daily")).toBe("team");
+    expect(prevGuideTabId("daily")).toBe("pvp");
     expect(prevGuideTabId("combat")).toBe("daily");
-    expect(prevGuideTabId("team")).toBe("combat");
+    expect(prevGuideTabId("team")).toBe("cards");
+    expect(prevGuideTabId("cards")).toBe("combat");
+    expect(prevGuideTabId("pvp")).toBe("team");
 
     expect(isGuideEscapeKey({ key: "Escape" })).toBe(true);
     expect(isGuideEscapeKey({ key: "Escape", defaultPrevented: true })).toBe(false);
@@ -281,14 +309,14 @@ describe("HowToPlayGuide interactive behavior", () => {
 
     // Click second tab directly
     const tabs = findByRole(tree, "tab");
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(5);
     (tabs[1].props as { onClick: () => void }).onClick();
 
     tree = render();
     expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("combat");
     expect(onTabChange).toHaveBeenLastCalledWith("combat");
 
-    // ArrowRight moves to "team"
+    // ArrowRight moves to "cards"
     const preventDefault = vi.fn();
     (findByRole(tree, "tab")[1].props as { onKeyDown: (e: { key: string; preventDefault: () => void }) => void }).onKeyDown({
       key: "ArrowRight",
@@ -297,9 +325,9 @@ describe("HowToPlayGuide interactive behavior", () => {
     expect(preventDefault).toHaveBeenCalledOnce();
 
     tree = render();
-    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("team");
+    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("cards");
 
-    // Home jumps back to "daily", End jumps to "team", ArrowLeft moves to "combat"
+    // Home jumps back to "daily", End jumps to "pvp", ArrowLeft moves to "team"
     (findByRole(tree, "tab")[2].props as { onKeyDown: (e: { key: string; preventDefault: () => void }) => void }).onKeyDown({
       key: "Home",
       preventDefault: vi.fn(),
@@ -312,23 +340,23 @@ describe("HowToPlayGuide interactive behavior", () => {
       preventDefault: vi.fn(),
     });
     tree = render();
-    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("team");
+    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("pvp");
 
-    (findByRole(tree, "tab")[2].props as { onKeyDown: (e: { key: string; preventDefault: () => void }) => void }).onKeyDown({
+    (findByRole(tree, "tab")[4].props as { onKeyDown: (e: { key: string; preventDefault: () => void }) => void }).onKeyDown({
       key: "ArrowLeft",
       preventDefault: vi.fn(),
     });
     tree = render();
-    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("combat");
+    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("team");
 
-    // Footer "Next" button advances to "team"
-    const buttonsOnCombat = collect(tree).filter((el) => el.type === "button");
-    const nextBtn = buttonsOnCombat.find((el) => (el.props as { children?: unknown }).children === "Next");
+    // Footer "Next" button advances to "pvp"
+    const buttonsOnTeam = collect(tree).filter((el) => el.type === "button");
+    const nextBtn = buttonsOnTeam.find((el) => (el.props as { children?: unknown }).children === "Next");
     expect(nextBtn).toBeDefined();
     (nextBtn!.props as { onClick: () => void }).onClick();
 
     tree = render();
-    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("team");
+    expect((findByRole(tree, "dialog")[0].props as { "data-active-tab": string })["data-active-tab"]).toBe("pvp");
 
     unmount();
   });
@@ -366,7 +394,7 @@ describe("HowToPlayGuide interactive behavior", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
 
     // On the last tab "Got it" closes
-    const lastTree = render({ open: true, onClose, activeTab: "team" });
+    const lastTree = render({ open: true, onClose, activeTab: "pvp" });
     const gotItBtn = collect(lastTree).find(
       (el) => el.type === "button" && (el.props as { children?: unknown }).children === "Got it",
     );

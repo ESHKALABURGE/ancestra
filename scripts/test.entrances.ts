@@ -11,8 +11,8 @@ const SIDES = [
 const OUTWARDS = Array.from({ length: 15 }, (_, i) => i).sort((a, b) => Math.abs(a - 7) - Math.abs(b - 7));
 
 /**
- * For tests only: marks the side entrances of made-up regions, in the middle of every side a player can walk in from,
- * so a test about something else does not have to. A map that names its own is left alone, and so is a broken file.
+ * Marks the side entrances of regions, in the middle of every side a player can walk in from. Tests use it, and so does
+ * the tool that makes a season's world (scripts/season/). A map that names its own is left alone, and so is a broken file.
  */
 export function withSideEntrances(files: ContentFile[]): ContentFile[] {
   const read = ({ path, text }: ContentFile): Region | null => {

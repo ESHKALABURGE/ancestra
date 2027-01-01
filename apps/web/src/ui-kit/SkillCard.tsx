@@ -6,7 +6,7 @@ import {
   PART_SLOT_META,
   isCreatureClassId,
   type CreatureClassId,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type RootClassId,
 } from "./creatureRegistry";
 import { cx } from "./cx";
@@ -17,7 +17,7 @@ import { isUndiscoveredSkillCard, resolveSkillCardVisual, skillCardArtSrc, type 
 import { picture } from "./pictures";
 import { getSkillCardAudioHooks, type SkillCardAudioInfo } from "./skillCardSounds";
 
-export type PartSlot = CreaturePartSlot;
+export type PartSlot = BodyPartSlot;
 export type SkillCardSize = "dock" | "inspector" | "compact";
 export type SkillCardMode = "battle" | "lore";
 

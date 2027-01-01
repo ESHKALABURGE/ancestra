@@ -35,6 +35,7 @@ const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-28",
   energy: 140,
+  energyEndsToday: 0,
   resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
@@ -72,6 +73,7 @@ const serverSays = (news: News | undefined, open: Challenges | null = null) =>
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return SAMPLE_ME;
+    if (name === "faces:all") return null;
     if (name === "objections:forMe") return news;
     if (name === "challenges:mine") return open;
     if (name === "fights:endedWithoutYou") return [];

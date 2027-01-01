@@ -9,10 +9,11 @@ import { useSending } from "../screens/useSending";
 import { PixelIcon } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { shrinkPhoto } from "./shrinkPhoto";
+import { takenAt, takenWords } from "./takenAt";
 
 type FeedEntry = NonNullable<FunctionReturnType<typeof api.feed.latest>>[number];
 /** What it needs to know of an entry. Every entry in the feed fits. */
-export type PhotoEntry = Pick<FeedEntry, "id" | "task" | "mine" | "removed" | "photoAddedAt" | "secondPhotoAddedAt">;
+export type PhotoEntry = Pick<FeedEntry, "id" | "task" | "mine" | "removed" | "photoAddedAt" | "secondPhotoAddedAt" | "photoTakenAt" | "secondPhotoTakenAt">;
 
 /** An entry has room for two photos, each in a place of its own, so one can go or change while the other stays. */
 const PLACES = [1, 2] as const;
@@ -21,10 +22,15 @@ type Place = (typeof PLACES)[number];
 export interface Photo {
   place: Place;
   addedAt: number;
+  /** When it was taken, as far as the file said so. */
+  takenAt?: number;
 }
 /** The photos an entry has, in the order of their places. */
-export const photosOf = ({ photoAddedAt, secondPhotoAddedAt }: Pick<PhotoEntry, "photoAddedAt" | "secondPhotoAddedAt">): Photo[] =>
-  [photoAddedAt, secondPhotoAddedAt].flatMap((addedAt, at) => (addedAt === undefined ? [] : [{ place: PLACES[at], addedAt }]));
+export const photosOf = (entry: Pick<PhotoEntry, "photoAddedAt" | "secondPhotoAddedAt" | "photoTakenAt" | "secondPhotoTakenAt">): Photo[] =>
+  [
+    { addedAt: entry.photoAddedAt, takenAt: entry.photoTakenAt },
+    { addedAt: entry.secondPhotoAddedAt, takenAt: entry.secondPhotoTakenAt },
+  ].flatMap(({ addedAt, takenAt }, at) => (addedAt === undefined ? [] : [{ place: PLACES[at], addedAt, ...(takenAt === undefined ? {} : { takenAt }) }]));
 
 const freePlaces = (taken: readonly Place[]) => PLACES.filter((place) => !taken.includes(place));
 
@@ -62,7 +68,11 @@ function useAddPhoto(entryId: PhotoEntry["id"]) {
     setSaid(undefined);
     send(async () => {
       const chosen = places.slice(0, files.length).map((place, at) => ({ place, file: files[at] }));
-      const { saved, failed } = await saveEach(chosen, async ({ place, file }) => add({ entryId, photo: await shrinkPhoto(file), place }));
+      const { saved, failed } = await saveEach(chosen, async ({ place, file }) => {
+        // Read before the photo is made small, because nothing but the picture is left after that.
+        const taken = await takenAt(file);
+        return add({ entryId, photo: await shrinkPhoto(file), place, ...(taken === undefined ? {} : { takenAt: taken }) });
+      });
       setAdded((before) => [...new Set([...before, ...saved.map(({ place }) => place)])]);
       setSaid(notAllSaid({ failed, tooMany: files.length > chosen.length }));
     });
@@ -282,6 +292,11 @@ function LargePhoto({ entry, photo, which, mayChange }: { entry: PhotoEntry; pho
         <div className="anc-photo__frame">
           <p>{looking.message ?? "Loading…"}</p>
         </div>
+      )}
+      {photo.takenAt !== undefined && (
+        <p className="anc-quiet">
+          <small>{takenWords(photo.takenAt, photo.addedAt)}</small>
+        </p>
       )}
       {mayChange && (
         <div className="anc-photo__change">

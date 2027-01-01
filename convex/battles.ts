@@ -9,7 +9,8 @@ import {
   playMove,
   startBattleWithEvents,
   STARTING_BATTLE_RULES,
-  turnQueue,
+  suddenDeathShare,
+  turnQueueInRounds,
   type Battle,
   type BattleCreature,
   type BattleEvent,
@@ -51,7 +52,7 @@ import {
 import { awardExForFight, exAwardsOf, type ExAwardView } from "./exProgress";
 import { usableTeamOf } from "./creatureLock";
 import { finishFight, openFight } from "./fightEnd";
-import { pictureLinks, skillLook, skillsOn, type PartLook, type PictureLinks } from "./pictures";
+import { bossPictureFor, pictureLinks, skillLook, skillsOn, type PartLook, type PictureLinks } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { WALKING } from "./walkSettings";
 import { teamOf } from "./team";
@@ -120,6 +121,24 @@ export const PLAIN_ATTACK_NAME = "Plain attack";
  * rule. How many the screen shows is Jasper's.
  */
 export const UPCOMING_TURNS_SENT = 12;
+
+/** When sudden death starts and what it does at the end of the round being played: 0 in a quiet round. */
+export interface SuddenDeathView {
+  startsAfterRound: number;
+  share: number;
+}
+
+/** Where a fight is: who comes next, in which round, and how near sudden death is. The same for both kinds of fight. */
+export function roundsIn(battle: Battle, rules: BattleRules, going: boolean) {
+  const next = going ? turnQueueInRounds(battle, rules, UPCOMING_TURNS_SENT) : [];
+  const { suddenDeath } = rules.settings;
+  return {
+    upcomingTurns: next.map(({ id }) => id),
+    upcomingRounds: next.map(({ round }) => round),
+    round: battle.round,
+    suddenDeath: { startsAfterRound: suddenDeath.startsAfterRound, share: suddenDeathShare(battle.round, suddenDeath) },
+  };
+}
 
 /** The most wild moves the server plays in a row before it gives up. Sudden death (battle.md 7.4) ends any battle long before. */
 const MOST_WILD_MOVES_IN_A_ROW = 1000;
@@ -203,12 +222,21 @@ export const battleOf = (ctx: QueryCtx, encounterId: Id<"encounters">) =>
     .unique();
 
 /** The battle as the battle rules read it. A won fight's EX award is kept beside it for now (convex/exProgress.ts) and is left out. */
-export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => withMana(saved.battle as Battle);
-/** A battle saved before creatures had mana: every creature in it holds what a battle starts with. */
-export const withMana = (battle: Battle): Battle =>
-  battle.fighters.every((fighter) => fighter.mana !== undefined)
+export const battleIn = (saved: Pick<Doc<"battles">, "battle">) => readyToPlay(saved.battle as Battle);
+/** A battle saved before creatures had mana or before fights ran in rounds: what it lacks is what a battle starts with. */
+export const readyToPlay = (battle: Battle): Battle =>
+  battle.round !== undefined && battle.fighters.every((fighter) => fighter.mana !== undefined)
     ? battle
-    : { ...battle, fighters: battle.fighters.map((fighter) => ({ ...fighter, mana: fighter.mana ?? STARTING_BATTLE_RULES.settings.mana.start })) };
+    : {
+        ...battle,
+        round: battle.round ?? 1,
+        turnOrder: { ...battle.turnOrder, cyclesFinished: battle.turnOrder.cyclesFinished ?? 0 },
+        fighters: battle.fighters.map((fighter) => ({
+          ...fighter,
+          mana: fighter.mana ?? STARTING_BATTLE_RULES.settings.mana.start,
+          roundsUntilItCanHide: fighter.roundsUntilItCanHide ?? 0,
+        })),
+      };
 /** Everything that has happened in a saved battle, oldest first. */
 export const eventsIn = (saved: Doc<"battles">) => saved.events as BattleEvent[];
 
@@ -560,7 +588,7 @@ export interface BattleCreatureView {
   /** What is on it right now. `turnsLeft` is null for an effect with no timer (Stun). */
   effects: { kind: EffectKind; size: number; turnsLeft: number | null }[];
   /**
-   * Its five skills, in body-part order: crown, eyes, arms, mantle, tail.
+   * Its four skills, in body-part order: crown, arms, mantle, tail.
    *
    * The player's own creature: every card can be read, each with the mana it costs. A wild creature: a skill the
    * player has discovered can be read, and any other is a "?" card that says only which body part it is, and not
@@ -570,7 +598,7 @@ export interface BattleCreatureView {
 }
 
 /**
- * One wild creature before the fight: its class and how its five parts look, which is what anybody standing in front of
+ * One wild creature before the fight: its class and how its four parts look, which is what anybody standing in front of
  * it sees (5.2). Its skills, numbers and style are not here, and neither is whether a skill is EX.
  */
 export interface WildCreatureLook {
@@ -599,8 +627,12 @@ export type BattleView =
       kind: Fight["kind"];
       /** In a boss fight, the id of the wild creature that is the boss: one of `creatures`. Left out for a wild fight. */
       bossId?: string;
-      /** The file name of the boss's own picture, when it has one (`BossEncounter.picture`). */
+      /** The boss's own picture, when it has one: a file name, or a link in a sealed world (`bossPictureFor`). */
       bossPicture?: string;
+      /** True when it is the awakened boss: it is drawn with a glow of its own. */
+      bossAwakened?: true;
+      /** True when this win left the player an echo (convex/echoes.ts). */
+      echoWon?: true;
       /** The player's creatures in team order, then the wild creatures. */
       creatures: BattleCreatureView[];
       /**
@@ -613,6 +645,12 @@ export type BattleView =
       turn: { creatureId: string; moves: MoveView[]; rest: RestOffer } | null;
       /** The creature moving now, then the turns after it if nothing else changes (battle.md 1.5). Empty once over. */
       upcomingTurns: string[];
+      /** The round each of those turns is in, in the same order, so the screen can show where the next round starts. */
+      upcomingRounds: number[];
+      /** The round being played, from 1: it ends once everybody still standing has had a turn (battle.md 1.2). */
+      round: number;
+      /** The last round without sudden death, and the share of its full Health each creature loses at the end of this one (7.4). */
+      suddenDeath: SuddenDeathView;
       /** Who goes first when everything else is tied. Drawn once, and shown to both sides (battle.md 1.3). */
       tieBreakOrder: string[];
       /** The number of the first event below, counting every event of the fight from 0. */
@@ -725,6 +763,7 @@ export const view = query({
     if (saved.bossId !== undefined && bossName !== undefined) names.set(saved.bossId as Id<"creatures">, bossName);
     const skills = battle.fighters.flatMap((fighter) => fighter.skills);
     const links = await pictureLinks(player, skills, known, { kind: "fight", id: fight._id });
+    const bossPicture = await bossPictureFor(player, boss, fight._id);
     // The fight's own row says whether it is over. A fight the player ran from, or lost at the daily reset, is
     // over even though nobody won the battle.
     const going = fight.outcome === undefined && battle.winner === null && battle.actorId !== null;
@@ -737,7 +776,8 @@ export const view = query({
       encounterId: fight._id,
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
-      ...(boss?.picture ? { bossPicture: boss.picture } : {}),
+      ...(bossPicture ? { bossPicture } : {}),
+      ...(boss?.awakened ? { bossAwakened: true as const, ...(fight.outcome?.result === "win" && { echoWon: true as const }) } : {}),
       creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
         ? {
@@ -746,7 +786,7 @@ export const view = query({
             rest: restOffer(actor, rules),
           }
         : null,
-      upcomingTurns: going ? turnQueue(battle, rules, UPCOMING_TURNS_SENT) : [],
+      ...roundsIn(battle, rules, going),
       tieBreakOrder: [...battle.turnOrder.tieBreakOrder],
       eventsFrom: from,
       events: eventsFor(known, battle.fighters, PLAYER_SIDE, events.slice(from)),

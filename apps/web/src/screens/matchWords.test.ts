@@ -16,7 +16,7 @@ import {
 } from "./matchWords";
 
 // MADE-UP TEST CONTENT, in the shape the server sends. Player A is the one reading, and Bea is player B.
-const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" } as const;
+const PARTS = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" } as const;
 const SIDES = { A: "Your", B: "Bea's" };
 const HIDDEN: HiddenCard = { hidden: true, key: "hidden:b1:crown", part: "crown" };
 const lash = { skillId: "made-up-lash", name: "Made-up Lash" };
@@ -51,24 +51,24 @@ test("a number is shown with at most two decimal places", () => {
 });
 
 test("each effect on a creature is said with the server's size and turns left", () => {
-  expect(effectOnCreature({ kind: "shield", size: 20, turnsLeft: 2 })).toBe("Shield 20, 2 turns left");
-  expect(effectOnCreature({ kind: "recovery", size: 5, turnsLeft: 1 })).toBe("Recovery 5 each turn, 1 turn left");
-  expect(effectOnCreature({ kind: "damageOverTime", size: 4, turnsLeft: 3 })).toBe("Damage over time 4 each turn, 3 turns left");
-  expect(effectOnCreature({ kind: "burn", size: 4, turnsLeft: 3 })).toBe("Burn 4 each turn, 3 turns left");
-  expect(effectOnCreature({ kind: "poison", size: 4, turnsLeft: 3 })).toBe("Poison 4 each turn, 3 turns left");
-  expect(effectOnCreature({ kind: "speedUp", size: 20, turnsLeft: 2 })).toBe("Speed up 20%, 2 turns left");
-  expect(effectOnCreature({ kind: "speedDown", size: 20, turnsLeft: 1 })).toBe("Speed down 20%, 1 turn left");
-  expect(effectOnCreature({ kind: "empower", size: 15, turnsLeft: 2 })).toBe("Empower 15%, 2 turns left");
-  expect(effectOnCreature({ kind: "expose", size: 15, turnsLeft: 2 })).toBe("Expose 15%, 2 turns left");
-  expect(effectOnCreature({ kind: "provoke", size: 0, turnsLeft: 2 })).toBe("Provoke, 2 turns left");
-  expect(effectOnCreature({ kind: "invisible", size: 0, turnsLeft: 1 })).toBe("Invisible, 1 turn left");
+  expect(effectOnCreature({ kind: "shield", size: 20, turnsLeft: 2 })).toBe("Shield 20, 2 rounds left");
+  expect(effectOnCreature({ kind: "recovery", size: 5, turnsLeft: 1 })).toBe("Recovery 5 each round, 1 round left");
+  expect(effectOnCreature({ kind: "damageOverTime", size: 4, turnsLeft: 3 })).toBe("Damage over time 4 each round, 3 rounds left");
+  expect(effectOnCreature({ kind: "burn", size: 4, turnsLeft: 3 })).toBe("Burn 4 each round, 3 rounds left");
+  expect(effectOnCreature({ kind: "poison", size: 4, turnsLeft: 3 })).toBe("Poison 4 each round, 3 rounds left");
+  expect(effectOnCreature({ kind: "speedUp", size: 20, turnsLeft: 2 })).toBe("Speed up 20%, 2 rounds left");
+  expect(effectOnCreature({ kind: "speedDown", size: 20, turnsLeft: 1 })).toBe("Speed down 20%, 1 round left");
+  expect(effectOnCreature({ kind: "empower", size: 15, turnsLeft: 2 })).toBe("Empower 15%, 2 rounds left");
+  expect(effectOnCreature({ kind: "expose", size: 15, turnsLeft: 2 })).toBe("Expose 15%, 2 rounds left");
+  expect(effectOnCreature({ kind: "provoke", size: 0, turnsLeft: 2 })).toBe("Provoke, 2 rounds left");
+  expect(effectOnCreature({ kind: "invisible", size: 0, turnsLeft: 1 })).toBe("Invisible, 1 round left");
   expect(effectOnCreature({ kind: "stun", size: 0, turnsLeft: null })).toBe("Stunned");
 });
 
 test("everything on a creature is one line", () => {
   expect(effectsOnCreature([])).toBe("Nothing on it.");
   expect(effectsOnCreature([{ kind: "shield", size: 20, turnsLeft: 2 }, { kind: "stun", size: 0, turnsLeft: null }])).toBe(
-    "On it: Shield 20, 2 turns left; Stunned.",
+    "On it: Shield 20, 2 rounds left; Stunned.",
   );
 });
 
@@ -96,11 +96,11 @@ test("a skill card in a match says its part, name, version, what it does and who
 
 test("a part in a draft says its skill and what it does, or that the skill is missing", () => {
   const skill = { name: "Made-up Shell", effects: [{ effect: "shield", strength: 25, turns: 2 }] } as const;
-  expect(draftPartWords({ part: "mantle", skill, ex: false }, PARTS)).toBe("Mantle: Made-up Shell. Shield 25 for 2 turns.");
-  expect(draftPartWords({ part: "mantle", skill, ex: true }, PARTS)).toBe("Mantle: Made-up Shell (EX). Shield 25 for 2 turns.");
+  expect(draftPartWords({ part: "mantle", skill, ex: false }, PARTS)).toBe("Mantle: Made-up Shell. Shield 25 for 2 rounds.");
+  expect(draftPartWords({ part: "mantle", skill, ex: true }, PARTS)).toBe("Mantle: Made-up Shell (EX). Shield 25 for 2 rounds.");
   const told = { ...skill, description: "It rains.", exDescription: "It pours." };
   expect(draftPartWords({ part: "mantle", skill: told, ex: true }, PARTS)).toBe(
-    "Mantle: Made-up Shell (EX). Shield 25 for 2 turns. It rains. EX: It pours.",
+    "Mantle: Made-up Shell (EX). Shield 25 for 2 rounds. It rains. EX: It pours.",
   );
   expect(draftPartWords({ part: "tail", skill: null, ex: false }, PARTS)).toBe(
     "Tail: Unknown skill. This skill is missing from the game right now.",
@@ -145,10 +145,10 @@ test("healing and recovery say the Health restored and the Health now", () => {
 
 test("an effect landing, being renewed and wearing off each have a sentence", () => {
   const on = { byId: "a1", skillId: "made-up-lash", targetId: "b1" };
-  expect(say({ type: "effectApplied", ...on, effect: "shield", size: 20, turns: 3 })).toBe("Bea's Birch 1 now has Shield 20 for 3 turns.");
+  expect(say({ type: "effectApplied", ...on, effect: "shield", size: 20, turns: 3 })).toBe("Bea's Birch 1 now has Shield 20 for 3 rounds.");
   expect(say({ type: "effectApplied", ...on, effect: "stun", size: 0, turns: null })).toBe("Bea's Birch 1 is stunned and will lose its next turn.");
   expect(say({ type: "effectRefreshed", ...on, effect: "speedDown", size: 20, turns: 1 })).toBe(
-    "Bea's Birch 1 already had Speed down. The stronger one stays: Speed down 20% for 1 turn.",
+    "Bea's Birch 1 already had Speed down. The stronger one stays: Speed down 20% for 1 round.",
   );
   expect(say({ type: "effectExpired", targetId: "b1", effect: "provoke" })).toBe("Provoke on Bea's Birch 1 wore off.");
 });

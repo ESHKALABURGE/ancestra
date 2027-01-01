@@ -1,12 +1,12 @@
-// Lore-faithful VFX recipes for the plain attack, every common skill in content/classes/*.json (20 per class)
-// and the 30 rare body-part slots. Rare skills are keyed only as "rare:<class>:<part>": no rare skill id or
+// Lore-faithful VFX recipes for the plain attack, every common skill in content/classes/*.json (12 per class)
+// and the 24 rare body-part slots. Rare skills are keyed only as "rare:<class>:<part>": no rare skill id or
 // name is ever written here. Recipes are built from compact rows plus per-family palettes (the four common
-// families of each class follow the order of the parts in the class file: two tier-1, then two tier-2).
+// families of each class follow the order of the parts in the class file: two tier-1, then one tier-2, which wears either of the last two).
 import {
-  CREATURE_PART_SLOTS,
+  BODY_PART_SLOTS,
   ROOT_CLASS_IDS,
   isRootClassId,
-  type CreaturePartSlot,
+  type BodyPartSlot,
   type RootClassId,
 } from "../creatureRegistry";
 import { lookupSkillVisual } from "../skillLookup";
@@ -32,6 +32,8 @@ interface RowOpts {
   impact?: number;
   count?: number;
   pal?: Pal;
+  /** Which of the four families of its class it wears, when that is not its place among the rows of its part. */
+  family?: 0 | 1 | 2 | 3;
 }
 type Row = readonly [
   id: string,
@@ -47,7 +49,7 @@ type Row = readonly [
 ];
 /** A row without its id (rare and generic rows get their key from where they sit). */
 type Body = Row extends readonly [string, ...infer Rest] ? Rest : never;
-type ClassRows = Readonly<Record<CreaturePartSlot, readonly [Row, Row, Row, Row]>>;
+type ClassRows = Readonly<Record<BodyPartSlot, readonly [Row, Row, Row]>>;
 
 /** Per-archetype defaults: duration, impact, shake, particle count, trail. */
 const ARCH: Readonly<Record<VfxArchetype, readonly [number, number, VfxShake, number, VfxTrailStyle]>> = {
@@ -74,20 +76,20 @@ const ARCH: Readonly<Record<VfxArchetype, readonly [number, number, VfxShake, nu
 /** Four common families per class, in part order: [tier-1 a, tier-1 b, tier-2 a, tier-2 b]. */
 const FAMILY: Readonly<Record<RootClassId, readonly [Pal, Pal, Pal, Pal]>> = {
   emberoth: [["#FF9F1C", "#FFE066", "#FFFBE8"], ["#F25C2A", "#FFB347", "#FFF1D0"], ["#E63B1F", "#FF8C2B", "#FFE7A8"], ["#FF6A13", "#FFD54A", "#FFFFFF"]],
-  thalune: [["#3FB8E8", "#B5F1FF", "#FFFFFF"], ["#1FA4D4", "#8BEAF5", "#F0FFFF"], ["#1B86B5", "#5FD3DF", "#E6FDFF"], ["#1C5FA8", "#46B8E8", "#DFF6FF"]],
+  thalune: [["#2A78E4", "#9ED4FF", "#FFFFFF"], ["#1E60C8", "#74B8FF", "#F0F8FF"], ["#164BA8", "#5EA2F5", "#E8F4FF"], ["#123B8C", "#4A90E8", "#E0F0FF"]],
   noctharn: [["#A44FC2", "#F09AD6", "#FFF0FA"], ["#6A3CC0", "#B88CFF", "#F2E8FF"], ["#3B3FA8", "#8C9BFF", "#EEF0FF"], ["#3FAE45", "#B06CE8", "#EFFFD8"]],
   gravorn: [["#C29A5B", "#F0D9A0", "#FFF8E8"], ["#647A8C", "#B9CAD6", "#F4F8FB"], ["#9A6229", "#E0A54A", "#FFF0D0"], ["#857258", "#E8C46A", "#FFF6DC"]],
-  zephyrn: [["#3FD6B8", "#DFFFF6", "#FFFFFF"], ["#36BCD8", "#BDF6FF", "#FFFFFF"], ["#22A890", "#96F0DC", "#F2FFFC"], ["#5468D8", "#9EE8FF", "#F4FBFF"]],
+  zephyrn: [["#E5B236", "#FFF5CC", "#FFFFFF"], ["#D49B20", "#FFEBA3", "#FFFDF5"], ["#C48A18", "#FFE28A", "#FFFBF0"], ["#E8C050", "#FFF8DC", "#FFFFFF"]],
   briaroth: [["#8DB236", "#F2D45C", "#FFFBE0"], ["#5EC23E", "#C8FF8A", "#F8FFE8"], ["#2A9450", "#86E07A", "#EFFFE6"], ["#4A8228", "#D9475A", "#FFF0E8"]],
 };
 
 /** Rare ultimates get one richer palette per class. */
 const RARE_PAL: Readonly<Record<RootClassId, Pal>> = {
   emberoth: ["#FFAA14", "#FFF1A6", "#FFFFFF"],
-  thalune: ["#1A56C4", "#3FD6F2", "#F2FFFF"],
+  thalune: ["#1548B8", "#6EC0FF", "#F5FAFF"],
   noctharn: ["#4E2398", "#E8B84A", "#FFF6E0"],
   gravorn: ["#B07E28", "#FFD86A", "#FFFBEA"],
-  zephyrn: ["#6E52F2", "#7FF7FF", "#FFFFFF"],
+  zephyrn: ["#D99B1C", "#FFF2B2", "#FFFFFF"],
   briaroth: ["#348A36", "#E8C25A", "#FFFBE6"],
 };
 
@@ -97,7 +99,7 @@ const LIFE: Pal = ["#45C46E", "#C8F59A", "#F6FFEE"];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-function build(row: Row, pal: Pal, part: CreaturePartSlot | undefined, tier: 1 | 2 | 3): VfxRecipe {
+function build(row: Row, pal: Pal, part: BodyPartSlot | undefined, tier: 1 | 2 | 3): VfxRecipe {
   const [id, archetype, spritePrimary, secondary, targetMode, hitCount, particleKind, accent, motifLabel, o = {}] = row;
   const [dDur, dImpact, dShake, dCount, dTrail] = ARCH[archetype];
   const rare = tier === 3;
@@ -139,63 +141,43 @@ const COMMON_ROWS: Readonly<Record<RootClassId, ClassRows>> = {
       ["spark-tuft", "sky-meteor", "emberoth-burst", "emberoth-halo", "single-enemy", 1, "spark", "expose", "A falling spark marks one foe", { scale: 0.82, shake: "light" }],
       ["ember-circlet", "hex-curse", "emberoth-halo", "emberoth-burst", "all-enemies", 1, "ember", "expose", "A ring of embers settles over every foe"],
       ["flame-crest", "halo-bloom", "emberoth-halo", "emberoth-burst", "all-allies", 1, "ember", "empower", "The crest flares like a signal fire"],
-      ["furnace-horns", "volumetric-beam", "emberoth-burst", "emberoth-burst", "single-enemy", 1, "ember", "stun", "White-hot horn ray dazes a foe", { beam: 16 }],
-    ],
-    eyes: [
-      ["spark-glance", "comet-dash", "emberoth-burst", null, "single-enemy", 1, "spark", "empower", "A sharp look throws a spark", { scale: 0.8, shake: "light" }],
-      ["ember-gaze", "volumetric-beam", "emberoth-halo", "emberoth-halo", "ally", 1, "ember", "regen", "A glowing look warms a friend", { beam: 12, shake: "none", pal: WARM_HEAL }],
-      ["burning-stare", "volumetric-beam", "emberoth-burst", "emberoth-burst", "single-enemy", 1, "ember", "burn", "Molten long stare scorches a foe", { beam: 20 }],
-      ["furnace-glare", "halo-bloom", "emberoth-halo", "emberoth-burst", "ally", 1, "ember", "empower", "A fierce glare fires up a friend"],
     ],
     arms: [
       ["fiery-fists", "comet-dash", "emberoth-burst", null, "single-enemy", 1, "ember", null, "One strong burning punch"],
       ["ember-claws", "slash-sweep", "emberoth-slash", "emberoth-burst", "single-enemy", 1, "ember", "burn", "Hot claws rake and ignite"],
-      ["flame-whip", "whip-lash", "emberoth-slash", "emberoth-burst", "all-enemies", 1, "ember", null, "A whip of fire lashes every foe"],
-      ["furnace-hammers", "sky-meteor", "emberoth-burst", "gravorn-quake", "single-enemy", 1, "ember", "expose", "Furnace hammer slam cracks the ground", { scale: 1.12 }],
+      ["furnace-hammers", "sky-meteor", "emberoth-burst", "gravorn-quake", "single-enemy", 1, "ember", "expose", "Furnace hammer slam cracks the ground", { scale: 1.12, family: 3 }],
     ],
     mantle: [
       ["smoke-cloak", "shadow-veil", "emberoth-burst", null, "single-enemy", 1, "smoke", "invisible", "Strike, then vanish in smoke"],
       ["ash-coat", "comet-dash", "emberoth-burst", null, "single-enemy", 1, "smoke", "shield", "An ashen blow settles into a shield"],
       ["flame-cape", "cyclone-vortex", "emberoth-slash", "emberoth-burst", "all-enemies", 1, "ember", "burn", "A swirling burning cape sweeps every foe"],
-      ["furnace-shell", "dome-shield", "gravorn-shield", "emberoth-burst", "self", 1, "ember", "burn", "Closes up in a glowing furnace shell"],
     ],
     tail: [
       ["spark-trail", "comet-dash", "emberoth-halo", null, "self", 1, "spark", "haste", "Races off in a shower of sparks"],
       ["ember-lash", "whip-lash", "emberoth-slash", "emberoth-burst", "single-enemy", 1, "ember", "burn", "A burning tail lash"],
       ["comet-tail", "comet-dash", "emberoth-halo", null, "ally", 1, "spark", "haste", "A streak of light carries a friend", { shake: "none" }],
-      ["furnace-flail", "slash-sweep", "emberoth-slash", "emberoth-burst", "all-enemies", 1, "ember", "burn", "A white-hot flail swing", { scale: 1.15, shake: "medium" }],
     ],
   },
   thalune: {
     crown: [
       ["dew-drops", "projectile-volley", "thalune-halo", null, "single-enemy", 3, "droplet", "expose", "Cold dew drops find the gaps", { scale: 0.85, trail: "droplets" }],
       ["stream-fins", "volumetric-beam", "thalune-halo", "thalune-halo", "ally", 1, "bubble", "cleanse", "A clean stream washes a friend", { beam: 13, shake: "none" }],
-      ["river-crest", "tidal-wave", "thalune-wave", "thalune-halo", "all-enemies", 1, "droplet", "slow", "A rushing river slows every foe", { scale: 0.95 }],
-      ["tide-crown", "tidal-wave", "thalune-wave", "thalune-dome", "single-enemy", 1, "droplet", "stun", "A wave crashes over one foe"],
-    ],
-    eyes: [
-      ["dew-eyes", "halo-bloom", "thalune-halo", null, "ally", 1, "droplet", "heal", "Bright dew falls on a friend"],
-      ["stream-gaze", "volumetric-beam", "thalune-halo", "thalune-halo", "ally", 1, "bubble", "regen", "A calm look settles on a friend", { beam: 10, shake: "none" }],
-      ["river-stare", "cyclone-vortex", "thalune-halo", null, "ally", 1, "bubble", "heal", "A river whirl heals a friend", { shake: "none" }],
-      ["tide-gaze", "tidal-wave", "thalune-wave", "thalune-halo", "all-allies", 1, "droplet", "heal", "A gentle tide rolls over the team", { shake: "none" }],
+      ["tide-crown", "tidal-wave", "thalune-wave", "thalune-dome", "single-enemy", 1, "droplet", "stun", "A wave crashes over one foe", { family: 3 }],
     ],
     arms: [
       ["dew-ribbons", "whip-lash", "thalune-slash", "thalune-halo", "single-enemy", 1, "droplet", "heal", "Ribbons of water snap at a foe"],
       ["stream-darts", "projectile-volley", "thalune-halo", null, "all-enemies", 3, "droplet", "heal", "A volley of glowing hydro darts", { trail: "droplets" }],
-      ["river-lash", "flurry-barrage", "thalune-slash", "thalune-halo", "single-enemy", 3, "droplet", "cleanse", "Quick river lashes"],
-      ["tide-crushers", "tidal-wave", "thalune-wave", "thalune-dome", "all-enemies", 1, "droplet", "regen", "A crushing wave falls on every foe", { scale: 1.2, shake: "heavy" }],
+      ["tide-crushers", "tidal-wave", "thalune-wave", "thalune-dome", "all-enemies", 1, "droplet", "regen", "A crushing wave falls on every foe", { scale: 1.2, shake: "heavy", family: 3 }],
     ],
     mantle: [
       ["dew-veil", "dome-shield", "thalune-dome", "thalune-halo", "ally", 1, "droplet", "heal", "A cool veil of dew shields a friend", { scale: 0.92 }],
       ["stream-cloak", "cyclone-vortex", "thalune-halo", null, "self", 1, "bubble", "cleanse", "Running water washes this creature", { shake: "none" }],
       ["river-robe", "dome-shield", "thalune-dome", "thalune-halo", "ally", 1, "bubble", "regen", "A flowing river robe wraps a friend"],
-      ["tide-shell", "dome-shield", "thalune-dome", "thalune-wave", "self", 1, "droplet", "shield", "A shell of tide water closes around", { scale: 1.12 }],
     ],
     tail: [
       ["dew-trail", "comet-dash", "thalune-halo", null, "self", 1, "droplet", "haste", "Slips away along a dew trail", { trail: "droplets" }],
       ["stream-tail", "cyclone-vortex", "thalune-halo", null, "single-enemy", 1, "bubble", "slow", "A strong current drags at a foe"],
       ["river-bend", "comet-dash", "thalune-halo", null, "ally", 1, "droplet", "haste", "Carries a friend round the bend", { shake: "none" }],
-      ["tide-tail", "tidal-wave", "thalune-wave", "thalune-halo", "ally", 1, "droplet", "heal", "A rising tide lifts a friend", { count: 180, shake: "none" }],
     ],
   },
   noctharn: {
@@ -203,63 +185,43 @@ const COMMON_ROWS: Readonly<Record<RootClassId, ClassRows>> = {
       ["dusk-ears", "hex-curse", "noctharn-sigil", null, "single-enemy", 1, "rune", "expose", "A weak spot heard in the dark"],
       ["shadow-horns", "whip-lash", "noctharn-scythes", "noctharn-vortex", "single-enemy", 1, "wisp", "slow", "Shadow tendrils pull at a foe"],
       ["midnight-plume", "projectile-volley", "noctharn-vortex", null, "single-enemy", 3, "feather", "stun", "A flash of dark feathers", { trail: "feathers" }],
-      ["venom-crest", "comet-dash", "noctharn-venom", null, "single-enemy", 1, "bubble", "poison", "A venom glob from the crest"],
-    ],
-    eyes: [
-      ["dusk-gaze", "halo-bloom", "noctharn-sigil", null, "self", 1, "wisp", "heal", "Rests in the last light of dusk"],
-      ["shadow-stare", "volumetric-beam", "noctharn-sigil", "noctharn-venom", "single-enemy", 1, "bubble", "poison", "A long poisoning stare", { beam: 14 }],
-      ["midnight-gaze", "shadow-veil", "noctharn-vortex", null, "self", 1, "smoke", "invisible", "Melts into the night"],
-      ["venom-glare", "hex-curse", "noctharn-sigil", "noctharn-venom", "single-enemy", 1, "bubble", "poison", "A glare drinks a foe's strength"],
     ],
     arms: [
       ["dusk-claws", "flurry-barrage", "noctharn-scythes", null, "single-enemy", 3, "wisp", "regen", "Quick claws from the dusk"],
       ["shadow-needles", "projectile-volley", "noctharn-vortex", null, "single-enemy", 3, "rune", "invisible", "Thrown needles of shadow", { trail: "smoke" }],
       ["midnight-blades", "twin-cross-slash", "noctharn-scythes", null, "all-enemies", 1, "wisp", "empower", "Dark blades cut every foe"],
-      ["venom-claws", "flurry-barrage", "noctharn-scythes", "noctharn-venom", "single-enemy", 3, "bubble", "poison", "Quick poisoned scratches"],
     ],
     mantle: [
       ["dusk-cloak", "shadow-veil", "noctharn-venom", "noctharn-vortex", "single-enemy", 1, "smoke", "poison", "Poison flicked from under the cloak"],
       ["shadow-shroud", "shadow-veil", "noctharn-vortex", null, "self", 1, "wisp", "cleanse", "Harm slips off into shadow"],
       ["midnight-cape", "shadow-veil", "noctharn-vortex", null, "ally", 1, "smoke", "empower", "A cape thrown over a friend"],
-      ["venom-shawl", "spore-blossom", "noctharn-venom", "noctharn-sigil", "all-enemies", 1, "smoke", "poison", "A shawl of poison mist settles"],
     ],
     tail: [
       ["dusk-tail", "whip-lash", "noctharn-venom", null, "single-enemy", 1, "bubble", "poison", "A poison sting, then away"],
       ["shadow-trail", "cyclone-vortex", "noctharn-vortex", null, "all-enemies", 1, "wisp", "expose", "A confusing trail of shadow"],
-      ["midnight-lash", "whip-lash", "noctharn-scythes", "noctharn-vortex", "all-enemies", 1, "wisp", "invisible", "A lash from the dark at every foe"],
-      ["venom-barb", "projectile-volley", "noctharn-venom", null, "single-enemy", 1, "bubble", "poison", "A venomous barb", { trail: "ribbon" }],
+      ["venom-barb", "projectile-volley", "noctharn-venom", null, "single-enemy", 1, "bubble", "poison", "A venomous barb", { trail: "ribbon", family: 3 }],
     ],
   },
   gravorn: {
     crown: [
       ["pebble-ring", "halo-bloom", "gravorn-quake", null, "self", 1, "shard", "provoke", "A ring of pebbles circles the head"],
       ["slate-visor", "hex-curse", "gravorn-quake", null, "single-enemy", 1, "shard", "shield", "A stone visor spots a weak point"],
-      ["boulder-brow", "volumetric-beam", "gravorn-spikes", "gravorn-quake", "single-enemy", 1, "shard", "slow", "A heavy glare slows a foe", { beam: 18 }],
-      ["cliff-horns", "dome-shield", "gravorn-shield", "gravorn-quake", "self", 1, "shard", "provoke", "Stands as firm as a cliff"],
-    ],
-    eyes: [
-      ["pebble-gaze", "halo-bloom", "emberoth-halo", null, "self", 1, "wisp", "regen", "Rests like a stone in the sun"],
-      ["slate-stare", "hex-curse", "gravorn-quake", null, "all-enemies", 1, "shard", "expose", "A cold stare finds every crack"],
-      ["boulder-stare", "dome-shield", "gravorn-shield", null, "self", 1, "shard", "regen", "Refuses to move"],
-      ["cliff-glare", "volumetric-beam", "gravorn-spikes", "gravorn-quake", "single-enemy", 1, "shard", "expose", "Dares a foe to come closer", { beam: 16 }],
+      ["cliff-horns", "dome-shield", "gravorn-shield", "gravorn-quake", "self", 1, "shard", "provoke", "Stands as firm as a cliff", { family: 3 }],
     ],
     arms: [
       ["pebble-knuckles", "comet-dash", "gravorn-quake", null, "single-enemy", 1, "shard", "provoke", "A pebble-knuckle punch"],
       ["slate-blades", "flurry-barrage", "gravorn-spikes", null, "single-enemy", 3, "shard", "shield", "Thin slate blades cut fast"],
       ["boulder-fists", "comet-dash", "gravorn-meteor", "gravorn-quake", "single-enemy", 1, "shard", "stun", "A rock-hard punch dazes a foe", { shake: "heavy" }],
-      ["cliff-breakers", "ground-eruption", "gravorn-spikes", "gravorn-quake", "all-enemies", 1, "shard", "cleanse", "Slams the ground under every foe"],
     ],
     mantle: [
       ["pebble-coat", "dome-shield", "gravorn-shield", null, "self", 1, "shard", null, "A coat of small stones"],
       ["slate-plates", "ground-eruption", "gravorn-spikes", "gravorn-quake", "ally", 1, "shard", "shield", "Stone plates rise before a friend", { shake: "light" }],
-      ["boulder-shell", "dome-shield", "gravorn-shield", "gravorn-quake", "self", 1, "shard", "cleanse", "Rolls up inside a boulder", { scale: 1.12 }],
-      ["cliff-wall", "ground-eruption", "gravorn-spikes", "gravorn-quake", "all-allies", 1, "shard", "shield", "A stone wall rises for the team", { shake: "medium" }],
+      ["cliff-wall", "ground-eruption", "gravorn-spikes", "gravorn-quake", "all-allies", 1, "shard", "shield", "A stone wall rises for the team", { shake: "medium", family: 3 }],
     ],
     tail: [
       ["pebble-rattle", "cyclone-vortex", "gravorn-quake", null, "self", 1, "shard", "provoke", "A teasing pebble rattle", { scale: 0.85, shake: "none" }],
       ["slate-tail", "sky-meteor", "gravorn-shield", "gravorn-quake", "ally", 1, "shard", "shield", "A slab drops before a friend", { shake: "light" }],
       ["boulder-flail", "whip-lash", "gravorn-meteor", "gravorn-quake", "single-enemy", 1, "shard", "stun", "A swinging boulder flail", { shake: "heavy" }],
-      ["cliff-sweeper", "slash-sweep", "gravorn-quake", null, "all-enemies", 1, "shard", "provoke", "A sweeping cliff tail", { shake: "medium" }],
     ],
   },
   zephyrn: {
@@ -267,63 +229,43 @@ const COMMON_ROWS: Readonly<Record<RootClassId, ClassRows>> = {
       ["breath-plume", "cyclone-vortex", "zephyrn-cyclone", null, "single-enemy", 1, "feather", "haste", "Steals the wind from a foe"],
       ["breeze-feathers", "projectile-volley", "zephyrn-slash", null, "single-enemy", 3, "feather", "expose", "Feathers read the wind", { trail: "feathers" }],
       ["gust-crest", "wing-unfurl", "zephyrn-wings", "zephyrn-slash", "ally", 1, "feather", "haste", "A gust at a friend's back"],
-      ["gale-horns", "tidal-wave", "zephyrn-slash", null, "all-enemies", 1, "feather", "slow", "A strong headwind slows every foe"],
-    ],
-    eyes: [
-      ["breath-gaze", "projectile-volley", "zephyrn-slash", null, "single-enemy", 3, "wisp", "empower", "Quick puffs of air", { trail: "smoke" }],
-      ["breeze-eyes", "shadow-veil", "zephyrn-cyclone", null, "self", 1, "feather", "invisible", "Drifts away on the breeze"],
-      ["gust-glare", "cyclone-vortex", "zephyrn-cyclone", null, "self", 1, "feather", "empower", "Eyes narrowed against the wind", { shake: "none" }],
-      ["gale-stare", "tidal-wave", "zephyrn-slash", "zephyrn-wings", "all-allies", 1, "feather", "haste", "Wind turned behind the team", { shake: "none" }],
     ],
     arms: [
       ["breath-fins", "flurry-barrage", "zephyrn-slash", null, "single-enemy", 3, "feather", null, "Thin fins slice fast"],
       ["breeze-blades", "twin-cross-slash", "zephyrn-slash", null, "single-enemy", 3, "feather", "haste", "Light blades cross-cut"],
       ["gust-slicers", "flurry-barrage", "zephyrn-slash", "zephyrn-cyclone", "single-enemy", 3, "feather", "slow", "Quick slices of wind"],
-      ["gale-scythes", "twin-cross-slash", "zephyrn-slash", null, "all-enemies", 3, "feather", "haste", "Spinning gale scythes with whirling feathers"],
     ],
     mantle: [
       ["breath-wisps", "shadow-veil", "zephyrn-cyclone", null, "self", 1, "wisp", "shield", "Fades into wisps of cloud"],
       ["breeze-scarf", "cyclone-vortex", "zephyrn-slash", null, "ally", 1, "feather", "shield", "A soft scarf of wind", { shake: "none" }],
       ["gust-wings", "wing-unfurl", "zephyrn-wings", null, "self", 1, "feather", "invisible", "Leaps out of sight on a gust"],
-      ["gale-cloak", "tidal-wave", "zephyrn-slash", "zephyrn-cyclone", "all-enemies", 3, "feather", "shield", "A cloak of wind buffets every foe"],
     ],
     tail: [
       ["breath-ribbon", "comet-dash", "zephyrn-slash", null, "ally", 1, "wisp", "regen", "A ribbon of fresh air follows a friend", { shake: "none" }],
       ["breeze-streamer", "whip-lash", "zephyrn-slash", null, "single-enemy", 1, "feather", "slow", "A long streamer tangles a foe"],
-      ["gust-tail", "slash-sweep", "zephyrn-slash", null, "single-enemy", 1, "feather", "haste", "Whips a foe with a sudden gust"],
-      ["gale-whirl", "cyclone-vortex", "zephyrn-cyclone", null, "all-enemies", 3, "feather", "expose", "Spins through every foe"],
+      ["gale-whirl", "cyclone-vortex", "zephyrn-cyclone", null, "all-enemies", 3, "feather", "expose", "Spins through every foe", { family: 3 }],
     ],
   },
   briaroth: {
     crown: [
       ["seed-cap", "projectile-volley", "briaroth-ward", null, "single-enemy", 3, "leaf", "slow", "Sticky seeds scatter", { trail: "leaves" }],
       ["sprout-leaves", "spore-blossom", "briaroth-bloom", null, "single-enemy", 1, "leaf", "stun", "Sleepy leaves drift over a foe"],
-      ["vine-crown", "ground-eruption", "briaroth-roots", "briaroth-ward", "single-enemy", 1, "leaf", "stun", "Vines wrap up a foe", { shake: "medium" }],
-      ["bramble-horns", "hex-curse", "briaroth-ward", null, "all-enemies", 1, "leaf", "slow", "A tangle of brambles"],
-    ],
-    eyes: [
-      ["seed-eyes", "halo-bloom", "emberoth-halo", "briaroth-bloom", "self", 1, "wisp", "regen", "Soaks up the sun"],
-      ["sprout-gaze", "spore-blossom", "briaroth-bloom", null, "ally", 1, "leaf", "heal", "New leaves grow over a friend"],
-      ["vine-stare", "volumetric-beam", "briaroth-ward", "briaroth-bloom", "ally", 1, "leaf", "empower", "Strength lent along a vine", { beam: 12, shake: "none" }],
-      ["bramble-glare", "volumetric-beam", "briaroth-bloom", "briaroth-roots", "single-enemy", 1, "leaf", "expose", "A prickly glare", { beam: 14 }],
+      ["bramble-horns", "hex-curse", "briaroth-ward", null, "all-enemies", 1, "leaf", "slow", "A tangle of brambles", { family: 3 }],
     ],
     arms: [
       ["seed-slingers", "projectile-volley", "briaroth-bloom", null, "all-enemies", 3, "leaf", null, "Slings seeds at every foe", { trail: "leaves" }],
       ["sprout-fists", "comet-dash", "briaroth-bloom", null, "single-enemy", 1, "leaf", "cleanse", "A fresh leafy punch"],
-      ["vine-snares", "whip-lash", "briaroth-whip", "briaroth-ward", "single-enemy", 1, "leaf", "slow", "A snapping vine snare"],
-      ["bramble-grips", "ground-eruption", "briaroth-roots", "briaroth-ward", "all-enemies", 3, "leaf", "slow", "Brambles grab every foe", { shake: "medium" }],
+      ["bramble-grips", "ground-eruption", "briaroth-roots", "briaroth-ward", "all-enemies", 3, "leaf", "slow", "Brambles grab every foe", { shake: "medium", family: 3 }],
     ],
     mantle: [
       ["seed-husk", "spore-blossom", "briaroth-bloom", "briaroth-ward", "self", 1, "petal", "cleanse", "Comes out fresh from a husk"],
       ["sprout-cloak", "dome-shield", "briaroth-ward", null, "ally", 1, "leaf", "empower", "Young leaves shield a friend"],
       ["vine-drape", "ground-eruption", "briaroth-roots", "briaroth-ward", "ally", 1, "leaf", "shield", "Living vines drape a friend", { shake: "none" }],
-      ["bramble-coat", "dome-shield", "briaroth-ward", "briaroth-roots", "self", 1, "leaf", "thorns", "A coat of brambles"],
     ],
     tail: [
       ["seed-rattle", "hex-curse", "briaroth-ward", null, "single-enemy", 1, "leaf", "expose", "A puzzling seed rattle"],
       ["sprout-tail", "ground-eruption", "briaroth-roots", null, "single-enemy", 1, "leaf", "stun", "Sprouts wrap a foe's feet", { scale: 0.82, shake: "light" }],
       ["vine-tail", "whip-lash", "briaroth-whip", "briaroth-ward", "all-enemies", 1, "leaf", "slow", "Long vines tangle every foe"],
-      ["bramble-tail", "tidal-wave", "briaroth-whip", "briaroth-roots", "all-enemies", 1, "leaf", "thorns", "Brambles dragged through every foe"],
     ],
   },
 };
@@ -331,45 +273,39 @@ const COMMON_ROWS: Readonly<Record<RootClassId, ClassRows>> = {
 // ---------------------------------------------------------------------------------------------------------
 // Rare body-part ultimates: keyed only by class and part. Grand dual-sprite layering, 1350..1450 ms, scale 1.32.
 // ---------------------------------------------------------------------------------------------------------
-const RARE_ROWS: Readonly<Record<RootClassId, Readonly<Record<CreaturePartSlot, Body>>>> = {
+const RARE_ROWS: Readonly<Record<RootClassId, Readonly<Record<BodyPartSlot, Body>>>> = {
   emberoth: {
     crown: ["hex-curse", "emberoth-halo", "emberoth-burst", "all-enemies", 1, "ember", "burn", "A solar ring scorches every foe"],
-    eyes: ["halo-bloom", "emberoth-halo", "emberoth-wings", "all-allies", 1, "ember", "regen", "Warm solar light blesses the team"],
     arms: ["twin-cross-slash", "emberoth-slash", "emberoth-burst", "all-enemies", 2, "ember", "burn", "Glowing solar blades cut every foe"],
     mantle: ["wing-unfurl", "emberoth-wings", "emberoth-halo", "all-allies", 1, "feather", "shield", "Wide wings of solar light"],
     tail: ["comet-dash", "emberoth-burst", "emberoth-slash", "all-enemies", 2, "spark", "haste", "A blazing streak through every foe"],
   },
   thalune: {
     crown: ["halo-bloom", "thalune-halo", "thalune-slash", "all-allies", 1, "bubble", "cleanse", "A ring of sea water washes the team"],
-    eyes: ["volumetric-beam", "thalune-halo", "thalune-halo", "all-allies", 1, "droplet", "heal", "A deep blue gaze heals the team", { beam: 14 }],
     arms: ["tidal-wave", "thalune-wave", "thalune-slash", "all-enemies", 1, "droplet", "slow", "Huge hands of sea water", { count: 220 }],
     mantle: ["dome-shield", "thalune-dome", "thalune-wave", "all-allies", 1, "bubble", "shield", "A wide cloak of sea water"],
     tail: ["tidal-wave", "thalune-wave", "thalune-halo", "all-allies", 1, "droplet", "haste", "A great swell carries the team"],
   },
   noctharn: {
     crown: ["hex-curse", "noctharn-sigil", "noctharn-vortex", "all-enemies", 1, "rune", "expose", "Darkness falls over every foe"],
-    eyes: ["shadow-veil", "noctharn-vortex", "emberoth-halo", "self", 1, "smoke", "invisible", "Vanishes behind a dark sun"],
     arms: ["flurry-barrage", "noctharn-scythes", "noctharn-venom", "all-enemies", 3, "bubble", "poison", "Curved shadows cut and poison every foe"],
     mantle: ["shadow-veil", "noctharn-vortex", "noctharn-sigil", "all-allies", 1, "smoke", "invisible", "A dark veil hides the team"],
     tail: ["cyclone-vortex", "noctharn-vortex", "noctharn-venom", "all-enemies", 1, "wisp", "poison", "Darkness sweeps over every foe"],
   },
   gravorn: {
     crown: ["ground-eruption", "gravorn-spikes", "gravorn-shield", "self", 1, "shard", "provoke", "Rises like a great peak"],
-    eyes: ["dome-shield", "gravorn-shield", "gravorn-quake", "all-allies", 1, "star", "regen", "A watchful stone guard over the team"],
     arms: ["sky-meteor", "gravorn-meteor", "gravorn-quake", "all-enemies", 1, "shard", "shield", "Great stone hammers fall on every foe"],
     mantle: ["dome-shield", "gravorn-shield", "gravorn-spikes", "all-allies", 1, "shard", "cleanse", "The team shelters behind a stone back"],
     tail: ["ground-eruption", "gravorn-spikes", "gravorn-quake", "all-enemies", 1, "shard", "expose", "The ground shakes under every foe"],
   },
   zephyrn: {
     crown: ["cyclone-vortex", "zephyrn-cyclone", "zephyrn-lightning", "all-allies", 1, "feather", "haste", "A tempest gathers behind the team"],
-    eyes: ["halo-bloom", "zephyrn-slash", "zephyrn-cyclone", "all-allies", 1, "wisp", "shield", "The calm eye of the tempest"],
     arms: ["fractal-lightning", "zephyrn-lightning", "zephyrn-slash", "single-enemy", 3, "spark", "expose", "Lightning-quick talons tear a foe"],
     mantle: ["wing-unfurl", "zephyrn-wings", "zephyrn-cyclone", "all-allies", 1, "feather", "shield", "Great wings cover the team"],
     tail: ["cyclone-vortex", "zephyrn-cyclone", "zephyrn-lightning", "all-enemies", 1, "feather", "haste", "A spiral of wind hits every foe"],
   },
   briaroth: {
     crown: ["ground-eruption", "briaroth-roots", "briaroth-ward", "single-enemy", 1, "leaf", "stun", "Ancient horns pin down a foe"],
-    eyes: ["spore-blossom", "briaroth-bloom", "briaroth-ward", "all-allies", 1, "petal", "heal", "The oldest tree watches over the team"],
     arms: ["ground-eruption", "briaroth-roots", "briaroth-ward", "all-enemies", 1, "leaf", "slow", "Great roots burst under every foe"],
     mantle: ["dome-shield", "briaroth-ward", "briaroth-bloom", "all-allies", 1, "leaf", "cleanse", "Living wood shelters the team"],
     tail: ["whip-lash", "briaroth-whip", "briaroth-roots", "all-enemies", 1, "leaf", "thorns", "Thorny roots lash every foe"],
@@ -386,7 +322,7 @@ export const PLAIN_ATTACK_VFX: VfxRecipe = build(
 
 interface RecipeHome {
   readonly classId: RootClassId;
-  readonly part: CreaturePartSlot;
+  readonly part: BodyPartSlot;
 }
 
 const common: Record<string, VfxRecipe> = {};
@@ -396,9 +332,9 @@ const byClass = new Map<RootClassId, VfxRecipe[]>();
 
 for (const classId of ROOT_CLASS_IDS) {
   const list: VfxRecipe[] = [];
-  for (const part of CREATURE_PART_SLOTS) {
+  for (const part of BODY_PART_SLOTS) {
     COMMON_ROWS[classId][part].forEach((row, index) => {
-      const made = build(row, FAMILY[classId][index], part, index < 2 ? 1 : 2);
+      const made = build(row, FAMILY[classId][row[9]?.family ?? index], part, index < 2 ? 1 : 2);
       common[made.id] = made;
       homes.set(made.id, { classId, part });
       list.push(made);
@@ -412,9 +348,9 @@ for (const classId of ROOT_CLASS_IDS) {
   byClass.set(classId, list);
 }
 
-/** Every common skill recipe, keyed by its skill id (120 entries). */
+/** Every common skill recipe, keyed by its skill id (72 entries). */
 export const AAA_COMMON_VFX: Readonly<Record<string, VfxRecipe>> = common;
-/** The 30 rare ultimates, keyed strictly as "rare:<class>:<part>". */
+/** The 24 rare ultimates, keyed strictly as "rare:<class>:<part>". */
 export const AAA_RARE_VFX: Readonly<Record<string, VfxRecipe>> = rareRecipes;
 
 /** Class and part a catalog recipe belongs to (undefined for the plain attack and generic fallbacks). */
@@ -460,7 +396,7 @@ const ACCENT_FOR: Readonly<Record<string, VfxStatusAccent>> = {
 };
 
 /** Picks the recipe that best fits an effect, preferring the given body part. Deterministic on ties. */
-function bestFit(pool: readonly VfxRecipe[], part: CreaturePartSlot | undefined, key: string): VfxRecipe | undefined {
+function bestFit(pool: readonly VfxRecipe[], part: BodyPartSlot | undefined, key: string): VfxRecipe | undefined {
   let best: VfxRecipe | undefined;
   let bestScore = -1;
   for (const r of pool) {
@@ -504,15 +440,15 @@ export function resolveAaaSkillVfx(input: ResolveAaaSkillVfxInput): VfxRecipe {
   const classId: RootClassId | undefined = isRootClassId(classRaw)
     ? classRaw
     : (known?.classId ?? (artTokens.find((t) => isRootClassId(t)) as RootClassId | undefined));
-  const part = ((CREATURE_PART_SLOTS as readonly string[]).includes(partRaw) ? partRaw : (known?.part ?? artTokens.find((t) => (CREATURE_PART_SLOTS as readonly string[]).includes(t)))) as
-    | CreaturePartSlot
+  const part = ((BODY_PART_SLOTS as readonly string[]).includes(partRaw) ? partRaw : (known?.part ?? artTokens.find((t) => (BODY_PART_SLOTS as readonly string[]).includes(t)))) as
+    | BodyPartSlot
     | undefined;
   const rare = Boolean(input.rare ?? known?.rare);
   const key = effectKey(input.effectType, input.effectKind);
 
   if (rare && classId) {
     const slot = part ? rareRecipes[`rare:${classId}:${part}`] : undefined;
-    return slot ?? bestFit(CREATURE_PART_SLOTS.map((p) => rareRecipes[`rare:${classId}:${p}`]), undefined, key) ?? PLAIN_ATTACK_VFX;
+    return slot ?? bestFit(BODY_PART_SLOTS.map((p) => rareRecipes[`rare:${classId}:${p}`]), undefined, key) ?? PLAIN_ATTACK_VFX;
   }
   if (classId) {
     const fit = bestFit(byClass.get(classId) ?? [], part, key);

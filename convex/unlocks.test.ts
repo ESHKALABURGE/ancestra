@@ -18,7 +18,7 @@ const setPlayer = async (t: Game, change: Partial<Doc<"players">>) => {
 const setTotalLevel = (t: Game, total: number) => setLevelOf(t, "tala", total);
 
 test("each thing opens at its own total level in the economy file", () => {
-  const { breeding, firstLockedRegion, rareSkillSteps } = economy.totalLevelUnlocks;
+  const { breeding, firstLockedRegion, awakenedBoss, rareSkillSteps } = economy.totalLevelUnlocks;
   expect(rareSkillSteps["region-2"]).toHaveLength(2);
   // The first rare skills of the locked region open with the region, so they have no line of their own.
   expect(rareSkillSteps["locked-region"][0]).toBe(firstLockedRegion);
@@ -27,8 +27,8 @@ test("each thing opens at its own total level in the economy file", () => {
     ["Rare creatures", rareSkillSteps["region-2"][0]],
     ["More rares", rareSkillSteps["region-2"][1]],
     ["Underglow", firstLockedRegion],
-    ["Deeper rares", rareSkillSteps["locked-region"][1]],
-    ["The last rares", rareSkillSteps["locked-region"][2]],
+    ["Awakened boss", awakenedBoss],
+    ["The last rares", rareSkillSteps["locked-region"][1]],
   ]);
 });
 
@@ -57,7 +57,7 @@ test("rare creatures are on the list, and lock again when the level is lost", as
     const saved = await player(t);
     return t.run((ctx) => hasUnlock(ctx, saved, "rare-creatures"));
   };
-  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "More rares", "Underglow", "Deeper rares", "The last rares"]);
+  expect((await tala.query(api.unlocks.list, {}))!.unlocks.map((unlock) => unlock.name)).toEqual(["Breeding", "Rare creatures", "More rares", "Underglow", "Awakened boss", "The last rares"]);
   expect(await has()).toBe(false);
   await setTotalLevel(t, level);
   expect(await has()).toBe(true);

@@ -185,7 +185,7 @@ const dayBefore = (day: string) => new Date(Date.parse(day) - A_DAY).toISOString
 
 /**
  * Ends the player's day now. Everything they did is moved back by one day, as if they had done it a day earlier, and
- * then the game ends the day itself (`moveToToday`): energy is cleared, an open fight is lost and every daily task opens
+ * then the game ends the day itself (`moveToToday`): yesterday's energy ends, an open fight is lost and every daily task opens
  * again. What belongs to two players stays where it is: their matches, and with them the energy wagered today. Eggs keep
  * their time too. They have a button of their own.
  */
@@ -209,6 +209,7 @@ export const endDay = testTool({}, async (ctx, player) => {
     .withIndex("by_player_day", (q) => q.eq("playerId", player._id))
     .collect();
   for (const { _id, day } of days) await ctx.db.patch(_id, { day: dayBefore(day) });
+  for (const { _id, day } of await countsOf(ctx, player)) await ctx.db.patch(_id, { day: dayBefore(day) });
   for (const { _id, startedAt, outcome } of await fightsOf(ctx, player)) {
     await ctx.db.patch(_id, { startedAt: startedAt - A_DAY, ...(outcome ? { outcome: { ...outcome, endedAt: outcome.endedAt - A_DAY } } : {}) });
   }
@@ -218,6 +219,13 @@ export const endDay = testTool({}, async (ctx, player) => {
   });
   await moveToToday(ctx, (await ctx.db.get(player._id))!);
 });
+
+/** How far they are with what is counted through the day. */
+const countsOf = (ctx: QueryCtx, player: Doc<"players">) =>
+  ctx.db
+    .query("dayCounts")
+    .withIndex("by_player_task", (q) => q.eq("playerId", player._id))
+    .collect();
 
 const fightsOf = (ctx: QueryCtx, player: Doc<"players">) =>
   ctx.db
@@ -290,6 +298,7 @@ export const startOver = testTool({}, async (ctx, player) => {
   const creatures = await ctx.db.query("creatures").withIndex("by_owner", (q) => q.eq("ownerId", playerId)).collect();
   const rows = [
     ...logs,
+    ...(await countsOf(ctx, player)),
     ...fights,
     ...tries.flat(),
     ...creatures.filter(({ _id }) => !shared.creatureIds.has(_id)),

@@ -5,7 +5,9 @@ import { gameDay, nextReset } from "../packages/game-rules/src/day.ts";
 import { mapKey } from "../packages/game-rules/src/worldMap.ts";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { BLANK, HIDDEN_CHARACTERS, NOT_ALLOWED } from "./creatures";
+import { knownTo } from "./discovery";
 import { checkMayJoin, joining as howToJoin, type Joining } from "./invites";
+import { pictureLinks, skillsOn } from "./pictures";
 import { asOfToday, findPlayer, requireUserId } from "./session";
 import { newStarter } from "./starter";
 import { openWorld, starterClasses, startPosition } from "./theWorld";
@@ -16,7 +18,9 @@ export interface Me {
   displayName: string;
   day: string;
   energy: number;
-  /** When their energy resets (#528). The screen only counts down to it. */
+  /** How much of it is from the day before, and ends at `resetsAt`. */
+  energyEndsToday: number;
+  /** When their next day begins (#528). The screen only counts down to it. */
   resetsAt: number;
   totalLevel: number;
   /**
@@ -34,9 +38,9 @@ export const me = query({
     const saved = await findPlayer(ctx);
     if (!saved) return null;
     const now = Date.now();
-    const { displayName, day, energy, timeZone, resetTime } = asOfToday(saved, now);
+    const { displayName, day, energy, energyEndsToday = 0, timeZone, resetTime } = asOfToday(saved, now);
     const resetsAt = nextReset(now, timeZone, resetTime, day);
-    return { displayName, day, energy, resetsAt, now, timeZone, totalLevel: await totalLevelOf(ctx, saved) };
+    return { displayName, day, energy, energyEndsToday, resetsAt, now, timeZone, totalLevel: await totalLevelOf(ctx, saved) };
   },
 });
 
@@ -113,7 +117,8 @@ export const create = mutation({
       createdAt,
     });
     await ctx.db.patch(playerId, { teamIds: [starterId] });
-    return starter.shown;
+    const player = (await ctx.db.get(playerId))!;
+    return starter.shownWith(await pictureLinks(player, skillsOn([{ genes }]), await knownTo(ctx, player)));
   },
 });
 

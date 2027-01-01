@@ -97,6 +97,7 @@ export {
 export {
   ROOT_CLASS_IDS,
   CREATURE_CLASS_IDS,
+  BODY_PART_SLOTS,
   CREATURE_PART_SLOTS,
   CREATURE_ART_CANVAS_SIZE,
   CREATURE_PART_CANVAS_SIZE,
@@ -116,10 +117,12 @@ export {
   resolveCreatureMantleBackPath,
   buildCreatureLayers,
   creatureReach,
+  bossPictureSrc,
   drawnWhole,
   wholePicture,
   type RootClassId,
   type CreatureClassId,
+  type BodyPartSlot,
   type CreaturePartSlot,
   type CreatureZSlot,
   type ClassMetadata,
@@ -285,6 +288,7 @@ export {
 } from "./SkillCardIcons";
 export { loadOriginalsWhenGone, picture } from "./pictures";
 export * from "./audio";
+export { FaceOf, FacesProvider, useFace, type KnownFace } from "./faces";
 export { vfxHitTimes } from "./vfx/hitTimes";
 export { type Act, type MoveKind, type Stance } from "./puppet/moves";
 

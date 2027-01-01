@@ -125,21 +125,27 @@ test("ending the day opens a boss that was fought again, and until then it stays
   await tala.mutation(api.bossTile.fight, {});
 });
 
-test("ending the day clears energy, opens the daily tasks again and leaves the day as it was", async () => {
+test("ending the day makes energy a day older, opens the daily tasks again and leaves the day as it was", async () => {
   const { t, tala } = await game();
   const tick = () => tala.mutation(api.tasks.tick, { taskId: "running-1km" });
   const entryId = await tick();
   await expect(tick()).rejects.toThrow();
   const { day } = await playerCalled(t, "tala");
   await tala.mutation(tools.endDay, {});
-  expect(await playerCalled(t, "tala")).toMatchObject({ day, energy: 0 });
+  const paid = (await t.run((ctx) => ctx.db.get(entryId)))!.energy;
+  expect(await playerCalled(t, "tala")).toMatchObject({ day, energy: paid, energyEndsToday: paid });
   expect(await t.run((ctx) => ctx.db.get(entryId))).toMatchObject({ day: "2026-12-28", period: "2026-12-28" });
+  await tala.mutation(api.tasks.fill, { taskId: "survival-water-8", place: 1, full: true });
+  const glasses = async () => (await tala.query(api.tasks.list, {}))!.tasks.find(({ id }) => id === "survival-water-8")!.full;
+  expect(await glasses()).toBe(1);
   await tick();
   // The old entry can still be removed, and its energy is taken back from the day it was paid on.
   await tala.mutation(tools.endDay, {});
+  expect(await glasses()).toBe(0);
   await tala.mutation(api.tasks.remove, { entryId });
   expect((await rows(t, "playerDays")).map(({ day: each }) => each).sort()).toEqual(["2026-12-27", "2026-12-28"]);
-  expect((await playerCalled(t, "tala")).energy).toBe(0);
+  // That energy had ended unused, and the second tick's is still there.
+  expect((await playerCalled(t, "tala")).energy).toBe(paid);
 });
 
 describe("against another player", () => {
@@ -231,13 +237,14 @@ describe("starting over", () => {
     await tala.mutation(api.photos.add, { entryId, photo: new Uint8Array([0xff, 0xd8, 0xff]).buffer });
     await tala.mutation(api.photos.add, { entryId, photo: new Uint8Array([0xff, 0xd8, 0xff]).buffer, place: 2 });
     await ben.mutation(api.objections.object, { entryId, reason: "Really?" });
+    await tala.mutation(api.tasks.fill, { taskId: "survival-water-8", place: 1, full: true });
     await tala.mutation(tools.energy, {});
     await tala.mutation(tools.reachLevel, { opens: "breeding" });
     await another(t);
     const [first, second] = await creaturesOf(tala);
     await tala.mutation(api.breeding.start, { firstId: first.id, secondId: second.id });
     await tala.mutation(tools.startOver, {});
-    for (const table of ["players", "creatures", "activityLogs", "eggs", "playerDays", "playerLifeSkills", "encounters", "battles", "objections", "presence", "heartbeats"] as const) {
+    for (const table of ["players", "creatures", "activityLogs", "dayCounts", "eggs", "playerDays", "playerLifeSkills", "encounters", "battles", "objections", "presence", "heartbeats"] as const) {
       expect(JSON.stringify(await rows(t, table)), table).not.toContain(old);
     }
     expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toEqual([]);

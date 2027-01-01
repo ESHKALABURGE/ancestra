@@ -3,7 +3,7 @@
   "name": "Noctharn",
   "theme": "Night. While the others slept, Noctharn sat awake every night and watched the dark, until the dark felt like home. Their descendants still belong to it: they hide, poison and land lucky hits.",
   "bonus": {
-    "luck": 15
+    "luck": 25
   },
   "skills": [
     {
@@ -20,11 +20,11 @@
       "originStory": "When the light faded, Noctharn closed their eyes and listened instead. A snapped twig told them everything about who was coming.",
       "effects": [
         { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 10, "turns": 3 }
       ]
     },
     {
@@ -41,11 +41,11 @@
       "originStory": "Noctharn sat so still on watch that the shadows took them for a tree and settled in the branches. They brought their strength with them.",
       "effects": [
         { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "down", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 20, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "down", "strength": 25, "turns": 3 }
+        { "effect": "speed", "direction": "down", "strength": 25, "turns": 4 }
       ]
     },
     {
@@ -62,32 +62,11 @@
       "originStory": "An owl shared the watch one midnight and left some feathers behind. When Noctharn raised them, whatever was creeping closer forgot why it had come.",
       "effects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "stun" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
-      ]
-    },
-    {
-      "id": "venom-crest",
-      "classId": "noctharn",
-      "part": "crown",
-      "name": "Venom Crest",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Poisons an enemy and makes you hit harder.",
-      "exDescription": "The poison is stronger.",
-      "originStory": "A night snake fell asleep in Noctharn's hood and stayed for the whole season. Anything that leaned in too close was sorry.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 35, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 40, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -104,118 +83,11 @@
       "originStory": "They say the sun once went dark at noon, and only Noctharn was not afraid. They put the darkness on like a hat and began the watch early.",
       "effects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 30, "turns": 4, "kind": "poison" },
-        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 2 }
-      ]
-    },
-    {
-      "id": "dusk-gaze",
-      "classId": "noctharn",
-      "part": "eyes",
-      "name": "Dusk Gaze",
-      "tier": 1,
-      "rare": false,
-      "cost": 0,
-      "target": "self",
-      "description": "Heals you and gives you mana.",
-      "exDescription": "Heals more.",
-      "originStory": "Noctharn rested while the sun went down, because the night would be long. The last bit of light in the day was always theirs.",
-      "effects": [
-        { "effect": "heal", "strength": 10 },
-        { "effect": "mana", "strength": 1 }
-      ],
-      "exEffects": [
-        { "effect": "heal", "strength": 15 },
-        { "effect": "mana", "strength": 1 }
-      ]
-    },
-    {
-      "id": "shadow-stare",
-      "classId": "noctharn",
-      "part": "eyes",
-      "name": "Shadow Stare",
-      "tier": 1,
-      "rare": false,
-      "cost": 2,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and heals you.",
-      "exDescription": "Hits harder.",
-      "originStory": "Noctharn watched the same patch of dark all night, until whatever was hiding in it felt unwell and left. Noctharn had a lovely evening.",
-      "effects": [
-        { "effect": "strike", "strength": 15 },
-        { "effect": "heal", "strength": 10 }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 20 },
-        { "effect": "heal", "strength": 10 }
-      ]
-    },
-    {
-      "id": "midnight-gaze",
-      "classId": "noctharn",
-      "part": "eyes",
-      "name": "Midnight Gaze",
-      "tier": 2,
-      "rare": false,
-      "cost": 1,
-      "target": "self",
-      "description": "Hides you and gives you mana.",
-      "exDescription": "Gives more mana.",
-      "originStory": "Eyes shine in the dark and give you away. So Noctharn closed theirs, and kept watch with everything else.",
-      "effects": [
-        { "effect": "invisible" },
-        { "effect": "mana", "strength": 2 }
-      ],
-      "exEffects": [
-        { "effect": "invisible" },
-        { "effect": "mana", "strength": 3 }
-      ]
-    },
-    {
-      "id": "venom-glare",
-      "classId": "noctharn",
-      "part": "eyes",
-      "name": "Venom Glare",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "oneEnemy",
-      "description": "Poisons an enemy and heals you.",
-      "exDescription": "The poison is stronger.",
-      "originStory": "A snake once bit Noctharn and then looked them in the eye. It was the snake that felt faint.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" },
-        { "effect": "heal", "strength": 15 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "heal", "strength": 15 }
-      ]
-    },
-    {
-      "id": "eclipse-eyes",
-      "classId": "noctharn",
-      "part": "eyes",
-      "name": "Eclipse Eyes",
-      "tier": 3,
-      "rare": true,
-      "cost": 5,
-      "target": "self",
-      "description": "Hides you, heals you over time and makes you hit harder.",
-      "exDescription": "Makes you hit even harder.",
-      "originStory": "They say Noctharn spent the first eclipse working out how something as big as the sun could vanish. They have been doing it ever since.",
-      "effects": [
-        { "effect": "invisible" },
-        { "effect": "recovery", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 60, "turns": 2 }
-      ],
-      "exEffects": [
-        { "effect": "invisible" },
-        { "effect": "recovery", "strength": 30, "turns": 3 },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 70, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "expose", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -279,27 +151,6 @@
       "strongerIf": { "who": "self", "has": "invisible", "makes": "hit", "byPercent": 50 }
     },
     {
-      "id": "venom-claws",
-      "classId": "noctharn",
-      "part": "arms",
-      "name": "Venom Claws",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Hits an enemy with quick blows and poisons it.",
-      "exDescription": "Hits harder.",
-      "originStory": "A snake bite left Noctharn's fingertips dark for good. They stopped shaking hands after that, and the watch got easier.",
-      "effects": [
-        { "effect": "flurry", "strength": 25, "hits": 3 },
-        { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" }
-      ],
-      "exEffects": [
-        { "effect": "flurry", "strength": 30, "hits": 3 },
-        { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" }
-      ]
-    },
-    {
       "id": "eclipse-scythes",
       "classId": "noctharn",
       "part": "arms",
@@ -335,11 +186,11 @@
       "originStory": "Noctharn went out at dusk in a cloak so plain that nobody looked at it for long. What was in its pockets was another matter.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "shield", "strength": 15, "turns": 2 }
+        { "effect": "shield", "strength": 15, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "shield", "strength": 20, "turns": 2 }
+        { "effect": "shield", "strength": 20, "turns": 3 }
       ]
     },
     {
@@ -355,12 +206,12 @@
       "exDescription": "The shield is bigger.",
       "originStory": "After a hard night, Noctharn hung their worries in the shadow of a tree and walked away lighter. The shadow did not seem to mind.",
       "effects": [
-        { "effect": "shield", "strength": 15, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "shield", "strength": 15, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
-        { "effect": "shield", "strength": 20, "turns": 2 },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "shield", "strength": 20, "turns": 3 },
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ]
     },
     {
@@ -385,27 +236,6 @@
       ]
     },
     {
-      "id": "venom-shawl",
-      "classId": "noctharn",
-      "part": "mantle",
-      "name": "Venom Shawl",
-      "tier": 2,
-      "rare": false,
-      "cost": 4,
-      "target": "allEnemies",
-      "description": "Poisons all enemies and heals you.",
-      "exDescription": "The poison is stronger.",
-      "originStory": "On still nights, a bitter mist crept over the ground and made everything it touched feel ill. Noctharn wore it like a shawl and slept well.",
-      "effects": [
-        { "effect": "damageOverTime", "strength": 20, "turns": 4, "kind": "poison" },
-        { "effect": "heal", "strength": 10 }
-      ],
-      "exEffects": [
-        { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" },
-        { "effect": "heal", "strength": 10 }
-      ]
-    },
-    {
       "id": "eclipse-veil",
       "classId": "noctharn",
       "part": "mantle",
@@ -419,11 +249,11 @@
       "originStory": "When the sky went dark at noon, Noctharn sent the others to hide and stayed outside. They say the dark itself came down to cover them.",
       "effects": [
         { "effect": "invisible" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 30, "turns": 3 }
       ],
       "exEffects": [
         { "effect": "invisible" },
-        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 2 }
+        { "effect": "empowerExpose", "kind": "empower", "strength": 35, "turns": 3 }
       ]
     },
     {
@@ -440,11 +270,11 @@
       "originStory": "Noctharn had their own way of saying good night: a small sting and a quick exit. It kept curious animals out of the food.",
       "effects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "up", "strength": 15, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 15, "turns": 4 }
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 10, "turns": 4, "kind": "poison" },
-        { "effect": "speed", "direction": "up", "strength": 20, "turns": 3 }
+        { "effect": "speed", "direction": "up", "strength": 20, "turns": 4 }
       ]
     },
     {
@@ -464,27 +294,6 @@
       ],
       "exEffects": [
         { "effect": "damageOverTime", "strength": 25, "turns": 4, "kind": "poison" }
-      ]
-    },
-    {
-      "id": "midnight-lash",
-      "classId": "noctharn",
-      "part": "tail",
-      "name": "Midnight Lash",
-      "tier": 2,
-      "rare": false,
-      "cost": 5,
-      "target": "oneEnemy",
-      "description": "Hits an enemy and hides you.",
-      "exDescription": "Hits harder.",
-      "originStory": "Midnight is the hardest part of the watch, so Noctharn cracked a rope in the dark to stay awake. Whatever was out there never found out who did it.",
-      "effects": [
-        { "effect": "strike", "strength": 20 },
-        { "effect": "invisible" }
-      ],
-      "exEffects": [
-        { "effect": "strike", "strength": 25 },
-        { "effect": "invisible" }
       ]
     },
     {
@@ -527,5 +336,5 @@
         { "effect": "damageOverTime", "strength": 15, "turns": 4, "kind": "poison" }
       ]
     }
-  ]
+      ]
 }

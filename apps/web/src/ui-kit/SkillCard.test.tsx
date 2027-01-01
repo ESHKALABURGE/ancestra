@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   CREATURE_CLASS_IDS,
-  CREATURE_PART_SLOTS,
+  BODY_PART_SLOTS,
   ClassEmblemIcon,
   MysteryBattleCard,
   PART_SLOT_META,
@@ -84,9 +84,9 @@ describe("skillCardArtSrc", () => {
     expect(skillCardArtSrc("sunfire-halo")).toBe("/assets/skill-cards/emberoth/sunfire-halo.png");
   });
 
-  test("resolves all 150 registered skills to /assets/skill-cards/<rootClass>/<skillId>.png", () => {
+  test("resolves all 96 registered skills to /assets/skill-cards/<rootClass>/<skillId>.png", () => {
     const entries = Object.values(SKILL_VISUAL_LOOKUP);
-    expect(entries).toHaveLength(150);
+    expect(entries).toHaveLength(96);
     for (const info of entries) {
       expect(skillCardArtSrc(info.skillId)).toBe(`/assets/skill-cards/${info.classId}/${info.skillId}.png`);
     }
@@ -133,7 +133,7 @@ describe("ClassEmblemIcon and SkillMetricIcon", () => {
 
 describe("SkillCard", () => {
   test("renders skill name, illustrated art img, description tooltip, part slot, and top-right root class emblem", () => {
-    const desc = "Strikes one enemy and leaves a scorching burn for 2 turns.";
+    const desc = "Strikes one enemy and leaves a scorching burn for 2 rounds.";
     const out = html(
       <SkillCard
         skillId="sunfire-halo"
@@ -182,9 +182,9 @@ describe("SkillCard", () => {
   test("renders scannable visual metric badge tray, targetLabel pill, and preserves accessible description", () => {
     const metrics: SkillCardMetric[] = [
       { kind: "strike", value: "28", label: "Strike for 28 damage" },
-      { kind: "poison", value: "24", sub: "3T", label: "Poison 24 over 3 turns" },
+      { kind: "poison", value: "24", sub: "3R", label: "Poison 24 over 3 rounds" },
     ];
-    const desc = "Strikes one enemy for 28 damage and poisons for 24 over 3 turns.";
+    const desc = "Strikes one enemy for 28 damage and poisons for 24 over 3 rounds.";
     const out = html(
       <SkillCard
         skillId="eclipse-scythes"
@@ -208,7 +208,7 @@ describe("SkillCard", () => {
     expect(out).toContain('data-metric-icon="poison"');
     expect(out).toContain(">28<");
     expect(out).toContain(">24<");
-    expect(out).toContain(">3T<");
+    expect(out).toContain(">3R<");
     expect(out).toContain('data-skill-target="true"');
     expect(out).toContain('data-metric-icon="target"');
     expect(out).toContain("1 Enemy");
@@ -224,13 +224,13 @@ describe("SkillCard", () => {
       { kind: "sweep", value: "20", sub: "ALL" },
       { kind: "flurry", value: "24", sub: "3x" },
       { kind: "heal", value: "+26" },
-      { kind: "shield", value: "24", sub: "2T" },
-      { kind: "recovery", value: "+18", sub: "3T" },
-      { kind: "burn", value: "24", sub: "3T" },
-      { kind: "poison", value: "24", sub: "3T" },
-      { kind: "dot", value: "18", sub: "2T" },
+      { kind: "shield", value: "24", sub: "2R" },
+      { kind: "recovery", value: "+18", sub: "3R" },
+      { kind: "burn", value: "24", sub: "3R" },
+      { kind: "poison", value: "24", sub: "3R" },
+      { kind: "dot", value: "18", sub: "2R" },
       { kind: "stun", value: "STUN" },
-      { kind: "provoke", value: "TAUNT", sub: "2T" },
+      { kind: "provoke", value: "TAUNT", sub: "2R" },
       { kind: "speedUp", value: "+20%", sub: "SPD" },
       { kind: "speedDown", value: "-20%", sub: "SPD" },
       { kind: "invisible", value: "STEALTH" },
@@ -256,8 +256,8 @@ describe("SkillCard", () => {
     }
   });
 
-  test("renders all 5 body-part slot tags cleanly", () => {
-    for (const partSlot of CREATURE_PART_SLOTS) {
+  test("renders all 4 body-part slot tags cleanly", () => {
+    for (const partSlot of BODY_PART_SLOTS) {
       const out = html(<SkillCard name="Test Move" rootClassId="thalune" partSlot={partSlot} />);
       expect(out, partSlot).toContain(`data-part-slot="${partSlot}"`);
       expect(out, partSlot).toContain(PART_SLOT_META[partSlot].label);
@@ -317,27 +317,27 @@ describe("SkillCard", () => {
 
     const selectedOut = html(
       <SkillCard
-        skillId="flame-whip"
-        name="Flame Whip"
+        skillId="ember-claws"
+        name="Ember Claws"
         description="Lashes one enemy with fire."
         interactive
         selected
         onClick={onClick}
-        ariaLabel="Choose Flame Whip"
+        ariaLabel="Choose Ember Claws"
       />,
     );
     expect(selectedOut).toContain('<button type="button"');
     expect(selectedOut).toContain("anc-skill-card--interactive");
     expect(selectedOut).toContain("anc-skill-card--selected");
     expect(selectedOut).toContain('aria-pressed="true"');
-    expect(selectedOut).toContain('aria-label="Choose Flame Whip"');
+    expect(selectedOut).toContain('aria-label="Choose Ember Claws"');
     expect(selectedOut).toContain('data-selected="true"');
     expect(selectedOut).not.toContain('disabled=""');
 
     const disabledOut = html(
       <SkillCard
-        skillId="flame-whip"
-        name="Flame Whip"
+        skillId="ember-claws"
+        name="Ember Claws"
         description="Lashes one enemy with fire."
         interactive
         disabled
@@ -400,8 +400,8 @@ describe("SkillCard", () => {
     expect(kitCss).toContain("#1A112B");
     expect(kitCss).toContain("#33140F");
     expect(kitCss).toContain("#2A2420");
-    expect(kitCss).toContain("#0F283A");
-    expect(kitCss).toContain("#10302B");
+    expect(kitCss).toContain("#0B1F4A");
+    expect(kitCss).toContain("#2E220B");
     expect(kitCss).toContain("#142E19");
     expect(kitCss).toContain(".anc-skill-card__emblem");
     expect(kitCss).toContain(".anc-skill-card__metrics");
@@ -619,7 +619,7 @@ describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () 
   });
 
   test("renders dynamic specular foil glint layer inside shimmer clip for standard, rare, and EX cards", () => {
-    const standardOut = html(<SkillCard skillId="flame-whip" name="Flame Whip" interactive />);
+    const standardOut = html(<SkillCard skillId="ember-claws" name="Ember Claws" interactive />);
     expect(standardOut).toContain("anc-skill-card__shimmer-clip");
     expect(standardOut).toContain("anc-skill-card__foil-glint");
     expect(standardOut).not.toContain("anc-skill-card__ex-shimmer");
@@ -823,8 +823,8 @@ describe("SkillCard tactile 3D physics, foil glint, and audio hooks (#481)", () 
     });
 
     const el = renderSkillCardElement({
-      skillId: "flame-whip",
-      name: "Flame Whip",
+      skillId: "ember-claws",
+      name: "Ember Claws",
       hoverIndex: 1,
       ex: true,
       interactive: true,

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { BODY_FIT, fitPart, type Piece } from "./creatureFit";
 import {
   CREATURE_CLASS_IDS,
+  BODY_EYES,
   CREATURE_PART_SLOTS,
   ROOT_CLASS_IDS,
   type CreaturePartSlot,
@@ -437,6 +438,20 @@ function loadCanonicalSkills(): SkillRecord[] {
   return skills;
 }
 
+/** The eyes that belong to a body. They are drawn like a part, but no skill goes with them. */
+const OWN_EYES: readonly SkillRecord[] = ROOT_CLASS_IDS.map((classId) => ({ id: BODY_EYES[classId]!.skillId, classId, part: "eyes" }));
+
+/** Pictures of skills that the game no longer has. They may lie in the folders until somebody takes them out. */
+const LEFT_OVER: ReadonlySet<string> = new Set([
+  "boulder-brow", "boulder-shell", "boulder-stare", "bramble-coat", "bramble-tail", "breath-gaze", "burning-stare",
+  "cliff-breakers", "cliff-glare", "cliff-sweeper", "dew-eyes", "dusk-gaze", "eclipse-eyes", "elderwood-gaze",
+  "eyes-of-the-sun", "flame-whip", "furnace-flail", "furnace-glare", "furnace-horns", "furnace-shell", "gale-cloak",
+  "gale-horns", "gale-scythes", "gale-stare", "gust-glare", "gust-tail", "midnight-gaze", "midnight-lash",
+  "mountain-gaze", "ocean-eyes", "pebble-gaze", "river-crest", "river-lash", "seed-eyes", "spark-glance",
+  "sprout-gaze", "storm-gaze", "stream-gaze", "tide-gaze", "tide-shell", "tide-tail", "venom-claws", "venom-crest",
+  "venom-glare", "venom-shawl", "vine-crown", "vine-snares", "vine-stare",
+]);
+
 function buildExpectedPartAssets(skills: readonly SkillRecord[]): ExpectedPartAsset[] {
   const assets: ExpectedPartAsset[] = [];
   for (const sk of skills) {
@@ -565,10 +580,10 @@ describe("cel-shaded creature part PNG assets (#524)", () => {
   const decodedParts = new Map<string, { asset: ExpectedPartAsset; png: DecodedPng; metrics: PartMetrics }>();
   const assetErrors: string[] = [];
 
-  // Decode and validate all 210 assets once so both integrity and 7-body mounting tests stay fast (<2s total).
+  // Decode and validate all 150 assets once so both integrity and 7-body mounting tests stay fast (<2s total).
   beforeAll(() => {
     skills = loadCanonicalSkills();
-    expectedAssets = buildExpectedPartAssets(skills);
+    expectedAssets = buildExpectedPartAssets([...skills, ...OWN_EYES]);
     decodedParts.clear();
     assetErrors.length = 0;
 
@@ -586,9 +601,9 @@ describe("cel-shaded creature part PNG assets (#524)", () => {
     }
   });
 
-  test("matches 1:1 with all 150 class skills plus 60 split arm gauntlets (210 PNGs, zero extra files)", () => {
-    expect(skills).toHaveLength(150);
-    expect(expectedAssets).toHaveLength(210);
+  test("matches 1:1 with all 96 class skills, 48 split arm gauntlets and the eyes of 6 bodies (150 PNGs, no file that nobody knows)", () => {
+    expect(skills).toHaveLength(96);
+    expect(expectedAssets).toHaveLength(150);
 
     const expectedSet = new Set(expectedAssets.map((a) => a.relativePath));
     const actualFiles: string[] = [];
@@ -604,19 +619,19 @@ describe("cel-shaded creature part PNG assets (#524)", () => {
     }
 
     const missing = [...expectedSet].filter((rel) => !actualFiles.includes(rel));
-    const unexpected = actualFiles.filter((rel) => !expectedSet.has(rel));
+    const unexpected = actualFiles.filter((rel) => !expectedSet.has(rel) && !LEFT_OVER.has(path.basename(rel, ".png").replace(/-(left|right)$/, "")));
 
     expect(missing).toEqual([]);
     expect(unexpected).toEqual([]);
-    expect(actualFiles).toHaveLength(210);
+    for (const { skillId } of expectedAssets) expect(LEFT_OVER.has(skillId), skillId).toBe(false);
   });
 
   test("validates every part PNG is 256x256 8-bit RGBA, <=5 MB, transparent border/corners, bounded silhouette, and free of enclosed white patches", () => {
-    expect(decodedParts.size).toBe(210);
+    expect(decodedParts.size).toBe(150);
     expect(assetErrors).toEqual([]);
   });
 
-  test("confirms zero-gap mounting for all 210 part PNGs across all 7 class bodies", () => {
+  test("confirms zero-gap mounting for all 150 part PNGs across all 7 class bodies", () => {
     const mountFailures: string[] = [];
     let checkedMounts = 0;
 
@@ -638,7 +653,7 @@ describe("cel-shaded creature part PNG assets (#524)", () => {
       }
     }
 
-    expect(checkedMounts).toBe(210 * 7);
+    expect(checkedMounts).toBe(150 * 7);
     expect(mountFailures).toEqual([]);
   });
 });

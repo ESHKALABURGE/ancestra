@@ -68,18 +68,18 @@ test("numbers are shown with two decimal places at most", () => {
 });
 
 const ON_A_CREATURE: [EffectKind, number, number | null, string][] = [
-  ["shield", 20, 2, "Shield 20, 2 turns left"],
-  ["recovery", 8, 3, "Recovery 8 each turn, 3 turns left"],
-  ["damageOverTime", 6, 1, "Damage over time 6 each turn, 1 turn left"],
-  ["burn", 6, 1, "Burn 6 each turn, 1 turn left"],
-  ["poison", 3, 4, "Poison 3 each turn, 4 turns left"],
+  ["shield", 20, 2, "Shield 20, 2 rounds left"],
+  ["recovery", 8, 3, "Recovery 8 each round, 3 rounds left"],
+  ["damageOverTime", 6, 1, "Damage over time 6 each round, 1 round left"],
+  ["burn", 6, 1, "Burn 6 each round, 1 round left"],
+  ["poison", 3, 4, "Poison 3 each round, 4 rounds left"],
   ["stun", 0, null, "Stunned"],
-  ["provoke", 0, 2, "Provoke, 2 turns left"],
-  ["speedUp", 15, 3, "Speed up 15%, 3 turns left"],
-  ["speedDown", 20, 1, "Speed down 20%, 1 turn left"],
-  ["invisible", 0, 1, "Invisible, 1 turn left"],
-  ["empower", 20, 2, "Empower 20%, 2 turns left"],
-  ["expose", 15, 2, "Expose 15%, 2 turns left"],
+  ["provoke", 0, 2, "Provoke, 2 rounds left"],
+  ["speedUp", 15, 3, "Speed up 15%, 3 rounds left"],
+  ["speedDown", 20, 1, "Speed down 20%, 1 round left"],
+  ["invisible", 0, 1, "Invisible, 1 round left"],
+  ["empower", 20, 2, "Empower 20%, 2 rounds left"],
+  ["expose", 15, 2, "Expose 15%, 2 rounds left"],
 ];
 
 test.each(ON_A_CREATURE)("%s of size %d with %s turns left reads as %s", (kind, size, turnsLeft, words) => {
@@ -97,7 +97,7 @@ test("everything on a creature reads as one line, and so does nothing", () => {
       { kind: "shield", size: 20, turnsLeft: 2 },
       { kind: "stun", size: 0, turnsLeft: null },
     ]),
-  ).toBe("On it: Shield 20, 2 turns left; Stunned.");
+  ).toBe("On it: Shield 20, 2 rounds left; Stunned.");
 });
 
 const hit = { type: "damage", byId: "mine-a", skillId: "made-up-lash", targetId: "wild-1", lucky: false, absorbed: 0, defeated: false } as const;
@@ -159,12 +159,12 @@ const SENTENCES: [string, BattleEvent, string][] = [
   [
     "an effect landing",
     { type: "effectApplied", ...from, targetId: "wild-1", effect: "speedDown", size: 20, turns: 2 },
-    "Wild Cedar 1 now has Speed down 20% for 2 turns.",
+    "Wild Cedar 1 now has Speed down 20% for 2 rounds.",
   ],
   [
     "a shield landing",
     { type: "effectApplied", byId: "mine-c", skillId: null, targetId: "mine-c", effect: "shield", size: 12, turns: 1 },
-    "Your Alder 3 now has Shield 12 for 1 turn.",
+    "Your Alder 3 now has Shield 12 for 1 round.",
   ],
   [
     "a Stun landing",
@@ -174,7 +174,7 @@ const SENTENCES: [string, BattleEvent, string][] = [
   [
     "an effect landing on a creature that has it",
     { type: "effectRefreshed", ...from, targetId: "wild-1", effect: "damageOverTime", size: 6, turns: 3 },
-    "Wild Cedar 1 already had Damage over time. The stronger one stays: Damage over time 6 each turn for 3 turns.",
+    "Wild Cedar 1 already had Damage over time. The stronger one stays: Damage over time 6 each round for 3 rounds.",
   ],
   ["an effect running out", { type: "effectExpired", targetId: "mine-a", effect: "empower" }, "Empower on Your Alder 1 wore off."],
   [
@@ -243,6 +243,7 @@ const SENTENCES: [string, BattleEvent, string][] = [
     "Wild Cedar 2's own effect went off: Venom Touch.",
   ],
   ["a turn lost to Stun", { type: "turnLost", creatureId: "wild-2", reason: "stun" }, "Wild Cedar 2 is stunned and lost its turn."],
+  ["the end of a round", { type: "roundEnded", round: 4 }, "Round 4 ends."],
   [
     "sudden death",
     { type: "suddenDeathDamage", targetId: "mine-a", amount: 9, healthLeft: 41, defeated: false },
@@ -307,6 +308,7 @@ test("every kind of event, every reason an effect did nothing and every reason o
     effectDidNothing: true,
     builtInEffect: true,
     turnLost: true,
+    roundEnded: true,
     suddenDeathDamage: true,
     damageOverTime: true,
     recovery: true,
@@ -347,10 +349,8 @@ test("no sentence shows an id, and every sentence ends as a sentence", () => {
 test("how a fight ended is told in plain words, with the daily reset named when it ended the fight", () => {
   expect(resultWords("win", "played")).toBe("You won.");
   expect(resultWords("loss", "played")).toBe("You lost, and woke up at an entrance of this map.");
-  expect(resultWords("fled", "played")).toBe("You ran away. You stay where you are.");
-  expect(resultWords("loss", "reset")).toBe(
-    "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map.",
-  );
+  expect(resultWords("fled", "played")).toBe("You ran away.");
+  expect(resultWords("loss", "reset")).toBe("It was still open when your day ended, so it counts as a loss. You woke up at an entrance.");
   expect(resultWords(null, null)).toBe("The fight is over.");
 });
 
@@ -363,22 +363,20 @@ test("a boss's entry cost is said in plain words, whether or not the player can 
     "It costs 20 energy, win or lose.",
   );
   expect(entryCostWords({ energy: 20, canPay: false })).toBe(
-    "It costs 20 energy. You do not have that much yet.",
+    "It costs 20 energy. You do not have that much.",
   );
   expect(entryCostWords({ energy: 1, canPay: true })).toContain("costs 1 energy,");
   // Once today's fight is used, when the next one opens matters and the cost does not.
   for (const canPay of [true, false]) {
-    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe(
-      "You fought this boss today. You can again from 03:00.",
-    );
+    expect(entryCostWords({ energy: 20, canPay, opensAgainAt: "03:00" })).toBe("Again from 03:00.");
   }
 });
 
-test("when running away is not offered, the screen says why and that the player can fight on", () => {
-  expect(runAwayWords({ offered: false, energy: 2 })).toBe("You cannot run away: it costs 2 energy, and you do not have enough. You can still fight on.");
+test("when running away is not offered, the screen says why", () => {
+  expect(runAwayWords({ offered: false, energy: 2 })).toBe("Running away costs 2 energy. You do not have that much.");
 });
 
-const PARTS = { crown: "Crown", eyes: "Eyes", arms: "Arms", mantle: "Mantle", tail: "Tail" };
+const PARTS = { crown: "Crown", arms: "Arms", mantle: "Mantle", tail: "Tail" };
 
 test("a skill card the player may read says its part, its name, what it does and who it is aimed at", () => {
   const lash = { name: "Made-up Lash", part: "arms" as const, ex: false, target: "oneEnemy" as const, effects: [{ effect: "strike" as const, strength: 30 }] };

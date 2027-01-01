@@ -8,6 +8,7 @@ import { latestDraftOf } from "./draft";
 import { finishFight, openFight } from "./fightEnd";
 import { concededContestsIn, contestFor, finishedContestOfDraft, type RecordContest, type SavedContest } from "./record";
 import { findPlayer, playerForChange } from "./session";
+import { toldTo } from "./toldEndings";
 
 async function myFight(ctx: MutationCtx) {
   const player = await playerForChange(ctx);
@@ -18,8 +19,8 @@ async function myFight(ctx: MutationCtx) {
 
 /**
  * Never ends a fight: a fight is won or lost only by playing its battle (convex/battles.ts). It used to win at
- * once, before there were battles. The world screen still has a button that calls it, for a fight with nothing
- * real to fight, so it stays until that button goes, and says why it cannot be done.
+ * once, before there were battles. No screen calls it any more, and a page that is still open from before is
+ * told why it cannot be done.
  */
 export const fight = mutation({
   args: {},
@@ -103,9 +104,8 @@ async function matchesEnded(ctx: QueryCtx, player: Doc<"players">): Promise<Ende
 }
 
 /**
- * What ended lately without the signed-in player ending it, for the app to say once. The server does not know
- * what a player has watched and does not guess: the browser remembers what it has shown. It is worked out from
- * rows that are saved anyway, and says only how each one ended: never a creature, a skill or an event.
+ * What ended lately without the signed-in player ending it, and what they have not been told yet: the browser says what
+ * it has shown (convex/toldEndings.ts). It is worked out from rows that are saved anyway, and says only how each one ended: never a creature, a skill or an event.
  * Null for someone who is signed out or has no player yet.
  */
 export const endedWithoutYou = query({
@@ -113,6 +113,7 @@ export const endedWithoutYou = query({
   handler: async (ctx): Promise<EndedWithoutYou[] | null> => {
     const player = await findPlayer(ctx);
     if (!player) return null;
-    return [...(await fightLostAtReset(ctx, player)), ...(await matchesEnded(ctx, player))];
+    const told = await toldTo(ctx, player._id);
+    return [...(await fightLostAtReset(ctx, player)), ...(await matchesEnded(ctx, player))].filter(({ id }) => !told.includes(id));
   },
 });

@@ -101,7 +101,7 @@ export const draftCreature = (id: string, className: string | null, parts: Parti
   id: id as DraftCreature["id"],
   classId: className && `made-up-${className.toLowerCase()}`,
   className,
-  parts: (["crown", "eyes", "arms", "mantle", "tail"] as const).map((part): DraftPart => {
+  parts: (["crown", "arms", "mantle", "tail"] as const).map((part): DraftPart => {
     const change = parts[part];
     if (change && "hidden" in change && change.hidden) return change;
     return {
@@ -133,6 +133,7 @@ export const draftGoing = (details: Partial<DraftBegun> = {}): DraftBegun => ({
   pickSeconds: 60,
   yourPicks: [],
   theirPicks: [draftCreature("b1", "Birch")],
+  theirPool: [],
   canPick: [draftCreature("a1", "Alder"), draftCreature("a2", "Cedar", { arms: { ex: true } })],
   locked: [],
   forfeit: null,
@@ -196,7 +197,7 @@ export const skill = (name: string, details: Partial<MatchSkill> = {}): MatchSki
 export const LASH = skill("Lash");
 export const WAVE = skill("Wave", { part: "tail", target: "allEnemies", effects: [{ effect: "sweep", strength: 15 }], ex: true });
 export const SHELL = skill("Shell", { part: "mantle", target: "self", effects: [{ effect: "shield", strength: 25, turns: 2 }], cost: 8 });
-export const HUSH = skill("Hush", { part: "eyes", effects: [{ effect: "stun" }], cost: 2 });
+export const HUSH = skill("Hush", { part: "mantle", effects: [{ effect: "stun" }], cost: 2 });
 export const asMove = (card: MatchSkill, targets: string[] | null): TurnMove => ({ ...card, targets });
 export const PLAIN: TurnMove = {
   skillId: "plain-attack",
@@ -255,6 +256,9 @@ export const matchGoing = (details: Partial<MatchBegun> = {}): MatchBegun => ({
   timedOutTurnsToForfeit: 3,
   timedOutTurnsInARow: { A: 1, B: 2 },
   upcomingTurns: ["a1", "b1", "a2", "a1"],
+  upcomingRounds: [1, 1, 1, 2],
+  round: 1,
+  suddenDeath: { startsAfterRound: 10, share: 0 },
   tieBreakOrder: ["a1", "b1", "a2", "b2"],
   eventsFrom: 0,
   events: [],
@@ -268,6 +272,9 @@ export const matchOnTheirTurn = (details: Partial<MatchBegun> = {}): MatchBegun 
   matchGoing({
     turn: { creatureId: "b1", side: "B", yours: false, beganAt: NOW - 18 * SECOND, endsAt: NOW + 12 * SECOND, rest: null, moves: null },
     upcomingTurns: ["b1", "a2", "a1"],
+    upcomingRounds: [1, 1, 1],
+    round: 1,
+    suddenDeath: { startsAfterRound: 10, share: 0 },
     ...details,
   });
 
@@ -278,6 +285,9 @@ export const matchOver = (result: Partial<NonNullable<MatchBegun["result"]>> = {
     turn: null,
     timedOutTurnsInARow: null,
     upcomingTurns: [],
+    upcomingRounds: [],
+    round: 1,
+    suddenDeath: { startsAfterRound: 10, share: 0 },
     result: { how: "played", winnerId: ADA.playerId, loserId: BEA.playerId, forfeitedBy: [], endedAt: NOW, youWon: true, ...result },
     ...details,
   });

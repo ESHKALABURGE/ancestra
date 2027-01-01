@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { FeedFilter, leavesOut, type FeedChoice, type Person } from "./FeedFilter";
 
 const people = ["Ada", "Bea"].map((name, at) => ({ id: name as Person["id"], name, you: at === 0 }));
-const bar = (choice: FeedChoice, onRecords?: () => void) => renderToStaticMarkup(<FeedFilter people={people} choice={choice} onChoose={() => {}} onRecords={onRecords} />);
+const bar = (choice: FeedChoice, onProgress?: () => void) => renderToStaticMarkup(<FeedFilter people={people} choice={choice} onChoose={() => {}} onProgress={onProgress} />);
 /** The names of the buttons that are pressed in. */
 const pressed = (html: string) => [...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*aria-label="([^"]*)"/g)].map(([, name]) => name);
 
@@ -13,9 +13,9 @@ test("every button says in words what it does, as they show only faces and pictu
   expect(names).toEqual([
     "Only you", "Only Bea", "Choose a skill",
     "Only Running", "Only Tennis", "Only Golf", "Only Survival", "Only Cooking", "Only Strength", "Back",
-    "Only with a photo", "Newest first, change to oldest first", "Family records",
+    "Only with a photo", "Newest first, change to oldest first", "Family progress",
   ]);
-  expect(bar({})).not.toContain("Family records");
+  expect(bar({})).not.toContain("Family progress");
 });
 
 test("what is chosen is pressed in", () => {

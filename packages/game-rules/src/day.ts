@@ -27,6 +27,9 @@ export function gameDay(now: number, timeZone: string, resetTime: string): strin
   return date.toISOString().slice(0, 10);
 }
 
+/** The day after this one, both as YYYY-MM-DD. */
+export const dayAfter = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60_000).toISOString().slice(0, 10);
+
 const MINUTE = 60_000;
 /** Clocks are never moved by more than this in one night, and always by a multiple of the step. */
 const CLOCK_CHANGE = 120 * MINUTE;

@@ -17,7 +17,7 @@ import {
 import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { classList, skillById } from "./theWorld";
+import { classList, gameClasses, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
 import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { knownTo, skillDetails, withOrigin, type SkillDetails, type SkillWithOrigin } from "./discovery";
@@ -50,7 +50,7 @@ interface Listed {
   /** The name the player gave it. Left out until they give one. */
   name?: string;
   origin: Creature["origin"];
-  /** The five parts, in body-part order: crown, eyes, arms, mantle, tail. */
+  /** The four parts, in body-part order: crown, arms, mantle, tail. */
   parts: CollectionPart[];
   /** Why the player cannot use it now, with the total level it needs (convex/creatureLock.ts). Null when they can. */
   locked: string | null;
@@ -67,9 +67,9 @@ export interface ReadableCreature extends Listed {
   classId: string;
   /** The name of its class, or "Wanderyn". */
   className: string;
-  /** How many of the five parts come from its class. 0 for a Wanderyn. */
+  /** How many of the four parts come from its class. 0 for a Wanderyn. */
   matchingParts: number;
-  /** The share of the five parts that match, from 0 to 1. */
+  /** The share of the four parts that match, from 0 to 1. */
   purity: number;
   /** The five stats. `luck` is the chance of a lucky hit, from 0 to 1. */
   stats: Stats;
@@ -204,7 +204,8 @@ export const skillBook = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const known = await knownTo(ctx, player);
-    const all = classList().flatMap(({ skills }) => skills);
+    // The ultra skills have no page. Nothing but a fight or an echo ever tells of them.
+    const all = gameClasses().flatMap(({ skills }) => skills);
     const versionOf = ({ id }: CreatureSkill) => [false, true].find((ex) => !isHidden({ skillId: id, ex }, known));
     const seen = all.flatMap((skill) => {
       const ex = versionOf(skill);
@@ -214,7 +215,7 @@ export const skillBook = query({
     return {
       discovered: seen.map(({ skill, ex }) => ({ skillId: skill.id, part: skill.part, ex, skill: skillDetails(skill, ex, links) })),
       count: Object.fromEntries(
-        classList().map(({ id, skills }) => [
+        gameClasses().map(({ id, skills }) => [
           id,
           Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length])) as Record<BodyPart, number>,
         ]),

@@ -3,6 +3,10 @@ import { ConvexError, v } from "convex/values";
 import { BODY_PARTS, creatureSchema, type BodyPart, type Creature, type CreatureSkill } from "../packages/contracts/src/index.ts";
 import {
   breedOffspring,
+  echoOf,
+  goldPartsOf,
+  goldSoFar,
+  partsWantingGold,
   mutationChance,
   MOST_FED,
   rareOfferChance,
@@ -31,15 +35,17 @@ import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { seededRandom } from "../packages/game-rules/src/random.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { bossEncounterFor } from "./bossFights";
 import { BREEDING_SETTINGS, BREEDING_ENERGY_COST } from "./breedingSettings";
 import { classList, regionList, skillById, skillList } from "./theWorld";
 import { creatureLocks, levelToUse } from "./creatureLock";
 import { regionsOfParents } from "./creatureRegions";
 import { WANDERYN_NAME } from "./creatures";
-import { discover, knownTo } from "./discovery";
+import { discover, knownTo, skillDetails } from "./discovery";
+import { echoesOf, EGGS_PER_ECHO, readEcho, ultraOn } from "./echoes";
 import { eggSchema } from "./eggShape";
 import { recordEnergy } from "./energy";
-import { pictureLinks, skillLook, type SkillLook } from "./pictures";
+import { bossPictureFor, pictureLinks, skillLook, type SkillLook } from "./pictures";
 import { asOfToday, findPlayer, playerForChange } from "./session";
 import { teamOf } from "./team";
 import { mustBeFree } from "./walk";
@@ -65,6 +71,8 @@ const NO_SUCH_EGG = "That egg is not in your nests. You may have collected it al
 const NOT_HATCHED = "This egg has not hatched yet.";
 const HATCHED_ALREADY = "This egg has hatched already.";
 const NO_RUSH = "Eggs cannot be rushed.";
+const CHOOSE_GOLD = "Choose the gold parts of this egg first. Only those can hatch rare.";
+const ECHO_PART = "That part is for the ultra skill. Choose another part.";
 
 /** Each reason from the breeding rules, as a sentence for the player. */
 function sentenceFor(refusal: BreedRefusal, energy: number): string {
@@ -98,7 +106,7 @@ function asParent(row: Doc<"creatures">): Parent | null {
   const found = classOf(row.genes);
   if (!found) return null;
   const genes = Object.fromEntries(BODY_PARTS.map((part) => [part, row.genes[part].skillId])) as Genes;
-  // The rule counts purity in matching parts, from 0 to 5 (1.2), not as a share.
+  // The rule counts purity in matching parts, from 0 to 4 (1.2), not as a share.
   return { genes, purity: found.matchingParts, breedCount: row.breedCount };
 }
 
@@ -155,29 +163,50 @@ interface PairRead {
   eggs: Doc<"eggs">[];
 }
 
+const part = v.union(v.literal("crown"), v.literal("arms"), v.literal("mantle"), v.literal("tail"));
+
+/** Two creatures, or one and an echo with the part whose ultra skill the egg may get (1.8). */
+const pairArgs = { firstId: v.id("creatures"), secondId: v.optional(v.id("creatures")), echo: v.optional(v.object({ id: v.id("echoes"), part })) };
+interface PairAsked {
+  firstId: Id<"creatures">;
+  secondId?: Id<"creatures">;
+  echo?: { id: Id<"echoes">; part: BodyPart };
+}
+
+const candidate = (row: Doc<"creatures">) => ({ id: row._id as string, breedCount: row.breedCount, released: row.releasedAt !== undefined });
+
+/** The same checks for one creature and an echo. The echo has no breeds of its own to run out of: its eggs are counted. */
+async function readEchoPair(ctx: QueryCtx, player: Doc<"players">, firstId: Id<"creatures">, asked: NonNullable<PairAsked["echo"]>): Promise<PairRead> {
+  const eggs = await eggsOf(ctx, player._id);
+  const first = await ctx.db.get(firstId);
+  if (!first || first.ownerId !== player._id) return { reason: NOT_YOURS, parents: null, eggs };
+  const echo = await readEcho(ctx, player, asked.id);
+  const refusal = breedRefusal(
+    candidate(first),
+    { id: echo._id, breedCount: 0, released: false },
+    { eggsInNests: eggs.length, energy: player.energy, energyCost: BREEDING_ENERGY_COST },
+    BREEDING_SETTINGS,
+  );
+  const parent = asParent(first);
+  const parents: PairRead["parents"] = parent && [parent, echoOf(parent, ultraOn(asked.part))];
+  const reason = (await creatureLocks(ctx, player))(first) ?? (refusal ? sentenceFor(refusal, player.energy) : parents ? null : UNREADABLE);
+  return { reason, parents, eggs };
+}
+
 /**
  * Checks every limit on a pair (3.1, 3.3, 3.5, 3.6). The query and the mutation both go through here,
  * so the screen is told exactly what the server would do.
  */
-async function readPair(
-  ctx: QueryCtx,
-  player: Doc<"players">,
-  firstId: Id<"creatures">,
-  secondId: Id<"creatures">,
-): Promise<PairRead> {
+async function readPair(ctx: QueryCtx, player: Doc<"players">, { firstId, secondId, echo }: PairAsked): Promise<PairRead> {
+  if (echo !== undefined) return readEchoPair(ctx, player, firstId, echo);
   const eggs = await eggsOf(ctx, player._id);
   const first = await ctx.db.get(firstId);
-  const second = await ctx.db.get(secondId);
+  const second = secondId === undefined ? null : await ctx.db.get(secondId);
   // A creature that does not exist and one that is someone else's get the same answer, so nobody can probe for ids.
   if (!first || !second || first.ownerId !== player._id || second.ownerId !== player._id) {
     return { reason: NOT_YOURS, parents: null, eggs };
   }
 
-  const candidate = (row: Doc<"creatures">) => ({
-    id: row._id,
-    breedCount: row.breedCount,
-    released: row.releasedAt !== undefined,
-  });
   const refusal = breedRefusal(
     candidate(first),
     candidate(second),
@@ -195,12 +224,13 @@ async function readPair(
   return { reason: parents ? null : UNREADABLE, parents, eggs };
 }
 
-const part = v.union(v.literal("crown"), v.literal("eyes"), v.literal("arms"), v.literal("mantle"), v.literal("tail"));
 /** What the browser may ask for besides the pair. Left out, nothing is fed. */
-const feedingArgs = { fed: v.optional(v.array(v.object({ id: v.id("creatures"), part }))), rarePart: v.optional(part) };
+const feedingArgs = { fed: v.optional(v.array(v.object({ id: v.id("creatures"), part }))), rarePart: v.optional(part), gold: v.optional(v.array(part)) };
 interface FeedingAsked {
   fed?: { id: Id<"creatures">; part: BodyPart }[];
   rarePart?: BodyPart;
+  /** The gold parts, when the player has to choose them (1.7). */
+  gold?: BodyPart[];
 }
 
 /** What one player wants to feed to an egg (1.6), or why they may not. */
@@ -208,12 +238,15 @@ async function readFeeding(
   ctx: QueryCtx,
   player: Doc<"players">,
   parentIds: Id<"creatures">[],
-  { fed = [], rarePart }: FeedingAsked,
+  { fed = [], rarePart, gold }: FeedingAsked,
+  echoPart?: BodyPart,
 ): Promise<{ reason: string | null; feeding: Feeding }> {
   const no = (reason: string) => ({ reason, feeding: { fed: [], openRares: [] } });
   if (fed.length > MOST_FED) return no(`You can feed at most ${MOST_FED} creatures to one egg.`);
   if (rarePart !== undefined && fed.length === 0) return no("Feed at least one creature to choose a part for a rare skill.");
   if (new Set(fed.map(({ id }) => id)).size !== fed.length) return no("A creature can only be fed once.");
+  // The ultra skill of an echo keeps its plain half.
+  if (echoPart !== undefined && [...fed.map((one) => one.part), rarePart].includes(echoPart)) return no(ECHO_PART);
   const team = (await teamOf(ctx, player)).map(({ _id }) => _id);
   const lockOf = await creatureLocks(ctx, player);
   const read: Feeding["fed"][number][] = [];
@@ -233,10 +266,10 @@ async function readFeeding(
     const stays = owned.some((row) => row.releasedAt === undefined && levelToUse(row) === 0 && !fed.some(({ id }) => id === row._id));
     if (!stays && fed.some(({ id }) => levelToUse(owned.find((row) => row._id === id)!) === 0)) return no("Keep at least one creature that you can always use, such as your first one.");
   }
-  return { reason: null, feeding: { fed: read, rarePart, openRares: await openRares(ctx, player, regionList()) } };
+  return { reason: null, feeding: { fed: read, rarePart, gold, echoPart, openRares: await openRares(ctx, player, regionList()) } };
 }
 
-/** How long this pair's egg takes, in hours, from the rarity of the parents' ten genes (3.4). */
+/** How long this pair's egg takes, in hours, from the rarity of the parents' eight genes (3.4). */
 function hatchHoursFor([first, second]: [Parent, Parent]): number {
   const levels = [first, second].flatMap((parent) => BODY_PARTS.map((part) => skillById().get(parent.genes[part])!.tier));
   return hatchHours(levels, BREEDING_SETTINGS);
@@ -260,8 +293,8 @@ export interface Nest {
   /** The egg in it, or null when the nest is free. What is inside an egg is never sent before it is collected. */
   egg: {
     id: Id<"eggs">;
-    /** The two parents, in the order the player chose them. */
-    parents: [EggParent, EggParent];
+    /** The two parents, in the order the player chose them. Null in the place of an echo. */
+    parents: [EggParent, EggParent | null];
     /**
      * When it hatches, as a time in milliseconds. The screen counts down to this with its own clock.
      * Whether an egg may be collected is still decided by the server, in `collect`.
@@ -289,6 +322,8 @@ export interface BreedingView {
   breedsPerCreature: number;
   /** How many breeds each of the player's creatures has left. Released creatures are left out. */
   creatures: { id: Id<"creatures">; breedsLeft: number }[];
+  /** The player's echoes that have eggs left, with the ultra skill each part can get (1.8). Empty for a player who never won one. */
+  echoes: { id: Id<"echoes">; eggsLeft: number; mostEggs: number; /** The picture of the boss it is of: a file name, or a link in a sealed world (`bossPictureFor`). */ picture?: string; ultras: { part: BodyPart; skillId: string; skill: ReturnType<typeof skillDetails> }[] }[];
 }
 
 /**
@@ -330,8 +365,18 @@ export const nests = query({
         const level = levels.get(egg._id)!;
         const timer = timerOf(egg, lockedTimes.get(level)!);
         const pausedReason = timer.pausedWithLeft === null ? null : (locked ?? childLocked(level));
-        return { nest, egg: { id: egg._id, parents: [await parentOf(firstId), await parentOf(secondId)], ...timer, pausedReason } };
+        return { nest, egg: { id: egg._id, parents: [await parentOf(firstId), egg.echoId === undefined ? await parentOf(secondId) : null], ...timer, pausedReason } };
       });
+
+    const echoes = await echoesOf(ctx, player._id);
+    const ultras = echoes.length === 0 ? [] : BODY_PARTS.map(ultraOn);
+    const links = await pictureLinks(player, ultras, await knownTo(ctx, player));
+
+    const pictureOf = async ({ encounterId }: Doc<"echoes">) => {
+      const fight = await ctx.db.get(encounterId);
+      return fight ? bossPictureFor(player, await bossEncounterFor(fight), encounterId) : undefined;
+    };
+    const pictures = await Promise.all(echoes.map(pictureOf));
 
     return {
       locked,
@@ -343,6 +388,13 @@ export const nests = query({
       creatures: owned
         .filter((row) => row.releasedAt === undefined)
         .map((row) => ({ id: row._id, breedsLeft: breedsLeft(row.breedCount, BREEDING_SETTINGS) })),
+      echoes: echoes.map(({ _id, eggsLeft }, place) => ({
+        id: _id,
+        eggsLeft,
+        mostEggs: EGGS_PER_ECHO,
+        ...(pictures[place] !== undefined && { picture: pictures[place] }),
+        ultras: ultras.map((skill) => ({ part: skill.part, skillId: skill.id, skill: skillDetails(skill, false, links) })),
+      })),
     };
   },
 });
@@ -365,11 +417,11 @@ export interface PairCheck {
  * the mutation word. Null when nobody is signed in or they have no player yet.
  */
 export const pair = query({
-  args: { firstId: v.id("creatures"), secondId: v.id("creatures") },
-  handler: async (ctx, { firstId, secondId }): Promise<PairCheck | null> => {
+  args: pairArgs,
+  handler: async (ctx, asked): Promise<PairCheck | null> => {
     const saved = await findPlayer(ctx);
     if (!saved) return null;
-    const read = await readPair(ctx, asOfToday(saved, Date.now()), firstId, secondId);
+    const read = await readPair(ctx, asOfToday(saved, Date.now()), asked);
     const { parents } = read;
     const reason = (await lockedReason(ctx, saved, "breeding")) ?? read.reason;
     return {
@@ -395,7 +447,7 @@ export interface PreviewPart {
   part: BodyPart;
   /** The skill of each parent, or the one they share. */
   parents: (PreviewSkill & { from: "first" | "second" | "both" | "fed"; percent: number })[];
-  /** What a mutation could bring that neither parent has. Null when there is nothing. */
+  /** What a mutation could bring that neither parent has, or what takes the place of a rare skill on a part that is not gold. Null when there is nothing. */
   other: {
     percent: number;
     /** Those of them the player has discovered. */
@@ -410,6 +462,11 @@ export interface PreviewPart {
 
 export interface EggPreview {
   parts: PreviewPart[];
+  /**
+   * The parts that can hatch rare, at most `most` of them (1.7). `choices` are the parts to choose them from, and is
+   * empty when there is nothing to choose: then every part that could hatch rare is gold by itself.
+   */
+  gold: { parts: BodyPart[]; choices: BodyPart[]; most: number; /** Those of the choices that could hatch ultra. Only one of them can be gold. */ ultras: BodyPart[] };
   /** How likely it is that a mutation changes at least one part. */
   mutationPercent: number;
   /** The parts a rare skill is open for to this player, and how likely it is with what is fed now, in percent. */
@@ -436,14 +493,18 @@ export function wholePercents(shares: readonly number[], total = 100): number[] 
  * brings one. Null when the two cannot be the parents of one egg.
  */
 export const preview = query({
-  args: { firstId: v.id("creatures"), secondId: v.id("creatures"), ...feedingArgs },
-  handler: async (ctx, { firstId, secondId, ...asked }): Promise<EggPreview | null> => {
+  args: { ...pairArgs, ...feedingArgs },
+  handler: async (ctx, { firstId, secondId, echo, ...asked }): Promise<EggPreview | null> => {
     const player = await findPlayer(ctx);
     if (!player) return null;
-    const { parents } = await readPair(ctx, player, firstId, secondId);
+    const { parents } = await readPair(ctx, player, { firstId, secondId, echo });
     if (!parents) return null;
-    const { feeding } = await readFeeding(ctx, player, [firstId, secondId], asked);
-    const chances = partChances(...parents, skillList(), STARTING_INHERITANCE_SETTINGS, feeding.fed);
+    const { feeding } = await readFeeding(ctx, player, secondId === undefined ? [firstId] : [firstId, secondId], asked, echo?.part);
+    const wanting = { ...partsWantingGold(...parents, feeding, skillById()), fixed: echo?.part };
+    // While the player still chooses, the parts they have chosen so far are gold.
+    const gold = goldSoFar(wanting, feeding.gold);
+    const goldNow = gold.parts;
+    const chances = partChances(...parents, skillList(), STARTING_INHERITANCE_SETTINGS, feeding.fed, goldNow);
     const rares = feeding.openRares.length > 0 ? feeding.openRares : await openRares(ctx, player, regionList());
     const known = await knownTo(ctx, player);
     const isKnown = (skillId: string) => !isHidden({ skillId, ex: false }, known) || !isHidden({ skillId, ex: true }, known);
@@ -473,14 +534,15 @@ export const preview = query({
               },
       };
     });
-    const classes = classChances(...parents, classList(), STARTING_CREATURE_STAT_SETTINGS, STARTING_INHERITANCE_SETTINGS, feeding.fed);
+    const classes = classChances(...parents, classList(), STARTING_CREATURE_STAT_SETTINGS, STARTING_INHERITANCE_SETTINGS, feeding.fed, goldNow);
     const classPercents = wholePercents(classes.map(({ chance }) => chance));
     return {
       parts,
+      gold: { ...gold, ultras: wanting.ultras.filter((one) => gold.choices.includes(one)) },
       mutationPercent: Math.round(anyMutates(chances) * 100),
       rare: {
         parts: BODY_PARTS.filter((part) => rares.some((skill) => skill.part === part)),
-        percent: Math.round(rareOfferChance(feeding, STARTING_INHERITANCE_SETTINGS) * 100),
+        percent: feeding.rarePart !== undefined && !goldNow.includes(feeding.rarePart) ? 0 : Math.round(rareOfferChance(feeding, STARTING_INHERITANCE_SETTINGS) * 100),
       },
       classes: classes.map(({ classId, fewestParts, mostParts }, place) => ({ classId, className: classNameOf(classId), percent: classPercents[place]!, fewestParts, mostParts })),
     };
@@ -492,17 +554,18 @@ export const preview = query({
  * The egg's genes are rolled here and never again (3.3).
  */
 export const start = mutation({
-  args: { firstId: v.id("creatures"), secondId: v.id("creatures"), ...feedingArgs },
-  handler: async (ctx, { firstId, secondId, ...asked }): Promise<{ eggId: Id<"eggs">; nest: number; hatchesAt: number }> => {
+  args: { ...pairArgs, ...feedingArgs },
+  handler: async (ctx, { firstId, secondId, echo, ...asked }): Promise<{ eggId: Id<"eggs">; nest: number; hatchesAt: number }> => {
     const player = await playerForChange(ctx);
     await requireUnlock(ctx, player, "breeding");
-    const { reason, parents, eggs } = await readPair(ctx, player, firstId, secondId);
+    const { reason, parents, eggs } = await readPair(ctx, player, { firstId, secondId, echo });
     if (reason !== null) throw new ConvexError(reason);
     // With no reason to refuse, both creatures were read as parents.
     if (!parents) throw new Error("A pair that may breed must have two readable parents.");
     const [first, second] = parents;
-    const { reason: noFeeding, feeding } = await readFeeding(ctx, player, [firstId, secondId], asked);
+    const { reason: noFeeding, feeding } = await readFeeding(ctx, player, secondId === undefined ? [firstId] : [firstId, secondId], asked, echo?.part);
     if (noFeeding !== null) throw new ConvexError(noFeeding);
+    if (!goldPartsOf({ ...partsWantingGold(first, second, feeding, skillById()), fixed: echo?.part }, feeding.gold)) throw new ConvexError(CHOOSE_GOLD);
     const fedIds = (asked.fed ?? []).map(({ id }) => id);
     // A creature that is fed is gone, so none may be in a fight, a draft or a match.
     if (fedIds.length > 0) await mustBeFree(ctx, player);
@@ -518,7 +581,9 @@ export const start = mutation({
     const egg: WithoutSystemFields<Doc<"eggs">> = {
       ownerId: player._id,
       nest,
-      parentIds: [firstId, secondId],
+      // An echo is no creature. Everything the ultra skill does not take comes from the one parent.
+      parentIds: [firstId, secondId ?? firstId],
+      ...(echo && { echoId: echo.id }),
       genes: offspring.genes,
       seed,
       hatchesAt,
@@ -532,7 +597,9 @@ export const start = mutation({
     for (const id of fedIds) await ctx.db.patch(id, { releasedAt: Date.now() });
     // Each egg uses one breed from each parent (3.1). The energy is paid now and not given back (3.5).
     await ctx.db.patch(firstId, { breedCount: first.breedCount + 1 });
-    await ctx.db.patch(secondId, { breedCount: second.breedCount + 1 });
+    if (secondId !== undefined) await ctx.db.patch(secondId, { breedCount: second.breedCount + 1 });
+    // And one egg from an echo, which is used up with the last.
+    if (echo) await ctx.db.patch(echo.id, { eggsLeft: (await readEcho(ctx, player, echo.id)).eggsLeft - 1 });
     await ctx.db.patch(player._id, { energy: player.energy - BREEDING_ENERGY_COST });
     await recordEnergy(ctx, player, { spent: BREEDING_ENERGY_COST });
     return { eggId, nest, hatchesAt };
@@ -568,9 +635,9 @@ export type Hatched =
       classId: string;
       /** The name of its class, or "Wanderyn". */
       className: string;
-      /** How many of the five parts come from its class. 0 for a Wanderyn. */
+      /** How many of the four parts come from its class. 0 for a Wanderyn. */
       matchingParts: number;
-      /** The share of the five parts that match, from 0 to 1. */
+      /** The share of the four parts that match, from 0 to 1. */
       purity: number;
     }
   /** A skill was taken out of the game while the egg waited. The creature is still made and kept safe. */

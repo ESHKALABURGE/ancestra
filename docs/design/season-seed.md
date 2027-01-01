@@ -15,46 +15,56 @@ It is the full form of the **blind rebalance** agreed in the merge review of rou
 
 | | Stays the same | Generated |
 |---|---|---|
-| **Skills** | The 14 effects a skill can be built from, how combos and mana work, how many effects a skill may have, how many skills are common, uncommon and rare | All 150 skills: name, power, cost, EX version, story, and which ones are rare |
+| **Skills** | The effects a skill can be built from, how combos and mana work, how many effects a skill may have, how many skills are common, uncommon and rare, and that a creature has at most two rare parts | All 96 skills and the four ultra ones: name, power, cost, EX version and story |
 | **Classes** | The six classes and Wanderyn: name, look, story, core effect, and who is strong against whom | Nothing |
 | **Regions** | Wakeshore, Cinderback and Underglow: name, theme, order, their place on the painted island, how hard each one is, and how much a favoured class gains | Which class region 2 favours |
 | **Maps** | Nine maps a region, 15 by 15 tiles, the seven tile types and the rules every map obeys | The layout of all 27 maps, the start tile, the crossings, the safe paths, the boss tile and the landmarks |
-| **Wild creatures** | How encounters, capture, breeding and EX work. Group sizes, how smart they are, capture chances and EX in each region. Two of each class's rare skills in region 2 and three in the locked region | Which classes are most common where, which rare skills are where, and which style each creature fights in |
-| **Boss** | The public limits a boss must fit | The boss and its helpers |
+| **Wild creatures** | How encounters, capture, breeding and EX work. Group sizes, how smart they are, capture chances and EX in each region. That every map is home to two classes, and the levels at which the rare skills open | Which classes are most common where and live on which map, where each skill is at home, which rare skills open first, and which style each creature fights in |
+| **Boss** | The public limits a boss must fit | The boss, its awakened version, their own skills and helpers, and the name |
 | **Combinations** | Nothing stops a player from finding them | A few strong ones, put in on purpose |
 | **Real life** | Tasks, quests, XP, energy, prices and unlock levels | Nothing |
-| **Art and sound** | Everything except the rare skills | The card art and the body part art of the 30 rare skills |
+| **Art and sound** | The bodies, the 72 body parts of common and uncommon skills, and everything else a player sees or hears | A card for every skill, the body parts of the 24 rare and four ultra skills, and the boss |
 
-**A rule that decides new cases:** if a player learns it by exploring, it is generated. If a player needs it to understand the game, it stays the same. New pictures are made only for the rare skills.
+**A rule that decides new cases:** if a player learns it by exploring, it is generated. If a player needs it to understand the game, it stays the same. Every skill gets a picture of its own, made after the skill.
 
 ### 2.1 The skills
 
-- **All 150 skills are new:** a new name, power, cost and story.
-- **The 120 common and uncommon skills use today's pictures.** Each body part of each class has five: four ordinary ones and a rare one. Season 1 uses the four ordinary ones, and the AI writes a skill that suits each picture, so a picture of wings gets a skill that makes sense for wings. Today's 30 rare pictures stay in the practice world. If one of them stood for a common skill, a real rare one would no longer stand out.
-- **The 30 rare skills get new pictures** (section 2.3).
+- **All 96 skills are new:** a new name, power, cost and story. So are the four **ultra** skills, one for each body part, which are of no class and come only from the awakened boss.
+- **The art follows the skill.** The skills are written first, and then a picture is made for each of them (section 2.3). No skill is fitted to a card of today.
+- **The 72 common and uncommon skills keep today's 72 body parts,** each one once, on its own class and place. So the AI still writes a skill that makes sense for wings when the body part is wings. Today's rare body parts stay in the practice world.
 - **They follow Jason's written rules:** `content/classes/README.md` ("Rules for designing a skill") and, for the stories, `docs/design/creatures.md` section 1.6. For example, no two skills do the same thing, Emberoth's damage over time is always burn and Noctharn's is always poison.
-- **The spread stays.** For each body part of each class: two common, two uncommon and one rare (`docs/design/creatures.md` section 8). What the rare one is, is generated.
-- **Stories.** Jason's 150 origin stories (#488) belong to the practice world. The AI reads them as the example for the tone, and writes new ones. The class stories stay.
+- **The spread stays.** For each body part of each class: two common, one uncommon and one rare (`docs/design/creatures.md` section 8). What they are is generated.
+- **EX is the same skill with something more:** a little bigger on a common skill, one small extra on an uncommon one, and a new effect on a rare one.
+- **Stories.** Jason's origin stories (#488) belong to the practice world. The AI reads them as the example for the tone, and writes new ones. The class stories stay.
 
 ### 2.2 The maps
 
 - Every map still obeys `docs/design/world.md` section 6.3, so nobody can be trapped. How many safe paths each region has (section 6.5) and which tile types it may use stay too.
 - The three regions keep their places, because the island map is a painting. The start map stays the middle map of region 1.
+- **Every map is home to two classes** (`docs/decisions/2027-01-01-every-map-has-its-own-creatures.md`), and every skill that has to be found is at home on one map of its region. Which ones, is generated.
 - **The boss may stand in any map of region 2.** `docs/design/world.md` section 1.2 gives it a fixed tile, four maps from the start. That stays true for the practice world. In Season 1 the seed picks the tile, about as far from the start as today and close to that map's main entrance, for the reasons in that section.
 - The crossings may move only as far as `docs/design/world.md` section 1.1 allows. If they should move more, that rule is changed first.
 
-### 2.3 The rare art
+### 2.3 The secret art
 
-- **What:** for each of the 30 rare skills, one card picture and one body part, 60 pictures in all. The six arms parts are also cut into a left and a right hand.
+| What | How many |
+|---|---|
+| Cards: 48 common, 24 uncommon, 24 rare, 4 ultra, and 8 for the skills that only the boss and its awakened version have | 108 |
+| Body parts of the 24 rare and the 4 ultra skills. Arms are also cut into a left and a right hand | 28 |
+| The boss. Both fights show the same picture | 1 |
+| **In all** | **137** |
+
+- **The cards of the common skills come first,** because a player meets those on the first day.
 - **It has to impress.** A rare one is clearly grander than anything among the ordinary skills, in the same style, so that finding it is a moment.
-- **An AI makes it and an AI checks it,** both in the second secret session (section 4): the right size, fits the body, matches the style, suits the skill. Nobody looks.
-- **When a player sees it:** the body part shows when a creature that has it stands in front of them, in the wild or on another player's team. The card shows once they have discovered the skill (`D-75`).
+- **It is made and checked in the second secret session** (section 4): the right size, fits the body, matches the style, suits the skill. Nobody looks.
+- **When a player sees it:** the body part shows when a creature that has it stands in front of them, in the wild or on another player's team. The card shows once they have discovered the skill (`D-75`). The boss shows when its fight begins.
+- **While a picture is missing** the game shows a stand-in from the practice world: a card or a body part of an ordinary skill of the same class and place, or the practice boss. So a picture that comes later changes nothing but the picture.
 
 ## 3. The limits
 
 The AI may do anything inside the limits. The limits are public, so all four can agree on them without seeing the result.
 
-**All four agree on them in one last tuning session (#507)**, before the generator runs. The values below are only starting points for it. The session also confirms section 2: what is generated and what stays the same. **The generator does not run before that, or while any limit still says "To do".**
+**All four agree on them in one last tuning session (#507)**, before the generator runs. The values below are only starting points for it. The session also confirms section 2: what is generated and what stays the same. **The generator does not run before that, or while any limit still says "To do".** Until then the automatic check (#518) uses trial values, all in `scripts/season/limits.ts`. The steps of the secret session are in [docs/process/season-session.md](../process/season-session.md).
 
 | Limit | Value | From |
 |---|---|---|
@@ -62,6 +72,10 @@ The AI may do anything inside the limits. The limits are public, so all four can
 | A full team of three against its weak class | Wins about 90 in 100, never 100 | Round #359 |
 | Any starter | The game can be played with it | Round #359 |
 | A good team against the boss | Wins about 1 in 3 | `content/economy.json` |
+| A good team against the awakened boss | Less often than against the first one. **Trial:** a late team, with two rare parts on each creature and everything EX, wins 25 to 42 in 100 | To do |
+| How much EX is worth | A common skill up to 15 in 100 bigger, and at most 1 more win in 100. An uncommon one 1 to 3, a rare one 2 to 5 | Justin's seed rules 23 |
+| The six rare skills that open first in a region | At most 6 wins in 100 apart, and at least 2 above the ordinary ones in their place | Justin's seed rules 20 |
+| How strong an ultra skill may be | Nothing is agreed. The check only writes its number down | To do |
 | The size of each class's bonuses | Stays as it is, unless we agree that the AI may change it | Jason's question, #507 |
 | How strong a skill of each level may be | **Proposed:** counted in points, a skill is worth 10 and 5 more for each mana it costs. A common is within 10 points of that, an uncommon from 0 to 20 points above it, a rare 15 to 45 above it. Common costs 0 to 5, uncommon 1 to 6, rare 4 to 8 | `content/classes/README.md`, "What a skill is worth" |
 | How much mana a skill may give | **Proposed:** after its cost, never more than Rest gives, which is 2. At most 3 to one friend and 4 to each teammate. One to three such skills in a class, and up to five in one class that feeds its team | `content/classes/README.md`, "Mana" |
@@ -77,12 +91,12 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 - **Two secret AI sessions** make the world, one after the other. Each says only "pass" or "fail", and which check failed. Nobody reads their history.
   1. **The world, on Justin's computer:** the skills, the maps, the wild creatures and the boss.
-  2. **The rare art, on Jasper's computer:** the pictures of the 30 rare skills, by Jasper's recipe.
-  - Between them goes one locked file with a description of each of the 30 rare skills. Only the second session can open it, so neither Justin nor Jasper sees what is in it.
+  2. **The art, on Jasper's computer:** the 137 pictures of section 2.3.
+  - Between them goes one locked file with every picture to make, and what each skill is and does. Only the second session can open it, so neither Justin nor Jasper sees what is in it.
   - The automatic check looks at the finished whole after the second one.
 - **The result is saved sealed.** The key is in the server's private settings, which Kristian looks after (`D-71`), never in this repo.
 - **No pull request describes it.** This repo is public, and the reviews explain every change in plain words. The pull request holds only the sealed file and the result of the check.
-- **The rare pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the second session puts them there itself.
+- **The secret pictures are never in this repo or on the public site,** where anyone could open them. They are in the private file storage of the live game (Convex), and the second session puts them there itself.
   - **The server checks every time.** It hands a picture over only after checking that this player may see it (section 2.3). An ordinary Convex file link must not be used, because anyone who has such a link can open it.
   - **The daily backup has to include them** (#382). Convex leaves stored files out of a backup unless it is told to add them.
   - **No telling names.** A picture's file name says nothing about the skill.
@@ -92,26 +106,26 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 ## 5. What Jasper's side needs
 
-**The rare art is the only art made in secret.** Every other piece is made in the open, and the game puts the pieces together.
+**The cards, the rare body parts and the boss are the only art made in secret.** Every other piece is made in the open, and the game puts the pieces together.
 
-**The art is Jasper's call, and all of it is settled before the seed runs.** The generator is built on the art as it stands at that moment, so this is the whole path:
+**The art is Jasper's call.** The style is settled before the seed runs, and the secret pictures come after it, because they follow the skills. This is the whole path:
 
 | Step | What it is | Why it comes before the seed |
 |---|---|---|
 | 1. The style (#523) | The look of the creatures, the picture sizes, the seven bodies, and where each part attaches to each body | Every step below follows it |
-| 2. The body parts (#524) | All 150 body parts in that style. The card pictures keep the painted style they have today, and are not redrawn | The 120 common and uncommon skills of Season 1 use these pictures (section 2.1) |
-| 3. The recipe and its check (#525) | How the 30 rare pictures are made in that style, tried on the practice world | The 30 rare pictures have to match the 120 others, and nobody looks at them |
+| 2. The body parts (#524) | The ordinary body parts in that style | The 72 common and uncommon skills of Season 1 use them (section 2.1) |
+| 3. The style of the cards and its check (#525) | How a card, a rare body part and a boss look in that style, tried in the open on skills of the practice world | The secret pictures have to match it, and nobody looks at them |
 | 4. The screens (#522) | They draw what the server sends | Otherwise the new world cannot be shown |
 | 5. The map tiles (#294) | A picture for each tile type of each region | The new maps are built from them |
 | 6. The rehearsal (#518) | A throwaway world with all of the above | It shows what does not fit while it can still be changed |
 
-**After the seed has run,** the creature style, the picture sizes and the places where parts attach stay as they are. The 30 rare pictures are secret, so nobody could redraw them to match a new style. Screens, tiles, animations, music and effects can still change.
+**After the seed has run,** the creature style, the picture sizes and the places where parts attach stay as they are. The secret pictures could not be redrawn by hand to match a new style. Screens, tiles, animations, music and effects can still change.
 
-**The boss gets no art of its own.** It and its helpers wear pictures that Season 1 already has, also for skills that no player can get. The screen may draw the boss bigger.
+**The boss gets one picture of its own,** a whole creature, for both fights. Its own skills get a card each, and wear an ordinary body part. Its helpers are creatures like any other.
 
-**A recipe for the rare art.** Jasper writes down how the pictures are made: the tool, the style, the sizes, how a part sits on the body, and what makes a rare one grander. The second secret session (section 4) follows it without showing Jasper the result. The recipe is tried first on the practice world. Jasper looks at those pictures and improves the recipe until they are good. Only the pictures of Season 1 itself stay secret.
+**The style is set in the open.** The second secret session (section 4) makes the pictures without showing them to Jasper, so how they should look is settled first, on skills of the practice world. Only the pictures of Season 1 itself stay secret.
 
-**Screens that hold no copy of the world.** They have to draw what the server sends, rare pictures included. Today two things are written into them:
+**Screens that hold no copy of the world.** They have to draw what the server sends, secret pictures included. Today two things are written into them:
 
 1. **Landmarks.** Their places are written in `apps/web/src/screens/worldLandmarks/`, checked against today's maps. The drawings can stay. The places have to come from the server, with a rule for where each kind may stand.
 2. **The list of skills.** `apps/web/src/ui-kit/skillLookup.ts` holds every skill's name and whether it is rare, and `apps/web/src/screens/battleScreenStyles.ts` names five skills. The browser should only know which picture belongs to which class and body part.
@@ -122,7 +136,7 @@ It works like the sealed boss (`docs/design/battle.md` section 3.5).
 
 Until this is done, anything new that is tied to one map or one skill will have to be done again. Please build new landmarks and skill art so that they can be moved.
 
-**Skill animations need no new art for each skill, and the seed does not wait for them.** This is the way Jasper's side proposed: an animation belongs to one of the 14 effects, never to a skill. The 14 effects stay the same, so a generated skill has its animation the moment it exists, and nobody has to see the secret world first.
+**Skill animations need no new art for each skill, and the seed does not wait for them.** This is the way Jasper's side proposed: an animation belongs to one of the effects, never to a skill. The effects stay the same, so a generated skill has its animation the moment it exists, and nobody has to see the secret world first.
 
 - The server sends each skill's effects and whom it hits, and the screen plays the animation that fits.
 - The colours and shapes can come from the class, as they do today, and the skill's own picture can appear in it. So two skills with the same effect can still look different.
@@ -132,7 +146,7 @@ Until this is done, anything new that is tied to one map or one skill will have 
 
 - The computer plays thousands of fights with the generated skills and checks the limits in section 3.
 - Every map is walked by the computer, from every entrance.
-- Every rare picture passes the check in section 2.3, and every skill has a picture, a name, a story and a description that says what it does.
+- Every secret picture passes the check in section 2.3, and every skill has a picture, a name, a story and a description that says what it does.
 - A **rehearsal** comes first: a throwaway world goes on the test site, so we find what breaks before the real one.
 - **Season 1 gets small patches all the way through.** The rules, the server and the screens change through normal pull requests, each one tested. A patch that touches fights, creatures or maps also passes this check against the sealed world. That check runs on the live server, only reads, never changes a player's data, and answers only pass or fail. Nobody loses progress to a patch.
 - **If something in the sealed world itself has to change,** an AI changes only that, and says that something changed but not what. It does this outside the game, as a new sealed file. No AI runs inside the game.
@@ -147,8 +161,26 @@ Until this is done, anything new that is tied to one map or one skill will have 
 | 2. Seal the skills, maps and wild creatures like the boss | Justin | Now |
 | 3. Build the generator and its check | Justin | After step 2 |
 | 4. Let the screens draw what the server sends (section 5) | Jasper | Now |
-| 5. Write and try the recipe for the rare art (section 5) | Jasper | Now |
-| 6. Rehearse with a throwaway world, rare art included | Justin and Jasper | After steps 1 and 3 to 5 |
-| 7. Generate the real world | Two secret AI sessions: the world on Justin's computer, then the rare art on Jasper's | When every line marked Seed in `docs/SEASON_1_READY.md` is true |
+| 5. Settle the style of the secret art (section 5) | Jasper | Now |
+| 6. Rehearse with a throwaway world, secret art included | Justin and Jasper | After steps 1 and 3 to 5 |
+| 7. Generate the real world | Two secret AI sessions: the world on Justin's computer, then the art on Jasper's | When every line marked Seed in `docs/SEASON_1_READY.md` is true |
 
 Each step gets its own card. "Season 1" is only the name of the first real world: more seasons, and a season schedule, are outside version 1.
+
+## 8. The seed rules, with the counts of Season 1
+
+Justin's rules for the seed of 29 December and 1 January were written for 150 skills, 30 rare ones and five body parts. Season 1 has 96 skills, 24 rare ones and four body parts. This is how each rule is read now, and where the check looks at it. The rest of them need whole played seasons and belong to the tuning, not to the secret session.
+
+| Rule | It said | It is now | Checked by |
+|---|---|---|---|
+| 1. Rare skills of a region | Region 2 has 12, region 3 has 18 | 12 in each | `rare-places` |
+| 2. Steps | Two in region 2, three in region 3 | Two in each, at total level 35 and 50, then 60 and 70. Each has one rare skill of every class | `rare-places` |
+| 3. An ordinary skill for every class and part | The same | The same | `skill-spread` |
+| 4. How often a rare creature comes | In 10 to 50 of 100 fights | Replaced: much more often at home than elsewhere (the decision of 1 January on maps) | |
+| 14. Rare skills owned on day 90 | 15 to 27 of 30 | 12 to 22 of 24 | |
+| 20. The first step of a region | At most 6 apart, and at least 2 above the ordinary ones | The same | `first-rares` |
+| 21. The two helpers | One rare skill each, of region 2's second step, not one of the two strongest | The same for the first boss. The awakened one is newer than the rule | `boss-helpers`, `helper-rares` |
+| 23. What EX adds | By level | The same, except a second target and a new "if" on an uncommon skill: a skill has one target and one "if", for both versions | `ex-common`, `ex-uncommon`, `ex-rare`, `ex-words`, `ex-strength` |
+| 24. Answers to the boss | Two uncommon skills of two kinds in each class | The same, without stripping an enemy, which no effect does | `class-answers` |
+| 25. Region 2 is a road | 20 uncommon skills in each third | Replaced: 24 uncommon skills, each at home on one map | `homes` |
+| Names | Ten names, and the best one stays | The same. A rule can only refuse a name that says what the boss does | `boss-names` |

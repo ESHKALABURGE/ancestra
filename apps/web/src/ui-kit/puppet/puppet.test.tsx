@@ -18,7 +18,7 @@ beforeEach(() => void (movement.kind = "limbs"));
 
 const PARTS: CreaturePartSpec[] = [
   { part: "crown", classId: "gravorn", skillId: "pebble-ring", ex: true },
-  { part: "eyes", classId: "thalune", skillId: "dew-eyes" },
+  { part: "eyes", classId: "thalune", skillId: "river-stare" },
   { part: "arms", classId: "emberoth", skillId: "fiery-fists" },
   { part: "mantle", classId: "noctharn", skillId: "dusk-cloak" },
   { part: "tail", classId: "briaroth", skillId: "seed-rattle" },
@@ -56,13 +56,13 @@ describe("cutting a body into a puppet", () => {
       const boneOf = (layer: string) => all.find((limb) => limb.layers.some((one) => one.id === layer));
       expect(boneOf("bodyArmLeft"), id).toBe(boneOf("armLeft-fiery-fists"));
       expect(boneOf("bodyArmRight"), id).toBe(boneOf("armRight-fiery-fists"));
-      for (const layer of ["bodyHead", "eyesSkin0-dew-eyes", "eyes-dew-eyes", "crown-pebble-ring", "crownBack-pebble-ring"]) expect(boneOf(layer)?.bone, `${id} ${layer}`).toBe("head");
+      for (const layer of ["bodyHead", "eyesSkin0-river-stare", "eyes-river-stare", "crown-pebble-ring", "crownBack-pebble-ring"]) expect(boneOf(layer)?.bone, `${id} ${layer}`).toBe("head");
       expect(boneOf("body")?.bone, id).toBeNull();
       expect(boneOf("tail-seed-rattle")?.bone).toBe("tail");
       expect(boneOf("mantle-dusk-cloak")?.bone).toBe("mantle");
       // From the back to the front, as they are painted.
       const order = all.flatMap(({ layers }) => layers.map((layer) => layer.id));
-      for (const [behind, before] of [["crownBack-pebble-ring", "body"], ["body", "bodyArmLeft"], ["bodyArmLeft", "armLeft-fiery-fists"], ["bodyHead", "eyes-dew-eyes"], ["eyes-dew-eyes", "crown-pebble-ring"]]) {
+      for (const [behind, before] of [["crownBack-pebble-ring", "body"], ["body", "bodyArmLeft"], ["bodyArmLeft", "armLeft-fiery-fists"], ["bodyHead", "eyes-river-stare"], ["eyes-river-stare", "crown-pebble-ring"]]) {
         expect(order.indexOf(behind), `${id} ${behind}`).toBeLessThan(order.indexOf(before));
       }
     }
@@ -131,8 +131,10 @@ describe("standing still", () => {
 
   test("a mask over the face does not blink, bare eyes do", () => {
     expect(sprite({ animate: "idle" })).toContain("data-blinks");
-    expect(sprite({ animate: "idle", parts: [{ part: "eyes", classId: "gravorn", skillId: "boulder-stare" }] })).not.toContain("data-blinks");
-    expect(sprite({ animate: "idle", parts: [] })).not.toContain("data-blinks");
+    expect(sprite({ animate: "idle", parts: [{ part: "eyes", classId: "noctharn", skillId: "shadow-stare" }] })).not.toContain("data-blinks");
+    // A body has eyes of its own, whatever it wears. The otter's are painted on, so they stay open.
+    expect(sprite({ animate: "idle", parts: [] })).toContain("data-blinks");
+    expect(sprite({ animate: "idle", classId: "wanderyn", parts: [] })).not.toContain("data-blinks");
     expect(behindMask(STANCES.down).eyes!.tall).toBeGreaterThan(0.8);
   });
 
@@ -171,7 +173,7 @@ describe("acting", () => {
 
   test("no move goes on after its turn, so a fight takes as long as before", () => {
     const recipes = [PLAIN_ATTACK_VFX, ...Object.values(AAA_COMMON_VFX), ...Object.values(AAA_RARE_VFX).flatMap((one) => ("id" in one ? [one] : Object.values(one)))] as { durationMs: number; impactMs: number }[];
-    expect(recipes.length).toBeGreaterThan(100);
+    expect(recipes).toHaveLength(1 + 72 + 24);
     for (const id of CREATURE_CLASS_IDS) {
       for (const { durationMs, impactMs } of recipes) {
         const at = Math.round(impactMs * VFX_PLAYBACK_PACE);

@@ -8,10 +8,11 @@
 ## 1. Daily Energy Rule — No Hard Daily Cap (`D-59` — Settles `#12`)
 
 - **No hard daily energy maximum (`MAX_DAILY_ENERGY = null` / uncapped).** Players earn Energy for every real-life daily task they complete without hitting an artificial daily ceiling.
-- Unspent Energy still resets to `0` each day (**use it or lose it**, `D-09`, using the agreed daily reset rule).
+- **Energy lasts until the end of the next day** (`docs/decisions/2027-01-01-energy-lasts-two-days.md`, which replaces use it or lose it in `D-09`). What is left of yesterday's is spent first and ends at the next reset. The header says how much ends and when.
+- **Energy won in a match is as old as yesterday's,** so it ends at the next reset. Otherwise two players could pass it to each other and keep it for ever.
 - Only **Daily tasks** award Energy (`D-52`). Weekly tasks, monthly tasks, and quests award larger XP and unlock progress only (`0` Energy).
 - **Anti-spam without a hard cap:** Each skill's finite tick-box daily task list (checked against anti-padding rules) plus the shared honesty feed (`D-11`) naturally bound daily Energy without penalizing a player who genuinely has a huge active day (e.g., running + tennis + cooking + survival).
-- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. Daily Energy resets to `0` every morning (`0` welcome gift — earn it, `D-09`).
+- **Pricing benchmark & `×5` whole-number scale (`D-10`, `#37`):** All Energy payouts and costs use the **`×5` whole-number scale** (`500` Energy is the yardstick the prices were set against. It is neither a typical day nor an earning cap: an average day with all six skills brings about 425, see 1.2), so `1` move = **`1` Energy** and `Run away` = **`2` Energy** with zero decimals and zero second counter. There is no welcome gift: earn it (`D-09`).
 - **The server uses this scale everywhere:** every price and every task reward comes from [`content/economy.json`](../../content/economy.json) (`#37`, `#502`).
 - **Scope note:** What each task pays is in section 3; all unit economics (`#37`, folding in `#62` and `#151`) live canonically in [`content/economy.json`](../../content/economy.json).
 
@@ -21,17 +22,17 @@ Decision log: `docs/decisions/2026-12-27-energy-prices-and-5x-scale.md`. Calibra
 
 | Action / Setting | `content/economy.json` Key | Season 1 Value (`×5`) | Share of `500` Benchmark / Trade-off Rationale |
 | :--- | :--- | :---: | :--- |
-| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); resets to `0` daily, no welcome gift (`D-09`). What a day pays differs per skill and per task (section 3), and doing several skills pays the most. |
+| **Daily earning cap / Reset / Welcome** | `energyScale.*` | `null` / `0` / `0` | Uncapped (`D-59`); lasts until the end of the next day, no welcome gift (`D-09`). What a day pays differs per skill and per task (section 3), and doing several skills pays the most. |
 | **Walk 1 tile** | `energyCosts.walkStep` | **`1` Energy** | `1` move = `1` Energy (`0` quiet steps → `10` Energy/fight on Open ground/Shallow water 10%, `5` Energy/fight in Wild growth 20%). |
 | **Run away (flee)** | `energyCosts.runAway` | **`2` Energy** | Exact `2×` move cost (`D-67`, Round `#359`). |
 | **Wild PvE battle** | `energyCosts.wildBattle` | **`0` Energy** | FREE beyond the steps that started it (`D-44`). |
 | **Fast travel** | `energyCosts.fastTravelPerMap` / `fastTravelMin` | **`5` / map** (`5` min) | 3x cheaper than walking a 15-tile map (`D-69`). From Start (`1,1/1,1`): Start -> Boss (`region-2` `0,1/0,1`, `4` maps) = `20`; Start -> Region 3 (`locked-region` `0,0/*`, `3-5` maps via 8-direction `mapsAway()`) = `15-25` (`15` to entrance map `(1,2)`, `20` to mid maps, `25` to the far row). |
-| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4 or 5, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
+| **One try to catch** | `energyCosts.captureTry` | **`5`** and up | `5`, plus `5` for 1 to 3 new or unknown skills or `10` for 4, plus `10` for each rare skill the player can see (`docs/design/capture.md` section 7). An ordinary first catch is `10` or `15`, the price of 1 or 2 fights. What it does to a season is in 1.3. |
 | **Capture boosts (up to 3, additive, on top of the try)** | `energyCosts.captureBoosts` | **`[15, 30, 55]`** | Cumulative totals: **`15` / `45` / `100`**. Tempting under rarer catches (`1` boost ≈ 2 fights, `2` boosts ≈ 1 egg, `3` boosts = `20%` of `500` — two all-in throws still leave `60%` of a strong day). |
 | **Breeding (1 egg)** | `energyCosts.breedingEgg` | **`50` Energy** | **`5` open-ground fights** or **`10` wild-growth fights** (about `6` when travelling around) — fixes Round `#359`'s lopsided 10+-fight egg price so breeding vs. fighting/catching is a real choice. All 5 nests = `250` (`50%` of `500`). |
 | **Boss attempt (win or lose)** | `energyCosts.bossAttempt` | **`75` Energy** | Unlimited paid tries before first win, `1/day` after first win (settled in Justin's 2026-12-28 boss daily-limit decision). From Start to Boss map (`0,1/0,1`, main entrance `(7,7)` to boss tile `(7,5)` = `2` steps): 3 pre-kill tries = `20` travel + `225` entry (`3 x 75`) + `6` minimum approach steps (`3 x 2`) = **`251` Energy** (up to `265` on side-entrance loss wake-ups; ~70% win odds at 1-in-3), about half of the `500` benchmark. Post-kill `1/day` visit = `20` travel + `2` approach steps + `75` entry = **`97` Energy** (`~19%` of `500`). |
 | **PvP wager caps (`#62`)** | `pvpWagerCapPerMatch` / `pvpWagerCapPerDay` | **`100` / `250`** | `20%` per match (2 eggs at stake) / `50%` per day of `500` benchmark — fun stakes while capping daily energy funneling (`D-35`). |
-| **Total-Level unlocks** | `totalLevelUnlocks.*` | **`40` / `60` / `100`** | Synced with `#36` (`PR #253`): Region 2 open Day 1; Breeding `40`, Rare Wilds `60`, Region 3 `100` + Boss win. |
+| **Total-Level unlocks** | `totalLevelUnlocks.*` | **`25` / `35`, `50` / `60` / `65` / `70`** | Region 2 is open on day 1. Breeding `25`, rare wild creatures of region 2 `35` and `50`, region 3 `60` and a win over the boss, the awakened boss `65`, the last rare creatures `70`. |
 
 ### 1.2 What a day's energy buys (`#137`)
 
@@ -197,12 +198,12 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 | Run | Race | 25 | Ran a race of 10 km or more | 550 | 165 | 1 a week |
 | Run | Race | 30 | Ran a race of 15 km or more | 690 | 180 | 1 a week |
 | Run | Race | 40 | Ran a race of 21 km or more | 910 | 200 | 1 a week |
-| Run | Hills or intervals | 25 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
+| Run | Hills or intervals | 10 | Hill runs or intervals, 30 minutes | 460 | 160 | 1 a week |
 
 - A distance can be one run or several on the same day. From 21 km on it is one go.
 - **A long run counts on 2 days a week, and a race and hills or intervals on 1.** Easy runs count every day.
 - **A race** is a run where somebody else set the time and the place. It pays about 20% more XP than the same distance alone.
-- Hills or intervals open at level 25, so nobody starts them too early.
+- Hills or intervals open at level 10 (Justin, 1 January 2027: 25 was too late for people who already train).
 - A treadmill, run and walk in turns, and rolling in a wheelchair all count.
 - Stretching is not a task, and strength exercises belong to Strength.
 
@@ -266,6 +267,7 @@ The goal is the last quest of each skill and is marked `goal` in its file (3.8).
 - **Four habits with almost no steps.** You can do them today, so the game rewards doing them again. Each habit has its own weekly goal (3.7).
 - **Sleep:** all the sleep since your last day added up, naps included. It counts on the day you wake up.
 - **Water:** any normal glass, cup or bottle of about that size. Plain tea counts. **Nothing pays for more than 8 glasses.** If a doctor gives you a lower limit, reaching that limit counts as the 8 glasses.
+- **Water is counted through the day.** The player taps one glass at a time and the server keeps the count, so it is the same on every device. The 8th logs the task like any tick, and nothing is paid before it. It cannot be ticked in one go. Taking the 8th back is removing the entry, and leaves 7. The glasses are empty again at the player's own reset. Any daily task can work like this (`throughTheDay` in `content/skills/README.md`).
 - **A healthy meal** has vegetables or fruit in it. **A healthy day** means vegetables or fruit in two meals, no fast food and no soda. It is about what you ate, whoever made it.
 - **Steps:** what your phone or watch counted that day. Pushes count for somebody in a wheelchair. Steps from a run, a match or a round of golf you tick that day do not count again here. **Nothing pays for more than 10,000 steps,** so nobody has to overdo it.
 - Tick the healthy day at the end of your day. Tick the one healthy meal earlier if you want the energy first. You get the rest when you change it.
@@ -473,7 +475,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | Cooking | 9 / 7 / 5 | 15 / 12 / 9 | 23 / 20 / 15 | 30 / 25 / 19 | 36 / 31 / 24 | 44 / 38 / 30 | 22 / 28 / 43 |
 | Strength | 8 / 7 / 6 | 14 / 11 / 9 | 22 / 18 / 14 | 28 / 23 / 18 | 35 / 28 / 22 | 43 / 35 / 28 | 23 / 33 / 48 |
 
-**The day something opens** (section 4). In brackets: somebody who always does the biggest open task. Two skills are Running and Survival, the third is Strength, and the fourth Cooking.
+**The day something opened with the levels before Season 1** (section 4). In brackets: somebody who always does the biggest open task. Two skills are Running and Survival, the third is Strength, and the fourth Cooking.
 
 | Player | Breeding (40) | Rare creatures (60) | Region 3 (100, and the boss) |
 | :--- | :---: | :---: | :---: |
@@ -487,6 +489,17 @@ The computer played 250 to 310 seasons for each number below, with the real task
 | 2 skills at 80% | 35 (28) | 65 (52) | after 90 |
 | 1 skill, average weeks | 58 (47) | after 90 (83) | after 90 |
 | 1 skill at 80% | 86 (65) | after 90 | after 90 |
+
+**With the levels of Season 1,** from one run each of 13 weeks ticked through the real server (`WEEKS=13 npx vitest run convex/seasonPlaythrough.test.ts -t "weeks of real life"`). On its days a skill is ticked as far as it goes, so a real player is a little slower. Energy is the average of all days.
+
+| Player | 25 | 35 | 50 | 60 | 65 | 70 | Level after 91 days | Energy a day |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 6 skills, every planned day | 3 | 4 | 6 | 6 | 7 | 8 | 321 | 627 |
+| 3 skills, 4 days in 5 | 5 | 8 | 17 | 25 | 29 | 31 | 140 | 263 |
+| 2 skills, 4 days in 5 | 11 | 27 | 36 | 47 | 50 | 55 | 100 | 205 |
+| 2 skills, 3 days in 5 | 20 | 28 | 45 | 62 | 69 | 76 | 77 | 157 |
+| Only Survival, every day | 19 | 33 | 81 | never | never | never | 52 | 182 |
+| Only Strength, 4 days in 5 | 40 | 75 | never | never | never | never | 42 | 46 |
 
 - **A second skill matters most.** It opens breeding in less than half the time, because the first levels of any skill are quick.
 - **Missing days costs more than before,** because the weekly goals pay so much. Three skills open region 3 around day 53 in average weeks, but around day 77 when one day in five is missed. Somebody who moves a missed run to the next day loses less than this.
@@ -516,7 +529,7 @@ The computer played 250 to 310 seasons for each number below, with the real task
   The weekly and monthly goals do most of this: they pay for the day, not for how much was done. That is on purpose, because keeping it up is what the game rewards.
 - **Needs somebody to judge:** no. Each is a plain fact, and the others can object in the feed (`D-11`).
 - **Ticking a healthy day too early:** if you break it later that day, you remove the tick yourself, like any other.
-- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP (the goal of the skill is left out of this), more than one goal, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
+- **The content check** (`npm run validate:content`) refuses an activity without a level 1 task, a later daily task that does not pay more XP than the earlier ones of its branch or pays less energy, tasks of one branch with a different number of days a week, a weekly or monthly task that is counted through the day, a goal that counts a task of another skill, skips a harder step or can never be reached, energy on a weekly or monthly task, and a task without a reward or a reward without a task. For quests it refuses a skill without a level 1 quest, a later quest that does not pay more XP (the goal of the skill is left out of this), more than one goal, any energy, an id that a task already has, and a quest without a reward or a reward without a quest.
 
 ## 4. Season 1 Total-Level Unlocks (Settles `#36`)
 
@@ -534,10 +547,10 @@ Decision log: `docs/decisions/2026-12-29-rare-skills-open-in-steps.md`, which re
 | **Launch play** | Total level `6` | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
 | **Breeding** | Total level `25` | Day 9 | Day 7 | Day 4 | Breeding nests (5 slots) & egg hatching (`#56`) once a player owns 2+ creatures (`D-30`). |
 | **Rare creatures** | Total level `35` | Day 14 | Day 10 | Day 5 | 6 of the 12 rare skills of region 2, one of each class. |
-| **More rares** | Total level `55` | Day 28 | Day 19 | Day 8 | The other 6 rare skills of region 2. |
-| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 18 rare skills. |
-| **Deeper rares** | Total level `80` | Day 51 | Day 34 | Day 16 | 6 more rare skills of region 3. |
-| **The last rares** | Total level `100` | about day 65 | about day 45 | about day 20 | The last 6 rare skills of region 3. |
+| **More rares** | Total level `50` | Day 26 | Day 17 | Day 8 | The other 6 rare skills of region 2. |
+| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 12 rare skills. |
+| **The awakened boss** | Total level `65` | about day 40 | about day 26 | Day 15 | A stronger version of the season's boss, with one try a day (`docs/design/battle.md` section 3.6). |
+| **The last rares** | Total level `70` | about day 45 | about day 28 | Day 15 | The other 6 rare skills of region 3. |
 
 - **Every step has one rare skill of each class,** so nobody waits longer because of the class they play. Which ones is fixed for the season and the same for everybody (`docs/design/world.md` section 6.2).
 - **Nothing opens by date.** Whoever logs more gets there earlier.

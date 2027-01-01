@@ -21,12 +21,12 @@ test("the words of the first and of the last card stay inside the row, and those
   const css = fightScreenCss.replace(/\s+/g, " ");
   expect(css).toContain(".anc-b-hand .anc-tip { --half: calc(50cqw - 165px); --middle: calc(var(--anc-at, 0) * (var(--card) + var(--gap))); margin-left: calc(clamp(-1 * var(--half), var(--middle), var(--half)) - var(--middle) - 165px); }");
 
-  const skills = ["a", "b", "c", "d", "e"].map((skillId) => ({ ...LASH, skillId }) as FightSkill);
+  const skills = ["a", "b", "c", "d"].map((skillId) => ({ ...LASH, skillId }) as FightSkill);
   const html = renderToStaticMarkup(
     <Hand actor={{ id: "a1", classId: "emberoth", className: "Emberoth" }} actorName="Yours" choices={handOf({ skills }, [{ ...PLAIN, targets: ["b1"] }])} picked={null} disabled={false} onPress={vi.fn()} />,
   );
   const places = [...html.matchAll(/--anc-at:(-?[\d.]+)/g)].map(([, at]) => Number(at));
-  expect(places).toEqual([-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]);
+  expect(places).toEqual([-1.5, -0.5, 0.5, 1.5]);
 
   // [row, card, gap]: 1440 with the menu and without it, 1280x620, and 820x1180.
   for (const [row, card, gap] of [[1304, 190.6, 32], [1392, 192, 32], [1144, 132, 20], [772, 112, 20]] as const) {

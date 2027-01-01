@@ -18,13 +18,13 @@ import { TEST_CLASSES } from "./test.classes";
 /** The word in everything of this world that a player has to find first. */
 export const SECRET = /hushed/i;
 
-/** The names of the pictures an ordinary skill reuses. They look like the practice world's: real words, but not the skill's. */
+/** The names of the body parts an ordinary skill reuses. They look like the practice world's: real words, but not the skill's. */
 const pictureOf = ({ classId, part, id }: CreatureSkill) => `old-${classId.split("-")[1]}-${part}-${id.split("-").at(-1)}`;
 
 let made = 0;
 const withPicture = (skill: CreatureSkill): CreatureSkill => {
-  if (!skill.rare) return { ...skill, artAssetKey: pictureOf(skill) };
   const name = (what: string) => `p${(made += 1)}-${what}`;
+  if (!skill.rare) return { ...skill, artAssetKey: pictureOf(skill), rarePictures: { card: name("a") } };
   return { ...skill, rarePictures: { card: name("a"), part: name("b"), ...(skill.part === "arms" ? { left: name("c"), right: name("d") } : {}) } };
 };
 
@@ -36,7 +36,7 @@ const classes = TEST_CLASSES.map((one) => ({
   skills: one.skills.map((skill) => withPicture({ ...skill, cost: costOf(skill, STARTING_BATTLE_SETTINGS), originStory: `Placeholder story of ${skill.name}.` })),
 }));
 
-/** One wild creature, always of the class "season-blue", which has a rare eyes skill. */
+/** One wild creature, always of the class "season-blue", which has a rare mantle skill. */
 export const SEALED_TABLE: EncounterTable = {
   id: "region-1-land",
   // Region 2 has rare skills, which open in steps. The fights of these tests ask for this table by its id.
@@ -47,7 +47,7 @@ export const SEALED_TABLE: EncounterTable = {
   exGenes: 0,
   groupSizes: [{ size: 1, weight: 1 }],
   creatures: [{ classId: "season-blue", style: "guardian", weight: 1 }],
-  rareSkillIds: ["placeholder-blue-eyes-3"],
+  rareSkillIds: ["placeholder-blue-mantle-5"],
 };
 
 /** The map the boss stands on here, and in the practice world. Both are in region 2. */
@@ -72,17 +72,26 @@ const regions = [region1, region2, lockedRegion].map((region) => ({
 const boss: BossEncounter = {
   ...PLACEHOLDER_BOSS,
   id: BOSS_REF,
+  picture: "p0-boss",
   exValue: 8,
   creatures: PLACEHOLDER_BOSS.creatures.map((creature) =>
     creature.role === "boss"
       ? creature
       : { ...creature, genes: Object.fromEntries(BODY_PARTS.map((part) => [part, { ...creature.genes[part], ex: true }])) as Creature["genes"] },
   ),
-  ownSkills: PLACEHOLDER_BOSS.ownSkills.map((skill) => ({
-    ...skill,
-    effects: [{ effect: "sweep", strength: 15 }],
-    exEffects: [{ effect: "sweep", strength: 18 }],
-  })),
+  ownSkills: PLACEHOLDER_BOSS.ownSkills.map((skill) =>
+    withPicture({ ...skill, rare: false, effects: [{ effect: "sweep", strength: 15 }], exEffects: [{ effect: "sweep", strength: 18 }] }),
+  ),
+};
+
+/** One ultra skill for each part, made from the rare skills above. */
+const ultras = {
+  ...classes[0],
+  id: "ultra",
+  name: "Ultra",
+  skills: BODY_PARTS.map((part) =>
+    withPicture({ ...classes[0].skills[0], id: `placeholder-ultra-${part}`, name: `Placeholder Ultra ${part}`, classId: "ultra", part, tier: 3, rare: true, artAssetKey: undefined, originStory: undefined }),
+  ),
 };
 
 /** Every class id is public, and every other made-up word is secret. */
@@ -95,9 +104,9 @@ const secretly = <T>(content: T): T =>
   ) as T;
 
 /** The world as the season's secret session would hand it to the seal tool. */
-export const MADE_UP_WORLD = secretly({ classes, regions, encounterTables: [SEALED_TABLE], bosses: [boss] });
+export const MADE_UP_WORLD = secretly({ classes, ultras, regions, encounterTables: [SEALED_TABLE], bosses: [boss] });
 
-/** A skill of this world, by its made-up practice name, such as "blue-eyes-3". */
+/** A skill of this world, by its made-up practice name, such as "blue-mantle-5". */
 export const sealedSkill = (short: string): CreatureSkill =>
   MADE_UP_WORLD.classes.flatMap(({ skills }) => skills).find(({ id }) => id === `hushed-${short}`)!;
 

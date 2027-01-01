@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Badge } from "./Badge";
 import { cx } from "./cx";
 import { GuideTriggerIcon } from "./HowToPlayGuide";
+import { FaceOf, initialOf } from "./faces";
 import { PixelIcon } from "./PixelIcon";
 import { SoundToggleButton } from "./audio";
 
@@ -51,15 +52,13 @@ export function formatUnread(count: number | undefined): string | null {
   return whole > UNREAD_CAP ? `${UNREAD_CAP}+` : String(whole);
 }
 
-/** First letter of the display name for the profile avatar. */
-export function initialOf(name: string | undefined): string {
-  const first = name?.trim().charAt(0);
-  return first ? first.toUpperCase() : "?";
-}
+export { initialOf };
 
 export interface StatusBarProps {
-  /** Energy left today, from the server. */
+  /** All the energy the player has, from the server. */
   energy?: number;
+  /** How much of it ends when their next day begins, from the server. */
+  energyEndsToday?: number;
   /** Milliseconds until this player's daily reset, from the server. */
   resetInMs?: number;
   /** Unread objections and replies (D-13). */
@@ -76,12 +75,13 @@ export interface StatusBarProps {
 }
 
 /**
- * Top-right header strip (screens.md §3, #169): Daily Energy with reset countdown, sound toggle, How to Play guide,
+ * Top-right header strip (screens.md §3, #169): energy, how much of it ends with the day and when that is, sound toggle, How to Play guide,
  * notifications bell, and profile chip. It only shows numbers it is given; it never calculates them. The total level
  * leads the road on the Tasks screen. On phone, sound and the guide are on the Profile page.
  */
 export function StatusBar({
   energy,
+  energyEndsToday = 0,
   resetInMs,
   unreadCount,
   displayName,
@@ -102,9 +102,17 @@ export function StatusBar({
           <PixelIcon name="energy" scale={1} />
           <span className="anc-status__label">Energy</span> <span className="anc-status__num">{formatEnergy(energy)}</span>
         </Badge>
-        <span className="anc-status__reset">
-          <span className="anc-status__label">Resets in </span>
-          <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
+        <span className="anc-status__reset" data-ends={energyEndsToday > 0 || undefined}>
+          {energyEndsToday > 0 ? (
+            <>
+              <span>{`${formatEnergy(energyEndsToday)} ${energyEndsToday === 1 ? "expires" : "expire"}`}</span> <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
+            </>
+          ) : (
+            <>
+              <span className="anc-status__label">New day in </span>
+              <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
+            </>
+          )}
         </span>
       </span>
       <StatusSoundToggle compact className="anc-status__sound" />
@@ -142,7 +150,7 @@ export function StatusBar({
         onClick={onOpenProfile}
       >
         <span className="anc-chip__avatar" aria-hidden="true">
-          {initialOf(name)}
+          <FaceOf name={name} />
         </span>
         {name && (
           <span className="anc-chip__name" aria-hidden="true">

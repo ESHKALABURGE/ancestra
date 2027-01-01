@@ -1,13 +1,16 @@
-// How to play (#526): the 8 beginner tips agreed in round #359, section 5, on one sheet with three tabs: a picture and
-// one short sentence each.
+// How to play (#526): the beginner tips agreed in round #359, section 5, and the rules of PvP, on one sheet with tabs: a
+// picture and a short sentence or two each. What needs explaining is explained here, and the pages themselves only show it.
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Button } from "./Button";
+import { Aim, ManaCost, SkillFacts } from "../screens/MiniCard";
 import { CLASS_META, type RootClassId } from "./creatureRegistry";
 import { cx } from "./cx";
 import { PixelIcon } from "./PixelIcon";
 import { picture } from "./pictures";
+import { SkillCard } from "./SkillCard";
+import { SkillMetricIcon, type SkillMetricKind } from "./SkillCardIcons";
 
-export type GuideTabId = "daily" | "combat" | "team";
+export type GuideTabId = "daily" | "combat" | "cards" | "team" | "pvp";
 
 export interface GuideTip {
   id: string;
@@ -32,20 +35,37 @@ export const CLASS_ADVANTAGE_CIRCLE: readonly RootClassId[] = [
 ];
 
 const Pic = ({ of }: { of: string }) => <img src={picture(of)} alt="" draggable={false} />;
+/** The marks of a card, drawn as they are on it. */
+const Crystal = () => (
+  <span className="anc-guide__mark anc-mana">
+    <b>2</b>
+  </span>
+);
+const Dots = () => (
+  <span className="anc-guide__dots">
+    {["oneEnemy", "allAllies"].map((target, row) => (
+      <span key={target} className="anc-guide__mark anc-aim" data-aim={target}>
+        <i />
+        {row > 0 && <i />}
+        {row > 0 && <i />}
+      </span>
+    ))}
+  </span>
+);
 const Creature = ({ classId }: { classId: RootClassId }) => (
   <span className="anc-guide__creature">
     <Pic of={`/assets/creatures/${classId}/body.png`} />
   </span>
 );
 
-/** The tips, in three tabs. */
+/** The tips, in their tabs. */
 export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: "daily",
-    label: "Your day",
+    label: "Day",
     tips: [
       { id: "real-tasks", words: "Do something real and tick it. You get XP and energy.", picture: <PixelIcon name="tasks" scale={2} /> },
-      { id: "daily-reset", words: "Walking costs energy. What is left is gone tomorrow.", picture: <PixelIcon name="energy" scale={2} /> },
+      { id: "daily-reset", words: "Walking costs energy. It lasts until the end of the next day.", picture: <PixelIcon name="energy" scale={2} /> },
     ],
   },
   {
@@ -53,7 +73,18 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     label: "Fights",
     tips: [
       { id: "steps-and-paths", words: "Creatures hide in wild growth. Paths are safe.", picture: <Pic of="/assets/tiles/region-1/wild.png" /> },
-      { id: "skills-and-mana", words: "The blue number is what a skill costs. Rest to get mana.", picture: <Pic of="/assets/ui/mana-crystal.svg" /> },
+      { id: "losing", words: "Lose, and you wake up at an entrance of the map.", picture: <PixelIcon name="world" scale={2} /> },
+      { id: "sudden-death", words: "A fight that drags on ends in sudden death: everyone loses Health every round.", picture: <PixelIcon name="pvp" scale={2} /> },
+    ],
+  },
+  {
+    id: "cards",
+    label: "Cards",
+    tips: [
+      { id: "skills-and-mana", words: "What it costs in mana. Rest to get more.", picture: <Crystal /> },
+      { id: "dots", words: "Red hits enemies, green helps your side. One dot is one of them, three are all.", picture: <Dots /> },
+      { id: "ex", words: "EX is the stronger version of a skill. Win against wild creatures to get there.", picture: <span className="anc-guide__ex">EX</span> },
+      { id: "gems", words: "Gems show how rare it is: one is common, two uncommon, three rare.", picture: <span className="anc-guide__gems"><i /><i /><i /></span> },
       { id: "mystery-cards", words: "A ? is a skill you have not seen yet.", picture: <span className="anc-guide__q">?</span> },
     ],
   },
@@ -66,7 +97,80 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { id: "team-classes", words: "Take three of different classes. Each beats the next:", picture: <PixelIcon name="team" scale={2} /> },
     ],
   },
+  {
+    id: "pvp",
+    label: "PvP",
+    tips: [
+      { id: "pvp-wager", words: "Both pay the wager, and the winner takes both. What you win ends with your day.", picture: <PixelIcon name="energy" scale={2} /> },
+      { id: "pvp-clock", words: "Draft your team, then take turns. A missed pick is a loss, and so are too many missed turns in a row.", picture: <PixelIcon name="pvp" scale={2} /> },
+      { id: "pvp-after", words: "Creatures are healed after a match. PvP gives no EX.", picture: <PixelIcon name="team" scale={2} /> },
+      { id: "tournament", words: "In a tournament everyone meets once, without wagers. The top two play the final. Every match counts on your record.", picture: <PixelIcon name="crown" scale={2} /> },
+      { id: "tournament-ties", words: "Level on points? The match between you decides, then knockouts minus losses, then a coin.", picture: <PixelIcon name="feed" scale={2} /> },
+    ],
+  },
 ];
+
+/** Every symbol on a card, in the order of what it is for. */
+export const CARD_SYMBOLS: readonly (readonly [SkillMetricKind, string])[] = [
+  ["strike", "Hit"],
+  ["flurry", "Several hits"],
+  ["sweep", "Hits all"],
+  ["burn", "Burn"],
+  ["poison", "Poison"],
+  ["dot", "Hurts over time"],
+  ["expose", "Takes more damage"],
+  ["speedDown", "Slower"],
+  ["stun", "Loses a turn"],
+  ["heal", "Heal"],
+  ["recovery", "Heal over time"],
+  ["shield", "Shield"],
+  ["empower", "Hits harder"],
+  ["speedUp", "Faster"],
+  ["mana", "Gives mana"],
+  ["provoke", "Must be attacked"],
+  ["invisible", "Hidden"],
+  ["cleanse", "Removes bad effects"],
+];
+
+/** The one card that no season changes. */
+const CARD_ART = "/assets/skill-cards/common/plain-attack.png";
+
+/** A whole card with all its marks, large enough to read. */
+function WholeCard() {
+  return (
+    <div className="anc-guide__card" aria-hidden="true">
+      <SkillCard
+        name="Your skill"
+        facts={<SkillFacts facts={[{ icon: "strike", number: "20", trend: null }, { icon: "burn", number: "14", trend: null }]} />}
+        description="Hits an enemy and sets it on fire."
+        artUrl={CARD_ART}
+        rarity="uncommon"
+        ex
+        mode="lore"
+        size="inspector"
+        interactive={false}
+      />
+      <Aim target="oneEnemy" />
+      <ManaCost cost={2} />
+    </div>
+  );
+}
+
+/** What the symbols on a card mean. */
+function CardKey() {
+  return (
+    <div className="anc-guide__key">
+      <ul aria-label="Symbols">
+        {CARD_SYMBOLS.map(([kind, words]) => (
+          <li key={kind} data-symbol={kind}>
+            <SkillMetricIcon kind={kind} />
+            {words}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const GUIDE_TAB_ORDER: readonly GuideTabId[] = GUIDE_TABS.map((tab) => tab.id);
 
@@ -199,7 +303,7 @@ export interface HowToPlayGuideProps {
 }
 
 /**
- * The guide over the page. The button at the bottom leads through the three tabs and closes it after the last one.
+ * The guide over the page. The button at the bottom leads through the tabs and closes it after the last one.
  */
 export function HowToPlayGuide({
   open,
@@ -300,6 +404,7 @@ export function HowToPlayGuide({
         </div>
 
         <div className="anc-guide__panel" role="tabpanel" id={`anc-guide-panel-${activeTab.id}`} aria-labelledby={`anc-guide-tab-${activeTab.id}`}>
+          {activeTab.id === "cards" && <WholeCard />}
           <ul className="anc-guide__tips">
             {activeTab.tips.map((tip) => (
               <li key={tip.id} data-guide-tip={tip.id}>
@@ -311,6 +416,7 @@ export function HowToPlayGuide({
             ))}
           </ul>
 
+          {activeTab.id === "cards" && <CardKey />}
           {activeTab.id === "team" && (
             <div className="anc-guide__circle">
               <ol>

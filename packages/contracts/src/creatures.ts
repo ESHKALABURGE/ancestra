@@ -2,8 +2,8 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
-/** The five body parts, one gene each (D-23). Names from Jason (pull request 190). */
-export const BODY_PARTS = ["crown", "eyes", "arms", "mantle", "tail"] as const;
+/** The four body parts, one gene each (D-23). The eyes belong to the body and are no part. Names from Jason (pull request 190). */
+export const BODY_PARTS = ["crown", "arms", "mantle", "tail"] as const;
 export const bodyPart = z.enum(BODY_PARTS);
 export type BodyPart = z.infer<typeof bodyPart>;
 
@@ -87,14 +87,15 @@ export const creatureSkillSchema = z
     originStory: z.string().min(1).optional(),
     /**
      * The picture it uses, by file name, when that is not its own id (#520). For a sealed world, whose ordinary skills
-     * reuse the pictures of the practice world. Left out, its id names its picture.
+     * reuse the body parts of the practice world. Left out, its id names its picture.
      */
     artAssetKey: id.optional(),
     /**
-     * The pictures of a sealed world's rare skill, by the names they are kept under in the server's private storage
-     * (convex/pictures.ts). The names say nothing about the skill. Arms are also cut into a left and a right hand.
+     * The secret pictures of a sealed world's skill, by the names they are kept under in the server's private storage
+     * (convex/pictures.ts). The names say nothing about the skill. Every skill has a card of its own. Only a rare one has
+     * a body part of its own as well, and its arms are also cut into a left and a right hand.
      */
-    rarePictures: z.strictObject({ card: id, part: id, left: id.optional(), right: id.optional() }).optional(),
+    rarePictures: z.strictObject({ card: id, part: id.optional(), left: id.optional(), right: id.optional() }).optional(),
     /** A whole number; 1 is the most common. The levels are Jason's (#136). */
     tier: z.number().int().min(1),
     /** A rare skill is found only in particular regions (D-28). */
@@ -165,7 +166,7 @@ export const creatureSchema = z
     ownerId: z.string(),
     /** The name its owner gave it (#375). Left out until they give one. Never empty or only spaces. */
     name: z.string().trim().min(1).max(LONGEST_CREATURE_NAME).optional(),
-    genes: z.object({ crown: geneSchema, eyes: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
+    genes: z.object({ crown: geneSchema, arms: geneSchema, mantle: geneSchema, tail: geneSchema }),
     origin: z.enum(["starter", "captured", "bred"]),
     /** Both parents of a bred creature; empty for any other. */
     parentIds: z.union([z.tuple([]), z.tuple([z.string(), z.string()])]),

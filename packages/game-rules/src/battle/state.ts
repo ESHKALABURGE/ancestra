@@ -29,7 +29,7 @@ export interface BattleCreature {
   exSkillIds?: readonly string[];
   /** Its class. The battle rules carry it and never read it. Later damage adjustments do (#268, #269, #198). */
   classId?: string;
-  /** How many of its five parts match its class. Carried and never read, like `classId`. */
+  /** How many of its four parts match its class. Carried and never read, like `classId`. */
   matchingParts?: number;
   /**
    * The share, from 0 to 1, of the Health its hits take in a turn that goes back to its team as
@@ -74,20 +74,15 @@ export interface ActiveEffect {
   kind: EffectKind;
   /**
    * How strong it is. The bigger one is "the stronger one" for the no-stacking rule (7.3).
-   * Shield: the damage it can still absorb. Recovery: the Health restored each turn.
-   * Damage over time, burn and poison: the damage each turn. Speed up or down, Empower and Expose: a percent.
+   * Shield: the damage it can still absorb. Recovery: the Health restored at the end of each round.
+   * Damage over time, burn and poison: the damage at the end of each round. Speed up or down, Empower and Expose: a percent.
    * Stun, Provoke and Invisible: always 0.
    */
   size: number;
-  /** How many of the creature's own turns it lasts, from when it landed. Nothing for Stun, which ends when the turn is lost. */
+  /** How many rounds it lasts, counting the one it landed in. Nothing for Stun, which ends when the turn is lost. */
   turns: number | null;
-  /** How many of those turns are left. */
+  /** How many of those rounds are left. It goes down by one at the end of every round, and at 0 the effect is gone. */
   turnsLeft: number | null;
-  /**
-   * True when it landed during the creature's own turn. That turn does not count towards its timer,
-   * so an effect that lasts two turns is there for the creature's next two turns.
-   */
-  countsFromNextTurn: boolean;
   /** The creature that put it there. */
   byId: string;
   /** The skill that put it there. Nothing when the rules themselves did (a class effect, say). */
@@ -105,8 +100,8 @@ export interface Fighter extends BattleCreature {
   effects: readonly ActiveEffect[];
   /** True from the moment it is stunned until it has taken a real turn. It cannot be stunned again meanwhile (7.3). */
   cannotBeStunned: boolean;
-  /** How many more full turns of its own it must be targetable before it can be invisible again (7.3, Invisible rule 2). */
-  turnsUntilItCanHide: number;
+  /** How many more rounds must end before it can be invisible again (7.3, Invisible rule 2). */
+  roundsUntilItCanHide: number;
 }
 
 /**
@@ -186,8 +181,10 @@ export interface Battle {
   actorId: string | null;
   /** How many moves have been played. A turn lost to Stun is not a move. */
   movesPlayed: number;
-  /** How many turns have started in this battle, counting the current one and every lost turn. Sudden death reads it (7.4). */
+  /** How many turns have started in this battle, counting the current one and every lost turn. */
   turnsStarted: number;
+  /** The round being played, from 1. A round is over when every living creature has had a turn in it (1.2). */
+  round: number;
   /** The side that won. Nobody, while the battle is still going. */
   winner: string | null;
 }
@@ -316,10 +313,15 @@ export type BattleEvent =
    * choose a move in time, in a live match (docs/design/pvp.md 1.1, `skipTurn` in skipped-turn.ts).
    */
   | { type: "turnLost"; creatureId: string; reason: "stun" | "timedOut" }
-  /** Sudden death damage at the start of a creature's turn (7.4). No shield absorbs it. */
+  /**
+   * A round is over: everybody still standing has had a turn in it. What happens at the end of it comes after this
+   * event: damage over time, Recovery, sudden death, and the effects that run out.
+   */
+  | { type: "roundEnded"; round: number }
+  /** Sudden death damage at the end of a round (7.4). No shield absorbs it. */
   | { type: "suddenDeathDamage"; targetId: string; amount: number; healthLeft: number; defeated: boolean }
   /**
-   * Damage over time at the start of a creature's turn. `byId` is the creature that put it there. `kind` says
+   * Damage over time at the end of a round. `byId` is the creature that put it there. `kind` says
    * whether it is burn or poison, and is left out when its skill does not.
    */
   | {
@@ -334,7 +336,7 @@ export type BattleEvent =
       healthLeft: number;
       defeated: boolean;
     }
-  /** Recovery at the start of a creature's turn. `amount` is the Health really restored. */
+  /** Recovery at the end of a round. `amount` is the Health really restored. */
   | { type: "recovery"; byId: string; skillId: string | null; targetId: string; amount: number; healthLeft: number }
   | { type: "ended"; winner: string };
 

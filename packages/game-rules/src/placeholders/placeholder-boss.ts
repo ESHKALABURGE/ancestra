@@ -12,7 +12,7 @@ import type { BossEncounter } from "../encounter/boss-encounter";
 
 type Genes = Creature["genes"];
 
-/** Five genes: skill number 1 of one placeholder class on every part, with the changes given. */
+/** Four genes: skill number 1 of one placeholder class on every part, with the changes given. */
 function placeholderGenes(colour: "red" | "blue" | "green", change: Partial<Record<keyof Genes, string>> = {}): Genes {
   return Object.fromEntries(
     BODY_PARTS.map((part) => [part, { skillId: change[part] ?? `placeholder-${colour}-${part}-1`, ex: false, exPoints: 0 }]),
@@ -50,7 +50,7 @@ export const PLACEHOLDER_BOSS: BossEncounter = {
   exValue: 5,
   creatures: [
     { role: "boss", style: "hunter", genes: placeholderGenes("red", { arms: PLACEHOLDER_BOSS_SKILL.id }) },
-    { role: "escort", style: "guardian", genes: placeholderGenes("blue", { eyes: "placeholder-blue-eyes-3" }) },
+    { role: "escort", style: "guardian", genes: placeholderGenes("blue", { mantle: "placeholder-blue-mantle-5" }) },
     { role: "escort", style: "disruptor", genes: placeholderGenes("green", { tail: "placeholder-green-tail-3" }) },
   ],
   ownSkills: [PLACEHOLDER_BOSS_SKILL],

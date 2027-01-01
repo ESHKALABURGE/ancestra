@@ -4,7 +4,7 @@ import { breakpoints } from "../ui-kit";
 import { PHONE_MAX_WIDTH } from "../ui-kit/styles";
 
 export const pvpHallCss = `
-.anc-pv { display: grid; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 980px; min-height: min(680px, 100%); margin: 0 auto; padding: 26px 40px 28px; overflow-wrap: break-word; }
+.anc-pv { display: grid; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 980px; margin: 0 auto; padding: 26px 40px 28px; overflow-wrap: break-word; }
 .anc-pv h2, .anc-pv h3 { min-width: 0; overflow-wrap: anywhere; }
 .anc-pv > .anc-tabs { max-width: 620px; width: 100%; margin: 0 auto; }
 .anc-pv-crest { display: grid; place-items: center; flex: none; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #A98AE0, var(--anc-color-plum) 52%, #33205C); box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -6px 10px rgba(20, 8, 46, 0.6), 0 0 0 3px #E2B04A, 0 0 0 5px #6E4517, 0 5px 8px rgba(0, 0, 0, 0.4); color: var(--anc-color-white); font: 800 1.7rem/1 var(--anc-font-heading); text-shadow: 0 2px 3px rgba(20, 8, 46, 0.8); }
@@ -95,12 +95,18 @@ export const pvpHallCss = `
 .anc-pv-order i[data-state] { opacity: 1; }
 .anc-pv-order i[data-state="now"] { box-shadow: 0 0 0 2px #6E4517, 0 0 0 5px #FFD35A, 0 0 12px 5px rgba(255, 200, 70, 0.7); }
 .anc-pv-pool > ul { flex-wrap: wrap; justify-content: center; max-height: 226px; padding: 4px; overflow-y: auto; }
-.anc-pv-reader { --anc-face: 96; display: grid; grid-template-columns: 150px 510px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 10px 26px; padding-top: 18px; background: linear-gradient(90deg, transparent, var(--anc-line) 12% 88%, transparent) top / 100% 1.5px no-repeat; }
+.anc-pv-whose { width: min(360px, 100%); margin: 0 auto 10px; }
+.anc-pv-reader .anc-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.anc-pv-reader .anc-stats > div { justify-content: center; gap: 5px; }
+.anc-pv-reader .anc-stats svg { width: 20px; height: 20px; }
+.anc-pv-reader .anc-stats dd { font-size: 1.1rem; }
+.anc-pv-reader .anc-stats dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.anc-pv-reader { --anc-face: 96; display: grid; grid-template-columns: 150px 510px minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: center; gap: 10px 26px; padding-top: 18px; background: linear-gradient(90deg, transparent, var(--anc-line) 12% 88%, transparent) top / 100% 1.5px no-repeat; }
 .anc-pv-reader__who { display: grid; grid-row: 1 / -1; justify-items: center; gap: 10px; }
 .anc-pv-reader h3 { margin: 0; color: var(--anc-heading); font: 800 1.2rem/1.2 var(--anc-font-heading); text-align: center; overflow-wrap: anywhere; }
 .anc-pv-reader h3 small { display: block; color: var(--anc-quiet); font: 600 0.92rem/1.3 var(--anc-font-body); }
-.anc-pv-reader__cards { display: grid; grid-row: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
-.anc-pv-reader__words { align-self: end; min-height: 5.6em; margin: 0; font-weight: 600; line-height: 1.4; }
+.anc-pv-reader__cards { display: grid; grid-row: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
+.anc-pv-reader__words { align-self: end; min-height: 4.2em; margin: 0; font-weight: 600; line-height: 1.4; }
 .anc-pv-reader__words b { display: block; color: var(--anc-heading); font: 800 1.15rem/1.3 var(--anc-font-heading); }
 .anc-pv-reader__do { min-height: 54px; }
 .anc-pv-reader__do p { margin: 0; font-weight: 700; }
@@ -199,7 +205,7 @@ export const pvpHallCss = `
   .anc-pv-reader__words { align-self: auto; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
-  .anc-pv { gap: 14px; min-height: 100%; padding: 14px 14px 6px; }
+  .anc-pv { gap: 14px; padding: 14px 14px 6px; }
   .anc-pv > .anc-tabs { gap: 7px; }
   .anc-pv > .anc-tabs > button { padding: 0 2px; font-size: 0.8rem; }
   .anc-pv-form { gap: 12px; }
@@ -230,7 +236,7 @@ export const pvpHallCss = `
   .anc-frame:has(.anc-pv--draft[data-state="going"]) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "header" "main"; }
   .anc-frame:has(.anc-pv--draft[data-state="going"]) .anc-frame__nav { display: none; }
   .anc-frame .anc-frame__main:has(> .anc-pv--draft[data-state="going"]) { padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .anc-pv--draft { gap: 8px; padding: 10px 14px 4px; }
+  .anc-pv--draft { gap: 8px; padding: 10px 14px 14px; }
   .anc-pv--draft .anc-pv-answers--one { grid-template-columns: minmax(0, 1fr); }
   .anc-pv--draft > h2 { font-size: 1.25rem; }
   .anc-pv-teams { gap: 8px; }
@@ -254,15 +260,18 @@ export const pvpHallCss = `
   .anc-pv-reader__who { --anc-face: 34; }
   .anc-pv-reader:not(:has(.anc-pv-reader__do > *)) .anc-pv-reader__do { display: none; }
   .anc-pv-reader:has(.anc-pv-reader__do .anc-button) .anc-pv-reader__who { display: none; }
+  .anc-pv-whose { margin-bottom: 8px; }
+  .anc-pv-reader .anc-stats svg { width: 17px; height: 17px; }
+  .anc-pv-reader .anc-stats dd { font-size: 0.98rem; }
   .anc-pv-reader h3 { font-size: 1.06rem; }
   .anc-pv-reader h3 small { display: inline; margin-left: 8px; }
   .anc-pv-reader__cards { gap: 7px; padding-top: 6px; }
   .anc-pv-reader .anc-mini__name { font-size: 0.7rem; }
-  .anc-pv-reader__words { min-height: 4.2em; font-size: 0.92rem; line-height: 1.35; }
+  .anc-pv-reader__words { min-height: 2.9em; font-size: 0.92rem; line-height: 1.35; }
   .anc-pv-reader__words b { font-size: 1rem; }
   .anc-pv-reader__do { min-height: 48px; }
   .anc-pv-reader__do .anc-button { height: 48px; font-size: 1.1rem; }
-  .anc-pv-foot { gap: 10px; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
+  .anc-pv-foot { gap: 10px; flex-wrap: wrap; margin-top: 4px; }
   .anc-pv-leave .anc-button { font-size: 0.95rem; }
   .anc-pv-tourney { gap: 14px; }
   .anc-pv-tourney h2, .anc-pv-champion h2 { font-size: 1.35rem; }

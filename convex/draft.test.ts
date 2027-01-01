@@ -208,6 +208,7 @@ test("the draft begins the first time either player opens it, and the coin flip 
     pickSeconds: 60,
     yourPicks: [],
     theirPicks: [],
+    theirPool: expect.any(Array),
     forfeit: null,
     completedAt: null,
   });
@@ -247,23 +248,22 @@ test("a 1v1 draft: both pick in secret, and neither sees the other's pick until 
   // It is both players' pick at once, with the same 60 seconds.
   const start = await view(tala.person);
   expect(start).toMatchObject({ secret: true, order: null, waitingFor: ["A", "B"], yourPick: true, picksMade: { A: 0, B: 0 } });
-  expect(await view(luis.person)).toMatchObject({ yourPick: true, pickBy: start.pickBy });
+  const startForLuis = await view(luis.person);
+  expect(startForLuis).toMatchObject({ yourPick: true, pickBy: start.pickBy });
   expectAt(start.pickBy, NOON + PICK);
 
   vi.setSystemTime(NOON + 20 * SECOND);
   expect(await pick(tala.person, talaPick)).toEqual({ draftId, state: "going", forfeitedBy: [] });
 
-  // Tala sees her own pick. Luis is told only that she has picked: her creature is nowhere in what he is sent.
+  // Tala sees her own pick. Luis is told only that she has picked: nothing says which creature it is.
   const talaWaiting = await view(tala.person);
   expect(talaWaiting).toMatchObject({ state: "going", waitingFor: ["B"], yourPick: false, picksMade: { A: 1, B: 0 }, theirPicks: [] });
   expect(ids(talaWaiting.yourPicks)).toEqual([talaPick]);
   expect(talaWaiting.canPick).toEqual([]);
   const luisBefore = await view(luis.person);
   expect(luisBefore).toMatchObject({ state: "going", waitingFor: ["B"], yourPick: true, picksMade: { A: 1, B: 0 }, yourPicks: [], theirPicks: [] });
-  const textBefore = await sentTo(luis.person);
-  for (const creatureId of tala.creatures) expect(textBefore).not.toContain(creatureId);
-  expect(textBefore).not.toContain("placeholder-red");
-  expect(textBefore).not.toContain("Placeholder Red");
+  // Everything else he is sent is word for word what he was sent before she picked.
+  expect({ ...luisBefore, picksMade: startForLuis.picksMade, waitingFor: startForLuis.waitingFor }).toEqual(startForLuis);
   // One player picking does not start the time again: both have the same 60 seconds.
   expect(luisBefore.pickBy).toBe(start.pickBy);
   // A player who has picked cannot pick again.
@@ -328,10 +328,9 @@ test("a 2v2 draft goes A, B, B, A, and each pick is shown to the other player at
   expect(ids(forTala.canPick)).toEqual([t3, t1]);
   await expect(pick(luis.person, l2)).rejects.toThrow("It is tala's pick.");
 
-  // Through the whole draft, neither is ever sent a creature the other has not picked.
+  // What the other can still pick is there to read. Luis's team is full, so nothing more of his is sent.
+  expect(ids((await view(luis.person)).theirPool)).toEqual([t3, t1]);
   expect(await sentTo(tala.person)).not.toContain(l2);
-  expect(await sentTo(luis.person)).not.toContain(t1);
-  expect(await sentTo(luis.person)).not.toContain(t3);
 
   // The last pick completes the draft.
   vi.setSystemTime(NOON + 120 * SECOND);
@@ -420,18 +419,19 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
   });
 
   // Tala sees her own pick with the same part and skill fields as the collection. Her own creatures never show a "?".
-  expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, parts: readable }]);
+  const stats = own.readable ? own.stats : undefined;
+  expect(stats).toBeDefined();
+  expect((await view(tala.person)).yourPicks).toEqual([{ ...creature, stats, parts: readable }]);
   expect(readable.map((part) => part.skill?.name)).toEqual([
     "Placeholder Red Crown 1",
-    "Placeholder Red Eyes 1",
     "Placeholder Red Arms 1",
     "Placeholder Red Mantle 1",
     "Placeholder Red Tail 1",
   ]);
   expect(readable[0].skill?.description).toBe("Made-up words of Placeholder Red Crown 1.");
-  // Luis owns no red creature and has seen none of these used, so he is sent the class and five "?" cards, and
+  // Luis owns no red creature and has seen none of these used, so he is sent the class and four "?" cards, and
   // no id, name or words of a skill anywhere in the answer.
-  expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, parts: readable.map(({ part }) => hidden(part)) }]);
+  expect((await view(luis.person)).theirPicks).toEqual([{ ...creature, stats, parts: readable.map(({ part }) => hidden(part)) }]);
   const text = await sentTo(luis.person);
   for (const sent of [text, await sentTo(tala.person)]) expect(sent).not.toContain("strongerIf");
   for (const { skillId, skill } of readable) {
@@ -440,12 +440,39 @@ test("the other player's picked creature shows its class, and a \"?\" for each s
     expect(text).not.toContain(skill!.description);
   }
 
-  // Once he has discovered one, he is sent that card and still nothing about the other four. The EX version is
+  // Once he has discovered one, he is sent that card and still nothing about the other three. The EX version is
   // discovered separately, so knowing it does not show the plain one.
   await t.run((ctx) =>
     ctx.db.patch(luis.id, { discovered: [{ skillId: "placeholder-red-arms-1", ex: false }, { skillId: "placeholder-red-tail-1", ex: true }] }),
   );
   expect((await view(luis.person)).theirPicks[0].parts).toEqual(readable.map((part) => (part.part === "arms" ? part : hidden(part.part))));
+});
+
+test("each player sees what the other can still pick, and a pick leaves that list (2.5)", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 2 });
+  const mayPick = async (person: Person) => ids((await view(person)).canPick);
+  expect(ids((await view(luis.person)).theirPool)).toEqual(await mayPick(tala.person));
+  expect(ids((await view(tala.person)).theirPool)).toEqual(await mayPick(luis.person));
+
+  await pick(tala.person, tala.creatures[0]);
+  const forLuis = await view(luis.person);
+  expect(ids(forLuis.theirPool)).toEqual(await mayPick(tala.person));
+  expect(ids(forLuis.theirPool)).not.toContain(tala.creatures[0]);
+  // Enough to draft against: the class and the stats. What he has not met stays a "?".
+  for (const creature of forLuis.theirPool) {
+    expect(creature).toMatchObject({ className: expect.any(String), stats: { health: expect.any(Number), speed: expect.any(Number) } });
+    expect(creature.parts.every((part) => "hidden" in part || part.skill)).toBe(true);
+  }
+});
+
+test("in a 1v1 the list of what the other can pick does not say what they picked", async () => {
+  const t = emptyGame();
+  const { tala, luis } = await begun(t, { size: 1 });
+  const before = (await view(luis.person)).theirPool;
+  expect(ids(before)).toContain(tala.creatures[0]);
+  await pick(tala.person, tala.creatures[0]);
+  expect((await view(luis.person)).theirPool).toEqual(before);
 });
 
 test("nobody signed in can see, open, pick in or leave a draft", async () => {
@@ -559,10 +586,10 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
   // Either player's screen saves it. Here it is the winner's.
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
 
-  // Luis put in 20 and takes both wagers: 40 back, written down as earned. Tala's 20 stays spent.
+  // Luis put in 20 and takes both wagers: 40 back, which is not written down as earned. Tala's 20 stays spent.
   expect(await energyBook(t)).toEqual({
     tala: { energy: 30, earned: ONE_TASK, spent: 20 },
-    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK, spent: 20 },
     mira: UNTOUCHED,
   });
   // The accepted challenge is ended. The draft is kept as the record of who forfeited.
@@ -585,7 +612,7 @@ test("a missed pick is a forfeit: the other player takes both wagers and both ar
   expect(await tala.person.mutation(api.draft.leave, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
   await expect(pick(tala.person, tala.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK, spent: 20 });
   expect(await allDrafts(t)).toEqual([saved]);
 
   // Both are free to challenge again, each other included.
@@ -611,7 +638,7 @@ test("in a later turn it is the player whose pick it is who forfeits, whoever sa
   await expect(pick(luis.person, luis.creatures[1])).rejects.toThrow(RAN_OUT);
   // Here the player who forfeited saves it himself.
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
 
   // The picks that were made stay on the record and stay visible to both.
   expect((await allDrafts(t))[0].picks).toHaveLength(2);
@@ -627,7 +654,7 @@ test("in 1v1 the player who did not pick in time forfeits, and their opponent's 
   vi.setSystemTime(TOO_LATE);
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(RAN_OUT);
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
 
   expect(await view(luis.person)).toMatchObject({ state: "forfeited", picksMade: { A: 0, B: 1 }, theirPicks: [], forfeit: { winnerId: tala.id } });
   const text = await sentTo(luis.person);
@@ -646,7 +673,7 @@ test("in 1v1 when neither picks in time both forfeit, and each gets their own wa
   expect(await tala.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id, luis.id] });
 
   // Each takes the other's 20: both end where they were before the challenge, with the 20 back written as earned.
-  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK, spent: 20 };
   expect(await energyBook(t)).toEqual({ tala: back, luis: back, mira: UNTOUCHED });
   expect(await allChallenges(t)).toEqual([]);
   await mira.person.mutation(api.challenges.send, { playerId: tala.id, size: 1, wager: 0 });
@@ -663,7 +690,7 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
 
   expect(await energyBook(t)).toEqual({
     tala: { energy: 30, earned: ONE_TASK, spent: 20 },
-    luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 },
+    luis: { energy: 70, earned: ONE_TASK, spent: 20 },
     mira: UNTOUCHED,
   });
   expect(await allChallenges(t)).toEqual([]);
@@ -678,7 +705,7 @@ test("leaving the draft is a forfeit, the same as a missed pick (2.4, 2.5)", asy
   expect(await tala.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ forfeitedBy: [tala.id] });
   await expect(pick(luis.person, luis.creatures[0])).rejects.toThrow(DRAFT_FORFEITED);
-  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK + 40, spent: 20 });
+  expect((await energyBook(t)).luis).toEqual({ energy: 70, earned: ONE_TASK, spent: 20 });
 
   // After the forfeit both can send a new challenge.
   await luis.person.mutation(api.challenges.send, { playerId: mira.id, size: 1, wager: 0 });
@@ -695,7 +722,7 @@ test("a player can leave from the moment the challenge is accepted, before anyon
   expect(await allDrafts(t)).toEqual([]);
 
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
   expect(await allChallenges(t)).toEqual([]);
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited", forfeit: { by: [{ reason: "left" }] } }]);
 });
@@ -706,7 +733,7 @@ test("a player who leaves after the other's time ran out does not forfeit: the m
 
   vi.setSystemTime(TOO_LATE);
   expect(await luis.person.mutation(api.draft.leave, {})).toMatchObject({ state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ side: "A", reason: "missedPick" }] } }]);
 });
 
@@ -734,11 +761,11 @@ test("a forfeit saved after the winner's daily reset pays the wagers into their 
   const everyone = await players(t);
   const days = await t.run((ctx) => ctx.db.query("playerDays").collect());
   const luisNow = everyone.find((player) => player._id === luis.id)!;
-  // Yesterday's energy is gone, as at any reset. The 40 is today's, written down as earned today.
-  expect(luisNow.energy).toBe(40);
+  // What was left of yesterday's energy is still there. The 40 joins it, so a wager never makes energy last longer.
+  expect(luisNow).toMatchObject({ energy: 70, energyEndsToday: 70 });
   expect(days.filter((day) => day.playerId === luis.id).map(({ day, energyEarned, energySpent }) => ({ day, energyEarned, energySpent }))).toEqual([
     { day: "2026-12-27", energyEarned: ONE_TASK, energySpent: 20 },
-    { day: luisNow.day, energyEarned: 40, energySpent: 0 },
+    { day: luisNow.day, energyEarned: 0, energySpent: 0 },
   ]);
   expect(luisNow.day).toBe("2026-12-28");
   // Tala, who forfeited, gets nothing and has nothing new written down.
@@ -763,7 +790,7 @@ test("a player who releases a creature they picked can no longer bring a full te
   expect(await t.run((ctx) => draftedMatchOf(ctx, luis.id))).toBeNull();
 
   expect(await luis.person.mutation(api.draft.check, {})).toEqual({ draftId, state: "forfeited", forfeitedBy: [tala.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
   expect(await allChallenges(t)).toEqual([]);
   // Luis is still shown the creature she had picked.
   expect(ids((await view(luis.person)).theirPicks)).toEqual([tala.creatures[0]]);
@@ -858,14 +885,14 @@ test("a player whose creatures the game cannot read cannot bring a team, and for
   const t = emptyGame();
   const { tala, luis } = await accepted(t, { size: 3, luisGenes: UNKNOWN_GENES });
   expect(await tala.person.mutation(api.draft.check, {})).toMatchObject({ state: "forfeited", forfeitedBy: [luis.id] });
-  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK + 40, spent: 20 }, luis: HELD });
+  expect(await energyBook(t)).toMatchObject({ tala: { energy: 70, earned: ONE_TASK, spent: 20 }, luis: HELD });
   expect(await allDrafts(t)).toMatchObject([{ forfeit: { by: [{ reason: "cannotField" }] } }]);
 
   // When neither can, both forfeit and each gets their own wager back.
   const u = emptyGame();
   const neither = await accepted(u, { size: 3, talaGenes: UNKNOWN_GENES, luisGenes: UNKNOWN_GENES });
   expect(await neither.luis.person.mutation(api.draft.check, {})).toMatchObject({ forfeitedBy: [neither.tala.id, neither.luis.id] });
-  const back = { energy: 50, earned: ONE_TASK + 20, spent: 20 };
+  const back = { energy: 50, earned: ONE_TASK, spent: 20 };
   expect(await energyBook(u)).toMatchObject({ tala: back, luis: back });
   expect(await allChallenges(u)).toEqual([]);
 });
@@ -963,14 +990,14 @@ test("a forfeit and a pick at once, and two saves at once, pay the wagers exactl
   // Whichever came first, Tala left: the draft is forfeited and Luis was paid once.
   expect(results[0].status).toBe("fulfilled");
   expect(await allDrafts(t)).toMatchObject([{ state: "forfeited" }]);
-  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(t)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
 
   const u = emptyGame();
   const second = await begun(u, { size: 2, playerA: "tala" });
   vi.setSystemTime(TOO_LATE);
   const saves = await Promise.all([second.tala.person.mutation(api.draft.check, {}), second.luis.person.mutation(api.draft.check, {})]);
   expect(saves[0]).toEqual(saves[1]);
-  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK + 40, spent: 20 } });
+  expect(await energyBook(u)).toMatchObject({ tala: HELD, luis: { energy: 70, earned: ONE_TASK, spent: 20 } });
 });
 
 test("a saved draft says when its next pick is due while going, has every pick once complete, and who forfeited once forfeited", () => {
@@ -1004,13 +1031,13 @@ test("a saved draft says when its next pick is due while going, has every pick o
   expect(fits({ ...going, size: 0 })).toBe(false);
 });
 
-test("the other player sees the name of a picked creature beside its class, and in a secret draft not before both have picked", async () => {
+test("the other player sees the name of a creature beside its class, and in a secret draft not whether it was picked", async () => {
   const t = emptyGame();
   const { tala, luis } = await begun(t, { size: 1 });
   await tala.person.mutation(api.creatures.rename, { creatureId: tala.creatures[0], name: "Mossy" });
   expect((await view(tala.person)).canPick.map((creature) => creature.name)).toEqual([undefined, undefined, "Mossy"]);
   await pick(tala.person, tala.creatures[0]);
-  expect(await sentTo(luis.person)).not.toContain("Mossy");
+  expect(await view(luis.person)).toMatchObject({ theirPicks: [], theirPool: [{}, {}, { name: "Mossy" }] });
 
   await pick(luis.person, luis.creatures[0]);
   expect((await view(luis.person)).theirPicks).toMatchObject([{ name: "Mossy", className: "Placeholder Red" }]);

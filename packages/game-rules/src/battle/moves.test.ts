@@ -16,7 +16,7 @@ import { creature, eventsOf, of, placeholderSkill, play, rest, restUntil, rules,
 
 // Every creature, skill and stat here is a placeholder. None of it is real content.
 const STRIKE = "placeholder-red-arms-1"; // Strike 30, one enemy: common, and only attacks one enemy
-const HEAL = "placeholder-red-eyes-1"; // Heal 20, one ally: common
+const HEAL = "placeholder-red-crown-3"; // Heal 20, one ally: common
 const STRIKE_AND_EXPOSE = "placeholder-red-arms-3"; // tier 2
 const FLURRY = "placeholder-red-arms-4"; // tier 3 and marked rare
 const SHIELD = "placeholder-red-mantle-1"; // Shield, itself: common
@@ -282,7 +282,7 @@ describe("EX versions", () => {
       creature("foe", "right", [STRIKE], { speed: 20 }),
     );
     const { events } = play(battle, "test-burning-strike", "foe");
-    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "effectApplied", "damageOverTime"]);
+    expect(events.map((event) => event.type)).toEqual(["skillUsed", "damage", "effectApplied"]);
   });
 
   test("nothing else changes: an EX skill costs as much as the normal one", () => {

@@ -80,14 +80,15 @@ export const onboardingCss = `
 .anc-sr-says { display: grid; align-content: start; gap: 6px; min-height: 146px; }
 .anc-sr-says b { color: var(--anc-heading); font: 800 1.2rem/1.3 var(--anc-font-heading); }
 .anc-sr-words .anc-button { justify-self: start; min-width: 240px; min-height: 56px; }
-.anc-sr-hand { display: grid; grid-template-columns: repeat(5, minmax(0, 192px)); justify-content: center; gap: var(--anc-gap); margin: 0; padding: 0; list-style: none; }
+.anc-sr-hand { display: grid; grid-template-columns: repeat(4, minmax(0, 192px)); justify-content: center; gap: var(--anc-gap); margin: 0; padding: 0; list-style: none; }
 .anc-sr-hand .anc-slot { width: 100%; height: auto; aspect-ratio: 192 / 262; }
+.anc-sr-hand .anc-slot__card > .anc-skill-card { min-height: 100%; }
 .anc-sr-hand .anc-slot[aria-pressed="true"] { transform: translateY(-8px); }
 .anc-sr-hand .anc-slot[aria-pressed="true"] .anc-skill-card { box-shadow: 0 0 0 4px var(--anc-color-sunlight), 0 0 22px #FFAB2E; }
 
 @media (min-width: ${breakpoints.tablet}px) and (max-height: 779.98px) {
   .anc-sr-hero .anc-fig { --anc-fig: 300; }
-  .anc-sr-hand { grid-template-columns: repeat(5, minmax(0, 156px)); }
+  .anc-sr-hand { grid-template-columns: repeat(4, minmax(0, 156px)); }
   .anc-ob-six li { --anc-fig: 110; }
   .anc-ob-choice { --anc-fig: 140; }
 }
@@ -99,7 +100,7 @@ export const onboardingCss = `
   .anc-ob-who { grid-template-columns: minmax(0, 1fr); }
   .anc-ob-who > .anc-button { grid-column: 1; }
   .anc-sr-hero .anc-fig { --anc-fig: 300; }
-  .anc-sr-hand { grid-template-columns: repeat(5, minmax(0, 150px)); --anc-gap: 14px; }
+  .anc-sr-hand { grid-template-columns: repeat(4, minmax(0, 150px)); --anc-gap: 14px; }
 }
 @media (max-width: ${PHONE_MAX_WIDTH}) {
   .anc-ob-frame .anc-frame__status button { padding: 0 14px; }
@@ -141,7 +142,7 @@ export const onboardingCss = `
   .anc-sr-says { min-height: 142px; font-size: 0.95rem; }
   .anc-sr-says p { line-height: 1.35; }
   .anc-sr-words .anc-button { justify-self: stretch; }
-  .anc-sr-hand { order: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+  .anc-sr-hand { order: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
   .anc-sr-hand .anc-slot { aspect-ratio: auto; }
   .anc-sr-hand .anc-slot[aria-pressed="true"] { transform: none; }
   .anc-sr-hand .anc-slot[aria-pressed="true"] .anc-mini { box-shadow: 0 0 0 3px var(--anc-color-sunlight), 0 0 14px #FFAB2E; }

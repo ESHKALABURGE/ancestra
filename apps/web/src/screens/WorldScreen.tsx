@@ -68,11 +68,6 @@ const MOVE_KEYS: Record<string, Direction> = {
   D: "right",
 };
 
-const RESULTS = {
-  win: "You won. You stay where you are.",
-  loss: "You lost, and woke up at an entrance of this map.",
-};
-
 export type WorldOverlay = "none" | "atlas" | "key";
 export type WorldOverlayKind = Exclude<WorldOverlay, "none">;
 
@@ -228,7 +223,6 @@ export interface OverworldViewportProps {
   /** Optional Season 1 Seed server-supplied map atmosphere metadata. */
   serverAtmosphere?: ServerMapAtmosphere;
   onMove: (direction: Direction) => void;
-  onFight: () => void;
   onRunAway: () => void;
   onBossFight: () => void;
   onToggleOverlay: (target: WorldOverlayKind) => void;
@@ -253,7 +247,6 @@ export function OverworldViewport({
   serverLandmarks,
   serverAtmosphere,
   onMove,
-  onFight,
   onRunAway,
   onBossFight,
   onToggleOverlay,
@@ -293,7 +286,7 @@ export function OverworldViewport({
       <WorldScreenStyles />
 
       {/* Full-viewport edge-to-edge 15x15 connected autotiled world stage */}
-      <div className="anc-world-stage">
+      <div className="anc-world-stage" style={{ "--anc-at-x": tile.x, "--anc-at-y": tile.y } as CSSProperties}>
         <div className="anc-world-board">
           <div className="anc-world-board__inner" style={boardInnerStyle}>
             <Grid
@@ -407,62 +400,49 @@ export function OverworldViewport({
               <PlayerToken className="anc-tile__player-sprite" />
             </span>
           </div>
-          <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
-            <p role="status" className="anc-world-message">
-              {tired ? null : message}
+        </div>
+        <div className="anc-world-says" data-end={tile.y > 7 ? "top" : "bottom"}>
+          <p role="status" className="anc-world-message">
+            {tired ? null : message}
+          </p>
+          {tired && (
+            <Notice
+              icon="energy"
+              says="You are out of energy."
+              choices={
+                <Button variant="primary" onClick={onTasks}>
+                  Earn energy
+                </Button>
+              }
+            />
+          )}
+          {firstWalk && canStepTiles && !message && !here.bossOffer && here.tiles[tile.y]?.[tile.x] !== "*" && (
+            <p className="anc-world-message anc-world-hint">
+              Creatures hide here: <TerrainTileSwatch biome={biome} symbol="*" className="anc-legend__thumb" />
             </p>
-            {tired && (
-              <Notice
-                icon="energy"
-                says="You are out of energy."
-                choices={
-                  <Button variant="primary" onClick={onTasks}>
-                    Earn energy
-                  </Button>
-                }
-              />
-            )}
-            {firstWalk && canStepTiles && !message && !here.bossOffer && here.tiles[tile.y]?.[tile.x] !== "*" && (
-              <p className="anc-world-message anc-world-hint">
-                Creatures hide here: <TerrainTileSwatch biome={biome} symbol="*" className="anc-legend__thumb" />
-              </p>
-            )}
-            {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
-            {!here.contest && here.needsTeam && (
-              <Notice icon="team" says={here.needsTeam}>
-                You can do that on the Team page.
-              </Notice>
-            )}
-            {here.fight && (
-              <Notice
-                icon="pvp"
-                says="A wild creature appears!"
-                choices={
-                  <>
-                    <Button variant="primary" onClick={onFight}>
-                      Fight
-                    </Button>{" "}
-                    <Button onClick={onRunAway}>Run away</Button>
-                  </>
-                }
-              >
-                Battles are not built yet, so for now fighting always wins.
-              </Notice>
-            )}
-            {here.bossOffer && !tired && (
-              <Notice
-                icon="crown"
-                says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
-                choices={
-                  <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined} onClick={onBossFight}>
-                    Fight
-                  </Button>
-                }
-              >
-                {here.bossOffer.tileLine} {entryCostWords(here.bossOffer)}
-              </Notice>
-            )}
-          </div>
+          )}
+          {here.contest && <InContest reason={here.contest.reason} pickBy={here.contest.pickBy} />}
+          {!here.contest && here.needsTeam && (
+            <Notice icon="team" says={here.needsTeam}>
+              You can do that on the Team page.
+            </Notice>
+          )}
+          {here.fight && (
+            <Notice icon="pvp" says="A wild creature appears!" choices={<Button onClick={onRunAway}>Run away</Button>} />
+          )}
+          {here.bossOffer && !tired && (
+            <Notice
+              icon="crown"
+              says={here.bossOffer.name ? `${here.bossOffer.name} is here!` : "A boss and its escorts are here!"}
+              choices={
+                <Button variant="primary" disabled={!here.bossOffer.canPay || here.bossOffer.opensAgainAt !== undefined || here.bossOffer.lockedReason !== undefined} onClick={onBossFight}>
+                  Fight
+                </Button>
+              }
+            >
+              {here.bossOffer.tileLine} {entryCostWords(here.bossOffer)}
+            </Notice>
+          )}
         </div>
       </div>
 
@@ -589,8 +569,7 @@ export function OverworldViewport({
             })}
           </ul>
 
-          <p className="anc-legend-note">If you lose a fight, you wake up at an entrance.</p>
-          <p className="anc-legend-note anc-legend-note--keys">Arrow keys or WASD walk. M opens the map, K this key.</p>
+          <p className="anc-legend-note anc-legend-note--keys">Arrows or WASD to walk, M for the map, K for this.</p>
         </aside>
       )}
 
@@ -668,7 +647,6 @@ function MapCard({
       store.setQuery(api.walk.here, {}, { ...shown, position, bossOffer: null });
     }
   });
-  const fight = useMutation(api.fights.fight);
   const runAway = useMutation(api.fights.runAway);
   const fightBoss = useMutation(api.bossTile.fight);
   const { message, run } = useAction(3);
@@ -800,10 +778,6 @@ function MapCard({
       serverLandmarks={serverLandmarks}
       serverAtmosphere={serverAtmosphere}
       onMove={handleMove}
-      onFight={() => {
-        playUiClick("confirm");
-        void run(async () => RESULTS[await fight()]);
-      }}
       onRunAway={() => {
         playBattleOutcome("escaped");
         void run(async () => (await runAway(), "You ran away."));

@@ -73,19 +73,18 @@ export function CreatureFace({ creature, mark, className }: { creature?: Drawn; 
   );
 }
 
-const DOTS = [1, 2, 3, 4, 5] as const;
-/** Five dots, some of them lit. What they count is said for screen readers in `label`. */
-export function Dots({ lit, label }: { lit: number; label: string }) {
+/** A row of dots, five unless it says otherwise, some of them lit. What they count is said for screen readers in `label`. */
+export function Dots({ lit, label, of = 5 }: { lit: number; label: string; of?: number }) {
   return (
     <span className="anc-dots" role="img" aria-label={label}>
-      {DOTS.map((dot) => (
+      {Array.from({ length: of }, (_, place) => place + 1).map((dot) => (
         <i key={dot} data-lit={dot <= lit || undefined} />
       ))}
     </span>
   );
 }
 
-/** A creature's class with its emblem, and how many of its five parts come from it. */
+/** A creature's class with its emblem, and how many of its four parts come from it. */
 export function ClassLine({ creature }: { creature: OwnCreature }) {
   if (!creature.readable) return null;
   return (
@@ -109,8 +108,11 @@ const whole = (stat: number) => String(Math.round(stat));
 
 /** The five stats in one row. Every number is the server's. */
 export function CreatureStats({ creature }: { creature: OwnCreature }) {
-  if (!creature.readable) return null;
-  const { health, attack, defense, speed, luck } = creature.stats;
+  return creature.readable ? <StatRow stats={creature.stats} /> : null;
+}
+
+/** The same row for any creature whose stats the server sent, as in a draft. */
+export function StatRow({ stats: { health, attack, defense, speed, luck } }: { stats: Extract<OwnCreature, { readable: true }>["stats"] }) {
   const rows: readonly (readonly [SkillMetricKind, string, string])[] = [
     ["heal", whole(health), "Health"],
     ["strike", whole(attack), "Attack"],

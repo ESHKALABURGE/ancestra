@@ -62,7 +62,7 @@ export function realNumbers(battle: Battle, creatureId: string, skillId: string,
     mana: 0,
     effects: [],
     cannotBeStunned: false,
-    turnsUntilItCanHide: 0,
+    roundsUntilItCanHide: 0,
   };
   const met: Battle = { ...battle, fighters: [...battle.fighters, target] };
   const causes = new Map<string, NumberCause>();

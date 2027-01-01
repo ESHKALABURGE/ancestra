@@ -62,6 +62,13 @@ describe("the rules for tasks", () => {
     ]);
   });
 
+  test("only a daily task is counted through the day", () => {
+    const throughTheDay = { times: 8, one: "glass", many: "glasses" };
+    expect(problems([task("a", { throughTheDay }), task("w", { rhythm: "weekly", days: 3, throughTheDay })])).toEqual([
+      'skills/running.json: task "w": only a daily task can have throughTheDay',
+    ]);
+  });
+
   test("a goal counts daily tasks of its own skill, with every harder step, and can be reached", () => {
     const night = (id: string, opensAtLevel: number) => task(id, { activity: "Sleep", opensAtLevel });
     const race = task("race", { activity: "Out", branch: "Race", perWeek: 1 });

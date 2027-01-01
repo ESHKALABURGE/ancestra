@@ -24,7 +24,7 @@ vi.mock("./sealedWorldFile", () => ({
 }));
 
 const key = newKey();
-const allSkills = [...MADE_UP_WORLD.classes, { skills: MADE_UP_WORLD.bosses[0].ownSkills }].flatMap(({ skills }) => skills as CreatureSkill[]);
+const allSkills = [...MADE_UP_WORLD.classes, MADE_UP_WORLD.ultras, { skills: MADE_UP_WORLD.bosses[0].ownSkills }].flatMap(({ skills }) => skills as CreatureSkill[]);
 const allSights = MADE_UP_WORLD.regions.flatMap(({ maps }) => maps.map(({ landmarks }) => landmarks[0].label));
 let file: SealedFile;
 
@@ -124,9 +124,17 @@ describe("which world runs", () => {
       ["classes", change([{ ...skill, target: "hushed" }, ...rest])],
       ["classes", change([...first.skills, skill])],
       ["pictures", change([{ ...skill, artAssetKey: undefined }, ...rest])],
+      // Every skill has a card of its own, and only a rare one a body part.
+      ["pictures", change([{ ...skill, rarePictures: undefined }, ...rest])],
+      ["pictures", change([{ ...skill, rarePictures: { ...skill.rarePictures, part: "p0-part" } }, ...rest])],
+      ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: undefined }] }],
+      ["pictures", { ...MADE_UP_WORLD, bosses: [{ ...MADE_UP_WORLD.bosses[0], picture: rare.rarePictures!.card }] }],
       // Its own id as the name of its picture would give the skill away before it is discovered.
       ["pictures", change([{ ...skill, artAssetKey: skill.id }, ...rest])],
       ["pictures", { ...MADE_UP_WORLD, classes: MADE_UP_WORLD.classes.map((one) => ({ ...one, skills: one.skills.map((each) => (each.id === rare.id ? { ...each, rarePictures: undefined } : each)) })) }],
+      ["ultras", { ...MADE_UP_WORLD, ultras: undefined }],
+      // One for each part, no more and no fewer.
+      ["ultras", { ...MADE_UP_WORLD, ultras: { ...MADE_UP_WORLD.ultras, skills: MADE_UP_WORLD.ultras.skills.slice(1) } }],
       ["regions", { ...MADE_UP_WORLD, regions: [] }],
       ["encounterTables", { ...MADE_UP_WORLD, encounterTables: [{ ...SEALED_TABLE, creatures: [{ classId: "hushed-nobody", style: "hunter", weight: 1 }] }] }],
       ["bosses", { ...MADE_UP_WORLD, bosses: [] }],
@@ -152,10 +160,12 @@ describe("which world runs", () => {
 describe("what a player of the sealed world is sent", () => {
   test("the starter reveal and the Team screen tell all about their own skills, the origin story included", async () => {
     const { person, starter } = await aPlayer();
-    expect(starter.skills).toHaveLength(5);
+    expect(starter.skills).toHaveLength(4);
+    // The card is secret, so it comes as a link. The body part is one of the practice world's.
+    const rareArtUrl = expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/);
     for (const shown of starter.skills) {
       const { id, name, description, originStory, classId, rare, target, cost, effects, part, artAssetKey } = allSkills.find((one) => one.id === shown.skillId)!;
-      const details = { name, description, originStory, classId, rare, target, cost, effects, artAssetKey };
+      const details = { name, description, originStory, classId, rare, target, cost, effects, artAssetKey, rareArtUrl };
       expect(shown).toEqual({ skillId: id, part, ...details });
       const [creature] = (await person.query(api.creatures.list, {}))!;
       expect(creature.parts.find((one) => one.part === part)!.skill).toEqual(details);
@@ -180,8 +190,8 @@ describe("what a player of the sealed world is sent", () => {
     expect(await bosses()).toEqual([{ id: "region-2", map: SEALED_BOSS_MAP }]);
   });
 
-  /** A player with a team of red creatures, in a fight with one wild creature that has the rare eyes. */
-  async function facingTheRareEyes() {
+  /** A player with a team of red creatures, in a fight with one wild creature that has the rare mantle. */
+  async function facingTheRareMantle() {
     const game = await aPlayer();
     const { t, person, player, set } = game;
     const { _id: ownerId, position } = await player();
@@ -190,10 +200,10 @@ describe("what a player of the sealed world is sent", () => {
       Promise.all([1, 2, 3].map(() => ctx.db.insert("creatures", { ownerId, genes: sealedGenes("red"), origin: "captured", parentIds: [], breedCount: 0, createdAt: 1 }))),
     );
     await openWorld();
-    const eyes = sealedSkill("blue-eyes-3");
+    const mantle = sealedSkill("blue-mantle-5");
     const { classes, encounterTables } = readWorld(MADE_UP_WORLD);
     const seed = Array.from({ length: 500 }, (_, one) => one).find(
-      (one) => makeWildGroup(encounterTables[0], classes, STARTING_WILD_GROUP_SETTINGS, fightRandom(one).next)[0].genes.eyes.skillId === eyes.id,
+      (one) => makeWildGroup(encounterTables[0], classes, STARTING_WILD_GROUP_SETTINGS, fightRandom(one).next)[0].genes.mantle.skillId === mantle.id,
     )!;
     await t.run((ctx) =>
       ctx.db.insert("encounters", { playerId: ownerId, kind: "wild", encounterRef: SEALED_TABLE.id, position, teamIds, seed, startedAt: Date.now() }),
@@ -203,11 +213,11 @@ describe("what a player of the sealed world is sent", () => {
     const sentBefore = await everythingSent(person);
     await person.mutation(api.battles.start, {});
     const view = async () => (await person.query(api.battles.view, {})) as Going;
-    return { ...game, eyes, view, met, sentBefore };
+    return { ...game, mantle, view, met, sentBefore };
   }
 
   test("a wild creature shows how its undiscovered parts look, the rare one too, and nothing that names them", async () => {
-    const { person, player, view, eyes } = await facingTheRareEyes();
+    const { person, player, view, mantle } = await facingTheRareMantle();
     const used = new Set((await player()).discovered.map(({ skillId }) => skillId));
     const wild = (await view()).creatures.find(({ side }) => side === "wild")!;
     const hidden = wild.skills.flatMap((card) => (card.hidden ? [card] : []));
@@ -215,18 +225,18 @@ describe("what a player of the sealed world is sent", () => {
     for (const card of hidden) {
       expect(card).not.toHaveProperty("originStory");
       expect(Object.keys(card).sort()).toEqual(["hidden", "key", "part", "partVisual"]);
-      if (card.part === "eyes") continue;
+      if (card.part === "mantle") continue;
       const real = allSkills.find(({ artAssetKey }) => artAssetKey === card.partVisual!.artAssetKey)!;
       expect(card.partVisual).toEqual({ part: card.part, classId: real.classId, rare: false, artAssetKey: real.artAssetKey });
     }
-    const look = hidden.find(({ part }) => part === "eyes")!.partVisual!;
-    expect(look).toEqual({ part: "eyes", classId: "season-blue", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
-    expect(used).not.toContain(eyes.id);
+    const look = hidden.find(({ part }) => part === "mantle")!.partVisual!;
+    expect(look).toEqual({ part: "mantle", classId: "season-blue", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
+    expect(used).not.toContain(mantle.id);
     expectOnlyFound(await everythingSent(person), [...used], sightAt("region-1", START_MAP.map));
   });
 
   test("before the fight the same creature stands there: its rare part shows, and nothing names it", async () => {
-    const { met, sentBefore, player, view } = await facingTheRareEyes();
+    const { met, sentBefore, player, view } = await facingTheRareMantle();
     const wild = (await view()).creatures.filter(({ side }) => side === "wild");
     expect(met.wild!.map(({ id, classId, className }) => ({ id, classId, className }))).toEqual(wild.map(({ id, classId, className }) => ({ id, classId, className })));
     wild.forEach(({ skills }, place) =>
@@ -234,21 +244,21 @@ describe("what a player of the sealed world is sent", () => {
         if (card.hidden) expect(met.wild![place].parts[part]).toEqual(card.partVisual);
       }),
     );
-    expect(met.wild![0].parts[1]).toMatchObject({ part: "eyes", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
+    expect(met.wild![0].parts[2]).toMatchObject({ part: "mantle", rare: true, rarePartArtUrl: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
     const before = (await player()).discovered.map(({ skillId }) => skillId);
     expectOnlyFound(sentBefore, before, sightAt("region-1", START_MAP.map));
   });
 
   test("a fight never sends an origin story, not even of the player's own skills", async () => {
-    const { view } = await facingTheRareEyes();
+    const { view } = await facingTheRareMantle();
     expect(JSON.stringify(await view())).not.toMatch(/story/i);
   });
 
   test("a refused move names nothing, whatever a player types", async () => {
-    const { person, view, eyes } = await facingTheRareEyes();
+    const { person, view, mantle } = await facingTheRareMantle();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const targetId = (await view()).creatures.find(({ side }) => side === "wild")!.id;
-    const refused = await person.mutation(api.battles.move, { skillId: eyes.id, targetId }).then(String, String);
+    const refused = await person.mutation(api.battles.move, { skillId: mantle.id, targetId }).then(String, String);
     const unknown = await person.mutation(api.battles.move, { skillId: "nothing-like-it", targetId }).then(String, String);
     expect(refused).toBe(unknown);
     expect(refused).not.toMatch(SECRET);
@@ -268,7 +278,7 @@ describe("what a player of the sealed world is sent", () => {
     expect(here).toMatchObject({ boss: boss!.tile, bossOffer: { energy: BOSS_ENTRY_ENERGY, canPay: true } });
     await person.mutation(api.bossTile.fight, {});
     const sent = await everythingSent(person);
-    expect(sent[3]).toMatchObject({ kind: "boss", bossId: expect.any(String) });
+    expect(sent[3]).toMatchObject({ kind: "boss", bossId: expect.any(String), bossPicture: expect.stringMatching(/^https:\/\/pictures\.invalid\/picture\/[\w-]+$/) });
     expect(JSON.stringify(sent)).not.toContain(boss!.bossRef);
     expectOnlyFound(sent, (await player()).discovered.map(({ skillId }) => skillId), sightAt("region-2", SEALED_BOSS_MAP));
   });

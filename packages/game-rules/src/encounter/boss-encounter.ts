@@ -37,7 +37,7 @@ export interface BossGroupCreature {
   /** `boss` for the one creature that can never be captured (D-18), `escort` for the others (D-19). */
   role: BossRole;
   /**
-   * Its five genes in the shared shape, one skill on each body part. `ex` alone says a gene uses the EX version
+   * Its four genes in the shared shape, one skill on each body part. `ex` alone says a gene uses the EX version
    * of its skill: a wild creature earned no EX points, so `exPoints` is always 0.
    */
   genes: Creature["genes"];
@@ -65,10 +65,16 @@ export interface BossEncounter {
   /** One line the player reads on its tile, before they pay. */
   tileLine?: string;
   /**
-   * The file name of one picture of the whole boss, looking to the right, in apps/web/public/assets/bosses/. Left out,
-   * it is drawn from the parts of its class like every creature.
+   * One picture of the whole boss, looking to the right. In the practice world it is a file name in
+   * apps/web/public/assets/bosses/. In a sealed world it is the name the picture is kept under in the server's private
+   * storage (convex/pictures.ts). Left out, the boss is drawn from the parts of its class like every creature.
    */
   picture?: string;
+  /**
+   * The awakened boss: it opens at a total level of its own, gives one try a day, and a win gives an echo
+   * (docs/decisions/2027-01-01-the-awakened-boss.md).
+   */
+  awakened?: true;
   /** How well each creature of the group thinks, from 0 to 1 (battle.md 2.1). */
   sharpness: number;
   /**
@@ -127,6 +133,7 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
   if (entry.picture !== undefined && !(typeof entry.picture === "string" && /^[a-z0-9-]+$/.test(entry.picture))) {
     problems.push("A boss entry's picture must be a file name in small letters, digits and dashes, or left out.");
   }
+  if (entry.awakened !== undefined && entry.awakened !== true) problems.push("A boss entry's awakened must be true, or left out.");
   if (!(isNumber(entry.sharpness) && entry.sharpness >= 0 && entry.sharpness <= 1)) {
     problems.push("A boss entry needs a sharpness from 0 to 1.");
   }

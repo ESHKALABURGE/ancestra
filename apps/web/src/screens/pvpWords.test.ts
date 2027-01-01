@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
 import {
   acceptCostWords,
-  AFTER_MATCH,
   againstWords,
   canTry,
   coinFlipWords,
   contestWords,
   dayAndTime,
   draftForfeitWords,
+  endedContestWords,
   energy,
   forfeitWarning,
   hasPassed,
@@ -131,7 +131,7 @@ test("a player with no size on offer is never put in the form", () => {
 });
 
 test("the form says the highest wager and how long an offer waits, in the server's numbers", () => {
-  expect(highestWagerWords("Bea", 20)).toBe("You and Bea could agree at most 20 energy right now.");
+  expect(highestWagerWords(20)).toBe("Up to 20 energy.");
   expect(offerTimeWords(60)).toBe(
     "An offer waits 60 seconds for an answer and then lapses. Declining or letting it lapse costs nothing.",
   );
@@ -153,38 +153,30 @@ test("an offer says who it is with, the size, the wager and whose answer it wait
   );
 });
 
-test("an offer says when it lapses and how long is left, and that it has run out once the time has passed", () => {
-  expect(lapseWords(NOW + 42 * SECOND, NOW)).toBe("It lapses at 14:03:42 if nobody answers: 42 seconds left.");
-  expect(lapseWords(NOW + SECOND, NOW)).toBe("It lapses at 14:03:01 if nobody answers: 1 second left.");
-  expect(lapseWords(NOW, NOW)).toBe("This offer has run out of time. It cost nothing.");
+test("an offer says how long is left to answer, and that it has run out once the time has passed", () => {
+  expect(lapseWords(NOW + 42 * SECOND, NOW)).toBe("42 seconds left to answer.");
+  expect(lapseWords(NOW + SECOND, NOW)).toBe("1 second left to answer.");
+  expect(lapseWords(NOW, NOW)).toBe("This offer has run out.");
   expect(lapseWords(null, NOW)).toBe("");
 });
 
-test("before accepting, the player is told what is held and that leaving afterwards is a forfeit", () => {
-  expect(acceptCostWords(10)).toBe(
-    "If you accept, 10 energy is held from each of you at once, and the winner takes both. Once you accept, leaving the draft or the match is a forfeit.",
-  );
-  expect(acceptCostWords(0)).toBe("Nothing is wagered. Once you accept, leaving the draft or the match is a forfeit and counts as a loss.");
+test("before accepting, the player is told the wager and that leaving afterwards is a loss", () => {
+  expect(acceptCostWords(10)).toBe("10 energy each, and the winner takes both. Leaving after you accept is a loss.");
+  expect(acceptCostWords(0)).toBe("Leaving after you accept is a loss.");
 });
 
 test("a held wager, and the warning beside a button that forfeits, say what is at stake", () => {
-  expect(heldWagerWords(10)).toBe("Wager: 10 energy each, already held from both of you. The winner takes both.");
-  expect(heldWagerWords(0)).toBe("Nothing is wagered.");
-  expect(forfeitWarning("Leaving the draft", 10, "Bea")).toBe(
-    "Leaving the draft forfeits the match: you lose, and Bea takes both wagers, 10 energy from each player.",
-  );
-  expect(forfeitWarning("Giving up", 0, "Bea")).toBe(
-    "Giving up forfeits the match: it counts as a loss for you and a win for Bea. Nothing is wagered.",
-  );
+  expect(heldWagerWords(10)).toBe("Wager: 10 energy each.");
+  expect(heldWagerWords(0)).toBe("No wager.");
+  expect(forfeitWarning("Leaving the draft", 10, "Bea")).toBe("Leaving the draft is a loss, and Bea takes both wagers: 10 energy each.");
+  expect(forfeitWarning("Giving up", 0, "Bea")).toBe("Giving up is a loss.");
 });
 
-test("what happened to the wagers follows who the server says won", () => {
-  expect(wagerOutcomeWords(10, "you", "Bea")).toBe(
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
-  );
-  expect(wagerOutcomeWords(10, "them", "Bea")).toBe("Bea took both wagers, 10 energy from each player.");
-  expect(wagerOutcomeWords(10, null, "Bea")).toBe("Each of you got your own 10 energy back.");
-  expect(wagerOutcomeWords(0, "you", "Bea")).toBe("Nothing was wagered, so no energy moved.");
+test("what happened to the wagers follows who the server says won, and is nothing when there were none", () => {
+  expect(wagerOutcomeWords(10, "you", "Bea")).toBe("You took both wagers: 10 energy each.");
+  expect(wagerOutcomeWords(10, "them", "Bea")).toBe("Bea took both wagers: 10 energy each.");
+  expect(wagerOutcomeWords(10, null, "Bea")).toBe("You both got your 10 energy back.");
+  for (const winner of ["you", "them", null] as const) expect(wagerOutcomeWords(0, winner, "Bea")).toBe("");
 });
 
 const draft = { opponent: BEA, size: 3, wager: 10 };
@@ -249,8 +241,8 @@ const forfeit = (by: DraftForfeit["by"], winnerId: DraftForfeit["winnerId"], sav
 test("a draft forfeited by the other player says who, why, that you won, and that you took the wagers", () => {
   expect(draftForfeitWords(draft, forfeit([{ playerId: BEA.playerId, reason: "left" }], YOU))).toEqual([
     "Bea left the draft.",
-    "That is a forfeit, so you won.",
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
+    "You won.",
+    "You took both wagers: 10 energy each.",
   ]);
 });
 
@@ -258,11 +250,13 @@ test("a draft you forfeited says each reason in plain words", () => {
   const said = (reason: DraftForfeit["by"][number]["reason"]) => draftForfeitWords(draft, forfeit([{ playerId: YOU, reason }], BEA.playerId));
   expect(said("missedPick")).toEqual([
     "You did not pick in time.",
-    "That is a forfeit, so Bea won.",
-    "Bea took both wagers, 10 energy from each player.",
+    "Bea won.",
+    "Bea took both wagers: 10 energy each.",
   ]);
   expect(said("left")[0]).toBe("You left the draft.");
   expect(said("cannotField")[0]).toBe("You could no longer bring a full team.");
+  // With no wager there is no line about one, not even an empty one.
+  expect(draftForfeitWords({ ...draft, wager: 0 }, forfeit([{ playerId: YOU, reason: "left" }], BEA.playerId))).toEqual(["You left the draft.", "Bea won."]);
 });
 
 test("a draft both players forfeited says nobody won and each got their own wager back", () => {
@@ -270,8 +264,8 @@ test("a draft both players forfeited says nobody won and each got their own wage
   expect(draftForfeitWords(draft, both)).toEqual([
     "You did not pick in time.",
     "Bea did not pick in time.",
-    "Both of you forfeited at the same moment, so nobody won.",
-    "Each of you got your own 10 energy back.",
+    "Nobody won.",
+    "You both got your 10 energy back.",
   ]);
 });
 
@@ -279,7 +273,7 @@ test("a forfeit that is not saved yet does not say the wagers were paid", () => 
   const unsaved = forfeit([{ playerId: BEA.playerId, reason: "missedPick" }], YOU, false);
   expect(draftForfeitWords(draft, unsaved)).toEqual([
     "Bea did not pick in time.",
-    "That is a forfeit, so you won.",
+    "You won.",
     "The server is settling the wagers now.",
   ]);
 });
@@ -318,26 +312,26 @@ const ended = (details: Partial<MatchResult>): MatchResult => ({
   ...details,
 });
 
-test("a match played to the end says who won and what happened to the wagers", () => {
+test("a match played to the end says what happened to the wagers, and leaves who won to its title", () => {
   expect(matchResultWords(match, ended({}))).toEqual([
-    "You won. Every one of Bea's creatures was defeated.",
-    "You took both wagers, 10 energy from each player. Like all energy, it is gone at your next daily reset.",
+    "You took both wagers: 10 energy each.",
   ]);
   expect(matchResultWords(match, ended({ winnerId: BEA.playerId, loserId: YOU, youWon: false }))).toEqual([
-    "Bea won. Every one of your creatures was defeated.",
-    "Bea took both wagers, 10 energy from each player.",
+    "Bea took both wagers: 10 energy each.",
   ]);
+  expect(matchResultWords({ ...match, wager: 0 }, ended({}))).toEqual([]);
+  expect(matchResultWords({ ...match, wager: 0 }, ended({ winnerId: null, loserId: null, youWon: null }))).toEqual(["Nobody won."]);
 });
 
 test("a forfeited match says who forfeited and how: gave up, timed out, or could not field a team", () => {
   const lost = (reason: MatchResult["forfeitedBy"][number]["reason"]) =>
     matchResultWords(match, ended({ how: "forfeited", winnerId: BEA.playerId, loserId: YOU, youWon: false, forfeitedBy: [{ playerId: YOU, reason }] }));
-  expect(lost("gaveUp")).toEqual(["You gave up.", "That is a forfeit, so Bea won.", "Bea took both wagers, 10 energy from each player."]);
+  expect(lost("gaveUp")).toEqual(["You gave up.", "Bea won.", "Bea took both wagers: 10 energy each."]);
   expect(lost("timedOut")[0]).toBe("You let 3 turns in a row run out of time.");
   expect(lost("cannotField")[0]).toBe("You could not field a full team when the match was to start.");
 
   const won = matchResultWords(match, ended({ how: "forfeited", forfeitedBy: [{ playerId: BEA.playerId, reason: "timedOut" }] }));
-  expect(won.slice(0, 2)).toEqual(["Bea let 3 turns in a row run out of time.", "That is a forfeit, so you won."]);
+  expect(won.slice(0, 2)).toEqual(["Bea let 3 turns in a row run out of time.", "You won."]);
 });
 
 test("the number of timed-out turns in a result is the server's", () => {
@@ -356,13 +350,9 @@ test("a match both players forfeited says nobody won and each got their own wage
   expect(matchResultWords(match, both)).toEqual([
     "You could not field a full team when the match was to start.",
     "Bea could not field a full team when the match was to start.",
-    "Both of you forfeited at the same moment, so nobody won.",
-    "Each of you got your own 10 energy back.",
+    "Nobody won.",
+    "You both got your 10 energy back.",
   ]);
-});
-
-test("after any match the player is told there is no EX, no capture, and full Health", () => {
-  expect(AFTER_MATCH).toBe("Every creature is back at full Health. A PvP match gives no EX and no capture.");
 });
 
 const mine = { player: { playerId: YOU, displayName: "Ada" }, yours: true };
@@ -419,4 +409,17 @@ test("a contest both players forfeited counts as the server says: a loss for eac
     `You and Bea both forfeited, so it counts as a loss for each: 3v3, wager 10 energy each. You did not pick in time in the draft. Bea did not pick in time in the draft. ${WHEN}`,
   );
   expect(contestWords(contest({ ...both, result: "none" }), mine)).toContain("You and Bea both forfeited, so it counts for neither: 3v3");
+});
+
+test("a contest that ended while the player was away says who won, who forfeited and how, and what happened to the wagers", () => {
+  expect(endedContestWords(contest())).toEqual(["You won.", "You took both wagers: 10 energy each."]);
+  const left = contest({ result: "loss", how: "draftForfeited", forfeitedBy: [{ playerId: YOU, reason: "left" }], wager: 0 });
+  expect(endedContestWords(left)).toEqual(["Bea won.", "You left the draft."]);
+  const both = contest({ result: "loss", how: "draftForfeited", forfeitedBy: [{ playerId: YOU, reason: "missedPick" }, { playerId: BEA.playerId, reason: "missedPick" }] });
+  expect(endedContestWords(both)).toEqual([
+    "Nobody won.",
+    "You did not pick in time in the draft.",
+    "Bea did not pick in time in the draft.",
+    "You both got your 10 energy back.",
+  ]);
 });

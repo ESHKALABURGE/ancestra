@@ -2,7 +2,7 @@
 
 **Owner:** Jason
 
-One JSON file per creature class containing its theme, stat bonus, five fixed body slots, skills, and EX versions (`D-20`–`D-26`, `D-49`). Design one class completely first as the pattern, then add remaining classes one pull request at a time.
+One JSON file per creature class containing its theme, stat bonus, four fixed body slots, skills, and EX versions (`D-20`–`D-26`, `D-49`). Design one class completely first as the pattern, then add remaining classes one pull request at a time.
 
 **The pattern is [`emberoth.json`](emberoth.json).** Copy its layout for the other five classes. `npm run validate:content` checks every file here against the shared shape in `packages/contracts/src/creatures.ts`.
 
@@ -11,7 +11,7 @@ One JSON file per creature class containing its theme, stat bonus, five fixed bo
 | Field | What it means |
 |---|---|
 | `bonus` | What the class bonus adds at each step, in percent: once at 3 matching parts, twice at 4, three times at 5 (`docs/design/creatures.md` section 3.2). The names are `attack`, `defense`, `speed`, `health`, `luck` (added to the chance of a lucky hit) and `teamHealing` (the share of its damage that Thalune heals). |
-| `part` | The body part. Each class has five skills for each of the five parts. |
+| `part` | The body part. `crown`, `arms`, `mantle` or `tail`. Each class has four skills for each part: two common, one uncommon and one rare. |
 | `tier` | 1 is common, 2 is uncommon, 3 is rare. |
 | `rare` | True when the skill is found only in particular regions (`D-28`). For now every tier 3 skill is marked. Card #136 makes the final choice. |
 | `cost` | How much mana the skill costs, from 0 to 10. The EX version costs the same. The content check asks for it on every skill. |
@@ -60,13 +60,13 @@ Damage over time may say `"kind": "burn"` or `"kind": "poison"`. A creature can 
 |---|---|
 | Strike, Sweep | The strength in the damage formula (#28), where an ordinary skill is 30. |
 | Flurry | The same, shared equally between its hits. |
-| Damage over time | The same, shared equally between its turns. |
+| Damage over time | The same, shared equally between its rounds. |
 | Heal, Shield | Points of Health given or soaked up. |
-| Recovery | Points of Health in total, shared equally between its turns. |
+| Recovery | Points of Health in total, shared equally between its rounds. |
 | Speed, Empower, Expose | Percent. 25 means 25% more, or 25% less for Speed down. |
 | Mana | Points of mana for each creature that gets it. |
 
-`turns` counts the turns of the creature that has the effect. When a creature puts an effect on itself, the turn it does so does not count.
+`turns` counts rounds (`docs/design/battle.md` 1.2), and the round an effect lands in counts. So a Shield, a Provoke, a change of Speed, an Empower or an Expose needs 2 to still be there in the next round. Damage over time and Recovery work once at the end of each of their rounds.
 
 ## Mana
 

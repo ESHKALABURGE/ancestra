@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { PatchNote, Release } from "../../../../packages/contracts/src/index.ts";
 import { Game, loadEveryPage } from "./Game";
-import { NEWS, newsFrom, releaseDate } from "./patchNotes";
+import { NEWS, newsFrom, releaseDate, SEASON_STARTS } from "./patchNotes";
 import { read } from "./pvpTestKit";
 import { WhatsNewOnce, WhatsNewSheet } from "./WhatsNew";
 
@@ -24,6 +24,14 @@ const RELEASED = { "/a/1.9.json": release("1.9", "Nine"), "/a/1.10.json": releas
 const NEXT = { "/a/next/repair.json": note("fixed", "A repair"), "/a/next/photo.json": note("new", "Photo proof") };
 const testSite = newsFrom(NEXT, RELEASED, true);
 const liveSite = newsFrom(NEXT, RELEASED, false);
+
+test("the season leaves out what was released before it, as soon as it has a release of its own", () => {
+  const old = { "/a/1.2.json": release("1.2", "Feed the egg") };
+  expect(newsFrom({}, old, false).releases.map(({ version }) => version)).toEqual(["1.2"]);
+  const season = newsFrom({}, { ...old, "/a/2.0.json": release("2.0", "Season 1"), "/a/2.0.1.json": release("2.0.1", "A repair") }, false);
+  expect(season.releases.map(({ version }) => version)).toEqual(["2.0.1", "2.0"]);
+  expect(season.marks).toEqual(["2.0.1"]);
+});
 
 /** What the server says. A query that is not here has not answered. */
 let server: Record<string, unknown> = {};
@@ -58,7 +66,8 @@ test("the live site shows only what is released, the newest large", () => {
   expect(liveSite.marks).toEqual(["1.10"]);
   // In these tests nothing says that this is the test site, so it counts as the live one.
   expect(NEWS.coming).toEqual([]);
-  expect(NEWS.releases.at(-1)?.version).toBe("1.0");
+  // The season has begun, so the real list ends with the version it opened with.
+  expect(NEWS.releases.at(-1)?.version).toBe(SEASON_STARTS);
 });
 
 test("it is a dialog with a name and a way out, and its pictures are not read aloud", () => {

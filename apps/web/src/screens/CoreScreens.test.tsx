@@ -52,6 +52,7 @@ const serverSays = (state: ServerState) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(question);
     if (name === "players:me") return state.me;
+    if (name === "faces:all") return null;
     if (name === "tasks:list") return state.tasks;
     if (name === "feed:latest") return state.feed;
     if (name === "objections:forMe") return state.objections ?? [];
@@ -89,6 +90,7 @@ const SAMPLE_ME: NonNullable<Me> = {
   displayName: "Jasper",
   day: "2026-12-27",
   energy: 60,
+  energyEndsToday: 0,
   resetsAt: Date.parse("2026-12-28T19:00:00Z"),
   totalLevel: 19,
 };
@@ -257,9 +259,9 @@ describe("Game shell & Sunlit Shrine Loading Screen", () => {
   test("the top bar counts down to the moment the server gave", () => {
     vi.useFakeTimers({ now: SAMPLE_ME.resetsAt - (4 * 60 + 5) * 60_000, toFake: ["Date"] });
     serverSays({ me: SAMPLE_ME, tasks: null, feed: [], unlocks: null });
-    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*4h 05m/);
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/New day in 4h 05m/);
     vi.setSystemTime(SAMPLE_ME.resetsAt);
-    expect(read(renderToStaticMarkup(<Game />))).toMatch(/Resets in\s*now/);
+    expect(read(renderToStaticMarkup(<Game />))).toMatch(/New day in now/);
     vi.useRealTimers();
   });
 

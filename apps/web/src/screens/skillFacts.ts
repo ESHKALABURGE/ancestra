@@ -29,7 +29,14 @@ const WHO: Record<CreatureSkill["target"], string> = {
   allAllies: "all friends",
   self: "itself",
 };
-const turns = (count: number) => `${count} ${count === 1 ? "turn" : "turns"}`;
+const rounds = (count: number) => `${count} ${count === 1 ? "round" : "rounds"}`;
+
+/**
+ * A skill's own words, when they say more than its numbers do: a condition, like "harder if it is burning", stands
+ * nowhere else. Anything else would say the same thing twice. Every season writes a condition with one of these words
+ * (docs/process/season-session.md, step 2).
+ */
+export const conditionIn = (description: string | undefined): string | undefined => (description && /\b(if|when|while|already|from hiding)\b/i.test(description) ? description : undefined);
 
 /** A card has room for this many. A skill says first what it is for, so what is left out is the least of it, and is in the words. */
 export const MOST_FACTS = 3;
@@ -103,33 +110,33 @@ function sentence(effect: SkillEffect, who: string, numbers: boolean, more: bool
     case "heal":
       return say(`Heals ${who}.`, `Heals ${who} for ${effect.strength}.`);
     case "recovery":
-      return say(`Heals ${who} over time.`, `Heals ${who} for ${effect.strength} over ${turns(effect.turns)}.`);
+      return say(`Heals ${who} over time.`, `Heals ${who} for ${effect.strength} over ${rounds(effect.turns)}.`);
     case "damageOverTime": {
       const verb = effect.kind === "burn" ? "Burns" : effect.kind === "poison" ? "Poisons" : "Hurts";
-      return say(`${verb} ${who}${effect.kind ? "" : " over time"}.`, `${verb} ${who} for ${effect.strength} over ${turns(effect.turns)}.`);
+      return say(`${verb} ${who}${effect.kind ? "" : " over time"}.`, `${verb} ${who} for ${effect.strength} over ${rounds(effect.turns)}.`);
     }
     case "shield":
-      return say(`Shields ${who}.`, `Shields ${who} from ${effect.strength} for ${turns(effect.turns)}.`);
+      return say(`Shields ${who}.`, `Shields ${who} from ${effect.strength} for ${rounds(effect.turns)}.`);
     case "stun":
       return say(`Stuns ${who}.`, `Stuns ${who} for 1 turn.`);
     case "provoke":
-      return say("Enemies must aim at it.", `Enemies must aim at it for ${turns(effect.turns)}.`);
+      return say("Enemies must aim at it.", `Enemies must aim at it for ${rounds(effect.turns)}.`);
     case "invisible":
-      return say(`Hides ${who}.`, `Hides ${who} for 1 turn.`);
+      return say(`Hides ${who}.`, `Hides ${who} until the end of the next round.`);
     case "cleanse":
       return `Takes bad effects off ${who}.`;
     case "speed": {
       const way = effect.direction === "up" ? "faster" : "slower";
-      return say(`Makes ${who} ${way}.`, `Makes ${who} ${effect.strength}% ${way} for ${turns(effect.turns)}.`);
+      return say(`Makes ${who} ${way}.`, `Makes ${who} ${effect.strength}% ${way} for ${rounds(effect.turns)}.`);
     }
     case "empowerExpose": {
       const self = who === "itself";
       if (effect.kind === "empower") {
-        return say(`Makes ${who} hit harder.`, `Makes ${who} hit ${effect.strength}% harder for ${turns(effect.turns)}.`);
+        return say(`Makes ${who} hit harder.`, `Makes ${who} hit ${effect.strength}% harder for ${rounds(effect.turns)}.`);
       }
       return say(
         `Makes ${who} take more damage.`,
-        `${many || !self ? `Makes ${who} take` : "Takes"} ${effect.strength}% more damage for ${turns(effect.turns)}.`,
+        `${many || !self ? `Makes ${who} take` : "Takes"} ${effect.strength}% more damage for ${rounds(effect.turns)}.`,
       );
     }
     case "mana":
@@ -157,5 +164,5 @@ function sentences({ target = "oneEnemy", effects }: SkillToSay, numbers: boolea
 
 /** For the card itself: "Hits 1 enemy. Shields itself." */
 export const shortWords = (skill: SkillToSay) => sentences(skill, false);
-/** With every number: "Hits 1 enemy for 15. Shields itself from 15 for 2 turns." */
+/** With every number: "Hits 1 enemy for 15. Shields itself from 15 for 2 rounds." */
 export const fullWords = (skill: SkillToSay) => sentences(skill, true);

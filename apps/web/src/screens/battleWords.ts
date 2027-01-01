@@ -48,7 +48,7 @@ export function creatureNames(creatures: readonly NamedCreature[]): Record<strin
 /** A number with at most two decimal places, for showing only: 10.349 is shown as 10.35 and 110 stays 110. */
 export const tidy = (amount: number) => Math.round(amount * 100) / 100;
 
-const turnsWord = (turns: number) => `${turns} ${turns === 1 ? "turn" : "turns"}`;
+const roundsWord = (rounds: number) => `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
 
 /** What each effect that can sit on a creature is called (battle.md 7.1). */
 export const EFFECT_NAMES: Record<EffectKind, string> = {
@@ -90,11 +90,11 @@ function effectWithSize(kind: EffectKind, size: number): string {
     case "shield":
       return `Shield ${tidy(size)}`;
     case "recovery":
-      return `Recovery ${tidy(size)} each turn`;
+      return `Recovery ${tidy(size)} each round`;
     case "damageOverTime":
     case "burn":
     case "poison":
-      return `${EFFECT_NAMES[kind]} ${tidy(size)} each turn`;
+      return `${EFFECT_NAMES[kind]} ${tidy(size)} each round`;
     case "speedUp":
     case "speedDown":
     case "empower":
@@ -112,11 +112,11 @@ function effectWithSize(kind: EffectKind, size: number): string {
   }
 }
 
-/** One effect that is on a creature right now, such as "Shield 20, 2 turns left", "Stunned" or "Speed down 20%, 1 turn left". */
+/** One effect that is on a creature right now, such as "Shield 20, 2 rounds left", "Stunned" or "Speed down 20%, 1 round left". */
 export function effectOnCreature(effect: { kind: EffectKind; size: number; turnsLeft: number | null }): string {
   if (effect.kind === "stun") return "Stunned";
   const words = effectWithSize(effect.kind, effect.size);
-  return effect.turnsLeft === null ? words : `${words}, ${turnsWord(effect.turnsLeft)} left`;
+  return effect.turnsLeft === null ? words : `${words}, ${roundsWord(effect.turnsLeft)} left`;
 }
 
 /** Everything on a creature as one line. */
@@ -244,9 +244,9 @@ function afterDamage(target: string, hit: { amount: number; absorbed?: number; h
   return `${shield} ${hit.defeated ? `${target} is defeated.` : `It has ${tidy(hit.healthLeft)} Health left.`}`;
 }
 
-/** An effect that has just landed or been renewed, with how long it lasts: "Shield 20 for 3 turns". */
+/** An effect that has just landed or been renewed, with how long it lasts: "Shield 20 for 3 rounds". */
 const landed = (kind: EffectKind, size: number, turns: number | null) =>
-  turns === null ? effectWithSize(kind, size) : `${effectWithSize(kind, size)} for ${turnsWord(turns)}`;
+  turns === null ? effectWithSize(kind, size) : `${effectWithSize(kind, size)} for ${roundsWord(turns)}`;
 
 /**
  * One thing that happened in a fight, as a sentence a player can read. Every kind of event the battle rules
@@ -295,6 +295,8 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
       return `${names.creature(event.byId)}'s own effect went off: ${builtInName(event.effectId)}.`;
     case "turnLost":
       return `${names.creature(event.creatureId)} is stunned and lost its turn.`;
+    case "roundEnded":
+      return `Round ${event.round} ends.`;
     case "suddenDeathDamage": {
       const target = names.creature(event.targetId);
       return `Sudden death: ${target} took ${tidy(event.amount)} damage.${afterDamage(target, event)}`;
@@ -321,10 +323,10 @@ export function eventSentence(event: BattleEvent, names: BattleNames): string {
 /** How a fight ended, in plain words. The server says how it ended and why; this only words it. */
 export function resultWords(result: EncounterResult | null, endedBy: "played" | "reset" | null): string {
   if (result === "win") return "You won.";
-  if (result === "fled") return "You ran away. You stay where you are.";
+  if (result === "fled") return "You ran away.";
   if (result === "loss") {
     return endedBy === "reset"
-      ? "This fight was still going at your daily reset, so it ended as a loss. You woke up at an entrance of this map."
+      ? "It was still open when your day ended, so it counts as a loss. You woke up at an entrance."
       : "You lost, and woke up at an entrance of this map.";
   }
   return "The fight is over.";
@@ -340,26 +342,29 @@ export interface RunAwayToSay {
 export const runAwayWords = ({ offered, energy }: RunAwayToSay): string =>
   offered
     ? `Running away costs ${tidy(energy)} energy.`
-    : `You cannot run away: it costs ${tidy(energy)} energy, and you do not have enough. You can still fight on.`;
+    : `Running away costs ${tidy(energy)} energy. You do not have that much.`;
 
 /** What entering a boss fight costs, as the server reports it. */
 export interface EntryCostToSay {
   energy: number;
   canPay: boolean;
-  /** When the player's next day starts, if they have had today's fight with a boss they have beaten. */
+  /** When the player's next day starts, if they have had today's fight with this boss. */
   opensAgainAt?: string;
+  /** Why it is not open to this player yet, with the total level it needs. */
+  lockedReason?: string;
 }
 
 /**
  * What a boss fight costs to enter, said before the player presses Fight (docs/design/battle.md section 3.3).
  * The cost, and whether the player can pay it or must wait, are the server's: nothing is worked out here.
  */
-export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
+export function entryCostWords({ energy, canPay, opensAgainAt, lockedReason }: EntryCostToSay): string {
+  if (lockedReason !== undefined) return lockedReason;
   if (opensAgainAt !== undefined) {
-    return `You fought this boss today. You can again from ${opensAgainAt}.`;
+    return `Again from ${opensAgainAt}.`;
   }
   const cost = `It costs ${tidy(energy)} energy`;
-  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much yet.`;
+  return canPay ? `${cost}, win or lose.` : `${cost}. You do not have that much.`;
 }
 
 /** What marks the boss among the wild creatures of a boss fight. */

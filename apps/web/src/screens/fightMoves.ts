@@ -1,7 +1,7 @@
 // What each creature on the stage does with its body, worked out from the move that is being played (docs/design/art-rig.md §4).
 // It looks at the part and the kind of effect of a skill, never at its name, so a new skill needs nothing here.
 import type { Act, BattleEffectType, MoveKind, Stance } from "../ui-kit";
-import type { CreaturePartSlot } from "../ui-kit/creatureRegistry";
+import type { BodyPartSlot } from "../ui-kit/creatureRegistry";
 import type { Ticks } from "./fightPlayback";
 
 /** What is needed to know of the move that is on the stage. Both kinds of fight have it. */
@@ -9,7 +9,7 @@ export interface PlayedMove {
   key: number;
   attackerId: string;
   targetIds: readonly string[];
-  partSlot?: CreaturePartSlot | null;
+  partSlot?: BodyPartSlot | null;
   effectType: BattleEffectType;
   effectKind?: string;
   shake: "none" | "light" | "medium" | "heavy";

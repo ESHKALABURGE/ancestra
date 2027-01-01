@@ -23,6 +23,8 @@ export const eggSchema = z.object({
   hatchesAt: z.number(),
   /** The creatures that were fed to it (1.6). Left out when there were none. */
   fedIds: z.array(z.string()).optional(),
+  /** The echo that gave it its chance of an ultra skill (1.8). Both parents are then the player's own creature. Left out for two creatures. */
+  echoId: z.string().optional(),
   /** A rare skill its owner may take in the place of the one on this part, or pass, when they collect it (1.6). */
   offer: z.object({ part: bodyPart, skillId: z.string() }).optional(),
 });

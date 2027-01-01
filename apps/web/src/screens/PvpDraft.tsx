@@ -5,7 +5,7 @@ import { Button } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ConfirmButton } from "./ConfirmButton";
 import { PART_NAMES } from "./CreatureDetails";
-import { shortName } from "./CreatureLook";
+import { shortName, StatRow } from "./CreatureLook";
 import { creatureName } from "./creatureName";
 import { FighterFace, fightCardOf } from "./FightStage";
 import { draftPartWords, isHiddenCard } from "./matchWords";
@@ -22,7 +22,6 @@ import {
   pickOrderWords,
   picksMadeWords,
   pickTimeWords,
-  sureWords,
   theyHaveLockedIn,
   versus,
   whosePickWords,
@@ -31,7 +30,7 @@ import {
 } from "./pvpWords";
 import { MiniCard } from "./MiniCard";
 import { MISSING_SKILL } from "./skillCardOf";
-import { costWords } from "./skillFacts";
+import { conditionIn, costWords } from "./skillFacts";
 import { useDraftCheck } from "./useDraftCheck";
 import { useSending } from "./useSending";
 import { useSettled } from "./useSettled";
@@ -77,7 +76,7 @@ function smallCard(creature: DraftCreature, part: DraftCreature["parts"][number]
   return { card: <MiniCard art={look.artUrl ?? null} name={name} facts={facts} cost={part.skill.cost} level={level} ex={part.ex} target={part.skill.target} />, name, words: full, cost: part.skill.cost, own };
 }
 
-/** A creature to press. What its five skills are is read out right after it. */
+/** A creature to press. What its four skills are is read out right after it. */
 function CreatureTile({ creature, chosen, locked, onPress }: { creature: DraftCreature; chosen: boolean; locked?: boolean; onPress: () => void }) {
   return (
     <>
@@ -94,7 +93,7 @@ function CreatureTile({ creature, chosen, locked, onPress }: { creature: DraftCr
   );
 }
 
-/** One creature to read: its five skills as cards, the words of one of them, and what can be done with it. */
+/** One creature to read: its four skills as cards, the words of one of them, and what can be done with it. */
 function Reader({ shown: { creature, reason }, children }: { shown: Shown; children?: ReactNode }) {
   const [read, setRead] = useState(0);
   const cards = creature.parts.map((part) => smallCard(creature, part));
@@ -108,6 +107,7 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
           {creature.name && creature.className && <small>{creature.className}</small>}
         </h3>
       </div>
+      {creature.stats && <StatRow stats={creature.stats} />}
       <div className="anc-pv-reader__cards">
         {cards.map(({ card: small, name }, index) => (
           <button key={index} type="button" className={cx("anc-minibtn", index === read && "anc-minibtn--on")} aria-label={`Read ${name}`} aria-pressed={index === read} onClick={() => setRead(index)}>
@@ -118,7 +118,7 @@ function Reader({ shown: { creature, reason }, children }: { shown: Shown; child
       {card && (
         <p className="anc-pv-reader__words" aria-live="polite">
           <b>{card.name}</b> {card.words} {card.cost !== undefined && <span className="anc-sr-only">{costWords(card.cost)} </span>}
-          {card.own && <span className="anc-quiet">{card.own}</span>}
+          {conditionIn(card.own) && <span className="anc-if">{card.own}</span>}
         </p>
       )}
       <div className="anc-pv-reader__do">{reason ? <p>{reason}</p> : children}</div>
@@ -136,6 +136,7 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
   const leave = useMutation(api.draft.leave);
   const { message, sending, send } = useSending();
   const [pressed, setPressed] = useState<string | null>(null);
+  const [pool, setPool] = useState<"yours" | "theirs" | null>(null);
 
   // A second pick can follow at once, and this same button then picks somebody else.
   const settled = useSettled(view.state === "going" ? view.picksMade[view.youAre] : null);
@@ -149,7 +150,7 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
       <ConfirmButton
         variant="danger"
         label="Leave the draft"
-        question={`${sureWords("Leaving the draft")} ${forfeitWarning("Leaving the draft", view.wager, name)}`}
+        question={`Are you sure? ${forfeitWarning("Leaving the draft", view.wager, name)}`}
         yes="Yes, leave the draft"
         disabled={sending}
         onConfirm={() => send(() => leave())}
@@ -200,8 +201,12 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
 
   const going = view.state === "going";
   const hiding = view.secret && going;
+  const yourPool: readonly Shown[] = going ? [...view.canPick.map((creature) => ({ creature })), ...view.locked.map((creature) => ({ creature, reason: creature.reason }))] : [];
+  const theirPool: readonly Shown[] = view.theirPool.map((creature) => ({ creature }));
+  // Theirs by itself once there is nothing of yours left to choose from.
+  const showsTheirs = theirPool.length > 0 && (pool ?? (yourPool.length > 0 ? "yours" : "theirs")) === "theirs";
   const everyone: readonly Shown[] = [
-    ...(going ? [...view.canPick.map((creature) => ({ creature })), ...view.locked.map((creature) => ({ creature, reason: creature.reason }))] : []),
+    ...(showsTheirs ? [...theirPool, ...yourPool] : [...yourPool, ...theirPool]),
     ...view.yourPicks.map((creature) => ({ creature })),
     ...view.theirPicks.map((creature) => ({ creature })),
   ];
@@ -254,7 +259,6 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
             {theirs}
           </div>
         )}
-        <p className="anc-pv-small">The match was not played. It still counts on both records.</p>
         {onLeave && (
           <div className="anc-pv-answers anc-pv-answers--one">
             <Button variant="primary" onClick={onLeave}>
@@ -294,12 +298,30 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
         {theirs}
       </div>
       {going && (
-        <section className="anc-pv-pool" aria-label="Your creatures that can be picked">
-          <h3 className="anc-sr-only">Your creatures that can be picked</h3>
-          {view.canPick.length === 0 && (
+        <section className="anc-pv-pool" aria-label={showsTheirs ? `What ${name} can still pick` : "Your creatures that can be picked"}>
+          <h3 className="anc-sr-only">{showsTheirs ? `What ${name} can still pick` : "Your creatures that can be picked"}</h3>
+          {theirPool.length > 0 && (
+            <div className="anc-tabs anc-pv-whose">
+              {(["yours", "theirs"] as const).map((whose) => (
+                <button
+                  key={whose}
+                  type="button"
+                  aria-pressed={showsTheirs === (whose === "theirs")}
+                  onClick={() => {
+                    setPool(whose);
+                    setPressed(null);
+                  }}
+                >
+                  {whose === "yours" ? "You" : name}
+                </button>
+              ))}
+            </div>
+          )}
+          {showsTheirs && <ul>{view.theirPool.map((creature) => tile(creature))}</ul>}
+          {!showsTheirs && view.canPick.length === 0 && (
             <p className="anc-pv-small">{view.picksMade[view.youAre] >= view.size ? "Your team is full." : "You have no creature left that can be picked."}</p>
           )}
-          {view.canPick.length + view.locked.length > 0 && (
+          {!showsTheirs && view.canPick.length + view.locked.length > 0 && (
             <ul>
               {view.canPick.map((creature) => tile(creature))}
               {view.locked.map((creature) => tile(creature, true))}
@@ -318,17 +340,15 @@ export function PvpDraft({ view, now, onLeave, backTo = "Back to the lobby" }: {
       )}
       {going && (
         <div className="anc-pv-foot">
-          <details className="anc-pv-more">
-            <summary>How it works</summary>
-            <ul>
-              <li>{coinFlipWords(view)}</li>
-              <li>{pickOrderWords(view)}</li>
-              <li>{picksMadeWords(view)}</li>
-              {view.pickBy !== null && <li>{pickTimeWords(view.pickBy, view.pickSeconds, now)}</li>}
-              <li>{terms}</li>
-              <li>{forfeitWarning("Leaving the draft", view.wager, name)}</li>
-            </ul>
-          </details>
+          {/* The page shows all of this. The rules are in How to play. */}
+          <ul className="anc-sr-only">
+            <li>{coinFlipWords(view)}</li>
+            <li>{pickOrderWords(view)}</li>
+            <li>{picksMadeWords(view)}</li>
+            {view.pickBy !== null && <li>{pickTimeWords(view.pickBy, view.pickSeconds, now)}</li>}
+            <li>{terms}</li>
+            <li>{forfeitWarning("Leaving the draft", view.wager, name)}</li>
+          </ul>
           {leaveChoice}
         </div>
       )}
