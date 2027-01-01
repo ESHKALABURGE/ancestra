@@ -290,8 +290,8 @@ function Played({ view, now, sending, send }: Sending & { view: Tournament; now:
   const challengeable = useQuery(api.challenges.challengeable);
   const waiting = stageWords(view);
   const noGroupStage = view.fixtures.every((fixture) => fixture.stage !== "group");
-  // Before the first match is over everybody is level, which says nothing.
-  const ties = view.standings.some((row) => row.played > 0) ? tieWords(view.standings, view.groupStageComplete, view.fixtures) : [];
+  // Until the group stage is over a tie says nothing: the next match can still change it.
+  const ties = view.groupStageComplete ? tieWords(view.standings, true, view.fixtures) : [];
   const note = noGroupStage ? NO_GROUP_STAGE : view.state === "finished" ? FINAL_ORDER : GROUP_NUMBERS;
   return (
     <div className="anc-pv-played">

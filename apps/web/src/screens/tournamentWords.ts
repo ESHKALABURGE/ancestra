@@ -151,13 +151,6 @@ export const NO_GROUP_STAGE = "With two players there is no group stage, only th
 export const GROUP_NUMBERS = "The numbers count group matches that are over. The final is not in them.";
 export const FINAL_ORDER = "The final decided first and second place. Every number is from the group stage.";
 
-/** The coin's numbers, short enough to read unless that would make two of them look the same. */
-function coinNumbers(rows: readonly StandingRow[]): string {
-  const short = rows.map((row) => (row.coinFlip ?? 0).toFixed(4));
-  const shown = new Set(short).size === rows.length ? short : rows.map((row) => String(row.coinFlip));
-  return rows.map((row, index) => `${row.displayName} ${shown[index]}`).join(", ");
-}
-
 /** The rows that share a value, together, in the order the server sent them. */
 function together(rows: readonly StandingRow[], shared: (row: StandingRow) => string | number): StandingRow[][] {
   const groups = new Map<string | number, StandingRow[]>();
@@ -188,7 +181,7 @@ export function tieWords(standings: readonly StandingRow[], over: boolean, fixtu
       said.push(`Knockout difference ${whom}, the higher first: ${differences}.`);
     }
     for (const rows of together(by("coinFlip"), (row) => row.knockoutDifference)) {
-      said.push(`${namesWords(rows)} also had the same knockout difference, so the server flipped a coin, the higher number first: ${coinNumbers(rows)}.`);
+      said.push(`${namesWords(rows)} also had the same knockout difference, so a coin put ${rows[0]!.displayName} first.`);
     }
     for (const rows of together(by("stillTied"), (row) => row.position)) {
       said.push(`${namesWords(rows)} are still level. ${over ? "The server flips a coin to settle it." : "If the group stage ends that way, the server flips a coin."}`);

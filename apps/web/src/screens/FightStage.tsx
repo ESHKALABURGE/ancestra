@@ -39,7 +39,7 @@ import { PART_NAMES } from "./CreatureDetails";
 import { descriptionPhrase, skillPhrase } from "./effectPhrase";
 import { Over } from "./Over";
 import { Aim, ManaCost, MiniCard, SkillFacts } from "./MiniCard";
-import { costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
+import { conditionIn, costWords, fullWords, shortWords, skillFacts } from "./skillFacts";
 
 type Battle = Exclude<NonNullable<FunctionReturnType<typeof api.battles.view>>, { status: "notStarted" }>;
 type BattleCreature = Battle["creatures"][number];
@@ -117,7 +117,7 @@ function CardFaces({ card, fresh }: { card: FightCard; fresh?: ReadonlySet<numbe
         <b>{card.name}</b>
         <span>{card.full}</span>
         <Causes causes={card.causes} />
-        {card.own && <span className="anc-quiet">{card.own}</span>}
+        {conditionIn(card.own) && <span className="anc-if">{card.own}</span>}
       </span>
     </>
   );
@@ -618,7 +618,7 @@ export function Hand({
           <h2>{reading.card.name}</h2>{" "}
           <p>
             <span>
-              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{reading.card.own}</span>
+              {reading.card.full} <Causes causes={reading.card.causes} /> <span className="anc-b-say__own">{conditionIn(reading.card.own)}</span>
             </span>{" "}
             <strong>{NEXT[reading.choice.skill.target]}</strong>
           </p>
