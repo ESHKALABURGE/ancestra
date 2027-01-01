@@ -1,10 +1,9 @@
 import { useAction as useServerAction, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { LIFE_SKILL_IDS, type LifeSkillId } from "../../../../packages/contracts/src/index.ts";
-import { Button, Chevron, Loading, PixelIcon, picture } from "../ui-kit";
+import { Chevron, PixelIcon, picture } from "../ui-kit";
 import { cx } from "../ui-kit/cx";
 import { ClassFigure } from "./ClassFigure";
 import { CorePixelIcon } from "./coreScreenStyles";
@@ -13,7 +12,7 @@ import { Egg } from "./moments/MomentShapes";
 import { PlayerFace } from "./PlayerFace";
 import { skillName } from "./skillNames";
 import { SkillPicture } from "./SkillPicture";
-import { useSending } from "./useSending";
+import { NotHereYet, useAskedOnce } from "./useAskedOnce";
 import { PLAYER_SPRITE_SRC } from "./worldScreenStyles";
 
 export type FamilyRecord = NonNullable<FunctionReturnType<typeof api.familyRecords.all>>[number];
@@ -113,7 +112,7 @@ export interface FamilyRecordsViewProps {
   records: readonly FamilyRecord[];
   /** The players in the order the Feed shows them, for the colour of their faces. */
   people: readonly { id: string }[];
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 /** Who holds which record. It says nothing about anybody who holds none, except your own number to yourself. */
@@ -128,9 +127,11 @@ export function FamilyRecordsView({ records, people, onBack }: FamilyRecordsView
   return (
     <div className="anc-pn anc-recs">
       <FamilyRecordsStyles />
-      <button type="button" className="anc-round anc-recs__back" aria-label="Back" onClick={onBack}>
-        <Chevron to="left" />
-      </button>
+      {onBack && (
+        <button type="button" className="anc-round anc-recs__back" aria-label="Back" onClick={onBack}>
+          <Chevron to="left" />
+        </button>
+      )}
       <h2 className="anc-orn">Real life</h2>
       <ul className="anc-recs__plates anc-recs__plates--three">{plates(REAL_LIFE)}</ul>
       <ul className="anc-recs__skills">
@@ -160,32 +161,11 @@ export function FamilyRecordsView({ records, people, onBack }: FamilyRecordsView
   );
 }
 
-/** The last answer and whose it is, shown at once when the page is opened again while a new one is on its way. */
-let lastSeen: { by: string; records: readonly FamilyRecord[] } | null = null;
-
-/** The family records. They are asked for once when the page opens, not followed live: that would count again at every log. */
-export function FamilyRecords({ onBack }: { onBack: () => void }) {
+/** The family records, as a page of their own or as a tab of another page (without `onBack`). */
+export function FamilyRecords({ onBack }: { onBack?: () => void }) {
   const ask = useServerAction(api.familyRecords.all);
   const people = useQuery(api.feed.people);
-  const { message, sending, send } = useSending();
-  const [records, setRecords] = useState<readonly FamilyRecord[] | null>(null);
-  const load = () =>
-    send(async () => {
-      const found = await ask({});
-      if (!found) throw new ConvexError("Please sign in again.");
-      setRecords(found);
-    });
-  // Once, when the page opens.
-  useEffect(load, []);
-  const me = people?.[0]?.id;
-  if (records && me) lastSeen = { by: me, records };
-  const shown = records ?? (lastSeen?.by === me ? lastSeen?.records : null);
+  const { shown, ...asked } = useAskedOnce<readonly FamilyRecord[]>("records", people?.[0]?.id, () => ask({}));
   if (shown && people) return <FamilyRecordsView records={shown} people={people} onBack={onBack} />;
-  if (sending || !message) return <Loading />;
-  return (
-    <div className="anc-pn anc-note">
-      <p>{message}</p>
-      <Button onClick={load}>Try again</Button>
-    </div>
-  );
+  return <NotHereYet {...asked} />;
 }
