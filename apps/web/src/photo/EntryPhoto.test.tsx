@@ -41,6 +41,15 @@ test("a photo that is left alone keeps its own place, so replacing it never touc
   expect(photosOf({})).toEqual([]);
 });
 
+test("a photo that says when it was taken shows it small, and one that does not shows nothing", () => {
+  const added = new Date(2026, 11, 28, 20).getTime();
+  const taken = new Date(2026, 11, 28, 6, 42).getTime();
+  expect(read(page({ photoAddedAt: added, photoTakenAt: taken }))).toMatch(/Taken 0?6:42/);
+  expect(page({ photoAddedAt: added })).not.toContain("Taken");
+  const both = photosOf({ photoAddedAt: added, secondPhotoAddedAt: added, secondPhotoTakenAt: taken });
+  expect(both).toEqual([{ place: 1, addedAt: added }, { place: 2, addedAt: added, takenAt: taken }]);
+});
+
 test("one of two that fails takes nothing away from the other, and it is said calmly", async () => {
   const save = (bad: string[]) => async (item: string) => {
     if (bad.includes(item)) throw new Error(`no ${item}`);

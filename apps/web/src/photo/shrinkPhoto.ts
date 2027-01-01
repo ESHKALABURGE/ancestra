@@ -1,8 +1,10 @@
 import { ConvexError } from "convex/values";
 import { PHOTO_LONGEST_SIDE, PHOTO_MAX_BYTES } from "../../../../packages/game-rules/src/photo.ts";
+import { withoutNotes } from "./takenAt";
 
 // Makes a photo small before it leaves the phone. It is drawn again and saved as a new JPEG, so only what can be seen
-// in it is sent: where and when it was taken, which a camera writes into the file, stays behind.
+// in it is sent. What a camera writes into the file, such as where it was taken, stays behind. Only the time is sent, on
+// its own (takenAt.ts).
 
 /** How good the JPEG is, best first. */
 const QUALITIES = [0.8, 0.65, 0.5];
@@ -81,5 +83,5 @@ async function openInBrowser(file: Blob): Promise<OpenPhoto> {
 
 /** A photo as it is sent to the server: a new JPEG of at most PHOTO_MAX_BYTES. */
 export async function shrinkPhoto(file: Blob): Promise<ArrayBuffer> {
-  return (await smallEnough(await openInBrowser(file))).arrayBuffer();
+  return withoutNotes(new Uint8Array(await (await smallEnough(await openInBrowser(file))).arrayBuffer())).buffer;
 }

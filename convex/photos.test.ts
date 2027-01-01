@@ -124,6 +124,39 @@ test("the second photo has the same rules as the first, and there is no place fo
   expect(await files(t)).toBe(0);
 });
 
+test("when each photo was taken is in the feed, and goes with the photo", async () => {
+  const { tala, luis, entryId } = await withEntry();
+  const now = Date.now();
+  const times = async () => {
+    const [entry] = (await luis.query(api.feed.latest, {}))!;
+    return [entry.photoTakenAt, entry.secondPhotoTakenAt];
+  };
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(1), takenAt: now - 5000 });
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(2), place: 2, takenAt: now - DAY });
+  expect(await times()).toEqual([now - 5000, now - DAY]);
+  // Another photo in the same place does not take over the time of the one before.
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(3) });
+  await tala.mutation(api.photos.remove, { entryId, place: 2 });
+  expect(await times()).toEqual([undefined, undefined]);
+});
+
+test("a time that cannot be true is left out, the photo stays, and no time ever changes what the entry gave", async () => {
+  const { t, tala, entryId } = await withEntry();
+  const saved = () => t.run(async (ctx) => (await ctx.db.get(entryId))!);
+  const { photo: none, ...before } = await saved();
+  expect(none).toBeUndefined();
+  const now = Date.now();
+  for (const takenAt of [NaN, Infinity, -Infinity, -1, 0, 1e300, now + 0.5, now + 3 * DAY, Date.UTC(1999, 0, 1)]) {
+    await tala.mutation(api.photos.add, { entryId, photo: jpeg(1), takenAt });
+    const { photo, ...after } = await saved();
+    expect(photo, String(takenAt)).toEqual({ storageId: expect.any(String), addedAt: expect.any(Number) });
+    expect(after).toEqual(before);
+  }
+  await tala.mutation(api.photos.add, { entryId, photo: jpeg(1), takenAt: now });
+  const { photo, ...after } = await saved();
+  expect([photo?.takenAt, after]).toEqual([now, before]);
+});
+
 test("two photos of one entry are each deleted after their own last day", async () => {
   vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00+08:00"), toFake: ["Date"] });
   const { t, tala, entryId } = await withEntry();

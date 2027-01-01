@@ -95,7 +95,8 @@ const PUBLIC_FUNCTIONS: Record<string, string[]> = {
   "objections.reply": ["objectionId", "text"],
   "objections.withdraw": ["objectionId"],
   // Only on an entry of your own, only a small JPEG, and never more than two (convex/photos.test.ts).
-  "photos.add": ["entryId", "photo", "place"],
+  // `takenAt` can be made up. It is only shown under the photo, and nothing is worked out with it.
+  "photos.add": ["entryId", "photo", "place", "takenAt"],
   "photos.open": ["entryId", "place"],
   "photos.remove": ["entryId", "place"],
   "players.create": ["classId", "displayName", "inviteCode", "resetTime", "timeZone"],
