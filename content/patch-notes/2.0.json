@@ -1,0 +1,122 @@
+{
+  "version": "2.0",
+  "date": "2027-01-01",
+  "title": "Season 1",
+  "notes": [
+    {
+      "kind": "new",
+      "title": "A world nobody knows",
+      "text": "Everyone starts fresh. Every skill, map, wild creature and boss is new, and nobody has seen them."
+    },
+    {
+      "kind": "new",
+      "title": "Every map has its own creatures",
+      "text": "Two classes live on each map, with skills of their own. The world map shows which.",
+      "picture": "/assets/world/region-cinderback.png"
+    },
+    {
+      "kind": "new",
+      "title": "Fights run in rounds",
+      "text": "Everyone acts, then the round ends. Burns, healing and effects all count down at that moment.",
+      "picture": "/assets/battle/bg-wakeshore.png"
+    },
+    {
+      "kind": "new",
+      "title": "Four parts, four skills",
+      "text": "Creatures have a crown, arms, mantle and tail. Every skill matters more.",
+      "picture": "/assets/skill-cards/gravorn/pebble-knuckles.png"
+    },
+    {
+      "kind": "new",
+      "title": "Tap your glasses of water",
+      "text": "Tap a glass on the Tasks screen each time you drink one. The 8th logs itself. Same on phone and laptop.",
+      "picture": "/assets/skill-cards/thalune/dew-veil.png"
+    },
+    {
+      "kind": "new",
+      "title": "Gold parts",
+      "text": "A creature has up to 2 rare parts. In breeding you choose which parts can hatch rare.",
+      "picture": "/assets/skill-cards/emberoth/ember-lash.png"
+    },
+    {
+      "kind": "new",
+      "title": "Put your face on it",
+      "text": "Press the round letter on your Profile and choose a photo. It shows wherever your name does."
+    },
+    {
+      "kind": "new",
+      "title": "See how far everyone is",
+      "text": "A Progress page for you and for the family: XP by week, levels side by side, and everyone's skill tree.",
+      "picture": "skill/running"
+    },
+    {
+      "kind": "new",
+      "title": "The boss can wake up",
+      "text": "Beat it once more, deeper in the world, and breed for a skill nobody has seen. Opens at total level 65.",
+      "picture": "/assets/world/region-underglow.png"
+    },
+    {
+      "kind": "new",
+      "title": "When it was taken",
+      "text": "Open a photo in the Feed and see when it was taken. The place is never read or sent."
+    },
+    {
+      "kind": "better",
+      "title": "New paintings",
+      "text": "Your real-life skills are painted anew, and water and wind creatures now have their own colours."
+    },
+    {
+      "kind": "better",
+      "title": "Energy lasts two days",
+      "text": "What you earn today is still there tomorrow. The top of the screen shows what expires and when."
+    },
+    {
+      "kind": "better",
+      "title": "Hills and intervals sooner",
+      "text": "Hill runs and intervals open at Running level 10 instead of 25."
+    },
+    {
+      "kind": "better",
+      "title": "Less to read, more to see",
+      "text": "Pages say less. How to play now holds the rules, and has a page on how to read a card.",
+      "picture": "/assets/skill-cards/common/plain-attack.png"
+    },
+    {
+      "kind": "better",
+      "title": "A bigger map on your phone",
+      "text": "The map fills the screen and follows you.",
+      "picture": "/assets/tiles/region-1/wild.png"
+    },
+    {
+      "kind": "better",
+      "title": "Calmer fights",
+      "text": "Four cards with more art, small Attack and Rest buttons, and bigger creatures that stand in neat lines.",
+      "picture": "/assets/battle/bg-cinderback.png"
+    },
+    {
+      "kind": "better",
+      "title": "Know who you are up against",
+      "text": "In a PvP draft you see every creature the other player can pick, with its stats and skills."
+    },
+    {
+      "kind": "better",
+      "title": "Stay signed in",
+      "text": "Visit at least once in 90 days and you stay signed in, for up to 180 days."
+    },
+    {
+      "kind": "balance",
+      "title": "Sudden death after round 10",
+      "text": "From round 11 everyone loses Health when a round ends: 5%, then 10%, then 15%. No endless fights."
+    },
+    {
+      "kind": "fixed",
+      "title": "Music stays in the game",
+      "text": "Leave the game or lock your phone, and the sound stops. Come back, and it goes on."
+    },
+    {
+      "kind": "fixed",
+      "title": "Old battles stay in the past",
+      "text": "The end of a fight or a match is told once, and not again when you sign in somewhere else."
+    }
+  ]
+}
