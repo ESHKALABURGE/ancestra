@@ -1,4 +1,4 @@
 /** Names of skills this long are written a little smaller on a card, so that they fit on it whole (creatureLook.ts). */
-const LONG = 18;
+const LONG = 15;
 
 export const isLongName = (name: string): boolean => name.length >= LONG;

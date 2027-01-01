@@ -191,16 +191,16 @@ test("a choice the player cannot pay for cannot be pressed and says why, and the
   const text = resultWords();
   expect(text).toContain(
     "Try to capture Wild Cedar 1. 3 boosts: Strong, 40 energy You do not have enough energy: it costs 40 and you have 20. " +
-      "Wild Cedar 2 Your chance A try costs 5 energy: nothing new. Try to capture Wild Cedar 2. No boost: Slim, 5 energy",
+      "Wild Cedar 2 Your chance A try costs 5 energy. Its skills: nothing new. Try to capture Wild Cedar 2. No boost: Slim, 5 energy",
   );
   expect(text.match(/You do not have enough energy/g)).toHaveLength(2);
 });
 
-test("the price of a try says why in a few marks, and a player who cannot pay any is told so and can leave", () => {
+test("the price of a try has what the creature brings next to it, in a few marks, and a player who cannot pay any is told so and can leave", () => {
   const dear = { ...toTry("wild-1", "Cedar", ["Slim", "Fair", "Good", "Good"], 0), price: { energy: 35, newSkills: 3, unknownSkills: 2, rareSkills: 2 } };
   serverSays({ capture: capture([dear]), me: me(-5) });
   const text = resultWords();
-  expect(text).toContain("Your chance A try costs 35 energy: 3 new, 2 unknown, 2 rare.");
+  expect(text).toContain("Your chance A try costs 35 energy. Its skills: 3 new, 2 unknown, 2 rare.");
   expect([...page().matchAll(/<i aria-hidden="true">([^<]+)<\/i>/g)].map(([, mark]) => mark)).toEqual(["3 new", "2 ?", "2 rare"]);
   expect(text).toContain("Not enough energy.");
   expect(buttonsIn(page()).filter(({ disabled }) => !disabled)).toEqual([LEAVE]);
@@ -227,7 +227,7 @@ test("a creature that was caught says so, what went on it, and that it is now wi
     me: me(5),
   });
   const text = resultWords();
-  expect(text).toContain("Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Your chance A try costs 5 energy: nothing new. Try to capture");
+  expect(text).toContain("Wild Cedar 1 Caught It is with your creatures now. Wild Cedar 2 Your chance A try costs 5 energy. Its skills: nothing new. Try to capture");
   // The one that was tried has no choices left; the other still has all of its own.
   expect(buttonsIn(page()).map((button) => button.label)).toEqual([
     "Try to capture Wild Cedar 2. No boost: Slim, 5 energy",

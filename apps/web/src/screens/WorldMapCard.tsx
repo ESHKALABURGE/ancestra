@@ -7,6 +7,8 @@ import { sameCell } from "../../../../packages/game-rules/src/worldMap.ts";
 import { Card, ClassEmblemIcon, isCreatureClassId, Loading, PixelIcon, picture } from "../ui-kit";
 import { Chevron } from "../ui-kit/Chevron";
 import { TerrainTileSwatch, TravelerFallbackSvg } from "./Grid";
+import { LivesHere } from "./livesOn";
+import type { SkillBook } from "./skillCardOf";
 import { useAction } from "./useAction";
 import { when } from "./when";
 import { BIOME_META, resolveBiomeId, type BiomeId } from "./worldScreenStyles";
@@ -764,6 +766,11 @@ export interface WorldAtlasViewProps {
   onChooseTravel: (selection: TravelSelection) => void;
   onConfirmTravel: () => void;
   onCancelTravel: () => void;
+  /** What the player knows of all the skills, for the ones that live on a map. */
+  book?: SkillBook | null;
+  /** The map of the region whose skills are shown. Left out, the one the player is on. */
+  looking?: Cell | null;
+  onLook?: (map: Cell) => void;
 }
 
 /**
@@ -774,7 +781,7 @@ export interface WorldAtlasViewProps {
  *   painted terrain completely unobstructed.
  * - Region Zoom View: Replaces the entire Atlas interior with the chosen region's Daylight Shrine 3x3 map chart.
  */
-/** The two classes most wild creatures of a map are of. What else there is to find, a player finds out by going. */
+/** The two classes most wild creatures of a map are of. */
 function WhoLivesHere({ classIds }: { classIds: readonly string[] }) {
   const known = classIds.filter(isCreatureClassId);
   if (known.length === 0) return null;
@@ -802,6 +809,9 @@ export function WorldAtlasView({
   onChooseTravel,
   onConfirmTravel,
   onCancelTravel,
+  book,
+  looking = null,
+  onLook,
 }: WorldAtlasViewProps) {
   const current = world.regions.find((region) => sameCell(region.cell, world.at.region)) ?? world.regions[0]!;
   const zoomedRegion = zoomedRegionId
@@ -834,7 +844,8 @@ export function WorldAtlasView({
     const isZoomedCurrent = zoomedRegion === current;
     const zoomedVisitedCount = zoomedRegion.maps.filter((m) => m.visited).length;
     const zoomedHasBoss = zoomedRegion.maps.some((m) => m.boss);
-    const zoomedTravelOptions = zoomedRegion.maps.filter((entry) => entry.travelCost !== null);
+    const lookedAt = (going && sameCell(going.region, zoomedRegion.cell) ? going.map : looking) ?? (isZoomedCurrent ? world.at.map : null);
+    const lookedEntry = lookedAt && zoomedRegion.maps.find(({ map }) => sameCell(map, lookedAt));
     const mapCells = Array.from({ length: WORLD_SIZE.maps ** 2 }, (_, i) => ({
       x: i % WORLD_SIZE.maps,
       y: Math.floor(i / WORLD_SIZE.maps),
@@ -874,10 +885,14 @@ export function WorldAtlasView({
                 going && sameCell(going.region, zoomedRegion.cell) && sameCell(going.map, at),
               );
 
+              const isLookedAt = lookedAt !== null && sameCell(lookedAt, at);
+              const look = { type: "button" as const, "data-looked": isLookedAt || undefined, "aria-pressed": isLookedAt, onClick: () => onLook?.(at) };
+
               if (isHere) {
                 return (
-                  <div
+                  <button
                     key={`${at.x},${at.y}`}
+                    {...look}
                     className={
                       entry.boss
                         ? "anc-region-tile anc-region-tile--current anc-region-tile--boss"
@@ -901,7 +916,7 @@ export function WorldAtlasView({
                     <span className="anc-region-tile__footer anc-region-tile__footer--current">
                       You are here
                     </span>
-                  </div>
+                  </button>
                 );
               }
 
@@ -919,17 +934,19 @@ export function WorldAtlasView({
                       .filter(Boolean)
                       .join(" ")}
                     aria-label={`Go to map ${coord} (${entry.travelCost} energy)`}
+                    data-looked={isLookedAt || undefined}
                     aria-pressed={isSelectedTarget}
                     data-region-tile="travel"
                     data-shrine-travel-btn="tile"
-                    onClick={() =>
+                    onClick={() => {
+                      onLook?.(at);
                       onChooseTravel({
                         region: zoomedRegion.cell,
                         regionLabel: zoomedRegion.label,
                         map: at,
                         cost: entry.travelCost!,
-                      })
-                    }
+                      });
+                    }}
                   >
                     <TerrainTileSwatch
                       biome={zoomedBiome}
@@ -959,8 +976,9 @@ export function WorldAtlasView({
 
               if (entry.visited) {
                 return (
-                  <div
+                  <button
                     key={`${at.x},${at.y}`}
+                    {...look}
                     className={
                       entry.boss
                         ? "anc-region-tile anc-region-tile--visited anc-region-tile--boss"
@@ -984,13 +1002,14 @@ export function WorldAtlasView({
                       ) : null}
                     </span>
                     <span className="anc-region-tile__footer">Seen</span>
-                  </div>
+                  </button>
                 );
               }
 
               return (
-                <div
+                <button
                   key={`${at.x},${at.y}`}
+                  {...look}
                   className="anc-region-tile anc-region-tile--mist"
                   data-region-tile="unvisited"
                 >
@@ -1003,22 +1022,21 @@ export function WorldAtlasView({
                     <span className="anc-region-tile__q">?</span>
                   </span>
                   <span className="anc-sr-only">Map {coord}, unexplored</span>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
         <div className="anc-region-view__footer">
+          {lookedEntry && <LivesHere key={`${lookedEntry.map.x},${lookedEntry.map.y}`} entry={lookedEntry} book={book} />}
           {inContest ? (
             <p className="anc-atlas-tip">Fast travel is paused until your active PvP match or draft ends.</p>
           ) : going ? (
             travelConfirm
           ) : (
             <p className="anc-atlas-legend">
-              {zoomedTravelOptions.length > 0
-                ? "Press a map you have seen to travel there."
-                : "Walk into a map to see it. Then you can travel there."}
+              Press a map to see what lives there. You can travel to those you have been to.
             </p>
           )}
 
@@ -1752,6 +1770,8 @@ export interface WorldMapCardProps {
   onZoomRegionChange?: (regionId: string | null) => void;
   /** Optional initial zoomed region id when uncontrolled. */
   initialZoomedRegionId?: string | null;
+  /** The map whose skills are shown first. */
+  initialLook?: Cell;
 }
 
 /** Cohesive N-S-E-W 3x3 Fantasy Continent Overmap with feathered biome blending, opaque cloud-sea, and region zoom (#95, #294). */
@@ -1761,8 +1781,10 @@ export function WorldMapCard({
   zoomedRegionId,
   onZoomRegionChange,
   initialZoomedRegionId = null,
+  initialLook,
 }: WorldMapCardProps = {}) {
   const world = useQuery(api.walk.worldMap);
+  const book = useQuery(api.creatures.skillBook);
   // In a draft or a match the map card says why nobody can walk, and no travel is offered here either.
   const inContest = Boolean(useQuery(api.walk.here)?.contest);
   const travel = useMutation(api.walk.travel);
@@ -1774,6 +1796,7 @@ export function WorldMapCard({
 
   const [inspectedLockedId, setInspectedLockedId] = useState<string | null>(null);
   const [going, setGoing] = useState<TravelSelection | null>(null);
+  const [looking, setLooking] = useState<Cell | null>(initialLook ?? null);
   const [hoveredTerritoryKey, setHoveredTerritoryKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1824,6 +1847,7 @@ export function WorldMapCard({
       onHoverTerritory={setHoveredTerritoryKey}
       onSelectRegion={(regionId) => {
         setInspectedLockedId(null);
+        setLooking(null);
         setGoing(null);
         setHoveredTerritoryKey(null);
         setZoomed(regionId);
@@ -1851,6 +1875,12 @@ export function WorldMapCard({
       }}
       onCancelTravel={() => {
         setGoing(null);
+      }}
+      book={book}
+      looking={looking}
+      onLook={(map) => {
+        setGoing(null);
+        setLooking(map);
       }}
     />
   );

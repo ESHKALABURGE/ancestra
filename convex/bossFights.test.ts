@@ -466,11 +466,12 @@ test("a second win is not recorded twice, and fighting again the next day costs 
   for (const creature of await second.team()) {
     expect(BODY_PARTS.reduce((sum, part) => sum + creature.genes[part].exPoints, 0)).toBe(2 * entry.exValue);
   }
-  // The same capture rolls: both escorts are offered again, each with the same choices, and never the boss.
+  // The same capture rolls: both escorts are offered again, each with the same chances, and never the boss. The price
+  // follows what the player can see by now, so it is not compared (docs/design/capture.md section 7).
   const secondOffer = await second.captureView();
   expect(secondOffer!.creatures.map((creature) => creature.id)).toEqual(["wild-2", "wild-3"]);
-  expect(secondOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint, choice.energy]))).toEqual(
-    firstOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint, choice.energy])),
+  expect(secondOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint]))).toEqual(
+    firstOffer!.creatures.map((creature) => creature.choices!.map((choice) => [choice.boosts, choice.hint])),
   );
   // Each fight has its own rolls: trying an escort in the first fight used up nothing here.
   expect((await second.attempt("wild-2")).wildId).toBe("wild-2");

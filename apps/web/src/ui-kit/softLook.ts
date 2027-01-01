@@ -359,8 +359,7 @@ html:has(.anc-frame), body:has(.anc-frame) { background-color: var(--anc-rim-dar
   .anc-status { gap: 6px; }
   .anc-status__energy { flex-direction: row; height: 34px; margin: 0; padding: 0 10px 0 8px; gap: 5px; }
   .anc-status .anc-status__energy .anc-badge { font-size: 1rem; }
-  .anc-status__energy .anc-status__reset { font-size: 0.8rem; }
-  .anc-status__energy .anc-status__reset[data-ends] { font-size: 0.75rem; }
+  .anc-status__energy .anc-status__reset { font-size: 0.75rem; }
   .anc-status .anc-iconbtn, .anc-status .anc-chip { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
   .anc-status .anc-status__guide, .anc-status .anc-status__sound { display: none; }
   .anc-phone-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }

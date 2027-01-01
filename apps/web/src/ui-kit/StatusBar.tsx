@@ -109,8 +109,7 @@ export function StatusBar({
             </>
           ) : (
             <>
-              <span className="anc-status__label">New day in </span>
-              <span className="anc-status__num">{formatCountdown(resetInMs)}</span>
+              <span>New day</span> <span className="anc-status__num">in {formatCountdown(resetInMs)}</span>
             </>
           )}
         </span>

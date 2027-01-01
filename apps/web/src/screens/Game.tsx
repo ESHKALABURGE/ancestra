@@ -43,6 +43,7 @@ import { NEWS, seenNews } from "./patchNotes";
 import type { ProgressTab } from "./ProgressScreen";
 import type { PvpPage } from "./PvpPages";
 import { ReportButton } from "./ReportButton";
+import { OpenMap, type MapPlace } from "./livesOn";
 import { heardServerTimeOnce, serverNow, useServerNow } from "./serverTime";
 import { teamIn } from "./teamChoice";
 import { useOnlineSignal } from "./useOnlineSignal";
@@ -116,6 +117,8 @@ export interface GameShellViewProps {
   /** The page of PvP to open on. */
   pvpPage?: PvpPage;
   pvpVisit?: number;
+  /** The map the world opens on, when a card asked where its skill lives. */
+  mapAt?: MapPlace;
   me: { energy: number; energyEndsToday?: number; resetInMs?: number; displayName: string };
   notifications?: readonly NotificationView[];
   notificationsOpen: boolean;
@@ -142,6 +145,7 @@ export function GameShellView({
   cameFrom = "feed",
   pvpPage,
   pvpVisit,
+  mapAt,
   me,
   notifications,
   notificationsOpen,
@@ -165,7 +169,7 @@ export function GameShellView({
   ) : screen === "profile" ? (
     <SCREENS.profile onProgress={() => onNavigate(PROGRESS)} />
   ) : screen === "world" ? (
-    <SCREENS.world onTasks={() => onNavigate("tasks")} />
+    <SCREENS.world onTasks={() => onNavigate("tasks")} {...(mapAt && { initialOverlay: "atlas", initialAtlasRegionId: mapAt.regionId, initialAtlasLook: mapAt.map })} />
   ) : screen === "pvp" ? (
     <SCREENS.pvp key={pvpVisit} startOn={pvpPage} />
   ) : screen === PROGRESS ? (
@@ -238,10 +242,12 @@ export function Game({
   const [pvpPage, setPvpPage] = useState<PvpPage>();
   /** Goes up when PvP has to open on `pvpPage` again, although it is open already. */
   const [pvpVisit, setPvpVisit] = useState(0);
+  const [mapAt, setMapAt] = useState<MapPlace>();
   const [notificationsOpen, setNotificationsOpen] = useState(initialNotificationsOpen);
   const [starter, setStarter] = useState<Starter | null>(null);
   useBrowserBack(screen, (before) => {
     setNotificationsOpen(false);
+    setMapAt(undefined);
     setScreen(before);
   });
   const me = useQuery(api.players.me, isAuthenticated ? {} : "skip");
@@ -349,7 +355,13 @@ export function Game({
     if (nextScreen !== screen && updateOnTheWay(nextScreen)) return;
     if (nextScreen === PROGRESS) setCameFrom(screen);
     setPvpPage(pvpOn);
+    setMapAt(undefined);
     setScreen(nextScreen);
+  };
+
+  const handleOpenMap = (place: MapPlace) => {
+    handleNavigate("world");
+    setMapAt(place);
   };
 
   const handleToggleNotifications = () => {
@@ -383,34 +395,37 @@ export function Game({
 
   return (
     <FacesProvider people={faces}>
-      <GameShellView
-        screen={screen}
-        cameFrom={cameFrom}
-        pvpPage={pvpPage}
-        pvpVisit={pvpVisit}
-        me={{ ...me, resetInMs }}
-        notifications={notifications}
-        notificationsOpen={notificationsOpen}
-        place={lastRegionZoneRef.current ?? undefined}
-        placeName={here?.regionLabel}
-        now={now}
-        quiet={quiet}
-        busy={Boolean(here?.fight || here?.contest)}
-        onNavigate={(to) => handleNavigate(to)}
-        onOpenNotifications={handleToggleNotifications}
-        onCloseNotifications={handleCloseNotifications}
-        onSelectNotification={handleSelectNotification}
-        onMarkAllRead={handleMarkAllRead}
-      />
-      {/* Next to the frame, so nothing that opens on a page covers it. */}
-      {(homeIsDone || screen !== HOME_DESTINATION) && <Celebrations player={me.displayName} onPvp={screen === "pvp"} />}
-      <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} otherwise={
-        <ObjectionCall
-          items={happened}
-          wait={Boolean(here?.fight || here?.contest) || notificationsOpen}
-          onOpen={(news) => (news.length === 1 ? handleSelectNotification(news[0]!) : handleNavigate("notifications"))}
+      <OpenMap value={handleOpenMap}>
+        <GameShellView
+          screen={screen}
+          cameFrom={cameFrom}
+          pvpPage={pvpPage}
+          pvpVisit={pvpVisit}
+          mapAt={mapAt}
+          me={{ ...me, resetInMs }}
+          notifications={notifications}
+          notificationsOpen={notificationsOpen}
+          place={lastRegionZoneRef.current ?? undefined}
+          placeName={here?.regionLabel}
+          now={now}
+          quiet={quiet}
+          busy={Boolean(here?.fight || here?.contest)}
+          onNavigate={(to) => handleNavigate(to)}
+          onOpenNotifications={handleToggleNotifications}
+          onCloseNotifications={handleCloseNotifications}
+          onSelectNotification={handleSelectNotification}
+          onMarkAllRead={handleMarkAllRead}
         />
-      } />
+        {/* Next to the frame, so nothing that opens on a page covers it. */}
+        {(homeIsDone || screen !== HOME_DESTINATION) && <Celebrations player={me.displayName} onPvp={screen === "pvp"} />}
+        <ChallengeCall quiet={screen === "pvp"} fighting={Boolean(here?.fight)} onView={(page) => handleNavigate("pvp", page)} otherwise={
+          <ObjectionCall
+            items={happened}
+            wait={Boolean(here?.fight || here?.contest) || notificationsOpen}
+            onOpen={(news) => (news.length === 1 ? handleSelectNotification(news[0]!) : handleNavigate("notifications"))}
+          />
+        } />
+      </OpenMap>
     </FacesProvider>
   );
 }

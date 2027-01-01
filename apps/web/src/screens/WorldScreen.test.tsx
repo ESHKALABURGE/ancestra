@@ -44,6 +44,7 @@ const serverSays = (answers: { here?: Here; fight?: Fight; world?: World; creatu
     if (name === "battles:view") return answers.fight;
     if (name === "walk:worldMap") return answers.world;
     if (name === "capture:waiting") return null;
+    if (name === "creatures:skillBook") return undefined;
     if (name === "creatures:list") return answers.creatures;
     throw new Error(`The screen asked something this test does not answer: ${name}`);
   }) as typeof useQuery);
@@ -130,7 +131,7 @@ test("in a draft or a match the map says why the player cannot walk, and offers 
   const maps = Array.from({ length: 9 }, (_, place) => ({
     map: { x: place % 3, y: Math.floor(place / 3) },
     boss: false,
-    classIds: [] as string[],
+    classIds: [] as string[], lives: { found: [], notFound: [] },
     visited: place === 4 || place === 5,
     travelCost: place === 5 ? 1 : null,
   }));
@@ -169,7 +170,7 @@ test("with an empty team the map says to choose one first, and the arrows cannot
 });
 
 test("a region the player closed to themself says until when, and what it needs after that", () => {
-  const maps = Array.from({ length: 9 }, (_, place) => ({ map: { x: place % 3, y: Math.floor(place / 3) }, boss: false, classIds: [] as string[], visited: false, travelCost: null }));
+  const maps = Array.from({ length: 9 }, (_, place) => ({ map: { x: place % 3, y: Math.floor(place / 3) }, boss: false, classIds: [] as string[], lives: { found: [], notFound: [] }, visited: false, travelCost: null }));
   const region = { id: "made-up", label: "Made-up Region", cell: at, open: false, gate: { level: 10, bossBeaten: true }, maps };
   const until = Date.parse("2026-12-29T12:00:00+08:00");
   serverSays({ here: here(false), fight: null, world: { at: { region: at, map: at }, regions: [{ ...region, closedUntil: until }] } });
@@ -316,7 +317,7 @@ const sampleMaps = () =>
   Array.from({ length: 9 }, (_, i) => ({
     map: { x: i % 3, y: Math.floor(i / 3) },
     boss: i === 4,
-    classIds: ["emberoth", "zephyrn"],
+    classIds: ["emberoth", "zephyrn"], lives: { found: [], notFound: [] },
     visited: i === 4 || i === 0,
     travelCost: i === 0 ? 1 : null,
   }));
@@ -970,7 +971,7 @@ test("Daylight Shrine carved parchment and brass fast-travel buttons render in O
   const richMaps = Array.from({ length: 9 }, (_, i) => ({
     map: { x: i % 3, y: Math.floor(i / 3) },
     boss: i === 2,
-    classIds: [] as string[],
+    classIds: [] as string[], lives: { found: [], notFound: [] },
     visited: i === 0 || i === 2 || i === 4,
     travelCost: i === 0 ? 5 : i === 2 ? 10 : null,
   }));

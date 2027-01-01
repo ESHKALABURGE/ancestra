@@ -31,10 +31,12 @@ export interface SkillPageProps {
   onClose: () => void;
   /** Stands under the EX meter: "Make EX", while the game is being tried out. */
   tool?: ReactNode;
+  /** Stands under what the card does: where the skill lives. */
+  where?: ReactNode;
 }
 
 /** One card, big: what it does with every number, how far it is to EX, and where it comes from. The others are below it. */
-export function SkillPage({ cards, open, onOpen, onClose, tool }: SkillPageProps) {
+export function SkillPage({ cards, open, onOpen, onClose, tool, where }: SkillPageProps) {
   const card = cards[open];
   if (!card) return null;
   return (
@@ -57,6 +59,7 @@ export function SkillPage({ cards, open, onOpen, onClose, tool }: SkillPageProps
         {card.seen ? <p className="anc-skillpage__seen">{SEEN_ONLY}</p> : card.part.skill && <ExMeter card={card} />}
         {tool}
         {card.exWords && <p className="anc-quiet">{card.exWords}</p>}
+        {where}
         {card.story && <p className="anc-quiet anc-skillpage__story">{card.story}</p>}
       </div>
       {cards.length > 1 && (
