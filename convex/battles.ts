@@ -629,6 +629,10 @@ export type BattleView =
       bossId?: string;
       /** The file name of the boss's own picture, when it has one (`BossEncounter.picture`). */
       bossPicture?: string;
+      /** True when it is the awakened boss: it is drawn with a glow of its own. */
+      bossAwakened?: true;
+      /** True when this win left the player an echo (convex/echoes.ts). */
+      echoWon?: true;
       /** The player's creatures in team order, then the wild creatures. */
       creatures: BattleCreatureView[];
       /**
@@ -772,6 +776,7 @@ export const view = query({
       kind: fight.kind,
       ...(saved.bossId === undefined ? {} : { bossId: saved.bossId }),
       ...(boss?.picture ? { bossPicture: boss.picture } : {}),
+      ...(boss?.awakened ? { bossAwakened: true as const, ...(fight.outcome?.result === "win" && { echoWon: true as const }) } : {}),
       creatures: battle.fighters.map((fighter) => creatureView(fighter, known, names.get(fighter.id), links, numbers)),
       turn: actor
         ? {

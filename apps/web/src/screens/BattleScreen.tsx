@@ -655,7 +655,7 @@ export function BattleScreen({
   const first = opening ? view.creatures.find(({ id }) => id === toCome[0]?.id) : undefined;
 
   return (
-    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", opening && opensShort && "anc-b-shell--quick", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind} data-sudden={(view.status === "going" && view.suddenDeath.share > 0) || undefined}>
+    <div {...shell} className={cx("anc-b-shell", opening && "anc-b-shell--opening", opening && opensShort && "anc-b-shell--quick", isEnded && "anc-b-shell--ended", (!isEnded || hand) && "anc-b-shell--going")} data-kind={view.kind} data-awakened={view.bossAwakened} data-sudden={(view.status === "going" && view.suddenDeath.share > 0) || undefined}>
       <FightScreenStyles />
       <p role="status">{message}</p>
       {isEnded && (
@@ -666,6 +666,7 @@ export function BattleScreen({
               {view.result ? RESULT_WORD[view.result] : "The fight is over"}
             </h2>
             {view.result !== "win" && <p className="anc-b-end__words">{resultWords(view.result, view.endedBy)}</p>}
+            {view.echoWon && <p className="anc-b-end__words anc-b-end__echo">You won an echo. Breed with it on the Team page.</p>}
             {view.exAwards.length > 0 && <ExAwards view={view} names={names} />}
             {/* After a win, the creatures that were beaten can be caught (CaptureStep.tsx). */}
             {view.result === "win" ? (

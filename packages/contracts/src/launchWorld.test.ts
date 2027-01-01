@@ -15,10 +15,10 @@ test("the launch world is two open regions side by side, with a locked one behin
   expect(region("locked-region").access).toMatchObject({ kind: "gated", bossRef: "region-2-boss" });
 });
 
-test("the one boss stands on the far map of region 2, close to that map's entrance", () => {
+test("the first boss stands on the far map of region 2, close to that map's entrance, and the awakened one in the locked region", () => {
   const withBoss = regions.flatMap((r) => r.maps.filter((m) => m.boss).map((m) => ({ region: r.id, ...m })));
-  expect(withBoss).toHaveLength(1);
-  const [{ region: id, map, boss, entrance }] = withBoss;
+  expect(withBoss.map(({ region: id }) => id).sort()).toEqual(["locked-region", "region-2"]);
+  const { region: id, map, boss, entrance } = withBoss.find((one) => one.region === "region-2")!;
   expect([id, map]).toEqual(["region-2", { x: 0, y: 1 }]);
   expect(Math.abs(boss!.tile.x - entrance.x) + Math.abs(boss!.tile.y - entrance.y)).toBeLessThanOrEqual(3);
 });

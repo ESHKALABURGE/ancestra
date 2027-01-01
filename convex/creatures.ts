@@ -17,7 +17,7 @@ import {
 import { STARTING_EX_SETTINGS } from "../packages/game-rules/src/ex/ex-progress.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { classList, skillById } from "./theWorld";
+import { classList, gameClasses, skillById } from "./theWorld";
 import { creatureLocks } from "./creatureLock";
 import { isHidden } from "../packages/game-rules/src/discovery/discovery.ts";
 import { knownTo, skillDetails, withOrigin, type SkillDetails, type SkillWithOrigin } from "./discovery";
@@ -204,7 +204,8 @@ export const skillBook = query({
     const player = await findPlayer(ctx);
     if (!player) return null;
     const known = await knownTo(ctx, player);
-    const all = classList().flatMap(({ skills }) => skills);
+    // The ultra skills have no page. Nothing but a fight or an echo ever tells of them.
+    const all = gameClasses().flatMap(({ skills }) => skills);
     const versionOf = ({ id }: CreatureSkill) => [false, true].find((ex) => !isHidden({ skillId: id, ex }, known));
     const seen = all.flatMap((skill) => {
       const ex = versionOf(skill);
@@ -214,7 +215,7 @@ export const skillBook = query({
     return {
       discovered: seen.map(({ skill, ex }) => ({ skillId: skill.id, part: skill.part, ex, skill: skillDetails(skill, ex, links) })),
       count: Object.fromEntries(
-        classList().map(({ id, skills }) => [
+        gameClasses().map(({ id, skills }) => [
           id,
           Object.fromEntries(BODY_PARTS.map((part) => [part, skills.filter((skill) => skill.part === part).length])) as Record<BodyPart, number>,
         ]),

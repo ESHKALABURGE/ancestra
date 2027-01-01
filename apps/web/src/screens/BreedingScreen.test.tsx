@@ -110,6 +110,7 @@ const view = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}): NonNu
   energyCost: 30,
   rushHatch: false,
   breedsPerCreature: 5,
+  echoes: [],
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: id(name), breedsLeft: left })),
 });
 const twoCreatures = [called("Alder"), called("Birch")];

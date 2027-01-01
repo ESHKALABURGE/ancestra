@@ -26,7 +26,7 @@ const row = (more: Partial<Row> = {}): Row => ({
 const preview: Preview = {
   parts: BODY_PARTS.map((part) => row({ part })),
   rare: { parts: [], percent: 0 },
-  gold: { parts: [], choices: [], most: 2 },
+  gold: { parts: [], choices: [], most: 2, ultras: [] },
   mutationPercent: 10,
   classes: [
     { classId: "made-up-a", className: "Alderling", percent: 70, fewestParts: 2, mostParts: 4 },
@@ -71,7 +71,7 @@ test("the chance of a mutation, and for each class its chance and its purity", (
 });
 
 test("it waits for the server, and says when these two have no chances", () => {
-  const sheet = () => read(renderToStaticMarkup(<EggPreview first={first} second={second} onClose={vi.fn()} />));
+  const sheet = () => read(renderToStaticMarkup(<EggPreview pair={{ firstId: first.id, secondId: second.id }} first={first} second={second} onClose={vi.fn()} />));
   vi.mocked(useQuery).mockReturnValue(undefined);
   expect(sheet()).toContain("Loading…");
   vi.mocked(useQuery).mockReturnValue(null);
@@ -81,12 +81,12 @@ test("it waits for the server, and says when these two have no chances", () => {
 });
 
 describe("gold parts", () => {
-  const gold = (parts: Preview["gold"]["parts"]): Preview => ({ ...preview, gold: { parts, choices: ["arms", "mantle", "tail"], most: 2 } });
+  const gold = (parts: Preview["gold"]["parts"]): Preview => ({ ...preview, gold: { parts, choices: ["arms", "mantle", "tail"], most: 2, ultras: [] } });
   const buttons = (shown: Preview) => [...draw(shown).matchAll(/<button type="button"( disabled="")? aria-pressed="(\w+)">(\w+)</g)].map(([, off, on, name]) => `${name}${on === "true" ? " gold" : off !== undefined ? " off" : ""}`);
 
   test("nothing is asked when two or fewer parts could hatch rare", () => {
     expect(draw(preview)).not.toContain("gold part");
-    expect(draw({ ...preview, gold: { parts: ["arms"], choices: [], most: 2 } })).not.toContain("data-gold");
+    expect(draw({ ...preview, gold: { parts: ["arms"], choices: [], most: 2, ultras: [] } })).not.toContain("data-gold");
     expect(mustChooseGold(preview)).toBe(false);
   });
 
@@ -99,8 +99,11 @@ describe("gold parts", () => {
   });
 
   test("a press makes a part gold, a second press frees it, and a third part has to wait", () => {
-    expect(goldAfterPress([], "arms", 2)).toEqual(["arms"]);
-    expect(goldAfterPress(["arms", "tail"], "arms", 2)).toEqual(["tail"]);
-    expect(goldAfterPress(["arms", "tail"], "mantle", 2)).toEqual(["arms", "tail"]);
+    expect(goldAfterPress(gold([]).gold, "arms")).toEqual(["arms"]);
+    expect(goldAfterPress(gold(["arms", "tail"]).gold, "arms")).toEqual(["tail"]);
+    expect(goldAfterPress(gold(["arms", "tail"]).gold, "mantle")).toEqual(["arms", "tail"]);
+    // Two parts that could hatch ultra are never gold together.
+    expect(goldAfterPress({ ...gold(["arms"]).gold, ultras: ["arms", "tail"] }, "tail")).toEqual(["arms"]);
+    expect(goldAfterPress({ ...gold(["arms"]).gold, ultras: ["arms", "tail"] }, "mantle")).toEqual(["arms", "mantle"]);
   });
 });

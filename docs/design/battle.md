@@ -223,6 +223,8 @@ The escorts carry the rare genes. A player beats the boss group, rolls to captur
   - How many fights a day is one setting, `DAILY_FIGHTS_WITH_A_BEATEN_BOSS` in `convex/bossSettings.ts`.
 - The boss stays on its tile after it is beaten. A repeat win gives the same EX progress as any wild win, and the same capture rolls on the escorts. There is no bonus reward.
 
+- The awakened boss has its own rules for this (3.6).
+
 ### 3.4 Checked for abuse
 
 - **Farming the boss all day.** Closed by the one fight a day once it is beaten. No bonus EX, so the boss is not the best place to farm EX.
@@ -254,7 +256,7 @@ None of the four should know a boss before fighting it, Justin included. So no p
 | Mana the boss gains each turn | 2 or 3. Every other creature gains 2 |
 | Effects on the boss's own skills | Any from the menu in section 7.1 |
 | Numbers on the boss's own skills | Never bigger than the biggest a player's skill has for the same effect |
-| EX a win gives | 8, like any wild win in region 2 |
+| EX a win gives | 8 to 10: like any wild win in its region |
 | Capture modifier | 0 |
 
 How the points are counted, over all fifteen genes of the group:
@@ -279,7 +281,7 @@ How the points are counted, over all fifteen genes of the group:
 - **There are several answers.** No class wins less than 20 or more than 45 of 100 fights. Always aiming at the same creature first never wins more than 45. All three of the group are sometimes the first to fall.
 - **The helpers have a part in it,** so the choice of whom to stop first is a real one.
 - **Each helper is worth catching,** for a different kind of team: whole, with at least one rare skill of the region, and with parts that work together.
-- **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan.
+- **It has a name and one line on its tile** (`name`, up to 20 letters, and `tileLine`, up to 90). Neither tells the plan. The name is one people still know years later, like a great boss of a big online role-playing game: a proper name or a title with weight. Never a description of what it does, a pun or a joke.
 - **It is about as sharp as a wild creature gets** (0.7 or 0.8). A plan needs a boss that saves up for it, so a dull one is just a list of skills. If it is too hard, make its own skills smaller first.
 - **Its own skills wear a picture of their own** when it has one, or that of an ordinary skill of the same class and body part. A boss may be drawn as one whole picture instead of from parts (`picture`).
 - **A combo of one of its own skills** may make a hit, heal or shield up to 200% stronger. A player's skill has at most 100%.
@@ -314,6 +316,17 @@ How the points are counted, over all fifteen genes of the group:
 - **Kristian:** the sealing tool, the key in the server's private settings, and unsealing when a fight starts.
 - **Jasper:** how a boss looks. Art in the repo can be seen by anyone, so the look needs its own answer. A proposal is on #201.
 - **Jason:** the limits for a rare gene (#136).
+
+### 3.6 The awakened boss
+
+Decision: `docs/decisions/2027-01-01-the-awakened-boss.md`.
+
+- **The season's boss, once more and stronger.** It keeps its picture and gets a light round it. It has its own numbers, skills and helpers, inside the limits of 3.5, and is sealed with the rest.
+- **It stands in the locked region,** so the first boss has to be beaten before anybody gets there.
+- **It opens at its own total level** (`awakenedBoss` in `content/economy.json`, 65). Below it, the tile says which level it needs and the fight is refused at no cost.
+- **One try a day, from the first one on,** win, lose or run away. Each costs the same energy as the first boss.
+- **Every win leaves one echo** for breeding (`breeding-ex.md` section 1.8). The helpers can be caught as always.
+- A boss is awakened when its file says so (`awakened`).
 
 ## 4. Leaving a fight, and the hand-off to the map (`D-67`, settles #32 with Kristian)
 

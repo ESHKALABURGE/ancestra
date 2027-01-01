@@ -142,10 +142,10 @@ describe("gold parts (breeding-ex.md 1.7)", () => {
   test("with rare skills on three parts the player has to choose two, and the third cannot hatch rare", async () => {
     const { person, pair, eggs } = await rich();
     const before = (await person.query(api.breeding.preview, pair))!;
-    expect(before.gold).toEqual({ parts: [], choices: ["arms", "mantle", "tail"], most: 2 });
-    await expect(person.mutation(api.breeding.start, pair)).rejects.toThrow("Choose the 2 gold parts");
-    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms"] })).rejects.toThrow("Choose the 2 gold parts");
-    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms", "crown"] })).rejects.toThrow("Choose the 2 gold parts");
+    expect(before.gold).toEqual({ parts: [], choices: ["arms", "mantle", "tail"], most: 2, ultras: [] });
+    await expect(person.mutation(api.breeding.start, pair)).rejects.toThrow("Choose the gold parts");
+    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms"] })).rejects.toThrow("Choose the gold parts");
+    await expect(person.mutation(api.breeding.start, { ...pair, gold: ["arms", "crown"] })).rejects.toThrow("Choose the gold parts");
     expect(await eggs()).toEqual([]);
 
     const gold = ["arms", "tail"] as const;
@@ -163,7 +163,7 @@ describe("gold parts (breeding-ex.md 1.7)", () => {
   test("with two or fewer there is nothing to choose, and they are gold by themselves", async () => {
     const { t, person, pair, eggs } = await rich();
     await t.run((ctx) => ctx.db.patch(pair.firstId, { genes: all("red") }));
-    expect((await person.query(api.breeding.preview, pair))!.gold).toEqual({ parts: ["mantle", "tail"], choices: [], most: 2 });
+    expect((await person.query(api.breeding.preview, pair))!.gold).toEqual({ parts: ["mantle", "tail"], choices: [], most: 2, ultras: [] });
     await person.mutation(api.breeding.start, pair);
     expect(await eggs()).toHaveLength(1);
   });

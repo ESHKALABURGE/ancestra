@@ -117,6 +117,7 @@ const makeView = (eggs: Nest[] = [], breedsLeft: Record<string, number> = {}, lo
   energyCost: 50,
   rushHatch: false,
   breedsPerCreature: 5,
+  echoes: [],
   creatures: Object.entries(breedsLeft).map(([name, left]) => ({ id: creatureId(name), breedsLeft: left })),
 });
 

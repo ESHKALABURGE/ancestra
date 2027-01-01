@@ -24,7 +24,7 @@ vi.mock("./sealedWorldFile", () => ({
 }));
 
 const key = newKey();
-const allSkills = [...MADE_UP_WORLD.classes, { skills: MADE_UP_WORLD.bosses[0].ownSkills }].flatMap(({ skills }) => skills as CreatureSkill[]);
+const allSkills = [...MADE_UP_WORLD.classes, MADE_UP_WORLD.ultras, { skills: MADE_UP_WORLD.bosses[0].ownSkills }].flatMap(({ skills }) => skills as CreatureSkill[]);
 const allSights = MADE_UP_WORLD.regions.flatMap(({ maps }) => maps.map(({ landmarks }) => landmarks[0].label));
 let file: SealedFile;
 
@@ -127,6 +127,9 @@ describe("which world runs", () => {
       // Its own id as the name of its picture would give the skill away before it is discovered.
       ["pictures", change([{ ...skill, artAssetKey: skill.id }, ...rest])],
       ["pictures", { ...MADE_UP_WORLD, classes: MADE_UP_WORLD.classes.map((one) => ({ ...one, skills: one.skills.map((each) => (each.id === rare.id ? { ...each, rarePictures: undefined } : each)) })) }],
+      ["ultras", { ...MADE_UP_WORLD, ultras: undefined }],
+      // One for each part, no more and no fewer.
+      ["ultras", { ...MADE_UP_WORLD, ultras: { ...MADE_UP_WORLD.ultras, skills: MADE_UP_WORLD.ultras.skills.slice(1) } }],
       ["regions", { ...MADE_UP_WORLD, regions: [] }],
       ["encounterTables", { ...MADE_UP_WORLD, encounterTables: [{ ...SEALED_TABLE, creatures: [{ classId: "hushed-nobody", style: "hunter", weight: 1 }] }] }],
       ["bosses", { ...MADE_UP_WORLD, bosses: [] }],

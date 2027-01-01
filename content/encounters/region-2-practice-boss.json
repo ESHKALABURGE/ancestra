@@ -1,7 +1,7 @@
 {
   "id": "region-2-boss",
-  "name": "Luna Poopy",
-  "tileLine": "Something warm is snoring under the stones. It does not smell good.",
+  "name": "Practice Boss",
+  "tileLine": "A stand-in for testing.",
   "picture": "boss-region-2",
   "sharpness": 0.8,
   "manaGain": 2,
@@ -12,10 +12,10 @@
       "role": "boss",
       "style": "hunter",
       "genes": {
-        "crown": { "skillId": "royal-zoomies", "ex": false, "exPoints": 0 },
-        "arms": { "skillId": "belly-flop", "ex": false, "exPoints": 0 },
-        "mantle": { "skillId": "power-nap", "ex": false, "exPoints": 0 },
-        "tail": { "skillId": "stink-cloud", "ex": false, "exPoints": 0 }
+        "crown": { "skillId": "practice-rush", "ex": false, "exPoints": 0 },
+        "arms": { "skillId": "practice-slam", "ex": false, "exPoints": 0 },
+        "mantle": { "skillId": "practice-rest", "ex": false, "exPoints": 0 },
+        "tail": { "skillId": "practice-mist", "ex": false, "exPoints": 0 }
       }
     },
     {
@@ -41,10 +41,10 @@
   ],
   "ownSkills": [
     {
-      "id": "royal-zoomies",
+      "id": "practice-rush",
       "classId": "briaroth",
       "part": "crown",
-      "name": "Royal Zoomies",
+      "name": "Heavy Rush",
       "tier": 2,
       "rare": false,
       "cost": 2,
@@ -53,14 +53,14 @@
       "exEffects": [{ "effect": "speed", "direction": "up", "strength": 35, "turns": 3 }],
       "description": "Speeds itself up.",
       "exDescription": "Makes it faster still.",
-      "originStory": "It happens every evening. Nobody knows why, and nothing on the table is safe.",
+      "originStory": "It is faster than anything that size should be.",
       "artAssetKey": "boss-region-2-crown"
     },
     {
-      "id": "belly-flop",
+      "id": "practice-slam",
       "classId": "briaroth",
       "part": "arms",
-      "name": "Belly Flop",
+      "name": "Crushing Slam",
       "tier": 2,
       "rare": false,
       "cost": 8,
@@ -68,16 +68,16 @@
       "strongerIf": { "who": "target", "has": "poison", "makes": "hit", "byPercent": 200 },
       "effects": [{ "effect": "strike", "strength": 35 }],
       "exEffects": [{ "effect": "strike", "strength": 40 }],
-      "description": "Jumps on one enemy. Hits three times as hard on a poisoned one.",
+      "description": "Slams one enemy. Hits three times as hard on a poisoned one.",
       "exDescription": "Hits harder.",
-      "originStory": "Four short legs, one long jump, and no plan for the landing.",
+      "originStory": "The ground remembers every place it has landed.",
       "artAssetKey": "boss-region-2-arms"
     },
     {
-      "id": "power-nap",
+      "id": "practice-rest",
       "classId": "briaroth",
       "part": "mantle",
-      "name": "Power Nap",
+      "name": "Deep Rest",
       "tier": 2,
       "rare": false,
       "cost": 3,
@@ -86,14 +86,14 @@
       "exEffects": [{ "effect": "heal", "strength": 11 }, { "effect": "shield", "strength": 11, "turns": 2 }],
       "description": "Heals and shields itself.",
       "exDescription": "Heals more.",
-      "originStory": "The snoring shakes the stones. It has never once woken her up.",
+      "originStory": "It sleeps with its eyes open. The snoring shakes the stones.",
       "artAssetKey": "boss-region-2-mantle"
     },
     {
-      "id": "stink-cloud",
+      "id": "practice-mist",
       "classId": "briaroth",
       "part": "tail",
-      "name": "Stink Cloud",
+      "name": "Foul Mist",
       "tier": 2,
       "rare": false,
       "cost": 3,
@@ -102,7 +102,7 @@
       "exEffects": [{ "effect": "damageOverTime", "strength": 13, "turns": 2, "kind": "poison" }],
       "description": "Poisons one enemy.",
       "exDescription": "The poison is stronger.",
-      "originStory": "She looks at you as if it was you.",
+      "originStory": "It has slept there for a very long time.",
       "artAssetKey": "boss-region-2-tail"
     }
   ]

@@ -10,6 +10,7 @@ import {
 } from "../packages/contracts/src/index.ts";
 import { checkBossEncounter, STARTING_BOSS_LIMITS } from "../packages/game-rules/src/encounter/boss-limits.ts";
 import { checkEncounterTable, type EncounterTable } from "../packages/game-rules/src/encounter/wild-group.ts";
+import { ULTRA_CLASS_ID } from "../packages/game-rules/src/creature/rare-parts.ts";
 import { starterSkills } from "../packages/game-rules/src/starter.ts";
 import { findMap, START_MAP } from "../packages/game-rules/src/worldMap.ts";
 import { WORLD } from "./world";
@@ -21,6 +22,10 @@ import { WORLD } from "./world";
 /** Everything the server needs to run one world. */
 export interface World {
   classes: CreatureClass[];
+  /** The ultra skills, in the shape of a class. */
+  ultras: CreatureClass;
+  /** The classes and the ultra skills: what a creature's genes are read with. */
+  readWith: CreatureClass[];
   regions: Region[];
   encounterTables: EncounterTable[];
   /** The bosses, written out in full, each with the `bossRef` of its map as its `id`. */
@@ -33,8 +38,8 @@ export interface World {
 export const skillsById = (classes: readonly CreatureClass[]): ReadonlyMap<string, CreatureSkill> =>
   new Map(classes.flatMap(({ skills }) => skills).map((skill) => [skill.id, skill]));
 
-/** The four parts of a sealed file, by the name a failure gives. */
-export type SealedPart = "classes" | "regions" | "encounterTables" | "bosses" | "pictures";
+/** The parts of a sealed file, by the name a failure gives. */
+export type SealedPart = "classes" | "ultras" | "regions" | "encounterTables" | "bosses" | "pictures";
 
 /** Thrown for a world that fails its check. It names the part and nothing else, so it is safe to show or save. */
 export class SealedWorldProblem extends Error {
@@ -81,8 +86,16 @@ export function readWorld(content: unknown): World {
     must(read.every((one) => BODY_PARTS.every((part) => starterSkills(one, part).length > 0)));
     return read;
   });
+  const ultras = part("ultras", () => {
+    const read = creatureClassSchema.parse(file.ultras);
+    must(read.id === ULTRA_CLASS_ID && read.skills.length === BODY_PARTS.length && read.skills.every(({ rare }) => rare));
+    must(BODY_PARTS.every((one) => read.skills.some((skill) => skill.part === one)));
+    must(!classes.some(({ id, skills }) => id === read.id || skills.some((skill) => read.skills.some((ultra) => ultra.id === skill.id))));
+    return read;
+  });
+  const readWith = [...classes, ultras];
   part("pictures", () => {
-    const skills = classes.flatMap((one) => one.skills);
+    const skills = readWith.flatMap((one) => one.skills);
     skills.forEach(checkPictures);
     const names = skills.flatMap(({ rarePictures }) => Object.values(rarePictures ?? {}));
     must(new Set(names).size === names.length);
@@ -109,5 +122,5 @@ export function readWorld(content: unknown): World {
     return read;
   });
   const start = { ...START_MAP, tile: findMap(regions, START_MAP).entrance };
-  return { classes, regions, encounterTables, bosses, start, skillById: skillsById(classes) };
+  return { classes, ultras, readWith, regions, encounterTables, bosses, start, skillById: skillsById(readWith) };
 }

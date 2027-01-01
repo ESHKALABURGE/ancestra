@@ -105,6 +105,9 @@ export const fightScreenCss = `
 /* The bars stand on the head, or on a crown that is taller than the picture (--anc-reach). */
 .anc-b-plate { position: absolute; z-index: 12; left: 50%; bottom: calc(var(--fighter) * var(--scale) * max(0.95, var(--anc-reach, 0)) + 4px); display: grid; justify-items: center; gap: 5px; width: 86%; transform: translateX(-50%); pointer-events: none; }
 /* A long name goes past the bar on both sides and does not make it longer. */
+/* The awakened boss is the same boss with a light of its own. */
+[data-awakened] .anc-b-figure--boss .anc-sprite, [data-awakened] .anc-b-figure--boss .anc-b-figure__hit > * { filter: drop-shadow(0 0 3px #FFD35A) drop-shadow(0 0 16px rgba(255, 140, 30, 0.85)); }
+.anc-b-end__echo { color: var(--anc-heading); font-weight: 800; }
 .anc-b-figure--boss .anc-b-plate { grid-template-columns: minmax(0, 1fr); }
 .anc-b-plate__boss { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--anc-color-gold-bright); font: 800 1rem/1.2 var(--anc-font-heading); white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
 .anc-b-plate__boss > svg { flex: none; filter: drop-shadow(0 2px 0 var(--anc-color-ink)); }

@@ -100,9 +100,9 @@ export const STARTING_BOSS_LIMITS: BossLimits = {
   allowedOwnSkillEffects: Object.keys(EFFECT_GROUPS) as EffectName[],
   // Never a bigger number than a player's skill has. What makes it special is what it combines.
   ownSkillNumberTimes: 1,
-  // The same as any wild win in region 2, where the boss stands (battle.md 3.3).
+  // The same as any wild win in the region where the boss stands: region 2, or the locked one (battle.md 3.3).
   leastExValue: 8,
-  mostExValue: 8,
+  mostExValue: 10,
   // Version 1 uses the capture modifier only to make the starting maps easier (capture.md 2).
   leastCaptureModifier: 0,
   mostCaptureModifier: 0,

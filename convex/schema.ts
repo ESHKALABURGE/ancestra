@@ -141,7 +141,18 @@ export default defineSchema({
     hatchesAt: v.number(),
     // The creatures that were fed to it, and a rare skill its owner may take when it hatches. Left out without them.
     fedIds: v.optional(v.array(v.id("creatures"))),
+    // The echo that was its other parent. Both parents are then the same creature, the player's own.
+    echoId: v.optional(v.id("echoes")),
     offer: v.optional(rareOffer),
+  }).index("by_owner", ["ownerId"]),
+
+  // An echo: what a win against the awakened boss leaves behind (docs/decisions/2027-01-01-the-awakened-boss.md). It is no
+  // creature, so it can never fight, be fed or be released. It gives a few eggs an ultra skill, and is used up with the last.
+  echoes: defineTable({
+    ownerId: v.id("players"),
+    // The fight it was won in. One fight gives one echo.
+    encounterId: v.id("encounters"),
+    eggsLeft: v.number(),
   }).index("by_owner", ["ownerId"]),
 
   // One battle the server holds for one fight (card #103). It is kept after the fight ends, for the capture and

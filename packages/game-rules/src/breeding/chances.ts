@@ -4,6 +4,7 @@
 // The rules are in docs/design/breeding-ex.md sections 1 and 3.2.
 import { BODY_PARTS, type BodyPart, type CreatureClass, type CreatureSkill } from "../../../contracts/src/index.ts";
 import { classAndPurity, type CreatureStatSettings } from "../creature/class-and-stats";
+import { isUltra } from "../creature/rare-parts";
 import { geneOn, mutationChance, mutationFits, sharesOf, withoutRares, type Fed, type Genes, type InheritanceSettings, type Parent } from "./inheritance";
 
 /** One skill a part could get. */
@@ -33,7 +34,7 @@ export function partChances(first: Parent, second: Parent, skills: readonly Crea
   return BODY_PARTS.map((part) => {
     const pair = [geneOn(first, part, byId), geneOn(second, part, byId)] as const;
     const given = sharesOf(part, first, second, fed, settings);
-    const shares = gold.includes(part) ? given : withoutRares(given, skills);
+    const shares = gold.includes(part) ? given : withoutRares(given, skills, [first, second]);
     const found = new Map<string, number>([...given, ...shares].map(({ skillId }) => [skillId, 0]));
     const add = (id: string, more: number) => found.set(id, (found.get(id) ?? 0) + more);
     let mutates = 0;
@@ -76,11 +77,15 @@ export function classChances(
   creatureSettings: CreatureStatSettings,
   settings: InheritanceSettings,
   fed: readonly Fed[] = [],
+  gold: readonly BodyPart[] = BODY_PARTS,
 ): ClassOutcome[] {
+  const skills = classes.flatMap((one) => one.skills);
   type Way = { genes: Partial<Record<BodyPart, { skillId: string; ex: boolean; exPoints: number }>>; chance: number };
   let ways: Way[] = [{ genes: {}, chance: 1 }];
   for (const part of BODY_PARTS) {
-    const shares = sharesOf(part, first, second, fed, settings);
+    // Only an ultra skill is of another class than what takes its place.
+    const given = sharesOf(part, first, second, fed, settings);
+    const shares = gold.includes(part) ? given : given.flatMap((share) => (isUltra(skills.find(({ id }) => id === share.skillId)) ? withoutRares([share], skills, [first, second]).slice(0, 1).map((one) => ({ ...one, chance: share.chance })) : [share]));
     ways = ways.flatMap(({ genes, chance }) => shares.map((share) => ({ genes: { ...genes, [part]: { skillId: share.skillId, ex: false, exPoints: 0 } }, chance: chance * share.chance })));
   }
   const found = new Map<string, ClassOutcome>();

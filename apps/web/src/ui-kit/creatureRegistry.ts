@@ -183,6 +183,8 @@ export const CLASS_META: Record<CreatureClassId, ClassMetadata> = {
 export function getClassMeta(classId: string): ClassMetadata {
   const key = classId.trim().toLowerCase();
   if (isCreatureClassId(key)) return CLASS_META[key];
+  // The ultra skills are of no class. They wear the gold of something rare.
+  if (key === "ultra") return { ...CLASS_META.wanderyn, name: "Ultra", element: "Ultra", color: "#F5C242" };
   const titled = key ? key.charAt(0).toUpperCase() + key.slice(1) : "Creature";
   return {
     ...CLASS_META.wanderyn,

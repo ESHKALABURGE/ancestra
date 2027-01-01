@@ -1,6 +1,6 @@
 // Inheritance and mutation: the four genes an offspring gets from its two parents.
 // The rules are in docs/design/breeding-ex.md sections 1 and 3.2 (D-64). Section numbers below point there.
-import { MOST_RARE_PARTS } from "../creature/rare-parts";
+import { isUltra, MOST_RARE_PARTS, MOST_ULTRA_PARTS } from "../creature/rare-parts";
 import { randomIndex, type Random } from "../random";
 import { BODY_PARTS, type BodyPart, type CreatureSkill } from "../../../contracts/src/index.ts";
 
@@ -36,6 +36,8 @@ export interface Feeding {
   openRares: readonly CreatureSkill[];
   /** The gold parts the player chose (1.7). Left out, they are the parts that need gold, when those are few enough. */
   gold?: readonly BodyPart[];
+  /** The part an echo gives its ultra skill to (1.8). Always gold. */
+  echoPart?: BodyPart;
 }
 export const NOTHING_FED: Feeding = { fed: [], openRares: [] };
 
@@ -117,37 +119,77 @@ export function sharesOf(part: BodyPart, first: Parent, second: Parent, fed: rea
 }
 
 /** The parts of an egg that could hatch rare: where a parent or a fed creature has a rare skill, and the one chosen for the rare roll (1.7). */
-export function partsWantingGold(first: Parent, second: Parent, { fed, rarePart }: Pick<Feeding, "fed" | "rarePart">, byId: ReadonlyMap<string, Pick<CreatureSkill, "rare">>): BodyPart[] {
-  const isRare = (skillId: string) => byId.get(skillId)?.rare === true;
-  return BODY_PARTS.filter(
-    (part) => part === rarePart || isRare(first.genes[part]) || isRare(second.genes[part]) || fed.some((one) => one.part === part && isRare(one.skillId)),
-  );
+export function partsWantingGold(first: Parent, second: Parent, { fed, rarePart }: Pick<Feeding, "fed" | "rarePart">, byId: ReadonlyMap<string, Pick<CreatureSkill, "rare" | "classId">>): GoldWanted {
+  const skillsOn = (part: BodyPart) => [first.genes[part], second.genes[part], ...fed.filter((one) => one.part === part).map(({ skillId }) => skillId)].map((id) => byId.get(id));
+  return {
+    parts: BODY_PARTS.filter((part) => part === rarePart || skillsOn(part).some((skill) => skill?.rare)),
+    ultras: BODY_PARTS.filter((part) => skillsOn(part).some(isUltra)),
+  };
 }
 
 /**
  * The gold parts of an egg: the only ones that can hatch rare. A creature has at most `MOST_RARE_PARTS` of those, so
  * when more parts want gold the player has to choose that many of them. Null while they still have to.
  */
-export function goldPartsOf(wanting: readonly BodyPart[], chosen: readonly BodyPart[] = []): BodyPart[] | null {
-  if (wanting.length <= MOST_RARE_PARTS) return [...wanting];
-  const gold = wanting.filter((part) => chosen.includes(part));
-  return gold.length === MOST_RARE_PARTS ? gold : null;
+export function goldPartsOf(wanting: GoldWanted, chosen: readonly BodyPart[] = []): BodyPart[] | null {
+  const { parts, most, choices } = goldSoFar(wanting, chosen);
+  // Too many is no choice either. Whoever asks says exactly which.
+  const all = new Set([...chosen, ...(wanting.fixed === undefined ? [] : [wanting.fixed])].filter((part) => choices.includes(part)));
+  return parts.length === most && all.size <= most ? parts : null;
+}
+
+/** The parts of an egg that could hatch rare, which of them could hatch ultra, and one that has to be gold, if any. */
+export interface GoldWanted {
+  parts: readonly BodyPart[];
+  ultras: readonly BodyPart[];
+  /** The part an echo gives its ultra skill to (1.8). */
+  fixed?: BodyPart;
+}
+
+/** Where the player stands: what is gold now, how many parts have to be, and what they choose from. Nothing to choose from means all is settled. */
+export function goldSoFar({ parts, ultras, fixed }: GoldWanted, chosen: readonly BodyPart[] = []): { parts: BodyPart[]; most: number; choices: BodyPart[] } {
+  // Only one part can be ultra, so next to the echo's own part no other one can.
+  const could = parts.filter((part) => fixed === undefined || part === fixed || !ultras.includes(part));
+  const ultra = could.filter((part) => ultras.includes(part));
+  const most = Math.min(MOST_RARE_PARTS, could.length - ultra.length + Math.min(ultra.length, MOST_ULTRA_PARTS));
+  if (could.length === most) return { parts: could, most, choices: [] };
+  const gold = fixed === undefined ? [] : [fixed];
+  for (const part of chosen) {
+    const oneTooMany = ultras.includes(part) && gold.filter((one) => ultras.includes(one)).length >= MOST_ULTRA_PARTS;
+    if (could.includes(part) && !gold.includes(part) && !oneTooMany && gold.length < most) gold.push(part);
+  }
+  return { parts: BODY_PARTS.filter((part) => gold.includes(part)), most, choices: could };
 }
 
 /**
  * What the shares of a part that is not gold become: every rare skill makes way for the ordinary skills of its class and
- * part. Half of its share goes to the uncommon ones and half to the common ones, shared equally among them (1.7).
+ * part. Half of its share goes to the uncommon ones and half to the common ones, shared equally among them (1.7). An ultra
+ * skill is of no class, so there `classId` is taken: the one most of the other parts of its creature are of.
  */
-export function withoutRares<T extends { skillId: string; chance: number }>(shares: readonly T[], skills: readonly CreatureSkill[]): T[] {
+export function withoutRares<T extends { skillId: string; chance: number; from: "first" | "second" | "fed" }>(shares: readonly T[], skills: readonly CreatureSkill[], [first, second]: readonly [Parent, Parent]): T[] {
   return shares.flatMap((share): T[] => {
     const rare = skills.find(({ id }) => id === share.skillId);
     if (!rare?.rare) return [share];
-    const ordinary = skills.filter((skill) => !skill.rare && skill.part === rare.part && skill.classId === rare.classId);
+    const classId = isUltra(rare) ? mostlyOf((share.from === "second" ? second : first).genes, skills) : rare.classId;
+    const ordinary = skills.filter((skill) => !skill.rare && skill.part === rare.part && skill.classId === classId);
     const levels = [ordinary.filter(({ tier }) => tier > 1), ordinary.filter(({ tier }) => tier <= 1)].filter(({ length }) => length > 0);
     if (levels.length === 0) throw new Error(`${rare.classId} has no ordinary skill for the ${rare.part}.`);
     return levels.flatMap((level) => level.map(({ id }) => ({ ...share, skillId: id, chance: share.chance / levels.length / level.length })));
   });
 }
+
+/** The class most parts of a creature are of, an ultra part left out. The first one from the crown down when two have as many. */
+function mostlyOf(genes: Genes, skills: readonly CreatureSkill[]): string {
+  const classes = BODY_PARTS.flatMap((part) => skills.find(({ id }) => id === genes[part]) ?? []).filter((skill) => !isUltra(skill)).map(({ classId }) => classId);
+  const count = (id: string) => classes.filter((one) => one === id).length;
+  return classes.reduce((best, id) => (count(id) > count(best) ? id : best), classes[0]);
+}
+
+/**
+ * An echo as the other parent of an egg (1.8): the same creature, with the ultra skill on its part. So every other part
+ * comes from the player's own creature, and the ultra skill has the plain coin flip of 1.1.
+ */
+export const echoOf = (parent: Parent, ultra: Pick<CreatureSkill, "id" | "part">): Parent => ({ genes: { ...parent.genes, [ultra.part]: ultra.id }, purity: parent.purity, breedCount: 0 });
 
 /** The chance that a rare skill is offered, from 0 to 1. None without food, a chosen part, or an open rare skill for that part. */
 export const rareOfferChance = ({ fed, rarePart, openRares }: Feeding, settings: InheritanceSettings): number =>
@@ -184,8 +226,8 @@ export function breedOffspring(
   const byId = new Map(skills.map((skill) => [skill.id, skill]));
   if (feeding.fed.length > MOST_FED) throw new Error(`An egg can be fed at most ${MOST_FED} creatures.`);
 
-  const gold = goldPartsOf(partsWantingGold(first, second, feeding, byId), feeding.gold);
-  if (!gold) throw new Error(`Choose ${MOST_RARE_PARTS} gold parts for this egg.`);
+  const gold = goldPartsOf({ ...partsWantingGold(first, second, feeding, byId), fixed: feeding.echoPart }, feeding.gold);
+  if (!gold) throw new Error("Choose the gold parts of this egg.");
 
   const genes = {} as Genes;
   const flips = {} as Offspring["flips"];
@@ -194,7 +236,7 @@ export function breedOffspring(
     geneOn(first, part, byId);
     geneOn(second, part, byId);
     const given = sharesOf(part, first, second, feeding.fed, settings);
-    const shares = gold.includes(part) ? given : withoutRares(given, skills);
+    const shares = gold.includes(part) ? given : withoutRares(given, skills, [first, second]);
     let left = random();
     const picked = shares.find((share) => (left -= share.chance) < 0) ?? shares[shares.length - 1];
     flips[part] = picked.from;

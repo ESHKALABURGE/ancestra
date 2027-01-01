@@ -7,7 +7,8 @@ import { BODY_PART_SLOTS, ClassEmblemIcon, isCreatureClassId, Loading } from "..
 import { PART_NAMES } from "./CreatureDetails";
 import { CreatureFace, shortName, type OwnCreature } from "./CreatureLook";
 import { EggPreviewStyles } from "./eggPreviewStyles";
-import { eggAsked, NO_FOOD, type Food } from "./FeedEgg";
+import { EchoFace, type Echo } from "./EchoLook";
+import { eggAsked, NO_FOOD, type Food, type PairAsked, ultraPartOf } from "./FeedEgg";
 import { Over } from "./Over";
 import { PartPicture } from "./PartPicture";
 
@@ -76,26 +77,29 @@ function Row({ row, gold, plain }: { row: PreviewPart; gold: boolean; plain: boo
   );
 }
 
-/** The gold parts after a press on this one. A part that is gold stops being it, and nothing happens when there are enough. */
-export const goldAfterPress = (gold: readonly BodyPart[], part: BodyPart, most: number): BodyPart[] =>
-  gold.includes(part) ? gold.filter((one) => one !== part) : gold.length < most ? [...gold, part] : [...gold];
+/** Whether this part can be made gold now: there is room, and no second part that could hatch ultra. */
+const hasRoom = ({ parts, choices, most, ultras }: Preview["gold"], part: BodyPart): boolean =>
+  choices.includes(part) && parts.length < most && !(ultras.includes(part) && parts.some((one) => ultras.includes(one)));
+
+/** The gold parts after a press on this one. A part that is gold stops being it, and nothing happens where there is no room. */
+export const goldAfterPress = (gold: Preview["gold"], part: BodyPart): BodyPart[] =>
+  gold.parts.includes(part) ? gold.parts.filter((one) => one !== part) : hasRoom(gold, part) ? [...gold.parts, part] : [...gold.parts];
 
 /** Whether the player still has to choose which parts may hatch rare before this egg can be made (breeding-ex.md 1.7). */
 export const mustChooseGold = ({ gold }: Pick<Preview, "gold">): boolean => gold.choices.length > 0 && gold.parts.length < gold.most;
 
 /** More parts could hatch rare than an egg may have, so the player chooses. */
-function GoldParts({ gold, onGold }: { gold: Preview["gold"]; onGold: (gold: BodyPart[]) => void }) {
+function GoldParts({ gold, fixed, onGold }: { gold: Preview["gold"]; fixed?: BodyPart; onGold: (gold: BodyPart[]) => void }) {
   return (
     <section className="anc-egg-gold" aria-label="Gold parts">
       <h3>
-        Choose {gold.most} gold parts <b>{gold.parts.length}/{gold.most}</b>
+        Choose {gold.most === 1 ? "1 gold part" : `${gold.most} gold parts`} <b>{gold.parts.length}/{gold.most}</b>
       </h3>
       <div className="anc-feed__places">
         {BODY_PART_SLOTS.map((part) => {
           const isGold = gold.parts.includes(part);
-          const couldBe = gold.choices.includes(part);
           return (
-            <button key={part} type="button" disabled={!couldBe || (!isGold && gold.parts.length >= gold.most)} aria-pressed={isGold} onClick={() => onGold(goldAfterPress(gold.parts, part, gold.most))}>
+            <button key={part} type="button" disabled={part === fixed || (!isGold && !hasRoom(gold, part))} aria-pressed={isGold} onClick={() => onGold(goldAfterPress(gold, part))}>
               {PART_NAMES[part]}
             </button>
           );
@@ -107,16 +111,16 @@ function GoldParts({ gold, onGold }: { gold: Preview["gold"]; onGold: (gold: Bod
 }
 
 /** `mutation` is the one word the page says for it. */
-export function EggPreviewView({ first, second, preview, mutation, onGold = () => {} }: { first: OwnCreature; second: OwnCreature; preview: Preview; mutation?: string | null; onGold?: (gold: BodyPart[]) => void }) {
+export function EggPreviewView({ first, second, echo, ultraPart, preview, mutation, onGold = () => {} }: { first: OwnCreature; second?: OwnCreature; echo?: Echo; ultraPart?: BodyPart; preview: Preview; mutation?: string | null; onGold?: (gold: BodyPart[]) => void }) {
   return (
     <>
-      {preview.gold.choices.length > 0 && <GoldParts gold={preview.gold} onGold={onGold} />}
+      {preview.gold.choices.length > 0 && <GoldParts gold={preview.gold} fixed={ultraPart} onGold={onGold} />}
       <div className="anc-egg-who" aria-hidden="true">
         <span>
           <CreatureFace creature={first} /> <b>{shortName(first)}</b>
         </span>
         <span>
-          <CreatureFace creature={second} /> <b>{shortName(second)}</b>
+          {second ? <CreatureFace creature={second} /> : echo && <EchoFace echo={echo} />} <b>{second ? shortName(second) : "Echo"}</b>
         </span>
       </div>
       <ul className="anc-egg-parts">
@@ -156,8 +160,8 @@ export function EggPreviewView({ first, second, preview, mutation, onGold = () =
 }
 
 /** What an egg of these two could become. Every chance is the server's, from the same rules that breed the egg. */
-export function EggPreview({ first, second, food = NO_FOOD, gold = [], onGold, mutation, onClose }: { first: OwnCreature; second: OwnCreature; food?: Food; gold?: BodyPart[]; onGold?: (gold: BodyPart[]) => void; mutation?: string | null; onClose: () => void }) {
-  const fresh = useQuery(api.breeding.preview, eggAsked(first.id, second.id, food, gold));
+export function EggPreview({ pair, first, second, echo, food = NO_FOOD, gold = [], onGold, mutation, onClose }: { pair: PairAsked; first: OwnCreature; second?: OwnCreature; echo?: Echo; food?: Food; gold?: BodyPart[]; onGold?: (gold: BodyPart[]) => void; mutation?: string | null; onClose: () => void }) {
+  const fresh = useQuery(api.breeding.preview, eggAsked(pair, food, gold));
   // While new chances come in, the last ones stay, so the page does not jump under a finger.
   const [last, setLast] = useState(fresh);
   if (fresh !== undefined && fresh !== last) setLast(fresh);
@@ -166,7 +170,7 @@ export function EggPreview({ first, second, food = NO_FOOD, gold = [], onGold, m
     <Over label="What could hatch" className="anc-eggpreview" onClose={onClose}>
       <EggPreviewStyles />
       <h2>What could hatch</h2>
-      {preview ? <EggPreviewView first={first} second={second} preview={preview} mutation={mutation} onGold={onGold} /> : preview === null ? <p>The chances of these two cannot be shown.</p> : <Loading />}
+      {preview ? <EggPreviewView first={first} second={second} echo={echo} ultraPart={ultraPartOf(pair)} preview={preview} mutation={mutation} onGold={onGold} /> : preview === null ? <p>The chances of these two cannot be shown.</p> : <Loading />}
     </Over>
   );
 }

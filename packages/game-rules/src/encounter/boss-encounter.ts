@@ -69,6 +69,11 @@ export interface BossEncounter {
    * it is drawn from the parts of its class like every creature.
    */
   picture?: string;
+  /**
+   * The awakened boss: it opens at a total level of its own, gives one try a day, and a win gives an echo
+   * (docs/decisions/2027-01-01-the-awakened-boss.md).
+   */
+  awakened?: true;
   /** How well each creature of the group thinks, from 0 to 1 (battle.md 2.1). */
   sharpness: number;
   /**
@@ -127,6 +132,7 @@ export function bossEncounterProblems(entry: unknown, classes: readonly ClassFor
   if (entry.picture !== undefined && !(typeof entry.picture === "string" && /^[a-z0-9-]+$/.test(entry.picture))) {
     problems.push("A boss entry's picture must be a file name in small letters, digits and dashes, or left out.");
   }
+  if (entry.awakened !== undefined && entry.awakened !== true) problems.push("A boss entry's awakened must be true, or left out.");
   if (!(isNumber(entry.sharpness) && entry.sharpness >= 0 && entry.sharpness <= 1)) {
     problems.push("A boss entry needs a sharpness from 0 to 1.");
   }

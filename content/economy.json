@@ -181,6 +181,7 @@
     "region2OpenFromDay1": true,
     "breeding": 25,
     "firstLockedRegion": 60,
+    "awakenedBoss": 65,
     "rareSkillSteps": {
       "region-2": [35, 50],
       "locked-region": [60, 70]

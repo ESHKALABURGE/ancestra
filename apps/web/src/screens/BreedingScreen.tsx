@@ -13,7 +13,8 @@ import { creatureName } from "./creatureName";
 import { HatchedCreature, WhoHatched } from "./HatchedCreature";
 import { durationWords, hasHatched, hatchWords, HOUR_MS, pausedWords, shortDuration } from "./hatchTime";
 import { EggPreview, mustChooseGold } from "./EggPreview";
-import { eggAsked, FeedEgg, foodThatCan, LoseThem, NO_FOOD } from "./FeedEgg";
+import { EchoFace, EchoParent, type EchoPick } from "./EchoLook";
+import { eggAsked, FeedEgg, foodThatCan, LoseThem, NO_FOOD, type PairAsked } from "./FeedEgg";
 import { FeedEggStyles } from "./feedEggStyles";
 import { Egg } from "./moments/MomentShapes";
 import { TreeButton } from "./TreeButton";
@@ -37,7 +38,7 @@ export const NEEDS_TWO = "You need two creatures to breed.";
 
 /** A share from 0 to 1 as a whole percent: 0.8 is "80%". */
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-const parentName = (parent: NestEgg["parents"][number]) => `${creatureName(parent)}${parent.released ? " (released)" : ""}`;
+const parentName = (parent: NestEgg["parents"][number]) => (parent === null ? "an echo" : `${creatureName(parent)}${parent.released ? " (released)" : ""}`);
 
 /**
  * The picks after a creature is pressed: without it if it was picked, with it last if there was room.
@@ -107,6 +108,8 @@ export function BreedingScreen({
   const view = useQuery(api.breeding.nests);
   const creatures = useQuery(api.creatures.list);
   const [picks, setPicks] = useState(startWith);
+  /** The echo that takes the place of the second parent. */
+  const [echoPick, setEchoPick] = useState<EchoPick | null>(null);
   /** Why the last press on a creature did nothing. */
   const [refused, setRefused] = useState<string | null>(null);
   /** The nest whose egg is being read. */
@@ -119,11 +122,13 @@ export function BreedingScreen({
   const [feeding, setFeeding] = useState(false);
   const [losing, setLosing] = useState(false);
   // A creature that has left the collection since it was picked is no longer a pick. While breeding is locked there are none.
-  const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, PARENTS);
+  const echo = view?.locked ? undefined : view?.echoes.find(({ id }) => id === echoPick?.id);
+  const picked = view?.locked ? [] : picks.filter((id) => creatures?.some((creature) => creature.id === id)).slice(0, echo ? PARENTS - 1 : PARENTS);
   const [firstId, secondId] = picked;
+  const eggPair: PairAsked | null = !firstId ? null : echo ? (echoPick?.part ? { firstId, echo: { id: echo.id, part: echoPick.part } } : null) : secondId ? { firstId, secondId } : null;
   const food = foodThatCan(chosenFood, creatures ?? [], picked);
-  const pair = useQuery(api.breeding.pair, firstId && secondId ? { firstId, secondId } : "skip");
-  const preview = useQuery(api.breeding.preview, firstId && secondId && pair?.mayBreed ? eggAsked(firstId, secondId, food, gold) : "skip");
+  const pair = useQuery(api.breeding.pair, eggPair ?? "skip");
+  const preview = useQuery(api.breeding.preview, eggPair && pair?.mayBreed ? eggAsked(eggPair, food, gold) : "skip");
   const choosing = Boolean(preview && mustChooseGold(preview));
   const startBreeding = useMutation(api.breeding.start);
   const collectEgg = useMutation(api.breeding.collect);
@@ -149,11 +154,12 @@ export function BreedingScreen({
     });
   };
   const start = () => {
-    if (!firstId || !secondId) return;
+    if (!eggPair) return;
     setLosing(false);
     send(async () => {
-      const egg = await startBreeding(eggAsked(firstId, secondId, food, gold));
+      const egg = await startBreeding(eggAsked(eggPair, food, gold));
       setPicks([]);
+      setEchoPick(null);
       setGold([]);
       setFood(NO_FOOD);
       setOpen(egg.nest);
@@ -178,15 +184,25 @@ export function BreedingScreen({
     const left = breedsLeft(id);
     return left === undefined ? undefined : view.breedsPerCreature - left;
   };
+  /** An echo has the second place of the pair, so next to it there is room for one. */
+  const whyNotHere = (creature: OwnCreature) => whyNot(creature, breedsLeft(creature.id), picked, view) ?? (echo && picked.length > 0 && !picked.includes(creature.id) ? TWO_PICKED : null);
+  const pressEcho = (id: EchoPick["id"]) => {
+    const room = echoPick?.id === id || picked.length < PARENTS;
+    setRefused(room ? null : TWO_PICKED);
+    if (!room) return;
+    setEchoPick(echoPick?.id === id ? null : { id });
+    setGold([]);
+  };
   const press = (creature: OwnCreature) => {
-    const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
+    const reason = whyNotHere(creature);
     setRefused(reason);
     if (reason !== null) return;
     setPicks(picksAfterPress(picked, creature.id));
     setGold([]);
   };
   const [first, second] = picked.map((id) => creatures.find((creature) => creature.id === id));
-  const full = picked.length >= PARENTS;
+  const full = eggPair !== null;
+  const ultra = echo?.ultras.find(({ part }) => part === echoPick?.part);
   const next =
     creatures.length === 0
       ? "You do not own any creatures yet."
@@ -196,6 +212,10 @@ export function BreedingScreen({
           ? pair
             ? pair.reason
             : "Checking this pair…"
+          : echo
+            ? picked.length === 0
+              ? "Pick a creature for the echo."
+              : "Choose an ultra skill."
           : picked.length === 0
             ? "Pick two creatures."
             : "Pick one more.";
@@ -230,9 +250,23 @@ export function BreedingScreen({
               </Button>
             )}
           </div>
-          <Parent creature={second} bred={second && bred(second.id)} most={view.breedsPerCreature} left onPress={() => second && press(second)} onFamily={() => second && onFamily(second.id)} />
+          {echo ? (
+            <EchoParent
+              echo={echo}
+              part={echoPick?.part}
+              onPress={() => pressEcho(echo.id)}
+              onPart={(part) => {
+                setEchoPick({ id: echo.id, part });
+                setGold([]);
+                setFood(NO_FOOD);
+                setRefused(null);
+              }}
+            />
+          ) : (
+            <Parent creature={second} bred={second && bred(second.id)} most={view.breedsPerCreature} left onPress={() => second && press(second)} onFamily={() => second && onFamily(second.id)} />
+          )}
           <p className="anc-breed__say" role="status">
-            {view.locked ? message : (refused ?? message ?? next)}
+            {view.locked ? message : (refused ?? message ?? (next || (ultra ? `${ultra.skill.name}: ${ultra.skill.description ?? ""}` : next)))}
           </p>
           <Button variant="primary" className="anc-breed__go" disabled={!full || !pair?.mayBreed || sending} onClick={() => (choosing ? setChances(true) : food.fed.length > 0 ? setLosing(true) : start())}>
             {view.locked ? (
@@ -252,10 +286,15 @@ export function BreedingScreen({
         <section className="anc-breed__side">
           <h2 className="anc-orn">Your creatures</h2>
           <div className="anc-five anc-breed__creatures">
-            {fill(creatures, ACROSS * ROWS).map((creature, place) => {
+            {view.echoes.map((one) => (
+              <button key={one.id} type="button" className="anc-facebtn" aria-label={`Echo, ${one.eggsLeft} of ${one.mostEggs} eggs left`} aria-pressed={one.id === echo?.id} disabled={sending || view.locked !== null} onClick={() => pressEcho(one.id)}>
+                <EchoFace echo={one} mark={`${one.eggsLeft}/${one.mostEggs}`} />
+              </button>
+            ))}
+            {fill(creatures, ACROSS * ROWS - view.echoes.length).map((creature, place) => {
               if (!creature) return <CreatureFace key={place} />;
               const times = bred(creature.id);
-              const reason = whyNot(creature, breedsLeft(creature.id), picked, view);
+              const reason = whyNotHere(creature);
               return (
                 <button
                   key={creature.id}
@@ -311,9 +350,9 @@ export function BreedingScreen({
         </section>
       </div>
       {hatched && <HatchedCreature key={hatched.id} creature={hatched} onFamily={() => onFamily(hatched.id)} onClose={() => setHatchedId(null)} />}
-      {chances && first && second && <EggPreview first={first} second={second} food={food} gold={gold} onGold={setGold} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
-      {feeding && first && second && <FeedEgg first={first} second={second} creatures={creatures} food={food} gold={gold} onFood={setFood} onClose={() => setFeeding(false)} />}
-      {losing && first && second && <LoseThem food={food} creatures={creatures} sending={sending} onYes={start} onClose={() => setLosing(false)} />}
+      {chances && eggPair && first && (second || echo) && <EggPreview pair={eggPair} first={first} second={second} echo={echo} food={food} gold={gold} onGold={setGold} mutation={pair?.mutationChance} onClose={() => setChances(false)} />}
+      {feeding && eggPair && <FeedEgg pair={eggPair} creatures={creatures} food={food} gold={gold} onFood={setFood} onClose={() => setFeeding(false)} />}
+      {losing && eggPair && <LoseThem food={food} creatures={creatures} sending={sending} onYes={start} onClose={() => setLosing(false)} />}
       {asked && !hatched && <WhoHatched key={asked.id} creature={asked} onFamily={() => onFamily(asked.id)} onClose={() => setAsked(null)} />}
     </>
   );

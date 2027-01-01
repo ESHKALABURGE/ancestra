@@ -174,8 +174,8 @@ describe("which effects the boss's own skills may use", () => {
 
 describe("what the entry gives, which nobody reads either", () => {
   test("the EX value is the one of any wild win in region 2", () => {
-    expect(problemsOf({ ...boss, exValue: 50 })).toEqual(["The EX value is 50. A boss's EX value must be 8."]);
-    expect(problemsOf({ ...boss, exValue: 0 })).toEqual(["The EX value is 0. A boss's EX value must be 8."]);
+    expect(problemsOf({ ...boss, exValue: 50 })).toEqual(["The EX value is 50. A boss's EX value is from 8 to 10."]);
+    expect(problemsOf({ ...boss, exValue: 0 })).toEqual(["The EX value is 0. A boss's EX value is from 8 to 10."]);
   });
 
   test("the capture modifier stays inside its limits", () => {

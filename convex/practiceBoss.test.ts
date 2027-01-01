@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import practiceBoss from "../content/encounters/region-2-practice-boss.json";
+import awakenedBoss from "../content/encounters/locked-region-practice-boss.json";
 import lockedRegion from "../content/regions/locked-region.json";
 import region2 from "../content/regions/region-2.json";
 import { BODY_PARTS, type BodyPart, type Creature } from "../packages/contracts/src/index.ts";
@@ -20,6 +21,7 @@ import { ENCOUNTER_TABLES } from "./encounterTables";
 import { newKey, seal } from "./sealedFile.ts";
 import { emptyGame, newPlayer, setTotalLevel } from "./test.setup";
 import { openWorld } from "./theWorld";
+import { ULTRAS } from "./ultras";
 import { UNLOCKS } from "./unlocks";
 import { WORLD } from "./world";
 
@@ -48,7 +50,7 @@ afterEach(() => {
 });
 
 test("the practice world has it as its boss: it answers to the name on the map, and fits the public limits", async () => {
-  expect(BOSS_ENCOUNTERS).toEqual([practiceBoss]);
+  expect(BOSS_ENCOUNTERS).toEqual([practiceBoss, awakenedBoss]);
   expect(await bossEncounterFor({ kind: "boss", encounterRef: "region-2-boss" })).toEqual(practiceBoss);
   const onTheMap = region2.maps.flatMap((map) => ("boss" in map && map.boss ? [map.boss.bossRef] : []));
   expect(onTheMap).toEqual([boss.id]);
@@ -215,14 +217,14 @@ test("beating it on its tile, with total level 60, opens the locked region, and 
 test("a sealed world never uses it, even when its own boss has the same name and the practice boss would fit", async () => {
   // The practice world's own classes, maps and wild creatures, sealed, with another boss. So the only thing that keeps
   // the practice boss out is that it is not the sealed one.
-  const classes = CLASSES.map((creatureClass) => ({
+  const [classes, [ultras]] = [CLASSES, [ULTRAS]].map((list) => list.map((creatureClass) => ({
     ...creatureClass,
     skills: creatureClass.skills.map((skill) =>
       skill.rare
-        ? { ...skill, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
+        ? { ...skill, artAssetKey: undefined, rarePictures: { card: `${skill.id}-a`, part: `${skill.id}-b`, left: `${skill.id}-c`, right: `${skill.id}-d` } }
         : { ...skill, artAssetKey: `picture-of-${skill.id}` },
     ),
-  }));
+  })));
   expect(checkBossEncounter(practiceBoss, classes)).toMatchObject({ passes: true });
   const [first, ...helpers] = boss.creatures;
   const own = { ...boss, sharpness: 0.7, creatures: [{ ...first, style: "erratic" as const }, ...helpers] };
@@ -231,13 +233,13 @@ test("a sealed world never uses it, even when its own boss has the same name and
   vi.stubEnv("SEALED_WORLD", "on");
   const bossOf = async (bossRef: string) => bossEncounterFor({ kind: "boss", encounterRef: bossRef });
 
-  sealed.world = await seal({ classes, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own] }, key);
+  sealed.world = await seal({ classes, ultras, regions: WORLD, encounterTables: ENCOUNTER_TABLES, bosses: [own, { ...awakenedBoss }] }, key);
   await openWorld();
   expect(await bossOf(boss.id)).toEqual(own);
 
   // Nor does it step in for a name the sealed world does not have.
   const renamed = JSON.parse(JSON.stringify(WORLD).replaceAll(boss.id, "another-boss"));
-  sealed.world = await seal({ classes, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }] }, key);
+  sealed.world = await seal({ classes, ultras, regions: renamed, encounterTables: ENCOUNTER_TABLES, bosses: [{ ...own, id: "another-boss" }, { ...awakenedBoss }] }, key);
   await openWorld();
   expect(await bossOf("another-boss")).not.toBeNull();
   expect(await bossOf(boss.id)).toBeNull();

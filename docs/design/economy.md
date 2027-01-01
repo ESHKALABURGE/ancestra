@@ -535,10 +535,10 @@ Decision log: `docs/decisions/2026-12-29-rare-skills-open-in-steps.md`, which re
 | **Launch play** | Total level `6` | Day 1 | Day 1 | Day 1 | Starter creature, **Regions 1 & 2** (zero gate), wild fights, captures, live PvP, wagers, tournaments. |
 | **Breeding** | Total level `25` | Day 9 | Day 7 | Day 4 | Breeding nests (5 slots) & egg hatching (`#56`) once a player owns 2+ creatures (`D-30`). |
 | **Rare creatures** | Total level `35` | Day 14 | Day 10 | Day 5 | 6 of the 12 rare skills of region 2, one of each class. |
-| **More rares** | Total level `55` | Day 28 | Day 19 | Day 8 | The other 6 rare skills of region 2. |
-| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 18 rare skills. |
-| **Deeper rares** | Total level `80` | Day 51 | Day 34 | Day 16 | 6 more rare skills of region 3. |
-| **The last rares** | Total level `100` | about day 65 | about day 45 | about day 20 | The last 6 rare skills of region 3. |
+| **More rares** | Total level `50` | Day 26 | Day 17 | Day 8 | The other 6 rare skills of region 2. |
+| **Region 3** | Total level `60` **and** a win over the boss of region 2 | Day 33 | Day 25 | Day 15 | Underglow, inside the volcano, with 6 of its 12 rare skills. |
+| **The awakened boss** | Total level `65` | about day 40 | about day 26 | Day 15 | A stronger version of the season's boss, with one try a day (`docs/design/battle.md` section 3.6). |
+| **The last rares** | Total level `70` | about day 45 | about day 28 | Day 15 | The other 6 rare skills of region 3. |
 
 - **Every step has one rare skill of each class,** so nobody waits longer because of the class they play. Which ones is fixed for the season and the same for everybody (`docs/design/world.md` section 6.2).
 - **Nothing opens by date.** Whoever logs more gets there earlier.

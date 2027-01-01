@@ -85,6 +85,16 @@ const boss: BossEncounter = {
   })),
 };
 
+/** One ultra skill for each part, made from the rare skills above. */
+const ultras = {
+  ...classes[0],
+  id: "ultra",
+  name: "Ultra",
+  skills: BODY_PARTS.map((part) =>
+    withPicture({ ...classes[0].skills[0], id: `placeholder-ultra-${part}`, name: `Placeholder Ultra ${part}`, classId: "ultra", part, tier: 3, rare: true, artAssetKey: undefined, originStory: undefined }),
+  ),
+};
+
 /** Every class id is public, and every other made-up word is secret. */
 const secretly = <T>(content: T): T =>
   JSON.parse(
@@ -95,7 +105,7 @@ const secretly = <T>(content: T): T =>
   ) as T;
 
 /** The world as the season's secret session would hand it to the seal tool. */
-export const MADE_UP_WORLD = secretly({ classes, regions, encounterTables: [SEALED_TABLE], bosses: [boss] });
+export const MADE_UP_WORLD = secretly({ classes, ultras, regions, encounterTables: [SEALED_TABLE], bosses: [boss] });
 
 /** A skill of this world, by its made-up practice name, such as "blue-mantle-5". */
 export const sealedSkill = (short: string): CreatureSkill =>

@@ -73,12 +73,11 @@ export function CreatureFace({ creature, mark, className }: { creature?: Drawn; 
   );
 }
 
-const DOTS = [1, 2, 3, 4, 5] as const;
-/** Five dots, some of them lit. What they count is said for screen readers in `label`. */
-export function Dots({ lit, label }: { lit: number; label: string }) {
+/** A row of dots, five unless it says otherwise, some of them lit. What they count is said for screen readers in `label`. */
+export function Dots({ lit, label, of = 5 }: { lit: number; label: string; of?: number }) {
   return (
     <span className="anc-dots" role="img" aria-label={label}>
-      {DOTS.map((dot) => (
+      {Array.from({ length: of }, (_, place) => place + 1).map((dot) => (
         <i key={dot} data-lit={dot <= lit || undefined} />
       ))}
     </span>

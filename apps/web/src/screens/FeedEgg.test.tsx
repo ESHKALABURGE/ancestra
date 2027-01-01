@@ -35,10 +35,10 @@ const draw = (food: Food, rareParts: string[] = ["crown"]) => {
     parts: BODY_PARTS.map((part) => ({ part, parents: [{ skillId: `Fern-${part}`, name: "x", look: {}, from: "fed", percent: 19 }], other: null })),
     mutationPercent: 5,
     rare: { parts: rareParts, percent: 2 },
-    gold: { parts: [], choices: [], most: 2 },
+    gold: { parts: [], choices: [], most: 2, ultras: [] },
     classes: [],
   } as unknown as Preview);
-  return renderToStaticMarkup(<FeedEgg first={mum!} second={dad!} creatures={[mum!, dad!, fern!, moss!]} food={food} onFood={() => {}} onClose={() => {}} />);
+  return renderToStaticMarkup(<FeedEgg pair={{ firstId: mum!.id, secondId: dad!.id }} creatures={[mum!, dad!, fern!, moss!]} food={food} onFood={() => {}} onClose={() => {}} />);
 };
 
 describe("feeding an egg", () => {

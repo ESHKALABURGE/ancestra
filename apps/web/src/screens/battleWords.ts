@@ -348,15 +348,18 @@ export const runAwayWords = ({ offered, energy }: RunAwayToSay): string =>
 export interface EntryCostToSay {
   energy: number;
   canPay: boolean;
-  /** When the player's next day starts, if they have had today's fight with a boss they have beaten. */
+  /** When the player's next day starts, if they have had today's fight with this boss. */
   opensAgainAt?: string;
+  /** Why it is not open to this player yet, with the total level it needs. */
+  lockedReason?: string;
 }
 
 /**
  * What a boss fight costs to enter, said before the player presses Fight (docs/design/battle.md section 3.3).
  * The cost, and whether the player can pay it or must wait, are the server's: nothing is worked out here.
  */
-export function entryCostWords({ energy, canPay, opensAgainAt }: EntryCostToSay): string {
+export function entryCostWords({ energy, canPay, opensAgainAt, lockedReason }: EntryCostToSay): string {
+  if (lockedReason !== undefined) return lockedReason;
   if (opensAgainAt !== undefined) {
     return `You fought this boss today. You can again from ${opensAgainAt}.`;
   }

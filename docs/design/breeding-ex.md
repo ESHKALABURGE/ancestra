@@ -93,7 +93,22 @@ Decision: `docs/decisions/2027-01-01-gold-parts-in-breeding.md`.
 - Mutation comes after this, as always. The chances on the screen are the real ones.
 - The rare roll can only offer a skill on a gold part, so taking it never makes a third.
 
-### 1.8 Left out of version 1
+### 1.8 Echoes and ultra skills
+
+Decision: `docs/decisions/2027-01-01-the-awakened-boss.md`.
+
+- **Every win against the awakened boss leaves one echo** (`battle.md` section 3.6). It is good for three eggs, and then it is gone. A player can have several.
+- **An echo takes the place of the second parent.** It cannot fight, and it is not in the collection.
+- **There are four ultra skills, one for each part.** The player can read all four from their first echo on, and picks one for each egg.
+- **Each egg has a plain 50% chance to get it.** Food and the rare roll cannot be put on that part, so the chance never changes. The other half is the creature's own skill there, with the usual mutation.
+- **Every other part comes from the player's own creature,** as if it were both parents. Feeding them works as always.
+- **The ultra's part is always gold** (1.7), so there is room for one more rare part.
+- **At most one ultra on a creature.** When both parents have one on different parts, only one of those parts can be gold.
+- **An ultra belongs to no class.** So a creature with one has at most three parts of its class.
+- **It is passed on like any other rare,** also to eggs without an echo.
+- An egg with an echo costs the same energy, takes one of the creature's five breeds, and takes the same time to hatch.
+
+### 1.9 Left out of version 1
 
 | Left out | Why |
 |---|---|

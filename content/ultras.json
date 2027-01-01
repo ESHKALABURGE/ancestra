@@ -1,0 +1,122 @@
+{
+  "id": "ultra",
+  "name": "Ultra",
+  "theme": "Stand-ins for the practice world. The real ones are secret.",
+  "bonus": {},
+  "skills": [
+    {
+      "id": "practice-ultra-crown",
+      "classId": "ultra",
+      "part": "crown",
+      "name": "Echo Crown",
+      "tier": 3,
+      "rare": true,
+      "cost": 4,
+      "target": "self",
+      "effects": [
+        {
+          "effect": "empowerExpose",
+          "kind": "empower",
+          "strength": 30,
+          "turns": 3
+        },
+        {
+          "effect": "heal",
+          "strength": 15
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "empowerExpose",
+          "kind": "empower",
+          "strength": 35,
+          "turns": 3
+        },
+        {
+          "effect": "heal",
+          "strength": 20
+        }
+      ],
+      "description": "Makes its hits stronger and heals it.",
+      "exDescription": "Does more of both.",
+      "artAssetKey": "sunfire-halo"
+    },
+    {
+      "id": "practice-ultra-arms",
+      "classId": "ultra",
+      "part": "arms",
+      "name": "Echo Arms",
+      "tier": 3,
+      "rare": true,
+      "cost": 5,
+      "target": "oneEnemy",
+      "effects": [
+        {
+          "effect": "strike",
+          "strength": 50
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "strike",
+          "strength": 55
+        }
+      ],
+      "description": "Hits one enemy very hard.",
+      "exDescription": "Hits harder.",
+      "artAssetKey": "mountain-hammers"
+    },
+    {
+      "id": "practice-ultra-mantle",
+      "classId": "ultra",
+      "part": "mantle",
+      "name": "Echo Mantle",
+      "tier": 3,
+      "rare": true,
+      "cost": 5,
+      "target": "allAllies",
+      "effects": [
+        {
+          "effect": "shield",
+          "strength": 20,
+          "turns": 2
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "shield",
+          "strength": 25,
+          "turns": 2
+        }
+      ],
+      "description": "Shields the whole team.",
+      "exDescription": "The shields are bigger.",
+      "artAssetKey": "ocean-mantle"
+    },
+    {
+      "id": "practice-ultra-tail",
+      "classId": "ultra",
+      "part": "tail",
+      "name": "Echo Tail",
+      "tier": 3,
+      "rare": true,
+      "cost": 5,
+      "target": "allEnemies",
+      "effects": [
+        {
+          "effect": "sweep",
+          "strength": 25
+        }
+      ],
+      "exEffects": [
+        {
+          "effect": "sweep",
+          "strength": 30
+        }
+      ],
+      "description": "Hits every enemy.",
+      "exDescription": "Hits harder.",
+      "artAssetKey": "storm-spiral"
+    }
+  ]
+}
