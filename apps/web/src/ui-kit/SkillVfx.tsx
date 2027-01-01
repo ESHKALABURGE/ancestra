@@ -474,8 +474,8 @@ export function SkillVfx({
     partSlot,
     rare: isRare,
     ultra,
-    effectType: effectType !== undefined ? resolved.effectType : undefined,
-    effectKind: effectType !== undefined ? resolved.effectKind : undefined,
+    effectType: ultra && effectType === undefined ? undefined : resolved.effectType,
+    effectKind: ultra && effectType === undefined ? undefined : resolved.effectKind,
   });
 
   return (

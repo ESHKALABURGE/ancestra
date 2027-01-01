@@ -514,7 +514,7 @@ export function skillSound({ seed, classId, part, effects, rare = false, ultra =
       tail = longer;
     }
     light.forEach((value, i) => (tail[i + late]! += value));
-    if (peak(tail) > LEVELS.most) {
+    if (ultra && peak(tail) > LEVELS.most) {
       for (let i = 0; i < tail.length; i += 1) tail[i] = LEVELS.most * Math.tanh(tail[i]! / LEVELS.most);
     }
   }

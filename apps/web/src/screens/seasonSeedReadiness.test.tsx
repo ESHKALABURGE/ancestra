@@ -110,6 +110,33 @@ describe("Season 1 Seed readiness across screens & battleScreenStyles (#522)", (
     );
     expect(pvpBeats[0]).toMatchObject({ skillId: "s1-ultra-arms", partSlot: "arms", rare: true, ultra: true });
 
+    // Non-ultra PvP casts preserve the exact rare boolean from resolveSkillCardVisual without setting ultra.
+    const pvpCommonCard = {
+      skillId: "s1-common-crown",
+      name: "Common Crest",
+      part: "crown" as const,
+      ex: false,
+      target: "oneEnemy" as const,
+      effects: [{ effect: "strike" as const, strength: 20 }],
+      cost: 1,
+      classId: "emberoth",
+      rarity: "common",
+    };
+    const pvpRareCard = { ...pvpCommonCard, skillId: "s1-rare-crown", name: "Rare Crest", rarity: "rare" };
+    const pvpNonUltraBeats = parsePvpCastBeats(
+      [
+        { type: "skillUsed", byId: "a1", skillId: "s1-common-crown", ex: false, targetId: "b1" } as never,
+        { type: "skillUsed", byId: "a1", skillId: "s1-rare-crown", ex: false, targetId: "b1" } as never,
+      ],
+      [{ id: "a1", side: "A", classId: "thalune", skills: [pvpCommonCard, pvpRareCard] } as never],
+      "A",
+      () => 1,
+    );
+    expect(pvpNonUltraBeats[0]).toMatchObject({ skillId: "s1-common-crown", rare: false });
+    expect(pvpNonUltraBeats[0]?.ultra).toBeUndefined();
+    expect(pvpNonUltraBeats[1]).toMatchObject({ skillId: "s1-rare-crown", rare: true });
+    expect(pvpNonUltraBeats[1]?.ultra).toBeUndefined();
+
     const serverBattleParts = resolveBattleCreatureParts("gravorn", [
       {
         skillId: "s1-rare-crown",
